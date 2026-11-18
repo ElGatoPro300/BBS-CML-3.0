@@ -615,7 +615,7 @@ public final class ModelFormDrawPipeline
             if (SoftReplay.isSurfacesOnly())
             {
                 ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
-                    ModelSurfaceColorPass.render(SoftReplay.isLuminousDeferred() ? plan.withoutLuminous() : plan, colorBounds, false, newStack, program, color, light, draw, draw));
+                    ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw, draw));
 
                 if (glintTable != null)
                 {
@@ -812,10 +812,6 @@ public final class ModelFormDrawPipeline
                 }
             }
 
-            /* With a shader pack the luminous paints do not go through the program of the pack, which would light them again: they are drawn
-             * after the pack composed the frame, with the program of ours, as 2.2 does with its frame-end overlay */
-            boolean afterPack = VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && stencilMap == null;
-
             /* The glint over the outline is drawn here too, before the body, which paints over what it covers as it does over the color of the
              * outline: drawn after the body, tested by depth, it showed the faces of the outline that sit in front of another part (under the head) */
             /* The glow of the outline goes here too, before the body, which paints over what it covers: after the body it showed the faces of the
@@ -918,23 +914,13 @@ public final class ModelFormDrawPipeline
 
             ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
             {
-                ColorPassPlan luminous = afterPack && !bodyOff ? plan.luminousOnly() : ColorPassPlan.EMPTY;
-                boolean deferred = !luminous.isEmpty() && this.deferLuminous(model, newStack, program, color, overlay, colorBounds, luminous, shapeKeys, textures, originalMaterials, splitColor ? null : shells, shellTexture);
-
-                if (deferred)
-                {
-                    SoftReplay.markLuminousDeferred();
-                }
-
                 /* The glows and luminous paints of the color modifiers on the outline, before the body */
                 if (shellFirst && !splitColor)
                 {
-                    ColorPassPlan rest = deferred ? plan.withoutLuminous() : plan;
-
-                    ModelSurfaceColorPass.renderAddedPasses(new ColorPassPlan(rest.steps().stream().filter((step) -> !isWholeGlow(step)).toList()), colorBounds, newStack, program, color, shellOnly);
+                    ModelSurfaceColorPass.renderAddedPasses(new ColorPassPlan(plan.steps().stream().filter((step) -> !isWholeGlow(step)).toList()), colorBounds, newStack, program, color, shellOnly);
                 }
 
-                ModelSurfaceColorPass.render(deferred ? plan.withoutLuminous() : plan, colorBounds, false, newStack, program, color, light, first, added);
+                ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, first, added);
             });
 
             /* The glows and luminous paints of the groups of shells that have an effect of the shader, over the body as the added draw does when one plan has both */
@@ -1222,47 +1208,6 @@ public final class ModelFormDrawPipeline
                 RenderSystem.setShaderTexture(3, 0);
             }
         }))));
-    }
-
-    private boolean deferLuminous(ModelInstance model, MatrixStack stack, Supplier<ShaderProgram> program, Color color, int overlay, ColorBounds bounds, ColorPassPlan luminous, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable shells, Link shellTexture)
-    {
-        Consumer<Runnable> pose = poseOf(model);
-
-        if (pose == null || !canDrawAfterPack())
-        {
-            return false;
-        }
-
-        MatrixStack copy = SoftFlatDraw.copyOf(stack);
-        Color tint = color.copy();
-        ShapeKeys frozen = keys.copy();
-
-        return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> pose.accept(() -> VanillaFormColorPass.forcingNativePrograms(() ->
-        {
-            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
-            ModelSurfaceColorPass.Draw draw = (selected, shade, illumination) ->
-            {
-                model.render(copy, selected, shade, illumination, overlay, null, frozen, textures, originalMaterials);
-
-                if (shells != null)
-                {
-                    OutlineGeometryRenderer.redraw(model, copy, shells, selected, shade, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT);
-                }
-            };
-
-            gameRenderer.getLightmapTextureManager().enable();
-            gameRenderer.getOverlayTexture().setupOverlayColor();
-
-            try
-            {
-                ModelSurfaceColorPass.renderAddedPasses(luminous, bounds, copy, program, tint, draw);
-            }
-            finally
-            {
-                gameRenderer.getOverlayTexture().teardownOverlayColor();
-                gameRenderer.getLightmapTextureManager().disable();
-            }
-        })));
     }
 
     /**

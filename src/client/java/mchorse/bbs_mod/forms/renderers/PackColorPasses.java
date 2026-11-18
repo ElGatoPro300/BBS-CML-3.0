@@ -24,8 +24,8 @@ import java.util.function.Consumer;
  * The colour effects of a form that vanilla draws through a vertex consumer (a block, an item, a structure) with a shader pack. It is the route of the mob form
  * ({@code MobFormRenderer#renderPackPass}) for any form of that kind, with nothing of its own: the layers keep the programs of the pack, which are patched to take the colour layers,
  * and {@link MobPackColorPass} puts the effects into each one as the layer starts to draw. The order is the one of the passes without a pack: the effects of the shader (tint, paint,
- * grade, with their masks), the glows (the halo captured with the programs of BBS and the redraw in the program of the pack), and the luminous paints, which are drawn here only when the
- * form cannot draw them after the frame is composed (see {@link VanillaFormColorPass#luminousAfterPack}). Without a pack, or with nothing to draw, it is the pass the forms always had.
+ * grade, with their masks), the glows (the halo captured with the programs of BBS and the redraw in the program of the pack), and the luminous paints, drawn in the program of the pack with its emission
+ * boost (see {@link MobPackColorPass#emitting}). Without a pack, or with nothing to draw, it is the pass the forms always had.
  * Render thread only.
  */
 public final class PackColorPasses
@@ -95,17 +95,12 @@ public final class PackColorPasses
                 MobPackColorPass.unitOf(emission, gain), pack);
         }
 
-        /* The luminous paints go after the frame when the form queues them there; otherwise the program of the pack draws them (and lights them again) */
-        if (VanillaFormColorPass.canDrawAfterPack())
-        {
-            return;
-        }
-
+        /* The luminous paints are drawn in the pass of the pack, with its emission boost so that it does not shade them again (it adds light, it does not make them flat: the faces keep a little of their diffuse light) */
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.LUMINOUS))
         {
             SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
 
-            redraw(MobPackColorPass.redraw(paint, 3, ColorPassPlan.of(step), bounds, root, GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1F), new Color().set(1F, 1F, 1F, base.a), pack);
+            redraw(MobPackColorPass.redraw(paint, 3, ColorPassPlan.of(step), bounds, root, GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1F).emitting(1F), new Color().set(1F, 1F, 1F, base.a), pack);
         }
     }
 

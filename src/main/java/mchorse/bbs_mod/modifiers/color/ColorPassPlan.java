@@ -252,6 +252,22 @@ public record ColorPassPlan(List<Step> steps)
         return out.isEmpty() ? EMPTY : new ColorPassPlan(out);
     }
 
+    /** @return the plan with only the passes that are drawn over the form (its glows and its luminous paints), none of the effects the shader runs */
+    public ColorPassPlan addedOnly()
+    {
+        List<Step> out = new ArrayList<>();
+
+        for (Step step : this.steps)
+        {
+            if (step.kind() == Kind.GLOW || step.kind() == Kind.LUMINOUS)
+            {
+                out.add(step);
+            }
+        }
+
+        return out.isEmpty() ? EMPTY : new ColorPassPlan(out);
+    }
+
     /** @return the plan without its glows */
     public ColorPassPlan withoutGlow()
     {

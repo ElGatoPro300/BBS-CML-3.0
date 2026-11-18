@@ -560,8 +560,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         color.a = formPlan.alphaOfForm(color.a);
 
         ColorBounds bounds = VanillaFormColorPass.quadBounds(quadXY);
-        ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(formPlan, bounds);
-        ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, bounds);
+        ColorPassPlan plan = VanillaFormColorPass.addedEffectsOf(formPlan, bounds);
         GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
         GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(this.form);
 
@@ -604,7 +603,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 this.drawGlint(glint, color.a, texture, drawStack, space, quadXY, uvXY, overlay, light);
             }
             ShellGroupPasses.each(this.form, wholePlan, formOpacity, color.a, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, texture, false, pass.opacity(), light, ui || picking, space)));
-            this.deferLuminous(luminous, bounds, texture, drawStack, color, quadXY, uvXY, overlay, light, lighting, ui, picking);
         };
 
         /* A soft quad is drawn later, back to front, sorted by where the camera looks at its face; it does not write depth. */
@@ -657,36 +655,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, () -> effect, drawStack, shade, quadXY, uvXY, overlay, illumination, lighting);
             }
         };
-    }
-
-    /**
-     * The luminous paints of the form with a shader pack: flat color over the quad, drawn after the pack composed the frame with the programs of the
-     * mod, with the depth of the scene (pulled a little toward the camera: a quad has no thickness to match the depth the pack left). Only the paints:
-     * the quad itself was drawn by the pack.
-     */
-    private void deferLuminous(ColorPassPlan luminous, ColorBounds bounds, Texture texture, MatrixStack drawStack, Color color, float[] quadXY, float[] uvXY, int overlay, int light, QuadLighting lighting, boolean ui, boolean picking)
-    {
-        if (luminous.isEmpty() || ui || picking)
-        {
-            return;
-        }
-
-        SoftFlatDraw.deferPostComposite(ui, picking, true, () -> this.faceDistanceSq(drawStack, quadXY), () -> VanillaFormColorPass.forcingNativePrograms(() ->
-        {
-            RenderSystem.polygonOffset(-1F, -1F);
-            RenderSystem.enablePolygonOffset();
-
-            try
-            {
-                ModelSurfaceColorPass.renderAddedPasses(luminous, bounds, drawStack, VanillaFormColorPass.PLAIN, color,
-                    this.quadDraw(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, texture, drawStack, quadXY, uvXY, overlay, lighting));
-            }
-            finally
-            {
-                RenderSystem.disablePolygonOffset();
-                RenderSystem.polygonOffset(0F, 0F);
-            }
-        }));
     }
 
     private static final int[] FRONT = {4, 2, 0, 4, 6, 2};

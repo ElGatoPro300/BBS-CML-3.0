@@ -5,7 +5,6 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
-import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
@@ -93,9 +92,8 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         tint.a = formPlan.alphaOfForm(tint.a);
 
-        /* With a shader pack the effects go through the layers of the pack (see PackColorPasses), the luminous paints after the frame is composed (deferLuminous) */
+        /* With a shader pack the effects go through the layers of the pack (see PackColorPasses), the luminous paints too */
         ColorPassPlan colorPlan = VanillaFormColorPass.layerEffectsOf(formPlan, VanillaFormColorPass.BLOCK);
-        ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, VanillaFormColorPass.BLOCK);
         GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
         GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(this.form);
         MatrixStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
@@ -115,12 +113,12 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             {
                 try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, OutlineBlockHulls.CORNER))
                 {
-                    this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, ColorPassPlan.EMPTY);
+                    this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null);
                 }
             }
             else
             {
-                this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, ColorPassPlan.EMPTY);
+                this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null);
             }
         }
         else
@@ -134,7 +132,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
             /* With No shading the block is drawn after the shader pack composed the frame; a soft block is drawn
              * later, back to front, sorted by its center, like any other soft form. */
-            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, ColorPassPlan.EMPTY, formOpacity))))
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
             {
                 context.stack.pop();
                 RenderSystem.enableDepthTest();
@@ -142,9 +140,9 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 return;
             }
 
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, luminous, formOpacity)))
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
             {
-                this.drawBlock(state, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, luminous, formOpacity);
+                this.drawBlock(state, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
             }
         }
 
@@ -193,52 +191,18 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     }
 
     /**
-     * The luminous paints of the form with a shader pack: flat color over the block, drawn after the pack composed the frame with the programs of the mod (the pack would light a paint again),
-     * with the depth of the scene, pulled a little toward the camera.
-     */
-    private void deferLuminous(BlockState state, MatrixStack stack, Color tint, int overlay, ColorPassPlan luminous, MatrixStack root)
-    {
-        if (luminous.isEmpty() || root == null)
-        {
-            return;
-        }
-
-        MatrixStack drawStack = SoftFlatDraw.copyOf(stack);
-        Color color = tint.copy();
-
-        SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack, 0.5F, 0.5F, 0.5F), () -> VanillaFormColorPass.forcingNativePrograms(() ->
-        {
-            RenderSystem.polygonOffset(-1F, -1F);
-            RenderSystem.enablePolygonOffset();
-
-            try
-            {
-                /* Only the paints: the block itself was drawn by the pack */
-                ModelSurfaceColorPass.renderAddedPasses(luminous, VanillaFormColorPass.BLOCK, root, VanillaFormColorPass.PLAIN, color,
-                    (program, shade, illumination) -> this.drawLayers(state, drawStack, shade, illumination, overlay, VanillaFormColorPass.shaderOf(program), SoftDrawMode.NOSHADING, null));
-            }
-            finally
-            {
-                RenderSystem.disablePolygonOffset();
-                RenderSystem.polygonOffset(0F, 0F);
-            }
-        }));
-    }
-
-    /**
      * @param picking the picking context, or {@code null} when it is not a picking draw
      * @param mode    how the draw is made: a queued replay must not leave blend, colour or depth state to the
      *                entry that follows it, and No shading draws with the BBS model shader
      * @param plan    the colour effects to draw, with the block measured in {@code root} (the stack before the block moves its origin)
-     * @param luminous the luminous paints that a shader pack leaves for after the frame, or none
      */
-    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode, ColorPassPlan plan, MatrixStack root, GlintTable glint, ColorPassPlan luminous)
+    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode, ColorPassPlan plan, MatrixStack root, GlintTable glint)
     {
-        this.drawBlock(state, stack, tint, light, overlay, picking, mode, plan, root, glint, luminous, tint.a);
+        this.drawBlock(state, stack, tint, light, overlay, picking, mode, plan, root, glint, tint.a);
     }
 
     /** @param formOpacity the opacity of the form before the Color Alpha modifiers, which the outline takes the alphas that reach it from (render layers) */
-    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode, ColorPassPlan plan, MatrixStack root, GlintTable glint, ColorPassPlan luminous, float formOpacity)
+    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode, ColorPassPlan plan, MatrixStack root, GlintTable glint, float formOpacity)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         OutlineMobShells.Scope shells = null;
@@ -283,11 +247,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             if (!collected)
             {
                 OutlineBlockHulls.draw(this.form, state, stack, tint.a, formOpacity, light, !mode.queued(), false);
-            }
-
-            if (mode != SoftDrawMode.NOSHADING)
-            {
-                this.deferLuminous(state, stack, tint, overlay, luminous, root);
             }
 
             /* The glint of the modifier, over the block: the block drawn again as the glint layer alone (vanilla has no

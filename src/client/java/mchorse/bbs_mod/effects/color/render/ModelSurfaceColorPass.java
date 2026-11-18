@@ -160,9 +160,13 @@ public final class ModelSurfaceColorPass
     private static void luminous(ColorPassPlan.Step step, ColorBounds bounds, MatrixStack root,
         Supplier<ShaderProgram> program, ColorShaders shaders, Color color, Draw draw)
     {
-        SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
         Color flat = new Color().set(1F, 1F, 1F, color.a);
         boolean pack = VanillaFormColorPass.usesPack();
+        /* In the pass of a pack the program of the pack lights the flat color again: its emission boost adds light instead of shading, which keeps the faces nearly even (they keep a little of
+         * their diffuse light). A boost larger than 1 does not help: measured in game, the pack does not add the square of a large one */
+        ShaderProgram emitting = pack ? program.get() : null;
+        boolean boosted = emitting != null && PackEmission.supports(emitting);
+        SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
 
         try (RenderPassState state = new RenderPassState())
         {
@@ -172,8 +176,12 @@ public final class ModelSurfaceColorPass
             /* The program writes the flat color with the opacity of the intensity as its alpha (it does not premultiply it): blended as ONE it added the whole color whatever the intensity, and a
              * paint of 0.01 turned the form white */
             RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            redraw(() -> MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program, shaders,
-                selected -> draw.render(selected, flat, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
+
+            try (PackEmission boost = boosted ? new PackEmission(emitting, 1F) : null)
+            {
+                redraw(() -> MaskedModelColorPass.renderSurface(paint, 3, ColorPassPlan.of(step), bounds, root, program, shaders,
+                    selected -> draw.render(selected, flat, LightmapTextureManager.MAX_LIGHT_COORDINATE)));
+            }
         }
     }
 

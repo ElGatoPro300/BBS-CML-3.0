@@ -6,6 +6,7 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
 import mchorse.bbs_mod.effects.color.render.ColorWorldView;
+import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -48,6 +49,8 @@ public final class MobPackColorPass implements AutoCloseable
     private final Set<Integer> programs = new HashSet<>();
     private final List<ColorMaskUniformScope> masks = new ArrayList<>();
     private final List<ColorLayerUniformScope> layers = new ArrayList<>();
+    private final List<PackEmission> boosts = new ArrayList<>();
+    private float emission;
 
     /** @return the brightness of a colour above 1, which the colour of a vertex (a byte a channel) cannot hold; the program multiplies it back */
     public static float gainOf(Color color)
@@ -103,6 +106,17 @@ public final class MobPackColorPass implements AutoCloseable
         return new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination, gain);
     }
 
+    /**
+     * Gives the layers of the pass the emission boost of the pack, so what they draw is not shaded again (a luminous paint): the programs that take it get it once, and it is taken off when the
+     * pass closes.
+     */
+    public MobPackColorPass emitting(float value)
+    {
+        this.emission = value;
+
+        return this;
+    }
+
     /** Called when a layer of the mob starts to draw, with its program already set. */
     public void layer(RenderLayer layer)
     {
@@ -140,6 +154,11 @@ public final class MobPackColorPass implements AutoCloseable
 
         this.masks.add(new ColorMaskUniformScope(program, this.effects, this.rootView, this.surface, this.mode));
 
+        if (this.emission > 0F && PackEmission.supports(shader))
+        {
+            this.boosts.add(new PackEmission(shader, this.emission));
+        }
+
         if (!this.plan.isEmpty())
         {
             this.layers.add(new ColorLayerUniformScope(program, this.plan, this.bounds, this.rootView, ColorWorldView::current));
@@ -167,6 +186,11 @@ public final class MobPackColorPass implements AutoCloseable
         if (this.gain != 1F)
         {
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        }
+
+        for (int i = this.boosts.size() - 1; i >= 0; i--)
+        {
+            this.boosts.get(i).close();
         }
 
         for (int i = this.layers.size() - 1; i >= 0; i--)

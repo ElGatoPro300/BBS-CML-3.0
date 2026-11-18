@@ -15,7 +15,6 @@ import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
-import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
@@ -125,8 +124,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private Entity entity;
     /** The colour layers of the pass that draws with a shader pack, read by the hook of each layer */
     private MobPackColorPass packColors;
-    /** Whether the draw in progress is the overlay of a luminous paint, queued after the shader pack (it draws only the paint). */
-    private boolean overlayOnly;
     /** Whether the draw in course draws every layer with the program of BBS, which no shader pack lights (No shading) */
     private boolean bbsProgram;
     /** The brightness above 1 of the colour of the pass that draws with the programs of BBS, which a vertex cannot hold */
@@ -1281,47 +1278,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.LUMINOUS))
         {
-            /* The program of the pack would light the paint again: it is drawn after the pack composed the frame, with the program of BBS */
-            if (!this.overlayOnly && this.deferLuminous(draw, ColorPassPlan.of(step)))
-            {
-                continue;
-            }
-
+            /* The paint is drawn in the pass of the pack with its emission boost, which adds light instead of shading it again */
             SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
 
             this.drawPackRedraw(draw, consumers, first, sorted, MobPackColorPass.redraw(paint, 3, ColorPassPlan.of(step), draw.bounds(), draw.stack(),
-                GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1F), new Color().set(1F, 1F, 1F, base.a));
+                GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1F).emitting(1F), new Color().set(1F, 1F, 1F, base.a));
         }
-    }
-
-    /**
-     * Queues one luminous paint of the mob to the queue drawn after the shader pack composed the frame, as an overlay (only the paint, no
-     * body) with the pose and the stack the mob has now.
-     */
-    private boolean deferLuminous(MobDraw draw, ColorPassPlan paint)
-    {
-        if (BBSSettings.postCompositeDepth != null && !BBSSettings.postCompositeDepth.get())
-        {
-            /* Without the depth of the scene the queue draws with no depth test: the paint would show through everything */
-            return false;
-        }
-
-        MobDraw overlay = new MobDraw(SoftFlatDraw.copyOf(draw.stack()), draw.light(), draw.overlay(), draw.target(), null, draw.baked(), draw.delta(), draw.tint(), false, draw.ui(),
-            draw.values(), draw.pose().copy(), draw.poseOverlay().copy(), draw.texture(), draw.dragon(), null, paint, draw.bounds(), draw.capture(), draw.piece(), draw.limbs(), draw.motion());
-
-        return SoftFlatDraw.deferPostComposite(draw.ui(), false, true, () -> SoftFlatDraw.eyeDistanceSq(overlay.stack()), () ->
-        {
-            this.overlayOnly = true;
-
-            try
-            {
-                VanillaFormColorPass.forcingNativePrograms(() -> this.replay(overlay));
-            }
-            finally
-            {
-                this.overlayOnly = false;
-            }
-        });
     }
 
     /** A redraw over the mob: the glow of a bone is added to what is there, the paint covers it, and neither writes depth. */
@@ -1433,14 +1395,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         Color base = draw.tint() == null ? Color.white() : draw.tint();
-
-        if (this.overlayOnly)
-        {
-            ModelSurfaceColorPass.renderAddedPasses(plan, draw.bounds(), draw.stack(), VanillaFormColorPass.PLAIN, base,
-                (selected, shade, illumination) -> this.drawShaded(draw, consumers, first, program, sorted, selected, shade, illumination));
-
-            return;
-        }
 
         VanillaFormColorPass.run(plan, draw.bounds(), draw.stack(), base, draw.light(),
             (selected, shade, illumination) -> this.drawShaded(draw, consumers, first, program, sorted, selected, shade, illumination));

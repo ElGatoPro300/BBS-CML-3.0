@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -118,38 +117,17 @@ public final class VanillaFormColorPass
     }
 
     /**
-     * The effects of a flat form that draws its glows with the program of the pack, as the model form does: without a pack the same plan as
-     * {@link #effectsOf}; with one, only the glows (the effects that run in the shader and the luminous paints are left out: the first need a
-     * program that carries them, the second go after the frame, see {@link #luminousAfterPack}).
+     * The effects of a flat form that draws its glows and luminous paints with the program of the pack, as the model form does: without a pack the same plan as {@link #effectsOf}; with one, only
+     * the passes drawn over the form (the effects that run in the shader need a program that carries them).
      */
-    public static ColorPassPlan glowEffectsOf(ColorPassPlan plan, ColorBounds bounds)
+    public static ColorPassPlan addedEffectsOf(ColorPassPlan plan, ColorBounds bounds)
     {
         if (plan.isEmpty() || !(BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()))
         {
             return effectsOf(plan, bounds);
         }
 
-        return plan.forLimb(null).visibleIn(bounds).glowOnly();
-    }
-
-    /**
-     * The luminous paints of the whole form, to draw after the pack composed the frame, or none: the paint is flat color over the form, which the
-     * program of the pack would light again. Only in the world with a pack, and when the setting that lets a form draw after the pack is on.
-     */
-    public static ColorPassPlan luminousAfterPack(ColorPassPlan plan, ColorBounds bounds)
-    {
-        if (plan.isEmpty() || !usesPack() || !canDrawAfterPack())
-        {
-            return ColorPassPlan.EMPTY;
-        }
-
-        return plan.forLimb(null).visibleIn(bounds).luminousOnly();
-    }
-
-    /** @return whether a form may draw after the pack composed the frame (the setting {@code postCompositeDepth}) */
-    public static boolean canDrawAfterPack()
-    {
-        return BBSSettings.postCompositeDepth == null || BBSSettings.postCompositeDepth.get();
+        return plan.forLimb(null).visibleIn(bounds).addedOnly();
     }
 
     /**

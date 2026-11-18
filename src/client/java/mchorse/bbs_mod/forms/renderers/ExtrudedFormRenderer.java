@@ -131,8 +131,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             /* The effects go through the program of the pack too (the entity one the geometry is drawn with, which the pack patched), as the model form does; the luminous paints, which the
              * pack would light again, are queued for after the frame when the setting lets the form draw there */
             ColorPassPlan all = VanillaFormColorPass.layerEffectsOf(formPlan, bounds);
-            ColorPassPlan luminous = VanillaFormColorPass.luminousAfterPack(formPlan, bounds);
-            ColorPassPlan plan = VanillaFormColorPass.usesPack() && VanillaFormColorPass.canDrawAfterPack() ? all.withoutLuminous() : all;
+            ColorPassPlan plan = all;
             Color tint = new Color().set(r, g, b, a);
             GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
             GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(this.form);
@@ -179,7 +178,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
                     this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
                 }
                 ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, image, true, pass.opacity(), light, ui || picking)));
-                this.deferLuminous(luminous, bounds, data, drawStack, tint, light, overlay, ui, picking);
             };
 
             /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */
@@ -254,38 +252,6 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
             this.drawModel(effect == null ? shader : () -> effect, data, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
         });
-    }
-
-    /**
-     * The luminous paints of the form with a shader pack: flat color over the geometry, drawn after the pack composed the frame with the programs of the mod (the pack would light a paint
-     * again), with the depth of the scene pulled a little toward the camera.
-     */
-    private void deferLuminous(ColorPassPlan luminous, ColorBounds bounds, ModelVAO data, MatrixStack drawStack, Color tint, int light, int overlay, boolean ui, boolean picking)
-    {
-        if (luminous.isEmpty() || ui || picking)
-        {
-            return;
-        }
-
-        Color color = tint.copy();
-
-        SoftFlatDraw.deferPostComposite(ui, picking, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack), () -> VanillaFormColorPass.forcingNativePrograms(() ->
-        {
-            RenderSystem.polygonOffset(-1F, -1F);
-            RenderSystem.enablePolygonOffset();
-
-            try
-            {
-                /* Only the paints: the form itself was drawn by the pack */
-                ModelSurfaceColorPass.renderAddedPasses(luminous, bounds, drawStack, VanillaFormColorPass.PLAIN, color, (program, shade, illumination) ->
-                    this.drawModel(() -> VanillaFormColorPass.shaderOf(program), data, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay));
-            }
-            finally
-            {
-                RenderSystem.disablePolygonOffset();
-                RenderSystem.polygonOffset(0F, 0F);
-            }
-        }));
     }
 
     /** The glint of the modifier over the form: the geometry drawn again with the glint program, limited by the alpha of the image. */

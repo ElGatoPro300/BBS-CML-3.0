@@ -31,23 +31,11 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
 
     /** Whether the pass that is running is the second one of a form replayed once per pass (see {@link #replay}): it draws the surfaces and their glint only. */
     private static boolean surfacesOnly;
-    /** Whether the first pass of a form drawn once per pass sent its luminous paints to the queue after the pack: the second pass must not draw them again. */
-    private static boolean luminousDeferred;
 
     /** Whether a mesh draw is being replayed from a queue (later than the draw of the form, in the order of the queue). */
     static boolean isSurfacesOnly()
     {
         return surfacesOnly;
-    }
-
-    static void markLuminousDeferred()
-    {
-        luminousDeferred = true;
-    }
-
-    static boolean isLuminousDeferred()
-    {
-        return luminousDeferred;
     }
 
     static boolean isReplaying()
@@ -165,8 +153,6 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
              * near faces with the surfaces and their glint only. The glint of the far faces is drawn before the near faces of the body, which let through what their opacity says (see below); the depth
              * the far faces left does not hide it, it is behind the near faces that are drawn after */
             PassState state = PassState.capture();
-
-            luminousDeferred = false;
 
             mesh.wrap((geometry) -> () -> SoftFaceReplay.single(true, this.flipWinding, geometry)).run();
             /* What the far pass left set (the matrices a pass of the glint or of the outline changed, the depth and the blend) is put back: the second pass is the entry again, as the queue made it */

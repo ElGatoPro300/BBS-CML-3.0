@@ -7,7 +7,6 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
-import mchorse.bbs_mod.effects.color.render.ColorShaders;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
 import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
@@ -389,14 +388,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         ColorPassPlan colorPlan = ColorElementPlans.bodyOf(ColorModifierPlans.planOf(this.form));
         int base = VanillaFormColorPass.usesPack() ? darkened(color, colorPlan) : color.getARGBColor();
 
-        /* With a pack the luminous paints are not drawn with its program (it would light the flat color again): they are drawn after the pack composed the frame */
-        ColorPassPlan afterPack = VanillaFormColorPass.luminousAfterPack(colorPlan, bounds);
-
-        if (!afterPack.isEmpty())
-        {
-            this.deferLuminous(context, root, bounds, afterPack, color, draw);
-        }
-
         TextColorPass.run(colorPlan, bounds, root, color, light, (program, tint, illumination) ->
         {
             ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
@@ -424,44 +415,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             int alpha = (int) (MathUtils.clamp(tint.a, 0F, 1F) * 255F) << 24;
 
             redrawGlow(effect, tint, false, (r, g, b) -> draw.draw(true, alpha | channel(r) << 16 | channel(g) << 8 | channel(b)));
-        });
-    }
-
-    /**
-     * Queues the luminous paints of the form to the queue that is drawn after the shader pack composed the frame: the text is drawn again, in the flat color of each paint, with the
-     * program of the mod (nothing of the pack is left to follow then). The stack of the draw is kept, as it is moved on when the form is done.
-     */
-    private void deferLuminous(FormRenderingContext context, MatrixStack root, ColorBounds bounds, ColorPassPlan plan, Color color, TextDraw draw)
-    {
-        MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
-        Color base = color.copy();
-
-        SoftFlatDraw.deferPostComposite(context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(kept), () ->
-        {
-            context.stack.push();
-            context.stack.peek().getPositionMatrix().set(kept.peek().getPositionMatrix());
-            context.stack.peek().getNormalMatrix().set(kept.peek().getNormalMatrix());
-
-            try
-            {
-                VanillaFormColorPass.forcingNativePrograms(() -> ModelSurfaceColorPass.renderAddedPasses(plan, bounds, root, VanillaFormColorPass.PLAIN, ColorShaders.TEXT, base, (program, tint, illumination) ->
-                {
-                    ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
-
-                    if (effect == null)
-                    {
-                        return;
-                    }
-
-                    int alpha = (int) (MathUtils.clamp(tint.a, 0F, 1F) * 255F) << 24;
-
-                    redrawGlow(effect, tint, false, (r, g, b) -> draw.draw(true, alpha | channel(r) << 16 | channel(g) << 8 | channel(b)));
-                }));
-            }
-            finally
-            {
-                context.stack.pop();
-            }
         });
     }
 
@@ -811,7 +764,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     {
         boolean glowing = !context.isPicking() && root != null;
         ColorBounds glowBounds = TextColorPass.bounds(SCALE, x, y, w, h);
-        ColorPassPlan formGlow = glowing ? VanillaFormColorPass.glowEffectsOf(wholePlan, glowBounds) : null;
+        ColorPassPlan formGlow = glowing ? VanillaFormColorPass.addedEffectsOf(wholePlan, glowBounds) : null;
         ShaderProgram emissiveProgram = glowing ? emissiveText() : null;
         /* The copies are in the plane of the text: how far back the outline is is an offset of depth of its draw (a shift along Z is only behind from the front) */
         OutlineTextPass.Copy copy = (dx, dy, depth, argb, lineLight) ->
@@ -930,7 +883,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         /* The glow of the layers (their own and the one of a color modifier). The masks that are relative to the form are placed in the box of the text itself, the one the text is
          * drawn with, and not in that box grown by the widest layer: in a bigger box the same mask cuts at another height in the outline than in the text */
         ColorBounds bounds = glowBounds;
-        ColorPassPlan plan = VanillaFormColorPass.glowEffectsOf(wholePlan, bounds);
+        ColorPassPlan plan = VanillaFormColorPass.addedEffectsOf(wholePlan, bounds);
 
         OutlineTextGlow.glow(this.form, plan, opacity, false, bounds, root, copy, (program, tint, restricted, copies) ->
         {
