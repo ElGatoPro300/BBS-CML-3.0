@@ -16,7 +16,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
-import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.film.views.ViewPickingController;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -148,21 +147,6 @@ public class FilmPickingController implements GizmoViewport
     public StencilFormFramebuffer getGizmoStencil()
     {
         return this.stencil;
-    }
-
-    protected Matrix4f getGizmoView()
-    {
-        if (this instanceof ViewPickingController)
-        {
-            SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
-
-            if (scope != null && scope.camera != null)
-            {
-                return scope.camera.view;
-            }
-        }
-
-        return this.host.panel().lastView;
     }
 
     @Override
@@ -348,11 +332,8 @@ public class FilmPickingController implements GizmoViewport
         /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();
 
-        Matrix4f view = this.getGizmoView();
-
-        RenderSystem.setProjectionMatrix(this.getGizmoProjection(), VertexSorter.BY_Z);
-        InverseView.set(new Matrix3f(view).invert());
-
+        RenderSystem.setProjectionMatrix(this.host.panel().lastProjection, VertexSorter.BY_Z);
+        InverseView.set(new Matrix3f(this.host.panel().lastView).invert());
 
         /* Render the stencil */
         MatrixStack worldStack = this.worldRenderContext.matrixStack();
@@ -360,7 +341,7 @@ public class FilmPickingController implements GizmoViewport
         Gizmo.INSTANCE.setViewportHeight(area.h);
         worldStack.push();
         worldStack.loadIdentity();
-        MatrixStackUtils.multiply(worldStack, view);
+        MatrixStackUtils.multiply(worldStack, this.host.panel().lastView);
         this.renderStencil(this.worldRenderContext, context, altPressed);
         worldStack.pop();
 
@@ -465,7 +446,7 @@ public class FilmPickingController implements GizmoViewport
 
     private void renderStencil(WorldRenderContext renderContext, UIContext context, boolean altPressed)
     {
-        Area viewport = this.getGizmoArea();
+        Area viewport = this.host.panel().preview.getViewport();
 
         if ((!(this instanceof ViewPickingController) && !viewport.isInside(context)) || this.host.actorControl().isControlling())
         {
@@ -526,7 +507,7 @@ public class FilmPickingController implements GizmoViewport
                     .replayGizmo(this.host.panel().getController().isReplayGizmoActive())
                     .bone(bone == null || !UIBaseMenu.shouldRenderAxes() ? null : bone.a, bone != null && bone.b.placesOnOwnFrame())
                     .space(bone == null ? TransformSpace.LOCAL : bone.b)
-                    .view(this.getGizmoView()));
+                    .view(this.host.panel().lastView));
             }
 
             int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);

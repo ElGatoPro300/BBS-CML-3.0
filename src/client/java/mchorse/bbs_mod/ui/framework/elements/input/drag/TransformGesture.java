@@ -640,7 +640,7 @@ public class TransformGesture implements DragContext
 
         this.fineCursor.update(mx, my);
 
-        if (!SecondarySceneRenderer.get().isEditingSecondary() && (rawX <= border || rawX >= w - border))
+        if (rawX <= border || rawX >= w - border)
         {
             int wrapX;
 
