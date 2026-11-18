@@ -312,18 +312,27 @@ final class OutlineFlatWalls
 
                 if (eligible(layer.style(), image, still))
                 {
+                    OutlineGeometryStyle style = layer.style();
                     OutlineMobWalls.Shape shape = OutlineMobWalls.shape(image, quadXY, uvXY, grow, true);
-                    /* Only the far layer of the sheet, the one the color shows: the other one is not seen, and the glint over it is what fought */
+                    /* Both layers of the sheet are made, wound as the ones of the color are, and drawn with the culling on: only the one that faces the viewer is seen, which is the one the color shows (the
+                     * other one is not, and the glint over it is what fought). Choosing the layer by where the plane looks left the sheet of an item without glint */
                     Matrix4f walled = walls(matrix, grow);
-                    float[][] sheet = OutlineMobWalls.sheetMesh(behind(matrix), shape.rects(), SHEET, 1F, frontOf(matrix) ? 0 : 1);
-                    float[][] walls = OutlineMobWalls.wallMesh(walled, shape.segments(), grow / 2F, 1F, true);
+                    float[][] sheet = OutlineMobWalls.sheetMesh(behind(matrix), shape.rects(), SHEET, 1F);
 
                     toStack(sheet[1], toStack);
-                    toStack(walls[1], toStack);
-
                     RenderSystem.setShaderTexture(1, white);
+                    RenderSystem.enableCull();
                     mesh(program, sheet, r, g, b, flat[3], light);
-                    mesh(program, walls, r, g, b, flat[3], light);
+                    RenderSystem.disableCull();
+
+                    /* The walls are the ones of the option "Walls in flat parts": with it off the exact shape is made for the sheet alone (the sprites of the items) and there is no glint over them */
+                    if (style.walls())
+                    {
+                        float[][] walls = OutlineMobWalls.wallMesh(walled, shape.segments(), grow / 2F, 1F, true);
+
+                        toStack(walls[1], toStack);
+                        mesh(program, walls, r, g, b, flat[3], light);
+                    }
                 }
                 else if (image != null)
                 {
