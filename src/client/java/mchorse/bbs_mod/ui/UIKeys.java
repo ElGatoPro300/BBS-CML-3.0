@@ -1000,6 +1000,8 @@ public class UIKeys
     public static final IKey GENERAL_EDIT = L10n.lang("bbs.ui.edit");
     public static final IKey GENERAL_ERROR = L10n.lang("bbs.ui.error");
     public static final IKey GENERAL_EXPORT = L10n.lang("bbs.ui.export");
+    public static final IKey GENERAL_FFMPEG_DOWNLOAD = L10n.lang("bbs.ui.ffmpeg.download");
+    public static final IKey GENERAL_FFMPEG_DOWNLOAD_SUCCESS = L10n.lang("bbs.ui.ffmpeg.download_success");
     public static final IKey GENERAL_FFMPEG_ERROR_DESCRIPTION = L10n.lang("bbs.ui.ffmpeg.error-description");
     public static final IKey GENERAL_FFMPEG_ERROR_GUIDE = L10n.lang("bbs.ui.ffmpeg.error-guide");
     public static final IKey GENERAL_FFMPEG_ERROR_GUIDE_LINK = L10n.lang("bbs.ui.ffmpeg.error-guide_link");
@@ -1783,9 +1785,17 @@ public class UIKeys
     public static final IKey VALUE_RESET = L10n.lang("bbs.ui.value_reset");
     public static final IKey VIDEO_SETTINGS_WIDTH = L10n.lang("bbs.ui.video_settings.width");
     public static final IKey WELCOME_DISCORD = L10n.lang("bbs.ui.welcome.discord");
+    public static final IKey WELCOME_FFMPEG_DOWNLOAD_FAILED = L10n.lang("bbs.ui.welcome.ffmpeg_download_failed");
+    public static final IKey WELCOME_FFMPEG_DOWNLOADING = L10n.lang("bbs.ui.welcome.ffmpeg_downloading");
+    public static final IKey WELCOME_FFMPEG_EXTRACTING = L10n.lang("bbs.ui.welcome.ffmpeg_extracting");
+    public static final IKey WELCOME_FFMPEG_FETCHING = L10n.lang("bbs.ui.welcome.ffmpeg_fetching");
     public static final IKey WELCOME_FFMPEG_FOUND = L10n.lang("bbs.ui.welcome.ffmpeg_found");
+    public static final IKey WELCOME_FFMPEG_INVALID_FILE = L10n.lang("bbs.ui.welcome.ffmpeg_invalid_file");
+    public static final IKey WELCOME_FFMPEG_NO_PATH = L10n.lang("bbs.ui.welcome.ffmpeg_no_path");
     public static final IKey WELCOME_FFMPEG_NOT_FOUND = L10n.lang("bbs.ui.welcome.ffmpeg_not_found");
     public static final IKey WELCOME_FFMPEG_PICK = L10n.lang("bbs.ui.welcome.ffmpeg_pick");
+    public static final IKey WELCOME_FFMPEG_UNSUPPORTED_OS = L10n.lang("bbs.ui.welcome.ffmpeg_unsupported_os");
+    public static final IKey WELCOME_FFMPEG_VERIFYING = L10n.lang("bbs.ui.welcome.ffmpeg_verifying");
     public static final IKey WELCOME_INTRO_QUOTE = L10n.lang("bbs.ui.welcome.intro_quote");
     public static final IKey WELCOME_INTRO_SKIP = L10n.lang("bbs.ui.welcome.intro_skip");
     public static final IKey WELCOME_KEYBINDS_HINT = L10n.lang("bbs.ui.welcome.keybinds_hint");

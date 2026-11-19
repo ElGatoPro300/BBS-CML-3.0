@@ -14,6 +14,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
@@ -29,11 +30,13 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShap
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
+import mchorse.bbs_mod.ui.utils.ClientFFmpegDownloader;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.OS;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
 import java.io.File;
@@ -242,6 +245,7 @@ public class UIValueMap
 
             if (value == BBSSettings.videoEncoderPath)
             {
+                ClientFFmpegDownloader downloader = new ClientFFmpegDownloader();
                 UIIcon browse = new UIIcon(Icons.FOLDER, (button) ->
                 {
                     button.setEnabled(false);
@@ -258,7 +262,67 @@ public class UIValueMap
                 });
                 browse.tooltip(UIKeys.GENERAL_FFMPEG_FIND);
 
-                return Arrays.asList(UI.labelRow(UIValueFactory.label(value), 20, browse),
+                UIIcon download = new UIIcon(Icons.DOWNLOAD, (button) ->
+                {
+                    if (downloader.isRunning())
+                    {
+                        downloader.cancel();
+
+                        return;
+                    }
+
+                    browse.setEnabled(false);
+                    UIContext context = textbox.getContext();
+
+                    if (context != null)
+                    {
+                        context.notifyOrUpdate(UIKeys.WELCOME_FFMPEG_FETCHING, Colors.BLUE);
+                    }
+
+                    downloader.start(new ClientFFmpegDownloader.Listener()
+                    {
+                        @Override
+                        public void onProgress(IKey status, float progress)
+                        {
+                            if (context != null)
+                            {
+                                context.notifyOrUpdate(status, Colors.BLUE);
+                            }
+                        }
+
+                        @Override
+                        public void onSuccess(Path installedPath)
+                        {
+                            browse.setEnabled(true);
+                            textbox.setText(value.get());
+
+                            if (context != null)
+                            {
+                                context.notifySuccess(UIKeys.GENERAL_FFMPEG_DOWNLOAD_SUCCESS);
+                            }
+                        }
+
+                        @Override
+                        public void onError(IKey error)
+                        {
+                            browse.setEnabled(true);
+
+                            if (context != null)
+                            {
+                                context.notifyError(error);
+                            }
+                        }
+
+                        @Override
+                        public void onCancelled()
+                        {
+                            browse.setEnabled(true);
+                        }
+                    });
+                });
+                download.tooltip(UIKeys.GENERAL_FFMPEG_DOWNLOAD);
+
+                return Arrays.asList(UI.labelRow(UIValueFactory.label(value), 40, UI.row(0, download, browse)),
                     UIValueFactory.commetTooltip(textbox.w(0), value));
             }
 
