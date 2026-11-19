@@ -509,6 +509,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
     private static void uploadPixelsToTexture(TextureManager textures, Link link, Pixels pixels)
     {
+        int previousBinding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         Texture texture = textures.createTexture(link, GL11.GL_NEAREST);
 
         pixels.rewindBuffer();
@@ -550,7 +551,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
             }
         }
 
-        texture.unbind();
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousBinding);
         pixels.rewindBuffer();
     }
 

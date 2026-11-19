@@ -8,6 +8,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
@@ -182,31 +183,34 @@ public final class UITextureTweenControls
         originY.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_Y);
         originZ.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_Z);
 
-        UITextureTweenOrigin3DPicker picker = new UITextureTweenOrigin3DPicker(
-            () -> resolveTargetModelForm(editor, keyframe),
-            keyframe::getValue,
-            () -> TextureTweenSettings.of(keyframe),
-            (picked) ->
-            {
-                originX.setValue(picked.x);
-                originY.setValue(picked.y);
-                originZ.setValue(picked.z);
-
-                applyToSelected(editor, keyframe, (s) ->
+        UIButton openPicker = new UIButton(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN, (b) ->
+        {
+            UITextureTweenOrigin3DPicker.openOverlay(
+                b.getContext(),
+                () -> resolveTargetModelForm(editor, keyframe),
+                keyframe::getValue,
+                () -> TextureTweenSettings.of(keyframe),
+                (picked) ->
                 {
-                    s.setOriginX(picked.x);
-                    s.setOriginY(picked.y);
-                    s.setOriginZ(picked.z);
-                });
-            }
-        );
+                    originX.setValue(picked.x);
+                    originY.setValue(picked.y);
+                    originZ.setValue(picked.z);
 
-        picker.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
+                    applyToSelected(editor, keyframe, (s) ->
+                    {
+                        s.setOriginX(picked.x);
+                        s.setOriginY(picked.y);
+                        s.setOriginZ(picked.z);
+                    });
+                }
+            );
+        });
+
+        openPicker.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
 
         container.add(replaceToggle);
-        container.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN).marginTop(4));
+        container.add(openPicker.marginTop(4));
         container.add(UI.row(originX, originY, originZ));
-        container.add(picker.marginTop(4));
     }
 
     private static void appendFlashControls(
