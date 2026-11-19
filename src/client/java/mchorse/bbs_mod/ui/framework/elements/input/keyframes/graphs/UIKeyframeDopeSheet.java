@@ -58,6 +58,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     private List<UIKeyframeElement> elements = new ArrayList<>();
     private List<UIKeyframeSheet> sheets = new ArrayList<>();
     private Map<UIKeyframeSheet, Integer> sheetYCache = new HashMap<>();
+    private Map<UIKeyframeGroup, Integer> groupYCache = new HashMap<>();
     private UIKeyframeSheet lastSheet;
     private Map<UIKeyframeSheet, UIKeyframeSheet> poseTabRoots = new HashMap<>();
     private Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = new HashMap<>();
@@ -104,6 +105,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         this.poseTree.updateAnimated();
         this.sheetYCache.clear();
+        this.groupYCache.clear();
         this.dopeSheet.scrollSize = this.calculateLayout(this.elements, 0) + this.getTopMargin();
     }
 
@@ -119,6 +121,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 }
 
                 this.sheetYCache.put(sheet, y);
+            }
+            else if (element instanceof UIKeyframeGroup group)
+            {
+                this.groupYCache.put(group, y);
             }
 
             y += (int) this.trackHeight;
@@ -546,6 +552,28 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int relY = mouseY - this.getDopeSheetY();
 
         for (Map.Entry<UIKeyframeSheet, Integer> entry : this.sheetYCache.entrySet())
+        {
+            int y = entry.getValue();
+
+            if (relY >= y && relY < y + this.trackHeight)
+            {
+                return entry.getKey();
+            }
+        }
+
+        return null;
+    }
+
+    public UIKeyframeGroup getGroup(int mouseY)
+    {
+        if (mouseY < this.keyframes.contentArea.y || mouseY >= this.keyframes.contentArea.ey())
+        {
+            return null;
+        }
+
+        int relY = mouseY - this.getDopeSheetY();
+
+        for (Map.Entry<UIKeyframeGroup, Integer> entry : this.groupYCache.entrySet())
         {
             int y = entry.getValue();
 

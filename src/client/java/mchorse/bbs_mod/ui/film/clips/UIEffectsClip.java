@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
@@ -13,6 +14,8 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UILabelListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -622,14 +625,26 @@ public class UIEffectsClip extends UIClip<EffectsClip>
                 });
             }).order(-3);
 
-            UIKeyframeSheet sheet = this.keyframes.view.getDopeSheet().getSheet(this.getContext().mouseY);
+            int mouseY = this.getContext().mouseY;
+            UIKeyframeSheet sheet = this.keyframes.view.getDopeSheet().getSheet(mouseY);
+
+            if (sheet == null)
+            {
+                UIKeyframeGroup group = this.keyframes.view.getDopeSheet().getGroup(mouseY);
+
+                if (group != null)
+                {
+                    sheet = this.findFirstSheet(group);
+                }
+            }
 
             if (sheet != null)
             {
+                UIKeyframeSheet targetSheet = sheet;
+
                 menu.action(Icons.REMOVE, UIKeys.CAMERA_PANELS_EFFECTS_REMOVE, Colors.RED, () ->
                 {
-                    this.clip.channels.removeChannel(sheet.channel);
-                    this.fillData();
+                    this.removeEffectCategory(targetSheet);
                 });
             }
         });
@@ -642,6 +657,62 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
+    }
+
+    private UIKeyframeSheet findFirstSheet(UIKeyframeGroup group)
+    {
+        for (UIKeyframeElement child : group.children)
+        {
+            if (child instanceof UIKeyframeSheet childSheet)
+            {
+                return childSheet;
+            }
+            if (child instanceof UIKeyframeGroup childGroup)
+            {
+                UIKeyframeSheet nested = this.findFirstSheet(childGroup);
+
+                if (nested != null)
+                {
+                    return nested;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private void removeEffectCategory(UIKeyframeSheet sheet)
+    {
+        String category = EffectsClip.getChannelCategory(sheet.channel.getId());
+
+        if ("other".equals(category))
+        {
+            this.clip.channels.removeChannel(sheet.channel);
+            this.fillData();
+
+            return;
+        }
+
+        BaseValue.edit(this.clip, (clip) ->
+        {
+            for (KeyframeChannel<?> channel : new ArrayList<>(clip.channels.getAllKeyframeChannels()))
+            {
+                if (category.equals(EffectsClip.getChannelCategory(channel.getId())))
+                {
+                    clip.channels.removeChannel(channel);
+                }
+            }
+
+            for (KeyframeChannel<?> channel : new ArrayList<>(clip.staticValues.getAllKeyframeChannels()))
+            {
+                if (category.equals(EffectsClip.getChannelCategory(channel.getId())))
+                {
+                    clip.staticValues.removeChannel(channel);
+                }
+            }
+        });
+
+        this.fillData();
     }
 
     private UIKeyframeSheet createKeyframeSheet(KeyframeChannel<?> channel, boolean separator)
