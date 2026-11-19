@@ -27,6 +27,12 @@ public final class ModelSurfaceColorPass
     public static void render(ColorEffects effects, boolean picking, PoseStack root,
         Supplier<GlProgram> program, Color color, int light, Draw draw)
     {
+        render(effects, picking, root, program, color, light, draw, false);
+    }
+
+    public static void render(ColorEffects effects, boolean picking, PoseStack root,
+        Supplier<GlProgram> program, Color color, int light, Draw draw, boolean nativeProgram)
+    {
         if (picking || BBSRendering.isIrisShadowPass())
         {
             draw.render(program, color, light);
@@ -36,7 +42,7 @@ public final class ModelSurfaceColorPass
 
         ColorEffects grading = new ColorEffects(effects.brightness(), effects.contrast(), effects.hue(), effects.saturation(),
             effects.mask(), effects.paint(), SurfaceColor.DISABLED);
-        MaskedModelColorPass.render(grading, false, root, program, graded -> draw.render(graded, color, light));
+        MaskedModelColorPass.render(grading, false, root, program, graded -> draw.render(graded, color, light), nativeProgram);
 
         SurfaceColor glow = effects.glow();
 

@@ -3,6 +3,10 @@ package mchorse.bbs_mod.ui.forms;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
@@ -57,6 +61,7 @@ public class UIFormList extends UIElement
     public UIElement bar;
     public UIElement actions;
     public UITextbox search;
+    public UIIcon addCategory;
     public UIIcon edit;
     public UIIcon close;
 
@@ -101,10 +106,10 @@ public class UIFormList extends UIElement
         this.close = new UIIcon(Icons.CLOSE, this::close);
         this.close.wh(18, 18);
 
-        UIIcon add = new UIIcon(Icons.ADD, (button) -> this.createCategory(null));
-        add.tooltip(UIKeys.FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY, Direction.BOTTOM);
-        add.wh(18, 18);
-        this.actions.add(add, this.edit, this.close);
+        this.addCategory = new UIIcon(Icons.ADD, (button) -> this.createCategory(null));
+        this.addCategory.tooltip(UIKeys.FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY, Direction.BOTTOM);
+        this.addCategory.wh(18, 18);
+        this.actions.add(this.addCategory, this.edit, this.close);
 
         this.bar.add(new UIRenderable(this::renderTopBarBackground), this.search, this.actions);
         this.forms.relative(this).x(0).y(TOP_BAR_H + 4).w(1F).h(1F, -(TOP_BAR_H + 4));
@@ -240,6 +245,11 @@ public class UIFormList extends UIElement
 
     public void createCategory(UserFormCategory parent)
     {
+        if (!BbsOpClientState.canUsePanels() || !BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR))
+        {
+            return;
+        }
+
         UIOverlay.addOverlay(this.getContext(), new UIPromptOverlayPanel(
             UIKeys.FORMS_CATEGORIES_ADD_CATEGORY_TITLE,
             UIKeys.FORMS_CATEGORIES_ADD_CATEGORY_DESCRIPTION,
@@ -385,6 +395,11 @@ public class UIFormList extends UIElement
 
     private void edit(UIIcon b)
     {
+        if (!BbsOpClientState.canUsePanels() || !BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR))
+        {
+            return;
+        }
+
         this.palette.toggleEditor();
     }
 
@@ -527,6 +542,23 @@ public class UIFormList extends UIElement
         BBSRendering.setupGuiEntityDiffuseLighting();
 
         this.drag.update(context);
+        boolean canEditForms = BbsOpClientState.canUsePanels() && BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR);
+        boolean canEditSelected = canEditForms;
+        Form selectedForm = this.getSelected();
+
+        if (canEditSelected && selectedForm instanceof ModelForm modelForm)
+        {
+            String modelId = modelForm.model.get();
+
+            if (modelId != null && !AssetLockClient.canEdit(AssetLockType.MODEL, modelId))
+            {
+                canEditSelected = false;
+            }
+        }
+
+        this.edit.setEnabled(canEditSelected);
+        this.addCategory.setEnabled(canEditForms);
+
         super.render(context);
         this.drag.render(context);
     }

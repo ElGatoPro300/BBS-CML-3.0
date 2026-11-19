@@ -9,6 +9,7 @@ import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
@@ -28,6 +29,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIClipsPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.pov.PovOverlayMenus;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIAnimationToPoseOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
@@ -47,6 +49,7 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
@@ -127,7 +130,12 @@ public class UIReplaysEditor extends UIElement {
                 Icons.POSE,
                 L10n.lang("bbs.ui.film.replays.category.pose"),
                 L10n.lang("bbs.ui.film.replays.category.pose.tooltip")
-        );
+        ),
+        POV(Icons.VISIBLE, L10n.lang("bbs.ui.film.replays.category.all"), UIKeys.POV.get("title")),
+        POV_HAND(Icons.POSE, UIKeys.POV_HANDS, UIKeys.POV_HANDS),
+        POV_HUD(Icons.HEART, UIKeys.HOTBAR.get("recorded_hud"), UIKeys.HOTBAR.get("recorded_hud")),
+        POV_BODY_PARTS(Icons.BLOCK, UIKeys.FORMS_EDITOR_BODY_PART, UIKeys.FORMS_EDITOR_BODY_PART),
+        POV_ACTIONS(Icons.CONVERT, UIKeys.FORMS_EDITORS_ACTIONS_TITLE, UIKeys.FORMS_EDITORS_ACTIONS_TITLE);
 
         public final Icon icon;
         public final IKey label;
@@ -253,21 +261,15 @@ public class UIReplaysEditor extends UIElement {
 
         this.setCategory(ReplayCategory.ALL);
 
-        this.keys()
-                .register(Keys.REPLAYS_TAB_1, () -> this.setCategory(ReplayCategory.ALL))
+        List<KeyCombo> categoryKeys = List.of(Keys.REPLAYS_TAB_1, Keys.REPLAYS_TAB_2, Keys.REPLAYS_TAB_3,
+            Keys.REPLAYS_TAB_4, Keys.REPLAYS_TAB_5);
+        for (int i = 0; i < categoryKeys.size(); i++)
+        {
+            int index = i;
+            this.keys().register(categoryKeys.get(i), () -> this.pickCategory(index))
+                .label(() -> UIReplayCategoryBar.categories(this.category).get(index).label.get())
                 .category(UIKeys.FILM_REPLAY_TITLE);
-        this.keys()
-                .register(Keys.REPLAYS_TAB_2, () -> this.setCategory(ReplayCategory.PLAYER))
-                .category(UIKeys.FILM_REPLAY_TITLE);
-        this.keys()
-                .register(Keys.REPLAYS_TAB_3, () -> this.setCategory(ReplayCategory.ACTIONS))
-                .category(UIKeys.FILM_REPLAY_TITLE);
-        this.keys()
-                .register(Keys.REPLAYS_TAB_4, () -> this.setCategory(ReplayCategory.MODEL))
-                .category(UIKeys.FILM_REPLAY_TITLE);
-        this.keys()
-                .register(Keys.REPLAYS_TAB_5, () -> this.setCategory(ReplayCategory.POSE))
-                .category(UIKeys.FILM_REPLAY_TITLE);
+        }
         this.keys()
                 .register(Keys.REPLAYS_CYCLE_TAB, this::cycleCategory)
                 .category(UIKeys.FILM_REPLAY_TITLE);
@@ -276,17 +278,28 @@ public class UIReplaysEditor extends UIElement {
         this.markContainer();
     }
 
-    private void cycleCategory()
+    private void pickCategory(int index)
     {
-        ReplayCategory[] values = ReplayCategory.values();
-        int direction = Window.isShiftPressed() ? -1 : 1;
-        int index = MathUtils.cycler(this.category.ordinal() + direction, 0, values.length - 1);
-
-        this.setCategory(values[index]);
+        List<ReplayCategory> values = UIReplayCategoryBar.categories(this.category);
+        this.setCategory(values.get(index));
     }
 
-    private void setCategory(ReplayCategory c) {
+    private void cycleCategory()
+    {
+        List<ReplayCategory> values = UIReplayCategoryBar.categories(this.category);
+        int direction = Window.isShiftPressed() ? -1 : 1;
+        int index = MathUtils.cycler(values.indexOf(this.category) + direction, 0, values.size() - 1);
+
+        this.setCategory(values.get(index));
+    }
+
+    public void setCategory(ReplayCategory c) {
         this.category = c;
+        if (this.filmPanel.actionEditor != null)
+        {
+            this.filmPanel.actionEditor.setClips(this.replay == null ? null
+                : c == ReplayCategory.POV_ACTIONS ? this.replay.pov.actions : this.replay.actions);
+        }
         this.updateChannelsList();
     }
 
@@ -351,11 +364,21 @@ public class UIReplaysEditor extends UIElement {
         }
 
         this.replayProperties.setReplay(replay);
-        this.filmPanel.actionEditor.setClips(replay == null ? null : replay.actions);
+        this.filmPanel.actionEditor.setClips(replay == null ? null
+            : this.category == ReplayCategory.POV_ACTIONS ? replay.pov.actions : replay.actions);
         this.updateChannelsList();
 
         if (select && replay != null) {
             this.replaysList.replays.scrollToReplay(replay);
+        }
+
+        Film film = this.filmPanel.getData();
+
+        if (replay != previousReplay && film != null && film.getId() != null && !film.getId().isEmpty())
+        {
+            int idx = replay == null ? -1 : film.replays.getList().indexOf(replay);
+
+            CollabFilmClientNetwork.sendReplaySelection(film.getId(), idx);
         }
     }
 
@@ -453,6 +476,12 @@ public class UIReplaysEditor extends UIElement {
             this.keyframeEditor.view.duration(() -> this.film.camera.calculateDuration());
             this.keyframeEditor.view.context(menu -> {
                 UIKeyframeSheet clicked = this.keyframeEditor.view.getGraph().getSheet(this.getContext().mouseY);
+                if (this.category == ReplayCategory.POV_ACTIONS || this.category == ReplayCategory.POV_HUD
+                    || this.category == ReplayCategory.ALL && this.replay != null && (this.replay.pov.enabled.get() || this.replay.pov.hasData()))
+                {
+                    PovOverlayMenus.add(menu, this.getContext(), this.replay,
+                        this.replay == null ? 0 : this.replay.getTick(this.filmPanel.getCursor()), clicked, this::updateChannelsList);
+                }
                 PoseTrackMenus.add(menu, this.keyframeEditor.view.getDopeSheet(), clicked, this::updateChannelsList);
                 Form sheetForm = clicked != null && clicked.property != null ? FormUtils.getForm(clicked.property) : null;
                 if (sheetForm instanceof ModelForm modelForm) {

@@ -6,7 +6,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
 {
-    private UITextbox string;
+    protected UITextbox string;
 
     public UIStringKeyframeFactory(Keyframe<String> keyframe, UIKeyframes editor)
     {

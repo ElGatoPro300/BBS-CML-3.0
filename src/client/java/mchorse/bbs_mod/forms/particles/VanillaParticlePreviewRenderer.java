@@ -116,6 +116,7 @@ public final class VanillaParticlePreviewRenderer
 
             result.submit(queue, this.cameraState);
         }
+
     }
 
     private static final class PreviewCamera extends net.minecraft.client.Camera

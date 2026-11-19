@@ -1,0 +1,89 @@
+package mchorse.bbs_mod.graphics.window;
+
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.InverseView;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Camera;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+
+/** Minecraft world and camera rendering adapters. */
+public final class SceneRenderBackend
+{
+    public static float delta()
+    {
+        return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+    }
+
+    public static float delta(SceneContext context)
+    {
+        return context.delta();
+    }
+
+    public static void frustum(Camera camera, Matrix4f view, Matrix4f projection)
+    {}
+
+    public static void fog(Camera camera, float delta)
+    {}
+
+    public static void renderWorld(Camera camera, Matrix4f view, Matrix4f projection)
+    {}
+
+    public static final class CameraState implements AutoCloseable
+    {
+        private final Matrix4f camera = new Matrix4f(BBSRendering.camera);
+        private final Matrix3f inverse = new Matrix3f(InverseView.get());
+
+        @Override
+        public void close()
+        {
+            BBSRendering.camera.set(this.camera);
+            InverseView.set(this.inverse);
+        }
+    }
+
+    public static void worldChanges(Runnable changed, Runnable unloaded)
+    {
+        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, world) ->
+        {
+            changed.run();
+
+            if (world == null)
+            {
+                unloaded.run();
+            }
+        });
+    }
+
+    public static Vec3 cameraPosition(Camera camera)
+    {
+        return camera.position();
+    }
+
+    public static Vec3 previousPosition(Entity entity)
+    {
+        return new Vec3(entity.xOld, entity.yOld, entity.zOld);
+    }
+
+    public static Screen currentScreen()
+    {
+        return Minecraft.getInstance().screen;
+    }
+
+    public static Matrix4f cameraView(Camera camera, float roll)
+    {
+        return new Matrix4f().rotateZ((float) Math.toRadians(roll))
+            .rotate(camera.rotation().conjugate(new Quaternionf()));
+    }
+
+    private SceneRenderBackend()
+    {}
+}

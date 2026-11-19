@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.utils.keys;
 
+import mchorse.bbs_mod.collab.coop.CoopKeys;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.value.ValueKeyCombo;
 import mchorse.bbs_mod.ui.Keys;
@@ -18,6 +19,7 @@ public class KeybindSettings
     public static void registerClasses()
     {
         classes.add(Keys.class);
+        classes.add(CoopKeys.class);
     }
 
     public static void registerClass(Class clazz)

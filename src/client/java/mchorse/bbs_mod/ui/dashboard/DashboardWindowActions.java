@@ -8,6 +8,12 @@ public interface DashboardWindowActions
     default void fillToolsMenu(ContextMenuManager menu)
     {}
 
+    default void fillHistoryToolsMenu(ContextMenuManager menu)
+    {}
+
+    default void fillCollabToolsMenu(ContextMenuManager menu)
+    {}
+
     default void fillPanelsMenu(ContextMenuManager menu)
     {}
 

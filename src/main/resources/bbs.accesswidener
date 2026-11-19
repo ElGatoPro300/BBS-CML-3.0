@@ -8,6 +8,10 @@ accessible method net/minecraft/util/thread/BlockableEventLoop getRunningThread 
 accessible method net/minecraft/world/entity/LivingEntity setLivingEntityFlag (IZ)V
 accessible method net/minecraft/world/entity/Entity setSharedFlag (IZ)V
 
+accessible class net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon
+accessible field net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon name Lnet/minecraft/network/chat/Component;
+accessible method net/minecraft/client/gui/screens/debug/GameModeSwitcherScreen$GameModeIcon extractIcon (Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V
+
 accessible method net/minecraft/client/particle/SingleQuadParticle setAlpha (F)V
 accessible field net/minecraft/client/particle/SingleQuadParticle alpha F
 mutable field net/minecraft/client/particle/SingleQuadParticle alpha F

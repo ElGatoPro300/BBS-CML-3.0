@@ -14,7 +14,7 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 public abstract class GlStateManagerMixin
 {
     /**
-     * Every shader program is made current through this call, the vanilla {@code ShaderProgram#bind} and the
+     * Every shader program is made current through this call, the vanilla {@code GlProgram#bind} and the
      * Iris {@code ExtendedShader#bind} (which does not call super) alike. In the Iris shadow pass the program
      * that was just made current receives the "this is a BBS form" uniform.
      */

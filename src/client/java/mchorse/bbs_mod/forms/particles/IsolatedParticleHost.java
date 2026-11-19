@@ -1,0 +1,17 @@
+package mchorse.bbs_mod.forms.particles;
+
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.Lightmap;
+
+import java.util.List;
+
+/** Renderer-instance scope, never a static active-particle flag. */
+public interface IsolatedParticleHost
+{
+    VanillaParticleScope bbs$getParticleScope();
+
+    void bbs$setParticleScope(VanillaParticleScope scope);
+
+    void bbs$renderIsolated(List<Particle> particles, Lightmap lightmap, Camera camera, float transition, boolean translucent);
+}

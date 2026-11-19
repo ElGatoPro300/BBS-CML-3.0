@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.FormPropertyAliases;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.effects.color.ValueColorEffects;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -37,6 +38,7 @@ public abstract class Form extends ValueGroup
     public final ValueBoolean animatable = new ValueBoolean("animatable", true);
     public final ValueString trackName = new ValueString("track_name", "");
     public final ValueFloat lighting = new ValueFloat("lighting", 1F);
+    public final ValueColorEffects colorEffects = new ValueColorEffects("color_effects");
     public final ValueString name = new ValueString("name", "");
     public final ValueTransform transform = new ValueTransform("transform", new Transform());
     public final ValueTransform transformOverlay = new ValueTransform("transform_overlay", new Transform());
@@ -91,6 +93,7 @@ public abstract class Form extends ValueGroup
         this.add(this.animatable);
         this.add(this.trackName);
         this.add(this.lighting);
+        this.add(this.colorEffects);
         this.add(this.name);
         this.add(this.transform);
         this.add(this.transformOverlay);

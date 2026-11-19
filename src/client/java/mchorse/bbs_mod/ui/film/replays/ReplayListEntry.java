@@ -15,31 +15,45 @@ public final class ReplayListEntry
 
     public final Kind kind;
     public final String folderName;
+    public final String categoryName;
+    public final int count;
     public final Replay replay;
     /** Horizontal inset for replay rows under a category header. */
     public final int indent;
 
-    private ReplayListEntry(Kind kind, String folderName, Replay replay, int indent)
+    private ReplayListEntry(Kind kind, String folderName, String categoryName, int count, Replay replay, int indent)
     {
         this.kind = kind;
         this.folderName = folderName == null ? "" : folderName;
+        this.categoryName = categoryName == null ? "" : categoryName;
+        this.count = count;
         this.replay = replay;
         this.indent = indent;
     }
 
     public static ReplayListEntry folder(String name)
     {
-        return new ReplayListEntry(Kind.FOLDER, name, null, 0);
+        return folder(name, 0);
+    }
+
+    public static ReplayListEntry folder(String name, int count)
+    {
+        return new ReplayListEntry(Kind.FOLDER, name, name, count, null, 0);
     }
 
     public static ReplayListEntry replay(Replay replay)
     {
-        return replay(replay, 0);
+        return replay(replay, 0, "");
     }
 
     public static ReplayListEntry replay(Replay replay, int indent)
     {
-        return new ReplayListEntry(Kind.REPLAY, "", replay, indent);
+        return replay(replay, indent, "");
+    }
+
+    public static ReplayListEntry replay(Replay replay, int indent, String categoryName)
+    {
+        return new ReplayListEntry(Kind.REPLAY, "", categoryName, 0, replay, indent);
     }
 
     public boolean isReplay()

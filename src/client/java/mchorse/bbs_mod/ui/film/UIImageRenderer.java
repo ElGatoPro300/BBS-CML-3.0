@@ -130,6 +130,12 @@ public class UIImageRenderer
 
                 if (program != null)
                 {
+                    int premultipliedLocation = GL20.glGetUniformLocation(program.getProgramId(), "Premultiplied");
+                    if (premultipliedLocation >= 0)
+                    {
+                        BBSShaders.withProgram(program, bound -> GL20.glUniform1i(premultipliedLocation, overlay.premultipliedTexture ? 1 : 0));
+                    }
+
                     int location = GL20.glGetUniformLocation(program.getProgramId(), "BlendMode");
                     if (location >= 0)
                     {

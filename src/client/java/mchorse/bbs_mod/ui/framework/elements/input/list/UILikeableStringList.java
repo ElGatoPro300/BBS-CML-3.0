@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.list;
 
 import mchorse.bbs_mod.audio.SoundLikeManager;
+import mchorse.bbs_mod.collab.sync.OversizedRowPainter;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -127,6 +128,8 @@ public class UILikeableStringList extends UIStringList
             this.editButton.area.set(currentIconX, iconY, 16, 16);
             this.editButton.render(context);
         }
+
+        OversizedRowPainter.paintRow(context, element, x, y, this.area.w, this.scroll.scrollItemSize);
     }
     
     @Override

@@ -48,7 +48,7 @@ import java.util.Set;
 /**
  * BakedStructure
  *
- * Pre-tesselated structure mesh holding vertex buffers partitioned by RenderLayer.
+ * Pre-tesselated structure mesh holding vertex buffers partitioned by RenderType.
  * Replayed efficiently each frame with custom matrix transformations and color tinting.
  */
 public class BakedStructure

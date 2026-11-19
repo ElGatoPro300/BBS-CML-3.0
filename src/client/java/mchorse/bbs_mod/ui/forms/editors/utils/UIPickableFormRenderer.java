@@ -8,7 +8,9 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -49,6 +51,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     private Supplier<Boolean> renderForm;
     /** When set, controls mesh/grid draw separately from gizmos (model-block F7). */
     private Supplier<Boolean> renderFormMesh;
+    private IFormPreviewScene previewScene;
+    private boolean previousGrid;
 
     public UIPickableFormRenderer(UIFormEditor formEditor)
     {
@@ -58,6 +62,54 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     public void updatable()
     {
         this.update = true;
+    }
+
+    public void setPreviewScene(IFormPreviewScene scene)
+    {
+        if (this.previewScene == null) this.previousGrid = this.grid;
+        this.previewScene = scene;
+        this.grid = scene == null ? this.previousGrid : false;
+        this.stencil.clearPicking();
+        if (this.hasParent()) this.resize();
+    }
+
+    public boolean hasPreviewScene()
+    {
+        return this.previewScene != null;
+    }
+
+    private IFormPreviewScene activeScene()
+    {
+        return this.previewScene != null && this.previewScene.supports(this.form) ? this.previewScene : null;
+    }
+
+    @Override
+    public void setupPosition()
+    {
+        IFormPreviewScene scene = this.activeScene();
+        if (scene == null) super.setupPosition();
+        else scene.setupCamera(this);
+    }
+
+    @Override
+    protected void processInputs(UIContext context)
+    {
+        if (this.activeScene() == null) super.processInputs(context);
+        else this.dragging = 0;
+    }
+
+    public MatrixCache collectMatrices(Form root, float transition)
+    {
+        IFormPreviewScene scene = this.activeScene();
+        return scene == null ? FormUtilsClient.getRenderer(root).collectMatrices(this.getTargetEntity(), transition)
+            : scene.collectMatrices(root, this.getTargetEntity(), transition);
+    }
+
+    private void drawPreview(FormRenderingContext context)
+    {
+        IFormPreviewScene scene = this.activeScene();
+        if (scene == null) FormUtilsClient.render(this.form, context);
+        else scene.render(this.form, context);
     }
 
     public StencilFormFramebuffer getStencil()
@@ -125,8 +177,11 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
     private void ensureFramebuffer()
     {
-        this.stencil.setup(Link.bbs("stencil_form"));
-        this.stencil.resizeGUI(this.area.w, this.area.h);
+        try (RenderPassState state = new RenderPassState())
+        {
+            this.stencil.setup(Link.bbs("stencil_form"));
+            this.stencil.resizeGUI(this.area.w, this.area.h);
+        }
     }
 
     @Override
@@ -233,7 +288,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         if (this.shouldRenderFormMesh())
         {
-            FormUtilsClient.render(this.form, formContext);
+            this.drawPreview(formContext);
 
             if (this.form.hitbox.get())
             {
@@ -249,41 +304,30 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         if (this.area.isInside(context))
         {
-            GlStateManager._disableScissorTest();
-
-            this.stencilMap.setup();
-            this.stencil.apply();
-
-            this.stencil.bindForPick();
-            FormUtilsClient.render(this.form, formContext.stencilMap(this.stencilMap));
-            this.stencil.bindForPick();
-
-            Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
-            PoseStack stack = this.stack;
-
-            stack.pushPose();
-
-            if (matrix != null)
+            try (RenderPassState state = new RenderPassState())
             {
-                MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
+                GlStateManager._disableScissorTest();
+                this.stencilMap.setup();
+                this.stencil.apply();
+                this.stencil.bindForPick();
+                this.drawPreview(formContext.stencilMap(this.stencilMap));
+                this.stencil.bindForPick();
+                Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
+                PoseStack stack = this.stack;
+                stack.pushPose();
+                try
+                {
+                    if (matrix != null) MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
+                    Gizmo.INSTANCE.reorientForSpace(stack, this.formEditor.getGizmoSpace(), this.camera.view, this.getSceneAxes());
+                    if (!UIBaseMenu.isHideGizmoHeld()) Gizmo.INSTANCE.renderStencil(stack);
+                }
+                finally
+                {
+                    stack.popPose();
+                }
+                this.stencil.pickGUI(context, this.area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
+                this.stencil.unbind(this.stencilMap);
             }
-
-            this.stencil.bindForPick();
-            Gizmo.INSTANCE.reorientForSpace(stack, this.formEditor.getGizmoSpace(), this.camera.view, this.getSceneAxes());
-
-            if (!UIBaseMenu.isHideGizmoHeld())
-            {
-                Gizmo.INSTANCE.renderStencil(stack);
-            }
-
-            stack.popPose();
-
-            this.stencil.pickGUI(context, this.area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
-            this.stencil.unbind(this.stencilMap);
-
-            BBSRendering.clearTextureUnit0();
-
-            GlStateManager._enableScissorTest();
         }
         else
         {
@@ -348,6 +392,18 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     @Override
     public void render(UIContext context)
     {
+        if (this.activeScene() != null)
+        {
+            Area preview = this.formEditor.sidebars.getPreviewArea();
+            if (this.area.w != preview.w || this.area.h != preview.h)
+            {
+                try (RenderPassState state = new RenderPassState())
+                {
+                    this.stencil.resizeGUI(preview.w, preview.h);
+                }
+            }
+            this.area.set(preview.x, preview.y, preview.w, preview.h);
+        }
         super.render(context);
 
         this.gizmo.renderSphereHighlight(context);

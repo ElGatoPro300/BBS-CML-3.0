@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSResources;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.collab.sync.CollabAssetSyncClient;
 import mchorse.bbs_mod.l10n.L10nUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -197,6 +198,25 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
 
         this.view.add(UI.label(UIKeys.UTILITY_AUDIO), openAudioEditor.marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.label(UIKeys.UTILITY_DEV_MODE), devMode.marginBottom(UIConstants.SECTION_GAP));
+
+        UIToggle syncDownload = new UIToggle(UIKeys.COLLAB_UTILITY_SYNC_DOWNLOAD, (b) -> BBSSettings.assetSyncDownload.set(b.getValue()));
+        syncDownload.setValue(BBSSettings.assetSyncDownload.get());
+        UIToggle syncUpload = new UIToggle(UIKeys.COLLAB_UTILITY_SYNC_UPLOAD, (b) -> BBSSettings.assetSyncUpload.set(b.getValue()));
+        syncUpload.setValue(BBSSettings.assetSyncUpload.get());
+        UIToggle syncReceive = new UIToggle(UIKeys.COLLAB_UTILITY_SYNC_RECEIVE, (b) ->
+        {
+            BBSSettings.assetSyncReceive.set(b.getValue());
+            CollabAssetSyncClient.sendSyncPref();
+        });
+        syncReceive.setValue(BBSSettings.assetSyncReceive.get());
+        UIToggle syncProgress = new UIToggle(UIKeys.COLLAB_UTILITY_SYNC_PROGRESS, (b) -> BBSSettings.assetSyncProgressBar.set(b.getValue()));
+        syncProgress.setValue(BBSSettings.assetSyncProgressBar.get());
+        UIToggle syncProgressAlways = new UIToggle(UIKeys.COLLAB_UTILITY_SYNC_PROGRESS_ALWAYS, (b) -> BBSSettings.assetSyncProgressBarAlways.set(b.getValue()));
+        syncProgressAlways.setValue(BBSSettings.assetSyncProgressBarAlways.get());
+        UIButton collabDownload = new UIButton(UIKeys.COLLAB_UTILITY_SYNC_BTN_DOWNLOAD, (b) -> CollabAssetSyncClient.requestModelResync());
+        UIButton collabUpload = new UIButton(UIKeys.COLLAB_UTILITY_SYNC_BTN_UPLOAD, (b) -> CollabAssetSyncClient.forceUploadModels());
+
+        this.view.add(UI.label(UIKeys.COLLAB_UTILITY_SYNC_TITLE), UI.row(collabDownload, collabUpload).marginBottom(4), UI.column(syncDownload, syncUpload, syncReceive, syncProgress, syncProgressAlways).marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.label(IKey.raw("CDN")), UI.row(cdnDownload, cdnUpload));
         this.content.add(this.view);
     }

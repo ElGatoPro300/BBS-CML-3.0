@@ -2,12 +2,16 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
+import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 
 import net.minecraft.client.particle.Particle;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Particle.class)
 public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
@@ -40,5 +44,19 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     public void bbs$setCollision(boolean collision)
     {
         this.hasPhysics = collision;
+    }
+
+    @Override
+    public void bbs$tint(float red, float green, float blue, float alpha)
+    {}
+
+    @Inject(method = "getBrightness", at = @At("HEAD"), cancellable = true)
+    private void bbs$viewLight(float transition, CallbackInfoReturnable<Integer> info)
+    {
+        Integer light = VanillaParticleScope.light();
+        if (light != null && this.bbs$emitter != null)
+        {
+            info.setReturnValue(light);
+        }
     }
 }

@@ -904,7 +904,7 @@ public class Batcher2D
     public void applyScissor()
     {
         Minecraft client = Minecraft.getInstance();
-        /* DrawContext scissors are deferred; immediate form meshes need the same clip now. */
+        /* GuiGraphicsExtractor scissors are deferred; immediate form meshes need the same clip now. */
         ScreenRectangle clip = this.context.scissorStack.peek();
         if (clip == null)
         {

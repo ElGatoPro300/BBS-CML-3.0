@@ -9,6 +9,7 @@ import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -35,6 +36,7 @@ public class Replay extends ValueGroup
     public final ValueForm form = new ValueForm("form");
     public final ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
     public final FormProperties properties = new FormProperties("properties");
+    public final ReplayPov pov = new ReplayPov("pov");
     public final Clips actions = new Clips("actions", BBSMod.getFactoryActionClips());
 
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
@@ -71,6 +73,7 @@ public class Replay extends ValueGroup
         this.add(this.form);
         this.add(this.keyframes);
         this.add(this.properties);
+        this.add(this.pov);
         this.add(this.actions);
 
         this.add(this.enabled);
@@ -199,6 +202,7 @@ public class Replay extends ValueGroup
     {
         this.keyframes.shift(tick);
         this.properties.shift(tick);
+        this.pov.shift(tick);
         this.actions.shift(tick);
     }
 

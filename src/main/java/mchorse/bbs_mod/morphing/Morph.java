@@ -79,6 +79,12 @@ public class Morph
         return this.form;
     }
 
+    /** Isolated preview entities assign presentation without gameplay hooks or animation restarts. */
+    public void setFormForRendering(Form form)
+    {
+        this.form = form;
+    }
+
     public void setForm(Form form)
     {
         if (form == null && this.form != null && this.entity.getMcEntity() instanceof Player player)
