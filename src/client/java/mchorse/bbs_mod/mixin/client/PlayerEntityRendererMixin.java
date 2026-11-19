@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.bridge.IEntityRenderState;
+import mchorse.bbs_mod.film.pov.PovArmRenderer;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
@@ -57,10 +59,19 @@ public class PlayerEntityRendererMixin
 
     private void renderArm(PoseStack matrices, int light, InteractionHand hand, CallbackInfo info)
     {
-        AbstractClientPlayer player = Minecraft.getInstance().player;
+        Minecraft client = Minecraft.getInstance();
+        AbstractClientPlayer player = client.player;
 
         if (player == null)
         {
+            return;
+        }
+
+        PovPlaybackFrame pov = PovPlaybackFrame.current(client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+
+        if (pov != null && pov.hands() && PovArmRenderer.render(pov, player, matrices, light, hand == InteractionHand.MAIN_HAND))
+        {
+            info.cancel();
             return;
         }
 

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.utils.keyframes;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIClips;
@@ -27,6 +28,27 @@ public class UIFilmKeyframes extends UIKeyframes
         this.absolute = true;
 
         return this;
+    }
+
+    @Override
+    public int getLabelWidth()
+    {
+        return this.absolute
+            ? BBSSettings.editorLayoutSettings.getKeyframeLabelWidth()
+            : BBSSettings.editorLayoutSettings.getCameraKeyframeLabelWidth();
+    }
+
+    @Override
+    protected void setLabelWidth(int width)
+    {
+        if (this.absolute)
+        {
+            BBSSettings.editorLayoutSettings.setKeyframeLabelWidth(width);
+        }
+        else
+        {
+            BBSSettings.editorLayoutSettings.setCameraKeyframeLabelWidth(width);
+        }
     }
 
     public long getClipOffset()
@@ -69,7 +91,7 @@ public class UIFilmKeyframes extends UIKeyframes
 
         if (keyframe != null)
         {
-            this.editor.setCursor((int) keyframe.getTick());
+            this.editor.setCursor((int) (keyframe.getTick() + this.getClipOffset()));
         }
     }
 

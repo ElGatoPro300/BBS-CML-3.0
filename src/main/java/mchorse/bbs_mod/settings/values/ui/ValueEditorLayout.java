@@ -46,6 +46,7 @@ public class ValueEditorLayout extends BaseValue
     private float stateEditorSizeH = 0.7F;
     private float stateEditorSizeV = 0.25F;
     private int keyframeLabelWidth = 120;
+    private int cameraKeyframeLabelWidth = 140;
 
     /**
      * Sidebar splitter positions keyed by splitter id (see {@code UISplitter}). The unit is the
@@ -240,6 +241,16 @@ public class ValueEditorLayout extends BaseValue
         BaseValue.edit(this, (v) -> this.keyframeLabelWidth = MathUtils.clamp(keyframeLabelWidth, 40, 400));
     }
 
+    public int getCameraKeyframeLabelWidth()
+    {
+        return MathUtils.clamp(this.cameraKeyframeLabelWidth, 40, 400);
+    }
+
+    public void setCameraKeyframeLabelWidth(int cameraKeyframeLabelWidth)
+    {
+        BaseValue.edit(this, (v) -> this.cameraKeyframeLabelWidth = MathUtils.clamp(cameraKeyframeLabelWidth, 40, 400));
+    }
+
     /* Remembered placements */
 
     /** Where {@code panelId} sat in layout {@code id} before it was removed, or {@code null}. */
@@ -375,6 +386,7 @@ public class ValueEditorLayout extends BaseValue
         data.putFloat("state_editor_size_h", this.stateEditorSizeH);
         data.putFloat("state_editor_size_v", this.stateEditorSizeV);
         data.putInt("keyframe_label_width", this.keyframeLabelWidth);
+        data.putInt("camera_keyframe_label_width", this.cameraKeyframeLabelWidth);
 
         MapType splits = new MapType();
 
@@ -488,6 +500,7 @@ public class ValueEditorLayout extends BaseValue
         this.stateEditorSizeH = map.getFloat("state_editor_size_h", 0.7F);
         this.stateEditorSizeV = map.getFloat("state_editor_size_v", 0.25F);
         this.keyframeLabelWidth = map.getInt("keyframe_label_width", 120);
+        this.cameraKeyframeLabelWidth = map.getInt("camera_keyframe_label_width", this.keyframeLabelWidth);
 
         MapType splits = map.getMap("splits");
 

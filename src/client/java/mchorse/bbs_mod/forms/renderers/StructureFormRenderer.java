@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
@@ -306,6 +307,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         MatrixStackUtils.multiply(matrices, uiMatrix);
         matrices.scale(uiScale, uiScale, uiScale);
 
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, false);
         Vector3f offset = this.getOffset();
         matrices.translate(offset.x, offset.y, offset.z);
 
@@ -321,17 +323,20 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         consumers.setUI(true);
 
-        if (opacity == SoftClass.SOFT)
+        colors.run(() ->
         {
-            this.softDraw.draw(this.baked, matrices, LightTexture.FULL_BLOCK, tint, false,
-                () -> this.renderBlockEntities(matrices, consumers, LightTexture.FULL_BLOCK, OverlayTexture.NO_OVERLAY, set));
-        }
-        else if (opacity == SoftClass.OPAQUE)
-        {
-            this.baked.render(matrices.last(), consumers, LightTexture.FULL_BLOCK, tint);
-            this.renderBlockEntities(matrices, consumers, LightTexture.FULL_BLOCK, OverlayTexture.NO_OVERLAY, set);
-            consumers.endBatch();
-        }
+            if (opacity == SoftClass.SOFT)
+            {
+                this.softDraw.draw(this.baked, matrices, LightTexture.FULL_BLOCK, tint, false,
+                    () -> this.renderBlockEntities(matrices, consumers, LightTexture.FULL_BLOCK, OverlayTexture.NO_OVERLAY, set));
+            }
+            else if (opacity == SoftClass.OPAQUE)
+            {
+                this.baked.render(matrices.last(), consumers, LightTexture.FULL_BLOCK, tint);
+                this.renderBlockEntities(matrices, consumers, LightTexture.FULL_BLOCK, OverlayTexture.NO_OVERLAY, set);
+                consumers.endBatch();
+            }
+        });
 
         consumers.setUI(false);
 
@@ -344,7 +349,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
      *
      * @return {@code true} if the draw was queued
      */
-    private boolean deferSoft(FormRenderingContext context, Color tintColor, int light, int tint)
+    private boolean deferSoft(FormRenderingContext context, Color tintColor, int light, int tint, FormColorDraw colors)
     {
         PoseStack drawStack = SoftFlatDraw.copyOf(context.stack);
         Vec3i size = this.data.size;
@@ -357,7 +362,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
          * The block entities keep their own render layers (other vertex formats than the BBS model shader), so
          * they stay on the live path, lit by the pack. */
         if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
-            () -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> {})))
+            () -> colors.run(() -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> {}))))
         {
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -367,7 +372,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             return true;
         }
 
-        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance, () -> this.softDraw.draw(baked, drawStack, light, tint, false, blockEntities));
+        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance, () -> colors.run(() -> this.softDraw.draw(baked, drawStack, light, tint, false, blockEntities)));
     }
 
     @Override
@@ -391,6 +396,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             light = (light & 0xFFFF0000) | (blockLight << 4);
         }
 
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), context.stack, context.isPicking());
         context.stack.pushPose();
 
         Vector3f offset = this.getOffset();
@@ -426,7 +432,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 return;
             }
 
-            if (!isPicking && this.deferSoft(context, tintColor, light, tint))
+            if (!isPicking && this.deferSoft(context, tintColor, light, tint, colors))
             {
                 context.stack.popPose();
                 GlStateManager._enableDepthTest();

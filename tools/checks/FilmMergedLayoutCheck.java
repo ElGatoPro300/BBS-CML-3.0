@@ -37,6 +37,13 @@ public final class FilmMergedLayoutCheck
     {
         EditorLayoutNode film = EditorLayoutNode.defaultFilmLayout();
         Set<String> none = new HashSet<>();
+        require(!has(ensure(film, none, false, null), "free_camera"), "A new layout automatically added the optional free camera");
+        EditorLayoutNode withCamera = EditorLayoutNode.copyWithInsertSplitAt(film, "preview", "free_camera", EditorLayoutNode.EDGE_RIGHT);
+        require(has(ensure(withCamera, none, false, null), "free_camera"), "A saved free-camera panel was removed");
+        EditorLayoutNode legacyCamera = EditorLayoutNode.copyWithSwappedPanels(withCamera, "free_camera", "bbs_bonus:free_camera");
+        require(has(ensure(legacyCamera, none, false, null), "free_camera"), "A legacy free-camera panel was not preserved");
+        require(!has(ensure(withCamera, Set.of("free_camera"), false, null), "free_camera"), "An intentionally hidden camera came back");
+
 
         /* Separate mode behaves as before: the default layout is already complete */
         EditorLayoutNode separate = ensure(film, none, false, null);

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
+import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
@@ -62,6 +63,30 @@ public class UIDropdown extends UICirculate
 
     private void open(UIContext context)
     {
+        UISimpleContextMenu menu = this.createMenu(context);
+
+        if (menu == null)
+        {
+            return;
+        }
+
+        menu.getEvents().register(UIRemovedEvent.class, (e) ->
+        {
+            this.opened = false;
+            this.closedAt = System.currentTimeMillis();
+        });
+
+        this.opened = true;
+
+        context.replaceContextMenu(menu);
+    }
+
+    /**
+     * Build the context menu displayed when clicking this dropdown.
+     * Subclasses may override this to return custom categorized menus.
+     */
+    protected UISimpleContextMenu createMenu(UIContext context)
+    {
         ContextMenuManager manager = new ContextMenuManager().custom(new UIDropdownList(this.area));
         List<IKey> labels = this.getLabels();
 
@@ -77,18 +102,10 @@ public class UIDropdown extends UICirculate
             manager.action(new DropdownAction(labels.get(i), () -> this.pick(index), i == this.getValue()));
         }
 
-        manager.onClose((e) ->
-        {
-            this.opened = false;
-            this.closedAt = System.currentTimeMillis();
-        });
-
-        this.opened = true;
-
-        context.replaceContextMenu(manager.create());
+        return manager.create();
     }
 
-    private void pick(int index)
+    protected void pick(int index)
     {
         this.setValue(index);
 

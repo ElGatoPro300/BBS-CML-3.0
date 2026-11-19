@@ -50,7 +50,7 @@ public class FilmControllerContext
     public boolean replayGizmo;
     public boolean hurtOverlay = true;
 
-    private FilmControllerContext()
+    public FilmControllerContext()
     {}
 
     private void reset()

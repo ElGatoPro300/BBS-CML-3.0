@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.camera.clips.hud.HotbarClip;
+import mchorse.bbs_mod.camera.clips.hud.HotbarContent;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
@@ -44,7 +45,12 @@ public final class HotbarReplaySource
                 }
             }
         }
-        MapType sampled = clip.content.sample(frame.localTick(), clip.animateContent.get(), source);
+        return sampleContent(clip.content, frame.localTick(), clip.animateContent.get(), source);
+    }
+
+    public static MapType sampleContent(HotbarContent content, float tick, boolean animated, MapType source)
+    {
+        MapType sampled = content.sample(tick, animated, source);
         if (source != null)
         {
             for (String key : source.keys())
@@ -58,7 +64,7 @@ public final class HotbarReplaySource
         return sampled;
     }
 
-    private static MapType snapshot(Film film, String id, float tick, Map<String, MapType> snapshots)
+    public static MapType snapshot(Film film, String id, float tick, Map<String, MapType> snapshots)
     {
         Replay replay = film.replays.getList().stream().filter(entry -> entry.getId().equals(id)).findFirst().orElse(null);
         if (replay == null || !replay.enabled.get())

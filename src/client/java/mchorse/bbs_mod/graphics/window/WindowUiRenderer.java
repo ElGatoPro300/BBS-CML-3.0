@@ -1,0 +1,79 @@
+package mchorse.bbs_mod.graphics.window;
+
+import mchorse.bbs_mod.graphics.RenderBackend;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIRenderingContext;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
+import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
+import mchorse.bbs_mod.utils.window.WindowViewport;
+
+import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import org.joml.Matrix3x2fStack;
+
+/**
+ * Native GUI submission for a shared detached menu.
+ */
+public final class WindowUiRenderer
+{
+    private WindowUiRenderer()
+    {}
+
+    public static void render(DetachedPanelMenu menu, WindowViewport viewport, RenderTarget target)
+    {
+        Minecraft client = Minecraft.getInstance();
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, new GuiRenderState(), viewport.width(), viewport.height());
+        UIRenderingContext context = new UIRenderingContext(graphics);
+
+        menu.context.setup(context);
+        menu.context.setTransition(SceneRenderBackend.delta());
+        menu.prepareFrame();
+        menu.renderMenu(context, menu.context.mouseX, menu.context.mouseY);
+        context.executeRunnables();
+    }
+
+    public static PoseStack thumbnailStack(UIContext context)
+    {
+        return new PoseStack();
+    }
+
+    public static PoseStack modelStack(UIModelRenderer renderer, UIContext context)
+    {
+        return new PoseStack();
+    }
+
+    public static void shifted(UIContext context, Runnable render)
+    {
+        Matrix3x2fStack stack = context.batcher.getContext().pose();
+
+        stack.pushMatrix();
+
+        try
+        {
+            stack.translate(context.viewportStack.getShiftX(), context.viewportStack.getShiftY());
+            render.run();
+        }
+        finally
+        {
+            stack.popMatrix();
+        }
+    }
+
+    public static void image(UIContext context, RenderTarget image, int x, int y, int w, int h)
+    {
+        context.batcher.texturedBox(RenderBackend.colorTexture(image), -1, x, y, w, h,
+            0, image.height, image.width, 0, image.width, image.height);
+    }
+
+    public static void initialize(DetachedPanelMenu menu)
+    {
+        Minecraft client = Minecraft.getInstance();
+
+        menu.context.setup(new UIRenderingContext(new GuiGraphicsExtractor(client, new GuiRenderState(),
+            client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScaledHeight())));
+    }
+}

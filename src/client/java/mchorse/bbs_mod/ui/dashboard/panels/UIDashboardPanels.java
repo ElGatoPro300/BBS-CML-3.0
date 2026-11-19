@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.dashboard.EditorSpectatorHelper;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -11,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.events.UIEvent;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
+import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -327,7 +331,27 @@ public class UIDashboardPanels extends UIElement
             this.panel.resize();
         }
 
+        this.syncReadOnlyOverlay();
         EditorSpectatorHelper.syncForPanel(this.panel);
+    }
+
+    private void syncReadOnlyOverlay()
+    {
+        if (this.panel == null)
+        {
+            return;
+        }
+
+        boolean locked = !BbsOpClientState.canEditPanel(this.panel);
+
+        if (this.panel instanceof UIFilmPanel || this.panel instanceof UIModelBlockPanel)
+        {
+            ReadOnlyOverlay.ensureBadgeAttached(this.panel, locked);
+        }
+        else
+        {
+            ReadOnlyOverlay.ensureAttached(this.panel, locked);
+        }
     }
 
     private void setPanelPlacement(UIDashboardPanel panel)
@@ -446,6 +470,7 @@ public class UIDashboardPanels extends UIElement
     {
         this.updateDevButtons();
         this.setPosition(BBSSettings.taskBarPosition.get());
+        this.syncReadOnlyOverlay();
 
         super.render(context);
     }

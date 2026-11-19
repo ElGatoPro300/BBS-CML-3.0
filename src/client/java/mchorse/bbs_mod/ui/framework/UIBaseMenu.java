@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework;
 
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.ui.Keys;
@@ -325,6 +326,13 @@ public abstract class UIBaseMenu
         }
 
         this.appliedCursor = Cursors.apply(this.context.getCursor(), this.appliedCursor);
+
+        CoopSessionClient.pollPopupKeys();
+
+        if (CoopSessionClient.pendingInvite != null)
+        {
+            CoopSessionClient.renderPopup(this.context.batcher, this.width, this.height);
+        }
 
         GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
     }

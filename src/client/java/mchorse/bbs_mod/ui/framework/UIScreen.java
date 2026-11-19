@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
@@ -212,6 +213,12 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta)
     {
+        if (BBSModClient.getWindows().inputHandle() != 0L)
+        {
+            mouseX = -10000;
+            mouseY = -10000;
+        }
+
         super.extractRenderState(context, mouseX, mouseY, delta);
 
         this.pendingContext = context;

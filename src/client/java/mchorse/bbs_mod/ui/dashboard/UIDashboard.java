@@ -8,6 +8,9 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.OrbitCamera;
 import mchorse.bbs_mod.camera.controller.OrbitCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.behaviors.UIServerBehaviorsOverlayPanel;
+import mchorse.bbs_mod.collab.commits.CommitUi;
+import mchorse.bbs_mod.collab.commits.UICommitsOverlayPanel;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
@@ -213,6 +216,21 @@ public class UIDashboard extends UIBaseMenu
     public void openAbout()
     {
         UIOverlay.addOverlay(this.context, new UIAboutOverlayPanel(this.news), 0.72F, 0.85F);
+    }
+
+    public void openServerBehaviors()
+    {
+        UIOverlay.addOverlay(this.context, new UIServerBehaviorsOverlayPanel(this), 0.84F, 0.82F);
+    }
+
+    public void openFilmCommits()
+    {
+        this.openFilmCommits("");
+    }
+
+    public void openFilmCommits(String filmId)
+    {
+        UIOverlay.addOverlay(this.context, new UICommitsOverlayPanel(filmId), 0.88F, 0.84F);
     }
 
     public void openUtilityPanel()
@@ -500,6 +518,7 @@ public class UIDashboard extends UIBaseMenu
         this.panels.registerPanel(new UIMorphingPanel(this), UIKeys.MORPHING_TITLE, Icons.MORPH);
         this.panels.registerPanel(new UIModelBlockPanel(this), UIKeys.MODEL_BLOCKS_TITLE, Icons.BLOCK);
         this.panels.registerPanel(new UITextureManagerPanel(this), UIKeys.TEXTURES_TOOLTIP, Icons.MATERIAL);
+        CommitUi.install(this);
         this.panels.registerDevPanel(new UICreatorPanel(this), UIKeys.PANELS_UI_CREATOR, Icons.CODE);
 
         /* Hidden from the task bar, reached through the workspace home instead */

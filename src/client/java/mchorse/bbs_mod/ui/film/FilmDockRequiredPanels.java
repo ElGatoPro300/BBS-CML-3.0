@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
+import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 
 import java.util.HashSet;
 import java.util.List;
@@ -23,7 +25,9 @@ public final class FilmDockRequiredPanels
         "replaysList",
         "replayProps",
         "replayTimeline",
-        "actionTimeline"
+        "actionTimeline",
+        UIFreeCameraPanel.ID,
+        UIFilmCommitsView.ID
     );
 
     /**
@@ -32,7 +36,9 @@ public final class FilmDockRequiredPanels
      * ghosts ({@link FilmWorkspace#label} defaulted those to {@code FILM_TITLE}).
      */
     private static final Map<String, String> LEGACY_RENAMES = Map.of(
-        "cameraTimeline", "main"
+        "cameraTimeline", "main",
+        "bbs_bonus:free_camera", UIFreeCameraPanel.ID,
+        UIFilmCommitsView.LEGACY_ID, UIFilmCommitsView.ID
     );
 
     private static final List<String> LEGACY_DROP = List.of(
@@ -45,7 +51,7 @@ public final class FilmDockRequiredPanels
     {}
 
     /**
-     * Completes {@code root} with every panel the film dock mounts.
+     * Completes {@code root} with required panels; the optional free camera is preserved only when present.
      *
      * <p>Keep this name and signature, and keep it the only method called {@code ensure}: addons
      * hook it with a Mixin injection, so changing it (or adding an overload) breaks them at class

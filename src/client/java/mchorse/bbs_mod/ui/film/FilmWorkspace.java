@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.replays.UIReplayPanelsMerged;
+import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -28,6 +30,8 @@ final class FilmWorkspace extends UIElement
             case "replayTimeline" -> UIKeys.FILM_WORKSPACE_CHANNELS;
             case "actionTimeline" -> UIKeys.FILM_WORKSPACE_ACTIONS;
             case "preview" -> UIKeys.FILM_WORKSPACE_PREVIEW;
+            case UIFreeCameraPanel.ID -> UIKeys.FILM_FREE_VIEW_TITLE;
+            case UIFilmCommitsView.ID -> UIKeys.COLLAB_COMMITS_TITLE;
             case "editArea" -> UIKeys.FILM_WORKSPACE_INSPECTOR;
             case "replayProps" -> UIKeys.FILM_WORKSPACE_PROPERTIES;
             case "replaysList" -> UIKeys.FILM_WORKSPACE_ACTORS;
@@ -52,7 +56,8 @@ final class FilmWorkspace extends UIElement
         this.film.actionEditor.full(actionTimeline);
         this.add(this.film.main, replayTimeline, actionTimeline, this.film.editArea,
             this.film.cameraEditor, this.film.replayEditor, this.film.actionEditor,
-            this.film.preview, this.film.replayEditor.replaysList, this.film.replayEditor.replayProperties);
+            this.film.preview, this.film.freeCamera, this.film.commitsView,
+            this.film.replayEditor.replaysList, this.film.replayEditor.replayProperties);
 
         if (FilmLayoutController.isReplayPropertiesMerged())
         {
@@ -136,7 +141,7 @@ final class FilmWorkspace extends UIElement
     @Override
     protected IUIElement childrenMouseClicked(UIContext context)
     {
-        for (Map.Entry<String, UIElement> entry : this.film.panelById.entrySet())
+        for (Map.Entry<String, UIElement> entry : this.film.getDockPanels().entrySet())
         {
             if (entry.getValue().isVisible() && entry.getValue().area.isInside(context))
             {

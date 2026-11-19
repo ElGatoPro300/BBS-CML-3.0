@@ -8,6 +8,7 @@ import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -74,7 +75,8 @@ public class FilmLifecycleController
      */
     public void open()
     {
-        Recorder recorder = BBSModClient.getFilms().stopRecording();
+        /* Keep any in-progress cooperative take running across panel re-entry unless local stop is triggered. */
+        Recorder recorder = CoopSessionClient.isInSession() ? null : BBSModClient.getFilms().stopRecording();
 
         if (recorder == null || recorder.hasNotStarted())
         {
