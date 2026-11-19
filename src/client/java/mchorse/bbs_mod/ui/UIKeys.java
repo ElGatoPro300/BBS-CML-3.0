@@ -228,6 +228,8 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_VHS = L10n.lang("bbs.ui.camera.panels.effects.group.vhs");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_VINTAGE = L10n.lang("bbs.ui.camera.panels.effects.group.vintage");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_BLUR = L10n.lang("bbs.ui.camera.panels.effects.group.blur");
+    public static final IKey CAMERA_PANELS_EFFECTS_GROUP_DOF = L10n.lang("bbs.ui.camera.panels.effects.group.dof");
+    public static final IKey CAMERA_PANELS_EFFECTS_GROUP_UNDERWATER = L10n.lang("bbs.ui.camera.panels.effects.group.underwater");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_RAIN = L10n.lang("bbs.ui.camera.panels.effects.group.rain");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_HEAT = L10n.lang("bbs.ui.camera.panels.effects.group.heat");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_LIGHT_LEAK = L10n.lang("bbs.ui.camera.panels.effects.group.light_leak");
@@ -263,7 +265,17 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_VHS_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.vhs.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_VINTAGE_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.vintage.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_VINTAGE_DUST = L10n.lang("bbs.ui.camera.panels.effects.vintage.dust");
+    public static final IKey CAMERA_PANELS_EFFECTS_BLUR_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.blur.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_BLUR_RADIAL = L10n.lang("bbs.ui.camera.panels.effects.blur.radial");
+    public static final IKey CAMERA_PANELS_EFFECTS_DOF_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.dof.strength");
+    public static final IKey CAMERA_PANELS_EFFECTS_DOF_FOCUS_DISTANCE = L10n.lang("bbs.ui.camera.panels.effects.dof.focus_distance");
+    public static final IKey CAMERA_PANELS_EFFECTS_DOF_FOCUS_RANGE = L10n.lang("bbs.ui.camera.panels.effects.dof.focus_range");
+    public static final IKey CAMERA_PANELS_EFFECTS_DOF_AUTOFOCUS = L10n.lang("bbs.ui.camera.panels.effects.dof.autofocus");
+    public static final IKey CAMERA_PANELS_EFFECTS_UNDERWATER_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.underwater.strength");
+    public static final IKey CAMERA_PANELS_EFFECTS_UNDERWATER_DISTORTION = L10n.lang("bbs.ui.camera.panels.effects.underwater.distortion");
+    public static final IKey CAMERA_PANELS_EFFECTS_UNDERWATER_CAUSTICS = L10n.lang("bbs.ui.camera.panels.effects.underwater.caustics");
+    public static final IKey CAMERA_PANELS_EFFECTS_UNDERWATER_FOG = L10n.lang("bbs.ui.camera.panels.effects.underwater.fog");
+    public static final IKey CAMERA_PANELS_EFFECTS_UNDERWATER_COLOR = L10n.lang("bbs.ui.camera.panels.effects.underwater.color");
     public static final IKey CAMERA_PANELS_EFFECTS_RAIN_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.rain.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_HEAT_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.heat.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_HEAT_SPEED = L10n.lang("bbs.ui.camera.panels.effects.heat.speed");

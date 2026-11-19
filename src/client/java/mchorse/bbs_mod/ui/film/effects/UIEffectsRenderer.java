@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
+import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -24,28 +27,51 @@ public class UIEffectsRenderer
     private final EyeMaskPass eyeMaskPass = new EyeMaskPass();
     private final LetterboxPass letterboxPass = new LetterboxPass();
 
+    private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader();
     private final EffectsShader shader = new EffectsShader();
     private final ImpactFrameShader impactShader = new ImpactFrameShader();
 
+    private Texture sceneDepthTex;
+    private Texture terrainDepthTex;
+    private boolean hasSceneDepth;
+    private boolean hasTerrainDepth;
+
     public void delete()
     {
+        this.cinematicDepthShader.delete();
         this.shader.delete();
         this.impactShader.delete();
+
+        if (this.sceneDepthTex != null)
+        {
+            this.sceneDepthTex.delete();
+            this.sceneDepthTex = null;
+        }
+        if (this.terrainDepthTex != null)
+        {
+            this.terrainDepthTex.delete();
+            this.terrainDepthTex = null;
+        }
+
+        this.hasSceneDepth = false;
+        this.hasTerrainDepth = false;
     }
 
     public void captureTerrainDepth(ClipContext context)
     {
         if (this.isImpactActive(context))
         {
-            this.impactShader.captureDepthSnapshot(true);
+            this.terrainDepthTex = PostProcessShaderHelper.captureCurrentDepth(this.terrainDepthTex);
+            this.hasTerrainDepth = this.terrainDepthTex != null;
         }
     }
 
     public void captureSceneDepth(ClipContext context)
     {
-        if (this.isImpactActive(context))
+        if (this.needsSceneDepth(context))
         {
-            this.impactShader.captureDepthSnapshot(false);
+            this.sceneDepthTex = PostProcessShaderHelper.captureCurrentDepth(this.sceneDepthTex);
+            this.hasSceneDepth = this.sceneDepthTex != null;
         }
     }
 
@@ -61,10 +87,52 @@ public class UIEffectsRenderer
         return values != null && values.getOrDefault(EffectsClip.IMPACT_STRENGTH, 0D) > 0.0001D;
     }
 
+    private boolean needsSceneDepth(ClipContext context)
+    {
+        if (context == null)
+        {
+            return false;
+        }
+
+        Map<String, Double> values = EffectsClip.getValues(context);
+
+        if (values == null || values.isEmpty())
+        {
+            return false;
+        }
+
+        return values.getOrDefault(EffectsClip.IMPACT_STRENGTH, 0D) > 0.0001D
+            || values.getOrDefault(EffectsClip.DOF_STRENGTH, 0D) > 0.0001D
+            || values.getOrDefault(EffectsClip.UNDERWATER_STRENGTH, 0D) > 0.0001D;
+    }
+
+    private int resolveSceneDepthTexId()
+    {
+        if (this.hasSceneDepth && this.sceneDepthTex != null)
+        {
+            return this.sceneDepthTex.id;
+        }
+
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            IrisDepthBridge.SceneDepth irisDepth = IrisDepthBridge.sceneDepth();
+
+            if (irisDepth != null && irisDepth.texture() > 0)
+            {
+                return irisDepth.texture();
+            }
+        }
+
+        return 0;
+    }
+
     public void renderEffects(MatrixStack stack, Batcher2D batcher, ClipContext context)
     {
         if (context == null || batcher == null)
         {
+            this.hasSceneDepth = false;
+            this.hasTerrainDepth = false;
+
             return;
         }
 
@@ -76,15 +144,22 @@ public class UIEffectsRenderer
 
         if (!hasValues && !hasColorValues)
         {
+            this.hasSceneDepth = false;
+            this.hasTerrainDepth = false;
+
             return;
         }
+
+        int sceneDepthId = this.resolveSceneDepthTexId();
+        int terrainDepthId = (this.hasTerrainDepth && this.terrainDepthTex != null) ? this.terrainDepthTex.id : sceneDepthId;
 
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope())
         {
             /* 1. GPU Post-processing shader passes */
+            this.cinematicDepthShader.apply(values, colorValues, sceneDepthId);
             this.shader.apply(values, colorValues);
-            this.impactShader.apply(values, colorValues);
+            this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId);
 
             /* 2. 2D geometric and color overlay passes */
             int width = UISubtitleRenderer.getCanvasWidth();
@@ -104,6 +179,11 @@ public class UIEffectsRenderer
             this.letterboxPass.render(batcher, width, height, values, colorValues);
 
             batcher.flush();
+        }
+        finally
+        {
+            this.hasSceneDepth = false;
+            this.hasTerrainDepth = false;
         }
     }
 }

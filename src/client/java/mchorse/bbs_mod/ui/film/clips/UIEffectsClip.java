@@ -61,6 +61,8 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_VHS, Icons.CONSOLE, 0xFF9370DB, EffectsClip.GROUP_VHS),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_VINTAGE, Icons.FILM, 0xFFCD853F, EffectsClip.GROUP_VINTAGE),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_BLUR, Icons.REFRESH, 0xFF4682B4, EffectsClip.GROUP_BLUR),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_DOF, Icons.CAMERA, 0xFF5F9EA0, EffectsClip.GROUP_DOF),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_UNDERWATER, Icons.DROP, 0xFF0E7C9C, EffectsClip.GROUP_UNDERWATER),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_RAIN, Icons.DROP, 0xFF00CED1, EffectsClip.GROUP_RAIN),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_HEAT, Icons.SUN, 0xFFFF4500, EffectsClip.GROUP_HEAT),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LIGHT_LEAK, Icons.LIGHT, 0xFFFFD700, EffectsClip.GROUP_LIGHT_LEAK),
@@ -239,10 +241,50 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_DUST, EffectsClip.VINTAGE_DUST));
         }
 
-        /* Blur, Rain, Heat & Light Leak */
+        /* Blur, DoF, Underwater, Rain, Heat & Light Leak */
+        if (!existing.contains(EffectsClip.BLUR_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLUR_STRENGTH, EffectsClip.BLUR_STRENGTH));
+        }
         if (!existing.contains(EffectsClip.BLUR_RADIAL))
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLUR_RADIAL, EffectsClip.BLUR_RADIAL));
+        }
+        if (!existing.contains(EffectsClip.DOF_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_DOF_STRENGTH, EffectsClip.DOF_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.DOF_FOCUS_DISTANCE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_DISTANCE, EffectsClip.DOF_FOCUS_DISTANCE));
+        }
+        if (!existing.contains(EffectsClip.DOF_FOCUS_RANGE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_RANGE, EffectsClip.DOF_FOCUS_RANGE));
+        }
+        if (!existing.contains(EffectsClip.DOF_AUTOFOCUS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_DOF_AUTOFOCUS, EffectsClip.DOF_AUTOFOCUS));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_STRENGTH, EffectsClip.UNDERWATER_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_DISTORTION))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_DISTORTION, EffectsClip.UNDERWATER_DISTORTION));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_CAUSTICS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_CAUSTICS, EffectsClip.UNDERWATER_CAUSTICS));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_FOG))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_FOG, EffectsClip.UNDERWATER_FOG));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_COLOR))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_COLOR, EffectsClip.UNDERWATER_COLOR));
         }
         if (!existing.contains(EffectsClip.RAIN_STRENGTH))
         {
@@ -395,8 +437,18 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case EffectsClip.VINTAGE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_STRENGTH;
             case EffectsClip.VINTAGE_DUST -> UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_DUST;
 
-            /* Blur, Rain, Heat & Light Leak */
+            /* Blur, DoF, Underwater, Rain, Heat & Light Leak */
+            case EffectsClip.BLUR_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_BLUR_STRENGTH;
             case EffectsClip.BLUR_RADIAL -> UIKeys.CAMERA_PANELS_EFFECTS_BLUR_RADIAL;
+            case EffectsClip.DOF_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_STRENGTH;
+            case EffectsClip.DOF_FOCUS_DISTANCE -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_DISTANCE;
+            case EffectsClip.DOF_FOCUS_RANGE -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_RANGE;
+            case EffectsClip.DOF_AUTOFOCUS -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_AUTOFOCUS;
+            case EffectsClip.UNDERWATER_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_STRENGTH;
+            case EffectsClip.UNDERWATER_DISTORTION -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_DISTORTION;
+            case EffectsClip.UNDERWATER_CAUSTICS -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_CAUSTICS;
+            case EffectsClip.UNDERWATER_FOG -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_FOG;
+            case EffectsClip.UNDERWATER_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_COLOR;
             case EffectsClip.RAIN_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_RAIN_STRENGTH;
             case EffectsClip.HEAT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_HEAT_STRENGTH;
             case EffectsClip.HEAT_SPEED -> UIKeys.CAMERA_PANELS_EFFECTS_HEAT_SPEED;
@@ -467,6 +519,8 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "vhs" -> Icons.CONSOLE;
             case "vintage" -> Icons.FILM;
             case "blur" -> Icons.REFRESH;
+            case "dof" -> Icons.CAMERA;
+            case "underwater" -> Icons.DROP;
             case "rain" -> Icons.DROP;
             case "heat" -> Icons.SUN;
             case "light_leak" -> Icons.LIGHT;
@@ -492,6 +546,8 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "vhs" -> 0xFF9370DB;
             case "vintage" -> 0xFFCD853F;
             case "blur" -> 0xFF4682B4;
+            case "dof" -> 0xFF5F9EA0;
+            case "underwater" -> 0xFF0E7C9C;
             case "rain" -> 0xFF00CED1;
             case "heat" -> 0xFFFF4500;
             case "light_leak" -> 0xFFFFD700;

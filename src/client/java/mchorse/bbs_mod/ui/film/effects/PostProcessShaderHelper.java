@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.effects;
 
+import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
@@ -10,6 +11,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
@@ -177,6 +179,46 @@ public final class PostProcessShaderHelper
         fb.beginWrite(false);
 
         return tempTex;
+    }
+
+    public static Texture captureCurrentDepth(Texture depthTex)
+    {
+        int drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int activeTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int[] viewport = new int[4];
+
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+
+        int w = viewport[2];
+        int h = viewport[3];
+
+        if (w <= 0 || h <= 0)
+        {
+            return depthTex;
+        }
+
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
+        if (depthTex == null || depthTex.width != w || depthTex.height != h)
+        {
+            if (depthTex != null)
+            {
+                depthTex.delete();
+            }
+
+            depthTex = OffscreenTextures.create(w, h, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
+        }
+
+        OffscreenTextures.copyDepth(depthTex, drawFbo, viewport[0], viewport[1]);
+
+        RenderSystem.bindTexture(prevTex0);
+        RenderSystem.activeTexture(activeTex);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
+
+        return depthTex;
     }
 
     public static void drawFullscreenQuad(int vao, Texture boundTexture)

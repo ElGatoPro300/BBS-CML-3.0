@@ -13,7 +13,11 @@ public final class EffectsParameters
                 EffectsClip.EYE_ZOOM, EffectsClip.LETTERBOX_ZOOM -> 1D;
             case EffectsClip.VIGNETTE_SMOOTHNESS, EffectsClip.EYE_SMOOTHNESS,
                 EffectsClip.IMPACT_THRESHOLD, EffectsClip.IMPACT_CENTER_X,
-                EffectsClip.IMPACT_CENTER_Y -> 0.5D;
+                EffectsClip.IMPACT_CENTER_Y, EffectsClip.UNDERWATER_DISTORTION,
+                EffectsClip.UNDERWATER_FOG -> 0.5D;
+            case EffectsClip.UNDERWATER_CAUSTICS -> 0.6D;
+            case EffectsClip.DOF_FOCUS_DISTANCE -> 0.15D;
+            case EffectsClip.DOF_FOCUS_RANGE -> 0.08D;
             case EffectsClip.IMPACT_CONTRAST -> 0.95D;
             case EffectsClip.IMPACT_EDGE_STRENGTH, EffectsClip.IMPACT_RAYS_STRENGTH -> 0.8D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 1.5D;
@@ -32,6 +36,10 @@ public final class EffectsParameters
         if (EffectsClip.IMPACT_CORE_COLOR.equals(id))
         {
             return 0xFFFFF4CC;
+        }
+        if (EffectsClip.UNDERWATER_COLOR.equals(id))
+        {
+            return 0xFF0A4D68;
         }
         return EffectsClip.COLOR_TINT.equals(id) || EffectsClip.IMPACT_LIGHT_COLOR.equals(id) ? 0xFFFFFFFF : 0xFF000000;
     }
@@ -52,7 +60,8 @@ public final class EffectsParameters
             case EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST, EffectsClip.GRADE_SATURATION,
                 EffectsClip.LENS_DISTORTION, EffectsClip.ABERRATION_BALANCE -> -1D;
             case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> -0.5D;
-            case EffectsClip.IMPACT_SLASH_WIDTH -> 0.005D;
+            case EffectsClip.IMPACT_SLASH_WIDTH, EffectsClip.DOF_FOCUS_DISTANCE,
+                EffectsClip.DOF_FOCUS_RANGE -> 0.005D;
             case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.01D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 0.2D;
             case EffectsClip.IMPACT_RAYS_DENSITY -> 4D;
@@ -70,7 +79,7 @@ public final class EffectsParameters
         {
             return 1D;
         }
-        if (EffectsClip.IMPACT_BLAST_RADIUS.equals(id))
+        if (EffectsClip.IMPACT_BLAST_RADIUS.equals(id) || EffectsClip.UNDERWATER_DISTORTION.equals(id))
         {
             return 2D;
         }

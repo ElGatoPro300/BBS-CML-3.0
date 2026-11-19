@@ -62,12 +62,26 @@ public class EffectsClip extends CameraClip
     public static final String VINTAGE_DUST = "vintage.dust";
 
     /* Blur, Rain, Heat & Light Leak */
+    public static final String BLUR_STRENGTH = "blur.strength";
     public static final String BLUR_RADIAL = "blur.radial";
     public static final String RAIN_STRENGTH = "rain.strength";
     public static final String HEAT_STRENGTH = "heat.strength";
     public static final String HEAT_SPEED = "heat.speed";
     public static final String HEAT_SCALE = "heat.scale";
     public static final String LIGHT_LEAK_STRENGTH = "light_leak.strength";
+
+    /* Depth of Field (DoF) */
+    public static final String DOF_STRENGTH = "dof.strength";
+    public static final String DOF_FOCUS_DISTANCE = "dof.focus_distance";
+    public static final String DOF_FOCUS_RANGE = "dof.focus_range";
+    public static final String DOF_AUTOFOCUS = "dof.autofocus";
+
+    /* Underwater */
+    public static final String UNDERWATER_STRENGTH = "underwater.strength";
+    public static final String UNDERWATER_DISTORTION = "underwater.distortion";
+    public static final String UNDERWATER_CAUSTICS = "underwater.caustics";
+    public static final String UNDERWATER_FOG = "underwater.fog";
+    public static final String UNDERWATER_COLOR = "underwater.color";
 
     /* Color Tint Overlay */
     public static final String COLOR_TINT = "color.tint";
@@ -139,7 +153,13 @@ public class EffectsClip extends CameraClip
         VINTAGE_STRENGTH, VINTAGE_DUST
     );
     public static final List<String> GROUP_BLUR = List.of(
-        BLUR_RADIAL
+        BLUR_STRENGTH, BLUR_RADIAL
+    );
+    public static final List<String> GROUP_DOF = List.of(
+        DOF_STRENGTH, DOF_FOCUS_DISTANCE, DOF_FOCUS_RANGE, DOF_AUTOFOCUS
+    );
+    public static final List<String> GROUP_UNDERWATER = List.of(
+        UNDERWATER_STRENGTH, UNDERWATER_DISTORTION, UNDERWATER_CAUSTICS, UNDERWATER_FOG, UNDERWATER_COLOR
     );
     public static final List<String> GROUP_RAIN = List.of(
         RAIN_STRENGTH
@@ -168,7 +188,7 @@ public class EffectsClip extends CameraClip
     );
 
     public static final List<String> CATEGORY_ORDER = List.of(
-        "aberration", "lens", "grade", "vignette", "grain", "vhs", "vintage", "blur", "rain", "heat", "light_leak", "color", "letterbox", "eye", "impact"
+        "aberration", "lens", "grade", "vignette", "grain", "vhs", "vintage", "blur", "dof", "underwater", "rain", "heat", "light_leak", "color", "letterbox", "eye", "impact"
     );
 
     public final ValueChannels channels = new ValueChannels("channels");
@@ -202,6 +222,8 @@ public class EffectsClip extends CameraClip
             case "vhs" -> GROUP_VHS;
             case "vintage" -> GROUP_VINTAGE;
             case "blur" -> GROUP_BLUR;
+            case "dof" -> GROUP_DOF;
+            case "underwater" -> GROUP_UNDERWATER;
             case "rain" -> GROUP_RAIN;
             case "heat" -> GROUP_HEAT;
             case "light_leak" -> GROUP_LIGHT_LEAK;
@@ -240,7 +262,8 @@ public class EffectsClip extends CameraClip
             || EYE_COLOR.equals(id)
             || IMPACT_DARK_COLOR.equals(id)
             || IMPACT_LIGHT_COLOR.equals(id)
-            || IMPACT_CORE_COLOR.equals(id);
+            || IMPACT_CORE_COLOR.equals(id)
+            || UNDERWATER_COLOR.equals(id);
     }
 
     public static Map<String, Double> getValues(ClipContext context)
