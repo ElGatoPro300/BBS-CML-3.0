@@ -18,6 +18,7 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Multi-mip HDR linear Bloom pass (13-tap Karis downsample + progressive tent upsample).
@@ -31,7 +32,6 @@ public class BloomShader
     private int program;
     private int vao;
     private int vbo;
-    private Texture tempTex;
 
     private final Framebuffer[] mips = new Framebuffer[MIP_COUNT];
     private final Framebuffer[] upMips = new Framebuffer[MIP_COUNT - 1];
@@ -133,7 +133,7 @@ public class BloomShader
         GL30.glBindVertexArray(0);
     }
 
-    public boolean apply(Map<String, Double> values)
+    public boolean apply(Map<String, Double> values, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty())
         {
@@ -162,7 +162,7 @@ public class BloomShader
         float radius = values.getOrDefault(EffectsClip.BLOOM_RADIUS, 0.65D).floatValue();
 
         this.ensureMips(fbW, fbH);
-        this.tempTex = PostProcessShaderHelper.captureFramebuffer(fb, this.tempTex);
+        Texture screenTex = screenCapture.get();
 
         RenderSystem.disableScissor();
         RenderSystem.depthMask(false);
@@ -172,7 +172,7 @@ public class BloomShader
         GlStateManager._glUseProgram(this.program);
 
         /* 1. Downsample chain (mip 0 uses Karis prefilter, mips 1..4 use 13-tap downsample) */
-        int sourceTex = this.tempTex.id;
+        int sourceTex = screenTex.id;
 
         for (int i = 0; i < MIP_COUNT; i++)
         {
@@ -193,13 +193,13 @@ public class BloomShader
 
         /* 3. Final composite onto main framebuffer */
         fb.beginWrite(true);
-        this.drawQuad(this.tempTex.id, currentUp, 3, strength, threshold, radius);
+        this.drawQuad(screenTex.id, currentUp, 3, strength, threshold, radius);
 
         GlStateManager._glUseProgram(0);
         RenderSystem.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        this.tempTex.unbind();
+        screenTex.unbind();
         RenderSystem.enableBlend();
 
         return true;
@@ -226,11 +226,6 @@ public class BloomShader
     {
         this.deleteMips();
 
-        if (this.tempTex != null)
-        {
-            this.tempTex.delete();
-            this.tempTex = null;
-        }
         if (this.program != 0)
         {
             GL20.glDeleteProgram(this.program);

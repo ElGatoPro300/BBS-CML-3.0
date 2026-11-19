@@ -16,6 +16,7 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Dedicated post-processing shader pass for anime/manga impact frames.
@@ -27,7 +28,6 @@ public class ImpactFrameShader
     private int program;
     private int vao;
     private int vbo;
-    private Texture tempTex;
 
     private int uSampler;
     private int uDepthSampler;
@@ -111,7 +111,7 @@ public class ImpactFrameShader
         this.initialized = true;
     }
 
-    public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int depthTexId, int terrainDepthTexId)
+    public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int depthTexId, int terrainDepthTexId, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty())
         {
@@ -141,20 +141,20 @@ public class ImpactFrameShader
         float depthSplit = values.getOrDefault(EffectsClip.IMPACT_DEPTH_SPLIT, 0D).floatValue();
 
         int resolvedTerrainDepthId = terrainDepthTexId > 0 ? terrainDepthTexId : depthTexId;
-        this.tempTex = PostProcessShaderHelper.captureFramebuffer(fb, this.tempTex);
+        Texture screenTex = screenCapture.get();
 
         GlStateManager._glUseProgram(this.program);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        this.tempTex.bind();
+        screenTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexId > 0 ? depthTexId : this.tempTex.id);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexId > 0 ? depthTexId : screenTex.id);
         GL20.glUniform1i(this.uDepthSampler, 1);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE2);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, resolvedTerrainDepthId > 0 ? resolvedTerrainDepthId : this.tempTex.id);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, resolvedTerrainDepthId > 0 ? resolvedTerrainDepthId : screenTex.id);
         GL20.glUniform1i(this.uTerrainDepthSampler, 2);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
@@ -193,7 +193,7 @@ public class ImpactFrameShader
         PostProcessShaderHelper.uploadColorUniform(this.uLightColor, colorValues, EffectsClip.IMPACT_LIGHT_COLOR, 0xFFFFFFFF);
         PostProcessShaderHelper.uploadColorUniform(this.uCoreColor, colorValues, EffectsClip.IMPACT_CORE_COLOR, 0xFFFFF4CC);
 
-        PostProcessShaderHelper.drawFullscreenQuad(this.vao, this.tempTex);
+        PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE2);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
@@ -206,11 +206,6 @@ public class ImpactFrameShader
 
     public void delete()
     {
-        if (this.tempTex != null)
-        {
-            this.tempTex.delete();
-            this.tempTex = null;
-        }
         if (this.program != 0)
         {
             GL20.glDeleteProgram(this.program);

@@ -16,6 +16,7 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Dedicated post-processing pass for depth-aware cinematic optical effects:
@@ -28,7 +29,6 @@ public class CinematicDepthShader
     private int program;
     private int vao;
     private int vbo;
-    private Texture tempTex;
 
     private int uSampler;
     private int uDepthSampler;
@@ -88,7 +88,7 @@ public class CinematicDepthShader
         this.initialized = true;
     }
 
-    public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int sceneDepthTexId)
+    public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int sceneDepthTexId, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty())
         {
@@ -116,16 +116,16 @@ public class CinematicDepthShader
         int fbW = Math.max(1, fb.textureWidth);
         int fbH = Math.max(1, fb.textureHeight);
 
-        this.tempTex = PostProcessShaderHelper.captureFramebuffer(fb, this.tempTex);
+        Texture screenTex = screenCapture.get();
 
         GlStateManager._glUseProgram(this.program);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        this.tempTex.bind();
+        screenTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, sceneDepthTexId > 0 ? sceneDepthTexId : this.tempTex.id);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id);
         GL20.glUniform1i(this.uDepthSampler, 1);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
@@ -146,7 +146,7 @@ public class CinematicDepthShader
         GL20.glUniform1f(this.uUnderwaterFog, values.getOrDefault(EffectsClip.UNDERWATER_FOG, 0.5D).floatValue());
         PostProcessShaderHelper.uploadColorUniform(this.uUnderwaterColor, colorValues, EffectsClip.UNDERWATER_COLOR, 0xFF0A4D68);
 
-        PostProcessShaderHelper.drawFullscreenQuad(this.vao, this.tempTex);
+        PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
@@ -157,11 +157,6 @@ public class CinematicDepthShader
 
     public void delete()
     {
-        if (this.tempTex != null)
-        {
-            this.tempTex.delete();
-            this.tempTex = null;
-        }
         if (this.program != 0)
         {
             GL20.glDeleteProgram(this.program);

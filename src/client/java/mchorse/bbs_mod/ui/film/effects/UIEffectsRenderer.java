@@ -9,6 +9,8 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
@@ -20,6 +22,7 @@ import com.mojang.blaze3d.systems.VertexSorter;
 import org.lwjgl.opengl.GL11;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 public class UIEffectsRenderer
 {
@@ -29,10 +32,11 @@ public class UIEffectsRenderer
 
     private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader();
     private final BloomShader bloomShader = new BloomShader();
-    private final EffectsShader shader = new EffectsShader();
-    private final ColorGradeProShader colorGradeProShader = new ColorGradeProShader();
+    private final OpticalDistortionShader opticalDistortionShader = new OpticalDistortionShader();
+    private final ColorGradeShader colorGradeShader = new ColorGradeShader();
     private final ImpactFrameShader impactShader = new ImpactFrameShader();
 
+    private Texture screenScratchTex;
     private Texture sceneDepthTex;
     private Texture terrainDepthTex;
     private boolean hasSceneDepth;
@@ -42,10 +46,15 @@ public class UIEffectsRenderer
     {
         this.cinematicDepthShader.delete();
         this.bloomShader.delete();
-        this.shader.delete();
-        this.colorGradeProShader.delete();
+        this.opticalDistortionShader.delete();
+        this.colorGradeShader.delete();
         this.impactShader.delete();
 
+        if (this.screenScratchTex != null)
+        {
+            this.screenScratchTex.delete();
+            this.screenScratchTex = null;
+        }
         if (this.sceneDepthTex != null)
         {
             this.sceneDepthTex.delete();
@@ -59,6 +68,15 @@ public class UIEffectsRenderer
 
         this.hasSceneDepth = false;
         this.hasTerrainDepth = false;
+    }
+
+    private Texture captureScreen()
+    {
+        Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
+
+        this.screenScratchTex = PostProcessShaderHelper.captureFramebuffer(fb, this.screenScratchTex);
+
+        return this.screenScratchTex;
     }
 
     public void captureTerrainDepth(ClipContext context)
@@ -157,15 +175,17 @@ public class UIEffectsRenderer
         int sceneDepthId = this.resolveSceneDepthTexId();
         int terrainDepthId = (this.hasTerrainDepth && this.terrainDepthTex != null) ? this.terrainDepthTex.id : sceneDepthId;
 
+        Supplier<Texture> screenCapture = this::captureScreen;
+
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope())
         {
-            /* 1. GPU Post-processing shader passes */
-            this.cinematicDepthShader.apply(values, colorValues, sceneDepthId);
-            this.bloomShader.apply(values);
-            this.shader.apply(values, colorValues);
-            this.colorGradeProShader.apply(values, colorValues);
-            this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId);
+            /* 1. GPU Post-processing shader passes (all sharing one scratch texture) */
+            this.cinematicDepthShader.apply(values, colorValues, sceneDepthId, screenCapture);
+            this.bloomShader.apply(values, screenCapture);
+            this.opticalDistortionShader.apply(values, screenCapture);
+            this.colorGradeShader.apply(values, colorValues, screenCapture);
+            this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId, screenCapture);
 
             /* 2. 2D geometric and color overlay passes */
             int width = UISubtitleRenderer.getCanvasWidth();

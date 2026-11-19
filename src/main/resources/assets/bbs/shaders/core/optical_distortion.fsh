@@ -4,27 +4,16 @@ in vec2 v_uv;
 out vec4 fragColor;
 
 uniform sampler2D u_sampler;
+uniform float u_time;
 
-/* Vignette */
-uniform float u_vigStr;
-uniform float u_vigSmooth;
-uniform vec3 u_vigColor;
+/* Lens Distortion / Fisheye & Sharpen */
+uniform float u_lensDistortion;
+uniform float u_lensRadiusX;
+uniform float u_lensRadiusY;
+uniform float u_lensHardness;
+uniform float u_lensSharpen;
 
-/* Color grade */
-uniform float u_brightness;
-uniform float u_contrast;
-uniform float u_saturation;
-uniform float u_hue;
-uniform vec3 u_lift;
-uniform vec3 u_gamma;
-uniform vec3 u_gain;
-
-/* Film grain */
-uniform float u_grainStr;
-uniform float u_grainSize;
-uniform float u_grainSeed;
-
-/* Cinematic optical effects */
+/* Chromatic Aberration */
 uniform float u_aberration;
 uniform float u_aberrationAngle;
 uniform float u_aberrationDirectional;
@@ -34,54 +23,14 @@ uniform float u_aberrationBalance;
 uniform vec2 u_aberrationCenter;
 uniform float u_aberrationGreen;
 uniform float u_aberrationSpectrum;
+
+/* Optical / Environmental UV effects */
 uniform float u_vhs;
-uniform float u_lensDistortion;
-uniform float u_lensRadiusX;
-uniform float u_lensRadiusY;
-uniform float u_lensHardness;
-uniform float u_lensSharpen;
-uniform float u_vintage;
 uniform float u_radialBlur;
 uniform float u_rain;
-uniform float u_dust;
-uniform float u_lightLeak;
 uniform float u_heatStrength;
 uniform float u_heatSpeed;
 uniform float u_heatScale;
-uniform float u_time;
-
-vec3 rgb2hsl(vec3 c)
-{
-    float maxC = max(c.r, max(c.g, c.b));
-    float minC = min(c.r, min(c.g, c.b));
-    float delta = maxC - minC;
-    float l = (maxC + minC) * 0.5;
-    float s = delta < 1e-5 ? 0.0 : delta / (1.0 - abs(2.0 * l - 1.0));
-    float h = 0.0;
-    if (delta > 1e-5)
-    {
-        if      (maxC == c.r) h = mod((c.g - c.b) / delta, 6.0) / 6.0;
-        else if (maxC == c.g) h = ((c.b - c.r) / delta + 2.0) / 6.0;
-        else                  h = ((c.r - c.g) / delta + 4.0) / 6.0;
-    }
-    return vec3(h, s, l);
-}
-
-vec3 hsl2rgb(vec3 c)
-{
-    float h = c.x, s = c.y, l = c.z;
-    float C = (1.0 - abs(2.0 * l - 1.0)) * s;
-    float X = C * (1.0 - abs(mod(h * 6.0, 2.0) - 1.0));
-    float m = l - C * 0.5;
-    vec3 rgb;
-    if      (h < 1.0 / 6.0) rgb = vec3(C, X, 0.0);
-    else if (h < 2.0 / 6.0) rgb = vec3(X, C, 0.0);
-    else if (h < 3.0 / 6.0) rgb = vec3(0.0, C, X);
-    else if (h < 4.0 / 6.0) rgb = vec3(0.0, X, C);
-    else if (h < 5.0 / 6.0) rgb = vec3(X, 0.0, C);
-    else                     rgb = vec3(C, 0.0, X);
-    return rgb + m;
-}
 
 float hash(vec2 p)
 {
@@ -121,7 +70,6 @@ float heatFbm(vec2 p)
 void main()
 {
     vec2 distortedUV = v_uv;
-    float lensMask = 0.0;
 
     /* 1. Fisheye / Lens Distortion */
     if (abs(u_lensDistortion) > 0.001 && (u_lensRadiusX > 0.001 || u_lensRadiusY > 0.001))
@@ -136,17 +84,10 @@ void main()
         float localR2 = min(0.5, 0.5 * dot(scaled, scaled));
         float hardness = clamp(u_lensHardness, 0.0, 1.0);
         float feather = (1.0 - hardness) * 0.75;
+        float lensMask = feather < 0.0001
+            ? step(rNorm, 1.0)
+            : 1.0 - smoothstep(max(0.0, 1.0 - feather), 1.0 + feather, rNorm);
 
-        if (feather < 0.0001)
-        {
-            lensMask = step(rNorm, 1.0);
-        }
-        else
-        {
-            lensMask = 1.0 - smoothstep(max(0.0, 1.0 - feather), 1.0 + feather, rNorm);
-        }
-
-        vec2 passthroughUV = v_uv;
         vec2 warpedUV = v_uv;
 
         if (k > 0.0)
@@ -177,7 +118,7 @@ void main()
             warpedUV = raw + vec2(0.5);
         }
 
-        distortedUV = mix(passthroughUV, warpedUV, clamp(lensMask, 0.0, 1.0));
+        distortedUV = mix(v_uv, warpedUV, clamp(lensMask, 0.0, 1.0));
     }
 
     /* 2. VHS Glitch horizontal jitter */
@@ -221,7 +162,8 @@ void main()
     }
 
     /* 5. Continuous Spectral Chromatic Aberration (7-tap smooth RGB dispersion) */
-    vec3 rgb = texture(u_sampler, distortedUV).rgb;
+    vec4 baseSample = texture(u_sampler, distortedUV);
+    vec3 rgb = baseSample.rgb;
 
     if (u_aberration > 0.001)
     {
@@ -244,14 +186,9 @@ void main()
 
         if (u_aberrationRadius < 0.999 || feather > 0.0001)
         {
-            if (feather < 0.0001)
-            {
-                mask = step(rNorm, 1.0);
-            }
-            else
-            {
-                mask = 1.0 - smoothstep(max(0.0, 1.0 - feather), 1.0 + feather, rNorm);
-            }
+            mask = feather < 0.0001
+                ? step(rNorm, 1.0)
+                : 1.0 - smoothstep(max(0.0, 1.0 - feather), 1.0 + feather, rNorm);
         }
 
         float amount = dist * dist * u_aberration * clamp(mask, 0.0, 1.0);
@@ -296,7 +233,7 @@ void main()
         rgb = blurRGB / 5.0;
     }
 
-    /* 7. Lift / Gamma / Gain */
+    /* 7. Lens Sharpen */
     if (u_lensSharpen > 0.001)
     {
         vec2 pixel = 1.0 / vec2(textureSize(u_sampler, 0));
@@ -307,93 +244,12 @@ void main()
         rgb += (rgb - neighbors) * u_lensSharpen;
     }
 
-    rgb = rgb * (vec3(1.0) + u_gain);
-    rgb = sign(rgb) * pow(max(abs(rgb), vec3(1e-4)), max(vec3(1e-4), vec3(1.0) / (vec3(1.0) + u_gamma)));
-    rgb = rgb + u_lift;
-
-    /* 8. Brightness and Contrast */
-    rgb = rgb + u_brightness;
-    rgb = vec3(0.5) + (1.0 + u_contrast) * (rgb - vec3(0.5));
-
-    /* 9. Saturation */
-    float luma = dot(rgb, vec3(0.2126, 0.7152, 0.0722));
-    rgb = mix(vec3(luma), rgb, 1.0 + u_saturation);
-
-    /* 10. Hue Shift */
-    if (abs(u_hue) > 0.01)
-    {
-        vec3 hsl = rgb2hsl(rgb);
-        hsl.x = fract(hsl.x + u_hue / 360.0);
-        rgb = hsl2rgb(hsl);
-    }
-
-    /* 11. Radial Smooth Vignette */
-    if (u_vigStr > 0.001)
-    {
-        vec2 uv = v_uv - vec2(0.5);
-        float dist = length(uv) * 2.0 / sqrt(2.0);
-        float inner = max(0.0, 1.0 - u_vigSmooth);
-        float alpha = smoothstep(inner, 1.0, dist) * u_vigStr;
-        rgb = mix(rgb, u_vigColor, clamp(alpha, 0.0, 1.0));
-    }
-
-    /* 12. Film Grain */
-    if (u_grainStr > 0.001)
-    {
-        vec2 texSize = vec2(textureSize(u_sampler, 0));
-        vec2 grainUV = floor(v_uv * texSize / max(1.0, u_grainSize));
-        float noise = hash(grainUV + vec2(u_grainSeed));
-        rgb += (noise - 0.5) * u_grainStr * 2.0;
-    }
-
-    /* 13. Vintage Flicker & Scratches */
-    if (u_vintage > 0.001)
-    {
-        float flicker = sin(u_time * 73.0) * cos(u_time * 59.0) * 0.07 * u_vintage;
-        rgb += vec3(flicker);
-
-        float scratchX = hash(vec2(floor(distortedUV.x * 250.0), floor(u_time * 16.0)));
-        if (scratchX > 0.993)
-        {
-            rgb *= mix(1.0, 0.45, u_vintage);
-        }
-    }
-
-    /* 14. VHS Scanlines */
+    /* 8. VHS Scanlines */
     if (u_vhs > 0.001)
     {
         float scanline = sin(distortedUV.y * 300.0 - u_time * 15.0) * 0.08 * u_vhs;
         rgb -= vec3(scanline);
     }
 
-    /* 15. Light Leak */
-    if (u_lightLeak > 0.001)
-    {
-        float leakPulse = 0.7 + 0.3 * sin(u_time * 1.8);
-        float leakGrad = smoothstep(1.3, 0.0, length(distortedUV - vec2(0.0, 0.3)));
-        vec3 leakColor = vec3(0.95, 0.48, 0.12) * leakGrad * leakPulse * u_lightLeak;
-        rgb += leakColor;
-    }
-
-    /* 16. Dust & Projector Specks */
-    if (u_dust > 0.001)
-    {
-        float dustTime = floor(u_time * 12.0);
-        for (int i = 0; i < 3; i++)
-        {
-            vec2 randPos = vec2(hash(vec2(dustTime, float(i) * 15.3)), hash(vec2(dustTime, float(i) * 31.7)));
-            float spawnProb = hash(vec2(dustTime, float(i) * 7.9));
-            if (spawnProb < u_dust)
-            {
-                vec2 diff = distortedUV - randPos;
-                diff.x *= 1.77;
-                if (length(diff) < 0.006 * u_dust)
-                {
-                    rgb = mix(rgb, vec3(1.0), 0.95);
-                }
-            }
-        }
-    }
-
-    fragColor = vec4(clamp(rgb, 0.0, 1.0), texture(u_sampler, distortedUV).a);
+    fragColor = vec4(clamp(rgb, 0.0, 1.0), baseSample.a);
 }
