@@ -6,6 +6,7 @@ import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
 import java.util.List;
 import java.util.Set;
@@ -216,6 +217,7 @@ public final class ModifierKeyframeColumnSync
      * Ensure {@code paramId} has a key at {@code tick}, seeded with the value its
      * curve already has there (or the field default), so the curve is unchanged.
      */
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public static boolean ensureKeyAt(
         ModifierKeyframeMaps maps,
         String instanceId,
@@ -258,7 +260,8 @@ public final class ModifierKeyframeColumnSync
 
         if (value != null)
         {
-            channel.insert(tick, value, false);
+            /* A copy: a step value is the object of the key before it, and two keys must never share one */
+            channel.insert(tick, ((IKeyframeFactory) factoryValue.getFactory()).copy(value), false);
 
             return true;
         }
@@ -346,7 +349,7 @@ public final class ModifierKeyframeColumnSync
 
             if (value != null)
             {
-                channel.insert(tick, value, false);
+                channel.insert(tick, ((IKeyframeFactory) factoryValue.getFactory()).copy(value), false);
             }
         }
     }

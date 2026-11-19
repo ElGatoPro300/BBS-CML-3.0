@@ -198,7 +198,7 @@ public class UIActionsOverlayEditor extends UIElement
             }
         }));
 
-        control.addLabel(UIKeys.GENERAL_NONE);
+        control.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ACTIONS_STATE_DEFAULT);
         control.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ACTIONS_STATE_OFF);
         control.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ACTIONS_STATE_ON);
         control.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ACTIONS_BOOL_TOOLTIP);
@@ -408,7 +408,7 @@ public class UIActionsOverlayEditor extends UIElement
         {
             this.animations.list.add(animations);
             this.animations.list.sort();
-            this.animations.list.getList().add(0, UIKeys.GENERAL_NONE.get());
+            this.animations.list.getList().add(0, UIKeys.FORMS_EDITORS_MODIFIERS_ACTIONS_STATE_DEFAULT.get());
             this.animations.list.update();
         }
 

@@ -2,9 +2,11 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierBodyPartDemotion;
 import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
@@ -33,6 +35,8 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsTrack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierBindingChrome;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -76,6 +80,7 @@ import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.pose.UIActionsOverlayEditor;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -1602,7 +1607,49 @@ public class UIModifiersTimelineView extends UIElement
             this.addInspectorToFactory(factory, inspector);
         }
 
+        /* Folded, the child rows are not on screen: the package key shows what a child holds, as it shows the parameters of the other types */
+        if (sheet != null && ModifierKeyframeColumnSync.isPackageParam(ModifierKeyframePaths.extractParamId(sheet.id)))
+        {
+            this.appendActionsChild(factory, ModifierKeyframePaths.extractInstanceId(sheet.id), keyframe);
+        }
+
         return factory;
+    }
+
+    /**
+     * The package key of a folded Action Overlay shows the editor of its child key (the one at the same tick) under the inspector, as
+     * the folded package key of the other modifiers shows their parameters. Unfolded, the child has its own row and its own key panel,
+     * so the package key shows the common chrome only. It edits the key of the track itself, so it undoes like the child key.
+     */
+    @SuppressWarnings("unchecked")
+    private void appendActionsChild(UIKeyframeFactory header, String instanceId, Keyframe<?> parent)
+    {
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        if (maps == null || !(this.trackModel.findModifier(instanceId) instanceof OverlayActionsModifier))
+        {
+            return;
+        }
+
+        KeyframeChannel<ActionsOverlay> channel = OverlayActionsTrack.channelOf(maps, instanceId, maps.getActiveBank(instanceId));
+
+        if (channel == null)
+        {
+            return;
+        }
+
+        for (Keyframe<ActionsOverlay> child : channel.getKeyframes())
+        {
+            if (Math.abs(child.getTick() - parent.getTick()) <= 1.0E-4F)
+            {
+                UIActionsOverlayEditor editor = new UIActionsOverlayEditor(child::preNotify, child::postNotify);
+
+                editor.setOverlay(child.getValue(), this.host.getForm() instanceof ModelForm model ? model : null);
+                header.scroll.add(editor.marginTop(UIConstants.SECTION_GAP));
+
+                return;
+            }
+        }
     }
 
     /**

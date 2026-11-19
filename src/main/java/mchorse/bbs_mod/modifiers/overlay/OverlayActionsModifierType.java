@@ -26,7 +26,8 @@ public class OverlayActionsModifierType implements IModifierType
     /** The id of the form type that has an {@code actions} property. */
     public static final String MODEL_FORM_TYPE_ID = "bbs:model";
 
-    private static final List<String> ANIMATABLE = List.of("enabled");
+    private static final List<String> ANIMATABLE = List.of("enabled", OverlayActionsTrack.PARAM);
+    private static final List<String> DOPE_TRACKS = List.of(OverlayActionsTrack.PARAM);
 
     @Override
     public Link getId()
@@ -46,7 +47,7 @@ public class OverlayActionsModifierType implements IModifierType
         return new OverlayActionsModifier();
     }
 
-    /** The switch is the package row of the modifier; the track of the actions is not a float parameter. */
+    /** The switch is the package row; the track of the actions is its one child row, so the column of the timeline is kept together. */
     @Override
     public List<String> getAnimatableParams()
     {
@@ -59,11 +60,20 @@ public class OverlayActionsModifierType implements IModifierType
         return List.of(OverlayActionsVariables.SLOT);
     }
 
-    /** The switch is the package row, not a child row; the track of the actions has its own sheet in the timeline phase. */
     @Override
     public List<String> getDopeTrackParams()
     {
-        return List.of();
+        return DOPE_TRACKS;
+    }
+
+    /**
+     * The track of the actions is built by the timeline itself (its key editor needs the owner form), so the generic loop that builds
+     * a sheet for each child row leaves it out. It is still a child row for everything else: the column sync, the key panels.
+     */
+    @Override
+    public boolean showsDopeParam(Modifier modifier, String paramId)
+    {
+        return !OverlayActionsTrack.PARAM.equals(paramId);
     }
 
     @Override

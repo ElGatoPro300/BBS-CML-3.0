@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
@@ -523,9 +524,92 @@ public class ActionOverlayCheck
         check(OverlayActionsApplier.ownsStack(ModifierKeyframeContext.ANIMATION_STATE, true), "also when it is nested: the state is its own");
     }
 
+    private static boolean hasKey(KeyframeChannel<?> channel, float tick)
+    {
+        if (channel != null)
+        {
+            for (mchorse.bbs_mod.utils.keyframes.Keyframe<?> key : channel.getKeyframes())
+            {
+                if (Math.abs(key.getTick() - tick) < 1.0E-3F)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The column of the timeline: the {@code enabled} parent key and the track of the actions as its child row, kept together by the
+     * shared {@code ModifierKeyframeColumnSync} like the parameters of every other modifier.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void checkColumn()
+    {
+        if (ModifierRegistry.INSTANCE.get(Link.bbs("overlay_actions")) == null)
+        {
+            BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(Link.bbs("overlay_actions"));
+        OverlayActionsModifier modifier = new OverlayActionsModifier();
+        String id = modifier.instanceId.get();
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        ModifierKeyframeBank bank = maps.getActiveBank(id);
+
+        check(type.getDopeTrackParams().equals(List.of("actions")) && type.getAnimatableParams().contains("actions"), "the track of the actions is the child row of the package");
+        check(modifier.get("actions") instanceof mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue<?>, "and a keyable value of the modifier, as every parameter is");
+        check(!type.showsDopeParam(modifier, "actions") && type.showsDopeParam(modifier, "other"), "the timeline builds that sheet itself");
+
+        /* A child key makes its parent */
+        KeyframeChannel child = maps.getOrCreate(OverlayActionsTrack.pathOf(id, bank), KeyframeFactories.ACTIONS_OVERLAY);
+
+        child.insert(10F, speedOf("walking", 3F));
+        ModifierKeyframeColumnSync.ensureColumnOnInsert(maps, id, modifier, type, "actions", 10F);
+
+        KeyframeChannel parent = maps.get(mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths.path(id, bank, "enabled"));
+
+        check(hasKey(parent, 10F), "a key of the actions seeds the parent key at its tick");
+
+        /* A parent key seeds its child, with a copy of the value the track has there */
+        ModifierKeyframeColumnSync.ensureParentAt(maps, id, modifier, 20F);
+        ModifierKeyframeColumnSync.ensureColumnOnInsert(maps, id, modifier, type, "enabled", 20F);
+
+        check(hasKey(child, 20F), "a parent key seeds the child key at its tick");
+
+        ActionsOverlay first = (ActionsOverlay) ((mchorse.bbs_mod.utils.keyframes.Keyframe) child.getKeyframes().get(0)).getValue();
+        ActionsOverlay second = (ActionsOverlay) ((mchorse.bbs_mod.utils.keyframes.Keyframe) child.getKeyframes().get(1)).getValue();
+
+        check(first.equals(second) && first != second, "the seeded key holds a copy: two keys never share one value");
+
+        second.slots.get("walking").speed = 9F;
+
+        check(first.slots.get("walking").speed == 3F, "so editing the new key does not change the one before it");
+
+        /* Moving the parent moves the child */
+        ModifierKeyframeColumnSync.moveChildrenWithParent(maps, id, type, 20F, 5F);
+
+        check(hasKey(child, 25F) && !hasKey(child, 20F), "moving the parent column moves the child key with it");
+
+        /* Moving a child binds a parent at the destination and drops the one it left childless */
+        ModifierKeyframeColumnSync.ensureParentAt(maps, id, modifier, 40F);
+        ModifierKeyframeColumnSync.removeChildlessParentAt(maps, id, type, 25F);
+
+        check(hasKey(parent, 40F) && !hasKey(parent, 25F), "a parent with no child left at its tick is dropped, and the destination has one");
+
+        /* Deleting the parent deletes the child */
+        ModifierKeyframeColumnSync.removeChildrenWithParent(maps, id, type, 10F);
+
+        check(!hasKey(child, 10F), "deleting the parent column deletes the child key");
+    }
+
     private static void checkType()
     {
-        BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+        if (ModifierRegistry.INSTANCE.get(Link.bbs("overlay_actions")) == null)
+        {
+            BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+        }
 
         IModifierType type = ModifierRegistry.INSTANCE.get(Link.bbs("overlay_actions"));
 
@@ -538,7 +622,7 @@ public class ActionOverlayCheck
 
         check(type.create() instanceof OverlayActionsModifier, "the type creates its modifier");
         check(type.getSupportedScopes().equals(List.of(mchorse.bbs_mod.modifiers.model.ModifierScope.FORM)), "the type has the Form scope only");
-        check(!type.supportsEnvelope() && type.getAnimatableParams().equals(List.of("enabled")), "the type has no envelope and only the switch is animatable");
+        check(!type.supportsEnvelope() && type.getAnimatableParams().equals(List.of("enabled", "actions")), "the type has no envelope and keys the switch and the track of the actions");
         check(type.getVariableFamilies().equals(List.of(OverlayActionsVariables.SLOT)), "the type exposes the family of its slots");
         check(type.supportsStack(ModifierStackKind.REPLAY) && type.supportsStack(ModifierStackKind.STATE), "it lives in a film replay and in an animation state");
         check(!type.supportsStack(ModifierStackKind.FORM) && !type.supportsStack(ModifierStackKind.CLIP), "it never lives in a form or in the clip workspace");
@@ -562,6 +646,7 @@ public class ActionOverlayCheck
         checkRules();
         checkPerCopy();
         checkOwner();
+        checkColumn();
         checkType();
 
         if (failures > 0)

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifierType;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsTrack;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.resources.Link;
@@ -48,6 +49,12 @@ public class OverlayActionsModifierClientDescriptor implements IModifierClientDe
     public IKey getIncompatibilityTooltip(ModifierCompatibility compatibility)
     {
         return null;
+    }
+
+    @Override
+    public IKey getAnimatableParamLabel(String paramId)
+    {
+        return OverlayActionsTrack.PARAM.equals(paramId) ? UIKeys.FORMS_EDITORS_MODEL_ACTIONS : IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);
     }
 
     @Override
