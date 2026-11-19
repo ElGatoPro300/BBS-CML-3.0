@@ -10,7 +10,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -45,34 +44,40 @@ public final class HudSurfaceRenderer
 
     public static void render(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<DrawContext> painter)
     {
-        BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, painter));
+        render(stack, batcher, link, layout, layout.nativeWidth, layout.nativeHeight, painter);
     }
 
-    private static void renderSurface(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<DrawContext> painter)
+    public static void render(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<DrawContext> painter)
+    {
+        BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, width, height, painter));
+    }
+
+    private static void renderSurface(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<DrawContext> painter)
     {
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope())
         {
             Framebuffer framebuffer = surface(link);
-            if (framebuffer.getMainTexture().width != layout.nativeWidth * 2 || framebuffer.getMainTexture().height != layout.nativeHeight * 2)
+            if (framebuffer.getMainTexture().width != width * HudDrawContext.SCALE || framebuffer.getMainTexture().height != height * HudDrawContext.SCALE)
             {
-                framebuffer.resize(layout.nativeWidth * 2, layout.nativeHeight * 2);
+                framebuffer.resize(width * HudDrawContext.SCALE, height * HudDrawContext.SCALE);
             }
             RenderSystem.disableScissor();
             RenderSystem.depthMask(true);
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
-            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, layout.nativeWidth, layout.nativeHeight, 0F, -1000F, 1000F), VertexSorter.BY_Z);
+            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, width, height, 0F, -1000F, 1000F), VertexSorter.BY_Z);
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            DrawContext context = new DrawContext(MinecraftClient.getInstance(), MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers());
+            DrawContext context = new HudDrawContext(width, height);
             painter.accept(context);
             context.draw();
             scope.restoreTarget();
             layout.overlay.texture = link;
+            layout.overlay.premultipliedTexture = true;
             UIImageRenderer.renderImage(stack, batcher, layout.overlay);
             batcher.flush();
         }

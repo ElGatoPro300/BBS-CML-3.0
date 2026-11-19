@@ -7,6 +7,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 
+import java.util.function.BiConsumer;
+
 /** Draws a native-sized vanilla HUD into a transparent surface. No player inventory is modified. */
 public final class HotbarPainter
 {
@@ -14,6 +16,9 @@ public final class HotbarPainter
     private final MapType state;
     private final float tick;
     private final HotbarMotion motion;
+    private final BiConsumer<String, Runnable> component;
+    private final Boolean heartFlash;
+    private final Boolean absorptionFlash;
 
     public HotbarPainter(DrawContext context, MapType state, float tick)
     {
@@ -22,21 +27,35 @@ public final class HotbarPainter
 
     public HotbarPainter(DrawContext context, MapType state, float tick, HotbarMotion motion)
     {
+        this(context, state, tick, motion, (name, draw) -> draw.run());
+    }
+
+    public HotbarPainter(DrawContext context, MapType state, float tick, HotbarMotion motion, BiConsumer<String, Runnable> component)
+    {
+        this(context, state, tick, motion, component, null, null);
+    }
+
+    public HotbarPainter(DrawContext context, MapType state, float tick, HotbarMotion motion,
+        BiConsumer<String, Runnable> component, Boolean heartFlash, Boolean absorptionFlash)
+    {
         this.motion = motion;
         this.context = context;
         this.state = state;
         this.tick = tick;
+        this.component = component;
+        this.heartFlash = heartFlash;
+        this.absorptionFlash = absorptionFlash;
     }
 
     public void draw()
     {
         if (this.state.getBool("show_hotbar"))
         {
-            this.items();
+            this.component.accept("slots", this::items);
         }
         if (this.state.getBool("show_health"))
         {
-            this.hearts();
+            this.component.accept("hearts", this::hearts);
         }
         if (this.state.getBool("show_armor") && this.state.getDouble("armor") > 0D)
         {
@@ -46,7 +65,7 @@ public final class HotbarPainter
         }
         if (this.state.getBool("show_hunger") && !(this.state.getBool("show_mount_health") && this.state.getDouble("mount_health") > 0D))
         {
-            this.icons("food", 132, 81, true, "food", this.state.getDouble("hunger"));
+            this.component.accept("food", () -> this.icons("food", 132, 81, true, "food", this.state.getDouble("hunger")));
         }
         if (this.state.getBool("show_air") && this.state.getDouble("air") < 300D)
         {
@@ -58,7 +77,7 @@ public final class HotbarPainter
         }
         if (this.state.getBool("show_experience") && !this.state.getBool("show_horse_jump"))
         {
-            this.experience();
+            this.component.accept("experience", this::experience);
         }
         if (this.state.getBool("show_horse_jump"))
         {
@@ -141,7 +160,8 @@ public final class HotbarPainter
             {
                 y -= 2;
             }
-            boolean blink = this.motion.blinking();
+            Boolean override = i < normal ? this.heartFlash : this.absorptionFlash;
+            boolean blink = override == null ? this.motion.blinking() : override;
             this.sprite("heart/container" + (hardcore.isEmpty() ? "" : "_hardcore") + (blink ? "_blinking" : ""), x, y, 9, 9);
             double previous = this.motion.previousHealth() - i * 2D;
             if (blink && i < normal && previous > 0D)

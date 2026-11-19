@@ -1,5 +1,9 @@
 accessWidener v2 named
 
+accessible class net/minecraft/client/gui/screen/GameModeSelectionScreen$GameModeSelection
+accessible method net/minecraft/client/gui/screen/GameModeSelectionScreen$GameModeSelection getText ()Lnet/minecraft/text/Text;
+accessible method net/minecraft/client/gui/screen/GameModeSelectionScreen$GameModeSelection renderIcon (Lnet/minecraft/client/gui/DrawContext;II)V
+
 accessible field com/mojang/blaze3d/systems/RenderSystem shaderLightDirections [Lorg/joml/Vector3f;
 
 accessible field com/mojang/blaze3d/platform/GlStateManager TEXTURES [Lcom/mojang/blaze3d/platform/GlStateManager$Texture2DState;

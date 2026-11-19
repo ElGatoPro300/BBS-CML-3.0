@@ -334,8 +334,7 @@ public class Textbox
     {
         int cursor = selection ? this.selection : this.cursor;
         int length = this.text.length();
-        int offset = this.background ? 10 : 0;
-        int max = this.area.w - offset;
+        int max = this.area.w - 10;
 
         if (this.font.getWidth(this.text) < max)
         {
@@ -517,12 +516,7 @@ public class Textbox
 
     private int getIndexAt(int x)
     {
-        x -= this.area.x;
-
-        if (this.background)
-        {
-            x -= 4;
-        }
+        x -= this.area.x + 4;
 
         if (x >= 0)
         {
@@ -715,9 +709,6 @@ public class Textbox
             this.moveCursorTo(this.getIndexAt(mouseX));
         }
 
-        int x = this.area.x;
-        int y = this.area.y;
-
         if (this.background)
         {
             this.area.render(context.batcher, 0xff000000);
@@ -728,13 +719,13 @@ public class Textbox
 
                 context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), borderColor);
             }
-
-            x = this.area.x + 4;
-            y = this.area.my() - this.font.getHeight() / 2;
         }
 
+        int x = this.area.x + 4;
+        int y = this.area.my() - this.font.getHeight() / 2;
+
         boolean empty = !this.focused && this.text.isEmpty();
-        String text = empty ? this.font.limitToWidth(this.placeholder.get(), this.area.w - 5) : this.getWrappedText();
+        String text = empty ? this.font.limitToWidth(this.placeholder.get(), Math.max(0, this.area.w - 8)) : this.getWrappedText();
         int length = text.length();
         int color = empty ? 0xaaaaaa : this.color;
 

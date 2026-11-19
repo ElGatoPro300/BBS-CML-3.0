@@ -10,6 +10,7 @@ import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.VanillaPlayerAnimator;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
+import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormDrawPipeline;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
@@ -244,6 +246,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         return super.renderArm(matrices, light, player, hand);
     }
 
+    public boolean renderArm(FormRenderingContext context, Hand hand)
+    {
+        return this.worldDraw.renderArm(context, hand);
+    }
+
     @Override
     public void render3D(FormRenderingContext context)
     {
@@ -323,8 +330,34 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             this.drawPipeline.captureMatrices(model);
         }
 
+        this.collectRenderedMatrices(entity, stack, matrices, prefix, transition, null);
+        stack.pop();
+    }
+
+    public void collectArmMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, Hand hand, float transition)
+    {
+        stack.push();
+        try
+        {
+            ArmorSlot slot = this.worldDraw.prepareArm(stack, hand);
+            if (slot != null)
+            {
+                this.drawPipeline.captureMatrices(this.getModel());
+                this.collectRenderedMatrices(entity, stack, matrices, "", transition, slot.group);
+            }
+        }
+        finally
+        {
+            stack.pop();
+        }
+    }
+
+    private void collectRenderedMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition, String armRoot)
+    {
+        ModelInstance model = this.getModel();
         for (Map.Entry<String, MatrixCacheEntry> entry : this.bones.entrySet())
         {
+            if (armRoot != null && !ArmBoneVisibilityScope.belongs(model.getModel().getBone(entry.getKey()), armRoot)) continue;
             Matrix4f matrix = new Matrix4f();
             Matrix4f o = new Matrix4f();
 
@@ -338,7 +371,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             o.set(stack.peek().getPositionMatrix());
             stack.pop();
 
-            matrices.put(StringUtils.combinePaths(prefix, entry.getKey()), matrix, o);
+            matrices.put(StringUtils.combinePaths(prefix, entry.getKey()), matrix, o, entry.getValue().evaluatedRotation());
         }
 
         int i = 0;
@@ -347,7 +380,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             Form form = part.getForm();
 
-            if (form != null)
+            if (form != null && (armRoot == null || ArmBoneVisibilityScope.belongs(model.getModel().getBone(part.bone.get()), armRoot)))
             {
                 Matrix4f matrix = this.bones.get(part.bone.get()).matrix();
 
@@ -372,9 +405,30 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             i += 1;
         }
 
-        stack.pop();
-
         this.bones.clear();
+    }
+
+    private void renderArmParts(FormRenderingContext context, String root)
+    {
+        ModelInstance model = this.getModel();
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            Matrix4f matrix = this.bones.get(part.bone.get()).matrix();
+            if (matrix == null || !ArmBoneVisibilityScope.belongs(model.getModel().getBone(part.bone.get()), root))
+            {
+                continue;
+            }
+            context.stack.push();
+            try
+            {
+                MatrixStackUtils.multiply(context.stack, matrix);
+                this.renderBodyPart(part, context);
+            }
+            finally
+            {
+                context.stack.pop();
+            }
+        }
     }
 
     @Override
@@ -447,6 +501,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private final class WorldDrawHost implements ModelFormWorldDraw.Host
     {
+        @Override
+        public void renderArmParts(FormRenderingContext context, String root)
+        {
+            ModelFormRenderer.this.renderArmParts(context, root);
+        }
         @Override
         public void ensureAnimator(float transition)
         {

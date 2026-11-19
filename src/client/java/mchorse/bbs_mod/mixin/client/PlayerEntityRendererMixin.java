@@ -1,11 +1,14 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
+import mchorse.bbs_mod.film.pov.PovArmRenderer;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.morphing.Morph;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -46,6 +49,17 @@ public class PlayerEntityRendererMixin
     @Inject(method = "renderArm", at = @At("HEAD"), cancellable = true)
     public void onRenderArmBegin(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, ModelPart arm, ModelPart sleeve, CallbackInfo info)
     {
+        MinecraftClient client = MinecraftClient.getInstance();
+        PovPlaybackFrame pov = player == client.player
+            ? PovPlaybackFrame.current(client.getTickDelta()) : null;
+
+        if (pov != null && pov.hands() && PovArmRenderer.render(pov, player, matrices, light,
+            ((PlayerEntityRenderer) (Object) this).getModel().rightArm == arm))
+        {
+            info.cancel();
+            return;
+        }
+
         Morph morph = Morph.getMorph(player);
 
         if (morph != null)

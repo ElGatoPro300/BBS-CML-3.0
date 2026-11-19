@@ -11,6 +11,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
+import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
@@ -59,10 +61,7 @@ final class FilmGizmoDrag
             return null;
         }
 
-        Camera camera = new Camera();
-
-        this.host.panel().copyViewportCamera(camera);
-        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(camera, this.host.panel().preview.getViewport());
+        GizmoDrag drag = this.createViewportDrag();
 
         if (drag == null)
         {
@@ -102,10 +101,7 @@ final class FilmGizmoDrag
             return null;
         }
 
-        Camera camera = new Camera();
-
-        this.host.panel().copyViewportCamera(camera);
-        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(camera, this.host.panel().preview.getViewport());
+        GizmoDrag drag = this.createViewportDrag();
 
         if (drag == null)
         {
@@ -154,6 +150,22 @@ final class FilmGizmoDrag
             this.entity.setPrevY(py);
             this.entity.setPrevZ(pz);
         }
+    }
+
+    private GizmoDrag createViewportDrag()
+    {
+        SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
+
+        if (scope != null && scope.camera != null && scope.area != null)
+        {
+            return GizmoDrag.fromRenderedGizmo(scope.camera, scope.area);
+        }
+
+        Camera camera = new Camera();
+
+        this.host.panel().copyViewportCamera(camera);
+
+        return GizmoDrag.fromRenderedGizmo(camera, this.host.panel().preview.getViewport());
     }
 
     private MatrixCacheEntry sampleEntry()

@@ -146,11 +146,23 @@ public class L10n
 
     public void reload(String language, AssetProvider provider)
     {
-        List<Link> links = this.getAllLinks(DEFAULT_LANGUAGE);
+        List<Link> links = new ArrayList<>(this.getAllLinks(DEFAULT_LANGUAGE));
+        List<String> chain = LanguageFallbacks.resolveChain(language);
 
-        if (!language.equals(DEFAULT_LANGUAGE) && !language.isEmpty())
+        for (int i = 0; i < chain.size(); i++)
         {
-            links.addAll(this.getAllLinks(language));
+            String code = chain.get(i);
+            /* Optional sub-language override files (e.g. es_mx.json after es_es.json)
+             * only load if present, avoiding noisy errors when using only the parent locale. */
+            boolean optional = chain.size() > 1 && i == chain.size() - 1;
+
+            for (Link link : this.getAllLinks(code))
+            {
+                if (!optional || provider.hasAsset(link))
+                {
+                    links.add(link);
+                }
+            }
         }
 
         for (Link link : links)

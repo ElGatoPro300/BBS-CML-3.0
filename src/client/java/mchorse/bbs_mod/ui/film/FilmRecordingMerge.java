@@ -31,6 +31,7 @@ final class FilmRecordingMerge
         BaseValue.edit(film, (f) ->
         {
             rp.keyframes.copyOver(recorder.keyframes, 0);
+            recorder.pov.merge(rp);
 
             Form form = rp.form.get();
 

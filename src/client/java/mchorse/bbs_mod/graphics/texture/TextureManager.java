@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.thumbnails.FilmThumbnailLibrary;
 import mchorse.bbs_mod.forms.renderers.model.ModelPreviewCache;
+import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -141,6 +142,7 @@ public class TextureManager implements IWatchDogListener
 
         if (texture != null)
         {
+            BBSRendering.untrackTexture(texture);
             texture.delete();
         }
 
@@ -148,6 +150,11 @@ public class TextureManager implements IWatchDogListener
 
         if (animatedTexture != null)
         {
+            for (Texture frame : animatedTexture.textures)
+            {
+                BBSRendering.untrackTexture(frame);
+            }
+
             animatedTexture.delete();
         }
     }
@@ -204,6 +211,11 @@ public class TextureManager implements IWatchDogListener
     public Texture getTexture(Link link, int filter, boolean silent)
     {
         Texture texture = this.get(link);
+
+        if (texture == null && TextureTweenManager.isRuntimeLink(link))
+        {
+            return this.getError();
+        }
 
         if (texture == null)
         {
@@ -274,6 +286,8 @@ public class TextureManager implements IWatchDogListener
 
     public void delete()
     {
+        TextureTweenManager.get().invalidateAll();
+
         this.modelPreviews.clear();
         this.filmThumbnails.clear();
         for (Texture texture : this.textures.values())
@@ -288,6 +302,7 @@ public class TextureManager implements IWatchDogListener
 
         this.textures.clear();
         this.animatedTextures.clear();
+        BBSRendering.clearTrackedTextures();
         this.extruder.deleteAll();
     }
 
@@ -320,6 +335,7 @@ public class TextureManager implements IWatchDogListener
 
         if (texture != null)
         {
+            BBSRendering.untrackTexture(texture);
             texture.delete();
         }
 
@@ -327,9 +343,15 @@ public class TextureManager implements IWatchDogListener
 
         if (remove != null)
         {
+            for (Texture frame : remove.textures)
+            {
+                BBSRendering.untrackTexture(frame);
+            }
+
             remove.delete();
         }
 
         this.extruder.delete(link);
+        TextureTweenManager.get().invalidateLink(link);
     }
 }

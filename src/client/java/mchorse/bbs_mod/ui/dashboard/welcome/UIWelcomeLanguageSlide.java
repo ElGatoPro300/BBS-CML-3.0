@@ -1,19 +1,15 @@
 package mchorse.bbs_mod.ui.dashboard.welcome;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.settings.ui.UILanguageDropdown;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
-import mchorse.bbs_mod.ui.utils.Label;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import java.util.List;
 
 /**
  * Slide 0: Language selection configuration with full dropdown and quick language cards.
@@ -22,10 +18,8 @@ public class UIWelcomeLanguageSlide extends UIElement
 {
     private UILabel title;
     private UILabel subtitle;
-    private UIDropdown dropdown;
+    private UILanguageDropdown dropdown;
     private UIElement presetsRow;
-
-    private List<Label<String>> labels;
 
     public UIWelcomeLanguageSlide()
     {
@@ -35,13 +29,11 @@ public class UIWelcomeLanguageSlide extends UIElement
         this.subtitle = UI.label(UIKeys.WELCOME_SUBTITLE_LANGUAGE).labelAnchor(0.5F, 0.5F);
         this.subtitle.color(Colors.LIGHTER_GRAY, true);
 
-        this.labels = BBSModClient.getL10n().getSupportedLanguageLabels();
-        this.dropdown = new UIDropdown((b) -> this.selectLanguageByIndex(b.getValue()));
-
-        for (Label<String> label : this.labels)
+        this.dropdown = new UILanguageDropdown((b) ->
         {
-            this.dropdown.addLabel(label.title);
-        }
+            BBSSettings.language.set(this.dropdown.getSelectedLanguage());
+            UIUtils.playClick();
+        });
 
         this.syncSelection();
 
@@ -65,28 +57,7 @@ public class UIWelcomeLanguageSlide extends UIElement
 
     public void syncSelection()
     {
-        String current = BBSSettings.language.get();
-
-        for (int i = 0; i < this.labels.size(); i++)
-        {
-            if (this.labels.get(i).value.equals(current))
-            {
-                this.dropdown.setValue(i);
-
-                break;
-            }
-        }
-    }
-
-    private void selectLanguageByIndex(int index)
-    {
-        if (index >= 0 && index < this.labels.size())
-        {
-            String code = this.labels.get(index).value;
-
-            BBSSettings.language.set(code);
-            UIUtils.playClick();
-        }
+        this.dropdown.selectLanguage(BBSSettings.language.get());
     }
 
     @Override

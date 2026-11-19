@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.TrailForm;
@@ -64,6 +65,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     protected void render3D(FormRenderingContext context)
     {
         super.render3D(context);
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), context.stack, context.isPicking());
 
         if (BBSRendering.isIrisShadowPass() || context.type == FormRenderType.ITEM_INVENTORY)
         {
@@ -177,7 +179,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         m.set(camInverse);
         m.invert();
 
-        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
 
         for (it = trails.iterator(); it.hasNext(); last = trail)
         {
@@ -205,30 +207,30 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
                     float u1 = trail.tick / length;
                     float u2 = last.tick / length;
 
-                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F).next();
-                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F).next();
-                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F).next();
-                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F).next();
+                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F).color(-1).next();
+                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F).color(-1).next();
+                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F).color(-1).next();
+                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F).color(-1).next();
                     /* Other side */
-                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F).next();
-                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F).next();
-                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F).next();
-                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F).next();
+                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F).color(-1).next();
+                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F).color(-1).next();
+                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F).color(-1).next();
+                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F).color(-1).next();
                 }
                 else
                 {
                     float u1 = (current - trail.tick) / length;
                     float u2 = (current - last.tick) / length;
 
-                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F).next();
-                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F).next();
-                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F).next();
-                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F).next();
+                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F).color(-1).next();
+                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F).color(-1).next();
+                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F).color(-1).next();
+                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F).color(-1).next();
                     /* Other side */
-                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F).next();
-                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F).next();
-                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F).next();
-                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F).next();
+                    builder.vertex(m, (float) x4, (float) y4, (float) z4).texture(u2, 0F).color(-1).next();
+                    builder.vertex(m, (float) x3, (float) y3, (float) z3).texture(u2, 1F).color(-1).next();
+                    builder.vertex(m, (float) x2, (float) y2, (float) z2).texture(u1, 1F).color(-1).next();
+                    builder.vertex(m, (float) x1, (float) y1, (float) z1).texture(u1, 0F).color(-1).next();
                 }
             }
             else
@@ -241,10 +243,10 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         if (built != null)
         {
-            RenderSystem.setShader(GameRenderer::getPositionTexProgram);
+            RenderSystem.setShader(GameRenderer::getPositionTexColorProgram);
             RenderSystem.defaultBlendFunc();
             RenderSystem.enableBlend();
-            BufferRenderer.drawWithGlobalProgram(built);
+            colors.buffer(built);
             RenderSystem.enableDepthTest();
         }
 

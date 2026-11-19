@@ -12,4 +12,6 @@ public interface ManagedVanillaParticle
     void bbs$restoreColor();
 
     void bbs$setCollision(boolean collision);
+
+    void bbs$tint(float red, float green, float blue, float alpha);
 }

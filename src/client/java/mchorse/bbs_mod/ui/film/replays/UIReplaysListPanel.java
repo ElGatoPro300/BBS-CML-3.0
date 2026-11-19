@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
+import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -70,12 +73,13 @@ public class UIReplaysListPanel extends UIElement
 
     private void updateButtonsState()
     {
+        boolean canEditFilm = BbsOpClientState.canEdit(BbsOpDomain.FILM);
         boolean hasFilm = this.filmPanel.getData() != null;
         boolean hasSelection = this.replays.hasReplaySelection();
 
-        this.addReplay.setEnabled(hasFilm);
-        this.dupeReplay.setEnabled(hasSelection);
-        this.removeReplay.setEnabled(hasSelection);
+        this.addReplay.setEnabled(hasFilm && canEditFilm);
+        this.dupeReplay.setEnabled(hasSelection && canEditFilm);
+        this.removeReplay.setEnabled(hasSelection && canEditFilm);
     }
 
     @Override
@@ -93,5 +97,7 @@ public class UIReplaysListPanel extends UIElement
         this.updateButtonsState();
         context.batcher.box(this.bar.area.x, this.bar.area.y, this.bar.area.ex(), this.bar.area.ey(), BBSSettings.surfaceLight());
         super.render(context);
+
+        ReadOnlyOverlay.ensureAttached(this, !BbsOpClientState.canEdit(BbsOpDomain.FILM));
     }
 }

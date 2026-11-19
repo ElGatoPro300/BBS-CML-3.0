@@ -51,7 +51,7 @@ public class FFMpegUtils
                 return bin;
             }
 
-            bin = new File(file, "bin" + File.pathSeparator + subpath);
+            bin = new File(new File(file, "bin"), subpath);
 
             if (bin.isFile())
             {
@@ -71,14 +71,38 @@ public class FFMpegUtils
         return file;
     }
 
+    public static Path getManagedDirectory()
+    {
+        return BBSMod.getLocalPath("ffmpeg").toPath();
+    }
+
+    public static File getManagedBinary()
+    {
+        String name = OS.CURRENT == OS.WINDOWS ? "ffmpeg.exe" : "ffmpeg";
+
+        return getManagedDirectory().resolve(name).toFile();
+    }
+
     public static String getFFMPEG()
     {
         String encoder = BBSSettings.videoEncoderPath.get();
-        File encoderPath = findFFMPEG(BBSSettings.videoEncoderPath.get());
+        File encoderPath = findFFMPEG(encoder);
 
         if (encoderPath.isFile())
         {
-            encoder = encoderPath.getAbsolutePath();
+            return encoderPath.getAbsolutePath();
+        }
+
+        String trimmed = encoder == null ? "" : encoder.trim();
+
+        if (trimmed.isEmpty() || "ffmpeg".equalsIgnoreCase(trimmed))
+        {
+            File managed = getManagedBinary();
+
+            if (managed.isFile())
+            {
+                return managed.getAbsolutePath();
+            }
         }
 
         return encoder;
@@ -89,11 +113,33 @@ public class FFMpegUtils
         return execute(BBSMod.getGameFolder(), "-version");
     }
 
+    public static boolean checkExecutable(File candidate)
+    {
+        if (candidate == null)
+        {
+            return false;
+        }
+
+        File resolved = findFFMPEG(candidate.getAbsolutePath());
+
+        if (!resolved.isFile())
+        {
+            return false;
+        }
+
+        return executeWithBinary(resolved.getAbsolutePath(), BBSMod.getGameFolder(), "-version");
+    }
+
     public static boolean execute(File folder, String... arguments)
+    {
+        return executeWithBinary(getFFMPEG(), folder, arguments);
+    }
+
+    private static boolean executeWithBinary(String binary, File folder, String... arguments)
     {
         List<String> args = new ArrayList<String>();
 
-        args.add(getFFMPEG());
+        args.add(binary);
 
         for (String arg : arguments)
         {
