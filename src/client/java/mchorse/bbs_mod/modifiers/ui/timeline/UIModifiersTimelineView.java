@@ -1610,7 +1610,7 @@ public class UIModifiersTimelineView extends UIElement
         /* Folded, the child rows are not on screen: the package key shows what a child holds, as it shows the parameters of the other types */
         if (sheet != null && ModifierKeyframeColumnSync.isPackageParam(ModifierKeyframePaths.extractParamId(sheet.id)))
         {
-            this.appendActionsChild(factory, ModifierKeyframePaths.extractInstanceId(sheet.id), keyframe);
+            this.appendActionsChild(factory, inspector, ModifierKeyframePaths.extractInstanceId(sheet.id), keyframe);
         }
 
         return factory;
@@ -1622,7 +1622,7 @@ public class UIModifiersTimelineView extends UIElement
      * so the package key shows the common chrome only. It edits the key of the track itself, so it undoes like the child key.
      */
     @SuppressWarnings("unchecked")
-    private void appendActionsChild(UIKeyframeFactory header, String instanceId, Keyframe<?> parent)
+    private void appendActionsChild(UIKeyframeFactory header, UIElement inspector, String instanceId, Keyframe<?> parent)
     {
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
@@ -1645,7 +1645,17 @@ public class UIModifiersTimelineView extends UIElement
                 UIActionsOverlayEditor editor = new UIActionsOverlayEditor(child::preNotify, child::postNotify);
 
                 editor.setOverlay(child.getValue(), this.host.getForm() instanceof ModelForm model ? model : null);
-                header.scroll.add(editor.marginTop(UIConstants.SECTION_GAP));
+                editor.marginTop(UIConstants.SECTION_GAP);
+
+                /* Inside the inspector when there is one, so the "?" of its header replaces it with the catalog as it does the panel */
+                if (inspector instanceof UIModifierInspectorFrame frame)
+                {
+                    frame.addCompanion(editor);
+                }
+                else
+                {
+                    header.scroll.add(editor);
+                }
 
                 return;
             }

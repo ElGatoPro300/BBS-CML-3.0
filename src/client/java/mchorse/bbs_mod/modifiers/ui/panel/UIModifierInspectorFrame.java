@@ -9,6 +9,9 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Wraps a modifier inspector with a row at its bottom: the modifier title ({@link UIModifierTitle}) at the left and a "?" at the right: the icon swaps
  * the inspector for the catalog of exposed variables of the type and back. The
@@ -25,6 +28,8 @@ public class UIModifierInspectorFrame extends UIElement
     private final UIIcon layersIcon;
     private boolean layersOpen;
     private boolean showingCatalog;
+    /* Editors of the host that go under the panel and, like it, give way to the catalog of the "?" */
+    private final List<UIElement> companions = new ArrayList<>();
     /* True once the row was handed to another parent (the film editor puts it above the header of the key). */
     private boolean rowDetached;
     /* Height of the content the last time the frame laid itself out. */
@@ -74,6 +79,16 @@ public class UIModifierInspectorFrame extends UIElement
         this.helpRow.removeFromParent();
 
         return this.helpRow;
+    }
+
+    /**
+     * Mounts an element of the host under the panel (the editor of the key a folded package key stands for). It belongs to the content of
+     * the inspector: the "?" replaces it with the catalog together with the panel, and the back arrow brings it back.
+     */
+    public void addCompanion(UIElement companion)
+    {
+        this.companions.add(companion);
+        this.mount();
     }
 
     public boolean isLayersOpen()
@@ -152,6 +167,7 @@ public class UIModifierInspectorFrame extends UIElement
 
         this.panel.removeFromParent();
         this.catalog.removeFromParent();
+        this.companions.forEach(UIElement::removeFromParent);
         layers.removeFromParent();
 
         /* A detached row lives in another parent (above the header of the key): taking it out of there would lose the "?" for good */
@@ -174,6 +190,11 @@ public class UIModifierInspectorFrame extends UIElement
         }
 
         this.add(this.showingCatalog ? this.catalog : this.panel);
+
+        if (!this.showingCatalog)
+        {
+            this.companions.forEach(this::add);
+        }
 
         if (showLayers && !top && !this.rowDetached)
         {
