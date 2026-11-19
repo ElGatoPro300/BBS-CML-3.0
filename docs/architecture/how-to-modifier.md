@@ -658,6 +658,8 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 
 **Keys.** A type made of tracks per bone returns `hasPoseTracks()`: its group opens by default and `ModifierPoseTrackSheets` lists the tracks. They are channels of the factory of a replay pose track under `…/pose/<LimbTarget id>`, edited with the factory alone; they never join the column sync of the float parameters.
 
+**An overlay that is not a pose (the Action Overlay).** It is not an `IPoseModifier`: it changes the **actions** of a model form (slot to animation and its settings). `ModelFormRenderer#ensureAnimator` merges the overlays of the context stack over the model and the form's actions track, in stack order (`OverlayActionsApplier`), only for a frame armed with keys, and **returns early while a copy of a generator is drawn** (the live and preview renderers hold the frame, the film renderer arms the copy's instance: `isCopyFrame`), so a copy never reconfigures the one animator of the form. A copy replays the baked pose of the original, so an overlay before or after a Trail is read at the time of the original; a copy whose rules read its instance gets an animator of its own (`CopyAnimatorVariants`). Details and limits: [action-overlay-modifier-blueprint.md](action-overlay-modifier-blueprint.md).
+
 **Variables.** Declare every parameter as an exposed variable. A value per bone is a **variable family** (`limb.<bone>.<channel>`) that the rule picker lists under *Limbs*; a type whose Limb list holds no bones says `listsBones() == false` in its panel, and one whose targets are tracks names the scope and the first row in its panel (`limbScopeLabel`, `limbSelfLabel`).
 
 ## A track that is not a float still belongs to the column (found with the Action Overlay)
