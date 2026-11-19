@@ -15,7 +15,9 @@ public final class EffectsParameters
             case EffectsClip.VIGNETTE_SMOOTHNESS, EffectsClip.EYE_SMOOTHNESS,
                 EffectsClip.IMPACT_THRESHOLD, EffectsClip.IMPACT_CENTER_X,
                 EffectsClip.IMPACT_CENTER_Y, EffectsClip.UNDERWATER_DISTORTION,
-                EffectsClip.UNDERWATER_FOG -> 0.5D;
+                EffectsClip.UNDERWATER_FOG, EffectsClip.CRT_SCANLINES -> 0.5D;
+            case EffectsClip.SPEEDLINES_RADIUS -> 0.45D;
+            case EffectsClip.CRT_CURVATURE -> 0.35D;
             case EffectsClip.UNDERWATER_CAUSTICS -> 0.6D;
             case EffectsClip.BLOOM_RADIUS -> 0.65D;
             case EffectsClip.DOF_FOCUS_DISTANCE -> 0.15D;
@@ -29,7 +31,13 @@ public final class EffectsParameters
             case EffectsClip.IMPACT_SLASH_ANGLE -> -15D;
             case EffectsClip.IMPACT_SLASH_WIDTH -> 0.08D;
             case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.2D;
-            case EffectsClip.HEAT_SCALE -> 10D;
+            case EffectsClip.HEAT_SCALE, EffectsClip.SPEEDLINES_SPEED -> 10D;
+            case EffectsClip.PIXELATE_SIZE -> 6D;
+            case EffectsClip.GLITCH_BLOCKS -> 16D;
+            case EffectsClip.GLITCH_SPEED -> 8D;
+            case EffectsClip.SPEEDLINES_DENSITY -> 48D;
+            case EffectsClip.HALFTONE_SCALE -> 90D;
+            case EffectsClip.HALFTONE_ANGLE -> 45D;
             default -> 0D;
         };
     }
@@ -52,7 +60,9 @@ public final class EffectsParameters
         {
             return 0xFFFF8A3D;
         }
-        return EffectsClip.COLOR_TINT.equals(id) || EffectsClip.IMPACT_LIGHT_COLOR.equals(id) ? 0xFFFFFFFF : 0xFF000000;
+        return EffectsClip.COLOR_TINT.equals(id)
+            || EffectsClip.IMPACT_LIGHT_COLOR.equals(id)
+            || EffectsClip.SPEEDLINES_COLOR.equals(id) ? 0xFFFFFFFF : 0xFF000000;
     }
 
     public static double min(String id)
@@ -78,8 +88,12 @@ public final class EffectsParameters
             case EffectsClip.GRADE_LEVELS_GAMMA -> 0.05D;
             case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.01D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 0.2D;
+            case EffectsClip.PIXELATE_SIZE -> 1D;
+            case EffectsClip.GLITCH_BLOCKS -> 2D;
             case EffectsClip.IMPACT_RAYS_DENSITY -> 4D;
-            case EffectsClip.IMPACT_SLASH_ANGLE -> -180D;
+            case EffectsClip.SPEEDLINES_DENSITY -> 8D;
+            case EffectsClip.HALFTONE_SCALE -> 20D;
+            case EffectsClip.IMPACT_SLASH_ANGLE, EffectsClip.HALFTONE_ANGLE -> -180D;
             case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION,
                 EffectsClip.EYE_ROTATION, EffectsClip.GRADIENT_ANGLE -> -360D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
@@ -90,7 +104,8 @@ public final class EffectsParameters
 
     public static double max(String id)
     {
-        if (EffectsClip.ABERRATION_HARDNESS.equals(id) || EffectsClip.BLOOM_RADIUS.equals(id))
+        if (EffectsClip.ABERRATION_HARDNESS.equals(id) || EffectsClip.BLOOM_RADIUS.equals(id)
+            || EffectsClip.SPEEDLINES_RADIUS.equals(id))
         {
             return 1D;
         }
@@ -116,12 +131,14 @@ public final class EffectsParameters
         {
             case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION,
                 EffectsClip.EYE_ROTATION, EffectsClip.GRADIENT_ANGLE -> 360D;
-            case EffectsClip.IMPACT_SLASH_ANGLE -> 180D;
+            case EffectsClip.IMPACT_SLASH_ANGLE, EffectsClip.HALFTONE_ANGLE -> 180D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
                 EffectsClip.EYE_OFFSET_X, EffectsClip.EYE_OFFSET_Y -> 4096D;
-            case EffectsClip.IMPACT_RAYS_DENSITY -> 150D;
+            case EffectsClip.HALFTONE_SCALE -> 250D;
+            case EffectsClip.IMPACT_RAYS_DENSITY, EffectsClip.SPEEDLINES_DENSITY -> 150D;
             case EffectsClip.GRAIN_SIZE, EffectsClip.HEAT_SCALE -> 100D;
-            case EffectsClip.HEAT_SPEED -> 20D;
+            case EffectsClip.PIXELATE_SIZE, EffectsClip.PIXELATE_COLORS, EffectsClip.GLITCH_BLOCKS -> 64D;
+            case EffectsClip.HEAT_SPEED, EffectsClip.GLITCH_SPEED, EffectsClip.SPEEDLINES_SPEED -> 20D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 5D;
             case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> 1.5D;
             case EffectsClip.IMPACT_SLASH_WIDTH -> 0.5D;

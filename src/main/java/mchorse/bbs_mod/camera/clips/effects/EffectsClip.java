@@ -101,6 +101,34 @@ public class EffectsClip extends CameraClip
     public static final String GRADIENT_COLOR_B = "gradient.color_b";
     public static final String GRADIENT_ANGLE = "gradient.angle";
 
+    /* Pixelate / Retro */
+    public static final String PIXELATE_STRENGTH = "pixelate.strength";
+    public static final String PIXELATE_SIZE = "pixelate.size";
+    public static final String PIXELATE_COLORS = "pixelate.colors";
+    public static final String PIXELATE_DITHER = "pixelate.dither";
+
+    /* Digital Glitch */
+    public static final String GLITCH_STRENGTH = "glitch.strength";
+    public static final String GLITCH_BLOCKS = "glitch.blocks";
+    public static final String GLITCH_SPEED = "glitch.speed";
+
+    /* Anime Speedlines */
+    public static final String SPEEDLINES_STRENGTH = "speedlines.strength";
+    public static final String SPEEDLINES_DENSITY = "speedlines.density";
+    public static final String SPEEDLINES_RADIUS = "speedlines.radius";
+    public static final String SPEEDLINES_SPEED = "speedlines.speed";
+    public static final String SPEEDLINES_COLOR = "speedlines.color";
+
+    /* CRT Monitor */
+    public static final String CRT_STRENGTH = "crt.strength";
+    public static final String CRT_CURVATURE = "crt.curvature";
+    public static final String CRT_SCANLINES = "crt.scanlines";
+
+    /* Comic Halftone */
+    public static final String HALFTONE_STRENGTH = "halftone.strength";
+    public static final String HALFTONE_SCALE = "halftone.scale";
+    public static final String HALFTONE_ANGLE = "halftone.angle";
+
     /* Color Tint Overlay */
     public static final String COLOR_TINT = "color.tint";
     public static final String COLOR_OPACITY = "color.opacity";
@@ -197,6 +225,21 @@ public class EffectsClip extends CameraClip
     public static final List<String> GROUP_GRADIENT = List.of(
         GRADIENT_STRENGTH, GRADIENT_COLOR_A, GRADIENT_COLOR_B, GRADIENT_ANGLE
     );
+    public static final List<String> GROUP_PIXELATE = List.of(
+        PIXELATE_STRENGTH, PIXELATE_SIZE, PIXELATE_COLORS, PIXELATE_DITHER
+    );
+    public static final List<String> GROUP_GLITCH = List.of(
+        GLITCH_STRENGTH, GLITCH_BLOCKS, GLITCH_SPEED
+    );
+    public static final List<String> GROUP_SPEEDLINES = List.of(
+        SPEEDLINES_STRENGTH, SPEEDLINES_DENSITY, SPEEDLINES_RADIUS, SPEEDLINES_SPEED, SPEEDLINES_COLOR
+    );
+    public static final List<String> GROUP_CRT = List.of(
+        CRT_STRENGTH, CRT_CURVATURE, CRT_SCANLINES
+    );
+    public static final List<String> GROUP_HALFTONE = List.of(
+        HALFTONE_STRENGTH, HALFTONE_SCALE, HALFTONE_ANGLE
+    );
     public static final List<String> GROUP_COLOR = List.of(
         COLOR_TINT, COLOR_OPACITY
     );
@@ -215,7 +258,9 @@ public class EffectsClip extends CameraClip
     );
 
     public static final List<String> CATEGORY_ORDER = List.of(
-        "aberration", "lens", "grade", "bloom", "gradient", "vignette", "grain", "vhs", "vintage", "blur", "dof", "underwater", "rain", "heat", "light_leak", "color", "letterbox", "eye", "impact"
+        "aberration", "lens", "grade", "bloom", "gradient", "vignette", "grain", "vhs", "vintage",
+        "blur", "dof", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
+        "halftone", "speedlines", "color", "letterbox", "eye", "impact"
     );
 
     public final ValueChannels channels = new ValueChannels("channels");
@@ -320,6 +365,11 @@ public class EffectsClip extends CameraClip
             case "rain" -> GROUP_RAIN;
             case "heat" -> GROUP_HEAT;
             case "light_leak" -> GROUP_LIGHT_LEAK;
+            case "pixelate" -> GROUP_PIXELATE;
+            case "glitch" -> GROUP_GLITCH;
+            case "crt" -> GROUP_CRT;
+            case "halftone" -> GROUP_HALFTONE;
+            case "speedlines" -> GROUP_SPEEDLINES;
             case "color" -> GROUP_COLOR;
             case "letterbox" -> GROUP_LETTERBOX;
             case "eye" -> GROUP_EYE;
@@ -358,7 +408,8 @@ public class EffectsClip extends CameraClip
             || IMPACT_CORE_COLOR.equals(id)
             || UNDERWATER_COLOR.equals(id)
             || GRADIENT_COLOR_A.equals(id)
-            || GRADIENT_COLOR_B.equals(id);
+            || GRADIENT_COLOR_B.equals(id)
+            || SPEEDLINES_COLOR.equals(id);
     }
 
     public static Map<String, Double> getValues(ClipContext context)

@@ -34,6 +34,7 @@ public class UIEffectsRenderer
     private final BloomShader bloomShader = new BloomShader();
     private final OpticalDistortionShader opticalDistortionShader = new OpticalDistortionShader();
     private final ColorGradeShader colorGradeShader = new ColorGradeShader();
+    private final StylizedShader stylizedShader = new StylizedShader();
     private final ImpactFrameShader impactShader = new ImpactFrameShader();
 
     private Texture screenScratchTex;
@@ -48,6 +49,7 @@ public class UIEffectsRenderer
         this.bloomShader.delete();
         this.opticalDistortionShader.delete();
         this.colorGradeShader.delete();
+        this.stylizedShader.delete();
         this.impactShader.delete();
 
         if (this.screenScratchTex != null)
@@ -185,6 +187,7 @@ public class UIEffectsRenderer
             this.bloomShader.apply(values, screenCapture);
             this.opticalDistortionShader.apply(values, screenCapture);
             this.colorGradeShader.apply(values, colorValues, screenCapture);
+            this.stylizedShader.apply(values, colorValues, screenCapture);
             this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId, screenCapture);
 
             /* 2. 2D geometric and color overlay passes */

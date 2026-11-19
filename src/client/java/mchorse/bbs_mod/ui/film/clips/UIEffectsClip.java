@@ -71,6 +71,11 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_RAIN, Icons.DROP, 0xFF00CED1, EffectsClip.GROUP_RAIN),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_HEAT, Icons.SUN, 0xFFFF4500, EffectsClip.GROUP_HEAT),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LIGHT_LEAK, Icons.LIGHT, 0xFFFFD700, EffectsClip.GROUP_LIGHT_LEAK),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_PIXELATE, Icons.BLOCK, 0xFF66CC66, EffectsClip.GROUP_PIXELATE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_GLITCH, Icons.CONSOLE, 0xFFFF33AA, EffectsClip.GROUP_GLITCH),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_CRT, Icons.CAMERA, 0xFF44AA88, EffectsClip.GROUP_CRT),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_HALFTONE, Icons.PARTICLE, 0xFFEE8844, EffectsClip.GROUP_HALFTONE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_SPEEDLINES, Icons.SHARD, 0xFF66CCFF, EffectsClip.GROUP_SPEEDLINES),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_COLOR, Icons.COLOR, 0xFFDC143C, EffectsClip.GROUP_COLOR),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LETTERBOX, Icons.FILM, 0xFF2F4F4F, EffectsClip.GROUP_LETTERBOX),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_EYE, Icons.VISIBLE, 0xFFBA55D3, EffectsClip.GROUP_EYE),
@@ -379,6 +384,80 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LIGHT_LEAK_STRENGTH, EffectsClip.LIGHT_LEAK_STRENGTH));
         }
 
+        /* Stylized: Pixelate, Glitch, CRT, Halftone & Speedlines */
+        if (!existing.contains(EffectsClip.PIXELATE_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_STRENGTH, EffectsClip.PIXELATE_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.PIXELATE_SIZE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_SIZE, EffectsClip.PIXELATE_SIZE));
+        }
+        if (!existing.contains(EffectsClip.PIXELATE_COLORS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_COLORS, EffectsClip.PIXELATE_COLORS));
+        }
+        if (!existing.contains(EffectsClip.PIXELATE_DITHER))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_DITHER, EffectsClip.PIXELATE_DITHER));
+        }
+        if (!existing.contains(EffectsClip.GLITCH_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_STRENGTH, EffectsClip.GLITCH_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.GLITCH_BLOCKS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_BLOCKS, EffectsClip.GLITCH_BLOCKS));
+        }
+        if (!existing.contains(EffectsClip.GLITCH_SPEED))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_SPEED, EffectsClip.GLITCH_SPEED));
+        }
+        if (!existing.contains(EffectsClip.CRT_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_CRT_STRENGTH, EffectsClip.CRT_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.CRT_CURVATURE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_CRT_CURVATURE, EffectsClip.CRT_CURVATURE));
+        }
+        if (!existing.contains(EffectsClip.CRT_SCANLINES))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_CRT_SCANLINES, EffectsClip.CRT_SCANLINES));
+        }
+        if (!existing.contains(EffectsClip.HALFTONE_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_STRENGTH, EffectsClip.HALFTONE_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.HALFTONE_SCALE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_SCALE, EffectsClip.HALFTONE_SCALE));
+        }
+        if (!existing.contains(EffectsClip.HALFTONE_ANGLE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_ANGLE, EffectsClip.HALFTONE_ANGLE));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_STRENGTH, EffectsClip.SPEEDLINES_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_DENSITY))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_DENSITY, EffectsClip.SPEEDLINES_DENSITY));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_RADIUS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_RADIUS, EffectsClip.SPEEDLINES_RADIUS));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_SPEED))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_SPEED, EffectsClip.SPEEDLINES_SPEED));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_COLOR))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_COLOR, EffectsClip.SPEEDLINES_COLOR));
+        }
+
         /* Color Tint */
         if (!existing.contains(EffectsClip.COLOR_TINT))
         {
@@ -545,6 +624,26 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case EffectsClip.HEAT_SCALE -> UIKeys.CAMERA_PANELS_EFFECTS_HEAT_SCALE;
             case EffectsClip.LIGHT_LEAK_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_LIGHT_LEAK_STRENGTH;
 
+            /* Stylized: Pixelate, Glitch, CRT, Halftone & Speedlines */
+            case EffectsClip.PIXELATE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_STRENGTH;
+            case EffectsClip.PIXELATE_SIZE -> UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_SIZE;
+            case EffectsClip.PIXELATE_COLORS -> UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_COLORS;
+            case EffectsClip.PIXELATE_DITHER -> UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_DITHER;
+            case EffectsClip.GLITCH_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_STRENGTH;
+            case EffectsClip.GLITCH_BLOCKS -> UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_BLOCKS;
+            case EffectsClip.GLITCH_SPEED -> UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_SPEED;
+            case EffectsClip.CRT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_CRT_STRENGTH;
+            case EffectsClip.CRT_CURVATURE -> UIKeys.CAMERA_PANELS_EFFECTS_CRT_CURVATURE;
+            case EffectsClip.CRT_SCANLINES -> UIKeys.CAMERA_PANELS_EFFECTS_CRT_SCANLINES;
+            case EffectsClip.HALFTONE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_STRENGTH;
+            case EffectsClip.HALFTONE_SCALE -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_SCALE;
+            case EffectsClip.HALFTONE_ANGLE -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_ANGLE;
+            case EffectsClip.SPEEDLINES_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_STRENGTH;
+            case EffectsClip.SPEEDLINES_DENSITY -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_DENSITY;
+            case EffectsClip.SPEEDLINES_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_RADIUS;
+            case EffectsClip.SPEEDLINES_SPEED -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_SPEED;
+            case EffectsClip.SPEEDLINES_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_COLOR;
+
             /* Color Tint */
             case EffectsClip.COLOR_TINT -> UIKeys.CAMERA_PANELS_EFFECTS_COLOR_TINT;
             case EffectsClip.COLOR_OPACITY -> UIKeys.CAMERA_PANELS_EFFECTS_COLOR_OPACITY;
@@ -616,6 +715,11 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "rain" -> Icons.DROP;
             case "heat" -> Icons.SUN;
             case "light_leak" -> Icons.LIGHT;
+            case "pixelate" -> Icons.BLOCK;
+            case "glitch" -> Icons.CONSOLE;
+            case "crt" -> Icons.CAMERA;
+            case "halftone" -> Icons.PARTICLE;
+            case "speedlines" -> Icons.SHARD;
             case "color" -> Icons.COLOR;
             case "letterbox" -> Icons.FILM;
             case "eye" -> Icons.VISIBLE;
@@ -645,6 +749,11 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "rain" -> 0xFF00CED1;
             case "heat" -> 0xFFFF4500;
             case "light_leak" -> 0xFFFFD700;
+            case "pixelate" -> 0xFF66CC66;
+            case "glitch" -> 0xFFFF33AA;
+            case "crt" -> 0xFF44AA88;
+            case "halftone" -> 0xFFEE8844;
+            case "speedlines" -> 0xFF66CCFF;
             case "color" -> 0xFFDC143C;
             case "letterbox" -> 0xFF2F4F4F;
             case "eye" -> 0xFFBA55D3;
