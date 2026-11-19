@@ -1021,7 +1021,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         /* Render background */
         context.batcher.box(area.x + w - 1, area.y, area.x + w, area.ey(), Colors.A12);
 
-        context.batcher.clip(area.x, area.y, area.x + w, area.ey(), context);
+        context.batcher.clip(area.x, area.y, w, area.h, context);
 
         for (UIKeyframeElement element : elements)
         {
@@ -1081,7 +1081,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         FontRenderer font = context.batcher.getFont();
         String label = group.title.get();
         int textColor = hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F);
-        context.batcher.textShadow(label, lx + 5 + offset, my - font.getHeight() / 2, textColor);
+        int maxTextWidth = w - 5 - offset - 18;
+
+        if (maxTextWidth > 0)
+        {
+            label = font.limitToWidth(label, maxTextWidth);
+            context.batcher.textShadow(label, lx + 5 + offset, my - font.getHeight() / 2, textColor);
+        }
 
         /* Render toggle */
         int ty = my - 8;
@@ -1133,12 +1139,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         String label = sheet.title.get();
         int maxTextWidth = w - 4 - textOffset - (sheet.getIcon() != null || this.isPoseTabParent(sheet) ? 18 : 4);
 
-        if (maxTextWidth > 10)
+        if (maxTextWidth > 0)
         {
             label = font.limitToWidth(label, maxTextWidth);
+            context.batcher.textShadow(label, lx + 4 + textOffset, my - font.getHeight() / 2, textColor);
         }
-
-        context.batcher.textShadow(label, lx + 4 + textOffset, my - font.getHeight() / 2, textColor);
 
         if (this.isPoseTabParent(sheet) && this.trackHeight >= 12D)
         {

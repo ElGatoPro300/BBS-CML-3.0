@@ -87,13 +87,20 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         super(clip, editor);
     }
 
-    public static void offerEffectsGroups(UIContext context, Consumer<EffectGroup> callback)
+    public static void offerEffectsGroups(UIContext context, Set<String> existingCategories, Consumer<EffectGroup> callback)
     {
         List<Label<String>> list = new ArrayList<>();
 
         for (int i = 0; i < EFFECT_GROUPS.size(); i++)
         {
             EffectGroup group = EFFECT_GROUPS.get(i);
+            String category = group.channels.isEmpty() ? "" : EffectsClip.getChannelCategory(group.channels.get(0));
+
+            if (existingCategories != null && existingCategories.contains(category))
+            {
+                continue;
+            }
+
             list.add(new Label<>(group.title, String.valueOf(i)));
         }
 
@@ -580,7 +587,14 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         {
             menu.action(Icons.ADD, UIKeys.CAMERA_PANELS_EFFECTS_ADD_GROUP, () ->
             {
-                offerEffectsGroups(this.getContext(), (group) ->
+                Set<String> existingCategories = new HashSet<>();
+
+                for (KeyframeChannel<?> channel : this.clip.channels.getAllKeyframeChannels())
+                {
+                    existingCategories.add(EffectsClip.getChannelCategory(channel.getId()));
+                }
+
+                offerEffectsGroups(this.getContext(), existingCategories, (group) ->
                 {
                     for (String channelId : group.channels)
                     {
