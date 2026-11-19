@@ -34,7 +34,6 @@ public class UIWelcomeFFmpegSlide extends UIElement
     private final UIElement actionsRow;
     private final UIButton pickButton;
     private final UIButton downloadButton;
-    private final UIButton guideButton;
     private final ClientFFmpegDownloader downloader = new ClientFFmpegDownloader();
 
     private boolean available;
@@ -54,7 +53,6 @@ public class UIWelcomeFFmpegSlide extends UIElement
 
         this.pickButton = new UIButton(UIKeys.WELCOME_FFMPEG_PICK, (b) -> this.pickFFmpegFile());
         this.downloadButton = new UIButton(UIKeys.GENERAL_DOWNLOAD, (b) -> this.toggleDownload());
-        this.guideButton = new UIButton(UIKeys.WELCOME_TUTORIALS, (b) -> UIUtils.openWebLink(UIKeys.GENERAL_FFMPEG_ERROR_GUIDE_LINK.get()));
 
         this.pickButton.h(24);
         this.downloadButton.h(24);
@@ -65,10 +63,9 @@ public class UIWelcomeFFmpegSlide extends UIElement
 
         this.title.relative(this).x(0.5F).y(12).w(1F).h(18).anchor(0.5F, 0F);
         this.subtitle.relative(this).x(0.5F).y(36).w(1F).h(14).anchor(0.5F, 0F);
-        this.actionsRow.relative(this).x(0.5F).y(106).w(280).h(24).anchor(0.5F, 0F);
-        this.guideButton.relative(this).x(0.5F).y(136).w(180).h(20).anchor(0.5F, 0F);
+        this.actionsRow.relative(this).x(0.5F).y(114).w(280).h(24).anchor(0.5F, 0F);
 
-        this.add(this.title, this.subtitle, this.actionsRow, this.guideButton);
+        this.add(this.title, this.subtitle, this.actionsRow);
 
         this.refreshStatus();
     }
