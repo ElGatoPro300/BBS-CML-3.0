@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
@@ -30,6 +31,7 @@ public class BBSShaders
     private static ShaderProgram outlineHorizontal;
     private static ShaderProgram outlineComposite;
     private static ShaderProgram softArmorGlint;
+    private static ShaderProgram povHandDepth;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -44,6 +46,7 @@ public class BBSShaders
 
     public static void setup()
     {
+        FormUtilsClient.resetColorShaders();
         if (model != null) model.close();
         if (colorEffects != null) colorEffects.close();
         if (glowCapture != null) glowCapture.close();
@@ -59,6 +62,7 @@ public class BBSShaders
         if (outlineHorizontal != null) outlineHorizontal.close();
         if (outlineComposite != null) outlineComposite.close();
         if (softArmorGlint != null) softArmorGlint.close();
+        if (povHandDepth != null) povHandDepth.close();
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerBillboard != null) pickerBillboard.close();
@@ -85,6 +89,7 @@ public class BBSShaders
             outlineHorizontal = new ShaderProgram(factory, "outline_horizontal", VertexFormats.POSITION_TEXTURE);
             outlineComposite = new ShaderProgram(factory, "outline_composite", VertexFormats.POSITION_TEXTURE);
             softArmorGlint = new ShaderProgram(factory, "soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            povHandDepth = new ShaderProgram(factory, "pov_hand_depth", VertexFormats.POSITION_TEXTURE);
 
             pickerPreview = new ShaderProgram(factory, "picker_preview", VertexFormats.POSITION_TEXTURE_COLOR);
             pickerBillboard = new ShaderProgram(factory, "picker_billboard", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -101,6 +106,11 @@ public class BBSShaders
     public static ShaderProgram getModel()
     {
         return model;
+    }
+
+    public static ShaderProgram getPovHandDepth()
+    {
+        return povHandDepth;
     }
 
     public static ShaderProgram getColorEffects()

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.effects;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.camera.clips.effects.EffectsParameters;
 import mchorse.bbs_mod.camera.values.ValueChannels;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -74,21 +76,36 @@ public final class EffectsPropertyEditor
             });
             this.toggles.put(category, enabled);
             UISection section = new UISection(group.title, enabled);
-            for (String id : group.channels)
+            section.accent(group.color, group.channels.size());
+            boolean hasSubcategories = !group.channels.isEmpty() && EffectsClip.getChannelSubcategory(group.channels.get(0)) != null;
+            if (hasSubcategories)
             {
-                section.addFields(UI.label(UIEffectsClip.getTrackTitle(id)));
-                if (EffectsClip.isColorChannelId(id))
+                Map<String, List<String>> subGroups = new LinkedHashMap<>();
+                for (String id : group.channels)
                 {
-                    UIColor field = new UIColor(value -> this.write(id, Color.rgba(value), KeyframeFactories.COLOR)).withAlpha();
-                    this.colors.put(id, field);
-                    section.addFields(field);
+                    String sub = EffectsClip.getChannelSubcategory(id);
+                    subGroups.computeIfAbsent(sub == null ? "base" : sub, k -> new ArrayList<>()).add(id);
                 }
-                else
+                for (Map.Entry<String, List<String>> entry : subGroups.entrySet())
                 {
-                    UITrackpad field = new UITrackpad(value -> this.write(id, value, KeyframeFactories.DOUBLE))
-                        .limit(EffectsParameters.min(id), EffectsParameters.max(id));
-                    this.numbers.put(id, field);
-                    section.addFields(field);
+                    String sub = entry.getKey();
+                    List<String> subChannels = entry.getValue();
+                    UISection subSection = new UISection(L10n.lang("bbs.ui.camera.panels.effects.subgroup." + sub));
+                    int subColor = KeyframeTrackCatalog.subcategoryTone(group.color, EffectsClip.getSubcategoryOrderIndex(sub));
+                    subSection.accent(subColor, subChannels.size());
+                    subSection.setExpanded(EffectsClip.isPrimarySubcategory(sub));
+                    for (String id : subChannels)
+                    {
+                        this.addChannelField(subSection, id);
+                    }
+                    section.addFields(subSection);
+                }
+            }
+            else
+            {
+                for (String id : group.channels)
+                {
+                    this.addChannelField(section, id);
                 }
             }
             section.addFields(new UIButton(UIKeys.EFFECT_PROPERTIES.get("reset"), button ->
@@ -110,6 +127,24 @@ public final class EffectsPropertyEditor
                 this.refresh.run();
             }));
             this.sections.add(section);
+        }
+    }
+
+    private void addChannelField(UISection section, String id)
+    {
+        section.addFields(UI.label(UIEffectsClip.getTrackTitle(id)));
+        if (EffectsClip.isColorChannelId(id))
+        {
+            UIColor field = new UIColor(value -> this.write(id, Color.rgba(value), KeyframeFactories.COLOR)).withAlpha();
+            this.colors.put(id, field);
+            section.addFields(field);
+        }
+        else
+        {
+            UITrackpad field = new UITrackpad(value -> this.write(id, value, KeyframeFactories.DOUBLE))
+                .limit(EffectsParameters.min(id), EffectsParameters.max(id));
+            this.numbers.put(id, field);
+            section.addFields(field);
         }
     }
 

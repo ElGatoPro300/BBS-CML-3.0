@@ -194,6 +194,45 @@ public class Pixels
         this.setColor(this.toIndex(x, y), color);
     }
 
+    public int getRgba(int x, int y)
+    {
+        int index = this.toIndex(x, y);
+
+        if (index < 0 || index >= this.width * this.height)
+        {
+            return 0;
+        }
+
+        int offset = index * this.bits;
+        int r = this.buffer.get(offset) & 0xff;
+        int g = this.buffer.get(offset + 1) & 0xff;
+        int b = this.buffer.get(offset + 2) & 0xff;
+        int a = this.bits == 4 ? (this.buffer.get(offset + 3) & 0xff) : 0xff;
+
+        return (r << 24) | (g << 16) | (b << 8) | a;
+    }
+
+    public void setRgba(int x, int y, int rgba)
+    {
+        int index = this.toIndex(x, y);
+
+        if (index < 0 || index >= this.width * this.height)
+        {
+            return;
+        }
+
+        int offset = index * this.bits;
+
+        this.buffer.put(offset, (byte) ((rgba >>> 24) & 0xff));
+        this.buffer.put(offset + 1, (byte) ((rgba >>> 16) & 0xff));
+        this.buffer.put(offset + 2, (byte) ((rgba >>> 8) & 0xff));
+
+        if (this.bits == 4)
+        {
+            this.buffer.put(offset + 3, (byte) (rgba & 0xff));
+        }
+    }
+
     public void draw(Pixels pixels, int x, int y)
     {
         Color color = new Color();

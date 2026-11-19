@@ -1,0 +1,254 @@
+package mchorse.bbs_mod.collab.network;
+
+import mchorse.bbs_mod.collab.coop.CoopSession;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.collab.film.CollabFilmCache;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.network.ServerNetwork;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.util.Identifier;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Client network registry and senders for cooperative recording invitations,
+ * picking room updates, mouse relays, and remote recording launch.
+ *
+ * <p>Adapted from Together Link, Copyright (c) 2026 yizhenlingfeng, MIT; see licenses/Together-Link.md.</p>
+ */
+@Environment(EnvType.CLIENT)
+public final class CollabCoopClientNetwork
+{
+    private static volatile long lastMouseSentMs;
+
+    public static void registerClient()
+    {
+        ClientPlayNetworking.registerGlobalReceiver(CollabCoopNetwork.CLIENT_COOP_REQUEST, (client, handler, buf, responseSender) ->
+        {
+            long id = buf.readLong();
+            UUID host = buf.readUuid();
+            String hostName = buf.readString(256);
+            String filmId = buf.readString(256);
+            long durationMs = buf.readLong();
+            String hostBranch = buf.isReadable() ? buf.readString(256) : "";
+
+            client.execute(() -> CoopSessionClient.handleRequest(id, host, hostName, filmId, durationMs, hostBranch));
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(CollabCoopNetwork.CLIENT_COOP_REQUEST_CLOSED, (client, handler, buf, responseSender) ->
+        {
+            long id = buf.readLong();
+
+            client.execute(() -> CoopSessionClient.handleRequestClosed(id));
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(CollabCoopNetwork.CLIENT_COOP_ROOM, (client, handler, buf, responseSender) ->
+        {
+            long id = buf.readLong();
+            int phase = buf.readByte();
+            String filmId = buf.readString(256);
+            UUID host = buf.readUuid();
+            int labelCount = buf.readInt();
+            List<String> labels = new ArrayList<>(labelCount);
+
+            for (int i = 0; i < labelCount; i++)
+            {
+                labels.add(buf.readString(256));
+            }
+
+            int memberCount = buf.readInt();
+            List<CoopSessionClient.RoomMember> members = new ArrayList<>(memberCount);
+
+            for (int i = 0; i < memberCount; i++)
+            {
+                members.add(new CoopSessionClient.RoomMember(buf.readUuid(), buf.readString(256), buf.readInt()));
+            }
+
+            client.execute(() -> CoopSessionClient.handleRoom(id, phase, filmId, host, labels, members));
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(CollabCoopNetwork.CLIENT_COOP_END, (client, handler, buf, responseSender) ->
+        {
+            long id = buf.readLong();
+            int reason = buf.readByte();
+
+            client.execute(() -> CoopSessionClient.handleEnd(id, reason));
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(CollabCoopNetwork.CLIENT_COOP_MOUSE, (client, handler, buf, responseSender) ->
+        {
+            long id = buf.readLong();
+            UUID uuid = buf.readUuid();
+            float nx = buf.readFloat();
+            float ny = buf.readFloat();
+
+            client.execute(() -> CoopSessionClient.handleMouse(id, uuid, nx, ny));
+        });
+
+        ClientPlayNetworking.registerGlobalReceiver(CollabCoopNetwork.CLIENT_COOP_BEGIN, (client, handler, buf, responseSender) ->
+        {
+            long id = buf.readLong();
+            String filmId = buf.readString(256);
+            int replayIndex = buf.readInt();
+
+            client.execute(() -> CoopSessionClient.handleBegin(id, filmId, replayIndex));
+        });
+    }
+
+    public static void sendInvite(String filmId, List<UUID> targets)
+    {
+        if (!CollabFilmClientNetwork.isConnected() || filmId == null || targets == null || targets.isEmpty())
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeString(filmId, 256);
+        buf.writeInt(targets.size());
+
+        for (UUID target : targets)
+        {
+            buf.writeUuid(target);
+        }
+
+        send(CollabCoopNetwork.SERVER_COOP_INVITE, buf);
+    }
+
+    public static void sendRespond(long sessionId, boolean accept, Film filmToCommit, String branch)
+    {
+        if (!CollabFilmClientNetwork.isConnected())
+        {
+            return;
+        }
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc.player == null)
+        {
+            return;
+        }
+
+        BaseType payload = filmToCommit == null ? new MapType() : filmToCommit.toData();
+        String branchValue = branch == null ? "" : branch;
+
+        CollabFilmClientNetwork.crusher().send((PlayerEntity) mc.player, CollabCoopNetwork.SERVER_COOP_RESPOND, payload, (buf) ->
+        {
+            buf.writeLong(sessionId);
+            buf.writeBoolean(accept);
+            buf.writeString(branchValue, 256);
+        });
+    }
+
+    public static void sendPick(long sessionId, int index)
+    {
+        if (!CollabFilmClientNetwork.isConnected())
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeLong(sessionId);
+        buf.writeInt(index);
+        send(CollabCoopNetwork.SERVER_COOP_PICK, buf);
+    }
+
+    public static void sendLeave(long sessionId)
+    {
+        if (!CollabFilmClientNetwork.isConnected())
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeLong(sessionId);
+        send(CollabCoopNetwork.SERVER_COOP_LEAVE, buf);
+    }
+
+    public static void sendStart(long sessionId)
+    {
+        if (!CollabFilmClientNetwork.isConnected())
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeLong(sessionId);
+        send(CollabCoopNetwork.SERVER_COOP_START, buf);
+    }
+
+    public static void sendCancel(long sessionId)
+    {
+        if (!CollabFilmClientNetwork.isConnected())
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeLong(sessionId);
+        send(CollabCoopNetwork.SERVER_COOP_CANCEL, buf);
+    }
+
+    public static void sendMouseThrottled(long sessionId, float nx, float ny)
+    {
+        long now = System.currentTimeMillis();
+
+        if (now - lastMouseSentMs < 100L || !CollabFilmClientNetwork.isConnected())
+        {
+            return;
+        }
+
+        lastMouseSentMs = now;
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeLong(sessionId);
+        buf.writeFloat(nx);
+        buf.writeFloat(ny);
+        send(CollabCoopNetwork.SERVER_COOP_MOUSE, buf);
+    }
+
+    public static void sendRespond(long sessionId, boolean accept)
+    {
+        sendRespond(sessionId, accept, null, "");
+    }
+
+    public static boolean isConnected()
+    {
+        return CollabFilmClientNetwork.isConnected();
+    }
+
+    public static String branchOf(String filmId)
+    {
+        return CollabFilmCache.getFilmBranch(filmId);
+    }
+
+    public static int phaseRecordingConstant()
+    {
+        return CoopSession.PHASE_RECORDING;
+    }
+
+    private static void send(Identifier channel, PacketByteBuf buf)
+    {
+        CollabFilmClientNetwork.send(channel, buf);
+    }
+
+    private CollabCoopClientNetwork()
+    {}
+}

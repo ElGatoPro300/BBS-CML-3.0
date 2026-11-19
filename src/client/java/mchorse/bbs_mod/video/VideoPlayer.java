@@ -2,6 +2,7 @@ package mchorse.bbs_mod.video;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -12,8 +13,6 @@ import org.lwjgl.system.MemoryUtil;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
-import java.nio.channels.Channels;
-import java.nio.channels.ReadableByteChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -21,10 +20,9 @@ import java.util.regex.Pattern;
 /**
  * Streams frames out of a video file through an ffmpeg process.
  *
- * Frames are decoded sequentially: while the timeline moves forward the next
- * frames are simply read off the pipe; a jump backward (or far forward) restarts
- * ffmpeg with a seek. While the target frame doesn't change, nothing is read at
- * all, so a paused editor costs nothing.
+ * Interactive playback runs decoding on a dedicated background worker with
+ * double-buffered native memory so the render thread never stalls on ffmpeg or
+ * pipe I/O. Recording stays synchronous for frame-exact export.
  */
 public class VideoPlayer
 {
@@ -36,57 +34,50 @@ public class VideoPlayer
      * straight off the pipe; anything else is a jump that needs a seek */
     private static final float SEQUENTIAL_AHEAD_SECONDS = 0.5F;
 
-    /* A jump is only acted upon after the requested frame stops changing for this long.
-     * While the timeline is being scrubbed the target moves every frame, and restarting
-     * ffmpeg on each move would freeze the editor - so the last decoded frame stays up
-     * until the cursor settles. */
-    private static final long JUMP_SETTLE_MS = 150L;
+    /* Wait briefly before restarting ffmpeg on a jump so scrubbing doesn't spawn
+     * a new process on every mouse move. */
+    private static final long JUMP_SETTLE_MS = 70L;
 
-    /* At most this many frames are decoded synchronously per render frame. Real-time
-     * playback needs one or two; a forward scrub over a PLAYING film asks for a dozen
-     * at once, and decoding them all in one go stutters the editor - the catch-up gets
-     * spread over render frames instead (recording is exempt and decodes everything). */
-    private static final int MAX_CATCH_UP_FRAMES = 4;
+    /* Reusable 128 KB transfer chunk for reading ffmpeg stdout into native buffers. */
+    private static final int READ_CHUNK_SIZE = 131072;
 
     private static final int STATE_UNPROBED = 0;
     private static final int STATE_VALID = 1;
     private static final int STATE_INVALID = 2;
 
     private final File file;
+    private final Object lock = new Object();
 
     private int width;
     private int height;
     private float fps;
     private float duration;
 
-    /* Probing spawns ffmpeg and parses its output - too slow for the render thread,
-     * so it normally runs on the seek worker; only recording and explicit UI asks
-     * (ensureProbed) do it synchronously. */
     private volatile int state = STATE_UNPROBED;
 
     private Process process;
-    private ReadableByteChannel channel;
-    private ByteBuffer frameBuffer;
+    private InputStream stream;
+    private byte[] readChunk;
+    private ByteBuffer frontBuffer;
+    private ByteBuffer backBuffer;
     private Texture texture;
+    private boolean textureAllocated;
 
-    /* Frame index currently uploaded to the texture, and the index the next read returns.
-     * streamFrame and ended are also written by the seek thread. */
+    /* Render-thread uploaded frame index and latest decoded frame ready in frontBuffer. */
     private int currentFrame = -1;
-    private volatile int streamFrame;
-    private volatile boolean ended;
+    private volatile int readyFrame = -1;
 
-    /* Jump settling state - see JUMP_SETTLE_MS */
+    /* Worker-owned stream cursor. */
+    private int streamFrame;
+    private boolean ended;
+
+    /* Async worker coordination guarded by lock. */
+    private Thread workerThread;
+    private boolean workerActive;
+    private int requestedFrame = -1;
+    private float requestedSeconds;
     private int settlingTarget = -1;
     private long settlingSince;
-
-    /* A settled jump runs on this thread so the editor never blocks on ffmpeg: the
-     * worker restarts the process and decodes the frame into frameBuffer; the render
-     * thread only uploads the result. While seeking is true the render thread stays
-     * away from the process and the buffer. */
-    private Thread seekThread;
-    private volatile boolean seeking;
-    private volatile boolean pendingReady;
-    private volatile int pendingFrame = -1;
 
     public VideoPlayer(File file)
     {
@@ -131,7 +122,7 @@ public class VideoPlayer
     {
         if (this.state == STATE_UNPROBED)
         {
-            this.finishSeek();
+            this.stopWorker();
 
             if (this.state == STATE_UNPROBED)
             {
@@ -141,9 +132,335 @@ public class VideoPlayer
     }
 
     /**
-     * Parse the video's size, frame rate and duration out of ffmpeg's info output
-     * ({@code ffmpeg -i} exits with an error but prints the stream data).
+     * Get the texture holding the frame at given time, advancing or restarting
+     * the decode stream as needed. Returns null when the video can't be decoded.
+     * Must be called on the render thread.
      */
+    public Texture getFrame(float seconds)
+    {
+        if (this.state == STATE_INVALID)
+        {
+            return null;
+        }
+
+        if (BBSModClient.getVideoRecorder().isRecording())
+        {
+            return this.getFrameSynchronous(seconds);
+        }
+
+        if (this.state == STATE_UNPROBED)
+        {
+            this.requestAsyncProbeAndFrame(seconds);
+
+            return null;
+        }
+
+        if (this.state != STATE_VALID)
+        {
+            return null;
+        }
+
+        float clamped = MathUtils.clamp(seconds, 0F, this.duration);
+        int target = this.toFrameIndex(clamped);
+
+        /* Upload any newly decoded frame prepared by the worker before returning. */
+        if (this.readyFrame != this.currentFrame && this.readyFrame >= 0)
+        {
+            synchronized (this.lock)
+            {
+                if (this.readyFrame != this.currentFrame && this.readyFrame >= 0 && this.frontBuffer != null)
+                {
+                    this.upload(this.readyFrame, this.frontBuffer);
+                }
+            }
+        }
+
+        if (target != this.currentFrame || this.texture == null)
+        {
+            this.requestAsyncFrame(target, clamped);
+        }
+
+        return this.texture;
+    }
+
+    /**
+     * Frame-exact synchronous path used only during video recording/export.
+     */
+    private Texture getFrameSynchronous(float seconds)
+    {
+        this.stopWorker();
+
+        if (this.state == STATE_UNPROBED)
+        {
+            this.probe();
+        }
+
+        if (this.state != STATE_VALID)
+        {
+            return null;
+        }
+
+        float clamped = MathUtils.clamp(seconds, 0F, this.duration);
+        int target = this.toFrameIndex(clamped);
+
+        if (this.texture != null && target == this.currentFrame)
+        {
+            return this.texture;
+        }
+
+        this.ensureBuffers();
+
+        boolean sequential = this.isSequential(target);
+
+        if (!sequential)
+        {
+            if (this.ended && this.texture != null && target >= this.streamFrame)
+            {
+                return this.texture;
+            }
+
+            this.restart(target / this.fps, target);
+        }
+
+        while (this.streamFrame <= target)
+        {
+            if (!this.readFrameInto(this.frontBuffer))
+            {
+                this.ended = true;
+                break;
+            }
+
+            this.streamFrame++;
+
+            if (this.streamFrame - 1 == target)
+            {
+                this.upload(target, this.frontBuffer);
+            }
+        }
+
+        return this.texture;
+    }
+
+    private void requestAsyncProbeAndFrame(float seconds)
+    {
+        synchronized (this.lock)
+        {
+            this.requestedSeconds = Math.max(0F, seconds);
+            this.requestedFrame = 0;
+            this.ensureWorkerLocked();
+            this.lock.notifyAll();
+        }
+    }
+
+    private void requestAsyncFrame(int target, float seconds)
+    {
+        synchronized (this.lock)
+        {
+            this.requestedSeconds = seconds;
+
+            if (this.requestedFrame != target)
+            {
+                int window = this.sequentialWindow();
+                long now = System.currentTimeMillis();
+
+                if (this.settlingTarget < 0 || Math.abs(target - this.settlingTarget) > window)
+                {
+                    this.settlingSince = now;
+                }
+
+                this.settlingTarget = target;
+                this.requestedFrame = target;
+            }
+
+            this.ensureWorkerLocked();
+            this.lock.notifyAll();
+        }
+    }
+
+    private void ensureWorkerLocked()
+    {
+        if (this.workerActive && this.workerThread != null && this.workerThread.isAlive())
+        {
+            return;
+        }
+
+        this.workerActive = true;
+        this.workerThread = new Thread(this::runWorker, "BBS Video Decode");
+        this.workerThread.setDaemon(true);
+        this.workerThread.start();
+    }
+
+    private void runWorker()
+    {
+        int lastDelivered = -1;
+
+        try
+        {
+            if (this.state == STATE_UNPROBED)
+            {
+                this.probe();
+
+                if (this.state != STATE_VALID)
+                {
+                    return;
+                }
+
+                synchronized (this.lock)
+                {
+                    float clamped = MathUtils.clamp(this.requestedSeconds, 0F, this.duration);
+
+                    this.requestedFrame = this.toFrameIndex(clamped);
+                    this.settlingTarget = this.requestedFrame;
+                    this.settlingSince = 0L;
+                }
+            }
+
+            this.ensureBuffers();
+
+            while (true)
+            {
+                int target;
+                long waitMs = 0L;
+
+                synchronized (this.lock)
+                {
+                    while (this.workerActive && (this.requestedFrame < 0 || this.requestedFrame == lastDelivered))
+                    {
+                        this.lock.wait();
+                    }
+
+                    if (!this.workerActive)
+                    {
+                        return;
+                    }
+
+                    target = this.requestedFrame;
+
+                    if (!this.isSequential(target) && !(this.ended && target >= this.streamFrame))
+                    {
+                        long elapsed = System.currentTimeMillis() - this.settlingSince;
+
+                        if (elapsed < JUMP_SETTLE_MS)
+                        {
+                            waitMs = JUMP_SETTLE_MS - elapsed;
+                        }
+                    }
+
+                    if (waitMs > 0L)
+                    {
+                        this.lock.wait(Math.min(waitMs, 25L));
+                        continue;
+                    }
+                }
+
+                if (!this.isSequential(target))
+                {
+                    if (this.ended && target >= this.streamFrame)
+                    {
+                        lastDelivered = target;
+                        continue;
+                    }
+
+                    this.restart(target / this.fps, target);
+                }
+
+                while (this.streamFrame <= target)
+                {
+                    if (!this.isWorkerStillActive())
+                    {
+                        return;
+                    }
+
+                    if (!this.readFrameInto(this.backBuffer))
+                    {
+                        this.ended = true;
+                        lastDelivered = target;
+                        break;
+                    }
+
+                    int decoded = this.streamFrame++;
+
+                    if (decoded == target)
+                    {
+                        this.publishBackBuffer(decoded);
+                        lastDelivered = decoded;
+                    }
+                }
+            }
+        }
+        catch (InterruptedException ignored)
+        {}
+        finally
+        {
+            this.closeProcess();
+
+            synchronized (this.lock)
+            {
+                this.workerActive = false;
+            }
+        }
+    }
+
+    private void publishBackBuffer(int decodedFrame)
+    {
+        synchronized (this.lock)
+        {
+            if (!this.workerActive || this.frontBuffer == null || this.backBuffer == null)
+            {
+                return;
+            }
+
+            ByteBuffer swap = this.frontBuffer;
+            this.frontBuffer = this.backBuffer;
+            this.backBuffer = swap;
+            this.readyFrame = decodedFrame;
+        }
+    }
+
+    private boolean isWorkerStillActive()
+    {
+        synchronized (this.lock)
+        {
+            return this.workerActive;
+        }
+    }
+
+    private void stopWorker()
+    {
+        Thread thread;
+
+        synchronized (this.lock)
+        {
+            this.workerActive = false;
+            this.requestedFrame = -1;
+            this.settlingTarget = -1;
+            thread = this.workerThread;
+            this.lock.notifyAll();
+        }
+
+        this.closeProcess();
+
+        if (thread != null && thread.isAlive() && thread != Thread.currentThread())
+        {
+            thread.interrupt();
+
+            try
+            {
+                thread.join(3000L);
+            }
+            catch (InterruptedException ignored)
+            {}
+        }
+
+        synchronized (this.lock)
+        {
+            if (this.workerThread == thread)
+            {
+                this.workerThread = null;
+            }
+        }
+    }
+
     private void probe()
     {
         try
@@ -199,231 +516,41 @@ public class VideoPlayer
         }
     }
 
-    /**
-     * Get the texture holding the frame at given time, advancing or restarting
-     * the decode stream as needed. Returns null when the video can't be decoded.
-     * Must be called on the render thread.
-     */
-    public Texture getFrame(float seconds)
+    private void ensureBuffers()
     {
-        if (this.state == STATE_INVALID)
+        int bytes = this.width * this.height * 4;
+
+        synchronized (this.lock)
         {
-            return null;
-        }
-
-        boolean recording = BBSModClient.getVideoRecorder().isRecording();
-
-        if (recording)
-        {
-            /* Exported frames must be exact right away - wait out an in-flight
-             * seek and probe on the spot if it hasn't happened yet */
-            this.finishSeek();
-
-            if (this.state == STATE_UNPROBED)
+            if (this.frontBuffer == null)
             {
-                this.probe();
-            }
-        }
-        else if (this.state == STATE_UNPROBED)
-        {
-            /* First contact: the worker probes and decodes the first frame */
-            if (!this.seeking)
-            {
-                this.startSeek(seconds);
+                this.frontBuffer = MemoryUtil.memAlloc(bytes);
             }
 
-            return null;
-        }
-
-        if (this.state != STATE_VALID)
-        {
-            return null;
-        }
-
-        seconds = MathUtils.clamp(seconds, 0F, this.duration);
-
-        int target = Math.min((int) (seconds * this.fps), (int) (this.duration * this.fps));
-
-        if (this.texture != null && target == this.currentFrame)
-        {
-            this.settlingTarget = -1;
-
-            return this.texture;
-        }
-
-        if (this.seeking)
-        {
-            return this.texture;
-        }
-
-        if (this.pendingReady)
-        {
-            this.pendingReady = false;
-
-            if (this.pendingFrame == target)
+            if (this.backBuffer == null)
             {
-                this.upload(target);
-
-                return this.texture;
-            }
-        }
-
-        boolean sequential = this.process != null && this.process.isAlive()
-            && target >= this.streamFrame && target <= this.streamFrame + (int) (this.fps * SEQUENTIAL_AHEAD_SECONDS);
-
-        if (!sequential)
-        {
-            if (this.ended && this.texture != null && target >= this.streamFrame)
-            {
-                /* Past the last decoded frame - keep showing it */
-                return this.texture;
+                this.backBuffer = MemoryUtil.memAlloc(bytes);
             }
 
-            if (!recording)
+            if (this.readChunk == null)
             {
-                /* A jump: keep the old frame up while the scrub is still moving, then
-                 * hand the seek to the worker thread - the editor never blocks on it.
-                 * Only a LEAP of the target re-arms the timer: during playback the
-                 * target advances a frame at a time, and that steady drift must not
-                 * keep the seek waiting forever. */
-                long now = System.currentTimeMillis();
-                int window = (int) (this.fps * SEQUENTIAL_AHEAD_SECONDS);
-
-                if (this.settlingTarget < 0 || Math.abs(target - this.settlingTarget) > window)
-                {
-                    this.settlingTarget = target;
-                    this.settlingSince = now;
-
-                    return this.texture;
-                }
-
-                this.settlingTarget = target;
-
-                if (now - this.settlingSince < JUMP_SETTLE_MS)
-                {
-                    return this.texture;
-                }
-
-                this.settlingTarget = -1;
-                this.startSeek(seconds);
-
-                return this.texture;
+                this.readChunk = new byte[READ_CHUNK_SIZE];
             }
-
-            this.settlingTarget = -1;
-            this.restart(target / this.fps, target);
-        }
-
-        int read = 0;
-
-        while (this.streamFrame <= target)
-        {
-            if (!recording && read++ >= MAX_CATCH_UP_FRAMES)
-            {
-                /* Keep the editor smooth - the rest catches up on the next render frames */
-                break;
-            }
-
-            if (!this.readFrame())
-            {
-                this.ended = true;
-
-                break;
-            }
-
-            this.streamFrame++;
-
-            if (this.streamFrame - 1 == target)
-            {
-                this.upload(target);
-            }
-        }
-
-        return this.texture;
-    }
-
-    private void startSeek(float seconds)
-    {
-        this.seeking = true;
-        this.seekThread = new Thread(() ->
-        {
-            try
-            {
-                if (this.state == STATE_UNPROBED)
-                {
-                    this.probe();
-                }
-
-                if (this.state != STATE_VALID)
-                {
-                    return;
-                }
-
-                float clamped = MathUtils.clamp(seconds, 0F, this.duration);
-                int target = Math.min((int) (clamped * this.fps), (int) (this.duration * this.fps));
-
-                this.restart(target / this.fps, target);
-
-                if (this.readFrame())
-                {
-                    this.streamFrame = target + 1;
-                    this.pendingFrame = target;
-                    this.pendingReady = true;
-                }
-                else
-                {
-                    /* Nothing at the target - the stream ends THERE, not at whatever
-                     * frame the previous process stopped on. Otherwise the "past the
-                     * end, keep the last frame" branch would swallow later requests
-                     * for perfectly reachable frames. */
-                    this.streamFrame = target;
-                    this.ended = true;
-                }
-            }
-            finally
-            {
-                this.seeking = false;
-            }
-        }, "BBS Video Seek");
-
-        this.seekThread.setDaemon(true);
-        this.seekThread.start();
-    }
-
-    private void finishSeek()
-    {
-        Thread thread = this.seekThread;
-
-        if (thread != null && thread.isAlive())
-        {
-            try
-            {
-                thread.join(3000L);
-            }
-            catch (InterruptedException e)
-            {}
         }
     }
 
     private void restart(float seconds, int frame)
     {
-        this.stop();
+        this.closeProcess();
 
         try
         {
-            /* Allocated on the first decode, not on probing: a player asked only for
-             * metadata (a clip's duration) would otherwise hold a full frame of pixels
-             * - up to 33 MB for a 4K file - without ever decoding anything. */
-            if (this.frameBuffer == null)
-            {
-                this.frameBuffer = MemoryUtil.memAlloc(this.width * this.height * 4);
-            }
-
             ProcessBuilder builder = new ProcessBuilder(
                 FFMpegUtils.getFFMPEG(),
                 "-ss", String.valueOf(seconds),
                 "-i", this.file.getAbsolutePath(),
                 "-an", "-sn", "-dn",
+                "-sws_flags", "fast_bilinear",
                 "-f", "rawvideo", "-pix_fmt", "rgba",
                 "pipe:1"
             );
@@ -431,7 +558,7 @@ public class VideoPlayer
             builder.redirectError(ProcessBuilder.Redirect.DISCARD);
 
             this.process = builder.start();
-            this.channel = Channels.newChannel(this.process.getInputStream());
+            this.stream = this.process.getInputStream();
             this.streamFrame = frame;
             this.ended = false;
         }
@@ -439,31 +566,44 @@ public class VideoPlayer
         {
             e.printStackTrace();
 
-            this.stop();
+            this.closeProcess();
             this.state = STATE_INVALID;
         }
     }
 
-    private boolean readFrame()
+    private boolean readFrameInto(ByteBuffer target)
     {
-        if (this.channel == null)
+        InputStream in = this.stream;
+
+        if (in == null || target == null)
         {
             return false;
         }
 
         try
         {
-            this.frameBuffer.clear();
+            target.clear();
+            int remaining = target.capacity();
+            byte[] chunk = this.readChunk;
 
-            while (this.frameBuffer.hasRemaining())
+            while (remaining > 0)
             {
-                if (this.channel.read(this.frameBuffer) < 0)
+                int toRead = Math.min(chunk.length, remaining);
+                int read = in.read(chunk, 0, toRead);
+
+                if (read < 0)
                 {
                     return false;
                 }
+
+                if (read > 0)
+                {
+                    target.put(chunk, 0, read);
+                    remaining -= read;
+                }
             }
 
-            this.frameBuffer.flip();
+            target.flip();
 
             return true;
         }
@@ -473,11 +613,12 @@ public class VideoPlayer
         }
     }
 
-    private void upload(int frame)
+    private void upload(int frame, ByteBuffer buffer)
     {
         if (this.texture == null)
         {
             this.texture = new Texture();
+            this.textureAllocated = false;
         }
 
         int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -488,11 +629,47 @@ public class VideoPlayer
 
         try
         {
+            buffer.rewind();
             this.texture.bind();
-            this.texture.setFilter(GL11.GL_LINEAR);
-            this.texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
-            this.texture.uploadTexture(GL11.GL_TEXTURE_2D, 0, this.width, this.height, this.frameBuffer);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+
+            if (!this.textureAllocated || this.texture.width != this.width || this.texture.height != this.height)
+            {
+                this.texture.setFilter(GL11.GL_LINEAR);
+                this.texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+                this.texture.setFormat(TextureFormat.RGBA_U8);
+                this.texture.width = this.width;
+                this.texture.height = this.height;
+                GL11.glTexImage2D(
+                    GL11.GL_TEXTURE_2D,
+                    0,
+                    TextureFormat.RGBA_U8.internal,
+                    this.width,
+                    this.height,
+                    0,
+                    TextureFormat.RGBA_U8.format,
+                    TextureFormat.RGBA_U8.type,
+                    buffer
+                );
+                this.textureAllocated = true;
+            }
+            else
+            {
+                GL11.glTexSubImage2D(
+                    GL11.GL_TEXTURE_2D,
+                    0,
+                    0,
+                    0,
+                    this.width,
+                    this.height,
+                    TextureFormat.RGBA_U8.format,
+                    TextureFormat.RGBA_U8.type,
+                    buffer
+                );
+            }
 
             if (this.texture.isMipmap())
             {
@@ -511,49 +688,84 @@ public class VideoPlayer
         this.currentFrame = frame;
     }
 
+    private boolean isSequential(int target)
+    {
+        return this.process != null && this.process.isAlive()
+            && target >= this.streamFrame && target <= this.streamFrame + this.sequentialWindow();
+    }
+
+    private int sequentialWindow()
+    {
+        return Math.max(1, (int) (this.fps * SEQUENTIAL_AHEAD_SECONDS));
+    }
+
+    private int toFrameIndex(float seconds)
+    {
+        return Math.min((int) (seconds * this.fps), (int) (this.duration * this.fps));
+    }
+
+    private void closeProcess()
+    {
+        Process proc = this.process;
+        this.process = null;
+
+        if (proc != null)
+        {
+            proc.destroy();
+        }
+
+        InputStream in = this.stream;
+        this.stream = null;
+
+        if (in != null)
+        {
+            try
+            {
+                in.close();
+            }
+            catch (Exception ignored)
+            {}
+        }
+
+        this.ended = false;
+    }
+
     /**
      * Kill the decoding process (the texture keeps the last frame; the stream
      * restarts on the next {@link #getFrame(float)}).
      */
     public void stop()
     {
-        if (this.process != null)
-        {
-            this.process.destroy();
-            this.process = null;
-        }
-
-        if (this.channel != null)
-        {
-            try
-            {
-                this.channel.close();
-            }
-            catch (Exception e)
-            {}
-
-            this.channel = null;
-        }
-
-        this.ended = false;
+        this.stopWorker();
     }
 
     public void delete()
     {
-        /* The worker writes into frameBuffer - it must be done before the buffer is freed */
-        this.stop();
-        this.finishSeek();
+        this.stopWorker();
 
         if (this.texture != null)
         {
             this.texture.delete();
             this.texture = null;
+            this.textureAllocated = false;
         }
 
-        if (this.frameBuffer != null)
+        synchronized (this.lock)
         {
-            MemoryUtil.memFree(this.frameBuffer);
-            this.frameBuffer = null;
+            if (this.frontBuffer != null)
+            {
+                MemoryUtil.memFree(this.frontBuffer);
+                this.frontBuffer = null;
+            }
+
+            if (this.backBuffer != null)
+            {
+                MemoryUtil.memFree(this.backBuffer);
+                this.backBuffer = null;
+            }
+
+            this.readChunk = null;
+            this.readyFrame = -1;
         }
 
         this.state = STATE_INVALID;

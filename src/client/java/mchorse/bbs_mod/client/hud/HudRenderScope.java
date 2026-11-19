@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
@@ -17,6 +18,8 @@ public final class HudRenderScope implements AutoCloseable
     private final float[] color = RenderSystem.getShaderColor().clone();
     private final float[] clearColor = new float[4];
     private final RenderPassState state = new RenderPassState();
+    private final Vector3f light0 = RenderSystem.shaderLightDirections[0];
+    private final Vector3f light1 = RenderSystem.shaderLightDirections[1];
 
     public HudRenderScope()
     {
@@ -38,5 +41,6 @@ public final class HudRenderScope implements AutoCloseable
         RenderSystem.setProjectionMatrix(this.projection, VertexSorter.BY_Z);
         RenderSystem.setShaderColor(this.color[0], this.color[1], this.color[2], this.color[3]);
         RenderSystem.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
+        RenderSystem.setShaderLights(this.light0, this.light1);
     }
 }

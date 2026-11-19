@@ -39,10 +39,17 @@ public class EffectsClip extends CameraClip
     public static final String LENS_SHARPEN = "lens.sharpen";
 
     /* Color Grading */
+    public static final String GRADE_EXPOSURE = "grade.exposure";
     public static final String GRADE_BRIGHTNESS = "grade.brightness";
     public static final String GRADE_CONTRAST = "grade.contrast";
     public static final String GRADE_SATURATION = "grade.saturation";
+    public static final String GRADE_VIBRANCE = "grade.vibrance";
     public static final String GRADE_HUE = "grade.hue";
+    public static final String GRADE_TEMPERATURE = "grade.temperature";
+    public static final String GRADE_TINT = "grade.tint";
+    public static final String GRADE_LEVELS_BLACK = "grade.levels_black";
+    public static final String GRADE_LEVELS_WHITE = "grade.levels_white";
+    public static final String GRADE_LEVELS_GAMMA = "grade.levels_gamma";
     public static final String GRADE_LIFT = "grade.lift";
     public static final String GRADE_GAMMA = "grade.gamma";
     public static final String GRADE_GAIN = "grade.gain";
@@ -62,12 +69,65 @@ public class EffectsClip extends CameraClip
     public static final String VINTAGE_DUST = "vintage.dust";
 
     /* Blur, Rain, Heat & Light Leak */
+    public static final String BLUR_STRENGTH = "blur.strength";
     public static final String BLUR_RADIAL = "blur.radial";
     public static final String RAIN_STRENGTH = "rain.strength";
     public static final String HEAT_STRENGTH = "heat.strength";
     public static final String HEAT_SPEED = "heat.speed";
     public static final String HEAT_SCALE = "heat.scale";
     public static final String LIGHT_LEAK_STRENGTH = "light_leak.strength";
+
+    /* Depth of Field (DoF) */
+    public static final String DOF_STRENGTH = "dof.strength";
+    public static final String DOF_FOCUS_DISTANCE = "dof.focus_distance";
+    public static final String DOF_FOCUS_RANGE = "dof.focus_range";
+    public static final String DOF_AUTOFOCUS = "dof.autofocus";
+
+    /* Underwater */
+    public static final String UNDERWATER_STRENGTH = "underwater.strength";
+    public static final String UNDERWATER_DISTORTION = "underwater.distortion";
+    public static final String UNDERWATER_CAUSTICS = "underwater.caustics";
+    public static final String UNDERWATER_FOG = "underwater.fog";
+    public static final String UNDERWATER_COLOR = "underwater.color";
+
+    /* Bloom */
+    public static final String BLOOM_STRENGTH = "bloom.strength";
+    public static final String BLOOM_THRESHOLD = "bloom.threshold";
+    public static final String BLOOM_RADIUS = "bloom.radius";
+
+    /* Gradient / Colorize */
+    public static final String GRADIENT_STRENGTH = "gradient.strength";
+    public static final String GRADIENT_COLOR_A = "gradient.color_a";
+    public static final String GRADIENT_COLOR_B = "gradient.color_b";
+    public static final String GRADIENT_ANGLE = "gradient.angle";
+
+    /* Pixelate / Retro */
+    public static final String PIXELATE_STRENGTH = "pixelate.strength";
+    public static final String PIXELATE_SIZE = "pixelate.size";
+    public static final String PIXELATE_COLORS = "pixelate.colors";
+    public static final String PIXELATE_DITHER = "pixelate.dither";
+
+    /* Digital Glitch */
+    public static final String GLITCH_STRENGTH = "glitch.strength";
+    public static final String GLITCH_BLOCKS = "glitch.blocks";
+    public static final String GLITCH_SPEED = "glitch.speed";
+
+    /* Anime Speedlines */
+    public static final String SPEEDLINES_STRENGTH = "speedlines.strength";
+    public static final String SPEEDLINES_DENSITY = "speedlines.density";
+    public static final String SPEEDLINES_RADIUS = "speedlines.radius";
+    public static final String SPEEDLINES_SPEED = "speedlines.speed";
+    public static final String SPEEDLINES_COLOR = "speedlines.color";
+
+    /* CRT Monitor */
+    public static final String CRT_STRENGTH = "crt.strength";
+    public static final String CRT_CURVATURE = "crt.curvature";
+    public static final String CRT_SCANLINES = "crt.scanlines";
+
+    /* Comic Halftone */
+    public static final String HALFTONE_STRENGTH = "halftone.strength";
+    public static final String HALFTONE_SCALE = "halftone.scale";
+    public static final String HALFTONE_ANGLE = "halftone.angle";
 
     /* Color Tint Overlay */
     public static final String COLOR_TINT = "color.tint";
@@ -124,7 +184,10 @@ public class EffectsClip extends CameraClip
         LENS_DISTORTION, LENS_RADIUS_X, LENS_RADIUS_Y, LENS_HARDNESS, LENS_SHARPEN
     );
     public static final List<String> GROUP_GRADE = List.of(
-        GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_HUE, GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN
+        GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE,
+        GRADE_TEMPERATURE, GRADE_TINT,
+        GRADE_LEVELS_BLACK, GRADE_LEVELS_WHITE, GRADE_LEVELS_GAMMA,
+        GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN
     );
     public static final List<String> GROUP_VIGNETTE = List.of(
         VIGNETTE_STRENGTH, VIGNETTE_SMOOTHNESS, VIGNETTE_COLOR
@@ -139,7 +202,13 @@ public class EffectsClip extends CameraClip
         VINTAGE_STRENGTH, VINTAGE_DUST
     );
     public static final List<String> GROUP_BLUR = List.of(
-        BLUR_RADIAL
+        BLUR_STRENGTH, BLUR_RADIAL
+    );
+    public static final List<String> GROUP_DOF = List.of(
+        DOF_STRENGTH, DOF_FOCUS_DISTANCE, DOF_FOCUS_RANGE, DOF_AUTOFOCUS
+    );
+    public static final List<String> GROUP_UNDERWATER = List.of(
+        UNDERWATER_STRENGTH, UNDERWATER_DISTORTION, UNDERWATER_CAUSTICS, UNDERWATER_FOG, UNDERWATER_COLOR
     );
     public static final List<String> GROUP_RAIN = List.of(
         RAIN_STRENGTH
@@ -149,6 +218,27 @@ public class EffectsClip extends CameraClip
     );
     public static final List<String> GROUP_LIGHT_LEAK = List.of(
         LIGHT_LEAK_STRENGTH
+    );
+    public static final List<String> GROUP_BLOOM = List.of(
+        BLOOM_STRENGTH, BLOOM_THRESHOLD, BLOOM_RADIUS
+    );
+    public static final List<String> GROUP_GRADIENT = List.of(
+        GRADIENT_STRENGTH, GRADIENT_COLOR_A, GRADIENT_COLOR_B, GRADIENT_ANGLE
+    );
+    public static final List<String> GROUP_PIXELATE = List.of(
+        PIXELATE_STRENGTH, PIXELATE_SIZE, PIXELATE_COLORS, PIXELATE_DITHER
+    );
+    public static final List<String> GROUP_GLITCH = List.of(
+        GLITCH_STRENGTH, GLITCH_BLOCKS, GLITCH_SPEED
+    );
+    public static final List<String> GROUP_SPEEDLINES = List.of(
+        SPEEDLINES_STRENGTH, SPEEDLINES_DENSITY, SPEEDLINES_RADIUS, SPEEDLINES_SPEED, SPEEDLINES_COLOR
+    );
+    public static final List<String> GROUP_CRT = List.of(
+        CRT_STRENGTH, CRT_CURVATURE, CRT_SCANLINES
+    );
+    public static final List<String> GROUP_HALFTONE = List.of(
+        HALFTONE_STRENGTH, HALFTONE_SCALE, HALFTONE_ANGLE
     );
     public static final List<String> GROUP_COLOR = List.of(
         COLOR_TINT, COLOR_OPACITY
@@ -168,7 +258,9 @@ public class EffectsClip extends CameraClip
     );
 
     public static final List<String> CATEGORY_ORDER = List.of(
-        "aberration", "lens", "grade", "vignette", "grain", "vhs", "vintage", "blur", "rain", "heat", "light_leak", "color", "letterbox", "eye", "impact"
+        "aberration", "lens", "grade", "bloom", "gradient", "vignette", "grain", "vhs", "vintage",
+        "blur", "dof", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
+        "halftone", "speedlines", "color", "letterbox", "eye", "impact"
     );
 
     public final ValueChannels channels = new ValueChannels("channels");
@@ -185,6 +277,70 @@ public class EffectsClip extends CameraClip
         return dot > 0 ? id.substring(0, dot) : "other";
     }
 
+    public static String getChannelSubcategory(String id)
+    {
+        if (id == null)
+        {
+            return null;
+        }
+
+        return switch (id)
+        {
+            /* Impact Frame */
+            case IMPACT_STRENGTH, IMPACT_THRESHOLD, IMPACT_CONTRAST, IMPACT_INVERT -> "base";
+            case IMPACT_EDGE_STRENGTH, IMPACT_EDGE_THICKNESS, IMPACT_DEPTH_SPLIT, IMPACT_DEPTH_CUTOFF -> "edges";
+            case IMPACT_CENTER_X, IMPACT_CENTER_Y, IMPACT_BLAST_RADIUS, IMPACT_RAYS_STRENGTH,
+                IMPACT_RAYS_DENSITY, IMPACT_SMEAR_STRENGTH -> "blast";
+            case IMPACT_LIGHTNING_STRENGTH, IMPACT_SLASH_STRENGTH, IMPACT_SLASH_ANGLE,
+                IMPACT_SLASH_WIDTH, IMPACT_CORE_GLOW -> "fx";
+            case IMPACT_DARK_COLOR, IMPACT_LIGHT_COLOR, IMPACT_CORE_COLOR -> "colors";
+
+            /* Chromatic Aberration */
+            case ABERRATION_STRENGTH, ABERRATION_ANGLE, ABERRATION_DIRECTIONAL -> "base";
+            case ABERRATION_RADIUS, ABERRATION_HARDNESS -> "mask";
+            case ABERRATION_BALANCE, ABERRATION_SPECTRUM, ABERRATION_GREEN -> "spectrum";
+
+            /* Eye Mask */
+            case EYE_SIZE, EYE_WIDTH, EYE_SMOOTHNESS, EYE_COLOR -> "shape";
+            case EYE_ROTATION, EYE_ZOOM, EYE_OFFSET_X, EYE_OFFSET_Y -> "transform";
+
+            /* Color Grading */
+            case GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE -> "basic";
+            case GRADE_TEMPERATURE, GRADE_TINT -> "balance";
+            case GRADE_LEVELS_BLACK, GRADE_LEVELS_WHITE, GRADE_LEVELS_GAMMA -> "levels";
+            case GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN -> "wheels";
+
+            /* Letterbox */
+            case LETTERBOX_SIZE, LETTERBOX_COLOR -> "base";
+            case LETTERBOX_ROTATION, LETTERBOX_ZOOM, LETTERBOX_OFFSET_X, LETTERBOX_OFFSET_Y -> "transform";
+
+            default -> null;
+        };
+    }
+
+    public static boolean isPrimarySubcategory(String subcategory)
+    {
+        return "base".equals(subcategory) || "shape".equals(subcategory) || "basic".equals(subcategory);
+    }
+
+    public static int getSubcategoryOrderIndex(String subcategory)
+    {
+        if (subcategory == null)
+        {
+            return 0;
+        }
+
+        return switch (subcategory)
+        {
+            case "base", "shape", "basic" -> 0;
+            case "edges", "mask", "balance", "transform" -> 1;
+            case "blast", "spectrum", "levels" -> 2;
+            case "fx", "wheels" -> 3;
+            case "colors" -> 4;
+            default -> 5;
+        };
+    }
+
     public static List<String> getGroupForCategory(String category)
     {
         if (category == null)
@@ -197,14 +353,23 @@ public class EffectsClip extends CameraClip
             case "aberration" -> GROUP_ABERRATION;
             case "lens" -> GROUP_LENS;
             case "grade" -> GROUP_GRADE;
+            case "bloom" -> GROUP_BLOOM;
+            case "gradient" -> GROUP_GRADIENT;
             case "vignette" -> GROUP_VIGNETTE;
             case "grain" -> GROUP_GRAIN;
             case "vhs" -> GROUP_VHS;
             case "vintage" -> GROUP_VINTAGE;
             case "blur" -> GROUP_BLUR;
+            case "dof" -> GROUP_DOF;
+            case "underwater" -> GROUP_UNDERWATER;
             case "rain" -> GROUP_RAIN;
             case "heat" -> GROUP_HEAT;
             case "light_leak" -> GROUP_LIGHT_LEAK;
+            case "pixelate" -> GROUP_PIXELATE;
+            case "glitch" -> GROUP_GLITCH;
+            case "crt" -> GROUP_CRT;
+            case "halftone" -> GROUP_HALFTONE;
+            case "speedlines" -> GROUP_SPEEDLINES;
             case "color" -> GROUP_COLOR;
             case "letterbox" -> GROUP_LETTERBOX;
             case "eye" -> GROUP_EYE;
@@ -240,7 +405,11 @@ public class EffectsClip extends CameraClip
             || EYE_COLOR.equals(id)
             || IMPACT_DARK_COLOR.equals(id)
             || IMPACT_LIGHT_COLOR.equals(id)
-            || IMPACT_CORE_COLOR.equals(id);
+            || IMPACT_CORE_COLOR.equals(id)
+            || UNDERWATER_COLOR.equals(id)
+            || GRADIENT_COLOR_A.equals(id)
+            || GRADIENT_COLOR_B.equals(id)
+            || SPEEDLINES_COLOR.equals(id);
     }
 
     public static Map<String, Double> getValues(ClipContext context)

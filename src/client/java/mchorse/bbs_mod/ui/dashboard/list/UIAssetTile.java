@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dashboard.list;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -50,6 +51,7 @@ public class UIAssetTile extends UIElement
     private final Consumer<DataPath> open;
 
     private long lastClick;
+    private String lockedFilmId;
 
     public UIAssetTile(DataPath path, Icon icon, Predicate<DataPath> selected,
         Consumer<DataPath> pick, Consumer<DataPath> open)
@@ -84,6 +86,13 @@ public class UIAssetTile extends UIElement
             image.relative(this).xy(PAD, PAD).w(1F, -PAD * 2).h(1F, -NAME_H - PAD * 2);
             this.add(image);
         }
+        return this;
+    }
+
+    public UIAssetTile filmLock(String id)
+    {
+        this.lockedFilmId = id;
+
         return this;
     }
 
@@ -146,6 +155,11 @@ public class UIAssetTile extends UIElement
             this.icon, this.path.getLast(), this.isSelected(), lit);
 
         super.render(context);
+
+        if (this.lockedFilmId != null)
+        {
+            AssetLockUi.renderFilmBadge(context, this.lockedFilmId, this.area.ex() - 10, this.area.y + 8);
+        }
     }
 
     /**

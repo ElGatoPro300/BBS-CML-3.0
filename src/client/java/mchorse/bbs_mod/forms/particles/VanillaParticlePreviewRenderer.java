@@ -90,6 +90,7 @@ public final class VanillaParticlePreviewRenderer
         {
             return;
         }
+        VanillaParticleScope.applyTransparency();
 
         try
         {

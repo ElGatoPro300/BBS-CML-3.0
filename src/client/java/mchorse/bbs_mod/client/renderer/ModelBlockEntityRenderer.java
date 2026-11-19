@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.client.renderer;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.locks.ModelBlockLockRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -15,6 +17,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.mixin.client.EntityRendererDispatcherInvoker;
@@ -112,7 +115,27 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         ModelProperties properties = entity.getProperties();
         Transform transform = properties.getTransform();
         BlockPos pos = entity.getPos();
+        Matrix4f parent = new Matrix4f(matrices.peek().getPositionMatrix()).invert();
+        Matrix4f stackToWorld = new Matrix4f().translation(pos.getX(), pos.getY(), pos.getZ()).mul(parent);
 
+        try (FluidLiveManager.BlockScope ignored = BBSModClient.getLiveFluids().openBlock(entity.getEntity(), stackToWorld))
+        {
+            this.renderModelBlockBody(mc, entity, properties, transform, pos, tickDelta, matrices, vertexConsumers, overlay);
+        }
+    }
+
+    private void renderModelBlockBody(
+        MinecraftClient mc,
+        ModelBlockEntity entity,
+        ModelProperties properties,
+        Transform transform,
+        BlockPos pos,
+        float tickDelta,
+        MatrixStack matrices,
+        VertexConsumerProvider vertexConsumers,
+        int overlay
+    )
+    {
         matrices.push();
         matrices.translate(0.5F, 0F, 0.5F);
 
@@ -168,6 +191,8 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         }
 
         matrices.pop();
+
+        ModelBlockLockRenderer.renderLocked(entity, matrices);
 
         if (properties.isShadow())
         {

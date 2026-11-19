@@ -20,5 +20,7 @@ public class UILinkKeyframeFactory extends UIKeyframeFactory<Link>
                 this.editor.getGraph().setValue(l, true);
             });
         }));
+
+        UITextureTweenControls.appendControls(this.scroll, keyframe, editor);
     }
 }

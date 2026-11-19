@@ -1,7 +1,10 @@
 package mchorse.bbs_mod.blocks;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.api.events.ModelBlockPickCallback;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.collab.locks.AssetLockManager;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.network.ServerNetwork;
 
@@ -21,6 +24,7 @@ import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.ActionResult;
@@ -69,6 +73,11 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     @Override
     public ItemStack getPickStack(WorldView world, BlockPos pos, BlockState state)
     {
+        if (!ModelBlockPickCallback.EVENT.invoker().allowPick(world, pos))
+        {
+            return ItemStack.EMPTY;
+        }
+
         BlockEntity entity = world.getBlockEntity(pos);
 
         if (entity instanceof ModelBlockEntity modelBlock)
@@ -185,5 +194,10 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         }
 
         super.afterBreak(world, player, pos, state, be, tool);
+
+        if (world instanceof ServerWorld serverWorld)
+        {
+            AssetLockManager.removeForAsset(serverWorld.getServer(), AssetLockType.MODEL_BLOCK, AssetLockManager.modelBlockId(world, pos));
+        }
     }
 }

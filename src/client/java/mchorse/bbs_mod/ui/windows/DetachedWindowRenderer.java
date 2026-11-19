@@ -1,0 +1,93 @@
+package mchorse.bbs_mod.ui.windows;
+
+import mchorse.bbs_mod.graphics.RenderBackend;
+import mchorse.bbs_mod.graphics.window.WindowUiRenderer;
+import mchorse.bbs_mod.utils.window.WindowViewport;
+
+import net.minecraft.client.gl.SimpleFramebuffer;
+
+import org.joml.Matrix4f;
+
+/**
+ * Render BBS on the main context; only framebuffer presentation uses the window's context.
+ */
+public final class DetachedWindowRenderer implements AutoCloseable
+{
+    private final DetachedWindow window;
+    private final DetachedWindowPresenter presenter;
+    private SimpleFramebuffer framebuffer;
+    private long nextFrame;
+    private long frames;
+
+    DetachedWindowRenderer(DetachedWindow window)
+    {
+        this.window = window;
+        this.presenter = new DetachedWindowPresenter(window.getSurface());
+    }
+
+    public SimpleFramebuffer getFramebuffer()
+    {
+        return this.framebuffer;
+    }
+
+    public long getFrames()
+    {
+        return this.frames;
+    }
+
+    public void render()
+    {
+        long now = System.nanoTime();
+
+        if (now < this.nextFrame || !this.presenter.canPublish())
+        {
+            return;
+        }
+
+        WindowViewport viewport = this.window.getViewport();
+
+        try (WindowRenderState state = new WindowRenderState())
+        {
+            if (this.framebuffer == null)
+            {
+                this.framebuffer = RenderBackend.framebuffer(viewport.pixelWidth(), viewport.pixelHeight());
+            }
+            else if (this.framebuffer.textureWidth != viewport.pixelWidth() || this.framebuffer.textureHeight != viewport.pixelHeight())
+            {
+                RenderBackend.resize(this.framebuffer, viewport.pixelWidth(), viewport.pixelHeight());
+            }
+
+            RenderBackend.disableScissor();
+            RenderBackend.clear(this.framebuffer, 0.08F, 0.08F, 0.1F, 1F);
+            RenderBackend.bindFramebuffer(this.framebuffer);
+            RenderBackend.projection(RenderBackend.orthographic(viewport.width(), viewport.height()), true);
+            RenderBackend.modelView(new Matrix4f().translation(0F, 0F, -2000F));
+            RenderBackend.applyModelView();
+            RenderBackend.disableCull();
+            RenderBackend.disableDepthTest();
+            RenderBackend.enableBlend();
+            RenderBackend.defaultBlendFunc();
+            RenderBackend.setShaderColor(1F, 1F, 1F, 1F);
+
+            WindowUiRenderer.render(this.window.getMenu(), viewport, this.framebuffer);
+            this.presenter.publish(this.framebuffer.fbo, viewport.pixelWidth(), viewport.pixelHeight());
+        }
+
+        this.nextFrame = now + 1000000000L / 60L;
+        this.frames++;
+    }
+
+    @Override
+    public void close()
+    {
+        try (WindowRenderState state = new WindowRenderState())
+        {
+            this.presenter.close();
+            if (this.framebuffer != null)
+            {
+                this.framebuffer.delete();
+                this.framebuffer = null;
+            }
+        }
+    }
+}
