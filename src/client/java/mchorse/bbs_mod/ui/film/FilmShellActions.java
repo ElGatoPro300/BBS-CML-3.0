@@ -86,7 +86,7 @@ public class FilmShellActions
         this.host = host;
     }
 
-    public void fillFilmContextMenu(ContextMenuManager menu)
+    public void fillHistoryToolsMenu(ContextMenuManager menu)
     {
         Film data = this.host.data();
 
@@ -106,27 +106,51 @@ public class FilmShellActions
         if (CollabFilmClientNetwork.isConnected())
         {
             menu.action(Icons.GRAPH, UIKeys.COLLAB_COMMITS_OPEN_HISTORY, () -> CommitUi.openFilm(data.getId()));
+        }
+    }
 
-            if (BbsOpClientState.canInviteCoop() && !CoopSessionClient.isInSession() && data.replays.getList().size() >= 2)
+    public void fillCollabToolsMenu(ContextMenuManager menu)
+    {
+        Film data = this.host.data();
+
+        if (data == null || !CollabFilmClientNetwork.isConnected())
+        {
+            return;
+        }
+
+        UIContext context = this.host.uiContext();
+
+        if (BbsOpClientState.canInviteCoop() && !CoopSessionClient.isInSession() && data.replays.getList().size() >= 2)
+        {
+            menu.action(Icons.USER, UIKeys.COLLAB_COOP_MENU_REQUEST, () ->
             {
-                menu.action(Icons.USER, UIKeys.COLLAB_COOP_MENU_REQUEST, () ->
-                {
-                    UIOverlay.addOverlay(context, new UICoopInvitePanel(data.getId()), 240, 220);
-                });
-            }
+                UIOverlay.addOverlay(context, new UICoopInvitePanel(data.getId()), 240, 220);
+            });
+        }
 
-            CoopSessionClient.Room room = CoopSessionClient.room;
+        CoopSessionClient.Room room = CoopSessionClient.room;
 
-            if (room != null && room.isRecording())
+        if (room != null && room.isRecording())
+        {
+            MinecraftClient mc = MinecraftClient.getInstance();
+
+            if (mc.player != null && room.host.equals(mc.player.getUuid()))
             {
-                MinecraftClient mc = MinecraftClient.getInstance();
-
-                if (mc.player != null && room.host.equals(mc.player.getUuid()))
-                {
-                    menu.action(Icons.CLOSE, UIKeys.COLLAB_COOP_MENU_DISBAND, () -> CollabCoopClientNetwork.sendCancel(room.id));
-                }
+                menu.action(Icons.CLOSE, UIKeys.COLLAB_COOP_MENU_DISBAND, () -> CollabCoopClientNetwork.sendCancel(room.id));
             }
         }
+    }
+
+    public void fillEditorToolsMenu(ContextMenuManager menu)
+    {
+        Film data = this.host.data();
+
+        if (data == null)
+        {
+            return;
+        }
+
+        UIContext context = this.host.uiContext();
 
         menu.action(Icons.ARROW_RIGHT, UIKeys.FILM_MOVE_TITLE, () ->
         {

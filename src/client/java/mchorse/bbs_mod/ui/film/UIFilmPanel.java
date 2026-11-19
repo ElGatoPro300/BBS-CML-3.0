@@ -352,7 +352,19 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void fillToolsMenu(ContextMenuManager menu)
     {
-        this.ensureShellActions().fillFilmContextMenu(menu);
+        this.ensureShellActions().fillEditorToolsMenu(menu);
+    }
+
+    @Override
+    public void fillHistoryToolsMenu(ContextMenuManager menu)
+    {
+        this.ensureShellActions().fillHistoryToolsMenu(menu);
+    }
+
+    @Override
+    public void fillCollabToolsMenu(ContextMenuManager menu)
+    {
+        this.ensureShellActions().fillCollabToolsMenu(menu);
     }
 
     @Override

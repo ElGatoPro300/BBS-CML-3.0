@@ -1247,6 +1247,9 @@ public class UIKeys
     public static final IKey MENU_RECENT = L10n.lang("bbs.ui.menu.recent");
     public static final IKey MENU_REDO = L10n.lang("bbs.ui.menu.redo");
     public static final IKey MENU_TOOLS = L10n.lang("bbs.ui.menu.tools");
+    public static final IKey MENU_TOOLS_COLLABORATION = L10n.lang("bbs.ui.menu.tools.collaboration");
+    public static final IKey MENU_TOOLS_EDITOR = L10n.lang("bbs.ui.menu.tools.editor");
+    public static final IKey MENU_TOOLS_HISTORY = L10n.lang("bbs.ui.menu.tools.history");
     public static final IKey MENU_UNDO = L10n.lang("bbs.ui.menu.undo");
     public static final IKey MENU_WINDOW = L10n.lang("bbs.ui.menu.window");
     public static final IKey MENU_WORLD = L10n.lang("bbs.ui.menu.world");
