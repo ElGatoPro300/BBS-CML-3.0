@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -406,7 +407,10 @@ public class Gizmo
         }
 
         MinecraftClient mc = MinecraftClient.getInstance();
-        float pixelScale = mc.getWindow().getFramebufferWidth() / (float) Math.max(1, context.menu.width);
+        int fbWidth = context.menu instanceof DetachedPanelMenu detached
+            ? detached.getWindow().getViewport().pixelWidth()
+            : mc.getWindow().getFramebufferWidth();
+        float pixelScale = fbWidth / (float) Math.max(1, context.menu.width);
         int pw = Math.max(1, Math.min(512, Math.round(rw * pixelScale)));
         int ph = Math.max(1, Math.min(512, Math.round(rh * pixelScale)));
         float scaleX = pw / (float) rw;
@@ -666,6 +670,34 @@ public class Gizmo
         MatrixStackUtils.restoreMatrices();
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
+    }
+
+    /** Compute sphere placement from the last stencil render matrix without drawing. */
+    public void updateSpherePlacement()
+    {
+        if (!this.hasLastRenderMatrix || !BBSSettings.gizmos.get())
+        {
+            return;
+        }
+
+        MatrixStack stack = new MatrixStack();
+        MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
+        this.applyBakedRotation(stack);
+
+        float distanceScale = this.getDistanceScale(stack);
+
+        stack.push();
+        stack.scale(distanceScale, distanceScale, distanceScale);
+        this.updateFlipSigns(stack);
+
+        GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(
+            this.activeDragHandle(), this.mask, this.innerScale(), this.lastSx, this.lastSy, this.lastSz, false);
+
+        this.lastDistanceScale = distanceScale;
+        this.lastSphereLocalRadius = GizmoHandleLayout.trackballRadius(layout);
+        this.lastSphereMatrix.set(stack.peek().getPositionMatrix());
+        this.hasLastSphereMatrix = true;
+        stack.pop();
     }
 
     private void drawGizmo(MatrixStack stack)

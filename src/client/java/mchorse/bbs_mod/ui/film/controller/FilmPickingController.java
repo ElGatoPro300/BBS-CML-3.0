@@ -358,6 +358,7 @@ public class FilmPickingController implements GizmoViewport
     {
         if (this.updatePickingStencil(context, area) && this.canUseGizmo())
         {
+            Gizmo.INSTANCE.updateSpherePlacement();
             this.gizmo.updateSphereHover(context);
         }
     }

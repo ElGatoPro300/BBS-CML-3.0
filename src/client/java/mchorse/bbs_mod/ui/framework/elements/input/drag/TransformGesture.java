@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
+import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Timer;
@@ -624,46 +625,49 @@ public class TransformGesture implements DragContext
 
     private void updateDrag(UIContext context)
     {
-        GLFW.glfwGetCursorPos(Window.getWindow(), CURSOR_X, CURSOR_Y);
-
         /* Convert to global screen coordinates to avoid scroll-view shift corruption */
         int mx = context.globalX(context.mouseX);
         int my = context.globalY(context.mouseY);
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int w = mc.getWindow().getWidth();
-
-        double rawX = CURSOR_X[0];
-        double fx = Math.ceil(w / (double) context.menu.width);
-        int border = 5;
-        int borderPadding = border + 1;
-
         this.fineCursor.update(mx, my);
 
-        if (rawX <= border || rawX >= w - border)
+        if (!(context.menu instanceof DetachedPanelMenu))
         {
-            int wrapX;
+            GLFW.glfwGetCursorPos(Window.getWindow(), CURSOR_X, CURSOR_Y);
 
-            if (rawX <= border)
+            MinecraftClient mc = MinecraftClient.getInstance();
+            int w = mc.getWindow().getWidth();
+
+            double rawX = CURSOR_X[0];
+            double fx = Math.ceil(w / (double) context.menu.width);
+            int border = 5;
+            int borderPadding = border + 1;
+
+            if (rawX <= border || rawX >= w - border)
             {
-                Window.moveCursor(w - borderPadding, (int) mc.mouse.getY());
-                wrapX = context.menu.width - (int) (borderPadding / fx);
-            }
-            else
-            {
-                Window.moveCursor(borderPadding, (int) mc.mouse.getY());
-                wrapX = (int) (borderPadding / fx);
-            }
+                int wrapX;
 
-            this.checker.mark();
-            this.fineCursor.reset(wrapX, my);
+                if (rawX <= border)
+                {
+                    Window.moveCursor(w - borderPadding, (int) mc.mouse.getY());
+                    wrapX = context.menu.width - (int) (borderPadding / fx);
+                }
+                else
+                {
+                    Window.moveCursor(borderPadding, (int) mc.mouse.getY());
+                    wrapX = (int) (borderPadding / fx);
+                }
 
-            if (this.strategy != null)
-            {
-                this.strategy.begin(wrapX, my);
+                this.checker.mark();
+                this.fineCursor.reset(wrapX, my);
+
+                if (this.strategy != null)
+                {
+                    this.strategy.begin(wrapX, my);
+                }
+
+                return;
             }
-
-            return;
         }
 
         if (this.strategy != null)

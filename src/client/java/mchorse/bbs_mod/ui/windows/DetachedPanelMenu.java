@@ -28,6 +28,11 @@ public final class DetachedPanelMenu extends UIBaseMenu
         this.main.add(this.panel);
     }
 
+    public DetachedWindow getWindow()
+    {
+        return this.window;
+    }
+
     public UIFilmPanel getFilm()
     {
         return this.film;

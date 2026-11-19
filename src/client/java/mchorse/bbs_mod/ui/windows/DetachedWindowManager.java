@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
 import mchorse.bbs_mod.ui.dock.DockLayoutHost;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -45,7 +46,9 @@ public final class DetachedWindowManager
 
         for (DockDetachSession session : this.sessions)
         {
-            if (session.window.getMenu().isPreview() && session.window.isFocused())
+            DetachedPanelMenu menu = session.window.getMenu();
+
+            if (session.window.isFocused() && (menu.isPreview() || menu.getPanel() instanceof UIFreeCameraPanel))
             {
                 return session.window;
             }
