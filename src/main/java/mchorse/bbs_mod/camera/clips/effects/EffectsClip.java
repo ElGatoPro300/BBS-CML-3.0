@@ -205,6 +205,68 @@ public class EffectsClip extends CameraClip
         return dot > 0 ? id.substring(0, dot) : "other";
     }
 
+    public static String getChannelSubcategory(String id)
+    {
+        if (id == null)
+        {
+            return null;
+        }
+
+        return switch (id)
+        {
+            /* Impact Frame */
+            case IMPACT_STRENGTH, IMPACT_THRESHOLD, IMPACT_CONTRAST, IMPACT_INVERT -> "base";
+            case IMPACT_EDGE_STRENGTH, IMPACT_EDGE_THICKNESS, IMPACT_DEPTH_SPLIT, IMPACT_DEPTH_CUTOFF -> "edges";
+            case IMPACT_CENTER_X, IMPACT_CENTER_Y, IMPACT_BLAST_RADIUS, IMPACT_RAYS_STRENGTH,
+                IMPACT_RAYS_DENSITY, IMPACT_SMEAR_STRENGTH -> "blast";
+            case IMPACT_LIGHTNING_STRENGTH, IMPACT_SLASH_STRENGTH, IMPACT_SLASH_ANGLE,
+                IMPACT_SLASH_WIDTH, IMPACT_CORE_GLOW -> "fx";
+            case IMPACT_DARK_COLOR, IMPACT_LIGHT_COLOR, IMPACT_CORE_COLOR -> "colors";
+
+            /* Chromatic Aberration */
+            case ABERRATION_STRENGTH, ABERRATION_ANGLE, ABERRATION_DIRECTIONAL -> "base";
+            case ABERRATION_RADIUS, ABERRATION_HARDNESS -> "mask";
+            case ABERRATION_BALANCE, ABERRATION_SPECTRUM, ABERRATION_GREEN -> "spectrum";
+
+            /* Eye Mask */
+            case EYE_SIZE, EYE_WIDTH, EYE_SMOOTHNESS, EYE_COLOR -> "shape";
+            case EYE_ROTATION, EYE_ZOOM, EYE_OFFSET_X, EYE_OFFSET_Y -> "transform";
+
+            /* Color Grading */
+            case GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_HUE -> "basic";
+            case GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN -> "wheels";
+
+            /* Letterbox */
+            case LETTERBOX_SIZE, LETTERBOX_COLOR -> "base";
+            case LETTERBOX_ROTATION, LETTERBOX_ZOOM, LETTERBOX_OFFSET_X, LETTERBOX_OFFSET_Y -> "transform";
+
+            default -> null;
+        };
+    }
+
+    public static boolean isPrimarySubcategory(String subcategory)
+    {
+        return "base".equals(subcategory) || "shape".equals(subcategory) || "basic".equals(subcategory);
+    }
+
+    public static int getSubcategoryOrderIndex(String subcategory)
+    {
+        if (subcategory == null)
+        {
+            return 0;
+        }
+
+        return switch (subcategory)
+        {
+            case "base", "shape", "basic" -> 0;
+            case "edges", "mask", "wheels", "transform" -> 1;
+            case "blast", "spectrum" -> 2;
+            case "fx" -> 3;
+            case "colors" -> 4;
+            default -> 5;
+        };
+    }
+
     public static List<String> getGroupForCategory(String category)
     {
         if (category == null)

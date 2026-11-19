@@ -263,4 +263,104 @@ public final class KeyframeTrackCatalog
 
         return (red << 16) | (green << 8) | blue;
     }
+
+    /**
+     * Derives a distinct, harmonious tonal variation of a category color for nested subcategories.
+     */
+    public static int subcategoryTone(int baseColor, int index)
+    {
+        float r = ((baseColor >> 16) & 255) / 255F;
+        float g = ((baseColor >> 8) & 255) / 255F;
+        float b = (baseColor & 255) / 255F;
+
+        float max = Math.max(r, Math.max(g, b));
+        float min = Math.min(r, Math.min(g, b));
+        float delta = max - min;
+        float h = 0F;
+
+        if (delta > 1E-5F)
+        {
+            if (max == r)
+            {
+                h = ((g - b) / delta) % 6F;
+            }
+            else if (max == g)
+            {
+                h = ((b - r) / delta) + 2F;
+            }
+            else
+            {
+                h = ((r - g) / delta) + 4F;
+            }
+
+            h /= 6F;
+
+            if (h < 0F)
+            {
+                h += 1F;
+            }
+        }
+
+        float s = max > 1E-5F ? delta / max : 0F;
+        float v = max;
+
+        float[] hueShifts = new float[] {0F, -0.045F, 0.045F, 0.085F, -0.08F};
+        float[] satScales = new float[] {1F, 0.82F, 0.94F, 0.72F, 1.05F};
+        float[] valScales = new float[] {1F, 1.06F, 0.96F, 1.12F, 0.88F};
+
+        int slot = Math.floorMod(index, hueShifts.length);
+        float nh = (h + hueShifts[slot] + 1F) % 1F;
+        float ns = Math.max(0.18F, Math.min(1F, s * satScales[slot]));
+        float nv = Math.max(0.35F, Math.min(1F, v * valScales[slot]));
+
+        float c = nv * ns;
+        float x = c * (1F - Math.abs((nh * 6F) % 2F - 1F));
+        float m = nv - c;
+        float rr;
+        float gg;
+        float bb;
+
+        if (nh < 1F / 6F)
+        {
+            rr = c;
+            gg = x;
+            bb = 0F;
+        }
+        else if (nh < 2F / 6F)
+        {
+            rr = x;
+            gg = c;
+            bb = 0F;
+        }
+        else if (nh < 3F / 6F)
+        {
+            rr = 0F;
+            gg = c;
+            bb = x;
+        }
+        else if (nh < 4F / 6F)
+        {
+            rr = 0F;
+            gg = x;
+            bb = c;
+        }
+        else if (nh < 5F / 6F)
+        {
+            rr = x;
+            gg = 0F;
+            bb = c;
+        }
+        else
+        {
+            rr = c;
+            gg = 0F;
+            bb = x;
+        }
+
+        int ri = Math.max(0, Math.min(255, Math.round((rr + m) * 255F)));
+        int gi = Math.max(0, Math.min(255, Math.round((gg + m) * 255F)));
+        int bi = Math.max(0, Math.min(255, Math.round((bb + m) * 255F)));
+
+        return (ri << 16) | (gi << 8) | bi;
+    }
 }

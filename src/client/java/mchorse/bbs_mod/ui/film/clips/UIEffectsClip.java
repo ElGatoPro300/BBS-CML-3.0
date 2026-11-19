@@ -792,6 +792,18 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             lastCategory = category;
 
             KeyframeChannel<?> primary = catChannels.get(0);
+            boolean hasSubcategories = EffectsClip.getChannelSubcategory(primary.getId()) != null;
+
+            if (hasSubcategories)
+            {
+                for (int i = 0; i < catChannels.size(); i++)
+                {
+                    allSheets.add(this.createKeyframeSheet(catChannels.get(i), i == 0 && separator));
+                }
+
+                continue;
+            }
+
             UIKeyframeSheet primarySheet = this.createKeyframeSheet(primary, separator);
 
             allSheets.add(primarySheet);
