@@ -605,6 +605,29 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         context.batcher.outline(area.x, area.y, area.ex(), area.ey(), BBSSettings.outlineFor(surface));
     }
 
+    @Override
+    public boolean subMouseClicked(UIContext context)
+    {
+        if (context.mouseButton == 0 && this.isInsideSearchIcon(context))
+        {
+            context.focus(this.search);
+            this.search.textbox.moveCursorToEnd();
+
+            return true;
+        }
+
+        return super.subMouseClicked(context);
+    }
+
+    private boolean isInsideSearchIcon(UIContext context)
+    {
+        int x = this.search.area.x - SEARCH_ICON_W;
+        int y = this.search.area.y;
+
+        return context.mouseX >= x && context.mouseX < this.search.area.x
+            && context.mouseY >= y && context.mouseY < this.search.area.ey();
+    }
+
     /** The search field's chrome, drawn around both the icon and the text area. */
     private void renderSearch(UIContext context)
     {
