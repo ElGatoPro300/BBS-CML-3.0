@@ -2115,6 +2115,11 @@ public class UIKeys
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow-tooltip");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_STRENGTH = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow_strength");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_STRENGTH_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow_strength-tooltip");
+    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format");
+    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format-tooltip");
+    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_LABPBR = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format.labpbr");
+    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_SEUSPBR = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format.seuspbr");
+    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_BOTH = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format.both");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_REPLACE = L10n.lang("bbs.ui.keyframes.texture_tween_replace");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_REPLACE_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_replace-tooltip");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_REVERSE = L10n.lang("bbs.ui.keyframes.texture_tween_reverse");

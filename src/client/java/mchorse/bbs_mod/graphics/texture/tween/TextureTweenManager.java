@@ -227,11 +227,6 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
             return progress <= 0F ? a : null;
         }
 
-        if (Objects.equals(a, b))
-        {
-            return a;
-        }
-
         TextureTweenSettings settings = TextureTweenSettings.of(keyframe);
 
         if (settings == null || settings.getMode() == TextureTweenMode.DIRECT_REPLACEMENT)
@@ -239,33 +234,39 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
             return progress >= 1F ? b : a;
         }
 
+        int mode = settings.getMode();
+        boolean nonReplaceDissipation = mode == TextureTweenMode.DISSIPATION && !settings.isReplace();
+
+        if (Objects.equals(a, b) && !nonReplaceDissipation)
+        {
+            return a;
+        }
+
         if (!RenderSystem.isOnRenderThread())
         {
             return progress >= 1F ? b : a;
         }
 
-        int mode = settings.getMode();
-
-        if (!settings.isReverse())
+        if (nonReplaceDissipation)
         {
-            if (progress <= 0F)
+            if (!settings.isReverse() && progress <= 0F)
             {
                 return a;
             }
 
-            if (progress >= 1F && (mode != TextureTweenMode.DISSIPATION || settings.isReplace()))
+            if (settings.isReverse() && progress >= 1F)
             {
                 return b;
             }
         }
         else
         {
-            if (progress >= 1F)
+            if (progress <= 0F)
             {
                 return a;
             }
 
-            if (progress <= 0F && (mode != TextureTweenMode.DISSIPATION || settings.isReplace()))
+            if (progress >= 1F)
             {
                 return b;
             }
@@ -306,7 +307,9 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         Pixels specularB = this.sourceCache.getOptionalPixels(TextureTweenPbr.companionLink(b, "_s"));
 
         boolean needNormal = normalA != null || normalB != null;
-        boolean needSpecular = specularA != null || specularB != null || settings.isPbrGlow();
+        boolean needSpecular = specularA != null
+            || specularB != null
+            || (settings.isFlash() && settings.isPbrGlow() && settings.getPbrGlowStrength() > 0F);
 
         slot.ensureScratch(width, height, needNormal, needSpecular);
 
@@ -447,7 +450,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
             Map.Entry<SlotKey, TweenSlot> entry = it.next();
             SlotKey key = entry.getKey();
 
-            if (Objects.equals(key.a(), link) || Objects.equals(key.b(), link))
+            if (TextureTweenPbr.matchesLinkOrCompanion(key.a(), link) || TextureTweenPbr.matchesLinkOrCompanion(key.b(), link))
             {
                 TweenSlot slot = entry.getValue();
                 it.remove();

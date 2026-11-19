@@ -8,6 +8,7 @@ import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.tween.ModelBindingGeometry;
 import mchorse.bbs_mod.graphics.window.MeshMode;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -113,18 +114,16 @@ public class UITextureTweenOrigin3DPicker extends UIElement
 
         if (context.mouseButton == 0)
         {
-            if (this.pickSurfacePoint(context.mouseX, context.mouseY))
-            {
-                this.pickingDrag = true;
-                return true;
-            }
-
             this.orbiting = true;
             return true;
         }
         else if (context.mouseButton == 1)
         {
-            this.orbiting = true;
+            if (this.pickSurfacePoint(context.mouseX, context.mouseY))
+            {
+                this.pickingDrag = true;
+            }
+
             return true;
         }
         else if (context.mouseButton == 2)
@@ -139,7 +138,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
     @Override
     protected boolean subMouseScrolled(UIContext context)
     {
-        if (!this.area.isInside(context))
+        if (!this.area.isInside(context) || !Window.isCtrlPressed())
         {
             return super.subMouseScrolled(context);
         }
@@ -265,9 +264,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
             {
                 int shade = computeTriangleShade(tri);
 
-                emitTexturedVertex(builder, mvp, tri.x0(), tri.y0(), tri.z0(), tri.u0(), tri.v0(), shade);
-                emitTexturedVertex(builder, mvp, tri.x1(), tri.y1(), tri.z1(), tri.u1(), tri.v1(), shade);
-                emitTexturedVertex(builder, mvp, tri.x2(), tri.y2(), tri.z2(), tri.u2(), tri.v2(), shade);
+                emitTexturedTriangle(builder, mvp, tri, shade);
             }
 
             RenderBackend.drawBuffer(builder);
@@ -281,9 +278,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
             {
                 int shade = computeTriangleShade(tri);
 
-                emitColoredVertex(builder, mvp, tri.x0(), tri.y0(), tri.z0(), shade, shade, shade, 255);
-                emitColoredVertex(builder, mvp, tri.x1(), tri.y1(), tri.z1(), shade, shade, shade, 255);
-                emitColoredVertex(builder, mvp, tri.x2(), tri.y2(), tri.z2(), shade, shade, shade, 255);
+                emitColoredTriangle(builder, mvp, tri, shade, shade, shade, 255);
             }
 
             RenderBackend.drawBuffer(builder);
@@ -565,48 +560,60 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         return Math.max(145, Math.min(255, Math.round(155F + light * 100F)));
     }
 
-    private static void emitTexturedVertex(
+    private static void emitTexturedTriangle(
         BufferBuilder builder,
         Matrix4f mvp,
-        float x,
-        float y,
-        float z,
-        float u,
-        float v,
+        ModelBindingGeometry.SurfaceTriangle tri,
         int shade
     )
     {
-        Vector4f clip = new Vector4f(x, y, z, 1F).mul(mvp);
+        Vector4f c0 = new Vector4f(tri.x0(), tri.y0(), tri.z0(), 1F).mul(mvp);
+        Vector4f c1 = new Vector4f(tri.x1(), tri.y1(), tri.z1(), 1F).mul(mvp);
+        Vector4f c2 = new Vector4f(tri.x2(), tri.y2(), tri.z2(), 1F).mul(mvp);
 
-        if (clip.w <= 1.0E-4F)
+        if (c0.w <= 1.0E-4F || c1.w <= 1.0E-4F || c2.w <= 1.0E-4F)
         {
             return;
         }
 
-        float invW = 1F / clip.w;
-        RenderBackend.vertexPosTexColor(builder, clip.x * invW, clip.y * invW, clip.z * invW, u, v, shade, shade, shade, 255);
+        float invW0 = 1F / c0.w;
+        float invW1 = 1F / c1.w;
+        float invW2 = 1F / c2.w;
+
+        RenderBackend.vertexPosTexColor(builder, c0.x * invW0, c0.y * invW0, c0.z * invW0, tri.u0(), tri.v0(), shade, shade, shade, 255);
+        RenderBackend.vertexPosTexColor(builder, c1.x * invW1, c1.y * invW1, c1.z * invW1, tri.u1(), tri.v1(), shade, shade, shade, 255);
+        RenderBackend.vertexPosTexColor(builder, c2.x * invW2, c2.y * invW2, c2.z * invW2, tri.u2(), tri.v2(), shade, shade, shade, 255);
     }
 
-    private static void emitColoredVertex(
+    private static void emitColoredTriangle(
         BufferBuilder builder,
         Matrix4f mvp,
-        float x,
-        float y,
-        float z,
+        ModelBindingGeometry.SurfaceTriangle tri,
         int r,
         int g,
         int b,
         int a
     )
     {
-        Vector4f clip = new Vector4f(x, y, z, 1F).mul(mvp);
+        Vector4f c0 = new Vector4f(tri.x0(), tri.y0(), tri.z0(), 1F).mul(mvp);
+        Vector4f c1 = new Vector4f(tri.x1(), tri.y1(), tri.z1(), 1F).mul(mvp);
+        Vector4f c2 = new Vector4f(tri.x2(), tri.y2(), tri.z2(), 1F).mul(mvp);
 
-        if (clip.w <= 1.0E-4F)
+        if (c0.w <= 1.0E-4F || c1.w <= 1.0E-4F || c2.w <= 1.0E-4F)
         {
             return;
         }
 
-        float invW = 1F / clip.w;
-        RenderBackend.vertexPosColor(builder, clip.x * invW, clip.y * invW, clip.z * invW, r / 255F, g / 255F, b / 255F, a / 255F);
+        float invW0 = 1F / c0.w;
+        float invW1 = 1F / c1.w;
+        float invW2 = 1F / c2.w;
+        float rf = r / 255F;
+        float gf = g / 255F;
+        float bf = b / 255F;
+        float af = a / 255F;
+
+        RenderBackend.vertexPosColor(builder, c0.x * invW0, c0.y * invW0, c0.z * invW0, rf, gf, bf, af);
+        RenderBackend.vertexPosColor(builder, c1.x * invW1, c1.y * invW1, c1.z * invW1, rf, gf, bf, af);
+        RenderBackend.vertexPosColor(builder, c2.x * invW2, c2.y * invW2, c2.z * invW2, rf, gf, bf, af);
     }
 }

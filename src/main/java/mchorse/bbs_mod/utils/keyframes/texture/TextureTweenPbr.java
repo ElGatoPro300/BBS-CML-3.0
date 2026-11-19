@@ -1,19 +1,51 @@
 package mchorse.bbs_mod.utils.keyframes.texture;
 
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.resources.FilteredLink;
+import mchorse.bbs_mod.utils.resources.MultiLink;
 import mchorse.bbs_mod.utils.resources.Pixels;
+
+import java.util.Objects;
 
 public final class TextureTweenPbr
 {
     private static final int DEFAULT_NORMAL_RGBA = (128 << 24) | (128 << 16) | (255 << 8) | 255;
-    private static final int DEFAULT_SPECULAR_RGBA = 0x00000000;
+    private static final int DEFAULT_LAB_SPECULAR_RGBA = 0x00000000;
+    private static final int DEFAULT_SEUS_SPECULAR_RGBA = 0x000000FF;
 
     private TextureTweenPbr()
     {}
 
     public static Link companionLink(Link baseLink, String suffix)
     {
-        if (baseLink == null || baseLink.path == null)
+        if (baseLink == null)
+        {
+            return null;
+        }
+
+        if (baseLink instanceof MultiLink multiLink)
+        {
+            if (multiLink.children.isEmpty())
+            {
+                return null;
+            }
+
+            MultiLink copy = (MultiLink) multiLink.copy();
+
+            for (FilteredLink child : copy.children)
+            {
+                if (child.path != null)
+                {
+                    child.path = companionLink(child.path, suffix);
+                }
+            }
+
+            copy.recalculateId();
+
+            return copy;
+        }
+
+        if (baseLink.path == null)
         {
             return null;
         }
@@ -30,6 +62,34 @@ public final class TextureTweenPbr
         return new Link(baseLink.source, path);
     }
 
+    public static boolean matchesLinkOrCompanion(Link candidate, Link target)
+    {
+        if (candidate == null || target == null)
+        {
+            return false;
+        }
+
+        if (Objects.equals(candidate, target)
+            || Objects.equals(companionLink(candidate, "_n"), target)
+            || Objects.equals(companionLink(candidate, "_s"), target))
+        {
+            return true;
+        }
+
+        if (candidate instanceof MultiLink multi)
+        {
+            for (FilteredLink child : multi.children)
+            {
+                if (child != null && matchesLinkOrCompanion(child.path, target))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public static void blendNormal(
         Pixels normalA,
         Pixels normalB,
@@ -41,8 +101,7 @@ public final class TextureTweenPbr
         TextureCoordinates coordinates
     )
     {
-        float clampedProgress = clamp01(progress);
-        int mode = settings.getMode();
+        float clampedProgress = TextureTweenMask.clamp01(progress);
 
         for (int y = 0; y < destination.height; y++)
         {
@@ -62,7 +121,16 @@ public final class TextureTweenPbr
                 int rgbaB = normalB != null
                     ? TextureTweenBlender.sampleNearest(normalB, x, y, destination.width, destination.height)
                     : DEFAULT_NORMAL_RGBA;
-                float weightB = computeChannelWeight(x, y, destination.width, destination.height, clampedProgress, mode, settings, seed, coordinates);
+                float weightB = TextureTweenMask.computePbrChannelWeight(
+                    x,
+                    y,
+                    destination.width,
+                    destination.height,
+                    clampedProgress,
+                    settings,
+                    seed,
+                    coordinates
+                );
 
                 destination.setRgba(x, y, interpolateNormalPixel(rgbaA, rgbaB, weightB, albedoAlpha));
             }
@@ -82,10 +150,15 @@ public final class TextureTweenPbr
         TextureCoordinates coordinates
     )
     {
-        float clampedProgress = clamp01(progress);
+        float clampedProgress = TextureTweenMask.clamp01(progress);
         int mode = settings.getMode();
-        boolean pbrGlow = settings.isPbrGlow();
+        boolean activePbrGlow = settings.isFlash() && settings.isPbrGlow() && settings.getPbrGlowStrength() > 0F;
         float glowStrength = settings.getPbrGlowStrength();
+        int pbrFormat = settings.getPbrFormat();
+        boolean writeLabPbr = TextureTweenPbrFormat.writesLabPbr(pbrFormat);
+        boolean writeSeusPbr = TextureTweenPbrFormat.writesSeusPbr(pbrFormat);
+        boolean nonReplaceDissipation = mode == TextureTweenMode.DISSIPATION && !settings.isReplace();
+        int defaultSpecular = !writeLabPbr && writeSeusPbr ? DEFAULT_SEUS_SPECULAR_RGBA : DEFAULT_LAB_SPECULAR_RGBA;
 
         for (int y = 0; y < destination.height; y++)
         {
@@ -102,32 +175,57 @@ public final class TextureTweenPbr
 
                 int specRgbaA = specularA != null
                     ? TextureTweenBlender.sampleNearest(specularA, x, y, destination.width, destination.height)
-                    : DEFAULT_SPECULAR_RGBA;
+                    : defaultSpecular;
                 int specRgbaB = specularB != null
                     ? TextureTweenBlender.sampleNearest(specularB, x, y, destination.width, destination.height)
-                    : DEFAULT_SPECULAR_RGBA;
-                float weightB = computeChannelWeight(x, y, destination.width, destination.height, clampedProgress, mode, settings, seed, coordinates);
+                    : defaultSpecular;
+                float weightB = TextureTweenMask.computePbrChannelWeight(
+                    x,
+                    y,
+                    destination.width,
+                    destination.height,
+                    clampedProgress,
+                    settings,
+                    seed,
+                    coordinates
+                );
                 int mixed = lerpRawRgba(specRgbaA, specRgbaB, weightB);
 
-                if (pbrGlow && glowStrength > 0F)
+                if (writeLabPbr)
                 {
-                    int colA = TextureTweenBlender.sampleNearest(albedoA, x, y, destination.width, destination.height);
-                    int colB = TextureTweenBlender.sampleNearest(albedoB, x, y, destination.width, destination.height);
-
-                    if (colA != colB)
-                    {
-                        float boundaryActivity = 1F - Math.abs(weightB * 2F - 1F);
-                        int currentEmissive = sanitizeLabPbrEmissive(mixed & 0xFF);
-                        int boost = Math.round(boundaryActivity * glowStrength * 254F);
-                        int boostedEmissive = Math.min(254, Math.max(currentEmissive, boost));
-
-                        mixed = (mixed & 0xFFFFFF00) | boostedEmissive;
-                    }
+                    mixed = (mixed & 0xFFFFFF00) | sanitizeLabPbrEmissive(mixed & 0xFF);
                 }
-                else
+
+                if (activePbrGlow)
                 {
-                    int sanitizedEmissive = sanitizeLabPbrEmissive(mixed & 0xFF);
-                    mixed = (mixed & 0xFFFFFF00) | sanitizedEmissive;
+                    boolean pixelChanges = nonReplaceDissipation;
+
+                    if (!pixelChanges)
+                    {
+                        int colA = TextureTweenBlender.sampleNearest(albedoA, x, y, destination.width, destination.height);
+                        int colB = TextureTweenBlender.sampleNearest(albedoB, x, y, destination.width, destination.height);
+
+                        pixelChanges = colA != colB;
+                    }
+
+                    if (pixelChanges)
+                    {
+                        float flashWeight = TextureTweenMask.computeFlashWeight(
+                            x,
+                            y,
+                            destination.width,
+                            destination.height,
+                            clampedProgress,
+                            settings,
+                            seed,
+                            coordinates
+                        );
+
+                        if (flashWeight > 0F)
+                        {
+                            mixed = applyFlashEmission(mixed, flashWeight, glowStrength, writeLabPbr, writeSeusPbr);
+                        }
+                    }
                 }
 
                 destination.setRgba(x, y, mixed);
@@ -135,78 +233,42 @@ public final class TextureTweenPbr
         }
     }
 
-    private static float computeChannelWeight(
-        int x,
-        int y,
-        int width,
-        int height,
-        float progress,
-        int mode,
-        TextureTweenSettings settings,
-        int seed,
-        TextureCoordinates coordinates
+    private static int applyFlashEmission(
+        int rgba,
+        float flashWeight,
+        float glowStrength,
+        boolean writeLabPbr,
+        boolean writeSeusPbr
     )
     {
-        float effectiveProgress = settings.isReverse() ? 1F - progress : progress;
+        int out = rgba;
 
-        if (mode == TextureTweenMode.COLOR_BLEND)
+        if (writeLabPbr)
         {
-            return effectiveProgress;
+            /* LabPBR 1.3 stores emission in specular alpha (0-254, 255 = disabled). */
+            int currentAlpha = sanitizeLabPbrEmissive(out & 0xFF);
+            int boostAlpha = Math.round(flashWeight * glowStrength * 254F);
+            int nextAlpha = Math.min(254, Math.max(currentAlpha, boostAlpha));
+
+            out = (out & 0xFFFFFF00) | nextAlpha;
         }
 
-        int blockSize = settings.getBlockSize();
-
-        if (mode == TextureTweenMode.PIXEL_DISSOLVE)
+        if (writeSeusPbr)
         {
-            float threshold = TextureTweenBlender.blockNoise(x / blockSize, y / blockSize, seed);
-            float distance = progress - threshold;
-            float band = 0.08F;
-            float smooth = clamp01((distance + band) / (band * 2F));
+            /* SEUS PBR (OldPBR) stores emission in specular blue (0-255). */
+            int currentBlue = (out >>> 8) & 0xFF;
+            int boostBlue = Math.round(flashWeight * glowStrength * 255F);
+            int nextBlue = Math.min(255, Math.max(currentBlue, boostBlue));
 
-            return settings.isReverse() ? 1F - smooth : smooth;
+            out = (out & 0xFFFF00FF) | (nextBlue << 8);
         }
 
-        if (mode == TextureTweenMode.DISSIPATION)
-        {
-            int sampleX = Math.min(width - 1, (x / blockSize) * blockSize + blockSize / 2);
-            int sampleY = Math.min(height - 1, (y / blockSize) * blockSize + blockSize / 2);
-            boolean use3D = coordinates != null && coordinates.width() == width && coordinates.height() == height && coordinates.isMapped(sampleX, sampleY);
-            float dx;
-            float dy;
-            float dz = 0F;
-            float maxDistance;
-
-            if (use3D)
-            {
-                dx = coordinates.u(sampleX, sampleY) - settings.getOriginX();
-                dy = coordinates.v(sampleX, sampleY) - settings.getOriginY();
-                dz = coordinates.z(sampleX, sampleY) - settings.getOriginZ();
-                maxDistance = 1.7320508F;
-            }
-            else
-            {
-                float nx = width <= 1 ? 0.5F : (sampleX + 0.5F) / (float) width;
-                float ny = height <= 1 ? 0.5F : (sampleY + 0.5F) / (float) height;
-                dx = nx - settings.getOriginX();
-                dy = ny - settings.getOriginY();
-                maxDistance = 1.4142135F;
-            }
-
-            float normalizedDistance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) / maxDistance;
-            float jitter = (TextureTweenBlender.blockNoise(sampleX / blockSize, sampleY / blockSize, seed) - 0.5F) * 0.14F;
-            float activation = clamp01(normalizedDistance * 0.88F + jitter);
-            float signed = (effectiveProgress * 1.16F) - activation;
-            float bandWidth = 0.12F;
-
-            return clamp01((signed + bandWidth) / (bandWidth * 2F));
-        }
-
-        return effectiveProgress >= 1F ? 1F : 0F;
+        return out;
     }
 
     private static int interpolateNormalPixel(int rgbaA, int rgbaB, float t, int albedoAlpha)
     {
-        float clampedT = clamp01(t);
+        float clampedT = TextureTweenMask.clamp01(t);
 
         float ax = (((rgbaA >>> 24) & 0xFF) / 255F) * 2F - 1F;
         float ay = (((rgbaA >>> 16) & 0xFF) / 255F) * 2F - 1F;
@@ -247,7 +309,7 @@ public final class TextureTweenPbr
 
     private static int lerpRawRgba(int rgbaA, int rgbaB, float t)
     {
-        float clampedT = clamp01(t);
+        float clampedT = TextureTweenMask.clamp01(t);
         int aR = (rgbaA >>> 24) & 0xFF;
         int aG = (rgbaA >>> 16) & 0xFF;
         int aB = (rgbaA >>> 8) & 0xFF;
@@ -274,10 +336,5 @@ public final class TextureTweenPbr
     private static int clampByte(int value)
     {
         return Math.max(0, Math.min(255, value));
-    }
-
-    private static float clamp01(float value)
-    {
-        return Math.max(0F, Math.min(1F, value));
     }
 }

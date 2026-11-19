@@ -177,6 +177,19 @@ public class IrisUtils
         }
     }
 
+    public static void untrackTexture(Texture texture)
+    {
+        if (texture != null)
+        {
+            textureSet.remove(texture);
+        }
+    }
+
+    public static void clearTrackedTextures()
+    {
+        textureSet.clear();
+    }
+
     public static boolean isShaderPackEnabled()
     {
         return IrisApi.getInstance().isShaderPackInUse();

@@ -15,10 +15,12 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UITextureTweenOrigin3DPicker;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbrFormat;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
 
 import java.util.function.Consumer;
@@ -73,9 +75,9 @@ public final class UITextureTweenControls
         modeButton.addLabel(UIKeys.KEYFRAMES_TEXTURE_TWEEN_MODE_DISSIPATE);
         modeButton.addLabel(UIKeys.KEYFRAMES_TEXTURE_TWEEN_MODE_OFF);
         modeButton.setValue(settings.getMode());
+        modeButton.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_MODE_TOOLTIP);
 
-        scroll.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_MODE_TOOLTIP).marginTop(6));
-        scroll.add(modeButton);
+        scroll.add(modeButton.marginTop(6));
         scroll.add(dynamicContainer);
 
         rebuildDynamicFields(scroll, dynamicContainer, keyframe, editor, settings.getMode());
@@ -99,88 +101,123 @@ public final class UITextureTweenControls
             return;
         }
 
-        UIToggle reverseToggle = new UIToggle(UIKeys.KEYFRAMES_TEXTURE_TWEEN_REVERSE, settings.isReverse(), (b) ->
-        {
-            boolean value = b.getValue();
-
-            applyToSelected(editor, keyframe, (s) -> s.setReverse(value));
-        });
-
-        container.add(reverseToggle);
-
         if (mode == TextureTweenMode.PIXEL_DISSOLVE || mode == TextureTweenMode.DISSIPATION)
         {
+            UIToggle reverseToggle = new UIToggle(UIKeys.KEYFRAMES_TEXTURE_TWEEN_REVERSE, settings.isReverse(), (b) ->
+            {
+                boolean value = b.getValue();
+
+                applyToSelected(editor, keyframe, (s) -> s.setReverse(value));
+            });
+
+            reverseToggle.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_REVERSE_TOOLTIP);
+            container.add(reverseToggle);
+
+            int initialSize = settings.getBlockSize();
+            UILabel blockSizeLabel = UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_BLOCK_SIZE.format(initialSize, initialSize));
+            blockSizeLabel.marginTop(4);
             UITrackpad blockSize = new UITrackpad((v) ->
             {
                 int size = Math.max(1, Math.min(64, v.intValue()));
 
+                blockSizeLabel.label = UIKeys.KEYFRAMES_TEXTURE_TWEEN_BLOCK_SIZE.format(size, size);
                 applyToSelected(editor, keyframe, (s) -> s.setBlockSize(size));
             });
 
-            blockSize.integer().limit(1D, 64D).values(1D, 1D, 4D).setValue(settings.getBlockSize());
-            container.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_BLOCK_SIZE).marginTop(4));
+            blockSize.integer().limit(1D, 64D).values(1D, 1D, 4D).setValue(initialSize);
+            blockSize.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_BLOCK_SIZE_TOOLTIP);
+            container.add(blockSizeLabel);
             container.add(blockSize);
         }
 
         if (mode == TextureTweenMode.DISSIPATION)
         {
-            UIToggle replaceToggle = new UIToggle(UIKeys.KEYFRAMES_TEXTURE_TWEEN_REPLACE, settings.isReplace(), (b) ->
-            {
-                boolean value = b.getValue();
-
-                applyToSelected(editor, keyframe, (s) -> s.setReplace(value));
-            });
-
-            UITrackpad originX = new UITrackpad((v) ->
-            {
-                float x = clamp01(v.floatValue());
-
-                applyToSelected(editor, keyframe, (s) -> s.setOriginX(x));
-            });
-            UITrackpad originY = new UITrackpad((v) ->
-            {
-                float y = clamp01(v.floatValue());
-
-                applyToSelected(editor, keyframe, (s) -> s.setOriginY(y));
-            });
-            UITrackpad originZ = new UITrackpad((v) ->
-            {
-                float z = clamp01(v.floatValue());
-
-                applyToSelected(editor, keyframe, (s) -> s.setOriginZ(z));
-            });
-
-            originX.limit(0D, 1D).values(0.05D, 0.01D, 0.1D).setValue(settings.getOriginX());
-            originY.limit(0D, 1D).values(0.05D, 0.01D, 0.1D).setValue(settings.getOriginY());
-            originZ.limit(0D, 1D).values(0.05D, 0.01D, 0.1D).setValue(settings.getOriginZ());
-
-            UITextureTweenOrigin3DPicker picker = new UITextureTweenOrigin3DPicker(
-                () -> resolveTargetModelForm(editor, keyframe),
-                keyframe::getValue,
-                () -> TextureTweenSettings.of(keyframe),
-                (picked) ->
-                {
-                    originX.setValue(picked.x);
-                    originY.setValue(picked.y);
-                    originZ.setValue(picked.z);
-
-                    applyToSelected(editor, keyframe, (s) ->
-                    {
-                        s.setOriginX(picked.x);
-                        s.setOriginY(picked.y);
-                        s.setOriginZ(picked.z);
-                    });
-                }
-            );
-
-            container.add(replaceToggle);
-            container.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN).marginTop(4));
-            container.add(UI.row(originX, originY, originZ));
-            container.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP).marginTop(4));
-            container.add(picker);
+            appendDissipationControls(container, keyframe, editor, settings);
         }
 
-        UIElement flashColorHolder = UI.column();
+        appendFlashControls(scroll, container, keyframe, editor, settings);
+
+        scroll.resize();
+    }
+
+    private static void appendDissipationControls(
+        UIElement container,
+        Keyframe<Link> keyframe,
+        UIKeyframes editor,
+        TextureTweenSettings settings
+    )
+    {
+        UIToggle replaceToggle = new UIToggle(UIKeys.KEYFRAMES_TEXTURE_TWEEN_REPLACE, settings.isReplace(), (b) ->
+        {
+            boolean value = b.getValue();
+
+            applyToSelected(editor, keyframe, (s) -> s.setReplace(value));
+        });
+
+        replaceToggle.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_REPLACE_TOOLTIP);
+
+        UITrackpad originX = new UITrackpad((v) ->
+        {
+            float x = clamp01(v.floatValue());
+
+            applyToSelected(editor, keyframe, (s) -> s.setOriginX(x));
+        });
+        UITrackpad originY = new UITrackpad((v) ->
+        {
+            float y = clamp01(v.floatValue());
+
+            applyToSelected(editor, keyframe, (s) -> s.setOriginY(y));
+        });
+        UITrackpad originZ = new UITrackpad((v) ->
+        {
+            float z = clamp01(v.floatValue());
+
+            applyToSelected(editor, keyframe, (s) -> s.setOriginZ(z));
+        });
+
+        originX.limit(0D, 1D).values(0.05D, 0.01D, 0.1D).setValue(settings.getOriginX());
+        originY.limit(0D, 1D).values(0.05D, 0.01D, 0.1D).setValue(settings.getOriginY());
+        originZ.limit(0D, 1D).values(0.05D, 0.01D, 0.1D).setValue(settings.getOriginZ());
+        originX.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_X);
+        originY.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_Y);
+        originZ.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_Z);
+
+        UITextureTweenOrigin3DPicker picker = new UITextureTweenOrigin3DPicker(
+            () -> resolveTargetModelForm(editor, keyframe),
+            keyframe::getValue,
+            () -> TextureTweenSettings.of(keyframe),
+            (picked) ->
+            {
+                originX.setValue(picked.x);
+                originY.setValue(picked.y);
+                originZ.setValue(picked.z);
+
+                applyToSelected(editor, keyframe, (s) ->
+                {
+                    s.setOriginX(picked.x);
+                    s.setOriginY(picked.y);
+                    s.setOriginZ(picked.z);
+                });
+            }
+        );
+
+        picker.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
+
+        container.add(replaceToggle);
+        container.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN).marginTop(4));
+        container.add(UI.row(originX, originY, originZ));
+        container.add(picker.marginTop(4));
+    }
+
+    private static void appendFlashControls(
+        UIScrollView scroll,
+        UIElement container,
+        Keyframe<Link> keyframe,
+        UIKeyframes editor,
+        TextureTweenSettings settings
+    )
+    {
+        UIElement flashDetailsHolder = UI.column();
         UIColor flashColor = new UIColor((c) ->
         {
             int rgb = c & 0xFFFFFF;
@@ -189,65 +226,107 @@ public final class UITextureTweenControls
         });
 
         flashColor.setColor(new Color().set(settings.getFlashColor(), false).getARGBColor());
+        flashColor.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_FLASH_COLOR_TOOLTIP);
 
-        UIToggle flashToggle = new UIToggle(UIKeys.KEYFRAMES_TEXTURE_TWEEN_FLASH, settings.isFlash(), (b) ->
+        UIElement glowDetailsHolder = UI.column();
+        UICirculate pbrFormat = new UICirculate((b) ->
         {
-            boolean enabled = b.getValue();
+            int format = TextureTweenPbrFormat.clamp(b.getValue());
 
-            applyToSelected(editor, keyframe, (s) -> s.setFlash(enabled));
-            updateFlashColorVisibility(scroll, flashColorHolder, flashColor, enabled);
+            applyToSelected(editor, keyframe, (s) -> s.setPbrFormat(format));
         });
 
-        container.add(flashToggle);
-        container.add(flashColorHolder);
-        updateFlashColorVisibility(scroll, flashColorHolder, flashColor, settings.isFlash());
+        pbrFormat.addLabel(UIKeys.KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_LABPBR);
+        pbrFormat.addLabel(UIKeys.KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_SEUSPBR);
+        pbrFormat.addLabel(UIKeys.KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_BOTH);
+        pbrFormat.setValue(settings.getPbrFormat());
+        pbrFormat.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_TOOLTIP);
 
-        UIElement glowStrengthHolder = UI.column();
         UITrackpad glowStrength = new UITrackpad((v) ->
         {
-            float strength = Math.max(0F, Math.min(2F, v.floatValue()));
+            float strength = Math.max(0F, Math.min(2F, v.floatValue() / 100F));
 
             applyToSelected(editor, keyframe, (s) -> s.setPbrGlowStrength(strength));
         });
 
-        glowStrength.limit(0D, 2D).values(0.05D, 0.01D, 0.2D).setValue(settings.getPbrGlowStrength());
+        glowStrength.integer().limit(0D, 200D).values(5D, 1D, 10D).setValue(Math.round(settings.getPbrGlowStrength() * 100F));
+        glowStrength.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_STRENGTH_TOOLTIP);
 
         UIToggle pbrGlowToggle = new UIToggle(UIKeys.KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW, settings.isPbrGlow(), (b) ->
         {
             boolean enabled = b.getValue();
 
             applyToSelected(editor, keyframe, (s) -> s.setPbrGlow(enabled));
-            updateGlowStrengthVisibility(scroll, glowStrengthHolder, glowStrength, enabled);
+            updateGlowDetailsVisibility(scroll, glowDetailsHolder, pbrFormat, glowStrength, enabled);
         });
 
-        container.add(pbrGlowToggle);
-        container.add(glowStrengthHolder);
-        updateGlowStrengthVisibility(scroll, glowStrengthHolder, glowStrength, settings.isPbrGlow());
+        pbrGlowToggle.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_TOOLTIP);
 
-        scroll.resize();
+        UIToggle flashToggle = new UIToggle(UIKeys.KEYFRAMES_TEXTURE_TWEEN_FLASH, settings.isFlash(), (b) ->
+        {
+            boolean enabled = b.getValue();
+
+            applyToSelected(editor, keyframe, (s) -> s.setFlash(enabled));
+            updateFlashDetailsVisibility(
+                scroll,
+                flashDetailsHolder,
+                flashColor,
+                pbrGlowToggle,
+                glowDetailsHolder,
+                pbrFormat,
+                glowStrength,
+                enabled,
+                pbrGlowToggle.getValue()
+            );
+        });
+
+        flashToggle.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_FLASH_TOOLTIP);
+
+        container.add(flashToggle);
+        container.add(flashDetailsHolder);
+        updateFlashDetailsVisibility(
+            scroll,
+            flashDetailsHolder,
+            flashColor,
+            pbrGlowToggle,
+            glowDetailsHolder,
+            pbrFormat,
+            glowStrength,
+            settings.isFlash(),
+            settings.isPbrGlow()
+        );
     }
 
-    private static void updateFlashColorVisibility(
+    private static void updateFlashDetailsVisibility(
         UIScrollView scroll,
         UIElement holder,
         UIColor colorInput,
-        boolean enabled
+        UIToggle pbrGlowToggle,
+        UIElement glowDetailsHolder,
+        UICirculate pbrFormat,
+        UITrackpad strengthInput,
+        boolean flashEnabled,
+        boolean glowEnabled
     )
     {
         holder.removeAll();
 
-        if (enabled)
+        if (flashEnabled)
         {
             holder.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_FLASH_COLOR).marginTop(4));
             holder.add(colorInput);
+            holder.add(pbrGlowToggle.marginTop(4));
+            holder.add(glowDetailsHolder);
+            updateGlowDetailsVisibility(scroll, glowDetailsHolder, pbrFormat, strengthInput, glowEnabled);
         }
 
         scroll.resize();
     }
 
-    private static void updateGlowStrengthVisibility(
+    private static void updateGlowDetailsVisibility(
         UIScrollView scroll,
         UIElement holder,
+        UICirculate pbrFormat,
         UITrackpad strengthInput,
         boolean enabled
     )
@@ -256,6 +335,8 @@ public final class UITextureTweenControls
 
         if (enabled)
         {
+            holder.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT).marginTop(4));
+            holder.add(pbrFormat);
             holder.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_STRENGTH).marginTop(4));
             holder.add(strengthInput);
         }

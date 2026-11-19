@@ -793,6 +793,26 @@ public class BBSRendering
         IrisUtils.trackTexture(texture);
     }
 
+    public static void untrackTexture(Texture texture)
+    {
+        if (!iris)
+        {
+            return;
+        }
+
+        IrisUtils.untrackTexture(texture);
+    }
+
+    public static void clearTrackedTextures()
+    {
+        if (!iris)
+        {
+            return;
+        }
+
+        IrisUtils.clearTrackedTextures();
+    }
+
     public static float[] calculateTangents(float[] t, float[] v, float[] n, float[] u)
     {
         if (!iris)

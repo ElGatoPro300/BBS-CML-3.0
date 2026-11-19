@@ -142,6 +142,7 @@ public class TextureManager implements IWatchDogListener
 
         if (texture != null)
         {
+            BBSRendering.untrackTexture(texture);
             texture.delete();
         }
 
@@ -149,6 +150,11 @@ public class TextureManager implements IWatchDogListener
 
         if (animatedTexture != null)
         {
+            for (Texture frame : animatedTexture.textures)
+            {
+                BBSRendering.untrackTexture(frame);
+            }
+
             animatedTexture.delete();
         }
     }
@@ -296,6 +302,7 @@ public class TextureManager implements IWatchDogListener
 
         this.textures.clear();
         this.animatedTextures.clear();
+        BBSRendering.clearTrackedTextures();
         this.extruder.deleteAll();
     }
 
@@ -328,6 +335,7 @@ public class TextureManager implements IWatchDogListener
 
         if (texture != null)
         {
+            BBSRendering.untrackTexture(texture);
             texture.delete();
         }
 
@@ -335,6 +343,11 @@ public class TextureManager implements IWatchDogListener
 
         if (remove != null)
         {
+            for (Texture frame : remove.textures)
+            {
+                BBSRendering.untrackTexture(frame);
+            }
+
             remove.delete();
         }
 

@@ -11,8 +11,7 @@ public final class TextureTweenBlender
 
     public static void blendColor(Pixels sourceA, Pixels sourceB, Pixels destination, float progress, TextureTweenSettings settings)
     {
-        float clampedProgress = clamp01(progress);
-        float effectiveProgress = settings.isReverse() ? 1F - clampedProgress : clampedProgress;
+        float clampedProgress = TextureTweenMask.clamp01(progress);
         boolean flash = settings.isFlash();
         int flashColor = settings.getFlashColor();
 
@@ -23,26 +22,21 @@ public final class TextureTweenBlender
                 int rgbaA = sampleNearest(sourceA, x, y, destination.width, destination.height);
                 int rgbaB = sampleNearest(sourceB, x, y, destination.width, destination.height);
 
-                destination.setRgba(x, y, blendColorPixel(rgbaA, rgbaB, effectiveProgress, flash, flashColor));
+                destination.setRgba(x, y, blendColorPixel(rgbaA, rgbaB, clampedProgress, flash, flashColor));
             }
         }
     }
 
     public static void blendPixelDissolve(Pixels sourceA, Pixels sourceB, Pixels destination, float progress, TextureTweenSettings settings, int seed)
     {
-        float clampedProgress = clamp01(progress);
-        int blockSize = settings.getBlockSize();
-        boolean reverse = settings.isReverse();
+        float clampedProgress = TextureTweenMask.clamp01(progress);
         boolean flash = settings.isFlash();
         int flashColor = settings.getFlashColor();
 
         for (int y = 0; y < destination.height; y++)
         {
-            int blockY = y / blockSize;
-
             for (int x = 0; x < destination.width; x++)
             {
-                int blockX = x / blockSize;
                 int rgbaA = sampleNearest(sourceA, x, y, destination.width, destination.height);
                 int rgbaB = sampleNearest(sourceB, x, y, destination.width, destination.height);
 
@@ -52,13 +46,13 @@ public final class TextureTweenBlender
                     continue;
                 }
 
-                float threshold = blockNoise(blockX, blockY, seed);
-                boolean targetB = reverse ? clampedProgress <= threshold : clampedProgress >= threshold;
+                float threshold = TextureTweenMask.computePixelDissolveThreshold(x, y, settings, seed);
+                boolean targetB = clampedProgress >= threshold;
                 float edgeDistance = Math.abs(clampedProgress - threshold);
 
-                if (flash && edgeDistance < 0.08F)
+                if (flash && edgeDistance < TextureTweenMask.PIXEL_DISSOLVE_BAND)
                 {
-                    float flashMix = 1F - edgeDistance / 0.08F;
+                    float flashMix = 1F - edgeDistance / TextureTweenMask.PIXEL_DISSOLVE_BAND;
                     int base = targetB ? rgbaB : rgbaA;
 
                     destination.setRgba(x, y, mixWithFlash(base, rgbaA, rgbaB, flashColor, flashMix));
@@ -81,25 +75,16 @@ public final class TextureTweenBlender
         TextureCoordinates coordinates
     )
     {
-        float clampedProgress = clamp01(progress);
-        int blockSize = settings.getBlockSize();
+        float clampedProgress = TextureTweenMask.clamp01(progress);
         boolean reverse = settings.isReverse();
         boolean replace = settings.isReplace();
         boolean flash = settings.isFlash();
         int flashColor = settings.getFlashColor();
-        float originX = settings.getOriginX();
-        float originY = settings.getOriginY();
-        float originZ = settings.getOriginZ();
-        boolean use3D = coordinates != null && coordinates.width() == destination.width && coordinates.height() == destination.height;
-        float maxDistance = use3D ? 1.7320508F : 1.4142135F;
 
         for (int y = 0; y < destination.height; y++)
         {
-            int sampleY = Math.min(destination.height - 1, (y / blockSize) * blockSize + blockSize / 2);
-
             for (int x = 0; x < destination.width; x++)
             {
-                int sampleX = Math.min(destination.width - 1, (x / blockSize) * blockSize + blockSize / 2);
                 int rgbaA = sampleNearest(sourceA, x, y, destination.width, destination.height);
                 int rgbaB = sampleNearest(sourceB, x, y, destination.width, destination.height);
 
@@ -109,66 +94,102 @@ public final class TextureTweenBlender
                     continue;
                 }
 
-                float normalizedDistance = computeDistance(sampleX, sampleY, destination.width, destination.height, originX, originY, originZ, coordinates, use3D) / maxDistance;
-                float jitter = (blockNoise(sampleX / blockSize, sampleY / blockSize, seed) - 0.5F) * 0.14F;
-                float activation = clamp01(normalizedDistance * 0.88F + jitter);
-                float waveProgress = reverse ? 1F - clampedProgress : clampedProgress;
-                float signed = (waveProgress * 1.16F) - activation;
-                float bandWidth = 0.12F;
+                float localT = TextureTweenMask.computeDissipationLocalT(
+                    x,
+                    y,
+                    destination.width,
+                    destination.height,
+                    clampedProgress,
+                    settings,
+                    seed,
+                    coordinates
+                );
 
-                if (signed <= -bandWidth)
-                {
-                    destination.setRgba(x, y, rgbaA);
-                }
-                else if (signed >= bandWidth)
-                {
-                    destination.setRgba(x, y, replace ? rgbaB : 0x00000000);
-                }
-                else
-                {
-                    float localT = clamp01((signed + bandWidth) / (bandWidth * 2F));
-                    int target = replace ? rgbaB : (rgbaA & 0xFFFFFF00);
-                    int mixed = lerpRgba(rgbaA, target, localT);
-
-                    if (flash)
-                    {
-                        float flashWeight = 1F - Math.abs(localT * 2F - 1F);
-                        mixed = mixWithFlash(mixed, rgbaA, replace ? rgbaB : rgbaA, flashColor, flashWeight);
-                    }
-
-                    destination.setRgba(x, y, mixed);
-                }
+                destination.setRgba(x, y, resolveDissipationPixel(rgbaA, rgbaB, localT, replace, reverse, flash, flashColor));
             }
         }
     }
 
-    private static float computeDistance(
-        int x,
-        int y,
-        int width,
-        int height,
-        float originX,
-        float originY,
-        float originZ,
-        TextureCoordinates coordinates,
-        boolean use3D
+    private static int resolveDissipationPixel(
+        int rgbaA,
+        int rgbaB,
+        float localT,
+        boolean replace,
+        boolean reverse,
+        boolean flash,
+        int flashColor
     )
     {
-        if (use3D && coordinates.isMapped(x, y))
+        if (replace)
         {
-            float dx = coordinates.u(x, y) - originX;
-            float dy = coordinates.v(x, y) - originY;
-            float dz = coordinates.z(x, y) - originZ;
+            if (localT <= 0F)
+            {
+                return rgbaA;
+            }
 
-            return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (localT >= 1F)
+            {
+                return rgbaB;
+            }
+
+            int mixed = lerpRgba(rgbaA, rgbaB, localT);
+
+            if (flash)
+            {
+                float flashWeight = 1F - Math.abs(localT * 2F - 1F);
+
+                mixed = mixWithFlash(mixed, rgbaA, rgbaB, flashColor, flashWeight);
+            }
+
+            return mixed;
         }
 
-        float nx = width <= 1 ? 0.5F : (x + 0.5F) / (float) width;
-        float ny = height <= 1 ? 0.5F : (y + 0.5F) / (float) height;
-        float dx = nx - originX;
-        float dy = ny - originY;
+        if (reverse)
+        {
+            /* Restores from transparent into the next keyframe texture (rgbaB). */
+            if (localT <= 0F)
+            {
+                return 0x00000000;
+            }
 
-        return (float) Math.sqrt(dx * dx + dy * dy);
+            if (localT >= 1F)
+            {
+                return rgbaB;
+            }
+
+            int mixed = lerpRgba(rgbaB & 0xFFFFFF00, rgbaB, localT);
+
+            if (flash)
+            {
+                float flashWeight = 1F - Math.abs(localT * 2F - 1F);
+
+                mixed = mixWithFlash(mixed, rgbaB, rgbaB, flashColor, flashWeight);
+            }
+
+            return mixed;
+        }
+
+        /* Dissipates from rgbaA into transparent. */
+        if (localT <= 0F)
+        {
+            return rgbaA;
+        }
+
+        if (localT >= 1F)
+        {
+            return 0x00000000;
+        }
+
+        int mixed = lerpRgba(rgbaA, rgbaA & 0xFFFFFF00, localT);
+
+        if (flash)
+        {
+            float flashWeight = 1F - Math.abs(localT * 2F - 1F);
+
+            mixed = mixWithFlash(mixed, rgbaA, rgbaA, flashColor, flashWeight);
+        }
+
+        return mixed;
     }
 
     private static int blendColorPixel(int rgbaA, int rgbaB, float t, boolean flash, int flashColor)
@@ -187,7 +208,7 @@ public final class TextureTweenBlender
 
     private static int mixWithFlash(int baseRgba, int rgbaA, int rgbaB, int flashRgb, float weight)
     {
-        float clampedWeight = clamp01(weight);
+        float clampedWeight = TextureTweenMask.clamp01(weight);
         int baseR = (baseRgba >>> 24) & 0xFF;
         int baseG = (baseRgba >>> 16) & 0xFF;
         int baseB = (baseRgba >>> 8) & 0xFF;
@@ -226,7 +247,7 @@ public final class TextureTweenBlender
 
     public static int lerpRgba(int rgbaA, int rgbaB, float t)
     {
-        float clampedT = clamp01(t);
+        float clampedT = TextureTweenMask.clamp01(t);
         int aR = (rgbaA >>> 24) & 0xFF;
         int aG = (rgbaA >>> 16) & 0xFF;
         int aB = (rgbaA >>> 8) & 0xFF;
@@ -270,23 +291,11 @@ public final class TextureTweenBlender
 
     public static float blockNoise(int x, int y, int seed)
     {
-        int hash = x * 0x1F123BB5 ^ y * 0x5F356495 ^ seed * 0x27D4EB2D;
-        hash ^= hash >>> 15;
-        hash *= 0x85EBCA6B;
-        hash ^= hash >>> 13;
-        hash *= 0xC2B2AE35;
-        hash ^= hash >>> 16;
-
-        return ((hash >>> 8) & 0xFFFFFF) / (float) 0x1000000;
+        return TextureTweenMask.blockNoise(x, y, seed);
     }
 
     private static int clampByte(int value)
     {
         return Math.max(0, Math.min(255, value));
-    }
-
-    private static float clamp01(float value)
-    {
-        return Math.max(0F, Math.min(1F, value));
     }
 }

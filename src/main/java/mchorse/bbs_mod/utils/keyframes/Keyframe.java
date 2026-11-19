@@ -430,6 +430,5 @@ public class Keyframe <T> extends BaseValue
         this.setShape(a.getShape());
         this.setColor(a.getColor());
         this.noshadingOpacity = a.noshadingOpacity;
-        this.textureTween.copyFrom(a.textureTween);
     }
 }
