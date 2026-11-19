@@ -54,7 +54,7 @@ public final class ActionOverlayMath
         {
             ActionConfigPatch patch = entry.getValue();
 
-            if (patch.isEmpty())
+            if (patch.isEmpty() || !patch.active)
             {
                 continue;
             }

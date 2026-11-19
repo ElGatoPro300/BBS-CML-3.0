@@ -305,13 +305,16 @@ public class UIActionsOverlayEditor extends UIElement
 
         this.run(this.preCallback);
 
-        if (on)
+        ActionConfigPatch stored = this.patch();
+
+        if (stored == null && on)
         {
-            this.overlay.slots.putIfAbsent(this.selected, new ActionConfigPatch());
+            this.overlay.slots.put(this.selected, new ActionConfigPatch());
         }
-        else
+        else if (stored != null)
         {
-            this.overlay.slots.remove(this.selected);
+            /* Off keeps the marks and the values (they come back when it is switched on) and applies none of them */
+            stored.active = on;
         }
 
         this.run(this.postCallback);
@@ -354,8 +357,9 @@ public class UIActionsOverlayEditor extends UIElement
 
         ActionConfigPatch patch = this.patch();
         ActionConfig below = this.below.getConfig(this.selected);
+        boolean overridden = patch != null && patch.active;
 
-        this.override.setValue(patch != null);
+        this.override.setValue(overridden);
 
         for (Row row : this.rows)
         {
@@ -364,13 +368,13 @@ public class UIActionsOverlayEditor extends UIElement
             if (row.mark == null)
             {
                 /* A switch: its one selector is the three states, and it works while the slot is overridden */
-                row.control.setEnabled(patch != null);
+                row.control.setEnabled(overridden);
             }
             else
             {
                 row.mark.setValue(marked);
-                row.mark.setEnabled(patch != null);
-                row.control.setEnabled(marked);
+                row.mark.setEnabled(overridden);
+                row.control.setEnabled(overridden && marked);
             }
 
             row.show.accept(patch, below);

@@ -15,12 +15,12 @@ public class ActionsOverlay implements IMapSerializable
 {
     public final Map<String, ActionConfigPatch> slots = new LinkedHashMap<>();
 
-    /** Whether no slot changes anything. */
+    /** Whether no slot changes anything (a slot that is off changes nothing). */
     public boolean isEmpty()
     {
         for (ActionConfigPatch patch : this.slots.values())
         {
-            if (!patch.isEmpty())
+            if (patch.active && !patch.isEmpty())
             {
                 return false;
             }

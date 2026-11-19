@@ -25,6 +25,8 @@ public class ActionConfigPatch implements IMapSerializable
     public Integer priority;
     public String syncGroup;
     public String bones;
+    /** Whether the slot is overridden. Off keeps every mark and value but applies none of them (the layers below decide the slot). */
+    public boolean active = true;
 
     /** Whether no field is marked: the patch changes nothing. */
     public boolean isEmpty()
@@ -108,6 +110,7 @@ public class ActionConfigPatch implements IMapSerializable
         this.priority = upper.priority != null ? upper.priority : this.priority;
         this.syncGroup = upper.syncGroup != null ? upper.syncGroup : this.syncGroup;
         this.bones = upper.bones != null ? upper.bones : this.bones;
+        this.active = upper.active;
     }
 
     public ActionConfigPatch copy()
@@ -134,7 +137,7 @@ public class ActionConfigPatch implements IMapSerializable
                 && Objects.equals(this.tick, patch.tick) && Objects.equals(this.fadeOut, patch.fadeOut)
                 && Objects.equals(this.smooth, patch.smooth) && Objects.equals(this.interruptible, patch.interruptible)
                 && Objects.equals(this.priority, patch.priority) && Objects.equals(this.syncGroup, patch.syncGroup)
-                && Objects.equals(this.bones, patch.bones);
+                && Objects.equals(this.bones, patch.bones) && this.active == patch.active;
         }
 
         return false;
@@ -144,7 +147,7 @@ public class ActionConfigPatch implements IMapSerializable
     public int hashCode()
     {
         return Objects.hash(this.name, this.loop, this.speed, this.fade, this.tick, this.fadeOut, this.smooth,
-            this.interruptible, this.priority, this.syncGroup, this.bones);
+            this.interruptible, this.priority, this.syncGroup, this.bones, this.active);
     }
 
     @Override
@@ -204,6 +207,12 @@ public class ActionConfigPatch implements IMapSerializable
         {
             data.putString("bones", this.bones);
         }
+
+        /* Written only when off: a slot that is on is stored as it always was */
+        if (!this.active)
+        {
+            data.putBool("active", false);
+        }
     }
 
     @Override
@@ -220,5 +229,6 @@ public class ActionConfigPatch implements IMapSerializable
         this.priority = data.has("priority") ? data.getInt("priority") : null;
         this.syncGroup = data.has("sync_group") ? data.getString("sync_group") : null;
         this.bones = data.has("bones") ? data.getString("bones") : null;
+        this.active = data.getBool("active", true);
     }
 }

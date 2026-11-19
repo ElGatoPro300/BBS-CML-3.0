@@ -604,6 +604,37 @@ public class ActionOverlayCheck
         check(!hasKey(child, 10F), "deleting the parent column deletes the child key");
     }
 
+    /** A slot switched off keeps its marks and values but applies none of them, and they come back when it is switched on. */
+    private static void checkSlotOff()
+    {
+        ActionsConfig base = base();
+        ActionConfigPatch patch = new ActionConfigPatch();
+
+        patch.speed = 0.5F;
+        patch.name = "limp";
+
+        ActionsOverlay overlay = overlay("walking", patch);
+
+        check(ActionOverlayMath.merge(base, overlay).actions.get("walking").name.equals("limp"), "a slot that is on applies its marks");
+
+        patch.active = false;
+
+        check(ActionOverlayMath.merge(base, overlay).equals(base), "a slot that is off applies nothing: the layers below decide it");
+        check(overlay.isEmpty() && patch.speed == 0.5F && "limp".equals(patch.name), "an overlay with only a slot off is empty, and the slot keeps its marks");
+
+        ActionsOverlay loaded = new ActionsOverlay();
+
+        loaded.fromData(overlay.toData());
+
+        check(loaded.equals(overlay) && !loaded.slots.get("walking").active && loaded.slots.get("walking").speed == 0.5F, "the off state and the marks survive a save");
+        check(overlay.copy().equals(overlay) && !overlay.copy().slots.get("walking").active, "and a copy");
+
+        patch.active = true;
+
+        check(ActionOverlayMath.merge(base, overlay).actions.get("walking").speed == 0.5F, "switched on again it applies what it had");
+        check(!overlay.toData().get("walking").asMap().has("active"), "a slot that is on is stored as it always was");
+    }
+
     private static void checkType()
     {
         if (ModifierRegistry.INSTANCE.get(Link.bbs("overlay_actions")) == null)
@@ -647,6 +678,7 @@ public class ActionOverlayCheck
         checkPerCopy();
         checkOwner();
         checkColumn();
+        checkSlotOff();
         checkType();
 
         if (failures > 0)
