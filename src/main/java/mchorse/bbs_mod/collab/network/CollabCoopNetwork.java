@@ -1,0 +1,234 @@
+package mchorse.bbs_mod.collab.network;
+
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.collab.coop.CoopSession;
+import mchorse.bbs_mod.collab.coop.CoopSessionManager;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.network.ServerNetwork;
+
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Identifier;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Server network channels, C2S packet receivers, and S2C packet senders for
+ * cooperative recording sessions.
+ *
+ * <p>Adapted from Together Link, Copyright (c) 2026 yizhenlingfeng, MIT; see licenses/Together-Link.md.</p>
+ */
+public final class CollabCoopNetwork
+{
+    public static final Identifier SERVER_COOP_INVITE = Identifier.of(BBSMod.MOD_ID, "collab_coop_invite_c2s");
+    public static final Identifier SERVER_COOP_RESPOND = Identifier.of(BBSMod.MOD_ID, "collab_coop_respond_c2s");
+    public static final Identifier SERVER_COOP_PICK = Identifier.of(BBSMod.MOD_ID, "collab_coop_pick_c2s");
+    public static final Identifier SERVER_COOP_LEAVE = Identifier.of(BBSMod.MOD_ID, "collab_coop_leave_c2s");
+    public static final Identifier SERVER_COOP_START = Identifier.of(BBSMod.MOD_ID, "collab_coop_start_c2s");
+    public static final Identifier SERVER_COOP_CANCEL = Identifier.of(BBSMod.MOD_ID, "collab_coop_cancel_c2s");
+    public static final Identifier SERVER_COOP_MOUSE = Identifier.of(BBSMod.MOD_ID, "collab_coop_mouse_c2s");
+
+    public static final Identifier CLIENT_COOP_REQUEST = Identifier.of(BBSMod.MOD_ID, "collab_coop_request");
+    public static final Identifier CLIENT_COOP_REQUEST_CLOSED = Identifier.of(BBSMod.MOD_ID, "collab_coop_request_closed");
+    public static final Identifier CLIENT_COOP_ROOM = Identifier.of(BBSMod.MOD_ID, "collab_coop_room");
+    public static final Identifier CLIENT_COOP_END = Identifier.of(BBSMod.MOD_ID, "collab_coop_end");
+    public static final Identifier CLIENT_COOP_BEGIN = Identifier.of(BBSMod.MOD_ID, "collab_coop_begin");
+    public static final Identifier CLIENT_COOP_MOUSE = Identifier.of(BBSMod.MOD_ID, "collab_coop_mouse");
+
+    private static final int MAX_TARGETS = 32;
+
+    public static void registerServer()
+    {
+        ServerNetwork.registerS2C(CLIENT_COOP_REQUEST);
+        ServerNetwork.registerS2C(CLIENT_COOP_REQUEST_CLOSED);
+        ServerNetwork.registerS2C(CLIENT_COOP_ROOM);
+        ServerNetwork.registerS2C(CLIENT_COOP_END);
+        ServerNetwork.registerS2C(CLIENT_COOP_BEGIN);
+        ServerNetwork.registerS2C(CLIENT_COOP_MOUSE);
+
+        ServerNetwork.registerC2S(SERVER_COOP_INVITE);
+        ServerNetwork.registerC2S(SERVER_COOP_RESPOND);
+        ServerNetwork.registerC2S(SERVER_COOP_PICK);
+        ServerNetwork.registerC2S(SERVER_COOP_LEAVE);
+        ServerNetwork.registerC2S(SERVER_COOP_START);
+        ServerNetwork.registerC2S(SERVER_COOP_CANCEL);
+        ServerNetwork.registerC2S(SERVER_COOP_MOUSE);
+
+        registerReceivers();
+    }
+
+    private static void registerReceivers()
+    {
+        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_INVITE), (payload, context) ->
+        {
+            PacketByteBuf buf = payload.asPacketByteBuf();
+            String filmId = buf.readString(256);
+            int count = buf.readInt();
+
+            if (count < 0 || count > MAX_TARGETS)
+            {
+                return;
+            }
+
+            List<UUID> targets = new ArrayList<>(count);
+
+            for (int i = 0; i < count; i++)
+            {
+                targets.add(buf.readUuid());
+            }
+
+            ServerPlayerEntity host = context.player();
+            MinecraftServer server = context.server();
+
+            server.execute(() -> CoopSessionManager.invite(server, host, filmId, targets));
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_RESPOND), (payload, context) ->
+        {
+            ServerPlayerEntity player = context.player();
+            MinecraftServer server = context.server();
+
+            CollabFilmNetwork.crusher(player).receive(payload.asPacketByteBuf(), (bytes, header) ->
+            {
+                long sessionId = header.readLong();
+                boolean accept = header.readBoolean();
+                String sentBranch = header.isReadable() ? header.readString(256) : "";
+                MapType incomingFilm = CollabCommitNetwork.readFilmPayload(bytes);
+
+                server.execute(() -> CoopSessionManager.respond(server, player, sessionId, accept, incomingFilm, sentBranch));
+            });
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_PICK), (payload, context) ->
+        {
+            PacketByteBuf buf = payload.asPacketByteBuf();
+            long sessionId = buf.readLong();
+            int index = buf.readInt();
+            ServerPlayerEntity player = context.player();
+            MinecraftServer server = context.server();
+
+            server.execute(() -> CoopSessionManager.pick(server, player, sessionId, index));
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_LEAVE), (payload, context) ->
+        {
+            PacketByteBuf buf = payload.asPacketByteBuf();
+            long sessionId = buf.readLong();
+            ServerPlayerEntity player = context.player();
+            MinecraftServer server = context.server();
+
+            server.execute(() -> CoopSessionManager.leave(server, player, sessionId));
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_START), (payload, context) ->
+        {
+            PacketByteBuf buf = payload.asPacketByteBuf();
+            long sessionId = buf.readLong();
+            ServerPlayerEntity player = context.player();
+            MinecraftServer server = context.server();
+
+            server.execute(() -> CoopSessionManager.start(server, player, sessionId));
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_CANCEL), (payload, context) ->
+        {
+            PacketByteBuf buf = payload.asPacketByteBuf();
+            long sessionId = buf.readLong();
+            ServerPlayerEntity player = context.player();
+            MinecraftServer server = context.server();
+
+            server.execute(() -> CoopSessionManager.hostCancel(server, player, sessionId));
+        });
+
+        ServerPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(SERVER_COOP_MOUSE), (payload, context) ->
+        {
+            PacketByteBuf buf = payload.asPacketByteBuf();
+            long sessionId = buf.readLong();
+            float nx = buf.readFloat();
+            float ny = buf.readFloat();
+            ServerPlayerEntity player = context.player();
+            MinecraftServer server = context.server();
+
+            server.execute(() -> CoopSessionManager.relayMouse(server, player, sessionId, nx, ny));
+        });
+    }
+
+    public static void sendRequest(ServerPlayerEntity player, CoopSession session, String hostName, long remainingMs)
+    {
+        PacketByteBuf out = PacketByteBufs.create();
+
+        out.writeLong(session.id);
+        out.writeUuid(session.host);
+        out.writeString(hostName, 256);
+        out.writeString(session.filmId, 256);
+        out.writeLong(remainingMs);
+        out.writeString(session.branch == null ? "" : session.branch, 256);
+        CollabFilmNetwork.send(player, CLIENT_COOP_REQUEST, out);
+    }
+
+    public static void sendRoom(ServerPlayerEntity player, CoopSession session, List<String> labels)
+    {
+        PacketByteBuf out = PacketByteBufs.create();
+
+        out.writeLong(session.id);
+        out.writeByte(session.wirePhase());
+        out.writeString(session.filmId, 256);
+        out.writeUuid(session.host);
+        out.writeInt(labels.size());
+
+        for (String label : labels)
+        {
+            out.writeString(label, 256);
+        }
+
+        out.writeInt(session.members.size());
+
+        for (CoopSession.Member member : session.members.values())
+        {
+            out.writeUuid(member.uuid);
+            out.writeString(member.name, 256);
+            out.writeInt(member.pick);
+        }
+
+        CollabFilmNetwork.send(player, CLIENT_COOP_ROOM, out);
+    }
+
+    public static void sendBegin(ServerPlayerEntity player, long sessionId, String filmId, int replayIndex)
+    {
+        PacketByteBuf out = PacketByteBufs.create();
+
+        out.writeLong(sessionId);
+        out.writeString(filmId, 256);
+        out.writeInt(replayIndex);
+        CollabFilmNetwork.send(player, CLIENT_COOP_BEGIN, out);
+    }
+
+    public static void sendEnd(ServerPlayerEntity player, long sessionId, int reason)
+    {
+        PacketByteBuf out = PacketByteBufs.create();
+
+        out.writeLong(sessionId);
+        out.writeByte((byte) reason);
+        CollabFilmNetwork.send(player, CLIENT_COOP_END, out);
+    }
+
+    public static void sendMouse(ServerPlayerEntity player, long sessionId, UUID senderId, float nx, float ny)
+    {
+        PacketByteBuf out = PacketByteBufs.create();
+
+        out.writeLong(sessionId);
+        out.writeUuid(senderId);
+        out.writeFloat(nx);
+        out.writeFloat(ny);
+        CollabFilmNetwork.send(player, CLIENT_COOP_MOUSE, out);
+    }
+
+    private CollabCoopNetwork()
+    {}
+}

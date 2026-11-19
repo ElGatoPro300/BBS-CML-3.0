@@ -52,6 +52,7 @@ public abstract class ClipContext <T extends Clip, E>
     public double velocity;
 
     public final ClipData clipData = new ClipData();
+    public final ClipData runtimeData = new ClipData();
 
     public ClipContext setup(int ticks, float transition)
     {

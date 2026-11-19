@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ItemForm;
@@ -49,6 +50,8 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         MatrixStackUtils.multiply(matrices, uiMatrix);
         matrices.scale(this.form.uiScale.get(), this.form.uiScale.get(), this.form.uiScale.get());
 
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, false);
+
         matrices.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
         matrices.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
@@ -56,8 +59,11 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         consumers.setSubstitute(BBSRendering.getColorConsumer(set));
         consumers.setUI(true);
-        ItemRenderHelper.renderItem(this.form.stack.get(), this.form.modelTransform.get(), matrices, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, MinecraftClient.getInstance().world, null, true);
-        consumers.draw();
+        colors.run(() ->
+        {
+            ItemRenderHelper.renderItem(this.form.stack.get(), this.form.modelTransform.get(), matrices, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, MinecraftClient.getInstance().world, null, true);
+            consumers.draw();
+        });
         consumers.setUI(false);
         consumers.setSubstitute(null);
 
@@ -67,7 +73,14 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     @Override
     protected void render3D(FormRenderingContext context)
     {
+        this.renderHeldItem(context, false);
+    }
+
+    /** Draws item geometry in an explicitly placed hand scene, including native mesh picking. */
+    public void renderHeldItem(FormRenderingContext context, boolean leftHanded)
+    {
         boolean picking = context.isPicking();
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), context.stack, picking);
         Color tint = new Color().set(context.color);
         ItemStack stack = this.form.stack.get();
         ItemDisplayContext mode = this.form.modelTransform.get();
@@ -82,7 +95,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         if (picking)
         {
-            this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE);
+            colors.run(() -> this.drawItem(stack, mode, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, leftHanded));
         }
         else
         {
@@ -92,7 +105,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
             /* With No shading the item is drawn after the shader pack composed the frame; a soft item is drawn
              * later, back to front, sorted by its origin, like any other soft form. */
-            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING)))
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> colors.run(() -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, leftHanded))))
             {
                 context.stack.pop();
                 GlStateManager._enableDepthTest();
@@ -100,9 +113,9 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                 return;
             }
 
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT)))
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> colors.run(() -> this.drawItem(stack, mode, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, leftHanded))))
             {
-                this.drawItem(stack, mode, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE);
+                colors.run(() -> this.drawItem(stack, mode, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, leftHanded));
             }
         }
 
@@ -116,7 +129,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
      * @param drawMode how the draw is made: a queued replay must not leave blend, colour or depth state to the
      *                 entry that follows it, and No shading draws with the BBS model shader
      */
-    private void drawItem(ItemStack stack, ItemDisplayContext mode, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode)
+    private void drawItem(ItemStack stack, ItemDisplayContext mode, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode, boolean leftHanded)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 

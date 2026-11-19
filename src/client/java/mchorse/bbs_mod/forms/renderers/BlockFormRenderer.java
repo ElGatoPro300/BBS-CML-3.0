@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -45,6 +46,8 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         matrices.push();
         MatrixStackUtils.multiply(matrices, uiMatrix);
         matrices.scale(this.form.uiScale.get(), this.form.uiScale.get(), this.form.uiScale.get());
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, false);
+
         matrices.translate(-0.5F, 0F, -0.5F);
 
         matrices.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
@@ -54,8 +57,11 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         consumers.setSubstitute(BBSRendering.getColorConsumer(set));
         consumers.setUI(true);
-        MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(this.form.blockState.get(), matrices, consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
-        consumers.draw();
+        colors.run(() ->
+        {
+            MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(this.form.blockState.get(), matrices, consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV);
+            consumers.draw();
+        });
         consumers.setUI(false);
         consumers.setSubstitute(null);
 
@@ -66,6 +72,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     protected void render3D(FormRenderingContext context)
     {
         boolean picking = context.isPicking();
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), context.stack, picking);
         Color tint = new Color().set(context.color);
         BlockState state = this.form.blockState.get();
         int light = picking ? 0 : context.light;
@@ -78,7 +85,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         if (picking)
         {
-            this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE);
+            colors.run(() -> this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE));
         }
         else
         {
@@ -88,7 +95,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
             /* With No shading the block is drawn after the shader pack composed the frame; a soft block is drawn
              * later, back to front, sorted by its center, like any other soft form. */
-            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING)))
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> colors.run(() -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING))))
             {
                 context.stack.pop();
                 GlStateManager._enableDepthTest();
@@ -96,9 +103,9 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 return;
             }
 
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT)))
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> colors.run(() -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT))))
             {
-                this.drawBlock(state, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE);
+                colors.run(() -> this.drawBlock(state, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE));
             }
         }
 

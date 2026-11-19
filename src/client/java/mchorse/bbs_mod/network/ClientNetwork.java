@@ -5,6 +5,18 @@ import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.behaviors.CollabBehaviorClient;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.network.CollabAssetClientNetwork;
+import mchorse.bbs_mod.collab.network.CollabBehaviorClientNetwork;
+import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
+import mchorse.bbs_mod.collab.network.CollabCoopClientNetwork;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.network.CollabLockClientNetwork;
+import mchorse.bbs_mod.collab.network.CollabPermissionClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.sync.CollabAssetSyncClient;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -38,6 +50,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.GameMode;
 
@@ -54,10 +67,51 @@ public class ClientNetwork
 
     private static boolean isBBSModOnServer;
 
+    public static void receiveCrushed(PacketByteBuf buf, IBufferReceiver receiver)
+    {
+        if (buf != null && receiver != null)
+        {
+            crusher.receive(buf, receiver);
+        }
+    }
+
+    public static void sendCrushed(Identifier channel, BaseType data, Consumer<PacketByteBuf> header)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client != null && client.player != null && data != null)
+        {
+            synchronized (crusher)
+            {
+                crusher.send(client.player, channel, data, header);
+            }
+        }
+    }
+
+    public static void sendCrushed(Identifier channel, byte[] bytes, Consumer<PacketByteBuf> header)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client != null && client.player != null && bytes != null)
+        {
+            synchronized (crusher)
+            {
+                crusher.send(client.player, channel, bytes, header);
+            }
+        }
+    }
+
     public static void resetHandshake()
     {
         isBBSModOnServer = false;
         crusher.reset();
+        BbsOpClientState.reset();
+        AssetLockClient.reset();
+        CollabBehaviorClient.reset();
+        CollabAssetSyncClient.reset();
+        CollabFilmClientNetwork.reset();
+        CollabCommitClientNetwork.reset();
+        CoopSessionClient.reset();
     }
 
     public static boolean isIsBBSModOnServer()
@@ -86,6 +140,13 @@ public class ClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_SELECTED_SLOT), (payload, context) -> handleSelectedSlotPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER), (payload, context) -> handleAnimationStateModelBlockPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_REFRESH_MODEL_BLOCKS), (payload, context) -> handleRefreshModelBlocksPacket(context.client(), payload.asPacketByteBuf()));
+        CollabPermissionClientNetwork.registerClient();
+        CollabLockClientNetwork.registerClient();
+        CollabBehaviorClientNetwork.registerClient();
+        CollabAssetClientNetwork.registerClient();
+        CollabFilmClientNetwork.registerClient();
+        CollabCommitClientNetwork.registerClient();
+        CollabCoopClientNetwork.registerClient();
     }
 
     /* Handlers */
@@ -185,6 +246,7 @@ public class ClientNetwork
     private static void handleHandshakePacket(MinecraftClient client, PacketByteBuf buf)
     {
         isBBSModOnServer = true;
+        client.execute(CollabAssetSyncClient::onServerReady);
     }
 
     private static void handleRecordedActionsPacket(MinecraftClient client, PacketByteBuf buf)

@@ -25,19 +25,28 @@ public final class MaskedModelColorPass
     public static void render(ColorEffects effects, boolean picking, MatrixStack root,
         Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(effects, SurfaceColor.DISABLED, 0, picking, root, programSupplier, geometry);
+        render(effects, picking, root, programSupplier, geometry, false);
+    }
+
+    public static void render(ColorEffects effects, boolean picking, MatrixStack root,
+        Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry, boolean nativeProgram)
+    {
+        render(effects, SurfaceColor.DISABLED, 0, picking, root, programSupplier, geometry, nativeProgram);
     }
 
     public static void renderSurface(SurfaceColor surface, int mode, MatrixStack root,
         Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, false, root, programSupplier, geometry);
+        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, false, root, programSupplier, geometry, false);
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, boolean picking,
-        MatrixStack root, Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry)
+        MatrixStack root, Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry, boolean nativeProgram)
     {
-        if (!effects.mask().enabled() && !effects.paint().mask().enabled() && mode != 2)
+        ShaderProgram programObj = programSupplier == null ? null : programSupplier.get();
+        boolean nativeMask = nativeProgram && programObj != null && ColorMaskUniformScope.supports(programObj.getGlRef());
+
+        if (!nativeMask && !effects.mask().enabled() && !effects.paint().mask().enabled() && mode != 2)
         {
             if (mode == 0) ModelColorEffectsPass.render(effects, picking, () -> geometry.accept(programSupplier));
             else ModelColorEffectsPass.renderSurface(surface, mode, () -> geometry.accept(programSupplier));
@@ -54,7 +63,8 @@ public final class MaskedModelColorPass
         }
 
         Supplier<ShaderProgram> supplier = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()
-            ? programSupplier : mode == 2 ? () -> BBSShaders.getSurfaceEmission(surface.intensity() < 0F) : BBSShaders::getModel;
+            ? programSupplier : mode == 2 ? () -> BBSShaders.getSurfaceEmission(surface.intensity() < 0F)
+                : nativeProgram ? programSupplier : BBSShaders::getModel;
         ShaderProgram shader = supplier.get();
 
         if (shader == null || shader.getGlRef() <= 0)

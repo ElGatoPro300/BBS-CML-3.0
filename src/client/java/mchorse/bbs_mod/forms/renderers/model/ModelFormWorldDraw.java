@@ -5,12 +5,12 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
-import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.resources.Link;
@@ -50,6 +50,8 @@ public final class ModelFormWorldDraw
         Pose getPose();
 
         ModelFormDrawPipeline getDrawPipeline();
+
+        void renderArmParts(FormRenderingContext context, String root);
 
         Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader);
     }
@@ -107,11 +109,41 @@ public final class ModelFormWorldDraw
 
     public boolean renderArm(MatrixStack matrices, int light, AbstractClientPlayerEntity player, Hand hand, boolean preview)
     {
+        FormRenderingContext context = new FormRenderingContext().set(FormRenderType.ITEM_FP, this.host.getPreviewEntity(),
+            matrices, light, OverlayTexture.DEFAULT_UV, 0F);
+
+        if (preview)
+        {
+            context.ui = true;
+            boolean[] result = new boolean[1];
+            BBSRendering.renderOffscreen(() -> result[0] = this.renderArm(context, hand));
+            return result[0];
+        }
+
+        try (WorldRenderScope scope = new WorldRenderScope())
+        {
+            return this.renderArm(context, hand);
+        }
+    }
+
+    public ArmorSlot prepareArm(MatrixStack matrices, Hand hand)
+    {
         this.host.ensureAnimator(0F);
         ModelInstance model = this.host.getModel();
-        IAnimator animator = this.host.getAnimator();
+        ArmorSlot slot = model == null ? null : hand == Hand.MAIN_HAND ? model.fpMain : model.fpOffhand;
+        if (this.host.getAnimator() == null || slot == null) return null;
+        model.model.resetPose();
+        model.model.applyPose(this.host.getPose());
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+        MatrixStackUtils.applyTransform(matrices, slot.transform);
+        return slot;
+    }
 
-        if (animator != null && model != null)
+    public boolean renderArm(FormRenderingContext context, Hand hand)
+    {
+        this.host.ensureAnimator(context.getTransition());
+        ModelInstance model = this.host.getModel();
+        if (this.host.getAnimator() != null && model != null)
         {
             ArmorSlot slot = hand == Hand.MAIN_HAND ? model.fpMain : model.fpOffhand;
 
@@ -125,62 +157,29 @@ public final class ModelFormWorldDraw
             Link texture = link == null ? model.texture : link;
             Color color = form.color.get().copy();
 
-            for (ModelGroup group : model.getModel().getAllGroups())
+            context.stack.push();
+            try
             {
-                ModelGroup g = group;
-                boolean visible = false;
-
-                while (g != null)
+                try (ArmBoneVisibilityScope visibility = new ArmBoneVisibilityScope(model.getModel(), slot.group))
                 {
-                    if (g.id.equals(slot.group))
-                    {
-                        visible = true;
-
-                        break;
-                    }
-
-                    g = g.parent;
+                    this.prepareArm(context.stack, hand);
+                    visibility.mask();
+                    BBSModClient.getTextures().bindTexture(texture);
+                    Supplier<ShaderProgram> mainShader = !context.ui && BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                        ? BBSRendering::getEntityTranslucentProgram : BBSShaders::getModel;
+                    Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
+                    GlStateManager._enableDepthTest();
+                    GlStateManager._enableBlend();
+                    this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,
+                        context.overlay, color, context.ui, context.stencilMap, context.getTransition());
+                    if (context.isPicking()) model.fillStencilMap(context.stencilMap, form);
                 }
-
-                group.visible = visible;
+                this.host.renderArmParts(context, slot.group);
             }
-
-            model.model.resetPose();
-
-            matrices.push();
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-            MatrixStackUtils.applyTransform(matrices, slot.transform);
-
-            BBSModClient.getTextures().bindTexture(texture);
-
-            Supplier<ShaderProgram> mainShader = !preview && BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? BBSRendering::getEntityTranslucentProgram
-                : BBSShaders::getModel;
-
-            GlStateManager._enableDepthTest();
-            GlStateManager._enableBlend();
-
-            Runnable draw = () -> this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, preview, null, 0F);
-
-            if (preview)
+            finally
             {
-                /* Keep the editor's render target and viewport instead of binding the world output. */
-                BBSRendering.renderOffscreen(draw);
+                context.stack.pop();
             }
-            else
-            {
-                try (WorldRenderScope scope = new WorldRenderScope())
-                {
-                    draw.run();
-                }
-            }
-
-            for (ModelGroup group : model.getModel().getAllGroups())
-            {
-                group.visible = true;
-            }
-
-            matrices.pop();
 
             return true;
         }

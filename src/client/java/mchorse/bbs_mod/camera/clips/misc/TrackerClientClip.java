@@ -1,16 +1,15 @@
 package mchorse.bbs_mod.camera.clips.misc;
 
+import mchorse.bbs_mod.camera.TrackerTransforms;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.camera.data.Position;
-import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.utils.MatrixUtils;
-import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
@@ -55,15 +54,8 @@ public class TrackerClientClip extends TrackerClip
             return;
         }
 
-        Matrix4f formTransform = BaseFilmController.getMatrixForRenderWithRotation(entity, position.point.x, position.point.y, position.point.z, context.transition);
-        Pair<Matrix4f, Float> totalMatrix = BaseFilmController.getTotalMatrix(((CameraClipContext) context).entities, form.anchor.get(), formTransform, position.point.x, position.point.y, position.point.z, context.transition, 0);
-
-        if (totalMatrix.a != null)
-        {
-            formTransform = totalMatrix.a;
-        }
-
-        formTransform.mul(map.get(targetGroup).matrix());
+        Matrix4f formTransform = TrackerTransforms.resolve(((CameraClipContext) context).entities,
+            entity, form, map, targetGroup, position.point.x, position.point.y, position.point.z, context.transition);
         formTransform.getTranslation(relativeFormPos);
 
         Matrix3d trackerRot = new Matrix3d(formTransform);

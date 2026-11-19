@@ -51,6 +51,12 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     }
 
     @Override
+    public boolean supportsColorEffects()
+    {
+        return false;
+    }
+
+    @Override
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
         ParticleSettings settings = this.form.settings.get();

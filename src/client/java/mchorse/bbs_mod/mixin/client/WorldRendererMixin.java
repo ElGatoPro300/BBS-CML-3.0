@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -37,6 +38,14 @@ import java.util.List;
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin
 {
+    @Inject(method = "canDrawEntityOutlines", at = @At("HEAD"), cancellable = true)
+    private void bbs$skipPrimaryOutlines(CallbackInfoReturnable<Boolean> cir)
+    {
+        if (SecondarySceneRenderer.get().isRendering())
+        {
+            cir.setReturnValue(false);
+        }
+    }
     @Shadow
     public Framebuffer entityOutlineFramebuffer;
 

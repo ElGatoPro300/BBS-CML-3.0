@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -277,6 +278,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderQuad(VertexFormat format, Texture texture, RenderPipeline pipeline, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking)
     {
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, picking);
         Color color = Color.white();
 
         color.mul(overlayColor);
@@ -306,6 +308,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             draw.run();
         }
     }
+
 
     /** Sort key of the face: the point the look ray reaches, in eye space, pulled slightly toward the camera. */
     private double faceDistanceSq(MatrixStack drawStack, float[] quadXY)

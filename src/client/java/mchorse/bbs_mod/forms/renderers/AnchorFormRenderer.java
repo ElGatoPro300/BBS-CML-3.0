@@ -32,6 +32,12 @@ public class AnchorFormRenderer extends FormRenderer<AnchorForm>
     }
 
     @Override
+    public boolean supportsColorEffects()
+    {
+        return false;
+    }
+
+    @Override
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
         if (this.form.parts.getAll().isEmpty())

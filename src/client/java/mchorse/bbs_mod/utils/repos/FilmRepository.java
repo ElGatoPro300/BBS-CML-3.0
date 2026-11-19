@@ -1,10 +1,14 @@
 package mchorse.bbs_mod.utils.repos;
 
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
+import mchorse.bbs_mod.collab.film.CollabFilmCache;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.network.ClientNetwork;
+
+import net.minecraft.client.MinecraftClient;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -32,10 +36,39 @@ public class FilmRepository implements IRepository<Film>
     @Override
     public void load(String id, Consumer<Film> callback)
     {
+        MinecraftClient client = MinecraftClient.getInstance();
+        boolean remote = CollabFilmClientNetwork.isConnected() && (client == null || client.getServer() == null);
+
+        if (remote)
+        {
+            MapType cachedData = CollabFilmCache.getCachedFilmData(id);
+
+            if (cachedData != null)
+            {
+                CollabFilmCache.beginCachedLoad(id);
+
+                try
+                {
+                    callback.accept(this.create(id, cachedData));
+                }
+                finally
+                {
+                    CollabFilmCache.endCachedLoad();
+                }
+
+                return;
+            }
+        }
+
         ClientNetwork.sendManagerDataLoad(id, (data) ->
         {
             if (data.isMap())
             {
+                if (remote)
+                {
+                    CollabFilmCache.putCachedFilmData(id, CollabFilmCache.getFilmBranch(id), data);
+                }
+
                 callback.accept(this.create(id, data.asMap()));
             }
             else
@@ -48,6 +81,8 @@ public class FilmRepository implements IRepository<Film>
     @Override
     public void save(String id, MapType data)
     {
+        CollabFilmCache.putCachedFilmData(id, CollabFilmCache.getFilmBranch(id), data);
+
         MapType mapType = new MapType();
 
         mapType.putString("id", id);
@@ -59,6 +94,8 @@ public class FilmRepository implements IRepository<Film>
     @Override
     public void rename(String id, String name)
     {
+        CollabFilmCache.evict(id);
+
         MapType mapType = new MapType();
 
         mapType.putString("from", id);
@@ -70,6 +107,8 @@ public class FilmRepository implements IRepository<Film>
     @Override
     public void delete(String id)
     {
+        CollabFilmCache.evict(id);
+
         MapType mapType = new MapType();
 
         mapType.putString("id", id);

@@ -1,0 +1,89 @@
+package mchorse.bbs_mod.graphics.window;
+
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.InverseView;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.render.Camera;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Vec3d;
+
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+
+/** Minecraft world and camera rendering adapters. */
+public final class SceneRenderBackend
+{
+    public static float delta()
+    {
+        return MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false);
+    }
+
+    public static float delta(SceneContext context)
+    {
+        return context.delta();
+    }
+
+    public static void frustum(Camera camera, Matrix4f view, Matrix4f projection)
+    {}
+
+    public static void fog(Camera camera, float delta)
+    {}
+
+    public static void renderWorld(Camera camera, Matrix4f view, Matrix4f projection)
+    {}
+
+    public static final class CameraState implements AutoCloseable
+    {
+        private final Matrix4f camera = new Matrix4f(BBSRendering.camera);
+        private final Matrix3f inverse = new Matrix3f(InverseView.get());
+
+        @Override
+        public void close()
+        {
+            BBSRendering.camera.set(this.camera);
+            InverseView.set(this.inverse);
+        }
+    }
+
+    public static void worldChanges(Runnable changed, Runnable unloaded)
+    {
+        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) ->
+        {
+            changed.run();
+
+            if (world == null)
+            {
+                unloaded.run();
+            }
+        });
+    }
+
+    public static Vec3d cameraPosition(Camera camera)
+    {
+        return camera.getCameraPos();
+    }
+
+    public static Vec3d previousPosition(Entity entity)
+    {
+        return new Vec3d(entity.lastX, entity.lastY, entity.lastZ);
+    }
+
+    public static Screen currentScreen()
+    {
+        return MinecraftClient.getInstance().currentScreen;
+    }
+
+    public static Matrix4f cameraView(Camera camera, float roll)
+    {
+        return new Matrix4f().rotateZ((float) Math.toRadians(roll))
+            .rotate(camera.getRotation().conjugate(new Quaternionf()));
+    }
+
+    private SceneRenderBackend()
+    {}
+}

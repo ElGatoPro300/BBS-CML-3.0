@@ -28,6 +28,7 @@ public class VanillaParticleForm extends Form
     {
         super();
 
+        this.colorEffects.invisible();
         this.local.invisible();
 
         this.add(this.settings);

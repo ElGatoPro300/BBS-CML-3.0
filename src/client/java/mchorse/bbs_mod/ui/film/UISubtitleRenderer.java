@@ -12,6 +12,7 @@ import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -57,6 +58,13 @@ public final class UISubtitleRenderer
 
     public static int getCanvasWidth()
     {
+        ScreenCanvas primary = FilmPreviewCanvas.primaryCanvas();
+
+        if (primary != null)
+        {
+            return primary.width();
+        }
+
         net.minecraft.client.gl.Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
 
         return ScreenCanvas.forResolution(target.textureWidth, target.textureHeight).width();
@@ -64,6 +72,13 @@ public final class UISubtitleRenderer
 
     public static int getCanvasHeight()
     {
+        ScreenCanvas primary = FilmPreviewCanvas.primaryCanvas();
+
+        if (primary != null)
+        {
+            return primary.height();
+        }
+
         net.minecraft.client.gl.Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
 
         return ScreenCanvas.forResolution(target.textureWidth, target.textureHeight).height();

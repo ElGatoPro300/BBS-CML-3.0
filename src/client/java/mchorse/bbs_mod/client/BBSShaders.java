@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.gl.CompiledShaderPipeline;
 import net.minecraft.client.gl.RenderPipelines;
@@ -70,6 +71,7 @@ public class BBSShaders
     public static RenderPipeline outlineMaskPipeline;
     public static RenderPipeline outlineHorizontalPipeline;
     public static RenderPipeline outlineCompositePipeline;
+    public static RenderPipeline povHandDepthPipeline;
 
     public static RenderPipeline pickerPreviewPipeline;
     public static RenderPipeline pickerBillboardPipeline;
@@ -92,6 +94,16 @@ public class BBSShaders
             .withSampler("Sampler1")
             .withSampler("Sampler2")
             .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
+            .build());
+
+        povHandDepthPipeline = RenderPipelines.register(RenderPipeline.builder()
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/pov_hand_depth"))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/outline_screen"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/pov_hand_depth"))
+            .withSampler("Sampler0")
+            .withSampler("Sampler1")
+            .withSampler("Sampler2")
+            .withVertexFormat(VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS)
             .build());
 
         colorEffectsPipeline = RenderPipelines.register(RenderPipeline.builder()
@@ -290,6 +302,11 @@ public class BBSShaders
     public static RenderPipeline getSoftArmorGlintPipeline()
     {
         return SOFT_ARMOR_GLINT;
+    }
+
+    public static ShaderProgram getPovHandDepth()
+    {
+        return getProgram(povHandDepthPipeline);
     }
 
     public static ShaderProgram getSoftArmorGlint()

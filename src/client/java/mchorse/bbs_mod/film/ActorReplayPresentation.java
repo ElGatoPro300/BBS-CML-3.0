@@ -2,7 +2,9 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -65,6 +67,13 @@ public final class ActorReplayPresentation
         if (sample == null)
         {
             return false;
+        }
+
+        PovPlaybackFrame pov = PovPlaybackFrame.current(transition);
+
+        if (pov != null && pov.hides(sample.replay()) && !BBSRendering.isIrisShadowPass())
+        {
+            return true;
         }
 
         Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();

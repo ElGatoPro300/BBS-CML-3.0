@@ -12,13 +12,17 @@ import mchorse.bbs_mod.client.hud.HotbarRenderer;
 import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ProjectionCache;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
@@ -28,6 +32,9 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
+import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
+import mchorse.bbs_mod.ui.film.views.FilmSceneAdapter;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -57,6 +64,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
@@ -196,7 +204,12 @@ public class BBSRendering
 
     public static boolean canReplaceFramebuffer()
     {
-        return customSize && renderingWorld;
+        return customSize && renderingWorld && !FilmPreviewCanvas.usesWindowTarget();
+    }
+
+    public static boolean hasPendingExportAction()
+    {
+        return pendingExportResolutionAction != null;
     }
 
     public static boolean isCustomSize()
@@ -550,6 +563,13 @@ public class BBSRendering
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
 
         BBSModClient.getFilms().renderHud(batcher2D, tickDelta);
+        CoopSessionClient.pollPopupKeys();
+        CoopSessionClient.update();
+
+        if (UIScreen.getCurrentMenu() == null && CoopSessionClient.pendingInvite != null)
+        {
+            CoopSessionClient.renderPopup(batcher2D, drawContext.getScaledWindowWidth(), drawContext.getScaledWindowHeight());
+        }
 
         if (BBSSettings.recordingOverlays.get() && UIScreen.getCurrentMenu() == null)
         {
@@ -599,35 +619,79 @@ public class BBSRendering
 
     public static void renderCoolStuff(WorldRenderContext worldRenderContext)
     {
-        try (WorldRenderScope scope = new WorldRenderScope())
+        if (isIrisShadowPass())
         {
-            if (worldRenderContext.matrices() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
+            renderCoolStuffBody(worldRenderContext);
+
+            return;
+        }
+
+        try (WorldRenderScope scope = new WorldRenderScope();
+            FluidDrawQueue.Scope fluidScope = BBSModClient.getFluidDraws().open())
+        {
+            renderCoolStuffBody(worldRenderContext);
+            fluidScope.flush();
+        }
+    }
+
+    private static void renderCoolStuffBody(WorldRenderContext worldRenderContext)
+    {
+        if (worldRenderContext.matrices() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
+        {
+            /* Minecraft 1.21.4 and Iris shadow passes already install the view in
+             * RenderSystem's model-view stack. Match the identity stack used for
+             * vanilla entities so buffered geometry and VAOs apply it only once. */
+            impl.setMatrixStack(new MatrixStack());
+        }
+
+        InverseView.set(new Matrix3f().rotation(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation()));
+
+        if (SecondarySceneRenderer.get().isRendering())
+        {
+            if (!isIrisShadersEnabled())
             {
-                /* Minecraft 1.21.4 and Iris shadow passes already install the view in
-                 * RenderSystem's model-view stack. Match the identity stack used for
-                 * vanilla entities so buffered geometry and VAOs apply it only once. */
-                impl.setMatrixStack(new MatrixStack());
+                RenderBackend.bindFramebuffer(SecondarySceneRenderer.get().getActiveTarget());
             }
 
-            InverseView.set(new Matrix3f().rotation(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation()));
+            SecondarySceneRenderer.get().renderScene(FilmSceneAdapter.wrap(worldRenderContext));
 
-            if (isIrisShadersEnabled() && !isIrisShadowPass())
-            {
-                effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
-            }
+            return;
+        }
 
+        if (isIrisShadersEnabled() && !isIrisShadowPass())
+        {
+            effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
+        }
+
+        PovHandDepth depth = PovHandDepth.of(MinecraftClient.getInstance().gameRenderer);
+        boolean captureDepth = depth.isActive() && !isIrisShadowPass() && !isRenderingOffscreen();
+        if (captureDepth)
+        {
+            if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate) immediate.draw();
+            depth.captureWorld();
+        }
+        try
+        {
             if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
             {
                 screen.renderInWorld(worldRenderContext);
             }
 
             BBSModClient.getFilms().render(worldRenderContext);
-
-            if (!isIrisShadowPass())
+        }
+        finally
+        {
+            if (captureDepth)
             {
-                /* Capture the target that received the replays, before later passes clear or replace its depth. */
-                effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
+                if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate) immediate.draw();
+                depth.captureReplays();
             }
+        }
+
+        if (!isIrisShadowPass())
+        {
+            /* Capture the target that received the replays, before later passes clear or replace its depth. */
+            effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
         }
     }
 
@@ -768,6 +832,26 @@ public class BBSRendering
         }
 
         IrisUtils.trackTexture(texture);
+    }
+
+    public static void untrackTexture(Texture texture)
+    {
+        if (!iris)
+        {
+            return;
+        }
+
+        IrisUtils.untrackTexture(texture);
+    }
+
+    public static void clearTrackedTextures()
+    {
+        if (!iris)
+        {
+            return;
+        }
+
+        IrisUtils.clearTrackedTextures();
     }
 
     public static float[] calculateTangents(float[] t, float[] v, float[] n, float[] u)
@@ -1076,7 +1160,7 @@ public class BBSRendering
 
     public static boolean isRenderingOffscreen()
     {
-        return FormRenderCommands.get().isOffscreen();
+        return FormRenderCommands.get().isOffscreen() || SecondarySceneRenderer.get().isRendering() || iris && IrisUtils.isRenderingOffscreen();
     }
 
     public static void setMainBound(boolean bound)

@@ -1,6 +1,11 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
+import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -14,6 +19,8 @@ import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.pov.PovHandFormEditor;
+import mchorse.bbs_mod.ui.film.pov.PovHeldItemEditor;
 import mchorse.bbs_mod.ui.film.replays.process.ProcessReplaysHost;
 import mchorse.bbs_mod.ui.film.replays.process.UIProcessReplaysPanel;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
@@ -23,6 +30,8 @@ import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UINumberOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -34,6 +43,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * This GUI is responsible for drawing replays available in the director thing
@@ -47,6 +57,8 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     /** Category names whose replay rows are hidden (headers stay visible). */
     private final Set<String> collapsedCategories = new HashSet<>();
+    private final ReplayCategoryAnimator categoryAnimator = new ReplayCategoryAnimator();
+    private int activeClipBottom = Integer.MAX_VALUE;
 
     /** Set while building the context menu when the cursor is on a category folder row. */
     private String contextFolderCategoryName;
@@ -78,6 +90,13 @@ public class UIReplayList extends UIList<ReplayListEntry>
             if (film != null && this.contextFolderCategoryName != null)
             {
                 String cat = this.contextFolderCategoryName;
+
+                menu.action(Icons.COLOR, UIKeys.SCENE_REPLAYS_CONTEXT_CATEGORY_COLOR, () -> this.categories.openColorOverlay(cat));
+
+                if (this.categories.hasCustomColor(film, cat))
+                {
+                    menu.action(Icons.REFRESH, UIKeys.SCENE_REPLAYS_CONTEXT_RESET_CATEGORY_COLOR, () -> this.categories.resetColor(cat));
+                }
 
                 menu.action(Icons.TRASH, UIKeys.SCENE_REPLAYS_CONTEXT_REMOVE_CATEGORY, () -> this.categories.removeCategory(cat));
             }
@@ -452,6 +471,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
         TreeSet<String> categories = this.categories.collectCategoryNames(film);
 
         this.collapsedCategories.removeIf((name) -> !categories.contains(name));
+        this.categoryAnimator.retainAll(categories);
 
         List<Replay> all = film.replays.getList();
         List<ReplayListEntry> entries = new ArrayList<>();
@@ -459,16 +479,26 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         for (String c : categories)
         {
-            entries.add(ReplayListEntry.folder(c));
+            List<Replay> children = new ArrayList<>();
 
-            if (!this.collapsedCategories.contains(c))
+            for (Replay r : all)
             {
-                for (Replay r : all)
+                if (c.equals(Replay.normalizeCategory(r.category.get())))
                 {
-                    if (c.equals(Replay.normalizeCategory(r.category.get())))
-                    {
-                        entries.add(ReplayListEntry.replay(r, indent));
-                    }
+                    children.add(r);
+                }
+            }
+
+            boolean collapsed = this.collapsedCategories.contains(c);
+
+            this.categoryAnimator.syncExpanded(c, collapsed);
+            entries.add(ReplayListEntry.folder(c, children.size()));
+
+            if (this.categoryAnimator.shouldIncludeChildren(c, this.collapsedCategories))
+            {
+                for (Replay r : children)
+                {
+                    entries.add(ReplayListEntry.replay(r, indent, c));
                 }
             }
         }
@@ -482,6 +512,12 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
 
         this.setList(entries);
+
+        if (this.categoryAnimator.isAnimating())
+        {
+            this.scroll.scrollSize = this.computeAnimatedScrollSize();
+            this.scroll.clamp();
+        }
     }
 
     @Override
@@ -511,7 +547,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         if (this.area.isInside(context) && context.mouseButton == 0)
         {
-            int index = this.scroll.getIndex(context.mouseX, context.mouseY);
+            int index = this.getReplayEntryIndexAt(context.mouseX, context.mouseY, false);
 
             if (this.exists(index))
             {
@@ -520,15 +556,20 @@ public class UIReplayList extends UIList<ReplayListEntry>
                 if (entry.isFolder())
                 {
                     String name = Replay.normalizeCategory(entry.folderName);
+                    boolean nowCollapsed;
 
                     if (this.collapsedCategories.contains(name))
                     {
                         this.collapsedCategories.remove(name);
+                        nowCollapsed = false;
                     }
                     else
                     {
                         this.collapsedCategories.add(name);
+                        nowCollapsed = true;
                     }
+
+                    this.categoryAnimator.setExpanded(name, !nowCollapsed);
 
                     List<Replay> keep = new ArrayList<>(this.getSelectedReplays());
                     this.refreshReplayList();
@@ -565,7 +606,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
         {
             if (this.isDragging())
             {
-                int index = this.scroll.getIndex(context.mouseX, context.mouseY);
+                int index = this.getReplayEntryIndexAt(context.mouseX, context.mouseY, true);
 
                 /* Past the last row (empty padding below short lists): move to root — no root replay row to drop on. */
                 if (index == -2)
@@ -604,6 +645,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
     @Override
     protected void handleSwap(int from, int to)
     {
+        if (!this.canEditStructure())
+        {
+            return;
+        }
+
         Film data = this.panel.getData();
         Replays replays = data.replays;
         List<Replay> all = replays.getList();
@@ -636,6 +682,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         this.refreshReplayList();
         this.updateFilmEditor();
+
+        if (CollabFilmClientNetwork.isConnected() && data.getId() != null && !data.getId().isEmpty())
+        {
+            CollabFilmClientNetwork.sendReplaySwap(data.getId(), globalFrom, globalTo);
+        }
 
         for (int i = 0; i < this.list.size(); i++)
         {
@@ -795,6 +846,12 @@ public class UIReplayList extends UIList<ReplayListEntry>
             }
 
             @Override
+            public void syncStructureSnapshot()
+            {
+                UIReplayList.this.syncStructureSnapshot();
+            }
+
+            @Override
             public void setActiveReplay(Replay replay)
             {
                 UIReplayList.this.panel.replayEditor.setReplay(replay);
@@ -830,11 +887,66 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void pasteReplay(MapType data)
     {
+        if (!this.canEditStructure())
+        {
+            return;
+        }
+
         this.actions.pasteReplay(data);
     }
 
     public void openFormEditor(ValueForm form, boolean editing, Consumer<Form> consumer)
     {
+        this.openFormEditor(form, editing, consumer, replay -> replay.form);
+    }
+
+    public void openFormEditor(ValueForm form, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
+    {
+        this.openFormEditor(form.get(), editing, consumer, targetForm);
+    }
+
+    public void openPovHandEditor(Replay replay, boolean editing, Consumer<Form> consumer)
+    {
+        Form initial = replay.pov.hand.baseForm.get();
+        UIFormPalette palette = this.openFormEditor(initial == null ? replay.form.get() : initial, editing, consumer,
+            selected -> selected.pov.hand.baseForm);
+        if (palette != null) PovHandFormEditor.configure(palette, hand ->
+            PovHeldItemEditor.open(this.getParentContainer(), this.panel, replay,
+                new ArrayList<>(this.getSelectedReplays()), hand, this::updateFilmEditor));
+    }
+
+    private UIFormPalette openFormEditor(Form initial, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
+    {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return null;
+        }
+
+        Film film = this.panel.getData();
+        String filmId = film == null ? null : film.getId();
+        Replay activeReplay = this.panel.replayEditor.getReplay();
+
+        if (activeReplay == null)
+        {
+            List<Replay> selected = this.getSelectedReplays();
+
+            activeReplay = selected.isEmpty() ? null : selected.get(0);
+        }
+
+        int lockReplayIndex = film != null && activeReplay != null ? film.replays.getList().indexOf(activeReplay) : -1;
+
+        if (filmId != null && !filmId.isEmpty() && lockReplayIndex >= 0 && CollabPresenceClient.isReplayFormLocked(filmId, lockReplayIndex))
+        {
+            UIContext ctx = this.getContext();
+
+            if (ctx != null)
+            {
+                ctx.notifyError(UIKeys.COLLAB_REPLAY_FORM_LOCKED);
+            }
+
+            return null;
+        }
+
         UIElement target = this.panel;
 
         if (this.getRoot() != null)
@@ -842,11 +954,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
             target = this.getParentContainer();
         }
 
-        UIFormPalette palette = UIFormPalette.open(target, editing, form.get(), (f) ->
+        UIFormPalette palette = UIFormPalette.open(target, editing, initial, (f) ->
         {
             for (Replay replay : this.getSelectedReplays())
             {
-                replay.form.set(FormUtils.copy(f));
+                targetForm.apply(replay).set(FormUtils.copy(f));
             }
 
             this.updateFilmEditor();
@@ -861,16 +973,52 @@ public class UIReplayList extends UIList<ReplayListEntry>
             }
         });
 
-        palette.updatable();
+        if (palette != null)
+        {
+            palette.updatable();
+
+            if (filmId != null && !filmId.isEmpty() && lockReplayIndex >= 0)
+            {
+                CollabFilmClientNetwork.sendReplayFormLock(filmId, lockReplayIndex);
+                palette.onClose(() -> CollabFilmClientNetwork.sendReplayFormLock(filmId, -1));
+            }
+        }
+
+        return palette;
+    }
+
+    public void syncStructureSnapshot()
+    {
+        Film film = this.panel.getData();
+
+        if (CollabFilmClientNetwork.isConnected() && film != null && film.getId() != null && !film.getId().isEmpty())
+        {
+            CollabFilmClientNetwork.sendFilmStructureSnapshot(film.getId(), film);
+        }
+    }
+
+    private boolean canEditStructure()
+    {
+        return BbsOpClientState.canEditPanel(this.panel) && !CoopSessionClient.isInSession();
     }
 
     public void addReplay()
     {
+        if (!this.canEditStructure())
+        {
+            return;
+        }
+
         this.actions.addReplay();
     }
 
     public void addReplay(Vector3d position, float pitch, float yaw)
     {
+        if (!this.canEditStructure())
+        {
+            return;
+        }
+
         this.actions.addReplay(position, pitch, yaw);
     }
 
@@ -882,11 +1030,21 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void dupeReplay()
     {
+        if (!this.canEditStructure())
+        {
+            return;
+        }
+
         this.actions.dupeReplay();
     }
 
     public void removeReplay()
     {
+        if (!this.canEditStructure())
+        {
+            return;
+        }
+
         this.actions.removeReplay();
     }
 
@@ -904,17 +1062,307 @@ public class UIReplayList extends UIList<ReplayListEntry>
     }
 
     @Override
+    public int getHoveredIndex(UIContext context)
+    {
+        if (this.isFiltering() || !this.categoryAnimator.isAnimating())
+        {
+            return super.getHoveredIndex(context);
+        }
+
+        return this.getReplayEntryIndexAt(context.mouseX, context.mouseY, false);
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        if (this.categoryAnimator.updateAndCheckFinishedCollapse(this.collapsedCategories))
+        {
+            List<Replay> keep = new ArrayList<>(this.getSelectedReplays());
+
+            this.refreshReplayList();
+            this.restoreReplaySelection(keep);
+        }
+
+        if (!this.isFiltering() && this.categoryAnimator.isAnimating())
+        {
+            this.scroll.scrollSize = this.computeAnimatedScrollSize();
+            this.scroll.clamp();
+        }
+
+        super.render(context);
+    }
+
+    @Override
+    public void renderList(UIContext context)
+    {
+        if (this.isFiltering() || !this.categoryAnimator.isAnimating())
+        {
+            super.renderList(context);
+
+            return;
+        }
+
+        int s = this.scroll.scrollItemSize;
+        int y = this.area.y - (int) this.scroll.getScroll();
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            ReplayListEntry entry = this.list.get(i);
+
+            if (entry.isFolder())
+            {
+                if (y + s >= this.area.y && y < this.area.ey())
+                {
+                    boolean hover = this.isRowHovered(context, y, y + s);
+
+                    this.renderListElement(context, entry, i, this.area.x, y, hover, this.current.contains(i));
+                }
+
+                y += s;
+
+                int childrenCount = this.countFolderChildren(i);
+
+                if (childrenCount > 0)
+                {
+                    y += this.renderAnimatedFolderChildren(context, entry, i, y, childrenCount, s);
+                    i += childrenCount;
+                }
+            }
+            else
+            {
+                if (y + s >= this.area.y && y < this.area.ey() && !(this.isDragging() && this.dragging == i))
+                {
+                    boolean hover = this.isRowHovered(context, Math.max(this.area.y, y), Math.min(this.area.ey(), y + s));
+
+                    this.renderListElement(context, entry, i, this.area.x, y, hover, this.current.contains(i));
+                }
+
+                y += s;
+            }
+        }
+    }
+
+    private int renderAnimatedFolderChildren(UIContext context, ReplayListEntry folder, int folderIndex, int topY, int childrenCount, int s)
+    {
+        String cat = Replay.normalizeCategory(folder.folderName);
+        boolean collapsed = this.collapsedCategories.contains(cat);
+        float progress = this.categoryAnimator.getValue(cat, collapsed);
+        int visibleH = Math.round(childrenCount * s * progress);
+        int blockTop = Math.max(this.area.y, topY);
+        int blockBottom = Math.min(this.area.ey(), topY + visibleH);
+
+        if (visibleH > 0 && blockBottom > blockTop)
+        {
+            this.activeClipBottom = blockBottom;
+            context.batcher.clip(this.area.x, blockTop, this.area.w, blockBottom - blockTop, context);
+
+            try
+            {
+                for (int k = 1; k <= childrenCount; k++)
+                {
+                    int childIndex = folderIndex + k;
+                    int childY = topY + (k - 1) * s;
+
+                    if (childY + s <= blockTop || childY >= blockBottom || (this.isDragging() && this.dragging == childIndex))
+                    {
+                        continue;
+                    }
+
+                    boolean childHover = this.isRowHovered(context, Math.max(blockTop, childY), Math.min(blockBottom, childY + s));
+
+                    this.renderListElement(context, this.list.get(childIndex), childIndex, this.area.x, childY, childHover, this.current.contains(childIndex));
+                }
+            }
+            finally
+            {
+                this.activeClipBottom = Integer.MAX_VALUE;
+                context.batcher.unclip(context);
+            }
+        }
+
+        return visibleH;
+    }
+
+    private boolean isRowHovered(UIContext context, int top, int bottom)
+    {
+        return context.mouseX >= this.area.x && context.mouseX < this.area.ex()
+            && context.mouseY >= top && context.mouseY < bottom;
+    }
+
+    private int countFolderChildren(int folderIndex)
+    {
+        int count = 0;
+
+        for (int j = folderIndex + 1; j < this.list.size(); j++)
+        {
+            ReplayListEntry candidate = this.list.get(j);
+
+            if (candidate.isFolder() || candidate.indent <= 0)
+            {
+                break;
+            }
+
+            count++;
+        }
+
+        return count;
+    }
+
+    private int computeAnimatedScrollSize()
+    {
+        int s = this.scroll.scrollItemSize;
+        int total = 0;
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            ReplayListEntry entry = this.list.get(i);
+
+            if (entry.isFolder())
+            {
+                total += s;
+
+                int childrenCount = this.countFolderChildren(i);
+
+                if (childrenCount > 0)
+                {
+                    String cat = Replay.normalizeCategory(entry.folderName);
+                    float progress = this.categoryAnimator.getValue(cat, this.collapsedCategories.contains(cat));
+
+                    total += Math.round(childrenCount * s * progress);
+                    i += childrenCount;
+                }
+            }
+            else
+            {
+                total += s;
+            }
+        }
+
+        return total;
+    }
+
+    private int getReplayEntryIndexAt(int mouseX, int mouseY, boolean allowEmptyTail)
+    {
+        if (this.isFiltering() || !this.categoryAnimator.isAnimating())
+        {
+            return this.scroll.getIndex(mouseX, mouseY);
+        }
+
+        if (!this.area.isInside(mouseX, mouseY))
+        {
+            return -1;
+        }
+
+        int s = this.scroll.scrollItemSize;
+        int y = this.area.y - (int) this.scroll.getScroll();
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            ReplayListEntry entry = this.list.get(i);
+
+            if (entry.isFolder())
+            {
+                if (mouseY >= y && mouseY < y + s)
+                {
+                    return i;
+                }
+
+                y += s;
+
+                int childrenCount = this.countFolderChildren(i);
+
+                if (childrenCount > 0)
+                {
+                    String cat = Replay.normalizeCategory(entry.folderName);
+                    float progress = this.categoryAnimator.getValue(cat, this.collapsedCategories.contains(cat));
+                    int visibleH = Math.round(childrenCount * s * progress);
+
+                    if (mouseY >= y && mouseY < y + visibleH)
+                    {
+                        int offset = Math.min(childrenCount - 1, (mouseY - y) / s);
+
+                        return i + 1 + offset;
+                    }
+
+                    y += visibleH;
+                    i += childrenCount;
+                }
+            }
+            else
+            {
+                if (mouseY >= y && mouseY < y + s)
+                {
+                    return i;
+                }
+
+                y += s;
+            }
+        }
+
+        return allowEmptyTail && mouseY >= y ? -2 : -1;
+    }
+
+    private void renderFolderRow(UIContext context, ReplayListEntry element, int x, int y, boolean hover)
+    {
+        Film film = this.panel.getData();
+        String normalized = Replay.normalizeCategory(element.folderName);
+        boolean collapsed = this.collapsedCategories.contains(normalized);
+        int accent = this.categories.getColor(film, normalized);
+        int scrollbarW = this.scroll.hasScrollbar() ? this.scroll.getScrollbarWidth() : 0;
+        int w = this.area.w - scrollbarW;
+        int h = this.scroll.scrollItemSize;
+        boolean dropTarget = hover && this.isDragging() && this.exists(this.dragging) && this.list.get(this.dragging).isReplay();
+        boolean highlight = hover || dropTarget;
+
+        context.batcher.box(x, y, x + w, y + h, highlight ? 0x36000000 : 0x24000000);
+        context.batcher.gradientHBox(x, y, x + w, y + h,
+            Colors.setA(accent, highlight ? 0.34F : 0.16F),
+            Colors.setA(accent, highlight ? 0.10F : 0.03F));
+        context.batcher.box(x, y + h - 1, x + w, y + h, 0x18FFFFFF);
+        context.batcher.box(x, y, x + 2, y + h, accent | Colors.A100);
+
+        if (dropTarget)
+        {
+            context.batcher.outline(x, y, x + w, y + h, accent | Colors.A100);
+        }
+
+        Icon chevron = this.categoryAnimator.getRawProgress(normalized, collapsed) > 0.5F
+            ? Icons.VERTICAL_ARROW
+            : Icons.HORIZONTAL_ARROW;
+        int chevronX = x + w - chevron.w;
+        int chevronY = y + (h - chevron.h) / 2;
+
+        context.batcher.icon(chevron, highlight ? Colors.WHITE : 0xFFD0D0D0, chevronX, chevronY);
+
+        FontRenderer font = context.batcher.getFont();
+        String countText = String.valueOf(element.count);
+        int countW = font.getWidth(countText);
+        int countX = chevronX - countW - 2;
+        int textY = y + (h - font.getHeight()) / 2;
+
+        context.batcher.textShadow(countText, countX, textY, Colors.setA(Colors.WHITE, highlight ? 0.85F : 0.50F));
+
+        int labelX = x + 7;
+        String label = font.limitToWidth(element.folderName, Math.max(8, countX - labelX - 6));
+
+        context.batcher.textShadow(label, labelX, textY, highlight ? Colors.WHITE : 0xFFE6E6E6);
+    }
+
+    @Override
     protected void renderElementPart(UIContext context, ReplayListEntry element, int i, int x, int y, boolean hover, boolean selected)
     {
         if (element.isFolder())
         {
-            boolean collapsed = this.collapsedCategories.contains(Replay.normalizeCategory(element.folderName));
-
-            context.batcher.icon(collapsed ? Icons.ARROW_RIGHT : Icons.ARROW_DOWN, x, y);
-
-            super.renderElementPart(context, element, i, x + 12, y, hover, selected);
+            this.renderFolderRow(context, element, x, y, hover);
 
             return;
+        }
+
+        if (element.indent > 0 && !element.categoryName.isEmpty())
+        {
+            int guideColor = Colors.setA(this.categories.getColor(this.panel.getData(), element.categoryName), 0.35F);
+
+            context.batcher.box(x + 5, y, x + 6, y + this.scroll.scrollItemSize, guideColor);
         }
 
         x += element.indent;
@@ -934,20 +1382,34 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         if (form != null)
         {
-            int formX = this.area.x + this.area.w - 30;
+            int clipBottom = Math.min(y + 20, this.activeClipBottom);
 
-            context.batcher.clip(formX, y, 40, 20, context);
-
-            int formY = y - 10;
-
-            FormUtilsClient.renderUI(form, context, formX, formY, formX + 40, formY + 40);
-
-            context.batcher.unclip(context);
-
-            if (replay.fp.get())
+            if (clipBottom > y + 2)
             {
-                context.batcher.outlinedIcon(Icons.ARROW_UP, formX, formY + 20, 0.5F, 0.5F);
+                int formX = this.area.x + this.area.w - 30;
+
+                context.batcher.clip(formX, y, 40, clipBottom - y, context);
+
+                int formY = y - 10;
+
+                FormUtilsClient.renderUI(form, context, formX, formY, formX + 40, formY + 40);
+
+                context.batcher.unclip(context);
+
+                if (replay.fp.get() && formY + 20 < clipBottom)
+                {
+                    context.batcher.outlinedIcon(Icons.ARROW_UP, formX, formY + 20, 0.5F, 0.5F);
+                }
             }
+        }
+
+        Film film = this.panel.getData();
+
+        if (film != null && film.getId() != null)
+        {
+            int globalIndex = film.replays.getList().indexOf(replay);
+
+            CollabTimelineCursorRenderer.renderReplayRowPresence(context, film.getId(), globalIndex, this.area.ex(), y, this.scroll.scrollItemSize);
         }
     }
 }

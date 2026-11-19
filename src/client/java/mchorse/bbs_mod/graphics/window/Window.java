@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.data.DataParser;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.mixin.client.MouseAccessor;
+import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.Mouse;
@@ -26,6 +28,13 @@ public class Window
 
     public static long getWindow()
     {
+        long handle = BBSModClient.getWindows().inputHandle();
+
+        if (handle != 0L)
+        {
+            return handle;
+        }
+
         return MinecraftClient.getInstance().getWindow().getHandle();
     }
 
@@ -47,6 +56,13 @@ public class Window
 
     public static boolean isMouseButtonPressed(int mouse)
     {
+        DetachedWindow window = BBSModClient.getWindows().getInputWindow();
+
+        if (window != null)
+        {
+            return window.isMouseButtonPressed(mouse);
+        }
+
         return GLFW.glfwGetMouseButton(getWindow(), mouse) == GLFW.GLFW_PRESS;
     }
 
@@ -74,6 +90,13 @@ public class Window
 
     public static boolean isKeyPressed(int key)
     {
+        DetachedWindow window = BBSModClient.getWindows().getInputWindow();
+
+        if (window != null)
+        {
+            return window.isKeyPressed(key);
+        }
+
         return InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow(), key);
     }
 

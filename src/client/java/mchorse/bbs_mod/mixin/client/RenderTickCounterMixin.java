@@ -37,6 +37,11 @@ public class RenderTickCounterMixin
             if (videoRecorder.getCounter() == 0)
             {
                 this.tickProgress = 0;
+                this.dynamicDeltaTicks = 0F;
+                this.lastTimeMillis = timeMillis;
+                BBSRendering.canRender = true;
+                info.setReturnValue(0);
+                return;
             }
 
             if (this.heldFrames == 0)

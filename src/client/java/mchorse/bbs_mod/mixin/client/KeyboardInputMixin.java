@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.film.pov.PovPlaybackInput;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -29,6 +30,13 @@ public class KeyboardInputMixin extends Input
     @Inject(method = "tick", at = @At("RETURN"))
     public void onTick(CallbackInfo info)
     {
+        KeyboardInput input = (KeyboardInput) (Object) this;
+        if (PovPlaybackInput.isLocked())
+        {
+            this.movementVector = Vec2f.ZERO;
+            this.playerInput = PlayerInput.DEFAULT;
+            return;
+        }
         UIBaseMenu menu = UIScreen.getCurrentMenu();
 
         if (

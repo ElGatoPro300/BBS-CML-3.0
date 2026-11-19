@@ -16,6 +16,8 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
+import mchorse.bbs_mod.ui.film.views.ViewPickingController;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
@@ -92,6 +94,11 @@ public class FilmPickingController implements GizmoViewport
         this.host = host;
     }
 
+    public Host getHost()
+    {
+        return this.host;
+    }
+
     public StencilFormFramebuffer getStencil()
     {
         return this.stencil;
@@ -162,6 +169,11 @@ public class FilmPickingController implements GizmoViewport
         if (this.worldRenderContext == null || !this.canUseGizmo())
         {
             return false;
+        }
+
+        if (!(this instanceof ViewPickingController))
+        {
+            SecondarySceneRenderer.get().setPrimaryEditingContext(context);
         }
 
         if (this.host.panel().getController().isReplayGizmoActive())
@@ -278,12 +290,35 @@ public class FilmPickingController implements GizmoViewport
 
     public void renderPickingPreview(UIContext context, Area area)
     {
+        if (!(this instanceof ViewPickingController) && SecondarySceneRenderer.get().isEditingSecondary())
+        {
+            return;
+        }
+
+        this.renderPickingPreviewBody(context, area);
+
+        if (!(this instanceof ViewPickingController))
+        {
+            UIContext primary = SecondarySceneRenderer.get().getPrimaryEditingContext();
+
+            if (primary != null && Gizmo.INSTANCE.getTrackedGesture() != null)
+            {
+                Gizmo.INSTANCE.getTrackedGesture().pump(primary);
+            }
+        }
+    }
+
+    private boolean updatePickingStencil(UIContext context, Area area)
+    {
+        /* Only a placement captured by this picking pass may be drawn in this view. */
+        Gizmo.INSTANCE.forgetPlacement();
+
         if (this.host.panel().isFlying() || this.worldRenderContext == null)
         {
             this.stencil.clearPicking();
             this.hoveredEntity = null;
             this.gizmo.stop();
-            return;
+            return false;
         }
 
         boolean altPressed = Window.isAltPressed();
@@ -315,6 +350,28 @@ public class FilmPickingController implements GizmoViewport
         MatrixStackUtils.restoreMatrices();
 
         GlStateManager._depthFunc(GL11.GL_ALWAYS);
+
+        return true;
+    }
+
+    /** Refresh click targets without drawing overlays into the currently bound viewport. */
+    public void updatePicking(UIContext context, Area area)
+    {
+        if (this.updatePickingStencil(context, area) && this.canUseGizmo())
+        {
+            Gizmo.INSTANCE.updateSpherePlacement();
+            this.gizmo.updateSphereHover(context);
+        }
+    }
+
+    private void renderPickingPreviewBody(UIContext context, Area area)
+    {
+        if (!this.updatePickingStencil(context, area))
+        {
+            return;
+        }
+
+        boolean altPressed = Window.isAltPressed();
 
         if (!this.host.panel().isFlying() && UIBaseMenu.shouldRenderAxes())
         {
@@ -384,11 +441,16 @@ public class FilmPickingController implements GizmoViewport
         }
     }
 
+    public void renderObjects(WorldRenderContext renderContext, UIContext context, boolean altPressed)
+    {
+        this.renderStencil(renderContext, context, altPressed);
+    }
+
     private void renderStencil(WorldRenderContext renderContext, UIContext context, boolean altPressed)
     {
         Area viewport = this.host.panel().preview.getViewport();
 
-        if (!viewport.isInside(context) || this.host.actorControl().isControlling())
+        if ((!(this instanceof ViewPickingController) && !viewport.isInside(context)) || this.host.actorControl().isControlling())
         {
             this.stencil.clearPicking();
 
@@ -460,7 +522,7 @@ public class FilmPickingController implements GizmoViewport
         }
     }
 
-    private void ensureStencilFramebuffer()
+    protected void ensureStencilFramebuffer()
     {
         this.stencil.setup(Link.bbs("stencil_film"));
 

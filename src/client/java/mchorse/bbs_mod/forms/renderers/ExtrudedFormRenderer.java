@@ -6,6 +6,8 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -83,6 +85,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
     private void renderModel(Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
     {
+        ColorEffects effects = this.form.colorEffects.get();
         Link texture = this.form.texture.get();
         ModelVAO data = BBSModClient.getTextures().getExtruder().get(texture);
 
@@ -106,11 +109,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
             drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
-            Runnable draw = () -> this.drawModel(shader, texture, data, drawStack, r, g, b, a, light, overlay);
+            Runnable draw = () -> this.drawModel(shader, texture, data, drawStack, r, g, b, a, light, overlay, effects, picking);
 
             /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */
             if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
-                () -> this.drawModel(BBSShaders::getModel, texture, data, drawStack, r, g, b, a, light, overlay)))
+                () -> this.drawModel(BBSShaders::getModel, texture, data, drawStack, r, g, b, a, light, overlay, effects, picking)))
             {
                 return;
             }
@@ -123,7 +126,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }
     }
 
-    private void drawModel(Supplier<ShaderProgram> shader, Link texture, ModelVAO data, MatrixStack matrices, float r, float g, float b, float a, int light, int overlay)
+    private void drawModel(Supplier<ShaderProgram> shader, Link texture, ModelVAO data, MatrixStack matrices, float r, float g, float b, float a, int light, int overlay, ColorEffects effects, boolean picking)
     {
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
@@ -132,7 +135,8 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         GlStateManager._blendFuncSeparate(770, 771, 1, 0);
 
 
-        ModelVAORenderer.render(shader.get(), data, matrices, r, g, b, a, light, overlay);
+        ModelSurfaceColorPass.render(effects, picking, matrices, shader, new Color(r, g, b, a), light,
+            (selected, color, illumination) -> ModelVAORenderer.render(selected.get(), data, matrices, color.r, color.g, color.b, color.a, illumination, overlay));
 
         GlStateManager._disableBlend();
 

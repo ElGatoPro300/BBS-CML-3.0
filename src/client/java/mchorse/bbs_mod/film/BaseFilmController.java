@@ -8,8 +8,11 @@ import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.pov.PovParticlePlayback;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -94,6 +97,7 @@ public abstract class BaseFilmController
     private final Map<String, Integer> lastMotionFxTicks = new HashMap<>();
     private final Map<String, Integer> lastItemUseTicks = new HashMap<>();
     private final Map<String, Float> stepDistances = new HashMap<>();
+    private final PovParticlePlayback povParticles = new PovParticlePlayback();
 
     /* Rendering helpers */
 
@@ -513,6 +517,10 @@ public abstract class BaseFilmController
      */
     private void emitItemUseParticles(Replay replay, int ticks, IEntity entity)
     {
+        if (PovParticleClip.hasRecorded(replay, ticks, "minecraft:item"))
+        {
+            return;
+        }
         ClientWorld world = MinecraftClient.getInstance().world;
         PlayerAnimationState state = entity.getPlayerAnimationState();
 
@@ -648,7 +656,7 @@ public abstract class BaseFilmController
             this.stepDistances.put(id, walked);
         }
 
-        if (sprint && replay.keyframes.sprinting.interpolate(ticks) > 0D && speed >= 0.001D)
+        if (sprint && replay.keyframes.sprinting.interpolate(ticks) > 0D && speed >= 0.001D && !PovParticleClip.hasRecorded(replay, ticks, "minecraft:block"))
         {
             Form form = replay.form.get();
             double width = form != null ? form.hitboxWidth.get() : 0.6D;
@@ -808,7 +816,7 @@ public abstract class BaseFilmController
         }
     }
 
-    protected float getTransition(IEntity entity, float transition)
+    public float getTransition(IEntity entity, float transition)
     {
         return this.paused ? 0F : transition;
     }
@@ -846,14 +854,14 @@ public abstract class BaseFilmController
         return null;
     }
 
-    protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
+    public boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
     {
         if (this.paused && (updateMode == UpdateMode.UPDATE))
         {
             return false;
         }
 
-        return i != this.exception;
+        return i != this.exception && replay != null && replay.enabled.get();
     }
 
     public void render(WorldRenderContext context)
@@ -886,6 +894,14 @@ public abstract class BaseFilmController
 
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
     {
+        PovPlaybackFrame pov = PovPlaybackFrame.current(MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false));
+
+        if (pov != null && pov.film() == this.film && pov.hides(replay)
+            && !BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
+
         if (!replay.actor.get())
         {
             FilmControllerContext filmContext = getFilmControllerContext(context, replay, entity);
@@ -908,7 +924,13 @@ public abstract class BaseFilmController
 
     public void shutdown()
     {
+        this.povParticles.clear();
         FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
+    }
+
+    public void renderPovParticles(LightmapTextureManager lightmap, Camera camera, float transition)
+    {
+        this.povParticles.render(this, lightmap, camera, transition);
     }
 
     public static enum UpdateMode

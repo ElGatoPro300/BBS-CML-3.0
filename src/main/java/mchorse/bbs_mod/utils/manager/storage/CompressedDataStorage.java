@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.manager.storage;
 
+import mchorse.bbs_mod.collab.storage.FilmFileLock;
 import mchorse.bbs_mod.data.storage.DataFileStorage;
 import mchorse.bbs_mod.data.storage.DataGzipStorage;
 import mchorse.bbs_mod.data.types.MapType;
@@ -11,37 +12,66 @@ import java.nio.file.StandardCopyOption;
 
 public class CompressedDataStorage implements IDataStorage
 {
+    private static final int WRITE_ATTEMPTS = 3;
+
     @Override
     public MapType load(File file) throws IOException
     {
-        return (MapType) createStorage(file).read();
+        synchronized (FilmFileLock.LOCK)
+        {
+            return (MapType) this.createStorage(file).read();
+        }
     }
 
     @Override
     public void save(File file, MapType data) throws IOException
     {
-        /* Write beside the target and swap it in, so a concurrent reader (the integrated server
-         * loading a film right after the editor closes) never sees a half-written file */
-        File temp = new File(file.getParentFile(), file.getName() + ".tmp");
-
-        try
+        synchronized (FilmFileLock.LOCK)
         {
-            this.createStorage(temp).write(data);
+            /* Write beside the target and swap it in, so a concurrent reader (the integrated server
+             * loading a film right after the editor closes) never sees a half-written file */
+            File temp = new File(file.getParentFile(), file.getName() + ".tmp");
+            IOException last = null;
 
-            try
+            for (int attempt = 0; attempt < WRITE_ATTEMPTS; attempt++)
             {
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            }
-            catch (IOException e)
-            {
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
-        }
-        catch (IOException e)
-        {
-            Files.deleteIfExists(temp.toPath());
+                try
+                {
+                    this.createStorage(temp).write(data);
 
-            throw e;
+                    try
+                    {
+                        Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                    }
+                    catch (IOException e)
+                    {
+                        Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
+
+                    return;
+                }
+                catch (IOException e)
+                {
+                    Files.deleteIfExists(temp.toPath());
+                    last = e;
+                }
+
+                try
+                {
+                    Thread.sleep(100L * (attempt + 1));
+                }
+                catch (InterruptedException e)
+                {
+                    Thread.currentThread().interrupt();
+
+                    break;
+                }
+            }
+
+            if (last != null)
+            {
+                throw last;
+            }
         }
     }
 

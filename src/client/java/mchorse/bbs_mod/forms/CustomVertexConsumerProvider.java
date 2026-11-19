@@ -1,9 +1,13 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.render.FormColorBufferPass;
+import mchorse.bbs_mod.effects.color.render.FormColorShaders;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobPickingDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -14,6 +18,7 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.BufferAllocator;
+import net.minecraft.client.util.math.MatrixStack;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -45,6 +50,8 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     private Boolean depthTestOverride;
     private Boolean colorWriteOverride;
     private boolean blendOverride;
+    private ColorScope colorScope;
+    private final FormColorShaders colorShaders = new FormColorShaders();
 
     public final class LayerScope implements AutoCloseable
     {
@@ -152,6 +159,65 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     public CustomVertexConsumerProvider(BufferAllocator allocator, SequencedMap<RenderLayer, BufferAllocator> layers)
     {
         super(allocator, layers);
+    }
+
+    public FormColorShaders getColorShaders()
+    {
+        return this.colorShaders;
+    }
+
+    public ColorScope colorEffects(ColorEffects effects, MatrixStack root, boolean picking)
+    {
+        this.draw();
+
+        return new ColorScope(effects, root, picking);
+    }
+
+    public boolean drawColorLayer(RenderLayer layer, BuiltBuffer buffer)
+    {
+        ColorScope scope = this.colorScope;
+
+        if (scope == null || scope.picking || scope.effects.isNeutral())
+        {
+            return false;
+        }
+
+        drawLayer(layer);
+        ModelOutlineRenderer.get().captureLayer(buffer);
+        FormColorBufferPass.render(buffer, scope.effects, scope.root, scope.picking);
+
+        return true;
+    }
+
+    public final class ColorScope implements AutoCloseable
+    {
+        private final ColorEffects effects;
+        private final MatrixStack root = new MatrixStack();
+        private final boolean picking;
+        private final ColorScope previous;
+
+        private ColorScope(ColorEffects effects, MatrixStack root, boolean picking)
+        {
+            this.effects = effects;
+            this.root.peek().getPositionMatrix().set(root.peek().getPositionMatrix());
+            this.root.peek().getNormalMatrix().set(root.peek().getNormalMatrix());
+            this.picking = picking;
+            this.previous = CustomVertexConsumerProvider.this.colorScope;
+            CustomVertexConsumerProvider.this.colorScope = this;
+        }
+
+        @Override
+        public void close()
+        {
+            try
+            {
+                CustomVertexConsumerProvider.this.draw();
+            }
+            finally
+            {
+                CustomVertexConsumerProvider.this.colorScope = this.previous;
+            }
+        }
     }
 
     public void setSubstitute(Function<VertexConsumer, VertexConsumer> substitute)

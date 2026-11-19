@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 
 import java.util.List;
@@ -63,6 +64,10 @@ public interface DockLayoutHost
     {
         return null;
     }
+
+    /** Editor-specific visibility commands shared by tab and drag-handle context menus. */
+    default void fillDockPanelMenu(ContextMenuManager menu, String panelId)
+    {}
 
     default void onDockPanelActivated(String panelId)
     {}

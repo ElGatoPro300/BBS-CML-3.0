@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.sync.OversizedRowPainter;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -49,6 +50,8 @@ public class TextureCellRenderer
         {
             batcher.icon(Icons.BOOKMARK, Colors.YELLOW, x + 2, y + 2);
         }
+
+        OversizedRowPainter.paintTextureCell(context, entry, x, y, w, h);
 
         batcher.unclip(context);
     }
