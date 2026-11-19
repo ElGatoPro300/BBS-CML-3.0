@@ -220,10 +220,8 @@ void main()
         distortedUV = clamp(distortedUV + heatOffset, 0.0, 1.0);
     }
 
-    /* 5. Chromatic Aberration RGB split */
-    vec2 uvRed = distortedUV;
-    vec2 uvGreen = distortedUV;
-    vec2 uvBlue = distortedUV;
+    /* 5. Continuous Spectral Chromatic Aberration (7-tap smooth RGB dispersion) */
+    vec3 rgb = texture(u_sampler, distortedUV).rgb;
 
     if (u_aberration > 0.001)
     {
@@ -264,19 +262,26 @@ void main()
         float green = max(0.0, u_aberrationGreen);
         float greenAmount = max(green, spectrum * 0.5);
         vec2 perp = vec2(-splitDir.y, splitDir.x);
-        vec2 redDir = normalize(mix(splitDir, splitDir + perp * 0.5, spectrum));
-        vec2 blueDir = normalize(mix(-splitDir, -splitDir + perp * 0.5, spectrum));
-        vec2 greenDir = greenAmount > 1.0e-6 ? perp : vec2(0.0);
+        vec2 redShift = normalize(mix(splitDir, splitDir + perp * 0.5, spectrum)) * amount * redScale;
+        vec2 blueShift = normalize(mix(-splitDir, -splitDir + perp * 0.5, spectrum)) * amount * blueScale;
+        vec2 greenShift = greenAmount > 1.0e-6 ? perp * amount * greenAmount : vec2(0.0);
 
-        uvRed = clamp(distortedUV + redDir * amount * redScale, 0.0, 1.0);
-        uvBlue = clamp(distortedUV + blueDir * amount * blueScale, 0.0, 1.0);
-        uvGreen = clamp(distortedUV + greenDir * amount * greenAmount, 0.0, 1.0);
+        vec3 acc = vec3(0.0);
+        vec3 weightSum = vec3(0.0);
+
+        for (int i = 0; i < 7; i++)
+        {
+            float t = float(i) / 6.0;
+            vec3 w = vec3(max(1.0 - 2.0 * t, 0.0), 1.0 - abs(2.0 * t - 1.0), max(2.0 * t - 1.0, 0.0));
+            vec2 sampleOffset = mix(redShift, blueShift, t) + greenShift * w.g;
+            vec2 sampleUV = clamp(distortedUV + sampleOffset, 0.0, 1.0);
+
+            acc += texture(u_sampler, sampleUV).rgb * w;
+            weightSum += w;
+        }
+
+        rgb = acc / max(weightSum, vec3(1.0e-4));
     }
-
-    float r = texture(u_sampler, uvRed).r;
-    float g = texture(u_sampler, uvGreen).g;
-    float b = texture(u_sampler, uvBlue).b;
-    vec3 rgb = vec3(r, g, b);
 
     /* 6. Radial Blur */
     if (u_radialBlur > 0.001)

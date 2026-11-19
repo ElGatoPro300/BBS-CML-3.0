@@ -39,10 +39,17 @@ public class EffectsClip extends CameraClip
     public static final String LENS_SHARPEN = "lens.sharpen";
 
     /* Color Grading */
+    public static final String GRADE_EXPOSURE = "grade.exposure";
     public static final String GRADE_BRIGHTNESS = "grade.brightness";
     public static final String GRADE_CONTRAST = "grade.contrast";
     public static final String GRADE_SATURATION = "grade.saturation";
+    public static final String GRADE_VIBRANCE = "grade.vibrance";
     public static final String GRADE_HUE = "grade.hue";
+    public static final String GRADE_TEMPERATURE = "grade.temperature";
+    public static final String GRADE_TINT = "grade.tint";
+    public static final String GRADE_LEVELS_BLACK = "grade.levels_black";
+    public static final String GRADE_LEVELS_WHITE = "grade.levels_white";
+    public static final String GRADE_LEVELS_GAMMA = "grade.levels_gamma";
     public static final String GRADE_LIFT = "grade.lift";
     public static final String GRADE_GAMMA = "grade.gamma";
     public static final String GRADE_GAIN = "grade.gain";
@@ -82,6 +89,17 @@ public class EffectsClip extends CameraClip
     public static final String UNDERWATER_CAUSTICS = "underwater.caustics";
     public static final String UNDERWATER_FOG = "underwater.fog";
     public static final String UNDERWATER_COLOR = "underwater.color";
+
+    /* Bloom */
+    public static final String BLOOM_STRENGTH = "bloom.strength";
+    public static final String BLOOM_THRESHOLD = "bloom.threshold";
+    public static final String BLOOM_RADIUS = "bloom.radius";
+
+    /* Gradient / Colorize */
+    public static final String GRADIENT_STRENGTH = "gradient.strength";
+    public static final String GRADIENT_COLOR_A = "gradient.color_a";
+    public static final String GRADIENT_COLOR_B = "gradient.color_b";
+    public static final String GRADIENT_ANGLE = "gradient.angle";
 
     /* Color Tint Overlay */
     public static final String COLOR_TINT = "color.tint";
@@ -138,7 +156,10 @@ public class EffectsClip extends CameraClip
         LENS_DISTORTION, LENS_RADIUS_X, LENS_RADIUS_Y, LENS_HARDNESS, LENS_SHARPEN
     );
     public static final List<String> GROUP_GRADE = List.of(
-        GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_HUE, GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN
+        GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE,
+        GRADE_TEMPERATURE, GRADE_TINT,
+        GRADE_LEVELS_BLACK, GRADE_LEVELS_WHITE, GRADE_LEVELS_GAMMA,
+        GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN
     );
     public static final List<String> GROUP_VIGNETTE = List.of(
         VIGNETTE_STRENGTH, VIGNETTE_SMOOTHNESS, VIGNETTE_COLOR
@@ -170,6 +191,12 @@ public class EffectsClip extends CameraClip
     public static final List<String> GROUP_LIGHT_LEAK = List.of(
         LIGHT_LEAK_STRENGTH
     );
+    public static final List<String> GROUP_BLOOM = List.of(
+        BLOOM_STRENGTH, BLOOM_THRESHOLD, BLOOM_RADIUS
+    );
+    public static final List<String> GROUP_GRADIENT = List.of(
+        GRADIENT_STRENGTH, GRADIENT_COLOR_A, GRADIENT_COLOR_B, GRADIENT_ANGLE
+    );
     public static final List<String> GROUP_COLOR = List.of(
         COLOR_TINT, COLOR_OPACITY
     );
@@ -188,7 +215,7 @@ public class EffectsClip extends CameraClip
     );
 
     public static final List<String> CATEGORY_ORDER = List.of(
-        "aberration", "lens", "grade", "vignette", "grain", "vhs", "vintage", "blur", "dof", "underwater", "rain", "heat", "light_leak", "color", "letterbox", "eye", "impact"
+        "aberration", "lens", "grade", "bloom", "gradient", "vignette", "grain", "vhs", "vintage", "blur", "dof", "underwater", "rain", "heat", "light_leak", "color", "letterbox", "eye", "impact"
     );
 
     public final ValueChannels channels = new ValueChannels("channels");
@@ -233,7 +260,9 @@ public class EffectsClip extends CameraClip
             case EYE_ROTATION, EYE_ZOOM, EYE_OFFSET_X, EYE_OFFSET_Y -> "transform";
 
             /* Color Grading */
-            case GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_HUE -> "basic";
+            case GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE -> "basic";
+            case GRADE_TEMPERATURE, GRADE_TINT -> "balance";
+            case GRADE_LEVELS_BLACK, GRADE_LEVELS_WHITE, GRADE_LEVELS_GAMMA -> "levels";
             case GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN -> "wheels";
 
             /* Letterbox */
@@ -259,9 +288,9 @@ public class EffectsClip extends CameraClip
         return switch (subcategory)
         {
             case "base", "shape", "basic" -> 0;
-            case "edges", "mask", "wheels", "transform" -> 1;
-            case "blast", "spectrum" -> 2;
-            case "fx" -> 3;
+            case "edges", "mask", "balance", "transform" -> 1;
+            case "blast", "spectrum", "levels" -> 2;
+            case "fx", "wheels" -> 3;
             case "colors" -> 4;
             default -> 5;
         };
@@ -279,6 +308,8 @@ public class EffectsClip extends CameraClip
             case "aberration" -> GROUP_ABERRATION;
             case "lens" -> GROUP_LENS;
             case "grade" -> GROUP_GRADE;
+            case "bloom" -> GROUP_BLOOM;
+            case "gradient" -> GROUP_GRADIENT;
             case "vignette" -> GROUP_VIGNETTE;
             case "grain" -> GROUP_GRAIN;
             case "vhs" -> GROUP_VHS;
@@ -325,7 +356,9 @@ public class EffectsClip extends CameraClip
             || IMPACT_DARK_COLOR.equals(id)
             || IMPACT_LIGHT_COLOR.equals(id)
             || IMPACT_CORE_COLOR.equals(id)
-            || UNDERWATER_COLOR.equals(id);
+            || UNDERWATER_COLOR.equals(id)
+            || GRADIENT_COLOR_A.equals(id)
+            || GRADIENT_COLOR_B.equals(id);
     }
 
     public static Map<String, Double> getValues(ClipContext context)

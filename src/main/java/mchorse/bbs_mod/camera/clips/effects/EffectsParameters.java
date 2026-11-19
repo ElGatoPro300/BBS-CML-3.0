@@ -10,16 +10,19 @@ public final class EffectsParameters
             case EffectsClip.ABERRATION_RADIUS, EffectsClip.ABERRATION_HARDNESS,
                 EffectsClip.LENS_RADIUS_X, EffectsClip.LENS_RADIUS_Y, EffectsClip.LENS_HARDNESS,
                 EffectsClip.GRAIN_SIZE, EffectsClip.HEAT_SPEED, EffectsClip.EYE_WIDTH,
-                EffectsClip.EYE_ZOOM, EffectsClip.LETTERBOX_ZOOM -> 1D;
+                EffectsClip.EYE_ZOOM, EffectsClip.LETTERBOX_ZOOM,
+                EffectsClip.GRADE_LEVELS_WHITE, EffectsClip.GRADE_LEVELS_GAMMA -> 1D;
             case EffectsClip.VIGNETTE_SMOOTHNESS, EffectsClip.EYE_SMOOTHNESS,
                 EffectsClip.IMPACT_THRESHOLD, EffectsClip.IMPACT_CENTER_X,
                 EffectsClip.IMPACT_CENTER_Y, EffectsClip.UNDERWATER_DISTORTION,
                 EffectsClip.UNDERWATER_FOG -> 0.5D;
             case EffectsClip.UNDERWATER_CAUSTICS -> 0.6D;
+            case EffectsClip.BLOOM_RADIUS -> 0.65D;
             case EffectsClip.DOF_FOCUS_DISTANCE -> 0.15D;
             case EffectsClip.DOF_FOCUS_RANGE -> 0.08D;
             case EffectsClip.IMPACT_CONTRAST -> 0.95D;
-            case EffectsClip.IMPACT_EDGE_STRENGTH, EffectsClip.IMPACT_RAYS_STRENGTH -> 0.8D;
+            case EffectsClip.IMPACT_EDGE_STRENGTH, EffectsClip.IMPACT_RAYS_STRENGTH,
+                EffectsClip.BLOOM_THRESHOLD -> 0.8D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 1.5D;
             case EffectsClip.IMPACT_BLAST_RADIUS -> 0.35D;
             case EffectsClip.IMPACT_RAYS_DENSITY -> 45D;
@@ -41,6 +44,14 @@ public final class EffectsParameters
         {
             return 0xFF0A4D68;
         }
+        if (EffectsClip.GRADIENT_COLOR_A.equals(id))
+        {
+            return 0xFF1A4B8C;
+        }
+        if (EffectsClip.GRADIENT_COLOR_B.equals(id))
+        {
+            return 0xFFFF8A3D;
+        }
         return EffectsClip.COLOR_TINT.equals(id) || EffectsClip.IMPACT_LIGHT_COLOR.equals(id) ? 0xFFFFFFFF : 0xFF000000;
     }
 
@@ -57,16 +68,20 @@ public final class EffectsParameters
         }
         return switch (id)
         {
+            case EffectsClip.GRADE_EXPOSURE -> -4D;
             case EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST, EffectsClip.GRADE_SATURATION,
+                EffectsClip.GRADE_VIBRANCE, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT,
                 EffectsClip.LENS_DISTORTION, EffectsClip.ABERRATION_BALANCE -> -1D;
             case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> -0.5D;
             case EffectsClip.IMPACT_SLASH_WIDTH, EffectsClip.DOF_FOCUS_DISTANCE,
                 EffectsClip.DOF_FOCUS_RANGE -> 0.005D;
+            case EffectsClip.GRADE_LEVELS_GAMMA -> 0.05D;
             case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.01D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 0.2D;
             case EffectsClip.IMPACT_RAYS_DENSITY -> 4D;
             case EffectsClip.IMPACT_SLASH_ANGLE -> -180D;
-            case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION, EffectsClip.EYE_ROTATION -> -360D;
+            case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION,
+                EffectsClip.EYE_ROTATION, EffectsClip.GRADIENT_ANGLE -> -360D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
                 EffectsClip.EYE_OFFSET_X, EffectsClip.EYE_OFFSET_Y -> -4096D;
             default -> 0D;
@@ -75,15 +90,21 @@ public final class EffectsParameters
 
     public static double max(String id)
     {
-        if (EffectsClip.ABERRATION_HARDNESS.equals(id))
+        if (EffectsClip.ABERRATION_HARDNESS.equals(id) || EffectsClip.BLOOM_RADIUS.equals(id))
         {
             return 1D;
         }
-        if (EffectsClip.IMPACT_BLAST_RADIUS.equals(id) || EffectsClip.UNDERWATER_DISTORTION.equals(id))
+        if (EffectsClip.IMPACT_BLAST_RADIUS.equals(id) || EffectsClip.UNDERWATER_DISTORTION.equals(id)
+            || EffectsClip.BLOOM_THRESHOLD.equals(id))
         {
             return 2D;
         }
-        if (EffectsClip.EYE_WIDTH.equals(id))
+        if (EffectsClip.BLOOM_STRENGTH.equals(id))
+        {
+            return 3D;
+        }
+        if (EffectsClip.EYE_WIDTH.equals(id) || EffectsClip.GRADE_EXPOSURE.equals(id)
+            || EffectsClip.GRADE_LEVELS_GAMMA.equals(id))
         {
             return 4D;
         }
@@ -93,7 +114,8 @@ public final class EffectsParameters
         }
         return switch (id)
         {
-            case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION, EffectsClip.EYE_ROTATION -> 360D;
+            case EffectsClip.GRADE_HUE, EffectsClip.ABERRATION_ANGLE, EffectsClip.LETTERBOX_ROTATION,
+                EffectsClip.EYE_ROTATION, EffectsClip.GRADIENT_ANGLE -> 360D;
             case EffectsClip.IMPACT_SLASH_ANGLE -> 180D;
             case EffectsClip.LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_Y,
                 EffectsClip.EYE_OFFSET_X, EffectsClip.EYE_OFFSET_Y -> 4096D;

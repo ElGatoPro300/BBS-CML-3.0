@@ -59,6 +59,8 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_ABERRATION, Icons.CAMERA, 0xFF8A2BE2, EffectsClip.GROUP_ABERRATION),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LENS, Icons.SPHERE, 0xFF20B2AA, EffectsClip.GROUP_LENS),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_GRADE, Icons.COLOR, 0xFFFFA500, EffectsClip.GROUP_GRADE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_BLOOM, Icons.LIGHT, 0xFFFFE066, EffectsClip.GROUP_BLOOM),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_GRADIENT, Icons.COLOR, 0xFF2EB8B8, EffectsClip.GROUP_GRADIENT),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_VIGNETTE, Icons.MATERIAL, 0xFF708090, EffectsClip.GROUP_VIGNETTE),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_GRAIN, Icons.PARTICLE, 0xFFDAA520, EffectsClip.GROUP_GRAIN),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_VHS, Icons.CONSOLE, 0xFF9370DB, EffectsClip.GROUP_VHS),
@@ -184,6 +186,10 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         }
 
         /* Color Grading */
+        if (!existing.contains(EffectsClip.GRADE_EXPOSURE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_EXPOSURE, EffectsClip.GRADE_EXPOSURE));
+        }
         if (!existing.contains(EffectsClip.GRADE_BRIGHTNESS))
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_BRIGHTNESS, EffectsClip.GRADE_BRIGHTNESS));
@@ -196,9 +202,33 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_SATURATION, EffectsClip.GRADE_SATURATION));
         }
+        if (!existing.contains(EffectsClip.GRADE_VIBRANCE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_VIBRANCE, EffectsClip.GRADE_VIBRANCE));
+        }
         if (!existing.contains(EffectsClip.GRADE_HUE))
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_HUE, EffectsClip.GRADE_HUE));
+        }
+        if (!existing.contains(EffectsClip.GRADE_TEMPERATURE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TEMPERATURE, EffectsClip.GRADE_TEMPERATURE));
+        }
+        if (!existing.contains(EffectsClip.GRADE_TINT))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TINT, EffectsClip.GRADE_TINT));
+        }
+        if (!existing.contains(EffectsClip.GRADE_LEVELS_BLACK))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_BLACK, EffectsClip.GRADE_LEVELS_BLACK));
+        }
+        if (!existing.contains(EffectsClip.GRADE_LEVELS_WHITE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_WHITE, EffectsClip.GRADE_LEVELS_WHITE));
+        }
+        if (!existing.contains(EffectsClip.GRADE_LEVELS_GAMMA))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_GAMMA, EffectsClip.GRADE_LEVELS_GAMMA));
         }
         if (!existing.contains(EffectsClip.GRADE_LIFT))
         {
@@ -211,6 +241,38 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         if (!existing.contains(EffectsClip.GRADE_GAIN))
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAIN, EffectsClip.GRADE_GAIN));
+        }
+
+        /* Bloom */
+        if (!existing.contains(EffectsClip.BLOOM_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_STRENGTH, EffectsClip.BLOOM_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.BLOOM_THRESHOLD))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_THRESHOLD, EffectsClip.BLOOM_THRESHOLD));
+        }
+        if (!existing.contains(EffectsClip.BLOOM_RADIUS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_RADIUS, EffectsClip.BLOOM_RADIUS));
+        }
+
+        /* Gradient / Colorize */
+        if (!existing.contains(EffectsClip.GRADIENT_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_STRENGTH, EffectsClip.GRADIENT_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.GRADIENT_COLOR_A))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_A, EffectsClip.GRADIENT_COLOR_A));
+        }
+        if (!existing.contains(EffectsClip.GRADIENT_COLOR_B))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_B, EffectsClip.GRADIENT_COLOR_B));
+        }
+        if (!existing.contains(EffectsClip.GRADIENT_ANGLE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_ANGLE, EffectsClip.GRADIENT_ANGLE));
         }
 
         /* Vignette */
@@ -425,13 +487,31 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case EffectsClip.LENS_SHARPEN -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_SHARPEN;
 
             /* Color Grading */
+            case EffectsClip.GRADE_EXPOSURE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_EXPOSURE;
             case EffectsClip.GRADE_BRIGHTNESS -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_BRIGHTNESS;
             case EffectsClip.GRADE_CONTRAST -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_CONTRAST;
             case EffectsClip.GRADE_SATURATION -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_SATURATION;
+            case EffectsClip.GRADE_VIBRANCE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_VIBRANCE;
             case EffectsClip.GRADE_HUE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_HUE;
+            case EffectsClip.GRADE_TEMPERATURE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TEMPERATURE;
+            case EffectsClip.GRADE_TINT -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TINT;
+            case EffectsClip.GRADE_LEVELS_BLACK -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_BLACK;
+            case EffectsClip.GRADE_LEVELS_WHITE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_WHITE;
+            case EffectsClip.GRADE_LEVELS_GAMMA -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_GAMMA;
             case EffectsClip.GRADE_LIFT -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LIFT;
             case EffectsClip.GRADE_GAMMA -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAMMA;
             case EffectsClip.GRADE_GAIN -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAIN;
+
+            /* Bloom */
+            case EffectsClip.BLOOM_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_STRENGTH;
+            case EffectsClip.BLOOM_THRESHOLD -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_THRESHOLD;
+            case EffectsClip.BLOOM_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_RADIUS;
+
+            /* Gradient / Colorize */
+            case EffectsClip.GRADIENT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_STRENGTH;
+            case EffectsClip.GRADIENT_COLOR_A -> UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_A;
+            case EffectsClip.GRADIENT_COLOR_B -> UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_B;
+            case EffectsClip.GRADIENT_ANGLE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_ANGLE;
 
             /* Vignette */
             case EffectsClip.VIGNETTE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_VIGNETTE_STRENGTH;
@@ -524,6 +604,8 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "aberration" -> Icons.CAMERA;
             case "lens" -> Icons.SPHERE;
             case "grade" -> Icons.COLOR;
+            case "bloom" -> Icons.LIGHT;
+            case "gradient" -> Icons.COLOR;
             case "vignette" -> Icons.MATERIAL;
             case "grain" -> Icons.PARTICLE;
             case "vhs" -> Icons.CONSOLE;
@@ -551,6 +633,8 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "aberration" -> 0xFF8A2BE2;
             case "lens" -> 0xFF20B2AA;
             case "grade" -> 0xFFFFA500;
+            case "bloom" -> 0xFFFFE066;
+            case "gradient" -> 0xFF2EB8B8;
             case "vignette" -> 0xFF708090;
             case "grain" -> 0xFFDAA520;
             case "vhs" -> 0xFF9370DB;

@@ -28,7 +28,9 @@ public class UIEffectsRenderer
     private final LetterboxPass letterboxPass = new LetterboxPass();
 
     private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader();
+    private final BloomShader bloomShader = new BloomShader();
     private final EffectsShader shader = new EffectsShader();
+    private final ColorGradeProShader colorGradeProShader = new ColorGradeProShader();
     private final ImpactFrameShader impactShader = new ImpactFrameShader();
 
     private Texture sceneDepthTex;
@@ -39,7 +41,9 @@ public class UIEffectsRenderer
     public void delete()
     {
         this.cinematicDepthShader.delete();
+        this.bloomShader.delete();
         this.shader.delete();
+        this.colorGradeProShader.delete();
         this.impactShader.delete();
 
         if (this.sceneDepthTex != null)
@@ -158,7 +162,9 @@ public class UIEffectsRenderer
         {
             /* 1. GPU Post-processing shader passes */
             this.cinematicDepthShader.apply(values, colorValues, sceneDepthId);
+            this.bloomShader.apply(values);
             this.shader.apply(values, colorValues);
+            this.colorGradeProShader.apply(values, colorValues);
             this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId);
 
             /* 2. 2D geometric and color overlay passes */
