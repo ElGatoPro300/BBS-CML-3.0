@@ -9,6 +9,25 @@ import mchorse.bbs_mod.actions.PlayerType;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
 import mchorse.bbs_mod.api.events.FilmRepositoryRequestEvent;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
+import mchorse.bbs_mod.collab.behaviors.BehaviorType;
+import mchorse.bbs_mod.collab.behaviors.ModelBlockTracker;
+import mchorse.bbs_mod.collab.commits.FilmLoadContext;
+import mchorse.bbs_mod.collab.film.CollabFilmBranchBridge;
+import mchorse.bbs_mod.collab.film.CollabFilmServer;
+import mchorse.bbs_mod.collab.film.CollabFilmWriteGuard;
+import mchorse.bbs_mod.collab.locks.AssetLockManager;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.network.CollabAssetNetwork;
+import mchorse.bbs_mod.collab.network.CollabBehaviorNetwork;
+import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
+import mchorse.bbs_mod.collab.network.CollabCoopNetwork;
+import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
+import mchorse.bbs_mod.collab.network.CollabLockNetwork;
+import mchorse.bbs_mod.collab.network.CollabPermissionNetwork;
+import mchorse.bbs_mod.collab.network.ServerCrusherPool;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
+import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ByteType;
@@ -61,6 +80,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class ServerNetwork
 {
@@ -104,9 +124,44 @@ public class ServerNetwork
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
+    public static void sendCrushed(ServerPlayerEntity player, Identifier channel, BaseType data, Consumer<PacketByteBuf> header)
+    {
+        if (player != null && data != null)
+        {
+            ServerPacketCrusher pool = ServerCrusherPool.get(player.getUuid());
+
+            synchronized (pool)
+            {
+                pool.send(player, channel, data, header);
+            }
+        }
+    }
+
+    public static void sendCrushed(ServerPlayerEntity player, Identifier channel, byte[] bytes, Consumer<PacketByteBuf> header)
+    {
+        if (player != null && bytes != null)
+        {
+            ServerPacketCrusher pool = ServerCrusherPool.get(player.getUuid());
+
+            synchronized (pool)
+            {
+                pool.send(player, channel, bytes, header);
+            }
+        }
+    }
+
+    public static void receiveCrushed(ServerPlayerEntity player, PacketByteBuf buf, IBufferReceiver receiver)
+    {
+        if (player != null && buf != null && receiver != null)
+        {
+            ServerCrusherPool.get(player.getUuid()).receive(buf, receiver);
+        }
+    }
+
     public static void reset()
     {
         crusher.reset();
+        ServerCrusherPool.reset();
     }
 
     public static CustomPayload.Id<BufPayload> idFor(Identifier identifier)
@@ -114,12 +169,12 @@ public class ServerNetwork
         return new CustomPayload.Id<>(identifier);
     }
 
-    private static void registerC2S(Identifier identifier)
+    public static void registerC2S(Identifier identifier)
     {
         PayloadTypeRegistry.playC2S().register(idFor(identifier), BufPayload.codecFor(idFor(identifier)));
     }
 
-    private static void registerS2C(Identifier identifier)
+    public static void registerS2C(Identifier identifier)
     {
         PayloadTypeRegistry.playS2C().register(idFor(identifier), BufPayload.codecFor(idFor(identifier)));
     }
@@ -159,6 +214,13 @@ public class ServerNetwork
         registerS2C(CLIENT_SELECTED_SLOT);
         registerS2C(CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER);
         registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
+        CollabPermissionNetwork.registerServer();
+        CollabLockNetwork.registerServer();
+        CollabBehaviorNetwork.registerServer();
+        CollabAssetNetwork.registerServer();
+        CollabFilmNetwork.registerServer();
+        CollabCommitNetwork.registerServer();
+        CollabCoopNetwork.registerServer();
 
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_FORM_PACKET), (payload, context) -> handleModelBlockFormPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_MODEL_BLOCK_TRANSFORMS_PACKET), (payload, context) -> handleModelBlockTransformsPacket(context.server(), context.player(), payload.asPacketByteBuf()));
@@ -224,14 +286,14 @@ public class ServerNetwork
 
     private static void handleModelBlockFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.MODEL_BLOCKS))
         {
             return;
         }
 
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
-            BlockPos pos = buf.readBlockPos();
+            BlockPos pos = packetByteBuf.readBlockPos();
 
             try
             {
@@ -244,6 +306,16 @@ public class ServerNetwork
 
                     if (be instanceof ModelBlockEntity modelBlock)
                     {
+                        String blockId = AssetLockManager.modelBlockId(world, pos);
+
+                        if (!AssetLockManager.canEdit(player, AssetLockType.MODEL_BLOCK, blockId))
+                        {
+                            AssetLockManager.notifyLocked(server, player, AssetLockType.MODEL_BLOCK);
+
+                            return;
+                        }
+
+                        ModelBlockTracker.arm(pos, player.getUuid());
                         modelBlock.updateForm(data, world);
                     }
                 });
@@ -255,12 +327,12 @@ public class ServerNetwork
 
     private static void handleModelBlockTransformsPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.MODEL_BLOCKS))
         {
             return;
         }
 
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             try
             {
@@ -297,12 +369,12 @@ public class ServerNetwork
 
     private static void handlePlayerFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.MORPH))
         {
             return;
         }
 
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             Form form = null;
 
@@ -329,20 +401,32 @@ public class ServerNetwork
 
     private static void handleManagerDataPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
-        {
-            return;
-        }
-
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             MapType data = (MapType) DataStorageUtils.readFromBytes(bytes);
             int callbackId = packetByteBuf.readInt();
-            RepositoryOperation op = RepositoryOperation.values()[packetByteBuf.readInt()];
+            int opOrdinal = packetByteBuf.readInt();
+
+            if (opOrdinal < 0 || opOrdinal >= RepositoryOperation.values().length)
+            {
+                return;
+            }
+
+            RepositoryOperation op = RepositoryOperation.values()[opOrdinal];
             FilmManager films = BBSMod.getFilms();
 
             if (op != RepositoryOperation.LOAD && op != RepositoryOperation.KEYS)
             {
+                if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
+                {
+                    if (callbackId >= 0)
+                    {
+                        sendManagerData(player, callbackId, op, new ByteType(false));
+                    }
+
+                    return;
+                }
+
                 String source = switch (op)
                 {
                     case RENAME, RENAME_FOLDER -> data.getString("from");
@@ -350,6 +434,28 @@ public class ServerNetwork
                     default -> data.getString("id");
                 };
                 String destination = op == RepositoryOperation.RENAME || op == RepositoryOperation.RENAME_FOLDER ? data.getString("to") : source;
+                boolean folderWrite = op == RepositoryOperation.RENAME_FOLDER || op == RepositoryOperation.DELETE_FOLDER;
+                boolean lockAllowed = folderWrite
+                    ? AssetLockManager.canWriteFilmFolder(player, source, films.getKeys())
+                    : (op == RepositoryOperation.ADD_FOLDER
+                        || (AssetLockManager.canEdit(player, AssetLockType.FILM, source)
+                            && (destination.equals(source) || AssetLockManager.canEdit(player, AssetLockType.FILM, destination))));
+
+                if (!lockAllowed || CollabFilmWriteGuard.isExtraLocked(source, CollabFilmBranchBridge.branchOf(source, player.getUuid())))
+                {
+                    if (!lockAllowed)
+                    {
+                        AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+                    }
+
+                    if (callbackId >= 0)
+                    {
+                        sendManagerData(player, callbackId, op, new ByteType(false));
+                    }
+
+                    return;
+                }
+
                 FilmRepositoryRequestEvent event = new FilmRepositoryRequestEvent(films, player.getUuid(), op, source, destination);
 
                 BBSMod.events.post(event);
@@ -368,7 +474,18 @@ public class ServerNetwork
             if (op == RepositoryOperation.LOAD)
             {
                 String id = data.getString("id");
-                Film film = films.load(id);
+                Film film;
+
+                FilmLoadContext.set(player);
+
+                try
+                {
+                    film = films.load(id);
+                }
+                finally
+                {
+                    FilmLoadContext.clear();
+                }
 
                 if (film == null)
                 {
@@ -378,24 +495,68 @@ public class ServerNetwork
                 {
                     MapType loaded = film.toData().asMap();
                     loaded.putString(FilmLoadEvent.LOADED_ID, film.getId());
+                    CollabCommitNetwork.markBranchStateDelivered(player, id, CollabFilmBranchBridge.branchOf(id, player.getUuid()));
                     sendManagerData(player, callbackId, op, loaded);
                 }
             }
             else if (op == RepositoryOperation.SAVE)
             {
-                boolean saved = films.save(data.getString("id"), data.getMap("data"));
+                String id = data.getString("id");
+                MapType filmData = data.getMap("data");
+                boolean saved;
+
+                FilmLoadContext.set(player);
+
+                try
+                {
+                    saved = films.save(id, filmData);
+                }
+                finally
+                {
+                    FilmLoadContext.clear();
+                }
+
+                if (saved)
+                {
+                    CollabFilmServer.unmarkFilmDeleted(id);
+                    BehaviorLogManager.record(player, BehaviorType.EDIT.id, BehaviorType.SUB_EDIT_FILM, id, null, null);
+
+                    String branch = CollabFilmBranchBridge.branchOf(id, player.getUuid());
+
+                    CollabFilmServer.replaceWorkingFilmData(id, branch, filmData);
+                    CollabCommitNetwork.commitAfterSave(server, player, id, branch, filmData);
+                    CollabFilmServer.broadcastFilmSaved(server, id, branch, filmData, player.getUuid());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                }
 
                 if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(saved));
             }
             else if (op == RepositoryOperation.RENAME)
             {
-                boolean renamed = films.rename(data.getString("from"), data.getString("to"));
+                String from = data.getString("from");
+                String to = data.getString("to");
+                boolean renamed = films.rename(from, to);
+
+                if (renamed)
+                {
+                    AssetLockManager.rename(server, AssetLockType.FILM, from, to);
+                    CollabFilmServer.markFilmRenamed(server, from, to, player.getUuid());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                }
 
                 if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(renamed));
             }
             else if (op == RepositoryOperation.DELETE)
             {
-                boolean deleted = films.delete(data.getString("id"));
+                String id = data.getString("id");
+                boolean deleted = films.delete(id);
+
+                if (deleted)
+                {
+                    AssetLockManager.removeForAsset(server, AssetLockType.FILM, id);
+                    CollabFilmServer.markFilmDeleted(server, id, player.getUuid());
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                }
 
                 if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(deleted));
             }
@@ -407,23 +568,49 @@ public class ServerNetwork
             }
             else if (op == RepositoryOperation.ADD_FOLDER)
             {
-                sendManagerData(player, callbackId, op, new ByteType(films.addFolder(data.getString("folder"))));
+                boolean added = films.addFolder(data.getString("folder"));
+
+                if (added)
+                {
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                }
+
+                sendManagerData(player, callbackId, op, new ByteType(added));
             }
             else if (op == RepositoryOperation.RENAME_FOLDER)
             {
-                sendManagerData(player, callbackId, op, new ByteType(films.renameFolder(data.getString("from"), data.getString("to"))));
+                String from = data.getString("from");
+                String to = data.getString("to");
+                boolean renamed = films.renameFolder(from, to);
+
+                if (renamed)
+                {
+                    AssetLockManager.renamePrefix(server, AssetLockType.FILM, from, to);
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                }
+
+                sendManagerData(player, callbackId, op, new ByteType(renamed));
             }
             else if (op == RepositoryOperation.DELETE_FOLDER)
             {
-                sendManagerData(player, callbackId, op, new ByteType(films.deleteFolder(data.getString("folder"))));
+                boolean deleted = films.deleteFolder(data.getString("folder"));
+
+                if (deleted)
+                {
+                    CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
+                }
+
+                sendManagerData(player, callbackId, op, new ByteType(deleted));
             }
         });
     }
 
     private static void handleActionRecording(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.RECORD))
         {
+            server.execute(() -> BBSMod.getActions().stopRecording(player));
+
             return;
         }
 
@@ -435,9 +622,17 @@ public class ServerNetwork
 
         server.execute(() ->
         {
+            if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
+            {
+                BBSMod.getActions().stopRecording(player);
+                AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+
+                return;
+            }
+
             if (recording)
             {
-                Film film = BBSMod.getFilms().load(filmId);
+                Film film = CollabFilmServer.getWorkingFilm(filmId, CollabFilmBranchBridge.branchOf(filmId, player.getUuid()));
 
                 if (film != null)
                 {
@@ -462,7 +657,7 @@ public class ServerNetwork
 
     private static void handleToggleFilm(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
@@ -472,6 +667,13 @@ public class ServerNetwork
 
         server.execute(() ->
         {
+            if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
+            {
+                AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+
+                return;
+            }
+
             ActionPlayer actionPlayer = BBSMod.getActions().getPlayer(filmId);
 
             if (actionPlayer != null)
@@ -492,7 +694,7 @@ public class ServerNetwork
 
     private static void handleActionControl(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
@@ -504,6 +706,13 @@ public class ServerNetwork
 
         server.execute(() ->
         {
+            if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
+            {
+                AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+
+                return;
+            }
+
             if (state == ActionState.SEEK)
             {
                 ActionPlayer actionPlayer = actions.getPlayer(filmId);
@@ -580,25 +789,32 @@ public class ServerNetwork
 
     private static void handleSyncData(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        if (!PermissionUtils.arePanelsAllowed(server, player))
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
         {
             return;
         }
 
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             String filmId = packetByteBuf.readString();
             List<String> path = new ArrayList<>();
 
-            for (int i = 0, c = buf.readInt(); i < c; i++)
+            for (int i = 0, c = packetByteBuf.readInt(); i < c; i++)
             {
-                path.add(buf.readString());
+                path.add(packetByteBuf.readString());
             }
 
             BaseType data = DataStorageUtils.readFromBytes(bytes);
 
             server.execute(() ->
             {
+                if (!AssetLockManager.canEdit(player, AssetLockType.FILM, filmId))
+                {
+                    AssetLockManager.notifyLocked(server, player, AssetLockType.FILM);
+
+                    return;
+                }
+
                 BBSMod.getActions().syncData(filmId, new DataPath(path), data);
             });
         });
@@ -652,7 +868,7 @@ public class ServerNetwork
 
     private static void handleSharedFormPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
-        crusher.receive(buf, (bytes, packetByteBuf) ->
+        ServerCrusherPool.get(player.getUuid()).receive(buf, (bytes, packetByteBuf) ->
         {
             UUID playerUuid = packetByteBuf.readUuid();
             MapType data = (MapType) DataStorageUtils.readFromBytes(bytes);
@@ -688,6 +904,11 @@ public class ServerNetwork
 
     private static void handlePauseFilmPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)
     {
+        if (!PermissionUtils.arePanelsAllowed(server, player) || !BbsOpManager.canEdit(player, BbsOpDomain.FILM))
+        {
+            return;
+        }
+
         String filmId = buf.readString();
 
         ActionPlayer actionPlayer = BBSMod.getActions().getPlayer(filmId);

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -31,7 +32,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -283,6 +283,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderQuad(VertexFormat format, Texture texture, ShaderProgramKey shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking)
     {
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, picking);
         Color color = Color.white();
 
         color.mul(overlayColor);
@@ -307,12 +308,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
-            () -> this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, BBSShaders.MODEL_KEY, drawStack, color, quadXY, uvXY, overlay, light)))
+            () -> this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, BBSShaders.MODEL_KEY, drawStack, color, quadXY, uvXY, overlay, light, colors)))
         {
             return;
         }
 
-        Runnable draw = () -> this.drawQuad(format, texture, shader, drawStack, color, quadXY, uvXY, overlay, light);
+        Runnable draw = () -> this.drawQuad(format, texture, shader, drawStack, color, quadXY, uvXY, overlay, light, colors);
 
         /* A soft quad is drawn later, back to front, sorted by where the camera looks at its face; it does not write depth. */
         if (!SoftFlatDraw.tryDefer(color.a, ui, picking, false, () -> this.faceDistanceSq(drawStack, quadXY), draw))
@@ -320,6 +321,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             draw.run();
         }
     }
+
 
     /** Sort key of the face: the point the look ray reaches, in eye space, pulled slightly toward the camera. */
     private double faceDistanceSq(MatrixStack drawStack, float[] quadXY)
@@ -339,7 +341,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         );
     }
 
-    private void drawQuad(VertexFormat format, Texture texture, ShaderProgramKey shader, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
+    private void drawQuad(VertexFormat format, Texture texture, ShaderProgramKey shader, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light, FormColorDraw colors)
     {
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
 
@@ -353,7 +355,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableBlend();
-        BufferRenderer.drawWithGlobalProgram(this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light));
+        colors.buffer(this.buildQuad(format, matrices, color, quadXY, uvXY, overlay, light));
 
         gameRenderer.getLightmapTextureManager().disable();
         gameRenderer.getOverlayTexture().teardownOverlayColor();

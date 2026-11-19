@@ -85,6 +85,16 @@ public abstract class BaseValue implements IDataSerializable<BaseType>, IValueNo
         return this;
     }
 
+    public void removePostCallback(IValueListener callback)
+    {
+        if (this.postCallbacks != null)
+        {
+            /* A retiring owner may detach while the previous callback list is being notified. */
+            this.postCallbacks = new ArrayList<>(this.postCallbacks);
+            this.postCallbacks.remove(callback);
+        }
+    }
+
     public boolean isVisible()
     {
         boolean visible = true;

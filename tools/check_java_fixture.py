@@ -30,16 +30,17 @@ def run_fixture(name, client=False, game_dir=None):
     args = output / "compile.args"
     mod_manifest = json.loads((root / "src/main/resources/fabric.mod.json").read_text(encoding="utf-8"))
     java_release = mod_manifest["depends"]["java"].removeprefix(">=")
+    sources = sorted([*source.parent.glob(name + "*.java"), *source.parent.glob("PovClientCheck*.java")])
     command = ["--release", java_release, "-encoding", "UTF-8", "-cp", workspace_classpath(root),
-               "-d", str(classes), str(source)]
+               "-d", str(classes), *map(str, sources)]
     args.write_text("\n".join('"' + item.replace("\\", "/") + '"' for item in command), encoding="utf-8")
     subprocess.run([shutil.which("javac") or "javac", "@" + str(args)], cwd=root, check=True)
     jar_path = output / "fixture-client-dev.jar"
-    manifest = {"schemaVersion": 1, "id": "bbs_" + name.lower(), "version": "1.0.0+" + hashlib.sha256(source.read_bytes()).hexdigest()[:12],
+    manifest = {"schemaVersion": 1, "id": "bbs_" + name.lower(), "version": "1.0.0+" + hashlib.sha256(b"".join(file.read_bytes() for file in sources)).hexdigest()[:12],
                 "environment": "client", "entrypoints": {"bbs-client-addon": [name]},
                 "depends": {"bbs": "*", "minecraft": mod_manifest["depends"]["minecraft"]}}
     with zipfile.ZipFile(jar_path, "w", zipfile.ZIP_DEFLATED) as jar:
-        for file in classes.rglob(name + "*.class"):
+        for file in sorted({*classes.rglob(name + "*.class"), *classes.rglob("PovClientCheck*.class")}):
             jar.write(file, file.relative_to(classes).as_posix())
         jar.writestr("fabric.mod.json", json.dumps(manifest))
     env = dict(os.environ)

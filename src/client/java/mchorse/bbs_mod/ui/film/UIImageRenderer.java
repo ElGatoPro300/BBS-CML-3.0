@@ -131,6 +131,12 @@ public class UIImageRenderer
                 if (program != null)
                 {
                     GlUniform blendModeUniform = program.getUniform("BlendMode");
+                    GlUniform premultipliedUniform = program.getUniform("Premultiplied");
+
+                    if (premultipliedUniform != null)
+                    {
+                        premultipliedUniform.set(overlay.premultipliedTexture ? 1 : 0);
+                    }
 
                     if (blendModeUniform != null)
                     {

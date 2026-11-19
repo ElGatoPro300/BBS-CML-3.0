@@ -107,6 +107,7 @@ public final class VanillaParticlePreviewRenderer
         {
             return;
         }
+        VanillaParticleScope.applyTransparency();
 
         this.vertices.target(consumers.getBuffer(layer), 0F, 0F, 0F);
 

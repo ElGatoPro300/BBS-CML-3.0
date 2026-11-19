@@ -1,33 +1,106 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
 import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
+import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
+import mchorse.bbs_mod.graphics.RenderPassState;
 
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleManager;
+import net.minecraft.client.particle.ParticleTextureSheet;
+import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.particle.ParticleEffect;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import java.util.ArrayDeque;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+
 @Mixin(ParticleManager.class)
-public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
+public abstract class ParticleManagerFormMixin implements VanillaParticleFactory, IsolatedParticleHost
 {
+    @Shadow @Final @Mutable private Map<ParticleTextureSheet, Queue<Particle>> particles;
+    @Unique private VanillaParticleScope bbs$particleScope;
+
+    @Shadow
+    public abstract void renderParticles(Camera camera, float transition, VertexConsumerProvider.Immediate vertexConsumers);
+
+    @Override
+    public VanillaParticleScope bbs$getParticleScope()
+    {
+        return this.bbs$particleScope;
+    }
+
+    @Override
+    public void bbs$setParticleScope(VanillaParticleScope scope)
+    {
+        this.bbs$particleScope = scope;
+    }
+
+    @Override
+    public void bbs$renderIsolated(List<Particle> particles, LightmapTextureManager lightmap, Camera camera, float transition, boolean translucent)
+    {
+        Map<ParticleTextureSheet, Queue<Particle>> saved = this.particles;
+        Map<ParticleTextureSheet, Queue<Particle>> isolated = new IdentityHashMap<>();
+        for (Particle particle : particles)
+        {
+            if (particle.isAlive())
+            {
+                isolated.computeIfAbsent(particle.getType(), type -> new ArrayDeque<>()).add(particle);
+            }
+        }
+        try (RenderPassState state = new RenderPassState(); VanillaParticleScope scope = VanillaParticleScope.isolated(translucent))
+        {
+            this.particles = isolated;
+            try
+            {
+                VertexConsumerProvider.Immediate consumers = net.minecraft.client.MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
+                this.renderParticles(camera, transition, consumers);
+                consumers.draw();
+            }
+            finally
+            {
+                this.particles = saved;
+            }
+        }
+    }
+
     @WrapOperation(method = "renderParticles(Lnet/minecraft/client/render/Camera;FLnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/particle/ParticleTextureSheet;Ljava/util/Queue;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/Particle;render(Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/client/render/Camera;F)V"))
     private static void bbs$renderOwned(Particle particle, VertexConsumer vertices, Camera camera, float transition, Operation<Void> original)
     {
         VanillaParticleEmitter emitter = ((ManagedVanillaParticle) particle).bbs$getEmitter();
 
-        original.call(particle, vertices, camera, emitter == null ? transition : emitter.getTransition(transition));
+        if (emitter != null && VanillaParticleScope.active())
+        {
+            try (VanillaParticleScope scope = VanillaParticleScope.seeded(emitter.renderSeed(particle)))
+            {
+                original.call(particle, vertices, camera, emitter.getTransition(transition));
+            }
+        }
+        else
+        {
+            original.call(particle, vertices, camera, emitter == null ? transition : emitter.getTransition(transition));
+        }
     }
 
     @WrapOperation(method = "renderCustomParticles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/Particle;renderCustom(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;Lnet/minecraft/client/render/Camera;F)V"))

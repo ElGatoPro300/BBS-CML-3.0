@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Defines;
@@ -37,6 +38,7 @@ public class BBSShaders
     public static final ShaderProgramKey GLOW_COMPOSITE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/glow_composite"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
     public static final ShaderProgramKey SURFACE_EMISSION_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/surface_emission"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey SURFACE_DARKENING_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/surface_darkening"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey POV_HAND_DEPTH_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/pov_hand_depth"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
 
     private static final List<Runnable> LOADERS = new ArrayList<>();
 
@@ -55,6 +57,7 @@ public class BBSShaders
     private static ShaderProgram outlineHorizontal;
     private static ShaderProgram outlineComposite;
     private static ShaderProgram softArmorGlint;
+    private static ShaderProgram povHandDepth;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -69,6 +72,7 @@ public class BBSShaders
 
     public static void setup()
     {
+        FormUtilsClient.resetColorShaders();
         if (model != null) model.close();
         if (colorEffects != null) colorEffects.close();
         if (glowCapture != null) glowCapture.close();
@@ -84,6 +88,7 @@ public class BBSShaders
         if (outlineHorizontal != null) outlineHorizontal.close();
         if (outlineComposite != null) outlineComposite.close();
         if (softArmorGlint != null) softArmorGlint.close();
+        if (povHandDepth != null) povHandDepth.close();
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerBillboard != null) pickerBillboard.close();
@@ -94,6 +99,7 @@ public class BBSShaders
         ShaderLoader loader = MinecraftClient.getInstance().getShaderLoader();
 
         softArmorGlint = loader.getOrCreateProgram(SOFT_ARMOR_GLINT_KEY);
+        povHandDepth = loader.getOrCreateProgram(POV_HAND_DEPTH_KEY);
         model = loader.getOrCreateProgram(MODEL_KEY);
         colorEffects = loader.getOrCreateProgram(COLOR_EFFECTS_KEY);
         glowCapture = loader.getOrCreateProgram(GLOW_CAPTURE_KEY);
@@ -129,6 +135,11 @@ public class BBSShaders
     public static ShaderProgram getModel()
     {
         return model;
+    }
+
+    public static ShaderProgram getPovHandDepth()
+    {
+        return povHandDepth;
     }
 
     public static ShaderProgram getColorEffects()

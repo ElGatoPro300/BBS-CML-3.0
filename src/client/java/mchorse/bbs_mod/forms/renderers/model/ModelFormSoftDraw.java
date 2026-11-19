@@ -10,6 +10,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
@@ -139,6 +140,27 @@ public final class ModelFormSoftDraw
             return false;
         }
 
+        /* Models with an explicit layer order (such as Mine-imator rigs with depth-mask eye/mouth cutouts)
+         * must preserve their sequential OrderedCubicRenderer pass rather than splitting bones into distance-sorted units. */
+        if (cubic instanceof ModelRenderOrder)
+        {
+            if (noshadingPossible && request.formNoshading() && gate.shouldDeferPostComposite(request.alpha(), true, request.ui(), request.picking()))
+            {
+                this.deferOrderedForm(soft.getPostComposite(), request, cubic, request.bbsProgram());
+
+                return true;
+            }
+
+            if (softPossible && SoftOpacityPolicy.isSoft(request.alpha()))
+            {
+                this.deferOrderedForm(soft.getQueue(), request, cubic, request.program());
+
+                return true;
+            }
+
+            return false;
+        }
+
         /* A nearly opaque soft form is one entry that writes depth (the nearest surface wins in any order); a more
          * translucent one is sorted limb by limb below, so its inner surfaces stay visible. */
         if (SoftOpacityPolicy.isSoft(request.alpha()) && SoftOpacityPolicy.isNearlyOpaque(request.alpha()))
@@ -161,6 +183,16 @@ public final class ModelFormSoftDraw
         }
 
         return this.deferBones(soft, request, cubic, softPossible, noshadingPossible);
+    }
+
+    private void deferOrderedForm(SoftDrawQueue queue, Request request, Model cubic, ShaderProgramKey program)
+    {
+        ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
+        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), false);
+        SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
+        MeshDraw draw = request.mesh().apply(program);
+
+        queue.submit(new SoftDrawSpec(key, true), () -> pose.during(() -> replay.run(draw)));
     }
 
     private void deferForm(SoftDrawQueue queue, Request request, Model cubic, ShaderProgramKey program, boolean soft)

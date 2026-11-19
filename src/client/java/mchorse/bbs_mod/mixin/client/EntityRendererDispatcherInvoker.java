@@ -7,11 +7,15 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.world.WorldView;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(EntityRenderDispatcher.class)
 public interface EntityRendererDispatcherInvoker
 {
+    @Accessor("renderShadows")
+    boolean bbs$getRenderShadows();
+
     @Invoker("renderShadow")
     public static void bbs$renderShadow(MatrixStack matrices, VertexConsumerProvider vertexConsumers, EntityRenderState state, float opacity, float tickDelta, WorldView world, float radius)
     {}

@@ -1,6 +1,11 @@
 package mchorse.bbs_mod.ui.forms;
 
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.categories.UIFormCategory;
@@ -23,6 +28,7 @@ public class UIFormPalette extends UIElement implements IUIFormList
     private final UIHomeBackground homeBackground = new UIHomeBackground();
 
     private UIFormCategory lastSelected;
+    private Runnable onClose;
     private boolean background = true;
     private boolean cantExit;
     private boolean immersive;
@@ -67,7 +73,7 @@ public class UIFormPalette extends UIElement implements IUIFormList
         this.list = new UIFormList(this);
         this.list.full(this);
 
-        this.editor = new UIFormEditor(this);
+        this.editor = this.createEditor();
         this.editor.full(this);
         this.editor.setVisible(false);
 
@@ -82,6 +88,11 @@ public class UIFormPalette extends UIElement implements IUIFormList
                 this.toggleEditor();
             }
         });
+    }
+
+    protected UIFormEditor createEditor()
+    {
+        return new UIFormEditor(this);
     }
 
     public void noBackground()
@@ -119,6 +130,13 @@ public class UIFormPalette extends UIElement implements IUIFormList
         return this;
     }
 
+    public UIFormPalette onClose(Runnable onClose)
+    {
+        this.onClose = onClose;
+
+        return this;
+    }
+
     public void edit(boolean editing)
     {
         if (editing != this.editor.isEditing())
@@ -135,6 +153,12 @@ public class UIFormPalette extends UIElement implements IUIFormList
             if (!this.cantExit)
             {
                 this.removeFromParent();
+
+                if (this.onClose != null)
+                {
+                    this.onClose.run();
+                    this.onClose = null;
+                }
             }
         }
         else
@@ -146,9 +170,31 @@ public class UIFormPalette extends UIElement implements IUIFormList
     @Override
     public void toggleEditor()
     {
-        this.events.emit(new UIToggleEditorEvent(this, !this.editor.isEditing()));
+        boolean entering = !this.editor.isEditing();
 
-        if (!this.editor.isEditing())
+        if (entering)
+        {
+            if (!BbsOpClientState.canUsePanels() || !BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR))
+            {
+                return;
+            }
+
+            Form selected = this.list.getSelected();
+
+            if (selected instanceof ModelForm modelForm)
+            {
+                String modelId = modelForm.model.get();
+
+                if (modelId != null && !AssetLockClient.canEdit(AssetLockType.MODEL, modelId))
+                {
+                    return;
+                }
+            }
+        }
+
+        this.events.emit(new UIToggleEditorEvent(this, entering));
+
+        if (entering)
         {
             Form form = this.list.getSelected();
 
@@ -161,7 +207,7 @@ public class UIFormPalette extends UIElement implements IUIFormList
         {
             Form form = this.editor.finish();
 
-            if (this.canModify && this.lastSelected.category.canModify(form))
+            if (this.canModify && BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR) && this.lastSelected.category.canModify(form))
             {
                 int index = this.lastSelected.category.getForms().indexOf(this.lastSelected.selected);
 

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -19,7 +20,8 @@ public final class ReplayRecordingGuard
 
     public boolean canRecord(Film film, Replay replay)
     {
-        IKey message = film == null ? UIKeys.FILM_RECORDING_NO_FILM
+        IKey message = !BbsOpClientState.canRecord() ? UIKeys.COLLAB_BBSOP_RECORDING_DENIED
+            : film == null ? UIKeys.FILM_RECORDING_NO_FILM
             : replay == null || CollectionUtils.getIndex(film.replays.getList(), replay) < 0 ? UIKeys.FILM_RECORDING_NO_REPLAY : null;
 
         if (message == null)

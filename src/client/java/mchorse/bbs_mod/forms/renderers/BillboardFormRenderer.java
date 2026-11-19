@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
@@ -19,7 +20,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -180,6 +180,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
     private void renderQuad(VertexFormat format, Texture texture, ShaderProgramKey shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking)
     {
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, picking);
         Color color = this.form.color.get().copy();
 
         color.mul(overlayColor);
@@ -200,12 +201,12 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         drawStack.peek().getPositionMatrix().set(matrices.peek().getPositionMatrix());
         drawStack.peek().getNormalMatrix().set(matrices.peek().getNormalMatrix());
 
-        Runnable draw = () -> this.drawQuad(format, texture, shader, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
+        Runnable draw = () -> this.drawQuad(format, texture, shader, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap, colors);
 
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
         if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
-            () -> this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, BBSShaders.MODEL_KEY, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap)))
+            () -> this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, BBSShaders.MODEL_KEY, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap, colors)))
         {
             return;
         }
@@ -217,6 +218,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             draw.run();
         }
     }
+
 
     /** Sort key of the face: the point the look ray reaches, in eye space, pulled slightly toward the camera. */
     private double faceDistanceSq(MatrixStack drawStack, float[] quadXY)
@@ -236,7 +238,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         );
     }
 
-    private void drawQuad(VertexFormat format, Texture texture, ShaderProgramKey shader, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light, boolean linear, boolean mipmap)
+    private void drawQuad(VertexFormat format, Texture texture, ShaderProgramKey shader, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light, boolean linear, boolean mipmap, FormColorDraw colors)
     {
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         MatrixStack.Entry entry = matrices.peek();
@@ -273,7 +275,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableBlend();
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        colors.buffer(builder.end());
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         texture.setFilterMipmap(false, false);

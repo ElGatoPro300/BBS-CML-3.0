@@ -1,11 +1,7 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureFormat;
-import mchorse.bbs_mod.utils.iris.IrisDepthBridge;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
@@ -20,6 +16,7 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Dedicated post-processing shader pass for anime/manga impact frames.
@@ -31,11 +28,6 @@ public class ImpactFrameShader
     private int program;
     private int vao;
     private int vbo;
-    private Texture tempTex;
-    private Texture depthTex;
-    private Texture terrainDepthTex;
-    private boolean hasCapturedSceneDepth;
-    private boolean hasCapturedTerrainDepth;
 
     private int uSampler;
     private int uDepthSampler;
@@ -119,113 +111,10 @@ public class ImpactFrameShader
         this.initialized = true;
     }
 
-    public void captureDepthSnapshot(boolean terrainPass)
-    {
-        int drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int readFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        int activeTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        int[] viewport = new int[4];
-
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
-
-        int w = viewport[2];
-        int h = viewport[3];
-
-        if (w <= 0 || h <= 0)
-        {
-            return;
-        }
-
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-
-        if (terrainPass)
-        {
-            if (this.terrainDepthTex == null || this.terrainDepthTex.width != w || this.terrainDepthTex.height != h)
-            {
-                if (this.terrainDepthTex != null)
-                {
-                    this.terrainDepthTex.delete();
-                }
-
-                this.terrainDepthTex = OffscreenTextures.create(w, h, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
-            }
-
-            OffscreenTextures.copyDepth(this.terrainDepthTex, drawFbo, viewport[0], viewport[1]);
-            this.hasCapturedTerrainDepth = true;
-        }
-        else
-        {
-            if (this.depthTex == null || this.depthTex.width != w || this.depthTex.height != h)
-            {
-                if (this.depthTex != null)
-                {
-                    this.depthTex.delete();
-                }
-
-                this.depthTex = OffscreenTextures.create(w, h, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
-            }
-
-            OffscreenTextures.copyDepth(this.depthTex, drawFbo, viewport[0], viewport[1]);
-            this.hasCapturedSceneDepth = true;
-        }
-
-        RenderSystem.bindTexture(prevTex0);
-        RenderSystem.activeTexture(activeTex);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFbo);
-    }
-
-    private int resolveSceneDepthTexture(Framebuffer fb, int fbW, int fbH, boolean needsDepth)
-    {
-        if (!needsDepth)
-        {
-            return 0;
-        }
-
-        if (this.hasCapturedSceneDepth && this.depthTex != null)
-        {
-            return this.depthTex.id;
-        }
-
-        if (BBSRendering.isIrisShadersEnabled())
-        {
-            IrisDepthBridge.SceneDepth irisDepth = IrisDepthBridge.sceneDepth();
-
-            if (irisDepth != null && irisDepth.texture() > 0)
-            {
-                return irisDepth.texture();
-            }
-        }
-
-        if (fb.getDepthAttachment() <= 0)
-        {
-            return 0;
-        }
-
-        if (this.depthTex == null || this.depthTex.width != fbW || this.depthTex.height != fbH)
-        {
-            if (this.depthTex != null)
-            {
-                this.depthTex.delete();
-            }
-
-            this.depthTex = OffscreenTextures.create(fbW, fbH, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
-        }
-
-        OffscreenTextures.copyDepth(this.depthTex, fb.fbo, 0, 0);
-        fb.beginWrite(false);
-
-        return this.depthTex.id;
-    }
-
-    public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues)
+    public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int depthTexId, int terrainDepthTexId, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty())
         {
-            this.hasCapturedSceneDepth = false;
-            this.hasCapturedTerrainDepth = false;
-
             return false;
         }
 
@@ -233,9 +122,6 @@ public class ImpactFrameShader
 
         if (strength <= 0.0001F)
         {
-            this.hasCapturedSceneDepth = false;
-            this.hasCapturedTerrainDepth = false;
-
             return false;
         }
 
@@ -243,9 +129,6 @@ public class ImpactFrameShader
 
         if (this.failed || this.program == 0)
         {
-            this.hasCapturedSceneDepth = false;
-            this.hasCapturedTerrainDepth = false;
-
             return false;
         }
 
@@ -256,24 +139,22 @@ public class ImpactFrameShader
 
         float edgeStrength = values.getOrDefault(EffectsClip.IMPACT_EDGE_STRENGTH, 0.8D).floatValue();
         float depthSplit = values.getOrDefault(EffectsClip.IMPACT_DEPTH_SPLIT, 0D).floatValue();
-        boolean needsDepth = true;
 
-        int depthTexId = this.resolveSceneDepthTexture(fb, fbW, fbH, needsDepth);
-        int terrainDepthTexId = (this.hasCapturedTerrainDepth && this.terrainDepthTex != null) ? this.terrainDepthTex.id : depthTexId;
-        this.tempTex = PostProcessShaderHelper.captureFramebuffer(fb, this.tempTex);
+        int resolvedTerrainDepthId = terrainDepthTexId > 0 ? terrainDepthTexId : depthTexId;
+        Texture screenTex = screenCapture.get();
 
         GlStateManager._glUseProgram(this.program);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        this.tempTex.bind();
+        screenTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE1);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexId > 0 ? depthTexId : this.tempTex.id);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, depthTexId > 0 ? depthTexId : screenTex.id);
         GL20.glUniform1i(this.uDepthSampler, 1);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE2);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, terrainDepthTexId > 0 ? terrainDepthTexId : this.tempTex.id);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, resolvedTerrainDepthId > 0 ? resolvedTerrainDepthId : screenTex.id);
         GL20.glUniform1i(this.uTerrainDepthSampler, 2);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
@@ -312,7 +193,7 @@ public class ImpactFrameShader
         PostProcessShaderHelper.uploadColorUniform(this.uLightColor, colorValues, EffectsClip.IMPACT_LIGHT_COLOR, 0xFFFFFFFF);
         PostProcessShaderHelper.uploadColorUniform(this.uCoreColor, colorValues, EffectsClip.IMPACT_CORE_COLOR, 0xFFFFF4CC);
 
-        PostProcessShaderHelper.drawFullscreenQuad(this.vao, this.tempTex);
+        PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
 
         RenderSystem.activeTexture(GL13.GL_TEXTURE2);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
@@ -320,29 +201,11 @@ public class ImpactFrameShader
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
 
-        this.hasCapturedSceneDepth = false;
-        this.hasCapturedTerrainDepth = false;
-
         return true;
     }
 
     public void delete()
     {
-        if (this.tempTex != null)
-        {
-            this.tempTex.delete();
-            this.tempTex = null;
-        }
-        if (this.depthTex != null)
-        {
-            this.depthTex.delete();
-            this.depthTex = null;
-        }
-        if (this.terrainDepthTex != null)
-        {
-            this.terrainDepthTex.delete();
-            this.terrainDepthTex = null;
-        }
         if (this.program != 0)
         {
             GL20.glDeleteProgram(this.program);
@@ -358,6 +221,5 @@ public class ImpactFrameShader
 
         this.program = this.vao = this.vbo = 0;
         this.initialized = this.failed = false;
-        this.hasCapturedSceneDepth = this.hasCapturedTerrainDepth = false;
     }
 }

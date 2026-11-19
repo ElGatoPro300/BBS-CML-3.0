@@ -13,6 +13,7 @@ import net.irisshaders.iris.api.v0.IrisApiConfig;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.irisshaders.iris.pbr.TextureTracker;
 import net.irisshaders.iris.pbr.loader.PBRTextureLoaderRegistry;
+import net.irisshaders.iris.pbr.texture.PBRTextureManager;
 import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.shaderpack.LanguageMap;
@@ -175,6 +176,25 @@ public class IrisUtils
 
             textureSet.add(texture);
         }
+    }
+
+    public static void untrackTexture(Texture texture)
+    {
+        if (texture != null)
+        {
+            textureSet.remove(texture);
+
+            if (texture.id >= 0)
+            {
+                PBRTextureManager.INSTANCE.onDeleteTexture(texture.id);
+                TextureTracker.INSTANCE.onDeleteTexture(texture.id);
+            }
+        }
+    }
+
+    public static void clearTrackedTextures()
+    {
+        textureSet.clear();
     }
 
     public static boolean isShaderPackEnabled()

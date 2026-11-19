@@ -25,19 +25,28 @@ public final class MaskedModelColorPass
     public static void render(ColorEffects effects, boolean picking, MatrixStack root,
         ShaderProgramKey programKey, Consumer<ShaderProgramKey> geometry)
     {
-        render(effects, SurfaceColor.DISABLED, 0, picking, root, programKey, geometry);
+        render(effects, picking, root, programKey, geometry, false);
+    }
+
+    public static void render(ColorEffects effects, boolean picking, MatrixStack root,
+        ShaderProgramKey programKey, Consumer<ShaderProgramKey> geometry, boolean nativeProgram)
+    {
+        render(effects, SurfaceColor.DISABLED, 0, picking, root, programKey, geometry, nativeProgram);
     }
 
     public static void renderSurface(SurfaceColor surface, int mode, MatrixStack root,
         ShaderProgramKey programKey, Consumer<ShaderProgramKey> geometry)
     {
-        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, false, root, programKey, geometry);
+        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, false, root, programKey, geometry, false);
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, boolean picking,
-        MatrixStack root, ShaderProgramKey programKey, Consumer<ShaderProgramKey> geometry)
+        MatrixStack root, ShaderProgramKey programKey, Consumer<ShaderProgramKey> geometry, boolean nativeProgram)
     {
-        if (!effects.mask().enabled() && !effects.paint().mask().enabled() && mode != 2)
+        ShaderProgram programObj = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(programKey);
+        boolean nativeMask = nativeProgram && programObj != null && ColorMaskUniformScope.supports(programObj.getGlRef());
+
+        if (!nativeMask && !effects.mask().enabled() && !effects.paint().mask().enabled() && mode != 2)
         {
             if (mode == 0) ModelColorEffectsPass.render(effects, picking, () -> geometry.accept(programKey));
             else ModelColorEffectsPass.renderSurface(surface, mode, () -> geometry.accept(programKey));
@@ -54,7 +63,8 @@ public final class MaskedModelColorPass
         }
 
         ShaderProgramKey key = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()
-            ? programKey : mode == 2 ? (surface.intensity() < 0F ? BBSShaders.SURFACE_DARKENING_KEY : BBSShaders.SURFACE_EMISSION_KEY) : BBSShaders.MODEL_KEY;
+            ? programKey : mode == 2 ? (surface.intensity() < 0F ? BBSShaders.SURFACE_DARKENING_KEY : BBSShaders.SURFACE_EMISSION_KEY)
+                : nativeProgram ? programKey : BBSShaders.MODEL_KEY;
         ShaderProgram shader = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(key);
 
         if (shader == BBSShaders.getModel())

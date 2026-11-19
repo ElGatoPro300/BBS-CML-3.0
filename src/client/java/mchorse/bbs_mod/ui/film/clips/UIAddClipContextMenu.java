@@ -66,7 +66,7 @@ public class UIAddClipContextMenu extends UITabbedContextMenu
             extrasLabel = UIKeys.CAMERA_TIMELINE_CLIPS_TABS_EXTRAS;
 
             buckets.put(UIKeys.CAMERA_TIMELINE_CLIPS_TABS_CAMERA,
-                List.of(Link.bbs("idle"), Link.bbs("path"), Link.bbs("keyframe"), Link.bbs("dolly"), Link.bbs("dolly_zoom")));
+                List.of(Link.bbs("idle"), Link.bbs("path"), Link.bbs("keyframe"), Link.bbs("dolly"), Link.bbs("dolly_zoom"), Link.bbs("pov")));
             icons.put(UIKeys.CAMERA_TIMELINE_CLIPS_TABS_CAMERA, Icons.CAMERA);
 
             buckets.put(UIKeys.CAMERA_TIMELINE_CLIPS_TABS_RESOURCE,

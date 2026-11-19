@@ -25,7 +25,7 @@ public final class BossBarRenderer
             context -> draw(context, frame.state()));
     }
 
-    private static void draw(DrawContext context, BossBarContent.State state)
+    public static void draw(DrawContext context, BossBarContent.State state)
     {
         MinecraftClient client = MinecraftClient.getInstance();
         int textWidth = client.textRenderer.getWidth(state.text());

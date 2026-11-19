@@ -88,6 +88,13 @@ public class WorldFilmController extends BaseFilmController
     @Override
     public void shutdown()
     {
-        this.context.shutdown();
+        try
+        {
+            this.context.shutdown();
+        }
+        finally
+        {
+            super.shutdown();
+        }
     }
 }

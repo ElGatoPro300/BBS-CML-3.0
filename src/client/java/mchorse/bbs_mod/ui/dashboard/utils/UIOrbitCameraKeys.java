@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.utils;
 
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -66,6 +67,18 @@ public class UIOrbitCameraKeys implements IUIElement
     @Override
     public IUIElement keyPressed(UIContext context)
     {
+        UIFreeCameraPanel panel = UIFreeCameraPanel.getNavigationOwner(context);
+
+        if (panel != null && !context.isFocused())
+        {
+            IUIElement consumed = panel.keyPressed(context);
+
+            if (consumed != null)
+            {
+                return consumed;
+            }
+        }
+
         if (context.isFocused())
         {
             return null;

@@ -39,6 +39,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class ParticleEmitter
 {
@@ -434,6 +436,11 @@ public class ParticleEmitter
      */
     public void renderUI(MatrixStack stack, float transition)
     {
+        this.renderUI(stack, transition, BufferRenderer::drawWithGlobalProgram);
+    }
+
+    public void renderUI(MatrixStack stack, float transition, Consumer<BuiltBuffer> draw)
+    {
         if (this.scheme == null)
         {
             return;
@@ -470,7 +477,7 @@ public class ParticleEmitter
             {
                 RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
                 RenderSystem.disableCull();
-                BufferRenderer.drawWithGlobalProgram(built);
+                draw.accept(built);
                 RenderSystem.enableCull();
             }
         }
@@ -480,6 +487,11 @@ public class ParticleEmitter
      * Render all the particles in this particle emitter
      */
     public void render(VertexFormat format, ShaderProgramKey program, MatrixStack stack, int overlay, float transition)
+    {
+        this.render(format, program, stack, overlay, transition, BufferRenderer::drawWithGlobalProgram);
+    }
+
+    public void render(VertexFormat format, ShaderProgramKey program, MatrixStack stack, int overlay, float transition, Consumer<BuiltBuffer> draw)
     {
         if (this.scheme == null)
         {
@@ -518,7 +530,7 @@ public class ParticleEmitter
                 RenderSystem.setShader(program);
                 RenderSystem.disableBlend();
                 RenderSystem.disableCull();
-                BufferRenderer.drawWithGlobalProgram(built);
+                draw.accept(built);
                 RenderSystem.enableCull();
             }
         }

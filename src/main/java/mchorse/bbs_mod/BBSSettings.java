@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.collab.values.ValueKeyframeInterpolation;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -24,6 +25,8 @@ import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
+import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
 import java.util.HashSet;
@@ -182,11 +185,14 @@ public class BBSSettings {
 	public static ValueInt editorTrackWidth;
     public static ValueFloat editorTrackOpacity;
 	public static ValueInt keyframeDefaultShape;
+	public static ValueBoolean keyframeDefaultInterpolationEnabled;
+	public static ValueKeyframeInterpolation keyframeDefaultInterpolation;
 	public static ValueInt editorPreviewSizeMode;
 	public static ValueInt editorPreviewCustomWidth;
 	public static ValueInt editorPreviewCustomHeight;
 	public static ValueFloat editorPreviewResolutionScale;
 	public static ValueBoolean editorClipAutoName;
+	public static ValueBoolean editorShowBlueCamera;
 
 	public static ValueFloat recordingCountdown;
 	public static ValueBoolean recordingSwipeDamage;
@@ -250,6 +256,25 @@ public class BBSSettings {
 
 	public static ValueString cdnUrl;
 	public static ValueString cdnToken;
+	public static ValueBoolean assetSyncDownload;
+	public static ValueBoolean assetSyncUpload;
+	public static ValueBoolean assetSyncReceive;
+	public static ValueBoolean assetSyncProgressBar;
+	public static ValueBoolean assetSyncProgressBarAlways;
+
+	public static ValueBoolean assetAutoSync;
+	public static ValueInt assetAutoSyncCooldownSec;
+	public static ValueInt assetSendIntervalMs;
+	public static ValueInt assetSendBatchKb;
+	public static ValueInt assetEgressKbps;
+	public static ValueInt assetUploadIntervalMs;
+	public static ValueInt assetUploadBatchKb;
+	public static ValueInt assetUploadKbps;
+	public static ValueInt assetSyncMaxMb;
+
+	public static ValueInt behaviorLogLimit;
+	/** Cooperative recording invite response timeout in seconds. */
+	public static ValueInt coopInviteSeconds;
 
 	public static ValueBoolean devMode;
 	/** Draws the no shading forms against the scene depth the shader pack rendered; OFF draws them without a depth test. */
@@ -410,6 +435,16 @@ public class BBSSettings {
 		return index >= 0 && index < values.length ? values[index] : KeyframeShape.SQUARE;
 	}
 
+	public static boolean shouldApplyDefaultKeyframeInterpolation()
+	{
+		return keyframeDefaultInterpolationEnabled != null && keyframeDefaultInterpolationEnabled.get();
+	}
+
+	public static IInterp getDefaultKeyframeInterpolation()
+	{
+		return keyframeDefaultInterpolation == null ? Interpolations.LINEAR : keyframeDefaultInterpolation.getInterpolation();
+	}
+
 	public static void register(SettingsBuilder builder) {
 		HashSet<String> defaultFilters = new HashSet<>();
 
@@ -497,6 +532,9 @@ public class BBSSettings {
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
         editorTrackOpacity = builder.getFloat("track_opacity", 0.65F, 0F, 1F);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
+		keyframeDefaultInterpolationEnabled = builder.getBoolean("keyframe_default_interpolation_enabled", false);
+		keyframeDefaultInterpolation = new ValueKeyframeInterpolation("keyframe_default_interpolation", 0);
+		builder.register(keyframeDefaultInterpolation);
 		favoriteColors = new ValueColors("favorite_colors");
 		recentColors = new ValueColors("recent_colors");
 		disabledSheets = new ValueStringKeys("disabled_sheets");
@@ -621,6 +659,8 @@ public class BBSSettings {
 		editorPreviewCustomWidth = builder.getInt("preview_custom_width", 1280, 2, 16384);
 		editorPreviewCustomHeight = builder.getInt("preview_custom_height", 720, 2, 16384);
 		editorPreviewResolutionScale = builder.getFloat("preview_resolution_scale", 2F, 1F, 3F);
+		editorShowBlueCamera = builder.getBoolean("show_blue_camera", false);
+		editorShowBlueCamera.invisible();
 
 		builder.category("recording");
 		recordingCountdown = builder.getFloat("countdown", 1.5F, 0F, 30F);
@@ -676,6 +716,28 @@ public class BBSSettings {
 		builder.category("cdn");
 		cdnUrl = builder.getString("url", "");
 		cdnToken = builder.getString("token", "");
+		assetSyncDownload = builder.getBoolean("download", true);
+		assetSyncUpload = builder.getBoolean("upload", true);
+		assetSyncReceive = builder.getBoolean("receive", true);
+		assetSyncProgressBar = builder.getBoolean("progress_bar", true);
+		assetSyncProgressBarAlways = builder.getBoolean("progress_bar_always", false);
+
+		builder.category("server");
+		assetAutoSync = builder.getBoolean("auto_sync", true);
+		assetAutoSyncCooldownSec = builder.getInt("auto_sync_cooldown_sec", 20, 5, 300);
+		assetSendIntervalMs = builder.getInt("asset_send_interval_ms", 10, 0, 5000);
+		assetSendBatchKb = builder.getInt("asset_send_batch_kb", 1024, 30, 8192);
+		assetEgressKbps = builder.getInt("asset_egress_kbps", 0, 0, 1000000);
+		assetUploadIntervalMs = builder.getInt("asset_upload_interval_ms", 10, 0, 5000);
+		assetUploadBatchKb = builder.getInt("asset_upload_batch_kb", 4096, 30, 8192);
+		assetUploadKbps = builder.getInt("asset_upload_kbps", 0, 0, 1000000);
+		assetSyncMaxMb = builder.getInt("asset_sync_max_mb", 256, 0, 4096);
+
+		builder.category("behaviors");
+		behaviorLogLimit = builder.getInt("behavior_log_limit", 1000, 100, 50000);
+
+		builder.category("coop");
+		coopInviteSeconds = builder.getInt("coop_invite_seconds", 60, 10, 600);
 
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);

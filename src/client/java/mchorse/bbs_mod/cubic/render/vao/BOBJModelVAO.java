@@ -496,10 +496,10 @@ public class BOBJModelVAO
         boolean hasShaders = BBSRendering.isIrisShadersEnabled();
         boolean bonePicking = stencilMap != null && stencilMap.increment;
 
-        /* Bone picking keeps the plain color: it reads ids, not alpha */
+        /* Picking derives IDs from UV2, while vertex alpha still masks hidden geometry. */
         this.updateVertexAlpha();
 
-        boolean perVertexColor = this.vertexAlphaActive && stencilMap == null;
+        boolean perVertexColor = this.vertexAlphaActive;
 
         if (perVertexColor)
         {

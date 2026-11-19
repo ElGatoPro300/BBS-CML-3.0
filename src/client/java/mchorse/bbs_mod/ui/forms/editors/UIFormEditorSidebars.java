@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -37,6 +38,14 @@ public class UIFormEditorSidebars
     public float getInspectorWidth()
     {
         return this.inspectorWidth;
+    }
+
+    public Area getPreviewArea()
+    {
+        int left = this.editor.forms.isVisible() ? this.editor.forms.area.ex() : this.editor.area.x;
+        int right = this.editor.rightSidebar.isVisible() ? this.editor.rightSidebar.area.x : this.editor.area.ex();
+        int bottom = this.editor.statesEditor.isVisible() ? this.editor.statesEditor.area.y : this.editor.area.ey();
+        return new Area(left, this.editor.area.y, Math.max(1, right - left), Math.max(1, bottom - this.editor.area.y));
     }
 
     public static boolean isToggled()
@@ -238,16 +247,17 @@ public class UIFormEditorSidebars
         if (this.editor.icons != null)
         {
             this.editor.icons.post(null);
+            int length = Math.max(1, this.editor.icons.getChildren().size()) * 20;
 
             if (this.editor.statesEditor.isVisible())
             {
                 this.editor.icons.row(0);
-                this.editor.icons.relative(this.editor.forms).x(1F, 8).y(1F - vSize, -8).w(3 * 20).h(20).anchorY(1F);
+                this.editor.icons.relative(this.editor.forms).x(1F, 8).y(1F - vSize, -8).w(length).h(20).anchorY(1F);
             }
             else
             {
                 this.editor.icons.column(0).vertical().stretch().height(20);
-                this.editor.icons.relative(this.editor.forms).x(1F, 8).y(1F, -8).w(20).h(3 * 20).anchorY(1F);
+                this.editor.icons.relative(this.editor.forms).x(1F, 8).y(1F, -8).w(20).h(length).anchorY(1F);
             }
 
             this.editor.icons.resize();

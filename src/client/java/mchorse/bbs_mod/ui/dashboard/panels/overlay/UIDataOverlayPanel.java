@@ -1,13 +1,18 @@
 package mchorse.bbs_mod.ui.dashboard.panels.overlay;
 
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.DataPath;
 
 import java.io.File;
 import java.util.function.Consumer;
@@ -22,8 +27,21 @@ public class UIDataOverlayPanel <T extends ValueGroup> extends UICRUDOverlayPane
 
         this.panel = panel;
 
+        this.namesList.setFilmBadgeIdProvider((p) -> this.isFilmsPanel() ? p.toString() : null);
+
         this.namesList.context((menu) ->
         {
+            if (this.isFilmsPanel() && AssetLockClient.canManage())
+            {
+                DataPath selected = this.namesList.getCurrentFirst();
+
+                if (selected != null && !selected.folder)
+                {
+                    menu.action(Icons.LOCKED, AssetLockUi.lockActionLabel(AssetLockType.FILM),
+                        () -> AssetLockUi.openMenu(this.getContext(), AssetLockType.FILM, selected.toString()));
+                }
+            }
+
             menu.action(Icons.FOLDER, UIKeys.PANELS_MODALS_ADD_FOLDER_TITLE, this::addNewFolder);
 
             if (this.panel.getData() != null)
@@ -145,9 +163,22 @@ public class UIDataOverlayPanel <T extends ValueGroup> extends UICRUDOverlayPane
         }
     }
 
+    private boolean isFilmsPanel()
+    {
+        return this.panel != null && this.panel.getType() == ContentType.FILMS;
+    }
+
     @Override
     protected void renameData(String name)
     {
+        if (this.panel.getData() != null && this.isFilmsPanel()
+            && !AssetLockUi.isFilmEditableInList(this.panel.getData().getId(), false))
+        {
+            AssetLockUi.notifyFilmLocked(this.getContext());
+
+            return;
+        }
+
         if (name.trim().isEmpty())
         {
             this.getContext().notifyError(UIKeys.PANELS_MODALS_EMPTY);
@@ -172,14 +203,21 @@ public class UIDataOverlayPanel <T extends ValueGroup> extends UICRUDOverlayPane
     @Override
     protected void renameFolder(String name)
     {
+        String path = this.namesList.getCurrentFirst().toString();
+
+        if (this.isFilmsPanel() && !AssetLockUi.isFilmEditableInList(path, true))
+        {
+            AssetLockUi.notifyFilmLocked(this.getContext());
+
+            return;
+        }
+
         if (name.trim().isEmpty())
         {
             this.getContext().notifyError(UIKeys.PANELS_MODALS_EMPTY);
 
             return;
         }
-
-        String path = this.namesList.getCurrentFirst().toString();
 
         this.panel.getType().getRepository().renameFolder(path, name, (bool) ->
         {
@@ -206,6 +244,13 @@ public class UIDataOverlayPanel <T extends ValueGroup> extends UICRUDOverlayPane
         {
             String id = this.panel.getData().getId();
 
+            if (this.isFilmsPanel() && !AssetLockUi.isFilmEditableInList(id, false))
+            {
+                AssetLockUi.notifyFilmLocked(this.getContext());
+
+                return;
+            }
+
             this.panel.getType().getRepository().delete(id);
 
             this.namesList.removeFile(this.panel.getData().getId());
@@ -218,6 +263,13 @@ public class UIDataOverlayPanel <T extends ValueGroup> extends UICRUDOverlayPane
     protected void removeFolder()
     {
         String path = this.namesList.getCurrentFirst().toString();
+
+        if (this.isFilmsPanel() && !AssetLockUi.isFilmEditableInList(path, true))
+        {
+            AssetLockUi.notifyFilmLocked(this.getContext());
+
+            return;
+        }
 
         this.panel.getType().getRepository().deleteFolder(path, (bool) ->
         {

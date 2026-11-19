@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.utils.undo;
 
 import mchorse.bbs_mod.api.values.ValueEditRequest.Origin;
+import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -86,9 +87,9 @@ public class ValueChangeUndo extends FilmEditorUndo
     @Override
     public void undo(ValueGroup context)
     {
-        BaseValue value = context.getRecursively(this.name);
+        BaseValue value = FilmPathResolver.resolveValue(context, this.name);
 
-        if (value.getPath().equals(this.name))
+        if (value != null && value.getPath().equals(this.name))
         {
             value.applyEditData(this.oldValue, Origin.UNDO);
         }
@@ -97,9 +98,9 @@ public class ValueChangeUndo extends FilmEditorUndo
     @Override
     public void redo(ValueGroup context)
     {
-        BaseValue value = context.getRecursively(this.name);
+        BaseValue value = FilmPathResolver.resolveValue(context, this.name);
 
-        if (value.getPath().equals(this.name))
+        if (value != null && value.getPath().equals(this.name))
         {
             value.applyEditData(this.newValue, Origin.REDO);
         }

@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.EditorSpectatorHelper;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.pov.PovKeyframeInsertion;
 import mchorse.bbs_mod.ui.film.replays.UIRecordOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayList;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
@@ -514,6 +515,12 @@ public class UIFilmController extends UIElement
         if (category == UIReplaysEditor.ReplayCategory.POSE)
         {
             UIReplaysEditorUtils.insertPoseKeyframesAtTick(replay, this.getTick());
+            return;
+        }
+
+        if (category.name().startsWith("POV"))
+        {
+            PovKeyframeInsertion.insert(replay, category, this.getTick());
             return;
         }
 
