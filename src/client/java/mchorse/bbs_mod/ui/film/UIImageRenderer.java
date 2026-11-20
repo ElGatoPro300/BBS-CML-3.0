@@ -132,6 +132,7 @@ public class UIImageRenderer
                 if (program != null)
                 {
                     BBSUniforms.IMAGE_OVERLAY.set("BlendMode", overlay.blendMode);
+                    BBSUniforms.IMAGE_OVERLAY.set("Premultiplied", overlay.premultipliedTexture ? 1 : 0);
                 }
 
                 if (overlay.blendMode != 0)

@@ -167,7 +167,7 @@ public class MatrixStackUtils
 
     /**
      * {@link net.minecraft.client.render.VertexConsumer#vertex(Matrix4f, float, float, float)} for the
-     * current {@link net.minecraft.client.gui.DrawContext} stack.
+     * current {@link net.minecraft.client.gui.GuiGraphicsExtractor} stack.
      */
     public static Matrix4f guiDrawMatrix(Matrix3x2fc matrix)
     {

@@ -119,9 +119,34 @@ public final class UIKeyframeTrackLayout
                 container.add(group);
             }
 
+            TrackGroup targetGroup = group;
+
+            if (!effect.isEmpty())
+            {
+                String subcategory = EffectsClip.getChannelSubcategory(sheet.id);
+
+                if (subcategory != null)
+                {
+                    String subId = id + ":" + subcategory;
+                    TrackGroup subGroup = groups.get(subId);
+
+                    if (subGroup == null)
+                    {
+                        IKey subTitle = L10n.lang("bbs.ui.camera.panels.effects.subgroup." + subcategory);
+                        int subColor = KeyframeTrackCatalog.subcategoryTone(group.color, EffectsClip.getSubcategoryOrderIndex(subcategory));
+                        boolean defaultCollapsed = !EffectsClip.isPrimarySubcategory(subcategory);
+                        subGroup = new TrackGroup(subId, subTitle, subColor, collapsed.getOrDefault(subId, defaultCollapsed));
+                        groups.put(subId, subGroup);
+                        group.children.add(subGroup);
+                    }
+
+                    targetGroup = subGroup;
+                }
+            }
+
             if (!sheet.isBoneTrack && family != KeyframeTrackCatalog.Family.ACTIONS)
             {
-                sheet.color = effect.isEmpty() ? KeyframeTrackCatalog.color(sheet.id) : KeyframeTrackCatalog.shade(group.color, sheet.id);
+                sheet.color = effect.isEmpty() ? KeyframeTrackCatalog.color(sheet.id) : KeyframeTrackCatalog.shade(targetGroup.color, sheet.id);
             }
 
             if (custom != null)
@@ -131,7 +156,7 @@ public final class UIKeyframeTrackLayout
             }
 
             sheet.separator = false;
-            group.add(sheet);
+            targetGroup.add(sheet);
         }
 
         groups.values().forEach(group -> AddonTrackPresentation.order(group.children));

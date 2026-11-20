@@ -10,6 +10,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.ui.film.views.GizmoViewState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.DragStrategy;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -145,6 +147,47 @@ public class Gizmo
         this.mode = mode;
 
         return changed;
+    }
+
+    public GizmoViewState captureView()
+    {
+        return new GizmoViewState(
+            new Matrix4f(this.lastRenderMatrix),
+            this.hasLastRenderMatrix,
+            new Matrix4f(this.lastCameraView),
+            this.hasLastCameraView,
+            new Matrix4f(this.lastSphereMatrix),
+            this.hasLastSphereMatrix,
+            new Matrix4f(this.bakedRotationMatrix),
+            this.bakedGesture,
+            this.lastSphereLocalRadius,
+            this.lastDistanceScale,
+            this.lastSx,
+            this.lastSy,
+            this.lastSz,
+            this.viewportHeight,
+            this.mask,
+            this.sphereHovered);
+    }
+
+    public void restoreView(GizmoViewState state)
+    {
+        this.lastRenderMatrix.set(state.lastRenderMatrix());
+        this.hasLastRenderMatrix = state.hasLastRenderMatrix();
+        this.lastCameraView.set(state.lastCameraView());
+        this.hasLastCameraView = state.hasLastCameraView();
+        this.lastSphereMatrix.set(state.lastSphereMatrix());
+        this.hasLastSphereMatrix = state.hasLastSphereMatrix();
+        this.bakedRotationMatrix.set(state.bakedRotationMatrix());
+        this.bakedGesture = state.bakedGesture();
+        this.lastSphereLocalRadius = state.lastSphereLocalRadius();
+        this.lastDistanceScale = state.lastDistanceScale();
+        this.lastSx = state.lastSx();
+        this.lastSy = state.lastSy();
+        this.lastSz = state.lastSz();
+        this.viewportHeight = state.viewportHeight();
+        this.mask = state.mask();
+        this.sphereHovered = state.sphereHovered();
     }
 
     private void ensureDefaultMode()
@@ -360,19 +403,24 @@ public class Gizmo
         }
 
         Minecraft mc = Minecraft.getInstance();
-        float pixelScale = mc.getWindow().getWidth() / (float) Math.max(1, context.menu.width);
+        int fbWidth = context.menu instanceof DetachedPanelMenu detached
+            ? detached.getWindow().getViewport().pixelWidth()
+            : mc.getWindow().getWidth();
+        float pixelScale = fbWidth / (float) Math.max(1, context.menu.width);
         int pw = Math.max(1, Math.min(512, Math.round(rw * pixelScale)));
         int ph = Math.max(1, Math.min(512, Math.round(rh * pixelScale)));
         float scaleX = pw / (float) rw;
         float scaleY = ph / (float) rh;
 
-        this.sphereHighlight.setup(Link.bbs("gizmo_sphere_highlight"));
-
-        Texture texture = this.sphereHighlight.getFramebuffer().getMainTexture();
-
-        if (texture.width != pw || texture.height != ph)
+        Texture texture;
+        try (RenderPassState state = new RenderPassState())
         {
-            this.sphereHighlight.resize(pw, ph);
+            this.sphereHighlight.setup(Link.bbs("gizmo_sphere_highlight"));
+            texture = this.sphereHighlight.getFramebuffer().getMainTexture();
+            if (texture.width < pw || texture.height < ph)
+            {
+                this.sphereHighlight.resize(Math.max(texture.width, pw), Math.max(texture.height, ph));
+            }
         }
 
         boolean moved = !this.maskValid
@@ -384,7 +432,6 @@ public class Gizmo
         if (moved)
         {
             context.batcher.flush();
-
             try (RenderPassState state = new RenderPassState())
             {
                 GlStateManager._disableScissorTest();
@@ -400,6 +447,7 @@ public class Gizmo
                 float baseRing = 0.22F * BBSSettings.axesScale.get();
                 float radiusScale = baseRing > 1.0E-6F ? this.lastSphereLocalRadius / baseRing : 1F;
                 this.rings.drawSphere(this.lastSphereMatrix, projection, STENCIL_TRACKBALL / 255F, 0F, 0F, 1F, radiusScale);
+                this.sphereHighlight.unbind();
             }
 
             this.lastMaskMatrix.set(this.lastSphereMatrix);
@@ -596,6 +644,34 @@ public class Gizmo
         MatrixStackUtils.restoreMatrices();
 
         GL11.glDepthFunc(GL11.GL_ALWAYS);
+    }
+
+    /** Compute sphere placement from the last stencil render matrix without drawing. */
+    public void updateSpherePlacement()
+    {
+        if (!this.hasLastRenderMatrix || !BBSSettings.gizmos.get())
+        {
+            return;
+        }
+
+        PoseStack stack = new PoseStack();
+        MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
+        this.applyBakedRotation(stack);
+
+        float distanceScale = this.getDistanceScale(stack);
+
+        stack.pushPose();
+        stack.scale(distanceScale, distanceScale, distanceScale);
+        this.updateFlipSigns(stack);
+
+        GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(
+            this.activeDragHandle(), this.mask, this.innerScale(), this.lastSx, this.lastSy, this.lastSz, false);
+
+        this.lastDistanceScale = distanceScale;
+        this.lastSphereLocalRadius = GizmoHandleLayout.trackballRadius(layout);
+        this.lastSphereMatrix.set(stack.last().pose());
+        this.hasLastSphereMatrix = true;
+        stack.popPose();
     }
 
     private void drawGizmo(PoseStack stack)

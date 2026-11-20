@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dock.DockStackInfo;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
@@ -43,6 +44,11 @@ public final class FilmTabVisibilityCoordinator
 
     public boolean isEditAreaPanelActive()
     {
+        if (BBSModClient.getWindows().isDetached(this.host.dock().getHost(), this.host.editAreaPanelId()))
+        {
+            return true;
+        }
+
         DockStackInfo editAreaStack = this.host.dock().getDockStackByPanelId().get(this.host.editAreaPanelId());
 
         return editAreaStack != null && this.host.editAreaPanelId().equals(editAreaStack.activePanelId);

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
@@ -13,6 +14,8 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.windows.DetachedWindow;
+import mchorse.bbs_mod.ui.windows.DetachedWindowManager;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
@@ -121,6 +124,23 @@ public class FilmActorControl
     }
 
     public void toggleMousePointer(boolean disable)
+    {
+        DetachedWindowManager manager = BBSModClient.getWindows();
+        DetachedWindow window = manager.getInputWindow();
+
+        if (window == null)
+        {
+            this.toggleMousePointerInternal(disable);
+            return;
+        }
+
+        try (DetachedWindowManager.Scope scope = manager.scope(window, false))
+        {
+            this.toggleMousePointerInternal(disable);
+        }
+    }
+
+    private void toggleMousePointerInternal(boolean disable)
     {
         this.look.reset();
 

@@ -9,20 +9,35 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.IntFunction;
 
 /** Bounded history shared by health feedback and manually animated inventory changes. */
 public final class HotbarAnimationSampler
 {
-    private final HotbarClip.Frame frame;
-    private final Film film;
-    private final Map<String, MapType> snapshots = new HashMap<>();
+    private final float tick;
+    private final boolean enabled;
+    private final IntFunction<MapType> source;
     private final MapType[] history = new MapType[21];
+
+    private static IntFunction<MapType> history(HotbarClip.Frame frame, Film film)
+    {
+        Map<String, MapType> snapshots = new HashMap<>();
+        return offset -> HotbarReplaySource.resolve(offset == 0 ? frame : new HotbarClip.Frame(frame.clip(),
+            Math.max(0F, (float) Math.floor(frame.localTick()) - offset),
+            Math.max(0F, (float) Math.floor(frame.filmTick()) - offset), frame.order()), film, snapshots);
+    }
 
     public HotbarAnimationSampler(HotbarClip.Frame frame, Film film)
     {
-        this.frame = frame;
-        this.film = film;
-        this.history[0] = HotbarReplaySource.resolve(frame, film, this.snapshots);
+        this(frame.filmTick(), frame.clip().vanillaAnimations.get(), history(frame, film));
+    }
+
+    public HotbarAnimationSampler(float tick, boolean enabled, IntFunction<MapType> source)
+    {
+        this.tick = tick;
+        this.enabled = enabled;
+        this.source = source;
+        this.history[0] = source.apply(0);
     }
 
     public MapType state()
@@ -32,8 +47,7 @@ public final class HotbarAnimationSampler
 
     public HotbarMotion motion()
     {
-        boolean enabled = this.frame.clip().vanillaAnimations.get();
-        if (enabled)
+        if (this.enabled)
         {
             for (int i = 0; i < 9; i++)
             {
@@ -41,16 +55,14 @@ public final class HotbarAnimationSampler
             }
             this.pickup("offhand", "offhand_bob");
         }
-        return HotbarMotion.sample(this.frame.filmTick(), enabled, this::previous);
+        return HotbarMotion.sample(this.tick, this.enabled, this::previous);
     }
 
     private MapType previous(int offset)
     {
         if (this.history[offset] == null)
         {
-            this.history[offset] = HotbarReplaySource.resolve(new HotbarClip.Frame(this.frame.clip(),
-                Math.max(0F, (float) Math.floor(this.frame.localTick()) - offset),
-                Math.max(0F, (float) Math.floor(this.frame.filmTick()) - offset), this.frame.order()), this.film, this.snapshots);
+            this.history[offset] = this.source.apply(offset);
         }
         return this.history[offset];
     }

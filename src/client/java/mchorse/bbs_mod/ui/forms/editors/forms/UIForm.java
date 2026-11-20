@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.forms.editors.forms;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -186,7 +185,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     protected Matrix4f getOrigin(float transition, String path, TransformSpace space)
     {
         Form root = FormUtils.getRoot(this.form);
-        MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(this.editor.renderer.getTargetEntity(), transition);
+        MatrixCache map = this.editor.renderer.collectMatrices(root, transition);
         Matrix4f matrix = space.placesOnOwnFrame() ? map.get(path).matrix() : map.get(path).origin();
 
         return matrix == null ? Matrices.EMPTY_4F : matrix;
@@ -199,7 +198,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     {
         Form root = FormUtils.getRoot(this.form);
 
-        return FormUtilsClient.getRenderer(root).collectMatrices(this.editor.renderer.getTargetEntity(), transition).get(path).evaluatedRotation();
+        return this.editor.renderer.collectMatrices(root, transition).get(path).evaluatedRotation();
     }
 
     /**
@@ -295,6 +294,8 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
         data.putInt("panel", this.panels.indexOf(this.view));
         data.putDouble("scroll", this.view.options.scroll.getScroll());
+        UIPoseEditor pose = this.getPoseEditor();
+        if (pose != null && pose.getGroup() != null) data.putString("pose_bone", pose.getGroup());
     }
 
     @Override
@@ -304,5 +305,6 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
         this.setPanel(this.panels.get(data.getInt("panel")));
         this.view.options.scroll.setScroll(data.getDouble("scroll"));
+        if (data.has("pose_bone")) this.pickBone(data.getString("pose_bone"));
     }
 }

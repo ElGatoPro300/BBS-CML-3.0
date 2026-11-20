@@ -6,6 +6,7 @@
 uniform sampler2D Sampler0;
 layout(std140) uniform BBSImageOverlay {
     int BlendMode;
+    int Premultiplied;
 };
 
 layout(location = 0) in vec2 texCoord0;
@@ -16,6 +17,10 @@ layout(location = 0) out vec4 fragColor;
 void main()
 {
     vec4 tex = texture(Sampler0, texCoord0);
+    if (Premultiplied != 0 && tex.a > 0.0)
+    {
+        tex.rgb /= tex.a;
+    }
     vec4 tint = vertexColor * ColorModulator;
     float alpha = tex.a * tint.a;
 

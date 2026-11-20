@@ -21,6 +21,7 @@ import mchorse.bbs_mod.api.client.events.RegisterPreviewOverlaysEvent;
 import mchorse.bbs_mod.api.client.events.RegisterTrackPresentationEvent;
 import mchorse.bbs_mod.api.client.events.RegisterValueWidgetsEvent;
 import mchorse.bbs_mod.api.events.AddonShutdownEvent;
+import mchorse.bbs_mod.api.events.ModelBlockPickCallback;
 import mchorse.bbs_mod.api.replays.TrackPresentationRegistry;
 import mchorse.bbs_mod.audio.SoundManager;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
@@ -28,6 +29,7 @@ import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClientClip;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClientClip;
+import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
 import mchorse.bbs_mod.camera.controller.CameraController;
@@ -43,17 +45,27 @@ import mchorse.bbs_mod.client.renderer.item.GunItemRenderer;
 import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.collab.locks.ModelBlockPickGuard;
+import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
+import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
+import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.graphics.FramebufferManager;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
+import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
+import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.l10n.L10n;
@@ -86,6 +98,7 @@ import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
 import mchorse.bbs_mod.ui.utils.keys.SdlInput;
+import mchorse.bbs_mod.ui.windows.DetachedWindowManager;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.ScreenshotRecorder;
@@ -129,6 +142,9 @@ public class BBSModClient implements ClientModInitializer
     private static TextureManager textures;
     private static final SoftTransparency softTransparency = new SoftTransparency();
     private static final ShadowCasters shadowCasters = new ShadowCasters();
+    private static final FluidLiveManager liveFluids = new FluidLiveManager();
+    private static final FluidDrawQueue fluidDraws = new FluidDrawQueue();
+    private static final DetachedWindowManager windows = new DetachedWindowManager();
     private static FramebufferManager framebuffers;
     private static SoundManager sounds;
     private static VideoManager videos;
@@ -207,6 +223,21 @@ public class BBSModClient implements ClientModInitializer
     public static SoftTransparency getSoftTransparency()
     {
         return softTransparency;
+    }
+
+    public static FluidLiveManager getLiveFluids()
+    {
+        return liveFluids;
+    }
+
+    public static FluidDrawQueue getFluidDraws()
+    {
+        return fluidDraws;
+    }
+
+    public static DetachedWindowManager getWindows()
+    {
+        return windows;
     }
 
     public static FramebufferManager getFramebuffers()
@@ -292,6 +323,18 @@ public class BBSModClient implements ClientModInitializer
     public static KeyMapping getKeyRecordVideo()
     {
         return keyRecordVideo;
+    }
+
+    public static boolean matchesPlaybackControlKey(int key, int scancode)
+    {
+        for (KeyMapping binding : new KeyMapping[] {keyPlayFilm, keyPauseFilm, keyRecordVideo, keyPlayFilmAndRecord, keyDashboard})
+        {
+            if (binding != null && binding.matches(new net.minecraft.client.input.KeyEvent(key, scancode, 0)))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean isVideoExportDelayPending()
@@ -449,6 +492,7 @@ public class BBSModClient implements ClientModInitializer
         provider.register(new AddonIconSourcePack());
 
         textures = new TextureManager(provider);
+        TextureTweenManager.initialize();
         framebuffers = new FramebufferManager();
         sounds = new SoundManager(provider);
         videos = new VideoManager();
@@ -556,6 +600,7 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.getFactoryCameraClips()
             .register(Link.bbs("audio"), AudioClientClip.class, new ClipFactoryData(Icons.SOUND, 0xffc825))
             .register(Link.bbs("tracker"), TrackerClientClip.class, new ClipFactoryData(Icons.USER, 0x4cedfc))
+            .register(Link.bbs("pov"), PovCameraClientClip.class, new ClipFactoryData(Icons.VISIBLE, 0x4cedfc))
             .register(Link.bbs("curve"), CurveClientClip.class, new ClipFactoryData(Icons.ARC, 0xff1493))
             .register(Link.bbs("video"), VideoClientClip.class, new ClipFactoryData(Icons.VIDEO_CAMERA, 0xd21f3c))
             .register(Link.bbs("effects"), EffectsClientClip.class, new ClipFactoryData(Icons.FADING, 0x8a2be2));
@@ -565,6 +610,7 @@ public class BBSModClient implements ClientModInitializer
         UIClip.setup();
         UIKeyframeFactory.setup();
         UIValueMap.setup();
+        CollabKeyframeSettingsUi.register();
 
         BBSMod.events.post(new RegisterFormRenderersEvent());
         BBSMod.events.post(new RegisterFormEditorsEvent());
@@ -605,11 +651,17 @@ public class BBSModClient implements ClientModInitializer
             BBSMod.setClientRegistryManager(handler.registryAccess());
         });
 
+        ModelBlockPickCallback.EVENT.register((world, pos) -> !ModelBlockPickGuard.isDenied(world, pos));
+
         /* Disconnect can arrive on Netty; resource cleanup requires the client OpenGL context. */
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
         {
             BBSMod.setRegistryManager(null);
             BBSMod.setClientRegistryManager(null);
+            PovHandDepth.of(client.gameRenderer).close();
+            windows.closeAll();
+            TextureTweenManager.get().invalidateAll();
+            liveFluids.clear();
             dashboard = null;
             films = new Films();
             this.stopVideoRecording();
@@ -624,6 +676,8 @@ public class BBSModClient implements ClientModInitializer
             films.reset();
             cameraController.reset();
         }));
+
+        SceneRenderBackend.worldChanges(liveFluids::clear, () -> TextureTweenManager.get().invalidateAll());
 
         ClientTickEvents.START_CLIENT_TICK.register((client) ->
         {
@@ -646,6 +700,9 @@ public class BBSModClient implements ClientModInitializer
         {
             Minecraft mc = Minecraft.getInstance();
 
+            windows.tick();
+            liveFluids.tick();
+
             /* The join event can be missed after a resource reload or a dimension change. */
             if (BBSMod.getRegistryManager() == null && client.level != null)
             {
@@ -660,6 +717,9 @@ public class BBSModClient implements ClientModInitializer
 
             cameraController.update();
             films.updateRecordingNotices();
+            CollabPresenceClient.stepCursors();
+            CollabPresenceClient.flushPendingCursor();
+            CollabCommitClientNetwork.tickCommitColors();
 
             if (videos != null)
             {
@@ -673,6 +733,10 @@ public class BBSModClient implements ClientModInitializer
             {
                 films.update();
                 textures.update();
+            }
+            else
+            {
+                films.updatePausedRecording();
             }
 
             if (playFilmAndRecordFilmId != null && this.hasPendingPlayFilmAndRecord() && !films.has(playFilmAndRecordFilmId))
@@ -740,6 +804,9 @@ public class BBSModClient implements ClientModInitializer
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
+            windows.closeAll();
+            TextureTweenManager.get().invalidateAll();
+            liveFluids.clear();
             SettingsThread.flush();
             if (videoRecorder != null)
             {
@@ -1161,6 +1228,18 @@ public class BBSModClient implements ClientModInitializer
 
     private void keyRecordReplay()
     {
+        if (CoopSessionClient.isCoopTakeActive())
+        {
+            Recorder coopRecorder = getFilms().stopRecording();
+
+            if (coopRecorder != null && !coopRecorder.hasNotStarted())
+            {
+                CoopSessionClient.sendTakeDirect(coopRecorder);
+            }
+
+            return;
+        }
+
         UIDashboard dashboard = getDashboardIfCreated();
         UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
         Film film = panel == null ? null : panel.getData();

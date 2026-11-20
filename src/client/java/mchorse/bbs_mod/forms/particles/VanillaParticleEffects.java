@@ -49,7 +49,9 @@ public final class VanillaParticleEffects
         {
             if (args.startsWith("{"))
             {
-                return type.codec().codec().parse(JsonOps.INSTANCE, JsonParser.parseString(args)).result().orElse(null);
+                Minecraft client = Minecraft.getInstance();
+                return type.codec().codec().parse(client.level == null ? JsonOps.INSTANCE : client.level.registryAccess().createSerializationContext(JsonOps.INSTANCE),
+                    JsonParser.parseString(args)).result().orElse(null);
             }
 
             if (args.isEmpty())

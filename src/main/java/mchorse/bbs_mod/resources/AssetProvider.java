@@ -39,6 +39,19 @@ public class AssetProvider
         return sourcePacks == null ? Collections.emptyList() : sourcePacks;
     }
 
+    public boolean hasAsset(Link link)
+    {
+        for (ISourcePack pack : this.getPacks(link.source))
+        {
+            if (pack.hasAsset(link))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public InputStream getAsset(Link link) throws IOException
     {
         List<ISourcePack> packs = this.getPacks(link.source);

@@ -13,8 +13,11 @@ import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.DepthConvention;
@@ -22,6 +25,7 @@ import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ProjectionCache;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
@@ -32,6 +36,9 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
+import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
+import mchorse.bbs_mod.ui.film.views.FilmSceneAdapter;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -54,6 +61,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -199,7 +207,12 @@ public class BBSRendering
 
     public static boolean canReplaceFramebuffer()
     {
-        return customSize && renderingWorld;
+        return customSize && renderingWorld && !FilmPreviewCanvas.usesWindowTarget();
+    }
+
+    public static boolean hasPendingExportAction()
+    {
+        return pendingExportResolutionAction != null;
     }
 
     public static boolean isCustomSize()
@@ -533,6 +546,13 @@ public class BBSRendering
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
 
         BBSModClient.getFilms().renderHud(batcher2D, tickDelta);
+        CoopSessionClient.pollPopupKeys();
+        CoopSessionClient.update();
+
+        if (UIScreen.getCurrentMenu() == null && CoopSessionClient.pendingInvite != null)
+        {
+            CoopSessionClient.renderPopup(batcher2D, drawContext.guiWidth(), drawContext.guiHeight());
+        }
 
         if (BBSSettings.recordingOverlays.get() && UIScreen.getCurrentMenu() == null)
         {
@@ -582,36 +602,83 @@ public class BBSRendering
 
     public static void renderCoolStuff(LevelRenderContext worldRenderContext)
     {
-        try (WorldRenderScope scope = new WorldRenderScope())
+        if (isIrisShadowPass())
         {
-            /* Depth state is whatever the last engine pass left (with chroma terrain hidden, possibly
-             * the previous frame's UI at GL_ALWAYS); replays must depth test against each other. */
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            DepthConvention.depthCloserOrEqual();
+            renderCoolStuffBody(worldRenderContext);
 
-            if (worldRenderContext.poseStack() == null && worldRenderContext instanceof LevelRenderContextImpl impl)
+            return;
+        }
+
+        try (WorldRenderScope scope = new WorldRenderScope();
+            FluidDrawQueue.Scope fluidScope = BBSModClient.getFluidDraws().open())
+        {
+            renderCoolStuffBody(worldRenderContext);
+            fluidScope.flush();
+        }
+    }
+
+    private static void renderCoolStuffBody(LevelRenderContext worldRenderContext)
+    {
+        /* Depth state is whatever the last engine pass left (with chroma terrain hidden, possibly
+         * the previous frame's UI at GL_ALWAYS); replays must depth test against each other. */
+        GlStateManager._enableDepthTest();
+        GlStateManager._depthMask(true);
+        DepthConvention.depthCloserOrEqual();
+
+        if (worldRenderContext.poseStack() == null && worldRenderContext instanceof LevelRenderContextImpl impl)
+        {
+            /* Minecraft 1.21.4 and Iris shadow passes already install the view in
+             * RenderSystem's model-view stack. Match the identity stack used for
+             * vanilla entities so buffered geometry and VAOs apply it only once. */
+            impl.setPoseStack(new PoseStack());
+        }
+
+        InverseView.set(new Matrix3f().rotation(Minecraft.getInstance().gameRenderer.mainCamera().rotation()));
+
+        if (SecondarySceneRenderer.get().isRendering())
+        {
+            if (!isIrisShadersEnabled())
             {
-                /* Minecraft 1.21.4 and Iris shadow passes already install the view in
-                 * RenderSystem's model-view stack. Match the identity stack used for
-                 * vanilla entities so buffered geometry and VAOs apply it only once. */
-                impl.setPoseStack(new PoseStack());
+                RenderBackend.bindFramebuffer(SecondarySceneRenderer.get().getActiveTarget());
             }
 
-            InverseView.set(new Matrix3f().rotation(Minecraft.getInstance().gameRenderer.mainCamera().rotation()));
+            SecondarySceneRenderer.get().renderScene(FilmSceneAdapter.wrap(worldRenderContext));
 
+            return;
+        }
+
+        if (isIrisShadersEnabled() && !isIrisShadowPass())
+        {
+            effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
+        }
+
+        PovHandDepth depth = PovHandDepth.of(Minecraft.getInstance().gameRenderer);
+        boolean captureDepth = depth.isActive() && !isIrisShadowPass() && !isRenderingOffscreen();
+        if (captureDepth)
+        {
+            depth.captureWorld();
+        }
+        try
+        {
             if (Minecraft.getInstance().gui.screen() instanceof UIScreen screen)
             {
                 screen.renderInWorld(worldRenderContext);
             }
 
             BBSModClient.getFilms().render(worldRenderContext);
-
-            if (!isIrisShadowPass())
+        }
+        finally
+        {
+            if (captureDepth)
             {
-                /* Capture the target that received the replays, before later passes clear or replace its depth. */
-                effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
+                    depth.captureReplays();
             }
+        }
+
+        if (!isIrisShadowPass())
+        {
+            /* Capture the target that received the replays, before later passes clear or replace its depth. */
+            effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
         }
     }
 
@@ -748,6 +815,26 @@ public class BBSRendering
         }
 
         IrisUtils.trackTexture(texture);
+    }
+
+    public static void untrackTexture(Texture texture)
+    {
+        if (!iris)
+        {
+            return;
+        }
+
+        IrisUtils.untrackTexture(texture);
+    }
+
+    public static void clearTrackedTextures()
+    {
+        if (!iris)
+        {
+            return;
+        }
+
+        IrisUtils.clearTrackedTextures();
     }
 
     public static float[] calculateTangents(float[] t, float[] v, float[] n, float[] u)
@@ -1066,7 +1153,7 @@ public class BBSRendering
 
     public static boolean isRenderingOffscreen()
     {
-        return FormRenderCommands.get().isOffscreen();
+        return FormRenderCommands.get().isOffscreen() || SecondarySceneRenderer.get().isRendering() || iris && IrisUtils.isRenderingOffscreen();
     }
 
     public static void setMainBound(boolean bound)

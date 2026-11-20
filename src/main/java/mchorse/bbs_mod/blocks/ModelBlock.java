@@ -1,7 +1,10 @@
 package mchorse.bbs_mod.blocks;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.api.events.ModelBlockPickCallback;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.collab.locks.AssetLockManager;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.network.ServerNetwork;
 
@@ -70,6 +73,11 @@ public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedB
     @Override
     protected ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state, boolean includeData)
     {
+        if (!ModelBlockPickCallback.EVENT.invoker().allowPick(world, pos))
+        {
+            return ItemStack.EMPTY;
+        }
+
         BlockEntity entity = world.getBlockEntity(pos);
 
         if (entity instanceof ModelBlockEntity modelBlock)
@@ -175,5 +183,10 @@ public class ModelBlock extends Block implements EntityBlock, SimpleWaterloggedB
         }
 
         super.playerDestroy(world, player, pos, state, be, tool);
+
+        if (world instanceof ServerLevel serverWorld)
+        {
+            AssetLockManager.removeForAsset(serverWorld.getServer(), AssetLockType.MODEL_BLOCK, AssetLockManager.modelBlockId(world, pos));
+        }
     }
 }

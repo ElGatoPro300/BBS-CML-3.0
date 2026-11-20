@@ -8,29 +8,44 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
+import mchorse.bbs_mod.film.pov.PovCameraShake;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
+import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
+import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
+import org.objectweb.asm.Opcodes;
+
 @Mixin(GameRenderer.class)
-public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host
+public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host, PovHandDepth.Host, SecondarySceneRenderer.Host
 {
     @Unique
     private final FormRenderCommands bbs$formCommands = new FormRenderCommands();
@@ -43,6 +58,24 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
 
     @Unique
     private final FormLighting bbs$formLighting = new FormLighting();
+
+    @Unique
+    private final PovHandDepth bbs$povHandDepth = new PovHandDepth();
+
+    @Unique
+    private final SecondarySceneRenderer bbs$secondaryViews = new SecondarySceneRenderer();
+
+    @Override
+    public SecondarySceneRenderer bbs$getSecondaryViews()
+    {
+        return this.bbs$secondaryViews;
+    }
+
+    @Override
+    public PovHandDepth bbs$getPovHandDepth()
+    {
+        return this.bbs$povHandDepth;
+    }
 
     @Override
     public ModelGlowRenderer bbs$getModelGlow()
@@ -80,12 +113,50 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         this.bbs$modelGlow.close();
         this.bbs$formLighting.close();
         this.bbs$formCommands.close();
+        this.bbs$povHandDepth.close();
+        this.bbs$secondaryViews.close();
+    }
+
+    @Inject(method = "getMainCamera", at = @At("HEAD"), cancellable = true)
+    private void bbs$secondaryCamera(CallbackInfoReturnable<Camera> cir)
+    {
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            cir.setReturnValue(this.bbs$secondaryViews.getActiveCamera());
+        }
+    }
+
+    @Inject(method = "getProjectionMatrix", at = @At("RETURN"))
+    private void bbs$filmAspect(float fov, CallbackInfoReturnable<Matrix4f> cir)
+    {
+        if (BBSRendering.isCustomSize() && !this.bbs$secondaryViews.isRendering())
+        {
+            /* Target allocation may use the physical window for Iris, but framing belongs to the film. */
+            Matrix4f projection = cir.getReturnValue();
+
+            projection.m00(projection.m11() * BBSRendering.getVideoHeight() / BBSRendering.getVideoWidth());
+        }
+    }
+
+    @Inject(method = "render", at = @At("HEAD"))
+    private void bbs$beginModelPreviewFrame(CallbackInfo info)
+    {
+        TextureTweenManager.get().beginFrame();
+        if (BBSModClient.getTextures() != null) BBSModClient.getTextures().getModelPreviews().beginFrame();
+    }
+
+    @Inject(method = "render", at = @At("RETURN"))
+    private void bbs$renderWindows(CallbackInfo info)
+    {
+        BBSModClient.getWindows().renderAll();
     }
 
     @Inject(method = "render3dHud", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;clearDepthTexture(Lcom/mojang/renderpearl/api/textures/GpuTexture;D)V"))
     private void bbs$composeOutlinesBeforeHand(CallbackInfo info)
     {
+        this.bbs$povHandDepth.captureScene();
         BBSRendering.onWorldGeometryComplete();
+        this.bbs$secondaryViews.renderPrimaryOverlay();
     }
     /**
      * This injection cancels bobbing when camera controller takes over
@@ -94,6 +165,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     public void onBob(CameraRenderState cameraState, PoseStack matrices, CallbackInfo ci)
     {
         if (BBSModClient.getCameraController().getCurrent() != null
+            || PovPlaybackFrame.current(0F) != null
             || FirstPersonHandBobbing.find(Minecraft.getInstance().player, 0F) != null)
         {
             ci.cancel();
@@ -117,47 +189,37 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     }
 
     /**
-     * This injection replaces the camera roll when camera controller takes over. The vanilla
-     * hurt and death tilt of the camera entity stays on top of it, so the damage shake is not
-     * lost in first person playback.
+     * Camera roll and recorded hurt tilt share the normal vanilla/Iris view hook.
      */
     @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
     public void onTiltViewWhenHurt(CameraRenderState cameraState, PoseStack matrices, CallbackInfo info)
     {
+        Minecraft client = Minecraft.getInstance();
+        float tickDelta = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         CameraController controller = BBSModClient.getCameraController();
+        PovPlaybackFrame frame = PovPlaybackFrame.current(tickDelta);
 
-        if (controller.getCurrent() == null || BBSRendering.isIrisShadowPass())
+        if (BBSRendering.isIrisShadowPass() || controller.getCurrent() == null && frame == null)
         {
             return;
         }
 
-        matrices.rotate(Axis.ZP.rotationDegrees(controller.getRoll()));
-
-        Minecraft client = Minecraft.getInstance();
-
-        if (cameraState.entityRenderState.isLiving)
+        if (controller.getCurrent() != null)
         {
-            float hurt = cameraState.entityRenderState.hurtTime;
+            matrices.rotate(Axis.ZP.rotationDegrees(controller.getRoll()));
+        }
 
-            if (cameraState.entityRenderState.isDeadOrDying)
-            {
-                float deathTilt = Math.min(cameraState.entityRenderState.deathTime, 20F);
+        float strength = client.options.damageTiltStrength().get().floatValue();
 
-                matrices.rotate(Axis.ZP.rotationDegrees(40F - 8000F / (deathTilt + 200F)));
-            }
-
-            if (hurt >= 0F && cameraState.entityRenderState.hurtDuration > 0)
-            {
-                hurt /= cameraState.entityRenderState.hurtDuration;
-                hurt = Mth.sin(hurt * hurt * hurt * hurt * (float) Math.PI);
-
-                float yaw = cameraState.entityRenderState.hurtDir;
-                float strength = (float) (-hurt * 14D * client.options.damageTiltStrength().get());
-
-                matrices.rotate(Axis.YP.rotationDegrees(-yaw));
-                matrices.rotate(Axis.ZP.rotationDegrees(strength));
-                matrices.rotate(Axis.YP.rotationDegrees(yaw));
-            }
+        if (frame != null)
+        {
+            PovCameraShake.apply(matrices, frame, strength);
+        }
+        else if (cameraState.entityRenderState.isLiving)
+        {
+            PovCameraShake.apply(matrices, new PovHurtSample(cameraState.entityRenderState.hurtTime,
+                cameraState.entityRenderState.hurtDuration, cameraState.entityRenderState.hurtDir,
+                cameraState.entityRenderState.isDeadOrDying ? cameraState.entityRenderState.deathTime : 0F), strength);
         }
 
         info.cancel();
@@ -168,9 +230,19 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     {
         ICameraController current = BBSModClient.getCameraController().getCurrent();
 
-        if (current instanceof PlayCameraController)
+        if (current instanceof PlayCameraController && PovPlaybackFrame.current(0F) == null)
         {
             info.cancel();
+        }
+    }
+
+    @WrapMethod(method = "renderItemInHand")
+    private void bbs$selectHandDepth(CameraRenderState cameraState, float tickDelta, Matrix4fc view, Operation<Void> original)
+    {
+        try (PovHandDepth.Scope scope = BBSRendering.isIrisShadersEnabled() ? null
+            : this.bbs$povHandDepth.beginHands(PovPlaybackFrame.current(tickDelta), false))
+        {
+            original.call(cameraState, tickDelta, view);
         }
     }
 
@@ -193,6 +265,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     {
         this.bbs$modelOutlines.beginWorld();
         this.bbs$modelGlow.beginWorld();
+        this.bbs$povHandDepth.beginWorld(PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
         BBSRendering.onWorldRenderBegin();
     }
 

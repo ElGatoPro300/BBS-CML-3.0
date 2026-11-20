@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.client.render.SolidFeaturesStage;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.CloudStatus;
@@ -25,6 +26,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -46,6 +48,14 @@ import java.util.OptionalDouble;
 @Mixin(LevelRenderer.class)
 public class WorldRendererMixin
 {
+    @Inject(method = "canDrawEntityOutlines", at = @At("HEAD"), cancellable = true)
+    private void bbs$skipPrimaryOutlines(CallbackInfoReturnable<Boolean> cir)
+    {
+        if (SecondarySceneRenderer.get().isRendering())
+        {
+            cir.setReturnValue(false);
+        }
+    }
     @Shadow
     @Final
     private RenderTarget entityOutlineTarget;

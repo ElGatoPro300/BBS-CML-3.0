@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dock;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.settings.values.ui.DockPlacementMath;
@@ -385,6 +386,11 @@ public class FilmDockLayout
 
     public boolean isDockPanelActive(String panelId)
     {
+        if (BBSModClient.getWindows().isDetached(this.host, panelId))
+        {
+            return true;
+        }
+
         DockStackInfo stack = this.dockStackByPanelId.get(panelId);
 
         return stack != null && panelId.equals(stack.activePanelId);
@@ -512,7 +518,9 @@ public class FilmDockLayout
             }
         }
 
-        return this.maximizedPanelId == null ? root : new EditorLayoutNode.PanelNode(this.maximizedPanelId);
+        EditorLayoutNode result = this.maximizedPanelId == null ? root : new EditorLayoutNode.PanelNode(this.maximizedPanelId);
+
+        return BBSModClient.getWindows().dockTree(this.host, result);
     }
 
     private void toggleMaximizePanel(String panelId)

@@ -46,25 +46,30 @@ public final class HudSurfaceRenderer
 
     public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphicsExtractor> painter)
     {
-        BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, painter));
+        render(stack, batcher, link, layout, layout.nativeWidth, layout.nativeHeight, painter);
     }
 
-    private static void renderSurface(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphicsExtractor> painter)
+    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<GuiGraphicsExtractor> painter)
+    {
+        BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, width, height, painter));
+    }
+
+    private static void renderSurface(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, int width, int height, Consumer<GuiGraphicsExtractor> painter)
     {
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope(stack))
         {
             Framebuffer framebuffer = surface(link);
-            if (framebuffer.getMainTexture().width != layout.nativeWidth * 2 || framebuffer.getMainTexture().height != layout.nativeHeight * 2)
+            if (framebuffer.getMainTexture().width != width * HudDrawContext.SCALE || framebuffer.getMainTexture().height != height * HudDrawContext.SCALE)
             {
-                framebuffer.resize(layout.nativeWidth * 2, layout.nativeHeight * 2);
+                framebuffer.resize(width * HudDrawContext.SCALE, height * HudDrawContext.SCALE);
             }
             GlStateManager._disableScissorTest();
             GlStateManager._depthMask(true);
             BBSRendering.colorMask(true, true, true, true);
             GL11.glClearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
-            BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, layout.nativeWidth, layout.nativeHeight, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+            BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
             GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
@@ -73,6 +78,7 @@ public final class HudSurfaceRenderer
                 layout.nativeWidth, layout.nativeHeight, local -> painter.accept(local.getContext()));
             scope.restoreTarget();
             layout.overlay.texture = link;
+            layout.overlay.premultipliedTexture = true;
             UIImageRenderer.renderImage(stack, batcher, layout.overlay);
             batcher.flush();
         }

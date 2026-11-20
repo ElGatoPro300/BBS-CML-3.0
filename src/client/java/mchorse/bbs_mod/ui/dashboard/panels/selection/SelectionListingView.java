@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.ui.dashboard.panels.selection;
 
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.ContentType;
@@ -69,6 +72,7 @@ public class SelectionListingView
         this.namesList.openOnSingleClick(false);
         this.namesList.setFileIcon(this.host.getFileIcon());
         this.namesList.setFileIconProvider(this.host::getIconFor);
+        this.namesList.setFilmBadgeIdProvider((p) -> this.host.typeOf(p.toString()) == ContentType.FILMS ? this.host.localOf(p.toString()) : null);
         this.names.label(UIKeys.GENERAL_SEARCH);
 
         this.search = new UITextbox(this::filter);
@@ -171,9 +175,12 @@ public class SelectionListingView
         for (DataPath path : this.namesList.getVisibleList())
         {
             ContentType type = this.host.typeOf(path.toString());
+            String filmLockId = type == ContentType.FILMS && !path.folder ? this.host.localOf(path.toString()) : null;
+
             this.mosaic.add(new UIAssetTile(path, this.host.getIconFor(path), this.selection::contains,
                 this.namesList::setCurrent, (picked) -> this.host.openData(picked.toString()))
-                .filmThumbnail(type == ContentType.FILMS ? type.getRepository() : null, path.toString()));
+                .filmThumbnail(type == ContentType.FILMS ? type.getRepository() : null, path.toString())
+                .filmLock(filmLockId));
         }
 
         this.mosaic.resize();
@@ -220,9 +227,24 @@ public class SelectionListingView
             canDupe |= !path.folder;
         }
 
+        boolean editable = true;
+
+        for (DataPath path : this.selection)
+        {
+            String full = path.toString();
+
+            if (this.host.typeOf(full) == ContentType.FILMS
+                && !AssetLockUi.isFilmEditableInList(this.host.localOf(full), path.folder))
+            {
+                editable = false;
+
+                break;
+            }
+        }
+
         this.canDupe = canDupe;
-        this.canRename = this.selection.size() == 1;
-        this.canRemove = !this.selection.isEmpty();
+        this.canRename = this.selection.size() == 1 && editable;
+        this.canRemove = !this.selection.isEmpty() && editable;
     }
 
     public List<DataPath> snapshotSelected()
@@ -286,7 +308,9 @@ public class SelectionListingView
     {
         /* Two menus, by what the click landed on: bringing a project in answers
          * "there is nothing here", and has no business on top of an entry */
-        if (this.snapshotSelected().isEmpty())
+        List<DataPath> selected = this.snapshotSelected();
+
+        if (selected.isEmpty())
         {
             try
             {
@@ -315,6 +339,21 @@ public class SelectionListingView
         if (this.host.canRename()) menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, this.host::renameSelected);
         if (this.host.canDupe()) menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, this.host::dupeSelected);
         if (this.host.canRemove()) menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, this.host::removeSelected);
+
+        if (selected.size() == 1 && AssetLockClient.canManage())
+        {
+            DataPath one = selected.get(0);
+            String full = one.toString();
+
+            if (!one.folder && this.host.typeOf(full) == ContentType.FILMS)
+            {
+                String filmId = this.host.localOf(full);
+
+                menu.action(Icons.LOCKED, AssetLockUi.lockActionLabel(AssetLockType.FILM),
+                    () -> AssetLockUi.openMenu(this.host.getContext(), AssetLockType.FILM, filmId));
+            }
+        }
+
         /* Taking a project off the trail is not deleting it, and the two sit next
          * to each other here, so they are worded well apart */
         menu.action(Icons.CLOSE, UIKeys.SELECTION_FORGET, this.host::forgetSelected);
@@ -346,6 +385,11 @@ public class SelectionListingView
         default ContentType typeOf(String path)
         {
             return null;
+        }
+
+        default String localOf(String path)
+        {
+            return path;
         }
 
         UIContext getContext();

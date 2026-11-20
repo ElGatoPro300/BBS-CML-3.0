@@ -183,8 +183,11 @@ public class Texture
 
     public void delete()
     {
-        GlStateManager._deleteTexture(this.id);
-        this.id = -1;
+        if (this.id >= 0)
+        {
+            GlStateManager._deleteTexture(this.id);
+            this.id = -1;
+        }
     }
 
     public void setSize(int width, int height)

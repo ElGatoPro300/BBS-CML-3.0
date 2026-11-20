@@ -47,6 +47,8 @@ public interface ReplayListActionsHost
 
     void updateFilmEditor();
 
+    void syncStructureSnapshot();
+
     void setActiveReplay(Replay replay);
 
     void openFormEditor(ValueForm form, boolean editing, Consumer<Form> consumer);

@@ -23,7 +23,7 @@ import java.util.WeakHashMap;
 
 /**
  * Bridges a BBS raw-GL Texture into the vanilla two-phase GUI so
- * DrawContext.drawTexture can sample it. Zero-copy: adopts the GL id.
+ * GuiGraphicsExtractor.drawTexture can sample it. Zero-copy: adopts the GL id.
  */
 public final class AdoptedTexture extends AbstractTexture
 {

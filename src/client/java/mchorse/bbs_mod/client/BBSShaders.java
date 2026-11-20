@@ -5,6 +5,7 @@ import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -79,6 +80,7 @@ public class BBSShaders
     public static RenderPipeline outlineMaskPipeline;
     public static RenderPipeline outlineHorizontalPipeline;
     public static RenderPipeline outlineCompositePipeline;
+    public static RenderPipeline povHandDepthPipeline;
 
     public static RenderPipeline pickerPreviewPipeline;
     public static RenderPipeline pickerBillboardPipeline;
@@ -102,6 +104,14 @@ public class BBSShaders
             .withBindGroupLayout(BBSUniforms.PAINT.getLayout())
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .build());
+
+        povHandDepthPipeline = RenderPipelines.register(RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/pov_hand_depth"))
+            .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/outline_screen"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/pov_hand_depth"))
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .build());
 
         colorEffectsPipeline = RenderPipelines.register(RenderPipeline.builder()
@@ -311,6 +321,11 @@ public class BBSShaders
     public static RenderPipeline getSoftArmorGlintPipeline()
     {
         return SOFT_ARMOR_GLINT;
+    }
+
+    public static GlProgram getPovHandDepth()
+    {
+        return getProgram(povHandDepthPipeline);
     }
 
     public static GlProgram getSoftArmorGlint()

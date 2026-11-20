@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -12,14 +13,19 @@ import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
+import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.context.UISubmenuAction;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /** Film window commands and persistence; the shared dock owns all geometry. */
@@ -148,6 +154,41 @@ final class FilmLayoutController
         }
     }
 
+    void fillDockPanelMenu(ContextMenuManager menu, String id)
+    {
+        UIContext context = this.panel.getContext();
+
+        if (context == null || !this.panel.isDockLayoutInteractionEnabled())
+        {
+            return;
+        }
+
+        Set<String> available = this.availablePanelIds();
+        Set<String> present = new HashSet<>(DockStackCollector.panelIds(this.settings.getFilmLayoutRoot()));
+        present.retainAll(available);
+
+        if (present.contains(id) && present.size() > 1)
+        {
+            menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, () -> this.setVisible(id, false));
+        }
+
+        available.removeAll(present);
+
+        if (!available.isEmpty())
+        {
+            UIDropdown.UIDropdownList list = new UIDropdown.UIDropdownList(new Area(context.mouseX, context.mouseY, 0, 0), true);
+            menu.custom(list);
+            menu.action(new UISubmenuAction(list, Icons.ADD, UIKeys.GENERAL_ADD, submenu ->
+            {
+                for (String missing : available)
+                {
+                    submenu.action(this.panel.getDockPanelIcon(missing), this.panel.getDockPanelLabel(missing),
+                        () -> this.setVisible(missing, true));
+                }
+            }));
+        }
+    }
+
     void fillLayoutMenu(ContextMenuManager menu)
     {
         menu.action(this.isLocked() ? Icons.LOCKED : Icons.UNLOCKED,
@@ -172,6 +213,8 @@ final class FilmLayoutController
         Set<String> present = DockStackCollector.panelIds(root);
         Set<String> hidden = this.settings.getHiddenPanels(ValueEditorLayout.FILM);
 
+        present.retainAll(this.availablePanelIds());
+
         if (!visible && present.size() <= 1)
         {
             return;
@@ -182,9 +225,35 @@ final class FilmLayoutController
         if (visible)
         {
             hidden.remove(id);
+
+            if (UIFreeCameraPanel.ID.equals(id) || UIFilmCommitsView.ID.equals(id))
+            {
+                PanelPlacement placement = this.settings.getPlacement(ValueEditorLayout.FILM, id);
+
+                if (placement == null)
+                {
+                    placement = UIFreeCameraPanel.ID.equals(id)
+                        ? new PanelPlacement(List.of("preview"), EditorLayoutNode.EDGE_RIGHT, 0.5F, false)
+                        : new PanelPlacement(List.of("editArea"), -1, 0.5F, false);
+                }
+
+                String anchor = UIFreeCameraPanel.ID.equals(id) ? "preview" : "editArea";
+
+                root = PanelPlacement.apply(root, id, placement, anchor);
+            }
         }
         else
         {
+            if (UIFreeCameraPanel.ID.equals(id) || UIFilmCommitsView.ID.equals(id))
+            {
+                this.settings.setPlacement(ValueEditorLayout.FILM, id, PanelPlacement.describe(root, id));
+
+                if (UIFreeCameraPanel.ID.equals(id))
+                {
+                    this.panel.freeCamera.setActive(false);
+                }
+            }
+
             hidden.add(id);
             root = EditorLayoutNode.copyWithRemovedPanel(root, id);
         }

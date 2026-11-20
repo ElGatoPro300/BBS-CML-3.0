@@ -5,6 +5,12 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.modifiers.TranslateClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.collab.commits.CommitUi;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.collab.coop.UICoopInvitePanel;
+import mchorse.bbs_mod.collab.network.CollabCoopClientNetwork;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -23,6 +29,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
+
+import net.minecraft.client.Minecraft;
 
 import java.util.Map;
 import java.util.Set;
@@ -78,7 +86,7 @@ public class FilmShellActions
         this.host = host;
     }
 
-    public void fillFilmContextMenu(ContextMenuManager menu)
+    public void fillHistoryToolsMenu(ContextMenuManager menu)
     {
         Film data = this.host.data();
 
@@ -94,6 +102,55 @@ public class FilmShellActions
         {
             UIOverlay.addOverlay(context, new UIUndoHistoryOverlay(panel), 200, 0.6F);
         });
+
+        if (CollabFilmClientNetwork.isConnected())
+        {
+            menu.action(Icons.GRAPH, UIKeys.COLLAB_COMMITS_OPEN_HISTORY, () -> CommitUi.openFilm(data.getId()));
+        }
+    }
+
+    public void fillCollabToolsMenu(ContextMenuManager menu)
+    {
+        Film data = this.host.data();
+
+        if (data == null || !CollabFilmClientNetwork.isConnected())
+        {
+            return;
+        }
+
+        UIContext context = this.host.uiContext();
+
+        if (BbsOpClientState.canInviteCoop() && !CoopSessionClient.isInSession() && data.replays.getList().size() >= 2)
+        {
+            menu.action(Icons.USER, UIKeys.COLLAB_COOP_MENU_REQUEST, () ->
+            {
+                UIOverlay.addOverlay(context, new UICoopInvitePanel(data.getId()), 240, 220);
+            });
+        }
+
+        CoopSessionClient.Room room = CoopSessionClient.room;
+
+        if (room != null && room.isRecording())
+        {
+            Minecraft mc = Minecraft.getInstance();
+
+            if (mc.player != null && room.host.equals(mc.player.getUUID()))
+            {
+                menu.action(Icons.CLOSE, UIKeys.COLLAB_COOP_MENU_DISBAND, () -> CollabCoopClientNetwork.sendCancel(room.id));
+            }
+        }
+    }
+
+    public void fillEditorToolsMenu(ContextMenuManager menu)
+    {
+        Film data = this.host.data();
+
+        if (data == null)
+        {
+            return;
+        }
+
+        UIContext context = this.host.uiContext();
 
         menu.action(Icons.ARROW_RIGHT, UIKeys.FILM_MOVE_TITLE, () ->
         {

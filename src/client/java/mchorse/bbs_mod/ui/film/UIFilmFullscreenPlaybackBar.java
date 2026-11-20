@@ -118,7 +118,10 @@ public class UIFilmFullscreenPlaybackBar extends UIElement
 
         if (texture != null && texture.width > 0 && texture.height > 0)
         {
-            Vector2i viewport = Vectors.resize(texture.width / (float) texture.height, screenW, screenH);
+            float aspect = BBSRendering.isCustomSize()
+                ? Math.max(1, BBSRendering.getVideoWidth()) / (float) Math.max(1, BBSRendering.getVideoHeight())
+                : texture.width / (float) texture.height;
+            Vector2i viewport = Vectors.resize(aspect, screenW, screenH);
             int viewportX = (screenW - viewport.x) / 2;
             int viewportY = (screenH - viewport.y) / 2;
 

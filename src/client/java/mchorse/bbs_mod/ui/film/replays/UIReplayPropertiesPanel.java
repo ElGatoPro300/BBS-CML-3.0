@@ -1,12 +1,17 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
+import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.controller.UIFilmController;
+import mchorse.bbs_mod.ui.film.pov.UIPovReplaySection;
 import mchorse.bbs_mod.ui.forms.UINestedEdit;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -44,6 +49,7 @@ public class UIReplayPropertiesPanel extends UIElement
     public UIButton pickAxesPreviewBone;
 
     private UIReplayList list;
+    private final UIPovReplaySection pov;
 
     public UIReplayPropertiesPanel(UIFilmPanel filmPanel)
     {
@@ -135,11 +141,20 @@ public class UIReplayPropertiesPanel extends UIElement
             }
         });
 
+        this.pov = new UIPovReplaySection(
+            () ->
+            {
+                filmPanel.replayEditor.setCategory(UIReplaysEditor.ReplayCategory.POV_HAND);
+                filmPanel.showPanel(filmPanel.replayEditor);
+                filmPanel.getController().setPov(UIFilmController.CAMERA_MODE_FIRST_PERSON);
+            },
+            this::edit, this::editPovHandForm);
         this.properties = UI.scrollView(5, 6,
             new UISection(UIKeys.FILM_REPLAY_REPLAY, this.pickEdit, this.enabled, this.label, this.nameTag,
                 UI.label(UIKeys.FILM_REPLAY_LOOPING), this.looping).stateId("replay"),
             new UISection(UIKeys.FILM_REPLAY_SHADOW, this.shadow, this.shadowSize).stateId("shadow"),
             new UISection(UIKeys.FILM_REPLAY_ACTOR, this.actor, this.fp, this.faithfulInventory, this.faithfulItems).stateId("actor"),
+            this.pov,
             new UISection(UIKeys.CAMERA_PANELS_RELATIVE, this.relative,
                 UI.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ)).stateId("relative"),
             new UISection(UIKeys.FILM_REPLAY_AXES_PREVIEW, this.axesPreview, this.pickAxesPreviewBone).stateId("axes_preview")
@@ -162,6 +177,16 @@ public class UIReplayPropertiesPanel extends UIElement
         this.list = list;
     }
 
+    private void editPovHandForm(boolean editing)
+    {
+        Replay replay = this.list == null ? null : this.list.getSelectedReplayFirst();
+
+        if (replay != null)
+        {
+            this.list.openPovHandEditor(replay, editing, this.pov.handForm::setForm);
+        }
+    }
+
     public Consumer<Form> getFormConsumer()
     {
         return this.pickEdit::setForm;
@@ -180,6 +205,7 @@ public class UIReplayPropertiesPanel extends UIElement
 
     public void setReplay(Replay replay)
     {
+        this.pov.fill(replay);
         this.properties.setVisible(replay != null);
 
         if (replay != null)
@@ -235,5 +261,7 @@ public class UIReplayPropertiesPanel extends UIElement
         }
 
         super.render(context);
+
+        ReadOnlyOverlay.ensureAttached(this, !BbsOpClientState.canEdit(BbsOpDomain.FILM));
     }
 }

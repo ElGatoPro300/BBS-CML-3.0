@@ -142,16 +142,6 @@ public class UITextbox extends UIBaseTextbox implements ITextColoring
         super.resize();
 
         this.textbox.area.copy(this.area);
-
-        if (!this.textbox.hasBackground())
-        {
-            int h = this.textbox.getFont().getHeight();
-
-            this.textbox.area.x += 4;
-            this.textbox.area.y += ((this.area.h - h) / 2);
-            this.textbox.area.w -= 8;
-            this.textbox.area.h = h;
-        }
     }
 
     @Override

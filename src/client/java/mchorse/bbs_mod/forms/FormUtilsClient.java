@@ -3,10 +3,14 @@ package mchorse.bbs_mod.forms;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FormRenderEvents;
+import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
+import mchorse.bbs_mod.collab.sync.OversizedRowPainter;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.forms.forms.FluidForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ItemForm;
@@ -22,6 +26,7 @@ import mchorse.bbs_mod.forms.renderers.AnchorFormRenderer;
 import mchorse.bbs_mod.forms.renderers.BillboardFormRenderer;
 import mchorse.bbs_mod.forms.renderers.BlockFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ExtrudedFormRenderer;
+import mchorse.bbs_mod.forms.renderers.FluidFormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.FramebufferFormRenderer;
@@ -83,6 +88,15 @@ public class FormUtilsClient
         register(VanillaParticleForm.class, VanillaParticleFormRenderer::new);
         register(TrailForm.class, TrailFormRenderer::new);
         register(FramebufferForm.class, FramebufferFormRenderer::new);
+        register(FluidForm.class, FluidFormRenderer::new);
+    }
+
+    public static void resetColorShaders()
+    {
+        if (customVertexConsumerProvider != null)
+        {
+            customVertexConsumerProvider.getColorShaders().close();
+        }
     }
 
     public static CustomVertexConsumerProvider getProvider()
@@ -185,6 +199,9 @@ public class FormUtilsClient
             }
             else renderer.renderUI(context, x1, y1, x2, y2);
         }
+
+        OversizedRowPainter.paintFormCell(form, context, x1, y1, x2, y2);
+        AssetLockUi.renderFormCellOverlay(form, context, x1, y1, x2, y2);
     }
 
     public static void render(Form form, FormRenderingContext context)
