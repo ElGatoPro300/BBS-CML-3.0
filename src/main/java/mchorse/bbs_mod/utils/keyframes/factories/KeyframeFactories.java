@@ -35,6 +35,7 @@ public class KeyframeFactories
     public static final ItemStackKeyframeFactory ITEM_STACK = new ItemStackKeyframeFactory();
     public static final ActionsConfigKeyframeFactory ACTIONS_CONFIG = new ActionsConfigKeyframeFactory();
     public static final ActionsOverlayKeyframeFactory ACTIONS_OVERLAY = new ActionsOverlayKeyframeFactory();
+    public static final FormulaKeyframeFactory FORMULA = new FormulaKeyframeFactory();
     public static final IKKeyframeFactory IK =new IKKeyframeFactory();
     public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
     public static final WindKeyframeFactory WIND = new WindKeyframeFactory();
@@ -145,6 +146,7 @@ public class KeyframeFactories
         FACTORIES.put("item_stack", ITEM_STACK);
         FACTORIES.put("actions_config", ACTIONS_CONFIG);
         FACTORIES.put("actions_overlay", ACTIONS_OVERLAY);
+        FACTORIES.put("formula", FORMULA);
         FACTORIES.put("shape_keys", SHAPE_KEYS);
         FACTORIES.put("particle_settings", PARTICLE_SETTINGS);
 

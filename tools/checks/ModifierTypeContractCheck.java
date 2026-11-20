@@ -156,7 +156,8 @@ public class ModifierTypeContractCheck
                 /* A link (an image), a text (the replay a mask follows) or the actions of an Action Overlay is keyed but no rule or formula can write it, so it is not a variable */
                 if (modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueLink
                     || modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueString
-                    || modifier.get(id) instanceof mchorse.bbs_mod.forms.values.ValueActionsOverlay)
+                    || modifier.get(id) instanceof mchorse.bbs_mod.forms.values.ValueActionsOverlay
+                    || modifier.get(id) instanceof mchorse.bbs_mod.modifiers.formula.ValueFormula)
                 {
                     continue;
                 }

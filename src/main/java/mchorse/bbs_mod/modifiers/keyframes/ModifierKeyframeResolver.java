@@ -152,7 +152,7 @@ public final class ModifierKeyframeResolver
 
         KeyframeChannel<?> raw = maps.get(path);
 
-        if (raw == null || raw.isEmpty() || raw.getFactory() != KeyframeFactories.STRING)
+        if (raw == null || raw.isEmpty() || (raw.getFactory() != KeyframeFactories.STRING && raw.getFactory() != KeyframeFactories.FORMULA))
         {
             return fixed;
         }
