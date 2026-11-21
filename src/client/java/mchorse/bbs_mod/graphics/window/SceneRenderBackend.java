@@ -5,9 +5,9 @@ import mchorse.bbs_mod.graphics.InverseView;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,14 +28,15 @@ public final class SceneRenderBackend
         return context.delta();
     }
 
-    public static void frustum(Camera camera, Matrix4f view, Matrix4f projection)
-    {}
+    public interface WorldHost
+    {
+        void bbs$renderSecondaryWorld(Camera camera);
+    }
 
-    public static void fog(Camera camera, float delta)
-    {}
-
-    public static void renderWorld(Camera camera, Matrix4f view, Matrix4f projection)
-    {}
+    public static void renderWorld(Camera camera)
+    {
+        ((WorldHost) Minecraft.getInstance().gameRenderer).bbs$renderSecondaryWorld(camera);
+    }
 
     public static final class CameraState implements AutoCloseable
     {

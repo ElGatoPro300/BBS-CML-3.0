@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.mixin.client.PovAdvancementToastAccessor;
 import mchorse.bbs_mod.mixin.client.PovRecipeToastAccessor;
+import mchorse.bbs_mod.mixin.client.PovRecipeToastItemAccessor;
 import mchorse.bbs_mod.mixin.client.PovSystemToastAccessor;
 import mchorse.bbs_mod.mixin.client.PovToastEntryAccessor;
 import mchorse.bbs_mod.mixin.client.PovToastManagerAccessor;
@@ -12,19 +13,18 @@ import mchorse.bbs_mod.mixin.client.PovTutorialToastAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.AdvancementToast;
 import net.minecraft.client.gui.components.toasts.RecipeToast;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.TutorialToast;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -98,8 +98,11 @@ public final class PovToastCapture
         else if (toast instanceof RecipeToast recipe)
         {
             clip.type.set("recipe");
-            List<RecipeHolder<?>> recipes = ((PovRecipeToastAccessor) recipe).bbs$getPovRecipes();
-            ItemStack icon = ItemStack.EMPTY;
+            PovRecipeToastAccessor access = (PovRecipeToastAccessor) recipe;
+            List<?> items = access.bbs$getPovDisplayItems();
+            int index = access.bbs$getPovDisplayIndex();
+            ItemStack icon = index >= 0 && index < items.size()
+                ? ((PovRecipeToastItemAccessor) items.get(index)).bbs$getPovUnlockedItem() : ItemStack.EMPTY;
             write(clip, tick, Component.translatable("recipe.toast.title"), Component.translatable("recipe.toast.description"), icon);
         }
         else if (toast instanceof TutorialToast tutorial)

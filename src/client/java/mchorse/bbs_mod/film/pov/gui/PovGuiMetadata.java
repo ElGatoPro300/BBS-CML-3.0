@@ -1,40 +1,34 @@
 package mchorse.bbs_mod.film.pov.gui;
 
-import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovCreativeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovMerchantScreenAccessor;
-import mchorse.bbs_mod.mixin.client.PovRecipeBookAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.BookEditScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.stats.RecipeBookSettings;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.resources.Identifier;
+import net.minecraft.stats.RecipeBookSettings;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffers;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /** Native codecs preserve recipe/merchant components; opaque metadata is not exposed as raw JSON in the UI. */
 public final class PovGuiMetadata
@@ -176,7 +170,7 @@ public final class PovGuiMetadata
         CompoundTag data = new CompoundTag();
         if (screen instanceof HorseInventoryScreen)
         {
-            data.putInt("ticks", ((PovHorseScreenAccessor) screen).bbs$getPovHorse().tickCount);
+            data.putInt("ticks", ((PovHorseScreenAccessor) screen).bbs$getPovMount().tickCount);
         }
         if (screen instanceof EnchantmentScreen book)
         {
@@ -187,10 +181,6 @@ public final class PovGuiMetadata
             data.putFloat("next_page_turning_speed", book.open);
             data.putFloat("page_turning_speed", book.oOpen);
         }
-        else if (screen instanceof BookEditScreen editor)
-        {
-            data.putInt("ticks", ((PovBookEditAccessor) editor).bbs$getPovBookTicks());
-        }
         return data.toString();
     }
 
@@ -198,7 +188,7 @@ public final class PovGuiMetadata
     {
         if (screen instanceof HorseInventoryScreen)
         {
-            ((PovHorseScreenAccessor) screen).bbs$getPovHorse().tickCount = decode(text).getInt("ticks").orElse(0);
+            ((PovHorseScreenAccessor) screen).bbs$getPovMount().tickCount = decode(text).getInt("ticks").orElse(0);
         }
         if (screen instanceof EnchantmentScreen book)
         {
@@ -209,10 +199,6 @@ public final class PovGuiMetadata
             book.flipA = data.getFloat("page_rotation_speed").orElse(0F);
             book.open = data.getFloat("next_page_turning_speed").orElse(0F);
             book.oOpen = data.getFloat("page_turning_speed").orElse(0F);
-        }
-        else if (screen instanceof BookEditScreen editor)
-        {
-            ((PovBookEditAccessor) editor).bbs$setPovBookTicks(decode(text).getInt("ticks").orElse(0));
         }
     }
 
