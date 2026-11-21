@@ -29,8 +29,8 @@ public abstract class MinecraftClientWindowMixin
         if (SceneRenderBackend.currentScreen() != screen) BBSModClient.getWindows().closeAll();
     }
 
-    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screen/Screen;Z)V", at = @At("HEAD"))
-    private void bbs$restoreWindowsBeforeDisconnect(Screen screen, boolean transferring, CallbackInfo ci)
+    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screen/Screen;)V", at = @At("HEAD"))
+    private void bbs$restoreWindowsBeforeDisconnect(Screen screen, CallbackInfo ci)
     {
         BBSModClient.getWindows().closeAll();
     }

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
 
 import net.irisshaders.iris.pathways.HandRenderer;
@@ -24,13 +25,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
-import org.joml.Matrix4fc;
-
 @Mixin(HandRenderer.class)
 public class HandRendererMixin
 {
     @WrapMethod(method = {"renderSolid", "renderTranslucent"}, remap = false)
-    private void bbs$selectHandDepth(Matrix4fc view, float tickDelta, Camera camera, GameRenderer renderer,
+    private void bbs$selectHandDepth(MatrixStack view, float tickDelta, Camera camera, GameRenderer renderer,
         WorldRenderingPipeline pipeline, Operation<Void> original)
     {
         try (PovHandDepth.Scope scope = PovHandDepth.of(renderer).beginHands(PovPlaybackFrame.current(tickDelta), true))

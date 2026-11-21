@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.HorseScreen;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.passive.AbstractDonkeyEntity;
 import net.minecraft.entity.passive.AbstractHorseEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.screen.HorseScreenHandler;
@@ -42,7 +43,7 @@ public final class PovGuiMountAdapter
             horse.writeCustomDataToNbt(mount);
             mount.putString("id", EntityType.getId(horse.getType()).toString());
             data.put("mount", mount);
-            data.putInt("mount_columns", source.bbs$getPovHorseColumns());
+            data.putInt("mount_columns", horse instanceof AbstractDonkeyEntity donkey && donkey.hasChest() ? donkey.getInventoryColumns() : 0);
         }
     }
 

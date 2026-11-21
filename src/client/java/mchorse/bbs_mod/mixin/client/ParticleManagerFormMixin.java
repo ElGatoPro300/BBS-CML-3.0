@@ -7,15 +7,17 @@ import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleManager;
 import net.minecraft.client.particle.ParticleTextureSheet;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.texture.TextureManager;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.particle.ParticleEffect;
 
 import org.spongepowered.asm.mixin.Final;
@@ -42,7 +44,7 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
     @Unique private VanillaParticleScope bbs$particleScope;
 
     @Shadow
-    public abstract void renderParticles(LightmapTextureManager lightmap, Camera camera, float transition);
+    public abstract void renderParticles(MatrixStack matrices, VertexConsumerProvider.Immediate consumers, LightmapTextureManager lightmap, Camera camera, float transition);
 
     @Override
     public VanillaParticleScope bbs$getParticleScope()
@@ -73,7 +75,8 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
             this.particles = isolated;
             try
             {
-                this.renderParticles(lightmap, camera, transition);
+                this.renderParticles(new MatrixStack(), MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers(),
+                    lightmap, camera, transition);
             }
             finally
             {
@@ -82,15 +85,14 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
         }
     }
 
-    @WrapOperation(method = "renderParticles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/ParticleTextureSheet;begin(Lnet/minecraft/client/render/Tessellator;Lnet/minecraft/client/texture/TextureManager;)Lnet/minecraft/client/render/BufferBuilder;"))
-    private BufferBuilder bbs$isolatedOpacity(ParticleTextureSheet sheet, Tessellator tessellator, TextureManager textures, Operation<BufferBuilder> original)
+    @WrapOperation(method = "renderParticles", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/ParticleTextureSheet;begin(Lnet/minecraft/client/render/BufferBuilder;Lnet/minecraft/client/texture/TextureManager;)V"))
+    private void bbs$isolatedOpacity(ParticleTextureSheet sheet, BufferBuilder builder, TextureManager textures, Operation<Void> original)
     {
-        BufferBuilder builder = original.call(sheet, tessellator, textures);
-        if (builder != null && VanillaParticleScope.translucent())
+        original.call(sheet, builder, textures);
+        if (VanillaParticleScope.translucent())
         {
             VanillaParticleScope.applyTransparency();
         }
-        return builder;
     }
 
     @Invoker("createParticle")
