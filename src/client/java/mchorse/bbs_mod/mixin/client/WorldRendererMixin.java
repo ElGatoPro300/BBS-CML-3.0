@@ -30,7 +30,7 @@ import org.lwjgl.opengl.GL11;
 @Mixin(LevelRenderer.class)
 public class WorldRendererMixin
 {
-    @Inject(method = "canDrawEntityOutlines", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "shouldShowEntityOutlines", at = @At("HEAD"), cancellable = true)
     private void bbs$skipPrimaryOutlines(CallbackInfoReturnable<Boolean> cir)
     {
         if (SecondarySceneRenderer.get().isRendering())

@@ -8,6 +8,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(Gui.class)
 public interface PovHudEffectAccessor
 {
-    @Accessor("spyglassScale")
+    @Accessor("scopeScale")
     float bbs$getPovSpyglassScale();
 }

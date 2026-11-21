@@ -11,9 +11,9 @@ import java.util.List;
 @Mixin(ChatComponent.class)
 public interface PovChatHudAccessor
 {
-    @Accessor("messages")
+    @Accessor("allMessages")
     List<GuiMessage> bbs$getPovMessages();
 
-    @Accessor("scrolledLines")
+    @Accessor("chatScrollbarPos")
     int bbs$getPovChatScroll();
 }

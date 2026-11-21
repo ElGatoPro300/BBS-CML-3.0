@@ -12,9 +12,9 @@ import java.util.List;
 @Mixin(ToastManager.class)
 public interface PovToastManagerAccessor
 {
-    @Accessor("visibleEntries")
+    @Accessor("visibleToasts")
     List<?> bbs$getPovToastEntries();
 
-    @Accessor("toastQueue")
+    @Accessor("queued")
     Deque<Toast> bbs$getPovToastQueue();
 }

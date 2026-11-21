@@ -8,10 +8,10 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(GameModeSwitcherScreen.class)
 public interface PovGameModeScreenAccessor
 {
-    @Accessor("gameMode")
+    @Accessor("currentlyHovered")
     GameModeSwitcherScreen.GameModeIcon bbs$getPovSelectedMode();
 
-    @Accessor("gameMode")
+    @Accessor("currentlyHovered")
     void bbs$setPovSelectedMode(GameModeSwitcherScreen.GameModeIcon mode);
 
 }

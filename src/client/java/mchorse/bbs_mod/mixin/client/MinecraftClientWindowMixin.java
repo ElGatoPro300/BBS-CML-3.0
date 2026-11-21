@@ -7,7 +7,6 @@ import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
 import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.gui.screens.Screen;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +14,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 /** Native editor window lifetime, render targets and focus. */
 @Mixin(Minecraft.class)
@@ -29,13 +30,13 @@ public abstract class MinecraftClientWindowMixin
         if (SceneRenderBackend.currentScreen() != screen) BBSModClient.getWindows().closeAll();
     }
 
-    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screen/Screen;Z)V", at = @At("HEAD"))
-    private void bbs$restoreWindowsBeforeDisconnect(Screen screen, boolean transferring, CallbackInfo ci)
+    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("HEAD"))
+    private void bbs$restoreWindowsBeforeDisconnect(CallbackInfo ci)
     {
         BBSModClient.getWindows().closeAll();
     }
 
-    @Inject(method = "getFramebuffer", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getMainRenderTarget", at = @At("HEAD"), cancellable = true)
     private void bbs$windowFramebuffer(CallbackInfoReturnable<RenderTarget> cir)
     {
         DetachedWindow window = BBSModClient.getWindows().getActive();
@@ -51,7 +52,7 @@ public abstract class MinecraftClientWindowMixin
         }
     }
 
-    @Inject(method = "isWindowFocused", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isWindowActive", at = @At("HEAD"), cancellable = true)
     private void bbs$editorWindowFocus(CallbackInfoReturnable<Boolean> cir)
     {
         if (BBSModClient.getWindows().inputHandle() != 0L) cir.setReturnValue(true);

@@ -8,15 +8,15 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(MerchantScreen.class)
 public interface PovMerchantScreenAccessor
 {
-    @Accessor("selectedIndex")
+    @Accessor("shopItem")
     int bbs$getPovTrade();
 
-    @Accessor("selectedIndex")
+    @Accessor("shopItem")
     void bbs$setPovTrade(int index);
 
-    @Accessor("indexStartOffset")
+    @Accessor("scrollOff")
     int bbs$getPovTradeScroll();
 
-    @Accessor("indexStartOffset")
+    @Accessor("scrollOff")
     void bbs$setPovTradeScroll(int index);
 }

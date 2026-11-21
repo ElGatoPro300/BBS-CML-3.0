@@ -3,22 +3,23 @@ package mchorse.bbs_mod.film.pov;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
+import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.mixin.client.PovEffectCaptureAccessor;
 import mchorse.bbs_mod.mixin.client.PovHudEffectAccessor;
 import mchorse.bbs_mod.mixin.client.PovOverlayCaptureInvoker;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.border.WorldBorder;
 
 import java.util.HashMap;
@@ -50,7 +51,7 @@ public final class PovScreenEffectCapture
     {
         this.sampled.clear();
         LocalPlayer player = client.player;
-        float phase = ((PovEffectCaptureAccessor) client.gameRenderer).bbs$getPovRendererTicks();
+        float phase = client.player.tickCount;
         this.write(client, "fire", !player.isSpectator() && (player.isOnFire() || player.isInLava()) ? 1F : 0F, phase, tick, clip -> {});
         this.write(client, "frost", player.getPercentFrozen(), phase, tick, clip -> {});
         this.write(client, "pumpkin", player.getItemBySlot(EquipmentSlot.HEAD).is(Items.CARVED_PUMPKIN) ? 1F : 0F, phase, tick, clip -> {});
@@ -99,7 +100,7 @@ public final class PovScreenEffectCapture
 
     private void floating(Minecraft client, int tick)
     {
-        PovEffectCaptureAccessor renderer = (PovEffectCaptureAccessor) client.gameRenderer;
+        PovEffectCaptureAccessor renderer = (PovEffectCaptureAccessor) ((GameRendererAccessor) client.gameRenderer).bbs$getPovScreenEffects();
         int time = renderer.bbs$getPovFloatingTime();
         ItemStack item = renderer.bbs$getPovFloatingItem();
         if (time > this.floatingTime)

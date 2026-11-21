@@ -23,8 +23,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -37,13 +35,10 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
-import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.objectweb.asm.Opcodes;
 
 @Mixin(GameRenderer.class)
 public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host, PovHandDepth.Host, SecondarySceneRenderer.Host
@@ -124,18 +119,6 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         if (this.bbs$secondaryViews.isRendering())
         {
             cir.setReturnValue(this.bbs$secondaryViews.getActiveCamera());
-        }
-    }
-
-    @Inject(method = "getProjectionMatrix", at = @At("RETURN"))
-    private void bbs$filmAspect(float fov, CallbackInfoReturnable<Matrix4f> cir)
-    {
-        if (BBSRendering.isCustomSize() && !this.bbs$secondaryViews.isRendering())
-        {
-            /* Target allocation may use the physical window for Iris, but framing belongs to the film. */
-            Matrix4f projection = cir.getReturnValue();
-
-            projection.m00(projection.m11() * BBSRendering.getVideoHeight() / BBSRendering.getVideoWidth());
         }
     }
 

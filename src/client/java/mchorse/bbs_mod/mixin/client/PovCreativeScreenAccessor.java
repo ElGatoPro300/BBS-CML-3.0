@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.CreativeModeTab;
 
@@ -24,27 +24,27 @@ public interface PovCreativeScreenAccessor
         throw new AssertionError();
     }
 
-    @Accessor("INVENTORY")
+    @Accessor("CONTAINER")
     static SimpleContainer bbs$getPovSharedInventory()
     {
         throw new AssertionError();
     }
 
-    @Accessor("scrollPosition")
+    @Accessor("scrollOffs")
     float bbs$getPovScroll();
 
-    @Accessor("scrollPosition")
+    @Accessor("scrollOffs")
     void bbs$setPovScroll(float scroll);
 
     @Accessor("searchBox")
     EditBox bbs$getPovSearch();
 
-    @Accessor("operatorTabEnabled")
+    @Accessor("displayOperatorCreativeTab")
     boolean bbs$hasPovOperatorTab();
 
     @Invoker("setSelectedTab")
     void bbs$selectPovTab(CreativeModeTab group);
 
-    @Invoker("search")
+    @Invoker("refreshSearchResults")
     void bbs$searchPovItems();
 }
