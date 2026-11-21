@@ -1,6 +1,6 @@
 {
-    "vertex": "outline_screen",
-    "fragment": "pov_hand_depth",
+    "vertex": "bbs:core/outline_screen",
+    "fragment": "bbs:core/pov_hand_depth",
     "attributes": ["Position", "UV0"],
     "samplers": [
         {"name": "Sampler0"}, {"name": "Sampler1"}, {"name": "Sampler2"},

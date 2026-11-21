@@ -4,7 +4,6 @@ import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovCreativeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovMerchantScreenAccessor;
-import mchorse.bbs_mod.mixin.client.PovRecipeBookAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 
 import net.minecraft.client.MinecraftClient;
@@ -24,7 +23,6 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.NbtString;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.recipe.book.RecipeBookOptions;
 import net.minecraft.registry.Registries;
@@ -34,7 +32,6 @@ import net.minecraft.village.TradeOfferList;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /** Native codecs preserve recipe/merchant components; opaque metadata is not exposed as raw JSON in the UI. */
 public final class PovGuiMetadata
@@ -44,12 +41,7 @@ public final class PovGuiMetadata
         NbtCompound data = new NbtCompound();
         NbtCompound recipes = new NbtCompound();
         client.player.getRecipeBook().getOptions().writeNbt(recipes);
-        NbtList known = new NbtList();
-        for (Identifier id : ((PovRecipeBookAccessor) client.player.getRecipeBook()).bbs$getPovKnownRecipes())
-        {
-            known.add(NbtString.of(id.toString()));
-        }
-        recipes.put("known", known);
+        PovGuiRecipeBook.capture(client.player.getRecipeBook(), client.world.getRegistryManager(), recipes);
         data.put("recipes", recipes);
         NbtList fields = new NbtList();
         for (TextFieldWidget field : fields(screen))
@@ -99,20 +91,9 @@ public final class PovGuiMetadata
 
     public static void prepare(PovGuiPlayer player, NbtCompound data)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
         NbtCompound recipes = data.getCompound("recipes");
+        PovGuiRecipeBook.restore(player.getRecipeBook(), MinecraftClient.getInstance().world.getRegistryManager(), recipes);
         player.getRecipeBook().setOptions(RecipeBookOptions.fromNbt(recipes));
-        Set<Identifier> known = ((PovRecipeBookAccessor) player.getRecipeBook()).bbs$getPovKnownRecipes();
-        known.clear();
-        for (NbtElement entry : recipes.getList("known", NbtElement.STRING_TYPE))
-        {
-            Identifier id = Identifier.tryParse(entry.asString());
-            if (id != null)
-            {
-                known.add(id);
-            }
-        }
-        player.getRecipeBook().refresh();
     }
 
     public static void apply(Screen screen, NbtCompound data)
