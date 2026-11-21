@@ -11,7 +11,4 @@ public interface PovHorseScreenAccessor
 {
     @Accessor("entity")
     AbstractHorseEntity bbs$getPovHorse();
-
-    @Accessor("slotColumnCount")
-    int bbs$getPovHorseColumns();
 }

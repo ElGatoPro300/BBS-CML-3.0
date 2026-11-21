@@ -12,7 +12,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.registry.entry.RegistryEntry;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -42,8 +41,8 @@ public class PovFogMixin
         }
     }
 
-    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;hasStatusEffect(Lnet/minecraft/registry/entry/RegistryEntry;)Z"))
-    private static boolean bbs$fogStatus(LivingEntity entity, RegistryEntry<StatusEffect> effect, Operation<Boolean> original)
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;hasStatusEffect(Lnet/minecraft/entity/effect/StatusEffect;)Z"))
+    private static boolean bbs$fogStatus(LivingEntity entity, StatusEffect effect, Operation<Boolean> original)
     {
         PovPlaybackFrame frame = PovScreenEffects.current();
         if (frame != null && effect.equals(StatusEffects.NIGHT_VISION))

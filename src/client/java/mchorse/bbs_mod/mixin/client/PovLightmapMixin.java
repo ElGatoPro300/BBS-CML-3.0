@@ -9,7 +9,6 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.registry.entry.RegistryEntry;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -46,8 +45,8 @@ public class PovLightmapMixin
         }
     }
 
-    @WrapOperation(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;hasStatusEffect(Lnet/minecraft/registry/entry/RegistryEntry;)Z"))
-    private boolean bbs$recordedNightVision(ClientPlayerEntity player, RegistryEntry<StatusEffect> effect, Operation<Boolean> original)
+    @WrapOperation(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;hasStatusEffect(Lnet/minecraft/entity/effect/StatusEffect;)Z"))
+    private boolean bbs$recordedNightVision(ClientPlayerEntity player, StatusEffect effect, Operation<Boolean> original)
     {
         PovPlaybackFrame frame = PovScreenEffects.current();
         if (frame != null && effect.equals(StatusEffects.NIGHT_VISION))
