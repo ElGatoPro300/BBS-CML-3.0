@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -9,6 +9,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(AbstractHorse.class)
 public interface PovHorseInventoryAccessor
 {
-    @Accessor("items")
+    @Accessor("inventory")
     SimpleContainer bbs$getPovHorseStorage();
 }

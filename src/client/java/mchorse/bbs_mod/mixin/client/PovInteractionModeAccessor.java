@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(MultiPlayerGameMode.class)
 public interface PovInteractionModeAccessor
 {
-    @Accessor("gameMode")
+    @Accessor("localPlayerMode")
     GameType bbs$getPovGameMode();
 
-    @Accessor("gameMode")
+    @Accessor("localPlayerMode")
     void bbs$setPovGameMode(GameType mode);
 }

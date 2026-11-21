@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(EditBox.class)
 public interface PovTextFieldAccessor
 {
-    @Accessor("selectionEnd")
+    @Accessor("highlightPos")
     int bbs$getPovSelectionEnd();
 
     @Accessor("suggestion")

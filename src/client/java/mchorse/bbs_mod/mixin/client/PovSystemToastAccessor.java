@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.mixin.client;
 
 import net.minecraft.client.gui.components.toasts.SystemToast;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -15,6 +15,6 @@ public interface PovSystemToastAccessor
     @Accessor("title")
     Component bbs$getPovSystemTitle();
 
-    @Accessor("lines")
+    @Accessor("messageLines")
     List<FormattedCharSequence> bbs$getPovSystemLines();
 }

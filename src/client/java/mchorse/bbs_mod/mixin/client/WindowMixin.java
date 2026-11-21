@@ -144,14 +144,14 @@ public class WindowMixin
         }
     }
 
-    @Inject(method = "getScaleFactor", at = @At("HEAD"), cancellable = true)
-    public void onGetScaleFactor(CallbackInfoReturnable<Double> info)
+    @Inject(method = "getGuiScale", at = @At("HEAD"), cancellable = true)
+    public void onGetScaleFactor(CallbackInfoReturnable<Integer> info)
     {
         DetachedWindow window = BBSModClient.getWindows().getActive();
 
         if (window != null)
         {
-            info.setReturnValue(window.getViewport().scale());
+            info.setReturnValue(Math.max(1, (int) Math.round(window.getViewport().scale())));
         }
     }
 }

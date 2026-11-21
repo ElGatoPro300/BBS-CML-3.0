@@ -1,8 +1,5 @@
 package mchorse.bbs_mod.mixin.client;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.PovScreenEffects;
 import mchorse.bbs_mod.film.replays.pov.actions.PovEffectMath;
@@ -22,6 +19,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 @Mixin(LightmapRenderStateExtractor.class)
 public class PovLightmapMixin
@@ -58,7 +58,7 @@ public class PovLightmapMixin
         return original.call(player, effect);
     }
 
-    @WrapOperation(method = "extract", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;getNightVisionScale(Lnet/minecraft/world/entity/LivingEntity;F)F"))
+    @WrapOperation(method = "extract", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;nightVisionScale(Lnet/minecraft/world/entity/LivingEntity;F)F"))
     private float bbs$nightVisionStrength(LivingEntity entity, float delta, Operation<Float> original)
     {
         PovPlaybackFrame frame = PovScreenEffects.current();

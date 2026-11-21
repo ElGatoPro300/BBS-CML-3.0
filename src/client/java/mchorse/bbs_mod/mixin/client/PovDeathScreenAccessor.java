@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(DeathScreen.class)
 public interface PovDeathScreenAccessor
 {
-    @Accessor("message")
+    @Accessor("causeOfDeath")
     Component bbs$getPovDeathMessage();
 
-    @Accessor("scoreText")
+    @Accessor("deathScore")
     Component bbs$getPovScoreText();
 }
