@@ -21,9 +21,7 @@ import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
@@ -42,7 +40,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.joml.Matrix4f;
 import org.joml.Quaternionfc;
 
-import org.objectweb.asm.Opcodes;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.textures.GpuTexture;
 
 @Mixin(GameRenderer.class)
 public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host, PovHandDepth.Host, SecondarySceneRenderer.Host
@@ -279,20 +278,20 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     }
 
     @WrapMethod(method = "renderHand")
-    private void bbs$selectHandDepth(Camera camera, float tickDelta, Matrix4f view, Operation<Void> original)
+    private void bbs$selectHandDepth(float tickDelta, boolean handHidden, Matrix4f view, Operation<Void> original)
     {
         try (PovHandDepth.Scope scope = BBSRendering.isIrisShadersEnabled() ? null
             : this.bbs$povHandDepth.beginHands(PovPlaybackFrame.current(tickDelta), false))
         {
-            original.call(camera, tickDelta, view);
+            original.call(tickDelta, handHidden, view);
         }
     }
 
-    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V"))
-    private void bbs$saveSceneBeforeHandClear(int mask, boolean errorCheck, Operation<Void> original)
+    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))
+    private void bbs$saveSceneBeforeHandClear(CommandEncoder encoder, GpuTexture texture, double depth, Operation<Void> original)
     {
         this.bbs$povHandDepth.captureScene();
-        original.call(mask, errorCheck);
+        original.call(encoder, texture, depth);
     }
 
     /**

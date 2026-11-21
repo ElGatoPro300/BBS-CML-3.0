@@ -28,7 +28,7 @@ public class KeyboardMixin
     }
 
     @Inject(method = "onChar", at = @At("HEAD"), cancellable = true)
-    private void bbs$blockPlaybackText(long window, int codePoint, int modifiers, CallbackInfo info)
+    private void bbs$blockPlaybackText(CallbackInfo info)
     {
         if (PovPlaybackInput.isLocked())
         {

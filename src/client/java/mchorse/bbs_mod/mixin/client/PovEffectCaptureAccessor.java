@@ -1,26 +1,23 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.gui.hud.InGameOverlayRenderer;
 import net.minecraft.item.ItemStack;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(GameRenderer.class)
+@Mixin(InGameOverlayRenderer.class)
 public interface PovEffectCaptureAccessor
 {
     @Accessor("floatingItem")
     ItemStack bbs$getPovFloatingItem();
 
-    @Accessor("floatingItemTimeLeft")
+    @Accessor("floatingItemTimer")
     int bbs$getPovFloatingTime();
 
-    @Accessor("floatingItemWidth")
+    @Accessor("floatingItemOffsetX")
     float bbs$getPovFloatingX();
 
-    @Accessor("floatingItemHeight")
+    @Accessor("floatingItemOffsetY")
     float bbs$getPovFloatingY();
-
-    @Accessor("ticks")
-    int bbs$getPovRendererTicks();
 }

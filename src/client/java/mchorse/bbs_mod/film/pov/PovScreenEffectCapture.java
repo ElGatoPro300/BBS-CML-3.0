@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.pov;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
+import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.mixin.client.PovEffectCaptureAccessor;
 import mchorse.bbs_mod.mixin.client.PovHudEffectAccessor;
 import mchorse.bbs_mod.mixin.client.PovOverlayCaptureInvoker;
@@ -50,7 +51,7 @@ public final class PovScreenEffectCapture
     {
         this.sampled.clear();
         ClientPlayerEntity player = client.player;
-        float phase = ((PovEffectCaptureAccessor) client.gameRenderer).bbs$getPovRendererTicks();
+        float phase = client.player.age;
         this.write(client, "fire", !player.isSpectator() && (player.isOnFire() || player.isInLava()) ? 1F : 0F, phase, tick, clip -> {});
         this.write(client, "frost", player.getFreezingScale(), phase, tick, clip -> {});
         this.write(client, "pumpkin", player.getEquippedStack(EquipmentSlot.HEAD).isOf(Items.CARVED_PUMPKIN) ? 1F : 0F, phase, tick, clip -> {});
@@ -99,7 +100,7 @@ public final class PovScreenEffectCapture
 
     private void floating(MinecraftClient client, int tick)
     {
-        PovEffectCaptureAccessor renderer = (PovEffectCaptureAccessor) client.gameRenderer;
+        PovEffectCaptureAccessor renderer = (PovEffectCaptureAccessor) ((GameRendererAccessor) client.gameRenderer).bbs$getPovScreenEffects();
         int time = renderer.bbs$getPovFloatingTime();
         ItemStack item = renderer.bbs$getPovFloatingItem();
         if (time > this.floatingTime)

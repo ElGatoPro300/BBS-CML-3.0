@@ -64,14 +64,12 @@ public class PovLightmapMixin
         return frame == null ? original.call(entity, delta) : PovScreenEffects.strength(frame, "night_vision");
     }
 
-    @Inject(method = "getDarknessFactor", at = @At("HEAD"), cancellable = true)
-    private void bbs$recordedDarkness(float delta, CallbackInfoReturnable<Float> info)
+    @WrapOperation(method = "update", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/network/ClientPlayerEntity;getEffectFadeFactor(Lnet/minecraft/registry/entry/RegistryEntry;F)F"))
+    private float bbs$recordedDarkness(ClientPlayerEntity player, RegistryEntry<StatusEffect> effect, float delta, Operation<Float> original)
     {
         PovPlaybackFrame frame = PovScreenEffects.current();
-        if (frame != null)
-        {
-            info.setReturnValue(PovScreenEffects.strength(frame, "darkness"));
-        }
+        return frame == null ? original.call(player, effect, delta) : PovScreenEffects.strength(frame, "darkness");
     }
 
     @Inject(method = "getDarkness", at = @At("HEAD"), cancellable = true)
