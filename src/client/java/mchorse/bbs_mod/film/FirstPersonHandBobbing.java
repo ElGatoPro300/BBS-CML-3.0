@@ -3,8 +3,10 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
@@ -21,11 +23,23 @@ import net.minecraft.util.math.RotationAxis;
 import java.util.List;
 import java.util.Map;
 
-/** Applies replay locomotion to the common vanilla/Iris hand pass, independently of the camera. */
+/** Samples replay locomotion for the camera and the common vanilla/Iris hand pass. */
 public final class FirstPersonHandBobbing
 {
-    public record Sample(Replay replay, int tick, float transition)
-    {}
+    public record Sample(Replay replay, int tick, float transition, boolean pov)
+    {
+        public Sample(Replay replay, int tick, float transition)
+        {
+            this(replay, tick, transition, false);
+        }
+
+        public static Sample fromPov(PovPlaybackFrame frame)
+        {
+            int tick = (int) Math.floor(frame.tick());
+
+            return new Sample(frame.replay(), tick, frame.tick() - tick, true);
+        }
+    }
 
     private FirstPersonHandBobbing()
     {}
@@ -34,9 +48,24 @@ public final class FirstPersonHandBobbing
     {
         MinecraftClient client = MinecraftClient.getInstance();
 
-        return Films.getActiveEditor() == null && client.options.getBobView().getValue()
-            && !BBSRendering.isIrisShadowPass()
-            ? find(client.player, transition) : null;
+        if (!client.options.getBobView().getValue() || BBSRendering.isIrisShadowPass())
+        {
+            return null;
+        }
+
+        PovPlaybackFrame frame = PovPlaybackFrame.current(transition);
+
+        if (frame != null)
+        {
+            if (!frame.firstPerson())
+            {
+                return null;
+            }
+
+            return Sample.fromPov(frame);
+        }
+
+        return Films.getActiveEditor() == null ? find(client.player, transition) : null;
     }
 
     public static Sample find(ClientPlayerEntity player, float transition)
@@ -110,8 +139,8 @@ public final class FirstPersonHandBobbing
 
     public static void apply(Sample sample, MatrixStack matrices)
     {
-        HandBobbingTimeline.Frame previous = frame(sample.replay(), sample.tick() - 1);
-        HandBobbingTimeline.Frame current = frame(sample.replay(), sample.tick());
+        HandBobbingTimeline.Frame previous = frame(sample.replay(), sample.tick() - 1, sample.pov());
+        HandBobbingTimeline.Frame current = frame(sample.replay(), sample.tick(), sample.pov());
         HandBobbingTimeline.Transform transform = HandBobbingTimeline.transform(previous, current, sample.transition(),
             BBSSettings.replayFpBobbingIntensity.get(), BBSSettings.replayFpBobbingFrequency.get());
 
@@ -120,11 +149,21 @@ public final class FirstPersonHandBobbing
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(transform.pitch()));
     }
 
-    private static HandBobbingTimeline.Frame frame(Replay replay, int tick)
+    private static HandBobbingTimeline.Frame frame(Replay replay, int tick, boolean pov)
     {
         HandBobbingTimeline.Frame recorded = replay.keyframes.getHandBobbing(Math.max(0, tick));
+        HandBobbingTimeline.Frame fallback = recorded == null
+            ? replay.getHandBobbing().sample(tick, index -> motion(replay.keyframes, index)) : recorded;
 
-        return recorded == null ? replay.getHandBobbing().sample(tick, index -> motion(replay.keyframes, index)) : recorded;
+        if (!pov)
+        {
+            return fallback;
+        }
+
+        PovHandTracks tracks = replay.pov.hand;
+
+        return new HandBobbingTimeline.Frame(tracks.bobPhase.interpolate(tick, fallback.distance()),
+            tracks.bobStrength.interpolate(tick, fallback.stride()));
     }
 
     private static HandBobbingTimeline.Motion motion(ReplayKeyframes keyframes, int tick)
