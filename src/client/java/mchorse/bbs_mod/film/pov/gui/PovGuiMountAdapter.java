@@ -6,15 +6,15 @@ import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.inventory.HorseInventoryMenu;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.util.ProblemReporter;
 
 /** Mount previews own their entity, body equipment and storage; nothing is spawned or ticked. */
 public final class PovGuiMountAdapter
@@ -41,7 +41,7 @@ public final class PovGuiMountAdapter
         if (screen instanceof HorseInventoryScreen)
         {
             PovHorseScreenAccessor source = (PovHorseScreenAccessor) screen;
-            AbstractHorse horse = source.bbs$getPovHorse();
+            AbstractHorse horse = (AbstractHorse) source.bbs$getPovMount();
             TagValueOutput writeView = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, horse.registryAccess());
             horse.saveWithoutId(writeView);
             CompoundTag mount = writeView.buildResult();

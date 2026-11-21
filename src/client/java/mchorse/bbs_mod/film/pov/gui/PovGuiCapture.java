@@ -9,20 +9,21 @@ import mchorse.bbs_mod.mixin.client.PovScreenHandlerAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookSignScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.HorseInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.LecternScreen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.inventory.DataSlot;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 
 import java.util.List;
 
@@ -51,7 +52,7 @@ public final class PovGuiCapture
         {
             return "minecraft:book";
         }
-        if (screen instanceof BookEditScreen)
+        if (screen instanceof BookEditScreen || screen instanceof BookSignScreen)
         {
             return "minecraft:book_edit";
         }

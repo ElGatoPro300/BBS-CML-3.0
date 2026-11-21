@@ -4,14 +4,9 @@ import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.Lightmap;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -23,14 +18,13 @@ public final class PovParticlePlayback
 {
     private final Map<PovParticleClip, PovParticleRuntime> runtimes = new IdentityHashMap<>();
 
-    public void render(BaseFilmController controller, Lightmap lightmap, Camera camera, float delta)
+    public void collect(BaseFilmController controller, List<Particle> particles, float delta)
     {
         if (controller.film == null)
         {
             this.clear();
             return;
         }
-        List<Particle> particles = new ArrayList<>();
         Set<PovParticleClip> active = Collections.newSetFromMap(new IdentityHashMap<>());
         PovPlaybackFrame pov = PovPlaybackFrame.current(delta);
         List<Replay> replays = controller.film.replays.getList();
@@ -68,10 +62,6 @@ public final class PovParticlePlayback
             }
             return false;
         });
-        if (!particles.isEmpty())
-        {
-            ((IsolatedParticleHost) Minecraft.getInstance().particleEngine).bbs$renderIsolated(particles, lightmap, camera, delta, true);
-        }
     }
 
     public void clear()

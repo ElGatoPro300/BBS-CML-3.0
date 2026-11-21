@@ -49,8 +49,8 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.Lightmap;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -930,9 +930,9 @@ public abstract class BaseFilmController
         FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
     }
 
-    public void renderPovParticles(Lightmap lightmap, Camera camera, float transition)
+    public void collectPovParticles(List<Particle> particles, float transition)
     {
-        this.povParticles.render(this, lightmap, camera, transition);
+        this.povParticles.collect(this, particles, transition);
     }
 
     public static enum UpdateMode

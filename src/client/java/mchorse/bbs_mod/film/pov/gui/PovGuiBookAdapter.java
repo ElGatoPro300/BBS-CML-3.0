@@ -5,15 +5,25 @@ import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiBooks;
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
+import mchorse.bbs_mod.mixin.client.PovBookPageSelectionAccessor;
+import mchorse.bbs_mod.mixin.client.PovBookPageWidgetAccessor;
 import mchorse.bbs_mod.mixin.client.PovBookScreenAccessor;
+import mchorse.bbs_mod.mixin.client.PovBookSigningAccessor;
+import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
+import net.minecraft.client.gui.components.MultilineTextField;
+import net.minecraft.client.gui.components.Whence;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookSignScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.WritableBookContent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,21 +46,38 @@ public final class PovGuiBookAdapter
         }
         else if (screen instanceof BookEditScreen editor)
         {
-            PovBookEditAccessor source = (PovBookEditAccessor) editor;
-            List<String> pages = source.bbs$getPovBookPages();
-            for (int i = 0; i < pages.size(); i++)
-            {
-                PovRecording.write(book.page(i).text, tick, new PovText("", pages.get(i)));
-            }
-            PovRecording.write(book.count, tick, pages.size());
-            PovRecording.write(book.pageIndex, tick, source.bbs$getPovBookPage());
-            PovRecording.write(book.title, tick, source.bbs$getPovBookTitle());
-            PovRecording.write(book.signing, tick, source.bbs$isPovSigning());
+            captureEditor(book, (PovBookEditAccessor) editor, tick);
+            PovRecording.write(book.signing, tick, false);
+        }
+        else if (screen instanceof BookSignScreen signing)
+        {
+            PovBookSigningAccessor source = (PovBookSigningAccessor) signing;
+            captureEditor(book, (PovBookEditAccessor) source.bbs$getPovEditor(), tick);
+            EditBox title = source.bbs$getPovTitleWidget();
+            PovRecording.write(book.title, tick, title.getValue());
+            PovRecording.write(book.signing, tick, true);
             PovRecording.write(book.signedBy, tick, PovClientText.capture(source.bbs$getPovSignedBy()));
-            PovRecording.write(book.cursor, tick, source.bbs$getPovPageSelection().getCursorPos());
-            PovRecording.write(book.selection, tick, source.bbs$getPovPageSelection().getSelectionPos());
-            PovRecording.write(book.titleCursor, tick, source.bbs$getPovTitleSelection().getCursorPos());
-            PovRecording.write(book.titleSelection, tick, source.bbs$getPovTitleSelection().getSelectionPos());
+            PovRecording.write(book.titleCursor, tick, title.getCursorPosition());
+            PovRecording.write(book.titleSelection, tick, ((PovTextFieldAccessor) title).bbs$getPovSelectionEnd());
+        }
+    }
+
+    private static void captureEditor(PovGuiBooks book, PovBookEditAccessor source, int tick)
+    {
+        List<String> pages = source.bbs$getPovBookPages();
+        for (int i = 0; i < pages.size(); i++)
+        {
+            PovRecording.write(book.page(i).text, tick, new PovText("", pages.get(i)));
+        }
+        PovRecording.write(book.count, tick, pages.size());
+        PovRecording.write(book.pageIndex, tick, source.bbs$getPovBookPage());
+
+        MultiLineEditBox widget = source.bbs$getPovPageWidget();
+        if (widget != null)
+        {
+            MultilineTextField field = ((PovBookPageWidgetAccessor) widget).bbs$getPovPageModel();
+            PovRecording.write(book.cursor, tick, field.cursor());
+            PovRecording.write(book.selection, tick, ((PovBookPageSelectionAccessor) field).bbs$getPovSelectionAnchor());
         }
     }
 
@@ -58,7 +85,8 @@ public final class PovGuiBookAdapter
     {
         if (editable)
         {
-            return new BookEditScreen(player, new ItemStack(Items.WRITABLE_BOOK), InteractionHand.MAIN_HAND, net.minecraft.world.item.component.WritableBookContent.EMPTY);
+            BookEditScreen editor = new BookEditScreen(player, new ItemStack(Items.WRITABLE_BOOK), InteractionHand.MAIN_HAND, WritableBookContent.EMPTY);
+            return book.signing() ? ((PovBookEditAccessor) editor).bbs$getPovSigningScreen() : editor;
         }
         List<Component> pages = new ArrayList<>();
         for (PovText page : book.pages())
@@ -83,27 +111,42 @@ public final class PovGuiBookAdapter
         else if (screen instanceof BookEditScreen editor)
         {
             PovBookEditAccessor target = (PovBookEditAccessor) editor;
-            target.bbs$getPovBookPages().clear();
-            for (PovText page : book.pages())
-            {
-                target.bbs$getPovBookPages().add(page.plain());
-            }
-            if (target.bbs$getPovBookPages().isEmpty())
-            {
-                target.bbs$getPovBookPages().add("");
-            }
-            target.bbs$setPovBookPage(book.page());
-            target.bbs$setPovBookTitle(book.title());
-            target.bbs$setPovSigning(book.signing());
-            target.bbs$getPovPageSelection().setSelectionRange(book.cursor(), book.selection());
-            target.bbs$getPovTitleSelection().setSelectionRange(book.titleCursor(), book.titleSelection());
+            applyPages(target, book);
+            target.bbs$updatePovPage();
+            MultilineTextField field = ((PovBookPageWidgetAccessor) target.bbs$getPovPageWidget()).bbs$getPovPageModel();
+            field.setSelecting(false);
+            field.seekCursor(Whence.ABSOLUTE, book.selection());
+            field.setSelecting(true);
+            field.seekCursor(Whence.ABSOLUTE, book.cursor());
+            field.setSelecting(false);
+        }
+        else if (screen instanceof BookSignScreen signing)
+        {
+            PovBookSigningAccessor target = (PovBookSigningAccessor) signing;
+            applyPages((PovBookEditAccessor) target.bbs$getPovEditor(), book);
+            EditBox title = target.bbs$getPovTitleWidget();
+            title.setValue(book.title());
+            title.setCursorPosition(book.titleCursor());
+            title.setHighlightPos(book.titleSelection());
             if (!book.signedBy().rich().isEmpty() || !book.signedBy().plain().isEmpty())
             {
                 target.bbs$setPovSignedBy(PovClientText.resolve(book.signedBy()));
             }
-            target.bbs$updatePovBookButtons();
-            target.bbs$invalidatePovBook();
         }
+    }
+
+    private static void applyPages(PovBookEditAccessor target, PovGuiBooks.State book)
+    {
+        target.bbs$getPovBookPages().clear();
+        for (PovText page : book.pages())
+        {
+            target.bbs$getPovBookPages().add(page.plain());
+        }
+        if (target.bbs$getPovBookPages().isEmpty())
+        {
+            target.bbs$getPovBookPages().add("");
+        }
+        target.bbs$setPovBookPage(Math.clamp(book.page(), 0, target.bbs$getPovBookPages().size() - 1));
     }
 
     private PovGuiBookAdapter()

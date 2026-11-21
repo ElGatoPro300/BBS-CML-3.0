@@ -10,15 +10,17 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.mojang.blaze3d.textures.GpuTexture;
+
 /** Separate preview/export framebuffers can share a version but never a depth attachment. */
 @Mixin(value = RenderTargets.class, remap = false)
 public class RenderTargetsDepthMixin
 {
-    @Shadow private int currentDepthTexture;
+    @Shadow private GpuTexture currentDepthTexture;
     @Shadow private int cachedDepthBufferVersion;
 
     @Inject(method = "resizeIfNeeded", at = @At("HEAD"))
-    private void bbs$invalidateReplacedDepth(int version, int depth, int width, int height, DepthBufferFormat format,
+    private void bbs$invalidateReplacedDepth(int version, GpuTexture depth, int width, int height, DepthBufferFormat format,
         PackDirectives directives, CallbackInfoReturnable<Boolean> info)
     {
         if (this.currentDepthTexture != depth)

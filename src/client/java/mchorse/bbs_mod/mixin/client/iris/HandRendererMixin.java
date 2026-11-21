@@ -8,9 +8,10 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.compat.PovIrisHandPass;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.InteractionHand;
 
 import net.irisshaders.iris.pathways.HandRenderer;
@@ -30,12 +31,12 @@ import org.joml.Matrix4fc;
 public class HandRendererMixin
 {
     @WrapMethod(method = {"renderSolid", "renderTranslucent"}, remap = false)
-    private void bbs$selectHandDepth(Matrix4fc view, float tickDelta, Camera camera, GameRenderer renderer,
+    private void bbs$selectHandDepth(Matrix4fc view, float tickDelta, Camera camera, CameraRenderState cameraState, GameRenderer renderer,
         WorldRenderingPipeline pipeline, Operation<Void> original)
     {
         try (PovHandDepth.Scope scope = PovHandDepth.of(renderer).beginHands(PovPlaybackFrame.current(tickDelta), true))
         {
-            original.call(view, tickDelta, camera, renderer, pipeline);
+            original.call(view, tickDelta, camera, cameraState, renderer, pipeline);
         }
     }
 
