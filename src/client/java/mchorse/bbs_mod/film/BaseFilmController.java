@@ -47,6 +47,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.particle.Particle;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -928,9 +929,9 @@ public abstract class BaseFilmController
         FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
     }
 
-    public void renderPovParticles(LightmapTextureManager lightmap, Camera camera, float transition)
+    public void collectPovParticles(List<Particle> particles, float transition)
     {
-        this.povParticles.render(this, lightmap, camera, transition);
+        this.povParticles.collect(this, particles, transition);
     }
 
     public static enum UpdateMode

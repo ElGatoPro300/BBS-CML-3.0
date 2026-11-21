@@ -1,16 +1,17 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.recipe.book.RecipeBook;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.recipebook.ClientRecipeBook;
+import net.minecraft.recipe.NetworkRecipeId;
+import net.minecraft.recipe.RecipeDisplayEntry;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-import java.util.Set;
+import java.util.Map;
 
-@Mixin(RecipeBook.class)
+@Mixin(ClientRecipeBook.class)
 public interface PovRecipeBookAccessor
 {
     @Accessor("recipes")
-    Set<Identifier> bbs$getPovKnownRecipes();
+    Map<NetworkRecipeId, RecipeDisplayEntry> bbs$getPovRecipes();
 }

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.pov.PovRecording;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.mixin.client.PovAdvancementToastAccessor;
 import mchorse.bbs_mod.mixin.client.PovRecipeToastAccessor;
+import mchorse.bbs_mod.mixin.client.PovRecipeToastItemAccessor;
 import mchorse.bbs_mod.mixin.client.PovSystemToastAccessor;
 import mchorse.bbs_mod.mixin.client.PovToastEntryAccessor;
 import mchorse.bbs_mod.mixin.client.PovToastManagerAccessor;
@@ -21,7 +22,6 @@ import net.minecraft.client.toast.SystemToast;
 import net.minecraft.client.toast.Toast;
 import net.minecraft.client.toast.TutorialToast;
 import net.minecraft.item.ItemStack;
-import net.minecraft.recipe.RecipeEntry;
 import net.minecraft.text.MutableText;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
@@ -98,8 +98,11 @@ public final class PovToastCapture
         else if (toast instanceof RecipeToast recipe)
         {
             clip.type.set("recipe");
-            List<RecipeEntry<?>> recipes = ((PovRecipeToastAccessor) recipe).bbs$getPovRecipes();
-            ItemStack icon = ItemStack.EMPTY;
+            PovRecipeToastAccessor access = (PovRecipeToastAccessor) recipe;
+            List<?> items = access.bbs$getPovDisplayItems();
+            int index = access.bbs$getPovDisplayIndex();
+            ItemStack icon = index >= 0 && index < items.size()
+                ? ((PovRecipeToastItemAccessor) items.get(index)).bbs$getPovUnlockedItem() : ItemStack.EMPTY;
             write(clip, tick, Text.translatable("recipe.toast.title"), Text.translatable("recipe.toast.description"), icon);
         }
         else if (toast instanceof TutorialToast tutorial)
@@ -107,7 +110,8 @@ public final class PovToastCapture
             PovTutorialToastAccessor access = (PovTutorialToastAccessor) tutorial;
             clip.type.set("tutorial");
             clip.tutorialIcon.set(access.bbs$getPovTutorialType().name());
-            write(clip, tick, access.bbs$getPovTutorialTitle(), access.bbs$getPovTutorialDescription(), ItemStack.EMPTY);
+            PovTutorialToastText text = (PovTutorialToastText) tutorial;
+            write(clip, tick, text.bbs$povTitle(), text.bbs$povDescription(), ItemStack.EMPTY);
             PovRecording.write(clip.progressVisible, tick, access.bbs$hasPovTutorialProgress());
             PovRecording.write(clip.progress, tick, access.bbs$getPovTutorialProgress());
         }

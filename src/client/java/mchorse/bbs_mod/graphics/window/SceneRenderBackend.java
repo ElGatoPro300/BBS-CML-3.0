@@ -28,14 +28,15 @@ public final class SceneRenderBackend
         return context.delta();
     }
 
-    public static void frustum(Camera camera, Matrix4f view, Matrix4f projection)
-    {}
+    public interface WorldHost
+    {
+        void bbs$renderSecondaryWorld(Camera camera, Matrix4f projection);
+    }
 
-    public static void fog(Camera camera, float delta)
-    {}
-
-    public static void renderWorld(Camera camera, Matrix4f view, Matrix4f projection)
-    {}
+    public static void renderWorld(Camera camera, Matrix4f projection)
+    {
+        ((WorldHost) MinecraftClient.getInstance().gameRenderer).bbs$renderSecondaryWorld(camera, projection);
+    }
 
     public static final class CameraState implements AutoCloseable
     {

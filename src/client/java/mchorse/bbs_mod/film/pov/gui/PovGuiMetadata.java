@@ -1,17 +1,14 @@
 package mchorse.bbs_mod.film.pov.gui;
 
-import mchorse.bbs_mod.mixin.client.PovBookEditAccessor;
 import mchorse.bbs_mod.mixin.client.PovCreativeScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
 import mchorse.bbs_mod.mixin.client.PovMerchantScreenAccessor;
-import mchorse.bbs_mod.mixin.client.PovRecipeBookAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.ParentElement;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.BookEditScreen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.EnchantmentScreen;
 import net.minecraft.client.gui.screen.ingame.HorseScreen;
@@ -21,10 +18,8 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.NbtString;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.recipe.book.RecipeBookOptions;
 import net.minecraft.registry.Registries;
@@ -34,7 +29,6 @@ import net.minecraft.village.TradeOfferList;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 /** Native codecs preserve recipe/merchant components; opaque metadata is not exposed as raw JSON in the UI. */
 public final class PovGuiMetadata
@@ -44,12 +38,7 @@ public final class PovGuiMetadata
         NbtCompound data = new NbtCompound();
         NbtCompound recipes = RecipeBookOptions.CODEC.codec().encodeStart(NbtOps.INSTANCE, client.player.getRecipeBook().getOptions())
             .result().filter(NbtCompound.class::isInstance).map(NbtCompound.class::cast).orElseGet(NbtCompound::new);
-        NbtList known = new NbtList();
-        for (Identifier id : ((PovRecipeBookAccessor) client.player.getRecipeBook()).bbs$getPovKnownRecipes())
-        {
-            known.add(NbtString.of(id.toString()));
-        }
-        recipes.put("known", known);
+        PovGuiRecipeBook.capture(client.player.getRecipeBook(), client.world.getRegistryManager(), recipes);
         data.put("recipes", recipes);
         NbtList fields = new NbtList();
         for (TextFieldWidget field : fields(screen))
@@ -100,18 +89,8 @@ public final class PovGuiMetadata
     public static void prepare(PovGuiPlayer player, NbtCompound data)
     {
         NbtCompound recipes = data.getCompound("recipes").orElseGet(NbtCompound::new);
+        PovGuiRecipeBook.restore(player.getRecipeBook(), MinecraftClient.getInstance().world.getRegistryManager(), recipes);
         player.getRecipeBook().setOptions(RecipeBookOptions.CODEC.codec().parse(NbtOps.INSTANCE, recipes).result().orElseGet(RecipeBookOptions::new));
-        Set<Identifier> known = ((PovRecipeBookAccessor) player.getRecipeBook()).bbs$getPovKnownRecipes();
-        known.clear();
-        for (NbtElement entry : recipes.getList("known").orElseGet(NbtList::new))
-        {
-            Identifier id = Identifier.tryParse(entry.asString().orElse(""));
-            if (id != null)
-            {
-                known.add(id);
-            }
-        }
-        player.getRecipeBook().refresh();
     }
 
     public static void apply(Screen screen, NbtCompound data)
@@ -192,7 +171,7 @@ public final class PovGuiMetadata
         NbtCompound data = new NbtCompound();
         if (screen instanceof HorseScreen)
         {
-            data.putInt("ticks", ((PovHorseScreenAccessor) screen).bbs$getPovHorse().age);
+            data.putInt("ticks", ((PovHorseScreenAccessor) screen).bbs$getPovMount().age);
         }
         if (screen instanceof EnchantmentScreen book)
         {
@@ -203,10 +182,6 @@ public final class PovGuiMetadata
             data.putFloat("next_page_turning_speed", book.nextPageTurningSpeed);
             data.putFloat("page_turning_speed", book.pageTurningSpeed);
         }
-        else if (screen instanceof BookEditScreen editor)
-        {
-            data.putInt("ticks", ((PovBookEditAccessor) editor).bbs$getPovBookTicks());
-        }
         return data.toString();
     }
 
@@ -214,7 +189,7 @@ public final class PovGuiMetadata
     {
         if (screen instanceof HorseScreen)
         {
-            ((PovHorseScreenAccessor) screen).bbs$getPovHorse().age = decode(text).getInt("ticks").orElse(0);
+            ((PovHorseScreenAccessor) screen).bbs$getPovMount().age = decode(text).getInt("ticks").orElse(0);
         }
         if (screen instanceof EnchantmentScreen book)
         {
@@ -225,10 +200,6 @@ public final class PovGuiMetadata
             book.pageRotationSpeed = data.getFloat("page_rotation_speed").orElse(0F);
             book.nextPageTurningSpeed = data.getFloat("next_page_turning_speed").orElse(0F);
             book.pageTurningSpeed = data.getFloat("page_turning_speed").orElse(0F);
-        }
-        else if (screen instanceof BookEditScreen editor)
-        {
-            ((PovBookEditAccessor) editor).bbs$setPovBookTicks(decode(text).getInt("ticks").orElse(0));
         }
     }
 

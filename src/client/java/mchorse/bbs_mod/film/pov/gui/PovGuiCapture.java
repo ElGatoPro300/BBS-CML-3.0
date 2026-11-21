@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screen.GameModeSwitcherScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.BookEditScreen;
 import net.minecraft.client.gui.screen.ingame.BookScreen;
+import net.minecraft.client.gui.screen.ingame.BookSigningScreen;
 import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.HorseScreen;
@@ -51,7 +52,7 @@ public final class PovGuiCapture
         {
             return "minecraft:book";
         }
-        if (screen instanceof BookEditScreen)
+        if (screen instanceof BookEditScreen || screen instanceof BookSigningScreen)
         {
             return "minecraft:book_edit";
         }

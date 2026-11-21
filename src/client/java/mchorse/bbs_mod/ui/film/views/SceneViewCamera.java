@@ -20,4 +20,11 @@ final class SceneViewCamera extends Camera
         /* BBS stores yaw with a 180-degree offset from Minecraft's camera. */
         this.setRotation(pose.angle.yaw - 180F, pose.angle.pitch);
     }
+
+    void configureForRender(Position pose)
+    {
+        this.configure(pose);
+        this.getRotation().rotateZ((float) Math.toRadians(-pose.angle.roll));
+        this.getEnvironmentAttributeInterpolator().update(MinecraftClient.getInstance().world, this.getCameraPos());
+    }
 }

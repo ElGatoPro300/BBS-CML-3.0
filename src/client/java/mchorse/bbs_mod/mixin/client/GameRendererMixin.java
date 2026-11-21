@@ -15,6 +15,7 @@ import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
+import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
@@ -26,7 +27,10 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -44,7 +48,7 @@ import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.textures.GpuTexture;
 
 @Mixin(GameRenderer.class)
-public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host, PovHandDepth.Host, SecondarySceneRenderer.Host
+public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host, PovHandDepth.Host, SecondarySceneRenderer.Host, SceneRenderBackend.WorldHost
 {
     @Unique
     private final FormRenderCommands bbs$formCommands = new FormRenderCommands();
@@ -57,6 +61,36 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
 
     @Unique
     private final SecondarySceneRenderer bbs$secondaryViews = new SecondarySceneRenderer();
+
+    @Shadow @Final @Mutable private Camera camera;
+    @Unique private Matrix4f bbs$secondaryProjection;
+
+    @Override
+    public void bbs$renderSecondaryWorld(Camera secondary, Matrix4f projection)
+    {
+        Camera primary = this.camera;
+        this.camera = secondary;
+        this.bbs$secondaryProjection = projection;
+        try
+        {
+            GameRenderer renderer = (GameRenderer) (Object) this;
+            renderer.renderWorld(MinecraftClient.getInstance().getRenderTickCounter());
+        }
+        finally
+        {
+            this.camera = primary;
+            this.bbs$secondaryProjection = null;
+        }
+    }
+
+    @Inject(method = "renderWorld", at = @At("HEAD"), order = 900)
+    private void bbs$renderSecondaryBeforePrimary(CallbackInfo info)
+    {
+        if (!this.bbs$secondaryViews.isRendering())
+        {
+            this.bbs$secondaryViews.renderRequested();
+        }
+    }
 
     @Override
     public SecondarySceneRenderer bbs$getSecondaryViews()
@@ -125,6 +159,15 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         }
     }
 
+    @Inject(method = "getBasicProjectionMatrix", at = @At("HEAD"), cancellable = true)
+    private void bbs$secondaryProjection(float fov, CallbackInfoReturnable<Matrix4f> cir)
+    {
+        if (this.bbs$secondaryProjection != null)
+        {
+            cir.setReturnValue(new Matrix4f(this.bbs$secondaryProjection));
+        }
+    }
+
     @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"))
     private void bbs$filmAspect(float fov, CallbackInfoReturnable<Matrix4f> cir)
     {
@@ -153,6 +196,11 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))
     private void bbs$composeOutlinesBeforeHand(CallbackInfo info)
     {
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            return;
+        }
+
         BBSRendering.onWorldGeometryComplete();
         this.bbs$secondaryViews.renderPrimaryOverlay();
     }
@@ -271,7 +319,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     {
         ICameraController current = BBSModClient.getCameraController().getCurrent();
 
-        if (current instanceof PlayCameraController && PovPlaybackFrame.current(0F) == null)
+        if (this.bbs$secondaryViews.isRendering() || current instanceof PlayCameraController && PovPlaybackFrame.current(0F) == null)
         {
             info.cancel();
         }
@@ -311,6 +359,11 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     @Inject(at = @At("HEAD"), method = "renderWorld")
     private void onWorldRenderBegin(RenderTickCounter tickCounter, CallbackInfo callbackInfo)
     {
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            return;
+        }
+
         this.bbs$modelOutlines.beginWorld();
         this.bbs$modelGlow.beginWorld();
         this.bbs$povHandDepth.beginWorld(PovPlaybackFrame.current(MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false)));
@@ -320,6 +373,11 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     @Inject(at = @At("RETURN"), method = "renderWorld")
     private void onWorldRenderEnd(RenderTickCounter tickCounter, CallbackInfo callbackInfo)
     {
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            return;
+        }
+
         BBSRendering.onWorldRenderEnd();
     }
 

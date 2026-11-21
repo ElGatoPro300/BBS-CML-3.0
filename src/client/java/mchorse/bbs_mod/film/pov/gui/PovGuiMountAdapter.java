@@ -41,7 +41,7 @@ public final class PovGuiMountAdapter
         if (screen instanceof HorseScreen)
         {
             PovHorseScreenAccessor source = (PovHorseScreenAccessor) screen;
-            AbstractHorseEntity horse = source.bbs$getPovHorse();
+            AbstractHorseEntity horse = (AbstractHorseEntity) source.bbs$getPovMount();
             NbtWriteView writeView = NbtWriteView.create(ErrorReporter.EMPTY, horse.getRegistryManager());
             horse.writeData(writeView);
             NbtCompound mount = writeView.getNbt();
