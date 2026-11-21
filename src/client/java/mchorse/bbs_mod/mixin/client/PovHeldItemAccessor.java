@@ -15,6 +15,12 @@ public interface PovHeldItemAccessor
     @Accessor("offHandItem")
     ItemStack bbs$getPovOffItem();
 
+    @Accessor("mainHandItem")
+    void bbs$setPovMainItem(ItemStack stack);
+
+    @Accessor("offHandItem")
+    void bbs$setPovOffItem(ItemStack stack);
+
     @Accessor("mainHandHeight")
     float bbs$getPovMainEquip();
 

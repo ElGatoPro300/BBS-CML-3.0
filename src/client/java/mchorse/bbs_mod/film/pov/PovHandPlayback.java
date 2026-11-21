@@ -5,50 +5,59 @@ import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.film.pov.compat.PovIrisHandPass;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
+import mchorse.bbs_mod.mixin.client.PovHandSubmitAccessor;
 import mchorse.bbs_mod.mixin.client.PovHeldItemAccessor;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import net.minecraft.client.player.FirstPersonHandsAndItems;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 /** Runs both vanilla/Iris hand pathways from the same replay-time sample. */
 public final class PovHandPlayback
 {
-    public static void render(PovPlaybackFrame frame, FirstPersonHandsAndItemsRenderer renderer, LocalPlayer player,
-        PoseStack matrices, SubmitNodeCollector consumers, int light)
+    public static void render(PovPlaybackFrame frame, PovHandSubmitAccessor renderer, LocalPlayer player,
+        PlayerRenderState playerState, PoseStack matrices, SubmitNodeCollector consumers)
     {
         PovHandTracks tracks = frame.replay().pov.hand;
 
-        if (!frame.hands() || !tracks.visible.interpolate(frame.tick(), true))
+        AvatarRenderState avatar = playerState.avatarRenderState;
+
+        if (avatar == null || player == null || !frame.hands() || !tracks.visible.interpolate(frame.tick(), true))
         {
             return;
         }
 
-        PovHeldItemAccessor held = (PovHeldItemAccessor) player.firstPersonHandsAndItems();
         ItemStack main = sampleItem(frame, InteractionHand.MAIN_HAND);
         ItemStack off = sampleItem(frame, InteractionHand.OFF_HAND);
-        light = sampleLight(frame, light);
+        int light = sampleLight(frame, avatar.lightCoords);
+        HumanoidArm originalArm = avatar.mainArm;
+        boolean invisible = avatar.isInvisible;
         matrices.pushPose();
 
         try (PovItemUseScope scope = new PovItemUseScope(player))
         {
             scope.apply(tracks, frame.tick(), main, off);
+            FirstPersonHandsAndItemsRenderState handState = extractHands(player, main, off);
+            avatar.mainArm = player.getMainArm();
+            avatar.isInvisible = false;
 
-            int tick = (int) Math.floor(frame.tick());
-            FirstPersonHandBobbing.apply(new FirstPersonHandBobbing.Sample(frame.replay(), tick, frame.tick() - tick, frame.entity()), matrices);
+            FirstPersonHandBobbing.apply(FirstPersonHandBobbing.Sample.fromPov(frame), matrices);
 
             float pitch = frame.replay().keyframes.pitch.interpolate(frame.tick()).floatValue();
             float yaw = frame.replay().keyframes.headYaw.interpolate(frame.tick()).floatValue();
@@ -61,37 +70,63 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, offset);
             }
 
-            renderHand(frame, held, player, matrices, consumers, light, InteractionHand.MAIN_HAND, main);
-            renderHand(frame, held, player, matrices, consumers, light, InteractionHand.OFF_HAND, off);
+            renderHand(frame, renderer, playerState, handState, matrices, consumers, light, InteractionHand.MAIN_HAND, main);
+            renderHand(frame, renderer, playerState, handState, matrices, consumers, light, InteractionHand.OFF_HAND, off);
             PovBodyPartPlayback.render(frame, matrices, light);
         }
         finally
         {
+            avatar.mainArm = originalArm;
+            avatar.isInvisible = invisible;
             matrices.popPose();
         }
     }
 
-    private static void renderHand(PovPlaybackFrame frame, PovHeldItemAccessor held, LocalPlayer player,
-        PoseStack matrices, SubmitNodeCollector consumers, int light, InteractionHand hand, ItemStack item)
+    private static FirstPersonHandsAndItemsRenderState extractHands(LocalPlayer player, ItemStack main, ItemStack off)
+    {
+        FirstPersonHandsAndItems items = player.firstPersonHandsAndItems();
+        PovHeldItemAccessor held = (PovHeldItemAccessor) items;
+        ItemStack previousMain = held.bbs$getPovMainItem();
+        ItemStack previousOff = held.bbs$getPovOffItem();
+        FirstPersonHandsAndItemsRenderState state = new FirstPersonHandsAndItemsRenderState();
+
+        try
+        {
+            held.bbs$setPovMainItem(main);
+            held.bbs$setPovOffItem(off);
+            items.extractRenderState(player, 0F, state);
+        }
+        finally
+        {
+            held.bbs$setPovMainItem(previousMain);
+            held.bbs$setPovOffItem(previousOff);
+        }
+
+        return state;
+    }
+
+    private static void renderHand(PovPlaybackFrame frame, PovHandSubmitAccessor renderer, PlayerRenderState playerState,
+        FirstPersonHandsAndItemsRenderState handState, PoseStack matrices, SubmitNodeCollector consumers, int light,
+        InteractionHand hand, ItemStack item)
     {
         PovHandTracks tracks = frame.replay().pov.hand;
         float tick = frame.tick();
         boolean main = hand == InteractionHand.MAIN_HAND;
-        boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == main;
-        ItemUseAnimation action = player.getUseItem().getUseAnimation();
+        HumanoidArm arm = main ? playerState.avatarRenderState.mainArm : playerState.avatarRenderState.mainArm.getOpposite();
+        boolean right = arm == HumanoidArm.RIGHT;
 
         if (BBSRendering.isIrisShadersEnabled() && !PovIrisHandPass.accepts(item))
         {
             return;
         }
 
-        if (player.isUsingItem() && hand != player.getUsedItemHand()
-            && (action == ItemUseAnimation.BOW || action == ItemUseAnimation.CROSSBOW))
+        if (!(main ? handState.handRenderSelection.renderMainHand : handState.handRenderSelection.renderOffHand))
         {
             return;
         }
-        float swing = (right ? tracks.rightSwingProgress : tracks.leftSwingProgress).interpolate(tick, 0F);
-        float equip = (main ? tracks.mainEquipProgress : tracks.offEquipProgress).interpolate(tick, 0F);
+
+        float swing = Mth.clamp((right ? tracks.rightSwingProgress : tracks.leftSwingProgress).interpolate(tick, 0F), 0F, 1F);
+        float equip = Mth.clamp((main ? tracks.mainEquipProgress : tracks.offEquipProgress).interpolate(tick, 0F), 0F, 1F);
         Pose pose = tracks.itemPose.interpolate(tick);
         PoseTransform transform = pose == null ? null : pose.transforms.get(main ? "main" : "off");
 
@@ -104,7 +139,15 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, transform);
             }
 
-            /* 26.3 hand submission is driven by FirstPersonHandsAndItemsRenderState. */
+            if (item.isEmpty())
+            {
+                renderer.bbs$submitPovEmptyArm(matrices, consumers, light, equip, swing, arm, playerState);
+            }
+            else
+            {
+                float pitch = tracks.renderPitch.interpolate(tick, frame.entity() == null ? 0F : frame.entity().getPitch());
+                renderer.bbs$submitPovHand(playerState, handState, 0F, pitch, hand, swing, item, equip, matrices, consumers, light);
+            }
         }
         finally
         {
@@ -135,7 +178,7 @@ public final class PovHandPlayback
             Mth.lerp(transition, frame.entity().getPrevY(), frame.entity().getY()) + frame.entity().getEyeHeight(),
             Mth.lerp(transition, frame.entity().getPrevZ(), frame.entity().getZ()));
 
-        return net.minecraft.util.LightCoordsUtil.getLightCoords(frame.entity().getWorld(), position);
+        return LightCoordsUtil.getLightCoords(frame.entity().getWorld(), position);
     }
 
     private PovHandPlayback()

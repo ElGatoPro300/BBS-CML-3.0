@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
+import mchorse.bbs_mod.film.pov.PovHandPlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
@@ -38,6 +39,24 @@ public class HeldItemRendererMixin
         PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handState, Operation<Void> original)
     {
         LocalPlayer player = Minecraft.getInstance().player;
+        PovPlaybackFrame pov = PovPlaybackFrame.current(tickDelta);
+
+        if (pov != null)
+        {
+            this.bbs$povFrame = pov;
+
+            try
+            {
+                PovHandPlayback.render(pov, (PovHandSubmitAccessor) this, player, playerState, matrices, consumers);
+            }
+            finally
+            {
+                this.bbs$povFrame = null;
+            }
+
+            return;
+        }
+
         FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.find(player, tickDelta);
 
         if (sample == null || playerState.avatarRenderState == null)
@@ -84,7 +103,7 @@ public class HeldItemRendererMixin
             }
         }
     }
-    @Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true)
     private void bbs$hidePovArm(PoseStack matrices, SubmitNodeCollector consumers, int light,
         float equip, float swing, HumanoidArm arm, PlayerRenderState playerState, CallbackInfo info)
     {
