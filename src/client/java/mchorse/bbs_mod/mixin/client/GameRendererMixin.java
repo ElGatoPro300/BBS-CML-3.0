@@ -31,6 +31,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -178,7 +179,9 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     }
 
     @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE",
-        target = "Lnet/minecraft/client/util/math/MatrixStack;multiply(Lorg/joml/Quaternionf;)V", ordinal = 1))
+        target = "Lnet/minecraft/client/util/math/MatrixStack;multiply(Lorg/joml/Quaternionf;)V", ordinal = 1),
+        slice = @Slice(from = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/render/GameRenderer;loadProjectionMatrix(Lorg/joml/Matrix4f;)V")))
     private void bbs$bobReplayView(MatrixStack view, Quaternionf rotation, Operation<Void> original,
         float tickDelta, long limitTime, MatrixStack matrices)
     {
