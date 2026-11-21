@@ -2,7 +2,6 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
-import mchorse.bbs_mod.film.pov.PovHandPlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
@@ -16,8 +15,6 @@ import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.SwingAnimation;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -89,7 +86,7 @@ public class HeldItemRendererMixin
     }
     @Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true, require = 0)
     private void bbs$hidePovArm(PoseStack matrices, SubmitNodeCollector consumers, int light,
-        float equip, float swing, HumanoidArm arm, CallbackInfo info)
+        float equip, float swing, HumanoidArm arm, PlayerRenderState playerState, CallbackInfo info)
     {
         PovPlaybackFrame pov = this.bbs$povFrame;
 

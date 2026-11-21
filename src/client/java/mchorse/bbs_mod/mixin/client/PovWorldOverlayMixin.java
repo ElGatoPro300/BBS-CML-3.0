@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ScreenEffectRenderer.class)
 public class PovWorldOverlayMixin
 {
-    @Inject(method = "renderScreenEffect", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "submit", at = @At("HEAD"), cancellable = true)
     private void bbs$ignoreLiveOverlays(CallbackInfo info)
     {
         if (PovScreenEffects.current() != null)

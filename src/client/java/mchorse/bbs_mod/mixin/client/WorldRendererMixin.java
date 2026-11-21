@@ -25,8 +25,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -48,14 +48,6 @@ import java.util.OptionalDouble;
 @Mixin(LevelRenderer.class)
 public class WorldRendererMixin
 {
-    @Inject(method = "canDrawEntityOutlines", at = @At("HEAD"), cancellable = true)
-    private void bbs$skipPrimaryOutlines(CallbackInfoReturnable<Boolean> cir)
-    {
-        if (SecondarySceneRenderer.get().isRendering())
-        {
-            cir.setReturnValue(false);
-        }
-    }
     @Shadow
     @Final
     private RenderTarget entityOutlineTarget;
@@ -65,6 +57,12 @@ public class WorldRendererMixin
     {
         /* Frame graph handles are unavailable before render; resize the persistent target only when needed. */
         BBSRendering.resizeFramebuffer(this.entityOutlineTarget);
+    }
+
+    @ModifyVariable(method = "submitFeatures", at = @At("HEAD"), argsOnly = true)
+    private boolean bbs$skipPrimaryOutlines(boolean renderOutline)
+    {
+        return renderOutline && !SecondarySceneRenderer.get().isRendering();
     }
 
     @Inject(method = "submitFeatures", at = @At("HEAD"))

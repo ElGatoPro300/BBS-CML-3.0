@@ -50,7 +50,7 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     public void bbs$tint(float red, float green, float blue, float alpha)
     {}
 
-    @Inject(method = "getBrightness", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getLightCoords", at = @At("HEAD"), cancellable = true)
     private void bbs$viewLight(float transition, CallbackInfoReturnable<Integer> info)
     {
         Integer light = VanillaParticleScope.light();

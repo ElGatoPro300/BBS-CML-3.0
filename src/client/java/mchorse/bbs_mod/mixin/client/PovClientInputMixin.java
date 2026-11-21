@@ -20,7 +20,7 @@ public class PovClientInputMixin
         PovPlaybackInput.clearLiveUse();
     }
 
-    @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void bbs$blockAttack(CallbackInfoReturnable<Boolean> info)
     {
         if (PovPlaybackInput.isLocked())
@@ -29,7 +29,7 @@ public class PovClientInputMixin
         }
     }
 
-    @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void bbs$blockUse(CallbackInfo info)
     {
         if (PovPlaybackInput.isLocked())
@@ -38,7 +38,7 @@ public class PovClientInputMixin
         }
     }
 
-    @Inject(method = "handleBlockBreaking", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void bbs$blockBreaking(boolean breaking, CallbackInfo info)
     {
         if (PovPlaybackInput.isLocked())

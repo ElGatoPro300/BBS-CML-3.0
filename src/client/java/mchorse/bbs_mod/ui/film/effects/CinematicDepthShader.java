@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.texture.Texture;
 
 import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -36,6 +36,7 @@ public class CinematicDepthShader
     private int uAspect;
     private int uTime;
     private int uHasDepth;
+    private int uDepthFar;
     private int uBlurStrength;
     private int uDofStrength;
     private int uDofFocusDistance;
@@ -70,6 +71,7 @@ public class CinematicDepthShader
         this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
         this.uTime = GL20.glGetUniformLocation(this.program, "u_time");
         this.uHasDepth = GL20.glGetUniformLocation(this.program, "u_hasDepth");
+        this.uDepthFar = GL20.glGetUniformLocation(this.program, "u_depthFar");
         this.uBlurStrength = GL20.glGetUniformLocation(this.program, "u_blurStrength");
         this.uDofStrength = GL20.glGetUniformLocation(this.program, "u_dofStrength");
         this.uDofFocusDistance = GL20.glGetUniformLocation(this.program, "u_dofFocusDistance");
@@ -120,19 +122,20 @@ public class CinematicDepthShader
 
         GlStateManager._glUseProgram(this.program);
 
-        com.mojang.renderpearl.backend.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         screenTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
 
-        com.mojang.renderpearl.backend.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id);
         GL20.glUniform1i(this.uDepthSampler, 1);
-        com.mojang.renderpearl.backend.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
         GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
         GL20.glUniform1f(this.uTime, values.getOrDefault("effects.time", 0D).floatValue());
         GL20.glUniform1f(this.uHasDepth, sceneDepthTexId > 0 ? 1F : 0F);
+        GL20.glUniform1f(this.uDepthFar, (float) DepthConvention.FARTHEST);
 
         GL20.glUniform1f(this.uBlurStrength, blurStrength);
         GL20.glUniform1f(this.uDofStrength, dofStrength);
@@ -148,9 +151,9 @@ public class CinematicDepthShader
 
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
 
-        com.mojang.renderpearl.backend.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        com.mojang.renderpearl.backend.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
         return true;
     }

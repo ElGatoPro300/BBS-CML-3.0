@@ -12,6 +12,6 @@ import java.util.UUID;
 @Mixin(BossHealthOverlay.class)
 public interface PovBossBarAccessor
 {
-    @Accessor("bossBars")
+    @Accessor("events")
     Map<UUID, LerpingBossEvent> bbs$getPovBossBars();
 }

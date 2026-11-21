@@ -9,6 +9,7 @@ uniform vec2 u_texelSize;
 uniform float u_aspect;
 uniform float u_time;
 uniform float u_hasDepth;
+uniform float u_depthFar;
 
 /* Screen Lens Blur */
 uniform float u_blurStrength;
@@ -38,6 +39,7 @@ float readLinearDepth(vec2 uv)
     float z = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
     float nearPlane = 0.05;
     float farPlane = 160.0;
+    z = abs(z - (1.0 - u_depthFar));
     float ndc = z * 2.0 - 1.0;
     float linear = (2.0 * nearPlane) / max(1.0e-4, farPlane + nearPlane - ndc * (farPlane - nearPlane));
 

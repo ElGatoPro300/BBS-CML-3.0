@@ -1,14 +1,10 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovParticleCaptureHooks;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
-import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.Lightmap;
 import net.minecraft.core.particles.ParticleOptions;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,16 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ParticleEngine.class)
 public class PovParticleManagerMixin
 {
-    @Inject(method = "renderParticles", at = @At("TAIL"))
-    private void bbs$filmParticles(Lightmap lightmap, Camera camera, float transition, CallbackInfo info)
-    {
-        if (!VanillaParticleScope.active() && !BBSRendering.isIrisShadowPass() && BBSModClient.getFilms() != null)
-        {
-            BBSModClient.getFilms().renderPovParticles(lightmap, camera, transition);
-        }
-    }
-
-    @Inject(method = "addParticle(Lnet/minecraft/particle/ParticleOptions;DDDDDD)Lnet/minecraft/client/particle/Particle;", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "createParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)Lnet/minecraft/client/particle/Particle;", at = @At("HEAD"), cancellable = true)
     private void bbs$blockChildEmission(ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz, CallbackInfoReturnable<Particle> info)
     {
         if (VanillaParticleScope.active())
@@ -38,7 +25,7 @@ public class PovParticleManagerMixin
         }
     }
 
-    @Inject(method = "addParticle(Lnet/minecraft/particle/ParticleOptions;DDDDDD)Lnet/minecraft/client/particle/Particle;", at = @At("RETURN"))
+    @Inject(method = "createParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)Lnet/minecraft/client/particle/Particle;", at = @At("RETURN"))
     private void bbs$captureEmission(ParticleOptions effect, double x, double y, double z, double vx, double vy, double vz, CallbackInfoReturnable<Particle> info)
     {
         if (!VanillaParticleScope.active() && info.getReturnValue() != null)
@@ -47,7 +34,7 @@ public class PovParticleManagerMixin
         }
     }
 
-    @Inject(method = "addParticle(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "add(Lnet/minecraft/client/particle/Particle;)V", at = @At("HEAD"), cancellable = true)
     private void bbs$blockDirectChild(Particle particle, CallbackInfo info)
     {
         if (VanillaParticleScope.active())

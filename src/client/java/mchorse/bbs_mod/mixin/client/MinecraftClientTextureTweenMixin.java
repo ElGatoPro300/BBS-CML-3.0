@@ -3,7 +3,6 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public abstract class MinecraftClientTextureTweenMixin
 {
-    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screen/Screen;Z)V", at = @At("RETURN"))
-    private void bbs$releaseDisconnectedTweens(Screen screen, boolean transferring, CallbackInfo ci)
+    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("RETURN"))
+    private void bbs$releaseDisconnectedTweens(CallbackInfo ci)
     {
         TextureTweenManager.get().invalidateAll();
     }

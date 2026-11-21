@@ -17,12 +17,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientCommonPacketListenerImpl.class)
 public abstract class PovGuiNetworkMixin
 {
-    @Shadow @Final protected Minecraft client;
+    @Shadow @Final protected Minecraft minecraft;
 
-    @Inject(method = "sendPacket", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "send", at = @At("HEAD"), cancellable = true)
     private void bbs$blockGuiReplayPacket(Packet<?> packet, CallbackInfo info)
     {
-        if (this.client.isSameThread() && this.client.player instanceof PovGuiPlayer player)
+        if (this.minecraft.isSameThread() && this.minecraft.player instanceof PovGuiPlayer player)
         {
             player.blockPacket();
             info.cancel();
