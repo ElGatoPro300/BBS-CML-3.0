@@ -3,24 +3,27 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.window.MeshMode;
-import mchorse.bbs_mod.mixin.client.ShaderProgramWindowAccessor;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.FogShape;
-import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.Fog;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -66,7 +69,7 @@ public final class RenderBackend
 
     public static void projection(Matrix4f matrix, boolean orthographic)
     {
-        RenderSystem.setProjectionMatrix(matrix, orthographic ? com.mojang.blaze3d.systems.ProjectionType.ORTHOGRAPHIC : com.mojang.blaze3d.systems.ProjectionType.PERSPECTIVE);
+        RenderSystem.setProjectionMatrix(matrix, orthographic ? ProjectionType.ORTHOGRAPHIC : ProjectionType.PERSPECTIVE);
     }
 
     public static void applyModelView()
@@ -79,12 +82,12 @@ public final class RenderBackend
 
     public static void colorShader()
     {
-        RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
     }
 
     public static ShaderProgram entityShader()
     {
-        return MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(net.minecraft.client.gl.ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT);
+        return MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT);
     }
 
     public static Supplier<ShaderProgram> fluidShader(FormRenderingContext context, Consumer<ShaderProgram> target)
@@ -102,7 +105,7 @@ public final class RenderBackend
     public static final class ProjectionState implements AutoCloseable
     {
         private final Matrix4f matrix = new Matrix4f(RenderSystem.getProjectionMatrix());
-        private final com.mojang.blaze3d.systems.ProjectionType sorting = RenderSystem.getProjectionType();
+        private final ProjectionType sorting = RenderSystem.getProjectionType();
 
         @Override
         public void close()
@@ -113,7 +116,7 @@ public final class RenderBackend
 
     public static final class FogState implements AutoCloseable
     {
-        private final net.minecraft.client.render.Fog fog = RenderSystem.getShaderFog();
+        private final Fog fog = RenderSystem.getShaderFog();
 
         @Override
         public void close()
@@ -140,14 +143,12 @@ public final class RenderBackend
 
     public static final class ProgramState implements AutoCloseable
     {
-        private final ShaderProgram shader = ShaderProgramWindowAccessor.bbs$getActiveProgram();
-        private final int id = ShaderProgramWindowAccessor.bbs$getActiveProgramRef();
+        private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
 
         @Override
         public void close()
         {
-            ShaderProgramWindowAccessor.bbs$setActiveProgram(this.shader);
-            ShaderProgramWindowAccessor.bbs$setActiveProgramRef(this.id);
+            GlStateManager._glUseProgram(this.program);
         }
     }
 

@@ -18,6 +18,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.systems.ProjectionType;
+
 @Mixin(GameRenderer.class)
 public class PovGameEffectsMixin
 {
@@ -33,22 +35,22 @@ public class PovGameEffectsMixin
         return PovScreenEffects.current() == null ? original.call(player) : 0F;
     }
 
-    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;loadProjectionMatrix(Lorg/joml/Matrix4f;)V"))
-    private void bbs$recordedDistortion(GameRenderer renderer, Matrix4f projection, Operation<Void> original)
+    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setProjectionMatrix(Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/systems/ProjectionType;)V"))
+    private void bbs$recordedDistortion(Matrix4f projection, ProjectionType type, Operation<Void> original)
     {
         PovPlaybackFrame frame = PovScreenEffects.current();
         if (frame != null)
         {
-            String type = PovScreenEffects.strength(frame, "nausea") > 0F ? "nausea" : "portal";
-            float strength = PovScreenEffects.strength(frame, type) * PovScreenEffects.scale(frame, type);
+            String effect = PovScreenEffects.strength(frame, "nausea") > 0F ? "nausea" : "portal";
+            float strength = PovScreenEffects.strength(frame, effect) * PovScreenEffects.scale(frame, effect);
             if (strength > 0F)
             {
-                float angle = PovEffectMath.nauseaAngle(PovScreenEffects.phase(frame, type), type.equals("nausea"));
+                float angle = PovEffectMath.nauseaAngle(PovScreenEffects.phase(frame, effect), effect.equals("nausea"));
                 Vector3f axis = new Vector3f(0F, (float) Math.sqrt(0.5D), (float) Math.sqrt(0.5D));
                 projection.rotate(angle, axis).scale(PovEffectMath.nauseaStretch(strength), 1F, 1F).rotate(-angle, axis);
             }
         }
-        original.call(renderer, projection);
+        original.call(projection, type);
     }
 
     @Inject(method = {"renderFloatingItem", "renderNausea"}, at = @At("HEAD"), cancellable = true)

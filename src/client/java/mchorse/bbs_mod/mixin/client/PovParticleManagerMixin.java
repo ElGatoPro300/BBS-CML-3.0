@@ -5,10 +5,11 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovParticleCaptureHooks;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleManager;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.particle.ParticleEffect;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,12 +21,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ParticleManager.class)
 public class PovParticleManagerMixin
 {
-    @Inject(method = "renderParticles", at = @At("TAIL"))
-    private void bbs$filmParticles(LightmapTextureManager lightmap, Camera camera, float transition, CallbackInfo info)
+    @Inject(method = "renderParticles(Lnet/minecraft/client/render/Camera;FLnet/minecraft/client/render/VertexConsumerProvider$Immediate;)V", at = @At("TAIL"))
+    private void bbs$filmParticles(Camera camera, float transition, VertexConsumerProvider.Immediate consumers, CallbackInfo info)
     {
         if (!VanillaParticleScope.active() && !BBSRendering.isIrisShadowPass() && BBSModClient.getFilms() != null)
         {
-            BBSModClient.getFilms().renderPovParticles(lightmap, camera, transition);
+            BBSModClient.getFilms().renderPovParticles(MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager(), camera, transition);
         }
     }
 

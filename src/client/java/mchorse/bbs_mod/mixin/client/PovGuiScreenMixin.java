@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PovGuiScreenMixin
 {
     @Inject(method = "applyBlur", at = @At("HEAD"), cancellable = true)
-    private void bbs$keepGuiReplaySurface(float delta, CallbackInfo info)
+    private void bbs$keepGuiReplaySurface(CallbackInfo info)
     {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.isOnThread() && client.player instanceof PovGuiPlayer)

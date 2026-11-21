@@ -19,9 +19,9 @@ import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.util.ObjectAllocator;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
@@ -40,8 +40,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.joml.Matrix4f;
 import org.joml.Quaternionfc;
 
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.objectweb.asm.Opcodes;
 
@@ -103,7 +103,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     }
 
     @Inject(method = "getBasicProjectionMatrix", at = @At("RETURN"))
-    private void bbs$filmAspect(double fov, CallbackInfoReturnable<Matrix4f> cir)
+    private void bbs$filmAspect(float fov, CallbackInfoReturnable<Matrix4f> cir)
     {
         if (BBSRendering.isCustomSize() && !this.bbs$secondaryViews.isRendering())
         {
@@ -128,14 +128,14 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     }
 
     @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/ObjectAllocator;Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/GameRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
-    private void bbs$renderSecondaryBeforePrimary(WorldRenderer world, net.minecraft.client.util.ObjectAllocator allocator,
+    private void bbs$renderSecondaryBeforePrimary(WorldRenderer world, ObjectAllocator allocator,
         RenderTickCounter ticks, boolean outline, Camera camera, GameRenderer game, Matrix4f view, Matrix4f projection,
         Operation<Void> original)
     {
         this.bbs$secondaryViews.renderRequested();
         /* The secondary pass replaces WorldRenderer's frustum after GameRenderer prepared the primary one. */
         world.setupFrustum(camera.getPos(), view, projection);
-        RenderSystem.setProjectionMatrix(projection, com.mojang.blaze3d.systems.ProjectionType.PERSPECTIVE);
+        RenderSystem.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
         original.call(world, allocator, ticks, outline, camera, game, view, projection);
     }
 
@@ -276,11 +276,11 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         }
     }
 
-    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V"))
-    private void bbs$saveSceneBeforeHandClear(int mask, boolean errorCheck, Operation<Void> original)
+    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(I)V"))
+    private void bbs$saveSceneBeforeHandClear(int mask, Operation<Void> original)
     {
         this.bbs$povHandDepth.captureScene();
-        original.call(mask, errorCheck);
+        original.call(mask);
     }
 
     /**
