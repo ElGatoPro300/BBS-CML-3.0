@@ -32,6 +32,12 @@ public final class BBSClientMixinPlugin implements IMixinConfigPlugin
                 && this.getClass().getClassLoader().getResource(targetClassName.replace('.', '/') + ".class") != null;
         }
 
+        if (mixinClassName.endsWith(".iris.IrisSecondaryTerrainProgramsMixin"))
+        {
+            return this.getClass().getClassLoader().getResource(targetClassName.replace('.', '/') + ".class") != null
+                && this.getClass().getClassLoader().getResource("me/jellysquid/mods/sodium/client/gl/shader/GlProgram.class") != null;
+        }
+
         if (!mixinClassName.endsWith(".iris.EntityVertexMixin"))
         {
             return true;
