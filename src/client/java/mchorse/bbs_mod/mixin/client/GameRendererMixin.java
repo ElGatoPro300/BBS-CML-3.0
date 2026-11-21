@@ -7,6 +7,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.film.pov.PovCameraShake;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
@@ -24,6 +25,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.level.GameType;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -35,6 +37,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -43,6 +46,8 @@ import org.joml.Matrix4fc;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+
+import org.objectweb.asm.Opcodes;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host, PovHandDepth.Host, SecondarySceneRenderer.Host, SceneRenderBackend.WorldHost
@@ -260,6 +265,27 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         {
             info.cancel();
         }
+    }
+
+    @ModifyExpressionValue(method = "renderItemInHand", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD,
+        target = "Lnet/minecraft/client/renderer/state/OptionsRenderState;hideGui:Z"))
+    private boolean bbs$showFilmPovHandsWithHiddenHud(boolean hidden)
+    {
+        return hidden && !this.bbs$isFilmPovHandPass();
+    }
+
+    @ModifyExpressionValue(method = "renderItemInHand", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;getPlayerMode()Lnet/minecraft/world/level/GameType;"))
+    private GameType bbs$showFilmPovHandsInSpectator(GameType mode)
+    {
+        return mode == GameType.SPECTATOR && this.bbs$isFilmPovHandPass() ? GameType.SURVIVAL : mode;
+    }
+
+    @Unique
+    private boolean bbs$isFilmPovHandPass()
+    {
+        /* The editor's spectator and HUD state belong to the live player, not the replay. */
+        return Films.getActiveEditor() != null && PovPlaybackFrame.current(0F) != null;
     }
 
     @WrapMethod(method = "renderItemInHand")
