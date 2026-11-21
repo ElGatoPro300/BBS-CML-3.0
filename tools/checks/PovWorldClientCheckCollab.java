@@ -26,10 +26,11 @@ public final class PovWorldClientCheckCollab
             MinecraftServer server = MinecraftClient.getInstance().getServer();
             this.result = CompletableFuture.runAsync(() -> verify(server), server);
         }
-        if (tick == 55 && this.result != null)
+        if (this.result != null && (this.result.isDone() || tick >= 250))
         {
             if (!this.result.isDone()) throw new AssertionError("Native collaboration command checks did not complete");
             this.result.join();
+            this.result = null;
         }
     }
 

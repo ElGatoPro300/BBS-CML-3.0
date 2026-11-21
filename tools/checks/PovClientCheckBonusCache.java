@@ -29,6 +29,7 @@ public final class PovClientCheckBonusCache
         pixels.put(b, solid(new Color(0F, 0F, 1F, 1F)));
         pixels.put(TextureTweenPbr.companionLink(a, "_n"), solid(new Color(0.5F, 0.5F, 1F, 1F)));
         pixels.put(TextureTweenPbr.companionLink(b, "_n"), solid(new Color(0.5F, 1F, 0.5F, 1F)));
+        pixels.put(TextureTweenPbr.companionLink(a, "_s"), solid(new Color(0.25F, 0F, 0F, 1F)));
         Keyframe<Link> key = new Keyframe<>("0", KeyframeFactories.LINK, 0F, a);
         TextureTweenSettings settings = key.getTextureTweenSettings();
         settings.setMode(TextureTweenMode.COLOR_BLEND);
