@@ -6,6 +6,7 @@ import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.film.pov.PovCameraShake;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
@@ -25,6 +26,7 @@ import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.world.GameMode;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -33,6 +35,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -165,7 +168,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         FirstPersonHandBobbing.Sample sample = BBSRendering.isIrisShadersEnabled()
             ? null : FirstPersonHandBobbing.findCamera(tickDelta);
 
-        if (sample != null)
+        if (sample != null && !sample.pov())
         {
             FirstPersonHandBobbing.apply(sample, matrices);
         }
@@ -176,22 +179,18 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     }
 
     @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;rotation(Lorg/joml/Quaternionfc;)Lorg/joml/Matrix4f;"))
-    private Matrix4f bbs$bobReplayShaderView(Matrix4f matrix, Quaternionfc rotation, Operation<Matrix4f> original)
+    private Matrix4f bbs$bobReplayView(Matrix4f matrix, Quaternionfc rotation, Operation<Matrix4f> original)
     {
         Matrix4f view = original.call(matrix, rotation);
+        float transition = MinecraftClient.getInstance().gameRenderer.getCamera().getLastTickDelta();
+        FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(transition);
 
-        if (BBSRendering.isIrisShadersEnabled())
+        if (sample != null && (sample.pov() || BBSRendering.isIrisShadersEnabled()))
         {
-            float transition = MinecraftClient.getInstance().gameRenderer.getCamera().getLastTickDelta();
-            FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(transition);
-
-            if (sample != null)
-            {
-                /* Iris keeps view bobbing out of projection for world-position reconstruction. */
-                MatrixStack bobbing = new MatrixStack();
-                FirstPersonHandBobbing.apply(sample, bobbing);
-                view.mulLocal(bobbing.peek().getPositionMatrix());
-            }
+            /* Keep bobbing in the view for consistent world-position reconstruction. */
+            MatrixStack bobbing = new MatrixStack();
+            FirstPersonHandBobbing.apply(sample, bobbing);
+            view.mulLocal(bobbing.peek().getPositionMatrix());
         }
 
         return view;
@@ -274,6 +273,27 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         {
             original.call(camera, tickDelta, view);
         }
+    }
+
+    @ModifyExpressionValue(method = "renderHand", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD,
+        target = "Lnet/minecraft/client/option/GameOptions;hudHidden:Z"))
+    private boolean bbs$showFilmPovHandsWithHiddenHud(boolean hidden)
+    {
+        return hidden && !this.bbs$isFilmPovHandPass();
+    }
+
+    @ModifyExpressionValue(method = "renderHand", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/network/ClientPlayerInteractionManager;getCurrentGameMode()Lnet/minecraft/world/GameMode;"))
+    private GameMode bbs$showFilmPovHandsInSpectator(GameMode mode)
+    {
+        return mode == GameMode.SPECTATOR && this.bbs$isFilmPovHandPass() ? GameMode.SURVIVAL : mode;
+    }
+
+    @Unique
+    private boolean bbs$isFilmPovHandPass()
+    {
+        /* The editor's spectator and HUD state belong to the live player, not the replay. */
+        return Films.getActiveEditor() != null && PovPlaybackFrame.current(0F) != null;
     }
 
     @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V"))
