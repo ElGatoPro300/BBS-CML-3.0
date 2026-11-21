@@ -12,16 +12,17 @@ import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.ItemInHandRenderer;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 /** Runs both vanilla/Iris hand pathways from the same replay-time sample. */
@@ -47,8 +48,7 @@ public final class PovHandPlayback
         {
             scope.apply(tracks, frame.tick(), main, off);
 
-            int tick = (int) Math.floor(frame.tick());
-            FirstPersonHandBobbing.apply(new FirstPersonHandBobbing.Sample(frame.replay(), tick, frame.tick() - tick, frame.entity()), matrices);
+            FirstPersonHandBobbing.apply(FirstPersonHandBobbing.Sample.fromPov(frame), matrices);
 
             float pitch = frame.replay().keyframes.pitch.interpolate(frame.tick()).floatValue();
             float yaw = frame.replay().keyframes.headYaw.interpolate(frame.tick()).floatValue();
@@ -104,7 +104,7 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, transform);
             }
 
-            if (!main && item.isEmpty() && !player.isInvisible())
+            if (item.isEmpty())
             {
                 held.bbs$drawPovEmptyArm(matrices, consumers, light, Mth.clamp(equip, 0F, 1F),
                     Mth.clamp(swing, 0F, 1F), right ? HumanoidArm.RIGHT : HumanoidArm.LEFT);
@@ -144,7 +144,7 @@ public final class PovHandPlayback
             Mth.lerp(transition, frame.entity().getPrevY(), frame.entity().getY()) + frame.entity().getEyeHeight(),
             Mth.lerp(transition, frame.entity().getPrevZ(), frame.entity().getZ()));
 
-        return net.minecraft.util.LightCoordsUtil.getLightCoords(frame.entity().getWorld(), position);
+        return LightCoordsUtil.getLightCoords(frame.entity().getWorld(), position);
     }
 
     private PovHandPlayback()
