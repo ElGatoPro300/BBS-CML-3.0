@@ -17,9 +17,9 @@ import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
-import net.minecraft.item.consume.UseAction;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
@@ -47,8 +47,7 @@ public final class PovHandPlayback
         {
             scope.apply(tracks, frame.tick(), main, off);
 
-            int tick = (int) Math.floor(frame.tick());
-            FirstPersonHandBobbing.apply(new FirstPersonHandBobbing.Sample(frame.replay(), tick, frame.tick() - tick, frame.entity()), matrices);
+            FirstPersonHandBobbing.apply(FirstPersonHandBobbing.Sample.fromPov(frame), matrices);
 
             float pitch = frame.replay().keyframes.pitch.interpolate(frame.tick()).floatValue();
             float yaw = frame.replay().keyframes.headYaw.interpolate(frame.tick()).floatValue();
@@ -104,7 +103,7 @@ public final class PovHandPlayback
                 MatrixStackUtils.applyTransform(matrices, transform);
             }
 
-            if (!main && item.isEmpty() && !player.isInvisible())
+            if (item.isEmpty())
             {
                 held.bbs$drawPovEmptyArm(matrices, consumers, light, MathHelper.clamp(equip, 0F, 1F),
                     MathHelper.clamp(swing, 0F, 1F), right ? Arm.RIGHT : Arm.LEFT);
