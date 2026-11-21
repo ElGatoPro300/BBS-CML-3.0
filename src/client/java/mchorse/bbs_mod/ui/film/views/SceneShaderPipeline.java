@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.views;
 import mchorse.bbs_mod.mixin.client.iris.IrisPipelineManagerAccessor;
 
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.compat.sodium.impl.shader_overrides.IrisChunkProgramOverrides;
 import net.irisshaders.iris.pipeline.PipelineManager;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
@@ -12,6 +13,8 @@ import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
  */
 final class SceneShaderPipeline implements AutoCloseable
 {
+    final IrisChunkProgramOverrides terrainPrograms = new IrisChunkProgramOverrides();
+
     private WorldRenderingPipeline pipeline;
     private WorldRenderingPipeline primary;
     private NamespacedId dimension;
@@ -72,6 +75,7 @@ final class SceneShaderPipeline implements AutoCloseable
     {
         if (this.pipeline != null)
         {
+            this.terrainPrograms.deleteShaders();
             this.pipeline.destroy();
             this.pipeline = null;
         }

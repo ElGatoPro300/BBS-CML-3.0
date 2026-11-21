@@ -96,6 +96,11 @@ public final class SecondarySceneRenderer implements AutoCloseable
         return view;
     }
 
+    public Object getActiveTerrainPrograms()
+    {
+        return this.shaderPipeline == null ? null : this.active.shaders.terrainPrograms;
+    }
+
     public boolean isRendering()
     {
         return this.active != null;
