@@ -3,7 +3,6 @@ import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.ui.film.effects.ImpactFrameShader;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 
 import net.minecraft.client.MinecraftClient;
@@ -47,14 +46,11 @@ public final class PovWorldClientCheckMasterImpact
             Field rendererField = BBSRendering.class.getDeclaredField("effectsRenderer");
             rendererField.setAccessible(true);
             UIEffectsRenderer renderer = (UIEffectsRenderer) rendererField.get(null);
-            Field shaderField = UIEffectsRenderer.class.getDeclaredField("impactShader");
-            shaderField.setAccessible(true);
-            ImpactFrameShader shader = (ImpactFrameShader) shaderField.get(renderer);
-            for (String name : new String[] {"terrainDepthTex", "depthTex"})
+            for (String name : new String[] {"terrainDepthTex", "sceneDepthTex"})
             {
-                Field field = ImpactFrameShader.class.getDeclaredField(name);
+                Field field = UIEffectsRenderer.class.getDeclaredField(name);
                 field.setAccessible(true);
-                Texture texture = (Texture) field.get(shader);
+                Texture texture = (Texture) field.get(renderer);
                 PovWorldClientCheck.require(texture != null && texture.id > 0
                     && texture.width == MinecraftClient.getInstance().getFramebuffer().textureWidth,
                     "Master impact depth snapshot was lost or sized incorrectly alongside POV: " + name);
