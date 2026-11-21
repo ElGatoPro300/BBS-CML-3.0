@@ -8,6 +8,7 @@ import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.targets.RenderTargets;
 
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 /**
@@ -35,6 +36,16 @@ public final class IrisDepthBridge
      */
     public static SceneDepth sceneDepth()
     {
+        return sceneDepth(false);
+    }
+
+    public static SceneDepth sceneDepthBeforeHands()
+    {
+        return sceneDepth(true);
+    }
+
+    private static SceneDepth sceneDepth(boolean beforeHands)
+    {
         try
         {
             WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
@@ -51,7 +62,8 @@ public final class IrisDepthBridge
                 return null;
             }
 
-            int texture = targets.getDepthTexture() instanceof GlTexture gl ? gl.glId() : 0;
+            GpuTexture source = beforeHands ? targets.getDepthTextureNoHand() : targets.getDepthTexture();
+            int texture = source instanceof GlTexture gl ? gl.glId() : 0;
 
             if (texture <= 0)
             {

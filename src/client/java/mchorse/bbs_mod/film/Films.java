@@ -28,9 +28,8 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.Lightmap;
+import net.minecraft.client.particle.Particle;
 
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
@@ -371,20 +370,20 @@ public class Films
         GlStateManager._disableDepthTest();
     }
 
-    public void renderPovParticles(Lightmap lightmap, Camera camera, float transition)
+    public void collectPovParticles(List<Particle> particles, float transition)
     {
         for (BaseFilmController controller : this.controllers)
         {
-            controller.renderPovParticles(lightmap, camera, transition);
+            controller.collectPovParticles(particles, transition);
         }
         BaseFilmController editor = getActiveEditor();
         if (editor != null && !this.controllers.contains(editor))
         {
-            editor.renderPovParticles(lightmap, camera, transition);
+            editor.collectPovParticles(particles, transition);
         }
         if (this.recorder != null && !this.controllers.contains(this.recorder))
         {
-            this.recorder.renderPovParticles(lightmap, camera, transition);
+            this.recorder.collectPovParticles(particles, transition);
         }
     }
 

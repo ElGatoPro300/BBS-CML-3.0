@@ -70,6 +70,7 @@ public final class BBSUniforms
     /** image_overlay.fsh */
     public static final UniformBlock IMAGE_OVERLAY = UniformBlock.builder("BBSImageOverlay")
         .intField("BlendMode")
+        .intField("Premultiplied")
         .build();
 
     /** multilink.fsh */

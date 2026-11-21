@@ -9,13 +9,12 @@ import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 
-import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -189,7 +188,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
 
             try (SceneViewState state = new SceneViewState())
             {
-                this.renderView(view, client);
+                this.renderView(view);
                 view.completed(now, System.nanoTime() - start);
             }
             catch (RuntimeException failure)
@@ -211,7 +210,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
         }
     }
 
-    private void renderView(SecondarySceneView view, Minecraft client)
+    private void renderView(SecondarySceneView view)
     {
         if (view.framebuffer == null)
         {
@@ -236,23 +235,14 @@ public final class SecondarySceneRenderer implements AutoCloseable
             this.shaderPipeline = view.shaders.prepare();
         }
 
-        this.camera.configure(view.pose);
-
-        Matrix4f projection = RenderBackend.perspective((float) Math.toRadians(view.pose.angle.fov),
-            (float) view.width / view.height, 0.05F, client.options.renderDistance().get() * 32F);
-        Matrix4f modelView = SceneRenderBackend.cameraView(this.camera, view.pose.angle.roll);
+        this.camera.configure(view.pose, view.width, view.height);
 
         RenderBackend.disableScissor();
         RenderBackend.clear(view.framebuffer, 0.1F, 0.15F, 0.2F, 1F);
         RenderBackend.bindFramebuffer(view.framebuffer);
-        RenderBackend.projection(projection, false);
         RenderBackend.modelView(new Matrix4f());
         RenderBackend.applyModelView();
-        RenderBackend.enableDepthTest();
-        RenderBackend.depthFunc(GL11.GL_LEQUAL);
-        RenderBackend.depthMask(true);
-        SceneRenderBackend.frustum(this.camera, modelView, projection);
-        SceneRenderBackend.renderWorld(this.camera, modelView, projection);
+        SceneRenderBackend.renderWorld(this.camera);
 
         if (view.overlay != null && view.frame != null)
         {
@@ -300,6 +290,7 @@ public final class SecondarySceneRenderer implements AutoCloseable
     @Override
     public void close()
     {
+        this.camera.reset();
         this.primaryEditingContext = null;
         this.primaryFrame = null;
         this.primaryOverlay = null;

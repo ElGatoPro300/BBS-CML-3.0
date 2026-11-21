@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
 import net.minecraft.client.Minecraft;
 
@@ -10,7 +11,7 @@ public final class PovScreenEffects
 {
     public static PovPlaybackFrame current()
     {
-        return BBSRendering.isIrisShadowPass() ? null : PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return BBSRendering.isIrisShadowPass() || SecondarySceneRenderer.get().isRendering() ? null : PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     public static float strength(PovPlaybackFrame frame, String type)

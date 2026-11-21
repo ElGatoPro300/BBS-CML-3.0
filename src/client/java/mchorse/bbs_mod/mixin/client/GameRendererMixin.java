@@ -15,17 +15,22 @@ import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
+import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
 import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -42,7 +47,7 @@ import com.mojang.math.Axis;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 @Mixin(GameRenderer.class)
-public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host, PovHandDepth.Host, SecondarySceneRenderer.Host
+public abstract class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host, PovHandDepth.Host, SecondarySceneRenderer.Host, SceneRenderBackend.WorldHost
 {
     @Unique
     private final FormRenderCommands bbs$formCommands = new FormRenderCommands();
@@ -61,6 +66,38 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
 
     @Unique
     private final SecondarySceneRenderer bbs$secondaryViews = new SecondarySceneRenderer();
+
+    @Shadow @Final @Mutable private Camera mainCamera;
+
+    @Shadow protected abstract void extractCamera(DeltaTracker ticks, float worldDelta);
+
+    @Override
+    public void bbs$renderSecondaryWorld(Camera secondary)
+    {
+        Minecraft client = Minecraft.getInstance();
+        DeltaTracker ticks = client.getDeltaTracker();
+        float delta = ticks.getGameTimeDeltaPartialTick(false);
+        Camera primary = this.mainCamera;
+        this.mainCamera = secondary;
+
+        try
+        {
+            this.extractCamera(ticks, delta);
+            client.levelExtractor.extract(ticks, secondary, delta);
+            ((GameRenderer) (Object) this).renderLevel();
+        }
+        finally
+        {
+            this.mainCamera = primary;
+        }
+    }
+
+    @Inject(method = "extract", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
+        target = "Lnet/minecraft/client/renderer/LightmapRenderStateExtractor;extract(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V"))
+    private void bbs$renderSecondaryBeforePrimary(CallbackInfo info)
+    {
+        this.bbs$secondaryViews.renderRequested();
+    }
 
     @Override
     public SecondarySceneRenderer bbs$getSecondaryViews()
@@ -156,6 +193,11 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     private void bbs$composeOutlinesBeforeHand(CallbackInfo info)
     {
         this.bbs$povHandDepth.captureScene();
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            return;
+        }
+
         BBSRendering.onWorldGeometryComplete();
         this.bbs$secondaryViews.renderPrimaryOverlay();
     }
@@ -231,7 +273,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     {
         ICameraController current = BBSModClient.getCameraController().getCurrent();
 
-        if (current instanceof PlayCameraController && PovPlaybackFrame.current(0F) == null)
+        if (this.bbs$secondaryViews.isRendering() || current instanceof PlayCameraController && PovPlaybackFrame.current(0F) == null)
         {
             info.cancel();
         }
@@ -265,6 +307,11 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     @Inject(at = @At("HEAD"), method = "renderLevel")
     private void onWorldRenderBegin(CallbackInfo callbackInfo)
     {
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            return;
+        }
+
         this.bbs$modelOutlines.beginWorld();
         this.bbs$modelGlow.beginWorld();
         this.bbs$povHandDepth.beginWorld(PovPlaybackFrame.current(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
@@ -274,6 +321,11 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     @Inject(at = @At("RETURN"), method = "renderLevel")
     private void onWorldRenderEnd(CallbackInfo callbackInfo)
     {
+        if (this.bbs$secondaryViews.isRendering())
+        {
+            return;
+        }
+
         BBSRendering.onWorldRenderEnd();
     }
 

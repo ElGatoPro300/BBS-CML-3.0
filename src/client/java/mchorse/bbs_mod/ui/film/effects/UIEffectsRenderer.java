@@ -133,22 +133,18 @@ public class UIEffectsRenderer
 
     private int resolveSceneDepthTexId()
     {
-        if (this.hasSceneDepth && this.sceneDepthTex != null)
-        {
-            return this.sceneDepthTex.id;
-        }
-
         if (BBSRendering.isIrisShadersEnabled())
         {
-            IrisDepthBridge.SceneDepth irisDepth = IrisDepthBridge.sceneDepth();
+            /* Iris preserves this depth before the main target is reused for the hand pass. */
+            IrisDepthBridge.SceneDepth irisDepth = IrisDepthBridge.sceneDepthBeforeHands();
 
-            if (irisDepth != null && irisDepth.texture() > 0)
+            if (irisDepth != null)
             {
                 return irisDepth.texture();
             }
         }
 
-        return 0;
+        return this.hasSceneDepth && this.sceneDepthTex != null ? this.sceneDepthTex.id : 0;
     }
 
     public void renderEffects(PoseStack stack, Batcher2D batcher, ClipContext context)
