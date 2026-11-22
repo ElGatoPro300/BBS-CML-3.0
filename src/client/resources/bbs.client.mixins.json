@@ -120,7 +120,9 @@
         "IsolatedParticleMathMixin",
         "SecondaryCameraAccessor",
         "iris.IrisPipelineManagerAccessor",
-        "iris.IrisSecondaryPipelineMixin"
+        "iris.IrisSecondaryPipelineMixin",
+        "MinecraftClientFontAccessor",
+        "FontManagerAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

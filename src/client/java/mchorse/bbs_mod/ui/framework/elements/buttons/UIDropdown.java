@@ -118,14 +118,11 @@ public class UIDropdown extends UICirculate
     @Override
     protected void renderSkin(UIContext context)
     {
-        int color1 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.primaryColor.get());
-        int color2 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.secondaryColor.get());
-
+        int color1 = this.custom ? this.customColor : BBSSettings.primaryColor.get();
+        int color2 = this.custom ? this.customColor : BBSSettings.secondaryColor.get();
         float hover = this.opened ? 1F : this.getHoverFactor();
-        color1 = Colors.mulRGB(color1, 1F - 0.15F * hover);
-        color2 = Colors.mulRGB(color2, 1F - 0.15F * hover);
 
-        context.batcher.gradientHBox(this.area.x, this.area.y, this.area.ex(), this.area.ey(), color1, color2);
+        UISurfaceControl.renderButton(context, this.area, color1, color2, hover, false, this.custom);
 
         FontRenderer font = context.batcher.getFont();
         int textColor = Colors.mulRGB(Colors.WHITE, 1F - 0.1F * this.getHoverFactor());

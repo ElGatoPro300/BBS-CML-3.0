@@ -347,7 +347,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             UI.label(UIKeys.FORMS_EDITORS_TRANSFORMS).background().marginTop(UIConstants.SECTION_GAP),
             this.transform
         );
-        this.scrollView.scroll.opposite().cancelScrolling();
+        this.scrollView.scroll.cancelScrolling();
         this.scrollView.relative(this.rightSidebar).y(this.outlinerSplitRatio).w(1F).h(1F - this.outlinerSplitRatio);
 
         UIRenderable background = new UIRenderable((context) ->

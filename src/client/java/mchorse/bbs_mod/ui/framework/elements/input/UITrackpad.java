@@ -10,6 +10,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UISurfaceControl;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UIBaseTextbox;
@@ -897,8 +898,7 @@ public class UITrackpad extends UIBaseTextbox
         }
         else
         {
-            this.area.render(context.batcher, BBSSettings.SURFACE_DARK);
-            context.batcher.outline(x, y, x + w, y + h, hover ? BBSSettings.primaryColor(Colors.A100) : 0x33ffffff);
+            UISurfaceControl.renderInput(context, x, y, x + w, y + h, false, hover, true);
 
             if (dragging)
             {
