@@ -10,6 +10,7 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.Util;
 import net.minecraft.util.math.Vec3d;
 
 import org.joml.Matrix3f;
@@ -54,7 +55,9 @@ public final class SceneRenderBackend
         MatrixStack stack = new MatrixStack();
 
         stack.multiplyPositionMatrix(view);
-        client.worldRenderer.render(stack, delta, 0L, false, camera, client.gameRenderer,
+        view.normal(stack.peek().getNormalMatrix());
+        RenderSystem.setInverseViewRotationMatrix(new Matrix3f(view).invert());
+        client.worldRenderer.render(stack, delta, Util.getMeasuringTimeNano(), false, camera, client.gameRenderer,
             client.gameRenderer.getLightmapTextureManager(), projection);
     }
 
