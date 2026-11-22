@@ -74,8 +74,7 @@ public final class HudSurfaceRenderer
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             scope.bindSurface(framebuffer);
-            FormRenderCommands.get().getHudGui().render(framebuffer,
-                layout.nativeWidth, layout.nativeHeight, local -> painter.accept(local.getContext()));
+            FormRenderCommands.get().getHudGui().render(framebuffer, width, height, local -> painter.accept(local.getContext()));
             scope.restoreTarget();
             layout.overlay.texture = link;
             layout.overlay.premultipliedTexture = true;

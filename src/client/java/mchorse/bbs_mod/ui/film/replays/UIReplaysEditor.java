@@ -99,10 +99,12 @@ public class UIReplaysEditor extends UIElement {
     private boolean timelineVisible = true;
     private boolean propertiesVisible = true;
     private Set<String> keys = new LinkedHashSet<>();
+    private final Map<String, IKey> filterLabels = new HashMap<>();
     private final Map<String, Set<String>> expandedPoseTabsByReplay = new HashMap<>();
     private final Map<String, Map<String, Boolean>> collapsedTrackGroupsByReplay = new HashMap<>();
     private List<UIKeyframeElement> trackElements = Collections.emptyList();
     private Replay trackReplay;
+    private boolean trackPov;
     private Set<String> trackParentIds = Collections.emptySet();
 
     public enum ReplayCategory {
@@ -131,7 +133,7 @@ public class UIReplaysEditor extends UIElement {
                 L10n.lang("bbs.ui.film.replays.category.pose"),
                 L10n.lang("bbs.ui.film.replays.category.pose.tooltip")
         ),
-        POV(Icons.VISIBLE, L10n.lang("bbs.ui.film.replays.category.all"), UIKeys.POV.get("title")),
+        POV(ALL.icon, ALL.label, ALL.tooltip),
         POV_HAND(Icons.POSE, UIKeys.POV_HANDS, UIKeys.POV_HANDS),
         POV_HUD(Icons.HEART, UIKeys.HOTBAR.get("recorded_hud"), UIKeys.HOTBAR.get("recorded_hud")),
         POV_BODY_PARTS(Icons.BLOCK, UIKeys.FORMS_EDITOR_BODY_PART, UIKeys.FORMS_EDITOR_BODY_PART),
@@ -145,6 +147,11 @@ public class UIReplaysEditor extends UIElement {
             this.icon = icon;
             this.label = label;
             this.tooltip = tooltip;
+        }
+
+        public boolean isPov()
+        {
+            return this.ordinal() >= POV.ordinal();
         }
     }
 
@@ -294,7 +301,12 @@ public class UIReplaysEditor extends UIElement {
     }
 
     public void setCategory(ReplayCategory c) {
+        boolean changedScope = this.category.isPov() != c.isPov();
         this.category = c;
+        if (changedScope)
+        {
+            this.filmPanel.getController().handEditor.changeScope(c.isPov());
+        }
         if (this.filmPanel.actionEditor != null)
         {
             this.filmPanel.actionEditor.setClips(this.replay == null ? null
@@ -367,6 +379,7 @@ public class UIReplaysEditor extends UIElement {
         this.filmPanel.actionEditor.setClips(replay == null ? null
             : this.category == ReplayCategory.POV_ACTIONS ? replay.pov.actions : replay.actions);
         this.updateChannelsList();
+        this.filmPanel.getController().handEditor.updateCamera();
 
         if (select && replay != null) {
             this.replaysList.replays.scrollToReplay(replay);
@@ -416,6 +429,14 @@ public class UIReplaysEditor extends UIElement {
 
         this.keys.clear();
         this.keys.addAll(ReplayChannelSheetBuilder.collectFilterKeys(sheets));
+        this.filterLabels.clear();
+        if (this.category.isPov())
+        {
+            for (UIKeyframeSheet sheet : sheets)
+            {
+                this.filterLabels.put(ReplayChannelSheetBuilder.filterKey(sheet), sheet.title);
+            }
+        }
 
         ReplayChannelSheetBuilder.applyDisabledFilter(sheets, BBSSettings.disabledSheets.get());
         ReplayChannelSheetBuilder.markFormSeparators(sheets);
@@ -476,8 +497,7 @@ public class UIReplaysEditor extends UIElement {
             this.keyframeEditor.view.duration(() -> this.film.camera.calculateDuration());
             this.keyframeEditor.view.context(menu -> {
                 UIKeyframeSheet clicked = this.keyframeEditor.view.getGraph().getSheet(this.getContext().mouseY);
-                if (this.category == ReplayCategory.POV_ACTIONS || this.category == ReplayCategory.POV_HUD
-                    || this.category == ReplayCategory.ALL && this.replay != null && (this.replay.pov.enabled.get() || this.replay.pov.hasData()))
+                if (this.category == ReplayCategory.POV_ACTIONS || this.category == ReplayCategory.POV_HUD || this.category == ReplayCategory.POV)
                 {
                     PovOverlayMenus.add(menu, this.getContext(), this.replay,
                         this.replay == null ? 0 : this.replay.getTick(this.filmPanel.getCursor()), clicked, this::updateChannelsList);
@@ -530,7 +550,7 @@ public class UIReplaysEditor extends UIElement {
 
                     boolean limbTracksOn = sheetForm instanceof ModelForm m && m.boneTracks.get();
 
-                    if (isPoseTrack && sheet.selection.hasAny() && limbTracksOn) {
+                    if (!this.category.isPov() && isPoseTrack && sheet.selection.hasAny() && limbTracksOn) {
                         ModelForm poseModelForm = sheetForm instanceof ModelForm m ? m : modelForm;
                         menu.action(Icons.LIMB, UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS, () -> {
                             UIReplaysEditorUtils.posesToLimbTracks(this.replay, sheet, poseModelForm);
@@ -543,18 +563,17 @@ public class UIReplaysEditor extends UIElement {
 
                 if (this.keyframeEditor.view.getGraph() instanceof UIKeyframeDopeSheet) {
                     menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () -> {
-                        Set<String> disabledSet = BBSSettings.disabledSheets.get();
+                        Set<String> disabledSet = ReplayChannelSheetBuilder.normalizeDisabledFilters(BBSSettings.disabledSheets.get());
                         Map<String, Integer> keyToColor = new HashMap<>();
                         for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets()) {
-                            String k = sheet.isBoneTrack
-                                    ? sheet.id
-                                    : StringUtils.fileName(sheet.id);
+                            String k = ReplayChannelSheetBuilder.filterKey(sheet);
                             keyToColor.put(k, sheet.color);
                         }
                         UIKeyframeSheetFilterOverlayPanel panel = new UIKeyframeSheetFilterOverlayPanel(
                                 disabledSet,
                                 this.keys,
-                                keyToColor
+                                keyToColor,
+                                this.filterLabels
                         );
 
                         UIOverlay.addOverlay(this.getContext(), panel, 240, 0.9F);
@@ -567,12 +586,14 @@ public class UIReplaysEditor extends UIElement {
                 }
             });
 
+            Map<String, Boolean> collapsed = this.collapsedTrackGroupsByReplay.getOrDefault(
+                this.trackGroupStateKey(this.replay, this.category.isPov()), Collections.emptyMap());
             this.trackElements = this.category == ReplayCategory.ACTIONS
                 ? ReplayActionTrackLayout.arrange(sheets, poseTabs, poseTabMetas,
-                    this.collapsedTrackGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()))
-                : UIKeyframeTrackLayout.arrange(sheets,
-                    this.collapsedTrackGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()));
+                    collapsed)
+                : UIKeyframeTrackLayout.arrange(sheets, collapsed);
             this.trackReplay = this.replay;
+            this.trackPov = this.category.isPov();
             this.trackParentIds = new HashSet<>();
 
             for (UIKeyframeSheet parent : poseTabs.keySet())
@@ -590,7 +611,7 @@ public class UIReplaysEditor extends UIElement {
                 Collections.emptySet()
             );
             this.keyframeEditor.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabMetas, expandedPoseIds);
-            this.keyframeEditor.view.getDopeSheet().poseTree.restore(this.collapsedTrackGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()));
+            this.keyframeEditor.view.getDopeSheet().poseTree.restore(collapsed);
 
             this.add(this.keyframeEditor);
             /* Icon bar on top so it overlays the track names column (left labelWidth pixels) */
@@ -619,7 +640,8 @@ public class UIReplaysEditor extends UIElement {
         expanded.removeAll(this.trackParentIds);
         expanded.addAll(this.keyframeEditor.view.getDopeSheet().getExpandedPoseTabIds());
         this.expandedPoseTabsByReplay.put(replay.getId(), expanded);
-        Map<String, Boolean> collapsed = this.collapsedTrackGroupsByReplay.computeIfAbsent(replay.getId(), id -> new HashMap<>());
+        Map<String, Boolean> collapsed = this.collapsedTrackGroupsByReplay.computeIfAbsent(
+            this.trackGroupStateKey(replay, this.trackPov), id -> new HashMap<>());
 
         UIKeyframeTrackLayout.remember(this.trackElements, collapsed);
         this.keyframeEditor.view.getDopeSheet().poseTree.remember(collapsed);
@@ -631,6 +653,11 @@ public class UIReplaysEditor extends UIElement {
                 collapsed.put(group.id, group.collapsed);
             }
         }
+    }
+
+    private String trackGroupStateKey(Replay replay, boolean pov)
+    {
+        return pov ? "pov/" + replay.getId() : replay.getId();
     }
 
     /**
@@ -704,6 +731,11 @@ public class UIReplaysEditor extends UIElement {
         if (this.filmPanel.getController().picking.mouseClicked(context))
         {
             return true;
+        }
+
+        if (this.category.isPov())
+        {
+            return false;
         }
 
         StencilFormFramebuffer stencil = this.filmPanel.getController().getStencil();
