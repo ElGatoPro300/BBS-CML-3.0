@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -51,6 +52,11 @@ public class FilmControllerContext
     public FilmControllerContext()
     {}
 
+    public static Camera cameraFor(WorldRenderContext context)
+    {
+        return context instanceof SceneContext scene ? scene.camera() : MinecraftClient.getInstance().gameRenderer.getCamera();
+    }
+
     private void reset()
     {
         this.animationTick = Float.NaN;
@@ -76,7 +82,7 @@ public class FilmControllerContext
         this.entities = entities;
         this.entity = entity;
         this.replay = replay;
-        this.camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        this.camera = cameraFor(context);
         this.stack = context.matrices();
         this.consumers = context.consumers();
         this.transition = MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false);

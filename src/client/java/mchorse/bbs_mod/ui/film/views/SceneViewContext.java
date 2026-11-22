@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 
@@ -9,6 +10,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.SectionRenderState;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
@@ -33,17 +35,17 @@ public record SceneViewContext(
         SceneViewCamera camera = new SceneViewCamera();
 
         camera.configure(pose);
+        camera.getRotation().set(frame.camera().getRotation());
 
         return new SceneViewContext(context, new MatrixStack(), camera,
-            new Matrix4f(ShaderDrawScope.readProjection()),
-            new Matrix4f(context.matrices() == null ? new Matrix4f() : context.matrices().peek().getPositionMatrix()));
+            new Matrix4f(frame.projectionMatrix()), new Matrix4f(frame.positionMatrix()));
     }
 
     public static SceneViewContext wrap(WorldRenderContext context)
     {
+        /* The world renderer puts the camera view on RenderSystem, outside Fabric's entity matrices. */
         return new SceneViewContext(context, context.matrices(), MinecraftClient.getInstance().gameRenderer.getCamera(),
-            new Matrix4f(ShaderDrawScope.readProjection()),
-            new Matrix4f(context.matrices() == null ? new Matrix4f() : context.matrices().peek().getPositionMatrix()));
+            new Matrix4f(ShaderDrawScope.readProjection()), new Matrix4f(BBSRendering.getModelViewMatrix()));
     }
 
     @Override
@@ -59,7 +61,7 @@ public record SceneViewContext(
     }
 
     @Override
-    public net.minecraft.client.render.SectionRenderState sectionState()
+    public SectionRenderState sectionState()
     {
         return this.delegate.sectionState();
     }

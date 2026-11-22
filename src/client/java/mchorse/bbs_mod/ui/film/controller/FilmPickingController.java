@@ -422,25 +422,7 @@ public class FilmPickingController implements GizmoViewport
 
         GlStateManager._depthFunc(GL11.GL_LESS);
 
-        /* Cache the global stuff */
-        MatrixStackUtils.cacheMatrices();
-
-        BBSRendering.setProjectionMatrix(this.host.panel().lastProjection, ProjectionType.PERSPECTIVE);
-        InverseView.set(new Matrix3f(this.host.panel().lastView).invert());
-
-        /* Render the stencil */
-        MatrixStack worldStack = this.worldRenderContext.matrices();
-
-        Gizmo.INSTANCE.setViewportHeight(area.h);
-        worldStack.push();
-        worldStack.loadIdentity();
-        MatrixStackUtils.multiply(worldStack, this.host.panel().lastView);
-        this.renderStencil(this.worldRenderContext, context, altPressed);
-        worldStack.pop();
-
-        /* Return back to orthographic projection */
-        MatrixStackUtils.restoreMatrices();
-
+        this.renderPickingPass(context, area, altPressed);
         GlStateManager._depthFunc(GL11.GL_ALWAYS);
 
         return true;
@@ -544,16 +526,39 @@ public class FilmPickingController implements GizmoViewport
         }
     }
 
-    public void renderObjects(WorldRenderContext renderContext, UIContext context, boolean altPressed)
+    public void updateActorPicking(UIContext context)
     {
-        this.renderStencil(renderContext, context, altPressed);
+        this.renderPickingPass(context, this.getGizmoArea(), true);
+    }
+
+    private void renderPickingPass(UIContext context, Area area, boolean actors)
+    {
+        MatrixStack worldStack = this.worldRenderContext.matrices();
+        MatrixStackUtils.cacheMatrices();
+        worldStack.push();
+
+        try
+        {
+            BBSRendering.setProjectionMatrix(this.getGizmoProjection(), ProjectionType.PERSPECTIVE);
+            Matrix4f view = this.host.panel().lastView;
+            InverseView.set(new Matrix3f(view).invert());
+            Gizmo.INSTANCE.setViewportHeight(area.h);
+            worldStack.loadIdentity();
+            MatrixStackUtils.multiply(worldStack, view);
+            this.renderStencil(this.worldRenderContext, context, actors);
+        }
+        finally
+        {
+            worldStack.pop();
+            MatrixStackUtils.restoreMatrices();
+        }
     }
 
     private void renderStencil(WorldRenderContext renderContext, UIContext context, boolean altPressed)
     {
-        Area viewport = this.host.panel().preview.getViewport();
+        Area viewport = this.getGizmoArea();
 
-        if ((!(this instanceof ViewPickingController) && !viewport.isInside(context)) || this.host.actorControl().isControlling())
+        if (!viewport.isInside(context) || this.host.actorControl().isControlling())
         {
             this.stencil.clearPicking();
 
@@ -616,7 +621,7 @@ public class FilmPickingController implements GizmoViewport
             }
 
             int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);
-            int y = (int) ((1F - (context.mouseY - viewport.y) / (float) viewport.h) * mainTexture.height);
+            int y = mainTexture.height - 1 - (int) ((context.mouseY - viewport.y) / (float) viewport.h * mainTexture.height);
 
             int radius = altPressed ? 0 : Math.round(BBSSettings.gizmoHoverTolerance.get() * mainTexture.width / (float) viewport.w);
 

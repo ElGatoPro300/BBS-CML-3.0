@@ -5,7 +5,6 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
-import mchorse.bbs_mod.ui.framework.UIContext;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
@@ -30,11 +29,6 @@ public final class FilmSceneAdapter
     public static void pickingContext(ViewPickingController picker, SceneContext context)
     {
         picker.setWorldRenderContext((WorldRenderContext) context.nativeContext());
-    }
-
-    public static void renderPicking(ViewPickingController picker, SceneContext context, UIContext ui, boolean objects)
-    {
-        picker.renderObjects((WorldRenderContext) context.nativeContext(), ui, objects);
     }
 
     private FilmSceneAdapter()

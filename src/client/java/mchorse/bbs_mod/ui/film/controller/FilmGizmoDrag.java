@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.FilmControllerContext;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -36,7 +37,7 @@ import org.joml.Vector3f;
 final class FilmGizmoDrag
 {
     private final FilmPickingController.Host host;
-    private final WorldRenderContext renderContext;
+    private final net.minecraft.client.render.Camera sceneCamera;
     private final Replay replay;
     private final IEntity entity;
     private final Form form;
@@ -47,7 +48,7 @@ final class FilmGizmoDrag
     public FilmGizmoDrag(FilmPickingController.Host host, WorldRenderContext renderContext)
     {
         this.host = host;
-        this.renderContext = renderContext;
+        this.sceneCamera = FilmControllerContext.cameraFor(renderContext);
         this.replay = host.panel().replayEditor.getReplay();
         this.entity = host.currentEntity();
         this.form = this.entity == null ? null : this.entity.getForm();
@@ -137,7 +138,7 @@ final class FilmGizmoDrag
 
             if (this.replay.isCameraRelative())
             {
-                axes.rotate(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation());
+                axes.rotate(this.sceneCamera.getRotation());
             }
 
             drag.setRotateAxes(axes);
@@ -222,7 +223,7 @@ final class FilmGizmoDrag
 
     private Matrix4f entityMatrix()
     {
-        net.minecraft.client.render.Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        net.minecraft.client.render.Camera camera = this.sceneCamera;
         double x = camera.getCameraPos().x;
         double y = camera.getCameraPos().y;
         double z = camera.getCameraPos().z;

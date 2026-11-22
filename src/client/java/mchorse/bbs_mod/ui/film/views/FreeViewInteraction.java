@@ -4,7 +4,6 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.pov.PovHandEditScene;
@@ -12,7 +11,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 
 /**
@@ -115,19 +113,7 @@ public final class FreeViewInteraction implements AutoCloseable
                 return true;
             }
 
-            this.frame.matrixStack().push();
-
-            try
-            {
-                this.frame.matrixStack().loadIdentity();
-                MatrixStackUtils.multiply(this.frame.matrixStack(), this.camera.view);
-                RenderBackend.projection(this.camera.projection, true);
-                FilmSceneAdapter.renderPicking(this.picker, this.frame, context, true);
-            }
-            finally
-            {
-                this.frame.matrixStack().pop();
-            }
+            this.picker.updateActorPicking(context);
 
             int index = this.picker.getStencil().getIndex() - StencilMap.OBJECT_OFFSET;
             IEntity entity = this.film.getController().getEntities().get(index);
