@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "المعدات",
     "bbs.ui.keyframes.track_group.layout": "التخطيط",
     "bbs.ui.keyframes.track_group.lighting": "الإضاءة",
+    "bbs.ui.keyframes.track_group.outline": "المحيط",
     "bbs.ui.keyframes.track_group.particles": "الجسيمات",
     "bbs.ui.keyframes.track_group.physics": "الفيزياء",
     "bbs.ui.keyframes.track_group.playback": "التشغيل",

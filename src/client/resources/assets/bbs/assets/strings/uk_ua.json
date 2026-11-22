@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "Спорядження",
     "bbs.ui.keyframes.track_group.layout": "Розташування",
     "bbs.ui.keyframes.track_group.lighting": "Освітлення",
+    "bbs.ui.keyframes.track_group.outline": "Контур",
     "bbs.ui.keyframes.track_group.particles": "Частинки",
     "bbs.ui.keyframes.track_group.physics": "Фізика",
     "bbs.ui.keyframes.track_group.playback": "Відтворення",

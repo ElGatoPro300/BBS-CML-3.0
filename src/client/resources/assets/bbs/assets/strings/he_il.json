@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "ציוד",
     "bbs.ui.keyframes.track_group.layout": "פריסה",
     "bbs.ui.keyframes.track_group.lighting": "תאורה",
+    "bbs.ui.keyframes.track_group.outline": "קו מתאר",
     "bbs.ui.keyframes.track_group.particles": "חלקיקים",
     "bbs.ui.keyframes.track_group.physics": "פיזיקה",
     "bbs.ui.keyframes.track_group.playback": "ניגון",

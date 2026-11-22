@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "장비",
     "bbs.ui.keyframes.track_group.layout": "레이아웃",
     "bbs.ui.keyframes.track_group.lighting": "조명",
+    "bbs.ui.keyframes.track_group.outline": "외곽선",
     "bbs.ui.keyframes.track_group.particles": "파티클",
     "bbs.ui.keyframes.track_group.physics": "물리",
     "bbs.ui.keyframes.track_group.playback": "재생",

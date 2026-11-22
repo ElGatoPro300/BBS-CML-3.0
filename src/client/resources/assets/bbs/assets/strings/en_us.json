@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "Equipment",
     "bbs.ui.keyframes.track_group.layout": "Layout",
     "bbs.ui.keyframes.track_group.lighting": "Lighting",
+    "bbs.ui.keyframes.track_group.outline": "Outline",
     "bbs.ui.keyframes.track_group.particles": "Particles",
     "bbs.ui.keyframes.track_group.physics": "Physics",
     "bbs.ui.keyframes.track_group.playback": "Playback",

@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "Équipement",
     "bbs.ui.keyframes.track_group.layout": "Disposition",
     "bbs.ui.keyframes.track_group.lighting": "Éclairage",
+    "bbs.ui.keyframes.track_group.outline": "Contour",
     "bbs.ui.keyframes.track_group.particles": "Particules",
     "bbs.ui.keyframes.track_group.physics": "Physique",
     "bbs.ui.keyframes.track_group.playback": "Lecture",

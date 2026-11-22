@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "Perlengkapan",
     "bbs.ui.keyframes.track_group.layout": "Tata letak",
     "bbs.ui.keyframes.track_group.lighting": "Pencahayaan",
+    "bbs.ui.keyframes.track_group.outline": "Garis luar",
     "bbs.ui.keyframes.track_group.particles": "Partikel",
     "bbs.ui.keyframes.track_group.physics": "Fisika",
     "bbs.ui.keyframes.track_group.playback": "Pemutaran",

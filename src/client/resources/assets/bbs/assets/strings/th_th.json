@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "อุปกรณ์",
     "bbs.ui.keyframes.track_group.layout": "เค้าโครง",
     "bbs.ui.keyframes.track_group.lighting": "แสงสว่าง",
+    "bbs.ui.keyframes.track_group.outline": "เส้นขอบ",
     "bbs.ui.keyframes.track_group.particles": "อนุภาค",
     "bbs.ui.keyframes.track_group.physics": "ฟิสิกส์",
     "bbs.ui.keyframes.track_group.playback": "การเล่น",

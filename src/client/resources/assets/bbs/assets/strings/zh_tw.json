@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "裝備",
     "bbs.ui.keyframes.track_group.layout": "版面配置",
     "bbs.ui.keyframes.track_group.lighting": "光照",
+    "bbs.ui.keyframes.track_group.outline": "輪廓",
     "bbs.ui.keyframes.track_group.particles": "粒子",
     "bbs.ui.keyframes.track_group.physics": "物理",
     "bbs.ui.keyframes.track_group.playback": "播放",

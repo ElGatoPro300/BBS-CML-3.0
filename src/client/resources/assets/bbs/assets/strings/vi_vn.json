@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "Trang bị",
     "bbs.ui.keyframes.track_group.layout": "Bố cục",
     "bbs.ui.keyframes.track_group.lighting": "Ánh sáng",
+    "bbs.ui.keyframes.track_group.outline": "Đường viền",
     "bbs.ui.keyframes.track_group.particles": "Hiệu ứng (Particle)",
     "bbs.ui.keyframes.track_group.physics": "Vật lý",
     "bbs.ui.keyframes.track_group.playback": "Phát lại",

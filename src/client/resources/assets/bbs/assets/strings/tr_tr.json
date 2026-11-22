@@ -2186,6 +2186,7 @@
     "bbs.ui.keyframes.track_group.equipment": "Ekipman",
     "bbs.ui.keyframes.track_group.layout": "Düzen",
     "bbs.ui.keyframes.track_group.lighting": "Işıklandırma",
+    "bbs.ui.keyframes.track_group.outline": "Dış çizgi",
     "bbs.ui.keyframes.track_group.particles": "Parçacıklar",
     "bbs.ui.keyframes.track_group.physics": "Fizik",
     "bbs.ui.keyframes.track_group.playback": "Oynatma",
