@@ -9,6 +9,7 @@ import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
+import mchorse.bbs_mod.ui.film.pov.PovHandEditScene;
 
 import java.util.Map;
 
@@ -35,10 +36,15 @@ public final class PreparedFilmScene
         }
 
         RenderBackend.enableDepthTest();
+        PovHandEditScene hands = controller.controller.handEditor.secondaryScene();
 
         for (Map.Entry<Integer, IEntity> entry : controller.getEntities().entrySet())
         {
             Replay replay = controller.film.replays.getList().get(entry.getKey());
+            if (hands != null && hands.frame().hides(replay))
+            {
+                continue;
+            }
             IEntity entity = entry.getValue();
 
             if (!replay.actor.get() && controller.canUpdate(entry.getKey(), replay, entity, BaseFilmController.UpdateMode.RENDER))

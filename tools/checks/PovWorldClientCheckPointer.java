@@ -115,10 +115,32 @@ public final class PovWorldClientCheckPointer
         PovWorldClientCheck.require(pixel(surface, 6, 6) == 0xFF00FF00 && (pixel(surface, 2, 2) >>> 24) == 0,
             "Native pointer texture crop/scale did not paint the selected quadrant and bounds");
         System.out.println("PASS: actual native GPU pointer crop color, scale and transparent exterior");
+        verifyDefaultPointer();
+    }
+
+    private static void verifyDefaultPointer() throws Exception
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        UIRenderingContext rendering = new UIRenderingContext(new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers()));
+        HudLayout arrow = new HudLayout("default_pointer", 24, 24);
+        arrow.evaluate(0F, 1F);
+        Link arrowSurface = Link.bbs("pov_default_pointer_test_surface");
+        HudSurfaceRenderer.render(new MatrixStack(), rendering.batcher, arrowSurface, arrow,
+            context -> PovPointerRenderer.draw(context, null, 0F, 3, 3));
+        PovWorldClientCheck.require(pixel(arrowSurface, 3, 3) == 0xFF000000
+            && pixel(arrowSurface, 14, 13) == 0xFF000000 && pixel(arrowSurface, 5, 7) == 0xFFFFFFFF
+            && pixel(arrowSurface, 3, 18) == 0xFF000000 && (pixel(arrowSurface, 18, 18) >>> 24) == 0
+            && (pixel(arrowSurface, 19, 4) >>> 24) == 0,
+            "Default pointer did not render the complete BBS atlas region and transparent bounds");
+        System.out.println("PASS: actual native GPU default pointer uses the complete BBS cursor icon");
     }
 
     public void steps(int tick) throws Exception
     {
+        if (tick == 182)
+        {
+            verifyDefaultPointer();
+        }
         boolean gui = tick == 116 || tick == 194;
         boolean menu = tick == 105 || tick == 182;
         if (!gui && !menu)

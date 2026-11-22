@@ -4,14 +4,13 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.pov.PovHandEditScene;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 
 /**
@@ -25,6 +24,7 @@ public final class FreeViewInteraction implements AutoCloseable
     private ViewPickingController picker;
     private SceneViewContext frame;
     private UIContext lastUi;
+    private PovHandEditScene handScene;
     GizmoViewState gizmoState;
 
     FreeViewInteraction(UIFilmPanel film, Area area)
@@ -49,7 +49,14 @@ public final class FreeViewInteraction implements AutoCloseable
         }
 
         this.picker.setSize(width, height);
+        this.handScene = this.film.getController().handEditor.secondaryScene();
+        this.picker.captureHands(this.handScene);
         FilmSceneAdapter.pickingContext(this.picker, this.frame);
+    }
+
+    void drawHands()
+    {
+        this.film.getController().handEditor.drawSecondary(this.handScene, this.camera);
     }
 
     void render(UIContext context)
@@ -106,19 +113,7 @@ public final class FreeViewInteraction implements AutoCloseable
                 return true;
             }
 
-            this.frame.matrixStack().pushPose();
-
-            try
-            {
-                this.frame.matrixStack().setIdentity();
-                MatrixStackUtils.multiply(this.frame.matrixStack(), this.camera.view);
-                RenderBackend.projection(this.camera.projection, true);
-                FilmSceneAdapter.renderPicking(this.picker, this.frame, context, true);
-            }
-            finally
-            {
-                this.frame.matrixStack().popPose();
-            }
+            this.picker.updateActorPicking(context);
 
             int index = this.picker.getStencil().getIndex() - StencilMap.OBJECT_OFFSET;
             IEntity entity = this.film.getController().getEntities().get(index);
@@ -225,6 +220,7 @@ public final class FreeViewInteraction implements AutoCloseable
         }
 
         this.frame = null;
+        this.handScene = null;
         this.gizmoState = null;
     }
 }
