@@ -3,7 +3,10 @@ package mchorse.bbs_mod.mixin.client.iris;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.VideoRecorder;
+
+import net.minecraft.client.MinecraftClient;
 
 import net.irisshaders.iris.uniforms.SystemTimeUniforms;
 
@@ -27,6 +30,15 @@ public class SystemTimeUniformsTimerMixin
     @Inject(method = "beginFrame", at = @At("HEAD"), cancellable = true, remap = false)
     public void onBeginFrame(CallbackInfo info)
     {
+        /* Secondary views run inside the primary frame; keep Iris's frame timer monotonic for both passes. */
+        if (MinecraftClient.getInstance().gameRenderer instanceof SecondarySceneRenderer.Host
+            && SecondarySceneRenderer.get().isRendering())
+        {
+            info.cancel();
+
+            return;
+        }
+
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
 
         if (videoRecorder.isRecording())

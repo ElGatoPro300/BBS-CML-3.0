@@ -42,7 +42,8 @@ final class FreeCameraMarker
             stack.translate(pose.point.x - SceneRenderBackend.cameraPosition(context.camera()).x,
                 pose.point.y - SceneRenderBackend.cameraPosition(context.camera()).y,
                 pose.point.z - SceneRenderBackend.cameraPosition(context.camera()).z);
-            stack.multiply(camera.getRotation());
+            stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw() - 180F));
+            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-camera.getPitch()));
             stack.multiply(RotationAxis.NEGATIVE_Z.rotationDegrees(pose.angle.roll));
             RenderBackend.enableDepthTest();
             RenderBackend.colorShader();
