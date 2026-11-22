@@ -164,6 +164,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.runner = new RunnerCameraController(this, (playing) ->
         {
             this.lifecycle.notifyServer(playing ? ActionState.PLAY : ActionState.PAUSE);
+            this.getController().handEditor.playbackChanged(playing);
         });
         this.runner.getContext().captureSnapshots();
 
@@ -1227,6 +1228,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.tickLogic.markFlightEdit();
 
         this.runner.ticks = Math.max(0, value);
+        this.controller.handEditor.updateCamera();
 
         this.notifyServer(ActionState.SEEK);
     }

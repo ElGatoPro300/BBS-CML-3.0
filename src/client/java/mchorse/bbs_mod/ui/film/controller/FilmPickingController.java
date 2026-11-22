@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.film.controller;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.FilmControllerContext;
@@ -15,7 +17,10 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.pov.FilmPovHandEditor;
+import mchorse.bbs_mod.ui.film.pov.PovHandEditScene;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
+import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.film.views.ViewPickingController;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -30,6 +35,7 @@ import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
@@ -49,6 +55,7 @@ import org.lwjgl.opengl.GL11;
 
 import io.netty.util.collection.IntObjectMap;
 
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
@@ -86,6 +93,7 @@ public class FilmPickingController implements GizmoViewport
     private WorldRenderContext worldRenderContext;
     private ReplayGizmoTransform replayTransform;
     private final Map<IEntity, Integer> altPickingColors = new IdentityHashMap<>();
+    private final Map<Integer, PovHandEditScene.Target> handTargets = new HashMap<>();
 
     public FilmPickingController(Host host)
     {
@@ -107,6 +115,22 @@ public class FilmPickingController implements GizmoViewport
         this.worldRenderContext = context;
     }
 
+    private FilmPovHandEditor hands()
+    {
+        return this.host.panel().getController().handEditor;
+    }
+
+    protected PovHandEditScene handScene()
+    {
+        return this.hands().primaryScene();
+    }
+
+    private Camera handCamera()
+    {
+        SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
+        return scope != null && scope.film == this.host.panel() ? scope.camera : null;
+    }
+
     /**
      * @return true if the click was consumed by gizmo or alt-pick
      */
@@ -115,6 +139,24 @@ public class FilmPickingController implements GizmoViewport
         if (!this.getGizmoArea().isInside(context) || this.host.panel().isFlying() || this.host.actorControl().isControlling())
         {
             return false;
+        }
+
+        if (this.hands().active() && context.mouseButton == 0)
+        {
+            if (!(this instanceof ViewPickingController))
+            {
+                this.updatePicking(context, this.getGizmoArea());
+            }
+            if (this.canUseGizmo() && (this.gizmo.mouseClickedHandle(context)
+                || (!Window.isCtrlPressed() && !Window.isShiftPressed() && this.gizmo.mouseClickedSphere(context))))
+            {
+                return true;
+            }
+            if (!this.hands().select(this.handScene(), this.handTargets.get(this.stencil.getIndex())))
+            {
+                this.hands().clearSelection();
+            }
+            return true;
         }
 
         if (this.canUseGizmo() && (this.gizmo.mouseClickedHandle(context)
@@ -152,6 +194,11 @@ public class FilmPickingController implements GizmoViewport
     @Override
     public Matrix4f getGizmoProjection()
     {
+        PovHandEditScene scene = this.handScene();
+        if (this.hands().active() && this.hands().valid(scene))
+        {
+            return this.hands().projection(scene, this.handCamera());
+        }
         return this.host.panel().lastProjection;
     }
 
@@ -172,6 +219,11 @@ public class FilmPickingController implements GizmoViewport
         if (!(this instanceof ViewPickingController))
         {
             SecondarySceneRenderer.get().setPrimaryEditingContext(context);
+        }
+
+        if (this.hands().active())
+        {
+            return this.hands().startGizmo(this.handScene(), this.handCamera(), this.getGizmoArea(), context, stencilIndex);
         }
 
         if (this.host.panel().getController().isReplayGizmoActive())
@@ -209,6 +261,12 @@ public class FilmPickingController implements GizmoViewport
 
     private boolean canUseGizmo()
     {
+        if (this.hands().active())
+        {
+            return UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed()
+                && this.hands().currentTarget(this.handScene(), this.handCamera()) != null;
+        }
+
         return UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed()
             && !this.host.panel().isFlying() && !this.host.actorControl().isControlling()
             && this.host.getPovMode() != UIFilmController.CAMERA_MODE_FIRST_PERSON
@@ -219,6 +277,12 @@ public class FilmPickingController implements GizmoViewport
     @Override
     public void pickGizmoForm(UIContext context, Form form, String bone)
     {
+        if (this.hands().active())
+        {
+            this.hands().select(this.handScene(), this.handTargets.get(this.stencil.getIndex()));
+            return;
+        }
+
         if (this.host.panel().getController().isReplayGizmoActive())
         {
             return;
@@ -293,6 +357,17 @@ public class FilmPickingController implements GizmoViewport
             return;
         }
 
+        if (this.hands().active() && !(this instanceof ViewPickingController))
+        {
+            DetachedWindow input = BBSModClient.getWindows().getInputWindow();
+            if (input != null && input.getMenu() != context.menu)
+            {
+                Gizmo.INSTANCE.forgetPlacement();
+                this.stencil.clearPicking();
+                return;
+            }
+        }
+
         this.renderPickingPreviewBody(context, area);
 
         if (!(this instanceof ViewPickingController))
@@ -310,6 +385,23 @@ public class FilmPickingController implements GizmoViewport
     {
         /* Only a placement captured by this picking pass may be drawn in this view. */
         Gizmo.INSTANCE.forgetPlacement();
+        this.handTargets.clear();
+
+        if (this.hands().active())
+        {
+            this.hoveredEntity = null;
+            this.stencil.clearPicking();
+            PovHandEditScene scene = this.handScene();
+
+            if (!this.hands().valid(scene) || !area.isInside(context))
+            {
+                return false;
+            }
+
+            this.ensureStencilFramebuffer();
+            this.hands().drawPicking(scene, this.handCamera(), context, area, this.stencil, this.stencilMap, this.handTargets);
+            return true;
+        }
 
         if (this.host.panel().isFlying() || this.worldRenderContext == null)
         {
@@ -400,6 +492,17 @@ public class FilmPickingController implements GizmoViewport
         int index = this.stencil.getIndex();
         Pair<Form, String> pair = this.stencil.getPicked();
         int highlightColor = BBSSettings.modelPickingColor.get();
+
+        if (this.hands().active())
+        {
+            this.stencil.renderPreview(context, area, index, highlightColor);
+            PovHandEditScene.Target picked = this.handTargets.get(index);
+            if (picked != null)
+            {
+                context.batcher.textCard(picked.label(), context.mouseX + 12, context.mouseY + 8);
+            }
+            return;
+        }
 
         if (altPressed)
         {
