@@ -29,8 +29,7 @@ public class UIReplayCategoryBar extends UITabStrip
 
     public static List<ReplayCategory> categories(ReplayCategory category)
     {
-        boolean pov = category.name().startsWith("POV");
-        return Arrays.stream(ReplayCategory.values()).filter(value -> value.name().startsWith("POV") == pov).toList();
+        return Arrays.stream(ReplayCategory.values()).filter(value -> value.isPov() == category.isPov()).toList();
     }
 
     public UIReplayCategoryBar(Supplier<ReplayCategory> active, Consumer<ReplayCategory> select)
@@ -47,7 +46,7 @@ public class UIReplayCategoryBar extends UITabStrip
 
     public void switchScope()
     {
-        if (this.current.get().name().startsWith("POV"))
+        if (this.current.get().isPov())
         {
             this.pov = this.current.get();
             this.select.accept(this.channels);
@@ -64,7 +63,7 @@ public class UIReplayCategoryBar extends UITabStrip
     private void rebuild()
     {
         this.removeAll();
-        this.povScope = this.current.get().name().startsWith("POV");
+        this.povScope = this.current.get().isPov();
         UIIcon scope = new UIIcon(this.povScope ? Icons.SCENE : Icons.VISIBLE, button -> this.switchScope())
         {
             @Override
@@ -120,7 +119,7 @@ public class UIReplayCategoryBar extends UITabStrip
     @Override
     public void render(UIContext context)
     {
-        if (this.povScope != this.current.get().name().startsWith("POV"))
+        if (this.povScope != this.current.get().isPov())
         {
             this.rebuild();
             this.resize();

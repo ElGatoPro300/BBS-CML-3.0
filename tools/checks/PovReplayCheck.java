@@ -418,6 +418,7 @@ public final class PovReplayCheck implements BBSAddonMod
     {
         Replay replay = new Replay("menus");
         PovMenuClip menu = new PovMenuClip();
+        menu.type.set("sleep");
         menu.tick.set(10);
         menu.duration.set(40);
         PovText text = new PovText("{\"translate\":\"menu.game\"}", "Imported title");
@@ -429,6 +430,7 @@ public final class PovReplayCheck implements BBSAddonMod
         Replay loaded = new Replay("loaded");
         loaded.fromData(replay.toData());
         PovMenuClip copy = loaded.pov.actions.getClips(PovMenuClip.class).getFirst();
+        require(copy.type.get().equals("sleep"), "The POV clip factory replaced the menu's presentation type");
         require(copy.heading.interpolate(0F).equals(text) && copy.button(0).text.interpolate(0F).rich().contains("translate"),
             "Menu templates must preserve rich translation components through native saves");
         copy.button(0).text.insert(0F, new PovText("", "Edited"));
@@ -469,6 +471,7 @@ public final class PovReplayCheck implements BBSAddonMod
         Replay loaded = new Replay("loaded");
         loaded.fromData(replay.toData());
         PovGuiClip copy = loaded.pov.actions.getClips(PovGuiClip.class).getFirst();
+        require(copy.type.get().equals("minecraft:furnace"), "The POV clip factory replaced the native screen type");
         require(copy.slot(5).item.getFactory() == KeyframeFactories.ITEM_SNAPSHOT && copy.slot(5).item.interpolate(0F).equals(item)
             && copy.creative.interpolate(0F, false), "Native GUI slots/player context must survive typed clip serialization");
         copy.slot(5).item.insert(0F, "");
