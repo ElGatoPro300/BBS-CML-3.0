@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovPlaybackInput;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 
 import net.minecraft.client.KeyboardHandler;
@@ -21,7 +22,13 @@ public class KeyboardMixin
     public void onOnKey(long window, int action, KeyEvent input, CallbackInfo info)
     {
         BBSRendering.lastAction = SdlInput.toAction(action);
-        if (BBSRendering.lastAction != 0 && PovPlaybackInput.isLocked() && !PovPlaybackInput.allowsKey(input.key(), 0))
+        if (BBSRendering.lastAction == InputCodes.PRESS && BBSModClient.stopPovClipTake(window, input))
+        {
+            info.cancel();
+            return;
+        }
+
+        if (BBSRendering.lastAction != InputCodes.RELEASE && PovPlaybackInput.isLocked() && !PovPlaybackInput.allowsKey(input.key(), 0))
         {
             info.cancel();
         }

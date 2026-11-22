@@ -35,6 +35,7 @@ public final class PovCapture
     public final ReplayPov data = new ReplayPov("pov");
     public final KeyframeChannel<String> hud = new KeyframeChannel<>(HotbarReplayCapture.TRACK, KeyframeFactories.STRING);
     private final Replay target;
+    private final boolean clipTake;
     private final PovOverlayCapture overlays;
     private final PovVisualCapture visuals;
     private int start = -1;
@@ -42,7 +43,13 @@ public final class PovCapture
 
     public PovCapture(Replay target)
     {
+        this(target, false);
+    }
+
+    public PovCapture(Replay target, boolean clipTake)
+    {
         this.target = target;
+        this.clipTake = clipTake;
         this.overlays = new PovOverlayCapture(target, this.data.overlays);
         this.visuals = new PovVisualCapture(target, this.data.actions);
     }
@@ -52,7 +59,7 @@ public final class PovCapture
         Minecraft client = Minecraft.getInstance();
         LocalPlayer player = client.player;
 
-        if (player == null || this.target == null || !this.target.pov.enabled.get() || tick < 0)
+        if (player == null || !this.isEnabled() || tick < 0)
         {
             return;
         }
@@ -110,17 +117,22 @@ public final class PovCapture
 
     public boolean capturesPausedScreen(Screen screen)
     {
-        return this.target != null && this.target.pov.enabled.get()
+        return this.isEnabled()
             && (PovGuiCapture.type(screen) != null || screen instanceof PauseScreen
                 || screen instanceof DeathScreen || screen instanceof InBedChatScreen);
     }
 
     public void queueParticle(ParticleOptions effect, Particle particle, double x, double y, double z, double vx, double vy, double vz)
     {
-        if (this.target != null && this.target.pov.enabled.get() && this.target.pov.recordParticles.get())
+        if (this.isEnabled() && this.target.pov.recordParticles.get())
         {
             this.visuals.queueParticle(effect, particle, x, y, z, vx, vy, vz);
         }
+    }
+
+    private boolean isEnabled()
+    {
+        return this.target != null && (this.clipTake || this.target.pov.enabled.get());
     }
 
     private <T> void write(KeyframeChannel<T> channel, int tick, T value)
@@ -149,7 +161,7 @@ public final class PovCapture
 
     public void merge(Replay replay)
     {
-        if (this.start < 0 || replay == null || replay != this.target)
+        if (this.start < 0 || replay == null || (!this.clipTake && replay != this.target))
         {
             return;
         }
@@ -165,7 +177,7 @@ public final class PovCapture
 
     public void mergeVisuals(Replay replay)
     {
-        if (this.start >= 0 && replay == this.target)
+        if (this.start >= 0 && (replay == this.target || this.clipTake && replay != null))
         {
             this.visuals.merge(replay, this.start, this.end);
         }

@@ -1227,7 +1227,22 @@ public class BBSModClient implements ClientModInitializer
         }
     }
 
-    private void keyRecordReplay()
+    public static boolean stopPovClipTake(long window, KeyEvent input)
+    {
+        Minecraft client = Minecraft.getInstance();
+        Recorder recorder = films == null ? null : films.getRecorder();
+
+        if (recorder == null || !recorder.isPovClipTake() || window != client.getWindow().handle()
+            || !keyRecordReplay.matches(input))
+        {
+            return false;
+        }
+
+        keyRecordReplay();
+        return true;
+    }
+
+    private static void keyRecordReplay()
     {
         if (CoopSessionClient.isCoopTakeActive())
         {
@@ -1249,10 +1264,21 @@ public class BBSModClient implements ClientModInitializer
         if (recorder != null)
         {
             recorder = getFilms().stopRecording();
-            if (recorder != null && !recorder.hasNotStarted() && film == recorder.film)
+            try
             {
-                panel.applyRecordedKeyframes(recorder, film);
+                if (recorder != null && !recorder.hasNotStarted() && film == recorder.film)
+                {
+                    panel.applyRecordedKeyframes(recorder, film);
+                }
             }
+            finally
+            {
+                if (recorder != null)
+                {
+                    recorder.returnToEditor();
+                }
+            }
+
             return;
         }
 

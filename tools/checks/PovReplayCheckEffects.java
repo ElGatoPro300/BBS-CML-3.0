@@ -10,7 +10,7 @@ public final class PovReplayCheckEffects
     {
         Replay replay = new Replay("effects");
         PovScreenEffectClip effect = new PovScreenEffectClip();
-        effect.type.set("fire");
+        effect.type.set("underwater");
         effect.tick.set(10);
         effect.duration.set(40);
         effect.intensity.insert(0F, 0.25F);
@@ -24,6 +24,7 @@ public final class PovReplayCheckEffects
         Replay loaded = new Replay("loaded");
         loaded.fromData(replay.toData());
         PovScreenEffectClip copy = loaded.pov.actions.getClips(PovScreenEffectClip.class).getFirst();
+        require(copy.type.get().equals(effect.type.get()), "The POV clip factory replaced the screen-effect type");
         require(!loaded.pov.recordScreenEffects.get() && copy.block.getFactory() == KeyframeFactories.BLOCK_SNAPSHOT
             && copy.texture.interpolate(0F).equals(Link.assets("test.png")), "Effect capture flag and typed block/resource tracks must survive serialization");
         require(copy.strength(9F) == 0F && copy.strength(50F) == 0F && copy.strength(10F) == 0.25F, "Effect activation leaked outside its interval");

@@ -176,16 +176,21 @@ public class Films
 
     public void startRecording(Film film, int replayId, int tick)
     {
+        this.startRecording(film, replayId, tick, null);
+    }
+
+    public boolean startRecording(Film film, int replayId, int tick, Runnable returnToEditor)
+    {
         Replay replay = film == null ? null : CollectionUtils.getSafe(film.replays.getList(), replayId);
 
-        if (!this.canRecord(film, replay) || Minecraft.getInstance().player == null)
+        if (this.recorder != null || !this.canRecord(film, replay) || Minecraft.getInstance().player == null)
         {
-            return;
+            return false;
         }
 
         Morph morph = Morph.getMorph(Minecraft.getInstance().player);
 
-        this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick);
+        this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick, returnToEditor);
         CollabRecordingSync.beginSession(film);
 
         if (ClientNetwork.isIsBBSModOnServer())
@@ -197,6 +202,8 @@ public class Films
         {
             ClientNetwork.sendPlayerForm(replay.form.get());
         }
+
+        return true;
     }
 
     public Recorder stopRecording()

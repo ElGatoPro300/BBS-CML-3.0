@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.views;
 
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 
@@ -34,17 +35,17 @@ public record SceneViewContext(
         SceneViewCamera camera = new SceneViewCamera();
 
         camera.configure(pose);
+        camera.rotation().set(frame.camera().rotation());
 
         return new SceneViewContext(context, new PoseStack(), camera,
-            new Matrix4f(ShaderDrawScope.readProjection()),
-            new Matrix4f(context.poseStack() == null ? new Matrix4f() : context.poseStack().last().pose()));
+            new Matrix4f(frame.projectionMatrix()), new Matrix4f(frame.positionMatrix()));
     }
 
     public static SceneViewContext wrap(LevelRenderContext context)
     {
+        /* The world renderer puts the camera view on RenderSystem, outside Fabric's entity matrices. */
         return new SceneViewContext(context, context.poseStack(), Minecraft.getInstance().gameRenderer.mainCamera(),
-            new Matrix4f(ShaderDrawScope.readProjection()),
-            new Matrix4f(context.poseStack() == null ? new Matrix4f() : context.poseStack().last().pose()));
+            new Matrix4f(ShaderDrawScope.readProjection()), new Matrix4f(BBSRendering.getModelViewMatrix()));
     }
 
     @Override

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.FilmPickingController;
+import mchorse.bbs_mod.ui.film.pov.PovHandEditScene;
 import mchorse.bbs_mod.ui.utils.Area;
 
 import org.joml.Matrix4f;
@@ -21,6 +22,7 @@ public final class ViewPickingController extends FilmPickingController implement
     private final Matrix4f projection;
     private int width;
     private int height;
+    private PovHandEditScene handScene;
 
     ViewPickingController(UIFilmPanel film, Area area, Matrix4f projection)
     {
@@ -46,6 +48,17 @@ public final class ViewPickingController extends FilmPickingController implement
     {
         this.width = width;
         this.height = height;
+    }
+
+    void captureHands(PovHandEditScene scene)
+    {
+        this.handScene = scene;
+    }
+
+    @Override
+    protected PovHandEditScene handScene()
+    {
+        return this.handScene;
     }
 
     @Override
