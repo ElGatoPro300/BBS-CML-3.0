@@ -62,7 +62,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private String lastNBT = "";
     private boolean lastSlim;
 
-    public float prevHandSwing;
+    private float prevHandSwing;
     private float prevYawHead;
     private float prevPitch;
 
@@ -162,6 +162,26 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
     }
 
+    private void hijackTextureBinding(FormRenderingContext picking)
+    {
+        boolean[] bound = {false};
+
+        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+        {
+            if (!bound[0])
+            {
+                this.bindTexture();
+                bound[0] = true;
+            }
+
+            if (picking != null)
+            {
+                this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
+                RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
+            }
+        });
+    }
+
     private void ensureEntity()
     {
         String id = this.form.mobID.get();
@@ -239,17 +259,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
             stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
-            BooleanHolder first = new BooleanHolder();
-
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-            {
-                if (!first.bool)
-                {
-                    this.bindTexture();
-
-                    first.bool = true;
-                }
-            });
+            this.hijackTextureBinding(null);
 
             try
             {
@@ -291,37 +301,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         if (this.entity != null)
         {
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-            int light = context.light;
-            BooleanHolder first = new BooleanHolder();
+            boolean picking = context.isPicking();
+            int light = picking ? 0 : context.light;
 
-            if (context.isPicking())
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    if (!first.bool)
-                    {
-                        this.bindTexture();
-                        first.bool = true;
-                    }
-
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
-                });
-
-                light = 0;
-            }
-            else
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    if (!first.bool)
-                    {
-                        this.bindTexture();
-
-                        first.bool = true;
-                    }
-                });
-            }
+            this.hijackTextureBinding(picking ? context : null);
 
             try
             {
@@ -390,71 +373,84 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         this.ensureEntity();
 
-        if (this.entity != null)
+        if (this.entity == null)
         {
-            this.entity.tick();
-
-            this.entity.prevPitch = this.prevPitch;
-            this.entity.prevYaw = 0F;
-
-            if (this.entity instanceof LivingEntity livingEntity)
-            {
-                livingEntity.prevHeadYaw = this.prevYawHead;
-                livingEntity.prevBodyYaw = 0F;
-
-                /* Limb swing is so ugly */
-                if (livingEntity.limbAnimator instanceof LimbAnimatorAccessor a && entity.getLimbAnimator() instanceof LimbAnimatorAccessor b)
-                {
-                    a.setPrevSpeed(b.getPrevSpeed());
-                    a.setSpeed(b.getSpeed());
-                    a.setPos(b.getPos());
-                }
-
-                /* Arm swing */
-                float handSwingProgress = entity.getHandSwingProgress(0F);
-
-                if (handSwingProgress < this.prevHandSwing)
-                {
-                    this.prevHandSwing = 0;
-                }
-
-                if (handSwingProgress > 0 && this.prevHandSwing == 0)
-                {
-                    livingEntity.swingHand(Hand.MAIN_HAND);
-                }
-
-                this.prevHandSwing = handSwingProgress;
-            }
-
-            this.entity.setYaw(0F);
-            this.entity.setHeadYaw(entity.getHeadYaw() - entity.getBodyYaw());
-            this.entity.setPitch(entity.getPitch());
-            this.entity.setBodyYaw(0F);
-
-            this.entity.setPos(entity.getX(), entity.getY(), entity.getZ());
-            this.entity.setOnGround(entity.isOnGround());
-            this.entity.setSneaking(entity.isSneaking());
-            this.entity.setSprinting(entity.isSprinting());
-            this.entity.setPose(entity.getEntityPose());
-            if (this.entity instanceof LivingEntity living)
-            {
-                living.equipStack(EquipmentSlot.MAINHAND, entity.getEquipmentStack(EquipmentSlot.MAINHAND));
-                living.equipStack(EquipmentSlot.OFFHAND, entity.getEquipmentStack(EquipmentSlot.OFFHAND));
-                living.equipStack(EquipmentSlot.HEAD, entity.getEquipmentStack(EquipmentSlot.HEAD));
-                living.equipStack(EquipmentSlot.CHEST, entity.getEquipmentStack(EquipmentSlot.CHEST));
-                living.equipStack(EquipmentSlot.LEGS, entity.getEquipmentStack(EquipmentSlot.LEGS));
-                living.equipStack(EquipmentSlot.FEET, entity.getEquipmentStack(EquipmentSlot.FEET));
-            }
-            this.entity.age = entity.getAge();
-            this.entity.noClip = true;
-
-            this.prevYawHead = entity.getHeadYaw() - entity.getBodyYaw();
-            this.prevPitch = entity.getPitch();
+            return;
         }
+
+        this.entity.tick();
+        this.entity.prevPitch = this.prevPitch;
+        this.entity.prevYaw = 0F;
+
+        if (this.entity instanceof LivingEntity livingEntity)
+        {
+            this.syncLivingAnimation(livingEntity, entity);
+        }
+
+        this.syncTransformAndPose(entity);
+
+        if (this.entity instanceof LivingEntity living)
+        {
+            this.syncEquipment(living, entity);
+        }
+
+        this.entity.age = entity.getAge();
+        this.entity.noClip = true;
+
+        this.prevYawHead = entity.getHeadYaw() - entity.getBodyYaw();
+        this.prevPitch = entity.getPitch();
     }
 
-    private static class BooleanHolder
+    private void syncLivingAnimation(LivingEntity livingEntity, IEntity entity)
     {
-        public boolean bool;
+        livingEntity.prevHeadYaw = this.prevYawHead;
+        livingEntity.prevBodyYaw = 0F;
+
+        /* Limb swing is so ugly */
+        if (livingEntity.limbAnimator instanceof LimbAnimatorAccessor a && entity.getLimbAnimator() instanceof LimbAnimatorAccessor b)
+        {
+            a.setPrevSpeed(b.getPrevSpeed());
+            a.setSpeed(b.getSpeed());
+            a.setPos(b.getPos());
+        }
+
+        /* Arm swing */
+        float handSwingProgress = entity.getHandSwingProgress(0F);
+
+        if (handSwingProgress < this.prevHandSwing)
+        {
+            this.prevHandSwing = 0F;
+        }
+
+        if (handSwingProgress > 0F && this.prevHandSwing == 0F)
+        {
+            livingEntity.swingHand(Hand.MAIN_HAND);
+        }
+
+        this.prevHandSwing = handSwingProgress;
+    }
+
+    private void syncTransformAndPose(IEntity entity)
+    {
+        this.entity.setYaw(0F);
+        this.entity.setHeadYaw(entity.getHeadYaw() - entity.getBodyYaw());
+        this.entity.setPitch(entity.getPitch());
+        this.entity.setBodyYaw(0F);
+
+        this.entity.setPos(entity.getX(), entity.getY(), entity.getZ());
+        this.entity.setOnGround(entity.isOnGround());
+        this.entity.setSneaking(entity.isSneaking());
+        this.entity.setSprinting(entity.isSprinting());
+        this.entity.setPose(entity.getEntityPose());
+    }
+
+    private void syncEquipment(LivingEntity living, IEntity entity)
+    {
+        living.equipStack(EquipmentSlot.MAINHAND, entity.getEquipmentStack(EquipmentSlot.MAINHAND));
+        living.equipStack(EquipmentSlot.OFFHAND, entity.getEquipmentStack(EquipmentSlot.OFFHAND));
+        living.equipStack(EquipmentSlot.HEAD, entity.getEquipmentStack(EquipmentSlot.HEAD));
+        living.equipStack(EquipmentSlot.CHEST, entity.getEquipmentStack(EquipmentSlot.CHEST));
+        living.equipStack(EquipmentSlot.LEGS, entity.getEquipmentStack(EquipmentSlot.LEGS));
+        living.equipStack(EquipmentSlot.FEET, entity.getEquipmentStack(EquipmentSlot.FEET));
     }
 }

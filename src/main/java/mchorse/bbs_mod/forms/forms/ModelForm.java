@@ -2,6 +2,8 @@ package mchorse.bbs_mod.forms.forms;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
+import mchorse.bbs_mod.cubic.ik.IKControls;
+import mchorse.bbs_mod.cubic.physics.PhysicsControls;
 import mchorse.bbs_mod.cubic.physics.WindControl;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -12,7 +14,9 @@ import mchorse.bbs_mod.forms.values.ValueShapeKeys;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
+import mchorse.bbs_mod.settings.values.core.ValueIKControls;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.settings.values.core.ValuePhysicsControls;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.core.ValueWindControl;
@@ -44,6 +48,8 @@ public class ModelForm extends Form implements IPosedForm
     /** Whether the opacity of the form also applies to the armor it wears; off keeps the armor opaque (invisibility-like effects). */
     public final ValueBoolean armorOpacity = new ValueBoolean("armor_opacity", false);
     public final ValueBones bones = new ValueBones("bones");
+    public final ValueIKControls ik = new ValueIKControls("ik", new IKControls());
+    public final ValuePhysicsControls physics = new ValuePhysicsControls("physics", new PhysicsControls());
     public final ValueWindControl wind = new ValueWindControl("wind", new WindControl());
     public final ValueBoolean outline = new ValueBoolean("outline", false);
     public final ValueColor outlineColor = new ValueColor("outline_color", Color.white());
@@ -89,6 +95,8 @@ public class ModelForm extends Form implements IPosedForm
         this.armorOpacity.invisible();
         this.add(this.armorOpacity);
         this.add(this.bones);
+        this.add(this.ik);
+        this.add(this.physics);
         this.add(this.wind);
         this.add(this.outline);
         this.add(this.outlineColor);

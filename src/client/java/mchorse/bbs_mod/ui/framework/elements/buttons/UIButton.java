@@ -85,44 +85,28 @@ public class UIButton extends UIClickable<UIButton> implements ITextColoring
 
         if (this.background)
         {
+            float hover = this.getHoverFactor();
+
             if (this.custom)
             {
-                int color = Colors.interpolate(this.customColor, this.customHighlightColor, this.getHoverFactor());
-
-                this.area.render(context.batcher, color);
+                UISurfaceControl.renderButton(context, this.area, this.customColor, this.customHighlightColor, hover, false, true);
             }
             else
             {
-                int base1 = BBSSettings.primaryColor.get() | Colors.A100;
-                int base2 = BBSSettings.secondaryColor.get() | Colors.A100;
+                int base1 = BBSSettings.primaryColor.get();
+                int base2 = BBSSettings.secondaryColor.get();
 
                 float[] span = this.getGroupSpan();
-                int c1 = Colors.interpolate(base1, base2, span[0]);
-                int c2 = Colors.interpolate(base1, base2, span[1]);
+                int c1 = Colors.interpolate(Colors.A100 | base1, Colors.A100 | base2, span[0]);
+                int c2 = Colors.interpolate(Colors.A100 | base1, Colors.A100 | base2, span[1]);
 
-                c1 = Colors.mulRGB(c1, 1F - 0.15F * this.getHoverFactor());
-                c2 = Colors.mulRGB(c2, 1F - 0.15F * this.getHoverFactor());
+                UISurfaceControl.renderButton(context, this.area, c1, c2, hover, span[2] > 0.5F, false);
+            }
 
-                context.batcher.gradientHBox(this.area.x, this.area.y, this.area.ex(), this.area.ey(), c1, c2);
-
-                if (span[2] > 0.5F)
-                {
-                    context.batcher.box(this.area.ex() - 1, this.area.y, this.area.ex(), this.area.ey(), 0x33000000);
-                }
-
-                if (this.textColor == Colors.WHITE)
-                {
-                    int r = ((c1 >> 16 & 0xff) + (c2 >> 16 & 0xff)) / 2;
-                    int g = ((c1 >> 8 & 0xff) + (c2 >> 8 & 0xff)) / 2;
-                    int b = ((c1 & 0xff) + (c2 & 0xff)) / 2;
-                    int lum = (30 * r + 59 * g + 11 * b) / 100;
-
-                    if (lum > 140)
-                    {
-                        textColor = 0xff111116;
-                        textShadow = false;
-                    }
-                }
+            if (this.textColor == Colors.WHITE && BBSSettings.lightSurfaces() && !BBSSettings.isSurfaceBlur())
+            {
+                textColor = 0xff111116;
+                textShadow = false;
             }
         }
 

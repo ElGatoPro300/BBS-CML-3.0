@@ -120,7 +120,9 @@
         "ShaderProgramWindowAccessor",
         "iris.IrisPipelineManagerAccessor",
         "iris.IrisSecondaryTerrainProgramsMixin",
-        "iris.IrisSecondaryPipelineMixin"
+        "iris.IrisSecondaryPipelineMixin",
+        "MinecraftClientFontAccessor",
+        "FontManagerAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

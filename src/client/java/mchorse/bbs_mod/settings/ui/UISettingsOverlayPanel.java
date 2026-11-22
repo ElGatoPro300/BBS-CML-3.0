@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UISurfaceControl;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -635,11 +636,9 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         int y = this.search.area.y;
         int ex = this.search.area.ex();
         int ey = this.search.area.ey();
-        int surface = BBSSettings.isSurfaceBlur() ? 0x2e000000 : BBSSettings.surfaceRecessed();
+        boolean hover = this.search.area.isInside(context) || this.isInsideSearchIcon(context);
 
-        context.batcher.box(x, y, ex, ey, surface);
-        context.batcher.outline(x, y, ex, ey,
-            this.search.isFocused() ? BBSSettings.primaryColor(Colors.A100) : BBSSettings.outlineFor(surface));
+        UISurfaceControl.renderInput(context, x, y, ex, ey, this.search.isFocused(), hover, true);
         context.batcher.icon(Icons.SEARCH, Colors.setA(Colors.WHITE, 0.5F), x + 4, (y + ey) / 2, 0F, 0.5F);
     }
 
