@@ -4,10 +4,10 @@ import mchorse.bbs_mod.client.hud.HotbarClientItems;
 import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 

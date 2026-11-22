@@ -40,8 +40,6 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
-import org.lwjgl.opengl.GL11;
-
 /** Private CPU preview, cube ray picking, selection outlines and shared gizmo integration. */
 final class UIModelGeometryViewport implements GizmoViewport
 {

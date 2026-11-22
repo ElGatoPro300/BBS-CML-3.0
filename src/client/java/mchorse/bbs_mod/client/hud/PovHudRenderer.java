@@ -7,8 +7,10 @@ import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,7 +44,7 @@ public final class PovHudRenderer
         {
             hud.crosshairSurface.evaluate(tick, 1F);
             HudSurfaceRenderer.render(stack, batcher, Link.bbs("pov_crosshair_surface"), hud.crosshairSurface,
-                context -> context.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/crosshair"), 0, 0, 15, 15));
+                context -> context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/crosshair"), 0, 0, 15, 15));
         }
         if (frame.hud())
         {

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovPlaybackInput;
 
 import net.minecraft.client.KeyboardHandler;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,7 +29,7 @@ public class KeyboardMixin
     }
 
     @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
-    private void bbs$blockPlaybackText(long window, net.minecraft.client.input.CharacterEvent event, CallbackInfo info)
+    private void bbs$blockPlaybackText(long window, CharacterEvent event, CallbackInfo info)
     {
         if (PovPlaybackInput.isLocked())
         {

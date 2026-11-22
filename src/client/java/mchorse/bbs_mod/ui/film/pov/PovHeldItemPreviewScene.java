@@ -19,8 +19,6 @@ import net.minecraft.world.item.ItemDisplayContext;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
-
 /** Camera-space item placement shared by native mesh picking and form gizmo origins. */
 public final class PovHeldItemPreviewScene implements IFormPreviewScene
 {
@@ -62,7 +60,7 @@ public final class PovHeldItemPreviewScene implements IFormPreviewScene
             try (RenderPassState state = new RenderPassState())
             {
                 context.stencilMap = null;
-                if (stencil != null) mchorse.bbs_mod.client.BBSRendering.colorMask(false, false, false, false);
+                if (stencil != null) BBSRendering.colorMask(false, false, false, false);
                 if (this.reference instanceof ModelForm) this.arms.render(this.reference, context);
                 this.draw(this.other, !this.left, context);
             }

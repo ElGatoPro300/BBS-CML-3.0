@@ -7,8 +7,9 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.minecraft.client.player.AbstractClientPlayer;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.InteractionHand;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Reuses configured model first-person arm slots instead of duplicating model rendering. */
 public final class PovArmRenderer

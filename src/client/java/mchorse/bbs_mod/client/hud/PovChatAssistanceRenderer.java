@@ -7,8 +7,8 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.locale.Language;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
 

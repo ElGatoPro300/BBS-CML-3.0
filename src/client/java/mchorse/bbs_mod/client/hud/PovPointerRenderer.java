@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
+import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /** One native pointer style is explicitly shared by HUD, menus and isolated GUI views. */
@@ -40,7 +41,7 @@ public final class PovPointerRenderer
         PovCursorMetrics size = pointer.metrics();
         if (pointer.texture() != null)
         {
-            org.joml.Matrix4f mat = new org.joml.Matrix4f().mul(context.pose());
+            Matrix4f mat = new Matrix4f().mul(context.pose());
             PovEffectTextures.quad(mat, pointer.texture(), x, y, size.width(), size.height(), 0F,
                 size.u(), size.v(), size.uw(), size.vh(), Color.white());
             return;

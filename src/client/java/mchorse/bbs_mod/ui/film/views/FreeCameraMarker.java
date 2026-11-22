@@ -8,13 +8,13 @@ import mchorse.bbs_mod.graphics.window.MeshMode;
 import mchorse.bbs_mod.graphics.window.SceneContext;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /**
  * Editor-only camera body and a short field-of-view pyramid.

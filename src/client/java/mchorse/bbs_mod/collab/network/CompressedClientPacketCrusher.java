@@ -3,9 +3,9 @@ package mchorse.bbs_mod.collab.network;
 import mchorse.bbs_mod.network.ClientPacketCrusher;
 import mchorse.bbs_mod.network.IBufferReceiver;
 
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.Collection;
 import java.util.function.Consumer;

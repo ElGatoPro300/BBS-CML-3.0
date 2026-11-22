@@ -118,6 +118,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.resources.Identifier;
@@ -330,7 +331,7 @@ public class BBSModClient implements ClientModInitializer
     {
         for (KeyMapping binding : new KeyMapping[] {keyPlayFilm, keyPauseFilm, keyRecordVideo, keyPlayFilmAndRecord, keyDashboard})
         {
-            if (binding != null && binding.matches(new net.minecraft.client.input.KeyEvent(key, scancode, 0)))
+            if (binding != null && binding.matches(new KeyEvent(key, scancode, 0)))
             {
                 return true;
             }
