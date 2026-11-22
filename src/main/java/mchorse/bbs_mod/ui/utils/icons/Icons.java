@@ -232,7 +232,12 @@ public class Icons
     public static final Icon INTERP_SINE_INOUT = register(new Icon(ATLAS, "interp_sine_inout", 176, 192));
     public static final Icon INTERP_CIRCLE_INOUT = register(new Icon(ATLAS, "interp_circle_inout", 192, 192));
     public static final Icon INTERP_BEZIER = register(new Icon(ATLAS, "interp_bezier", 208, 192));
+    public static final Icon INTERP_AKIMA = register(new Icon(ATLAS, "interp_akima", 224, 192));
+    public static final Icon INTERP_MAKIMA = register(new Icon(ATLAS, "interp_makima", 240, 192));
 
+    public static final Icon INTERP_CUBIC = register(new Icon(ATLAS, "interp_cubic", 0, 208));
+    public static final Icon INTERP_HERMITE = register(new Icon(ATLAS, "interp_hermite", 16, 208));
+    public static final Icon INTERP_TCB = register(new Icon(ATLAS, "interp_tcb", 32, 208));
     public static final Icon INTERP_QUAD_OUT = register(new Icon(ATLAS, "interp_quad_out", 48, 208));
     public static final Icon INTERP_CUBIC_OUT = register(new Icon(ATLAS, "interp_cubic_out", 64, 208));
     public static final Icon INTERP_QUART_OUT = register(new Icon(ATLAS, "interp_quart_out", 80, 208));
@@ -244,7 +249,11 @@ public class Icons
     public static final Icon INTERP_SINE_OUT = register(new Icon(ATLAS, "interp_sine_out", 176, 208));
     public static final Icon INTERP_CIRCLE_OUT = register(new Icon(ATLAS, "interp_circle_out", 192, 208));
     public static final Icon INTERP_BSPLINE = register(new Icon(ATLAS, "interp_bspline", 208, 208));
+    public static final Icon INTERP_MONOTONE = register(new Icon(ATLAS, "interp_monotone", 240, 208));
 
+    public static final Icon INTERP_NURBS = register(new Icon(ATLAS, "interp_nurbs", 0, 224));
+    public static final Icon INTERP_SMOOTHSTEP = register(new Icon(ATLAS, "interp_smoothstep", 16, 224));
+    public static final Icon INTERP_SMOOTHERSTEP = register(new Icon(ATLAS, "interp_smootherstep", 32, 224));
     public static final Icon INTERP_QUAD_IN = register(new Icon(ATLAS, "interp_quad_in", 48, 224));
     public static final Icon INTERP_CUBIC_IN = register(new Icon(ATLAS, "interp_cubic_in", 64, 224));
     public static final Icon INTERP_QUART_IN = register(new Icon(ATLAS, "interp_quart_in", 80, 224));
