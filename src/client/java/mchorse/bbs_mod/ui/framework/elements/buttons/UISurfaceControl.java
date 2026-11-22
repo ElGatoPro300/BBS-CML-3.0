@@ -74,6 +74,37 @@ public final class UISurfaceControl
         context.batcher.outline(x1, y1, x2, y2, outline);
     }
 
+    /**
+     * Render a recessed CML Surface input box matching the Settings search field.
+     */
+    public static void renderInput(UIContext context, Area area, boolean focused, boolean hover)
+    {
+        renderInput(context, area.x, area.y, area.ex(), area.ey(), focused, hover, true);
+    }
+
+    /**
+     * Render a recessed CML Surface input box with an optional 1px outline.
+     */
+    public static void renderInput(UIContext context, int x1, int y1, int x2, int y2, boolean focused, boolean hover, boolean border)
+    {
+        int surface = BBSSettings.isSurfaceBlur() ? 0x2e000000 : BBSSettings.surfaceRecessed();
+
+        context.batcher.box(x1, y1, x2, y2, surface);
+
+        if (!border)
+        {
+            return;
+        }
+
+        int baseOutline = BBSSettings.outlineFor(surface);
+        int accentOutline = BBSSettings.primaryColor(Colors.A100);
+        int outline = focused
+            ? accentOutline
+            : (hover ? Colors.interpolate(baseOutline, accentOutline, 0.45F) : baseOutline);
+
+        context.batcher.outline(x1, y1, x2, y2, outline);
+    }
+
     private static void renderOutline(UIContext context, Area area, int outline, int divider, boolean hasRightNeighbor)
     {
         int x1 = area.x;
