@@ -15,6 +15,7 @@ import java.util.List;
 public final class SubtitleContent extends HudContent
 {
     public final HudProperty<String> text = new HudProperty<>("text", new ValueString("value", ""), KeyframeFactories.STRING, true);
+    public final HudProperty<String> font = new HudProperty<>("font", new ValueString("value", ""), KeyframeFactories.STRING, true);
     public final HudProperty<Double> size = number("size", 2D, 0.1D, 100D);
     public final HudProperty<Color> color = new HudProperty<>("color", new ValueColor("value", Color.rgba(0xFFFFFFFF)), KeyframeFactories.COLOR, false);
     public final HudProperty<Boolean> textShadow = flag("text_shadow", true);
@@ -50,13 +51,14 @@ public final class SubtitleContent extends HudContent
     @Override
     public List<HudProperty<?>> properties()
     {
-        return List.of(this.text, this.size, this.color, this.textShadow, this.background, this.padding,
+        return List.of(this.text, this.font, this.size, this.color, this.textShadow, this.background, this.padding,
             this.lineHeight, this.maxWidth, this.alignment, this.shadow, this.opaque, this.imageRight, this.imageScale);
     }
 
     public void sample(Subtitle target, float tick, boolean animated)
     {
         target.label = this.text.sample(tick, animated);
+        target.font = this.font.sample(tick, animated);
         target.size = (float) bounded(this.size.sample(tick, animated), 0.1D, 100D);
         target.color = this.color.sample(tick, animated).getARGBColor();
         target.textShadow = this.textShadow.sample(tick, animated);
