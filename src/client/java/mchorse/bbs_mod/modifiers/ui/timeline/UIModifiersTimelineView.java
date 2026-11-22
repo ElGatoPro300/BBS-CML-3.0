@@ -3,6 +3,8 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
+import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
+import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -14,6 +16,7 @@ import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
+import mchorse.bbs_mod.modifiers.formula.FormulaModifier;
 import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
@@ -67,6 +70,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIBooleanKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIFormulaKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UINumericKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
@@ -1571,6 +1575,12 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
+
+        if (factory instanceof UIFormulaKeyframeFactory formulaFactory && sheet != null)
+        {
+            this.judgeFormula(formulaFactory, ModifierKeyframePaths.extractInstanceId(sheet.id), keyframe.getTick());
+        }
+
         boolean expandedChild = this.isExpandedDopeChildSheet(sheet);
         boolean companionWeight = this.isExpandedCompanionWeightSheet(sheet);
         boolean phaseExtra = this.isExpandedPhaseExtraSheet(sheet);
@@ -1614,6 +1624,49 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return factory;
+    }
+
+    /**
+     * Tells the formula field of a key how to judge a text: against the variables the other modifiers of the timeline publish and, on
+     * a film, the variables of the timeline at the tick of the key.
+     */
+    private void judgeFormula(UIFormulaKeyframeFactory factory, String instanceId, float tick)
+    {
+        if (!(this.trackModel.findModifier(instanceId) instanceof FormulaModifier formula))
+        {
+            return;
+        }
+
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        ModifierKeyframeContext context = this.host.getKeyframeContext();
+        boolean variables = maps != null
+            && (context == ModifierKeyframeContext.FILM_REPLAY || context == ModifierKeyframeContext.FILM_CLIP || context == ModifierKeyframeContext.ANIMATION_STATE);
+
+        factory.formula.judge(
+            (text) ->
+            {
+                List<Modifier> all = new ArrayList<>();
+
+                for (ModifierTrackListModel.Entry entry : this.trackModel.getAllEntries())
+                {
+                    all.add(entry.modifier());
+                }
+
+                return formula.validate(text, all);
+            },
+            (text) ->
+            {
+                if (!variables)
+                {
+                    return List.of();
+                }
+
+                FilmVariablesLookup lookup = maps.variablesAt(tick);
+
+                return VariableReferences.unknown(text, lookup::has);
+            }
+        );
+        factory.formula.showFormula(factory.formula.getText());
     }
 
     /**

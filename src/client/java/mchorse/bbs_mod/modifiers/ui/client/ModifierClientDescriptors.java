@@ -12,6 +12,8 @@ import mchorse.bbs_mod.modifiers.color.ColorPaintModifier;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
+import mchorse.bbs_mod.modifiers.formula.MathModifierType;
+import mchorse.bbs_mod.modifiers.formula.ReplaceModifierType;
 import mchorse.bbs_mod.modifiers.types.array.ArrayModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.color.ColorModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.color.UIColorAlphaModifierPanel;
@@ -20,6 +22,7 @@ import mchorse.bbs_mod.modifiers.types.color.UIColorGradeModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorMaskModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorPaintModifierPanel;
 import mchorse.bbs_mod.modifiers.types.color.UIColorTintModifierPanel;
+import mchorse.bbs_mod.modifiers.types.formula.FormulaModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.glint.GlintModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.outline.OutlineModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.outlinegeometry.OutlineGeometryModifierClientDescriptor;
@@ -50,6 +53,8 @@ public final class ModifierClientDescriptors
     static
     {
         INSTANCE.register(new ShakeModifierClientDescriptor());
+        INSTANCE.register(new FormulaModifierClientDescriptor(MathModifierType.ID, Icons.GRAPH, 0x6820ad));
+        INSTANCE.register(new FormulaModifierClientDescriptor(ReplaceModifierType.ID, Icons.REFRESH, 0xc13f9b));
         INSTANCE.register(new VariablesModifierClientDescriptor());
         INSTANCE.register(new TrailModifierClientDescriptor());
         INSTANCE.register(new ArrayModifierClientDescriptor());

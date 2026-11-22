@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.effects.IPoseModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver.StringBlend;
+import mchorse.bbs_mod.modifiers.math.ModifierFormula;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
@@ -76,6 +77,37 @@ public abstract class FormulaModifier extends Modifier implements IPoseModifier,
     {
         this.runtime.sync(null, ordered);
         this.synced = true;
+    }
+
+    /**
+     * The first error of a formula text, for the red mark of the editors: the expressions are checked one by one against the variables
+     * the host offers, and more expressions than axes is an error. {@code null} when the text is valid (an empty one is: it is 0).
+     */
+    public ModifierFormula.Error validate(String text, List<Modifier> host)
+    {
+        if (text == null || text.isBlank())
+        {
+            return null;
+        }
+
+        if (FormulaText.hasTooMany(text))
+        {
+            return new ModifierFormula.Error("too many values", 0, text.length());
+        }
+
+        this.runtime.sync(null, host);
+
+        for (String part : FormulaText.split(text))
+        {
+            ModifierFormula.Error error = this.runtime.formula(part).getError();
+
+            if (error != null)
+            {
+                return error;
+            }
+        }
+
+        return null;
     }
 
     /**

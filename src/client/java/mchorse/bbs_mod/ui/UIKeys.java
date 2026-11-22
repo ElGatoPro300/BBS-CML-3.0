@@ -1005,6 +1005,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_EMPTY_CATEGORY = L10n.lang("bbs.ui.forms.editors.modifiers.empty_category");
     public static final IKey FORMS_EDITORS_MODIFIERS_ENABLED = L10n.lang("bbs.ui.forms.editors.modifiers.enabled");
     public static final IKey FORMS_EDITORS_MODIFIERS_ENVELOPE = L10n.lang("bbs.ui.forms.editors.modifiers.envelope");
+    public static final IKey FORMS_EDITORS_MODIFIERS_FORMULA = L10n.lang("bbs.ui.forms.editors.modifiers.formula");
     public static final IKey FORMS_EDITORS_MODIFIERS_INCOMPATIBLE = L10n.lang("bbs.ui.forms.editors.modifiers.incompatible");
     public static final IKey FORMS_EDITORS_MODIFIERS_KEEP_KEYS = L10n.lang("bbs.ui.forms.editors.modifiers.keep_keys");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.limbs");
