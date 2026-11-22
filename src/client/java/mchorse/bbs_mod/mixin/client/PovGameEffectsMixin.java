@@ -53,7 +53,7 @@ public class PovGameEffectsMixin
         original.call(projection, type);
     }
 
-    @Inject(method = {"renderFloatingItem", "renderNausea"}, at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderFloatingItem", at = @At("HEAD"), cancellable = true)
     private void bbs$ignoreLivePresentation(CallbackInfo info)
     {
         if (PovScreenEffects.current() != null)

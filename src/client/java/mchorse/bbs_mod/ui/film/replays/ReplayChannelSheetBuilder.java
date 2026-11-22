@@ -8,6 +8,7 @@ import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -69,6 +70,15 @@ public final class ReplayChannelSheetBuilder
         List<UIKeyframeSheet> sheets = new ArrayList<>();
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = new HashMap<>();
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = new HashMap<>();
+
+        if (category.isPov())
+        {
+            PovTimelineSheets.add(replay, sheets, category);
+            PovTimelineSheets.decorate(replay, sheets, poseTabs, poseTabMetas);
+            AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
+
+            return new Result(sheets, poseTabs, poseTabMetas);
+        }
 
         if (all || category == UIReplaysEditor.ReplayCategory.PLAYER)
         {
@@ -188,12 +198,6 @@ public final class ReplayChannelSheetBuilder
             flushForm(sheets, formSheets, lastForm, category, replay, poseTabs, poseTabMetas);
         }
 
-        if (category.name().startsWith("POV") || (all && (replay.pov.enabled.get() || replay.pov.hasData())))
-        {
-            PovTimelineSheets.add(replay, sheets, category);
-            PovTimelineSheets.decorate(replay, sheets, poseTabs, poseTabMetas);
-        }
-
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
         return new Result(sheets, poseTabs, poseTabMetas);
@@ -205,8 +209,8 @@ public final class ReplayChannelSheetBuilder
 
         for (UIKeyframeSheet sheet : sheets)
         {
-            keys.add(sheet.isBoneTrack ? sheet.id : StringUtils.fileName(sheet.id));
-            if (sheet.isBoneTrack && BBSSettings.disabledSheets.get().contains(sheet.title.get()))
+            keys.add(filterKey(sheet));
+            if (!sheet.id.startsWith("pov/") && sheet.isBoneTrack && BBSSettings.disabledSheets.get().contains(sheet.title.get()))
             {
                 keys.add(sheet.title.get());
             }
@@ -215,13 +219,32 @@ public final class ReplayChannelSheetBuilder
         return keys;
     }
 
+    public static String filterKey(UIKeyframeSheet sheet)
+    {
+        if (sheet.id.startsWith("pov/"))
+        {
+            BaseValue owner = sheet.channel.getParent();
+            while (owner != null && !(owner instanceof ReplayPov))
+            {
+                owner = owner.getParent();
+            }
+            return owner == null ? sheet.id : sheet.channel.getRelativePath(owner).toString();
+        }
+        return sheet.isBoneTrack ? sheet.id : StringUtils.fileName(sheet.id);
+    }
+
     public static void applyDisabledFilter(List<UIKeyframeSheet> sheets, Set<String> disabled)
     {
+        Set<String> filters = normalizeDisabledFilters(disabled);
         sheets.removeIf(v ->
         {
+            if (v.id.startsWith("pov/"))
+            {
+                return filters.contains(filterKey(v));
+            }
             String filterKey = v.isBoneTrack ? v.title.get() : StringUtils.fileName(v.id);
 
-            for (String s : disabled)
+            for (String s : filters)
             {
                 if (filterKey.equals(s) || v.id.equals(s) || v.id.endsWith("/" + s))
                 {
@@ -231,6 +254,17 @@ public final class ReplayChannelSheetBuilder
 
             return false;
         });
+    }
+
+    public static Set<String> normalizeDisabledFilters(Set<String> filters)
+    {
+        Set<String> normalized = new LinkedHashSet<>();
+        for (String filter : filters)
+        {
+            int root = filter.startsWith("pov/") ? filter.lastIndexOf("/pov/") : -1;
+            normalized.add(root < 0 ? filter : filter.substring(root + 1));
+        }
+        return normalized;
     }
 
     public static void markFormSeparators(List<UIKeyframeSheet> sheets)

@@ -60,11 +60,13 @@ public final class PovUiClientCheckHandTracks
         ReplayChannelSheetBuilder.Result hud = ReplayChannelSheetBuilder.build(replay, ReplayCategory.POV_HUD);
         UIKeyframeSheet layout = hud.sheets.stream().filter(sheet -> sheet.channel == replay.pov.hud.layout).findFirst().orElseThrow();
         if (hud.poseTabs.get(layout).size() != 5) throw new AssertionError("POV HUD layouts lost their common disclosure parent");
-        ReplayChannelSheetBuilder.Result all = ReplayChannelSheetBuilder.build(replay, ReplayCategory.ALL);
+        ReplayChannelSheetBuilder.Result all = ReplayChannelSheetBuilder.build(replay, ReplayCategory.POV);
         if (all.sheets.stream().filter(sheet -> sheet.channel == replay.pov.hand.pose).count() != 1
             || all.sheets.stream().filter(sheet -> sheet.channel == replay.pov.hud.layout).count() != 1)
-            throw new AssertionError("Combined channels duplicated POV data");
-        System.out.println("PASS: POV internal tabs restore selection, grouped bones/HUD layouts and combined channel identity");
+            throw new AssertionError("The POV aggregate did not include each hand and HUD track once");
+        if (ReplayChannelSheetBuilder.build(replay, ReplayCategory.ALL).sheets.stream().anyMatch(sheet -> sheet.id.startsWith("pov/")))
+            throw new AssertionError("The Channels aggregate included POV data");
+        System.out.println("PASS: POV internal tabs restore selection, grouped bones/HUD layouts and isolated aggregates");
         selected.set(ReplayCategory.POV_HAND);
         return tabs;
     }

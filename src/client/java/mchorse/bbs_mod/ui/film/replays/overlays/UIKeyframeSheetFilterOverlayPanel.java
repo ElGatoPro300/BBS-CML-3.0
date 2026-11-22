@@ -25,6 +25,11 @@ public class UIKeyframeSheetFilterOverlayPanel extends UIOverlayPanel
 
     public UIKeyframeSheetFilterOverlayPanel(Set<String> disabled, Set<String> keys, Map<String, Integer> keyToColor)
     {
+        this(disabled, keys, keyToColor, Map.of());
+    }
+
+    public UIKeyframeSheetFilterOverlayPanel(Set<String> disabled, Set<String> keys, Map<String, Integer> keyToColor, Map<String, IKey> labels)
+    {
         super(UIKeys.FILM_REPLAY_FILTER_SHEETS_TITLE);
 
         this.resizable(240, 160);
@@ -37,7 +42,7 @@ public class UIKeyframeSheetFilterOverlayPanel extends UIOverlayPanel
         for (String key : keys)
         {
             int color = keyToColor != null && keyToColor.containsKey(key) ? keyToColor.get(key) : UIReplaysEditor.getColor(key);
-            UIToggle toggle = new UICoolToggle(key, IKey.constant(key), color, (b) ->
+            UIToggle toggle = new UICoolToggle(key, labels.getOrDefault(key, IKey.constant(key)), color, (b) ->
             {
                 if (disabled.contains(key))
                 {
