@@ -117,7 +117,7 @@ public final class ModifierClipOverlay
         float base
     )
     {
-        return base + resolveDelta(resolveFilm(context), clip, trackId, filmTick(context));
+        return (float) resolveValue(resolveFilm(context), clip, trackId, filmTick(context), base);
     }
 
     public static double overlayDouble(
@@ -127,7 +127,7 @@ public final class ModifierClipOverlay
         double base
     )
     {
-        return base + resolveDelta(resolveFilm(context), clip, trackId, filmTick(context));
+        return resolveValue(resolveFilm(context), clip, trackId, filmTick(context), base);
     }
 
     /**
@@ -203,9 +203,10 @@ public final class ModifierClipOverlay
     }
 
     /**
-     * Sum of Clip-workspace Shake deltas for {@code trackId} on {@code clip}.
+     * {@code base} folded through the Clip-workspace modifiers for {@code trackId} on {@code clip}, in stack order (an addition adds, a
+     * Replace mixes toward its value). {@code base} itself when nothing applies.
      */
-    public static float resolveDelta(Film film, Clip clip, String trackId, float filmTick)
+    public static double resolveValue(Film film, Clip clip, String trackId, float filmTick, double base)
     {
         if (!ModifiersFeatures.isEnabled()
             || film == null
@@ -213,20 +214,20 @@ public final class ModifierClipOverlay
             || trackId == null
             || trackId.isEmpty())
         {
-            return 0F;
+            return base;
         }
 
         String clipUid = clip.uid.get();
 
         if (clipUid == null || clipUid.isEmpty())
         {
-            return 0F;
+            return base;
         }
 
         /* Match Clips.getClips(int) inclusion. */
         if (!clip.isInside((int) Math.floor(filmTick)))
         {
-            return 0F;
+            return base;
         }
 
         ModifierStack stack = film.clipModifiers;
@@ -234,10 +235,10 @@ public final class ModifierClipOverlay
 
         if (stack == null || stack.size() == 0)
         {
-            return 0F;
+            return base;
         }
 
-        float total = 0F;
+        double value = base;
 
         ModifierRuleHost.prepare(maps, ModifierKeyframeContext.FILM_CLIP, filmTick, stack.getAllTyped());
 
@@ -258,11 +259,11 @@ public final class ModifierClipOverlay
                     ? env.withTick(StepTimeline.clipTime(ordered, modifier, ModifierKeyframeContext.FILM_CLIP, maps, clipUid, trackId, at))
                     : at == filmTick ? env : env.withTick(at);
 
-                total += (float) effect.clipTrackDelta(clipUid, trackId, own);
+                value = effect.applyClipTrack(clipUid, trackId, value, own);
             }
         }
 
-        return total;
+        return value;
     }
 
     /** The Shake's contribution to a numeric channel of a clip: its clip-track bindings aimed at it (Clip scope only). */
@@ -350,7 +351,7 @@ public final class ModifierClipOverlay
         return total;
     }
 
-    private static float resolveChannelWeight(
+    public static float resolveChannelWeight(
         ModifierReplayBinding binding,
         ModifierKeyframeMaps maps,
         String instanceId,

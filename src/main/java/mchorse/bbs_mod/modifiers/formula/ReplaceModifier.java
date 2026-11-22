@@ -1,8 +1,5 @@
 package mchorse.bbs_mod.modifiers.formula;
 
-import mchorse.bbs_mod.modifiers.effects.IPoseModifier;
-import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierFormulaRuntime;
 import mchorse.bbs_mod.resources.Link;
 
@@ -16,7 +13,7 @@ import mchorse.bbs_mod.resources.Link;
  * <em>relative to the identity</em> (translate and rotate are added, scale is multiplied) and {@code var.value} reads the identity.
  * Before a Trail it is exact, inside the copied form.</p>
  */
-public class ReplaceModifier extends FormulaModifier implements IPoseModifier
+public class ReplaceModifier extends FormulaModifier
 {
     public ReplaceModifier()
     {
@@ -24,9 +21,9 @@ public class ReplaceModifier extends FormulaModifier implements IPoseModifier
     }
 
     @Override
-    public void applyPose(PoseTarget target, ModifierEnv env)
+    public FormulaPoseApplier.Operation operation()
     {
-        FormulaPoseApplier.apply(this, FormulaPoseApplier.Operation.REPLACE, target, env);
+        return FormulaPoseApplier.Operation.REPLACE;
     }
 
     @Override

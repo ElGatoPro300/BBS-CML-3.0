@@ -53,6 +53,9 @@ public final class FormulaPoseApplier
         ModifierKeyframeMaps maps = env.maps();
         float tick = env.tick();
 
+        /* The replay pose bindings go first and are independent of the Form and Limb scopes, as the Shake's */
+        FormulaBindingApplier.applyPose(modifier, operation, pose, target.positionPath(), env);
+
         /* Without keyed weights, no target below this host means nothing to apply */
         if (!prefix.isEmpty() && maps == null && !anyTargetUnder(modifier.targetFilter.targets.get(), prefix))
         {
@@ -150,7 +153,7 @@ public final class FormulaPoseApplier
      * One target: Math scales the value (an amplitude, as the Shake scales its sample), Replace scales the weight of each component
      * (the mix between the base and the value).
      */
-    private static void operate(Operation operation, Transform transform, ToDoubleFunction<String> mask, FormulaEvaluation evaluation, float strength)
+    static void operate(Operation operation, Transform transform, ToDoubleFunction<String> mask, FormulaEvaluation evaluation, float strength)
     {
         if (operation == Operation.ADD)
         {

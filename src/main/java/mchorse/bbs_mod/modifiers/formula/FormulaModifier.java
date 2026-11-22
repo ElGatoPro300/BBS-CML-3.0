@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.modifiers.formula;
 
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
+import mchorse.bbs_mod.modifiers.effects.IPoseModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver.StringBlend;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
@@ -18,7 +22,7 @@ import java.util.List;
  * <p>The evaluation cache (the builder with the visible variables, the compiled formulas) is a {@link ModifierFormulaRuntime} owned
  * by the modifier instance: not saved, not thread-safe, used by the host that evaluates it.</p>
  */
-public abstract class FormulaModifier extends Modifier
+public abstract class FormulaModifier extends Modifier implements IPoseModifier, IChannelModifier
 {
     public static final String FORMULA = "formula";
 
@@ -33,6 +37,33 @@ public abstract class FormulaModifier extends Modifier
 
         this.componentMask.setSelected(ModifierTransformComponent.SHAKE_DEFAULT_IDS);
         this.add(this.formula);
+    }
+
+    /** What the modifier does with the value of its formula: Math adds it, Replace mixes the base toward it. */
+    public abstract FormulaPoseApplier.Operation operation();
+
+    @Override
+    public void applyPose(PoseTarget target, ModifierEnv env)
+    {
+        FormulaPoseApplier.apply(this, this.operation(), target, env);
+    }
+
+    @Override
+    public void overlayFormProperties(Form form, ModifierEnv env)
+    {
+        FormulaBindingApplier.applyProperties(this, this.operation(), form, env);
+    }
+
+    @Override
+    public double applyReplayTrack(String trackId, double value, ModifierEnv env)
+    {
+        return FormulaChannelApplier.applyReplayTrack(this, trackId, value, env);
+    }
+
+    @Override
+    public double applyClipTrack(String clipUid, String trackId, double value, ModifierEnv env)
+    {
+        return FormulaChannelApplier.applyClipTrack(this, clipUid, trackId, value, env);
     }
 
     public ModifierFormulaRuntime runtime()

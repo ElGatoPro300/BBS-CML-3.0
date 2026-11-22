@@ -268,7 +268,7 @@ public class EffectsClip extends CameraClip
                 double base = this.animated.get()
                     ? channel.interpolate(ModifierClipOverlay.trackTick(context, this, id, tick))
                     : channel.interpolate(0F);
-                /* Static mode still gets CLIP overlays; in-range gate lives in resolveDelta. */
+                /* Static mode still gets CLIP overlays; in-range gate lives in resolveValue. */
                 double sampled = ModifierClipOverlay.overlayDouble(context, this, id, base);
                 double target = EffectsParameters.finite(id, sampled);
                 double previous = values.getOrDefault(id, EffectsParameters.neutral(id));

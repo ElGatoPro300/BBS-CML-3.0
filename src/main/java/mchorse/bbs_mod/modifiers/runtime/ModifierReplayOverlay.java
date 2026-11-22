@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.formula.FormulaModifier;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -90,12 +91,12 @@ public final class ModifierReplayOverlay
 
         for (Modifier modifier : ModifierEvaluationOrder.merge(formModifiers, contextModifiers))
         {
-            if (!(modifier instanceof ShakeModifier shake) || shake.isMuted())
+            if (!(modifier instanceof ShakeModifier || modifier instanceof FormulaModifier) || modifier.isMuted())
             {
                 continue;
             }
 
-            for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
+            for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())
             {
                 if (binding.getKind() == ModifierReplayBindingKind.NUMERIC_TRACK && TRANSFORM_TRACKS.contains(binding.targetPath.get()))
                 {
@@ -159,8 +160,8 @@ public final class ModifierReplayOverlay
         InstanceContext instance
     )
     {
-        return base + resolveNumericTrackDelta(
-            trackId, context, maps, tick, formModifiers, contextModifiers, ticks, instance
+        return (float) resolveNumericTrackValue(
+            trackId, base, context, maps, tick, formModifiers, contextModifiers, ticks, instance
         );
     }
 
@@ -198,8 +199,8 @@ public final class ModifierReplayOverlay
     }
 
     /**
-     * Same as above for a copy of a generator: the rules are prepared for its instance at the present (the lag of the copy is added
-     * to {@code tick}, the time it shows), as in the pose walk.
+     * Same as above for a copy of a generator: the offset the stack makes to a channel whose base is 0 (what a Shake adds). A modifier
+     * that sets the value (Replace) has no offset to give: ask for the value with {@link #resolveNumericTrackValue}.
      */
     public static float resolveNumericTrackDelta(
         String trackId,
@@ -212,18 +213,38 @@ public final class ModifierReplayOverlay
         InstanceContext instance
     )
     {
+        return (float) resolveNumericTrackValue(trackId, 0D, context, maps, tick, formModifiers, contextModifiers, ticks, instance);
+    }
+
+    /**
+     * The value of a numeric replay track after the stack: {@code base} folded through the modifiers in stack order (an addition adds,
+     * a Replace mixes toward its value). The rules are prepared for the instance at the present (the lag of the copy is added to
+     * {@code tick}, the time it shows), as in the pose walk. {@code base} itself when modifiers are off.
+     */
+    public static double resolveNumericTrackValue(
+        String trackId,
+        double base,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers,
+        Map<Modifier, Float> ticks,
+        InstanceContext instance
+    )
+    {
         if (!ModifiersFeatures.isEnabled() || trackId == null || trackId.isEmpty() || context == null)
         {
-            return 0F;
+            return base;
         }
 
-        float[] total = new float[] {0F};
+        double[] value = new double[] {base};
         List<Modifier> ordered = ModifierEvaluationOrder.merge(formModifiers, contextModifiers);
         ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, instance);
-        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total, ticks, instance);
-        debugDelta(trackId, instance, instance, tick, total[0]);
+        foldNumericTrack(trackId, ordered, context, maps, tick, value, ticks, instance);
+        debugDelta(trackId, instance, instance, tick, (float) (value[0] - base));
 
-        return total[0];
+        return value[0];
     }
 
     /**
@@ -259,11 +280,11 @@ public final class ModifierReplayOverlay
                 return base;
             }
 
-            float[] total = new float[] {0F};
+            double[] value = new double[] {base};
 
-            walkNumericTrackDeltas(trackId, this.ordered, this.context, this.maps, this.tick, total, this.ticks, this.instance);
+            foldNumericTrack(trackId, this.ordered, this.context, this.maps, this.tick, value, this.ticks, this.instance);
 
-            return base + total[0];
+            return (float) value[0];
         }
     }
 
@@ -309,33 +330,37 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        float dx = resolveNumericTrackDelta("x", context, maps, tick, formModifiers, contextModifiers);
-        float dy = resolveNumericTrackDelta("y", context, maps, tick, formModifiers, contextModifiers);
-        float dz = resolveNumericTrackDelta("z", context, maps, tick, formModifiers, contextModifiers);
-        float dxPrev = resolveNumericTrackDelta("x", context, maps, tick - 1F, formModifiers, contextModifiers);
-        float dyPrev = resolveNumericTrackDelta("y", context, maps, tick - 1F, formModifiers, contextModifiers);
-        float dzPrev = resolveNumericTrackDelta("z", context, maps, tick - 1F, formModifiers, contextModifiers);
+        double x = entity.getX();
+        double y = entity.getY();
+        double z = entity.getZ();
+        double nx = fold("x", x, context, maps, tick, formModifiers, contextModifiers);
+        double ny = fold("y", y, context, maps, tick, formModifiers, contextModifiers);
+        double nz = fold("z", z, context, maps, tick, formModifiers, contextModifiers);
+        double prevX = entity.getPrevX();
+        double prevY = entity.getPrevY();
+        double prevZ = entity.getPrevZ();
+        double nPrevX = fold("x", prevX, context, maps, tick - 1F, formModifiers, contextModifiers);
+        double nPrevY = fold("y", prevY, context, maps, tick - 1F, formModifiers, contextModifiers);
+        double nPrevZ = fold("z", prevZ, context, maps, tick - 1F, formModifiers, contextModifiers);
 
-        if (Math.abs(dx) > APPLY_EPSILON || Math.abs(dy) > APPLY_EPSILON || Math.abs(dz) > APPLY_EPSILON
-            || Math.abs(dxPrev) > APPLY_EPSILON || Math.abs(dyPrev) > APPLY_EPSILON || Math.abs(dzPrev) > APPLY_EPSILON)
+        if (changed(x, nx) || changed(y, ny) || changed(z, nz) || changed(prevX, nPrevX) || changed(prevY, nPrevY) || changed(prevZ, nPrevZ))
         {
-            entity.setPosition(entity.getX() + dx, entity.getY() + dy, entity.getZ() + dz);
-            entity.setPrevX(entity.getPrevX() + dxPrev);
-            entity.setPrevY(entity.getPrevY() + dyPrev);
-            entity.setPrevZ(entity.getPrevZ() + dzPrev);
+            entity.setPosition(nx, ny, nz);
+            entity.setPrevX(nPrevX);
+            entity.setPrevY(nPrevY);
+            entity.setPrevZ(nPrevZ);
         }
 
-        float vX = resolveNumericTrackDelta("vX", context, maps, tick, formModifiers, contextModifiers);
-        float vY = resolveNumericTrackDelta("vY", context, maps, tick, formModifiers, contextModifiers);
-        float vZ = resolveNumericTrackDelta("vZ", context, maps, tick, formModifiers, contextModifiers);
+        double vX = entity.getVelocity().x;
+        double vY = entity.getVelocity().y;
+        double vZ = entity.getVelocity().z;
+        double nvX = fold("vX", vX, context, maps, tick, formModifiers, contextModifiers);
+        double nvY = fold("vY", vY, context, maps, tick, formModifiers, contextModifiers);
+        double nvZ = fold("vZ", vZ, context, maps, tick, formModifiers, contextModifiers);
 
-        if (Math.abs(vX) > APPLY_EPSILON || Math.abs(vY) > APPLY_EPSILON || Math.abs(vZ) > APPLY_EPSILON)
+        if (changed(vX, nvX) || changed(vY, nvY) || changed(vZ, nvZ))
         {
-            entity.setVelocity(
-                (float) entity.getVelocity().x + vX,
-                (float) entity.getVelocity().y + vY,
-                (float) entity.getVelocity().z + vZ
-            );
+            entity.setVelocity((float) nvX, (float) nvY, (float) nvZ);
         }
 
         overlayEntityAngle(entity, "yaw", context, maps, tick, formModifiers, contextModifiers);
@@ -343,18 +368,20 @@ public final class ModifierReplayOverlay
         overlayEntityAngle(entity, "headYaw", context, maps, tick, formModifiers, contextModifiers);
         overlayEntityAngle(entity, "bodyYaw", context, maps, tick, formModifiers, contextModifiers);
 
-        float fall = resolveNumericTrackDelta("fall", context, maps, tick, formModifiers, contextModifiers);
+        double fall = entity.getFallDistance();
+        double nFall = fold("fall", fall, context, maps, tick, formModifiers, contextModifiers);
 
-        if (Math.abs(fall) > APPLY_EPSILON)
+        if (changed(fall, nFall))
         {
-            entity.setFallDistance(entity.getFallDistance() + fall);
+            entity.setFallDistance((float) nFall);
         }
 
-        float damage = resolveNumericTrackDelta("damage", context, maps, tick, formModifiers, contextModifiers);
+        int hurt = entity.getHurtTimer();
+        double nHurt = fold("damage", hurt, context, maps, tick, formModifiers, contextModifiers);
 
-        if (Math.abs(damage) > APPLY_EPSILON)
+        if (changed(hurt, nHurt))
         {
-            entity.setHurtTimer(entity.getHurtTimer() + Math.round(damage));
+            entity.setHurtTimer((int) Math.round(nHurt));
         }
 
         overlayEntityStick(entity, 0, "stick_lx", context, maps, tick, formModifiers, contextModifiers);
@@ -367,6 +394,24 @@ public final class ModifierReplayOverlay
         overlayEntityStick(entity, 7, "extra1_y", context, maps, tick, formModifiers, contextModifiers);
         overlayEntityStick(entity, 8, "extra2_x", context, maps, tick, formModifiers, contextModifiers);
         overlayEntityStick(entity, 9, "extra2_y", context, maps, tick, formModifiers, contextModifiers);
+    }
+
+    private static double fold(
+        String trackId,
+        double base,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers
+    )
+    {
+        return resolveNumericTrackValue(trackId, base, context, maps, tick, formModifiers, contextModifiers, null, InstanceContext.ROOT);
+    }
+
+    private static boolean changed(double before, double after)
+    {
+        return Math.abs(after - before) > APPLY_EPSILON;
     }
 
     /**
@@ -654,7 +699,7 @@ public final class ModifierReplayOverlay
         }
     }
 
-    private static float resolveChannelWeight(
+    public static float resolveChannelWeight(
         ModifierReplayBinding binding,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -675,7 +720,7 @@ public final class ModifierReplayOverlay
         return ModifierTargetOverrides.applyChannelWeight(maps, instanceId, binding.bindingId.get(), channelId, keyed);
     }
 
-    private static float resolveBoneWeight(
+    public static float resolveBoneWeight(
         ModifierReplayBinding binding,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -693,7 +738,7 @@ public final class ModifierReplayOverlay
         return ModifierTargetOverrides.applyBoneWeight(maps, instanceId, binding.bindingId.get(), bone, keyed);
     }
 
-    private static ToDoubleFunction<String> poseMaskWeights(
+    public static ToDoubleFunction<String> poseMaskWeights(
         ModifierReplayBinding binding,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -724,9 +769,9 @@ public final class ModifierReplayOverlay
         };
     }
 
-    private static List<String> poseMaskDefaults(ShakeModifier shake)
+    public static List<String> poseMaskDefaults(Modifier modifier)
     {
-        IModifierType type = ModifierRegistry.INSTANCE.get(shake.getType());
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 
         return type == null
             ? ModifierTransformComponent.SHAKE_DEFAULT_IDS
@@ -860,13 +905,13 @@ public final class ModifierReplayOverlay
             + seen.getIndex() + "/" + seen.getCount() + ") at tick " + tick + " -> offset " + (zero ? "ZERO" : delta) + "  (from " + caller + ")");
     }
 
-    private static void walkNumericTrackDeltas(
+    private static void foldNumericTrack(
         String trackId,
         List<Modifier> stack,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick,
-        float[] total,
+        double[] value,
         Map<Modifier, Float> ticks,
         InstanceContext instance
     )
@@ -894,7 +939,7 @@ public final class ModifierReplayOverlay
                     own = StepTimeline.channelTime(stack, modifier, context, maps, trackId, own);
                 }
 
-                total[0] += (float) effect.replayTrackDelta(trackId, own == tick ? env : env.withTick(own));
+                value[0] = effect.applyReplayTrack(trackId, value[0], own == tick ? env : env.withTick(own));
             }
         }
     }
@@ -909,14 +954,12 @@ public final class ModifierReplayOverlay
         ModifierStack contextModifiers
     )
     {
-        float delta = resolveNumericTrackDelta(
-            trackId, context, maps, tick, formModifiers, contextModifiers
-        );
-        float deltaPrev = resolveNumericTrackDelta(
-            trackId, context, maps, tick - 1F, formModifiers, contextModifiers
-        );
+        double current = angleOf(entity, trackId, false);
+        double previous = angleOf(entity, trackId, true);
+        double next = fold(trackId, current, context, maps, tick, formModifiers, contextModifiers);
+        double nextPrev = fold(trackId, previous, context, maps, tick - 1F, formModifiers, contextModifiers);
 
-        if (Math.abs(delta) <= APPLY_EPSILON && Math.abs(deltaPrev) <= APPLY_EPSILON)
+        if (!changed(current, next) && !changed(previous, nextPrev))
         {
             return;
         }
@@ -925,28 +968,40 @@ public final class ModifierReplayOverlay
         {
             case "yaw" ->
             {
-                entity.setYaw(entity.getYaw() + delta);
-                entity.setPrevYaw(entity.getPrevYaw() + deltaPrev);
+                entity.setYaw((float) next);
+                entity.setPrevYaw((float) nextPrev);
             }
             case "pitch" ->
             {
-                entity.setPitch(entity.getPitch() + delta);
-                entity.setPrevPitch(entity.getPrevPitch() + deltaPrev);
+                entity.setPitch((float) next);
+                entity.setPrevPitch((float) nextPrev);
             }
             case "headYaw" ->
             {
-                entity.setHeadYaw(entity.getHeadYaw() + delta);
-                entity.setPrevHeadYaw(entity.getPrevHeadYaw() + deltaPrev);
+                entity.setHeadYaw((float) next);
+                entity.setPrevHeadYaw((float) nextPrev);
             }
             case "bodyYaw" ->
             {
-                entity.setBodyYaw(entity.getBodyYaw() + delta);
-                entity.setPrevBodyYaw(entity.getPrevBodyYaw() + deltaPrev);
+                entity.setBodyYaw((float) next);
+                entity.setPrevBodyYaw((float) nextPrev);
             }
             default ->
             {
             }
         }
+    }
+
+    private static double angleOf(IEntity entity, String trackId, boolean previous)
+    {
+        return switch (trackId)
+        {
+            case "yaw" -> previous ? entity.getPrevYaw() : entity.getYaw();
+            case "pitch" -> previous ? entity.getPrevPitch() : entity.getPitch();
+            case "headYaw" -> previous ? entity.getPrevHeadYaw() : entity.getHeadYaw();
+            case "bodyYaw" -> previous ? entity.getPrevBodyYaw() : entity.getBodyYaw();
+            default -> 0D;
+        };
     }
 
     private static void overlayEntityStick(
@@ -960,20 +1015,18 @@ public final class ModifierReplayOverlay
         ModifierStack contextModifiers
     )
     {
-        float delta = resolveNumericTrackDelta(
-            trackId, context, maps, tick, formModifiers, contextModifiers
-        );
+        float[] sticks = entity.getExtraVariables();
 
-        if (Math.abs(delta) <= APPLY_EPSILON)
+        if (sticks == null || index < 0 || index >= sticks.length)
         {
             return;
         }
 
-        float[] sticks = entity.getExtraVariables();
+        double next = fold(trackId, sticks[index], context, maps, tick, formModifiers, contextModifiers);
 
-        if (sticks != null && index >= 0 && index < sticks.length)
+        if (changed(sticks[index], next))
         {
-            sticks[index] += delta;
+            sticks[index] = (float) next;
         }
     }
 }
