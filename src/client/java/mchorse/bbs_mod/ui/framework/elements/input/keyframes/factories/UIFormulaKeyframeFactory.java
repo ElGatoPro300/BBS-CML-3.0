@@ -17,9 +17,30 @@ public class UIFormulaKeyframeFactory extends UIKeyframeFactory<String>
     {
         super(keyframe, editor);
 
-        this.formula = new UIFormulaBox(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("formula"), this::setValue);
+        this.formula = new UIFormulaBox(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("formula"), this::commit);
         this.formula.showFormula(keyframe.getValue());
 
         this.scroll.add(this.formula);
+    }
+
+    /**
+     * The text is committed when the field loses focus, which also happens when the editor is torn down because the selection went
+     * away: with no key selected the graph has nothing to write to, so the key this editor was made for takes the text itself.
+     */
+    private void commit(String text)
+    {
+        if (this.editor.getGraph() != null && this.editor.getGraph().getSelected() != null)
+        {
+            this.setValue(text);
+
+            return;
+        }
+
+        if (!text.equals(this.keyframe.getValue()))
+        {
+            this.keyframe.preNotify();
+            this.keyframe.setValue(text);
+            this.keyframe.postNotify();
+        }
     }
 }
