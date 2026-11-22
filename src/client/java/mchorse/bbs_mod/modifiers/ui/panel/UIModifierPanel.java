@@ -62,6 +62,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -133,6 +134,11 @@ public abstract class UIModifierPanel extends UIElement
     private UIElement limbWeightRow;
     /** Body-part chain of the form picked in the limb tree ({@code ""} = owner form). */
     private String limbNodePrefix = "";
+    /**
+     * The form of the tree each modifier had picked (instance id to body-part chain). The inspector is rebuilt around a change (a key
+     * written by ticking a bone), and a new panel would start at the owner form again, losing the form the user was working in.
+     */
+    private static final Map<String, String> LIMB_NODE_MEMORY = new HashMap<>();
     /* Timeline track stored in a nested body-part form: root form and the owner's id path. */
     private Form ownerRoot;
     private String ownerPath = "";
@@ -980,7 +986,7 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.modifier = modifier;
-        this.limbNodePrefix = "";
+        this.limbNodePrefix = LIMB_NODE_MEMORY.getOrDefault(nextId, "");
         this.suppressTargetSync = true;
 
         try
@@ -1132,7 +1138,7 @@ public abstract class UIModifierPanel extends UIElement
         ModifierScope next = supported.get((index + 1) % supported.size());
 
         this.applyScope(next);
-        this.limbNodePrefix = "";
+        this.setLimbPrefix("");
         this.refreshScopeChrome();
     }
 
@@ -1437,7 +1443,7 @@ public abstract class UIModifierPanel extends UIElement
 
         if (!wantLimb)
         {
-            this.limbNodePrefix = "";
+            this.setLimbPrefix("");
             this.bones.clear();
             this.bones.clearNavChrome();
         }
@@ -1778,7 +1784,7 @@ public abstract class UIModifierPanel extends UIElement
 
             this.limbSelector.setBonesListed(this.listsBones(), hidesBones);
 
-            this.limbNodePrefix = node == null ? "" : node.prefix();
+            this.setLimbPrefix(node == null ? "" : node.prefix());
 
             ModifierLimbTreeFiller.fillNode(
                 this.bones,
@@ -1893,9 +1899,19 @@ public abstract class UIModifierPanel extends UIElement
         this.fillBoneTree();
     }
 
+    private void setLimbPrefix(String prefix)
+    {
+        this.limbNodePrefix = prefix;
+
+        if (this.modifier != null)
+        {
+            LIMB_NODE_MEMORY.put(this.modifier.instanceId.get(), prefix);
+        }
+    }
+
     private void onLimbNodeSelected(UIFormTreeSelector.Node node)
     {
-        this.limbNodePrefix = node.prefix();
+        this.setLimbPrefix(node.prefix());
         this.bones.clearFocus();
         this.keepScroll(this::fillBoneTree);
         /* Another form of the tree is another list: it starts at the top */
