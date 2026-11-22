@@ -14,17 +14,19 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.item.ModelTransformationMode;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.item.ModelTransformationMode;
+import net.minecraft.util.math.ColorHelper;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 /** Canvas overlays only. Fog/lightmap/projection effects are evaluated by their own adapters. */
 public final class PovScreenEffectRenderer
@@ -131,7 +133,7 @@ public final class PovScreenEffectRenderer
         try
         {
             RenderSystem.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(70D),
-                clip.canvasWidth.get() / (float) clip.canvasHeight.get(), 0.05F, 100F), com.mojang.blaze3d.systems.ProjectionType.PERSPECTIVE);
+                clip.canvasWidth.get() / (float) clip.canvasHeight.get(), 0.05F, 100F), ProjectionType.PERSPECTIVE);
             Link link = clip.texture.interpolate(local, null);
             Texture texture = PovEffectTextures.sample(link == null ? new Link("minecraft", "textures/block/fire_1.png") : link, phase);
             color.a *= 0.9F;
@@ -143,7 +145,7 @@ public final class PovScreenEffectRenderer
         }
         finally
         {
-            RenderSystem.setProjectionMatrix(previous, com.mojang.blaze3d.systems.ProjectionType.ORTHOGRAPHIC);
+            RenderSystem.setProjectionMatrix(previous, ProjectionType.ORTHOGRAPHIC);
         }
     }
 
@@ -159,8 +161,8 @@ public final class PovScreenEffectRenderer
         }
         BlockState state = PovClientBlocks.resolve(clip.block.interpolate(local, "minecraft:stone"));
         Sprite sprite = MinecraftClient.getInstance().getBlockRenderManager().getModels().getModelParticleSprite(state);
-        context.drawSpriteStretched(net.minecraft.client.render.RenderLayer::getGuiTextured, sprite, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get(),
-            net.minecraft.util.math.ColorHelper.fromFloats(color.a, color.r * 0.1F, color.g * 0.1F, color.b * 0.1F));
+        context.drawSpriteStretched(RenderLayer::getGuiTextured, sprite, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get(),
+            ColorHelper.fromFloats(color.a, color.r * 0.1F, color.g * 0.1F, color.b * 0.1F));
     }
 
     private static void totem(DrawContext context, PovScreenEffectClip clip, float local, float phase)

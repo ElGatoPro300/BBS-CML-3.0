@@ -7,13 +7,12 @@ import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleManager;
 import net.minecraft.client.particle.ParticleTextureSheet;
-import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
@@ -74,7 +73,7 @@ public abstract class ParticleManagerFormMixin implements VanillaParticleFactory
             this.particles = isolated;
             try
             {
-                VertexConsumerProvider.Immediate consumers = net.minecraft.client.MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
+                VertexConsumerProvider.Immediate consumers = MinecraftClient.getInstance().getBufferBuilders().getEntityVertexConsumers();
                 this.renderParticles(camera, transition, consumers);
                 consumers.draw();
             }

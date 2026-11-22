@@ -9,10 +9,10 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -79,7 +79,7 @@ public final class ModelBlockLockRenderer
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableCull();
             RenderSystem.disableDepthTest();
-            RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_TEX_COLOR);
+            RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
             BBSModClient.getTextures().bindTexture(texture);
 
             builder.vertex(matrix, -QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F).texture(u0, v1).color(1F, 1F, 1F, 1F);

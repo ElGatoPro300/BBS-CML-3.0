@@ -22,9 +22,9 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -33,8 +33,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.lwjgl.opengl.GL11;
 
@@ -345,7 +345,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
             MatrixStackUtils.cacheMatrices();
             try
             {
-                RenderSystem.setProjectionMatrix(projection, com.mojang.blaze3d.systems.ProjectionType.PERSPECTIVE);
+                RenderSystem.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
                 RenderSystem.disableCull();
                 RenderSystem.enableBlend();
                 RenderSystem.defaultBlendFunc();
@@ -401,7 +401,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         int steps = 6;
         float step = (half * 2F) / steps;
 
-        RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         for (int i = 0; i <= steps; i++)
@@ -437,7 +437,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         if (texture != null && texture != BBSModClient.getTextures().getError())
         {
             BBSModClient.getTextures().bindTexture(texture);
-            RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_TEX_COLOR);
+            RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE_COLOR);
 
             for (ModelBindingGeometry.SurfaceTriangle tri : extracted.triangles())
@@ -453,7 +453,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         }
         else
         {
-            RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_COLOR);
+            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
             for (ModelBindingGeometry.SurfaceTriangle tri : extracted.triangles())
@@ -490,7 +490,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         float g = ((accentRgb >>> 8) & 0xFF) / 255F;
         float b = (accentRgb & 0xFF) / 255F;
 
-        RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
         /* Pass 1: occluded ghost behind model geometry so the user can distinguish front vs back. */
         GL11.glDepthMask(false);
@@ -511,7 +511,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         float maxExtent = Math.max(0.5F, Math.max(bounds.extentX(), Math.max(bounds.extentY(), bounds.extentZ())));
         float radius = Math.max(0.02F, maxExtent * 0.022F);
 
-        RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
         GL11.glDepthMask(false);
         GL11.glDepthFunc(GL11.GL_LEQUAL);
         drawDiamond(view, hitPoint.x, hitPoint.y, hitPoint.z, radius, 0.45F, 0.92F, 1F, 0.78F);

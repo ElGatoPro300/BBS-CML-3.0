@@ -9,12 +9,16 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.render.BackgroundRenderer;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.util.ObjectAllocator;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /** Minecraft world and camera rendering adapters. */
 public final class SceneRenderBackend
@@ -37,9 +41,9 @@ public final class SceneRenderBackend
     public static void fog(Camera camera, float delta)
     {
         MinecraftClient client = MinecraftClient.getInstance();
-        org.joml.Vector4f color = BackgroundRenderer.getFogColor(camera, delta, client.world, client.options.getViewDistance().getValue(), 0F);
+        Vector4f color = BackgroundRenderer.getFogColor(camera, delta, client.world, client.options.getViewDistance().getValue(), 0F);
 
-        com.mojang.blaze3d.systems.RenderSystem.clearColor(color.x, color.y, color.z, 0F);
+        RenderSystem.clearColor(color.x, color.y, color.z, 0F);
     }
 
     public static void renderWorld(Camera camera, Matrix4f view, Matrix4f projection)
@@ -47,7 +51,7 @@ public final class SceneRenderBackend
         fog(camera, delta());
         MinecraftClient client = MinecraftClient.getInstance();
 
-        client.worldRenderer.render(net.minecraft.client.util.ObjectAllocator.TRIVIAL, client.getRenderTickCounter(), false, camera,
+        client.worldRenderer.render(ObjectAllocator.TRIVIAL, client.getRenderTickCounter(), false, camera,
             client.gameRenderer, view, projection);
     }
 

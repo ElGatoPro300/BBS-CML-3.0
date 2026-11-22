@@ -19,8 +19,8 @@ import net.minecraft.util.math.BlockPos;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.lwjgl.opengl.GL11;
 
@@ -78,7 +78,7 @@ public final class PovViewParticleRenderer
         modelView.pushMatrix().identity();
         try (VanillaParticleScope scope = VanillaParticleScope.lit(light, true))
         {
-            RenderSystem.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F), com.mojang.blaze3d.systems.ProjectionType.PERSPECTIVE);
+            RenderSystem.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F), ProjectionType.PERSPECTIVE);
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
             FormRenderingContext context = new FormRenderingContext();
             context.light = light;

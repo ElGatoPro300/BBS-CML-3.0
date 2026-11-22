@@ -5,9 +5,9 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -33,7 +33,7 @@ public final class PovEffectTextures
     public static void quad(Matrix4f matrix, Texture texture, float x, float y, float width, float height, float z,
         float u, float v, float uw, float vh, Color color)
     {
-        RenderSystem.setShader(net.minecraft.client.gl.ShaderProgramKeys.POSITION_TEX_COLOR);
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
         RenderSystem.setShaderTexture(0, texture.id);
         /* Apply opacity after vanilla's vertex-alpha cutout test, including the faint water overlay. */
         RenderSystem.setShaderColor(color.r, color.g, color.b, color.a);

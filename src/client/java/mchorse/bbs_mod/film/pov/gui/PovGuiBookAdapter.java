@@ -10,6 +10,7 @@ import mchorse.bbs_mod.mixin.client.PovBookScreenAccessor;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.BookEditScreen;
 import net.minecraft.client.gui.screen.ingame.BookScreen;
+import net.minecraft.component.type.WritableBookContentComponent;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.text.Text;
@@ -58,7 +59,7 @@ public final class PovGuiBookAdapter
     {
         if (editable)
         {
-            return new BookEditScreen(player, new ItemStack(Items.WRITABLE_BOOK), Hand.MAIN_HAND, net.minecraft.component.type.WritableBookContentComponent.DEFAULT);
+            return new BookEditScreen(player, new ItemStack(Items.WRITABLE_BOOK), Hand.MAIN_HAND, WritableBookContentComponent.DEFAULT);
         }
         List<Text> pages = new ArrayList<>();
         for (PovText page : book.pages())

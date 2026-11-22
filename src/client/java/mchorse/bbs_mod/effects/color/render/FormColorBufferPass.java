@@ -7,6 +7,8 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUsage;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.VertexBuffer;
 import net.minecraft.client.render.BufferRenderer;
@@ -43,7 +45,7 @@ public final class FormColorBufferPass
             return;
         }
 
-        try (RenderPassState state = new RenderPassState(); VertexBuffer vertices = new VertexBuffer(net.minecraft.client.gl.GlUsage.DYNAMIC_WRITE))
+        try (RenderPassState state = new RenderPassState(); VertexBuffer vertices = new VertexBuffer(GlUsage.DYNAMIC_WRITE))
         {
             try
             {
@@ -67,7 +69,7 @@ public final class FormColorBufferPass
                     (shader, tint, light) ->
                     {
                         ShaderProgram drawProgram = shader == BBSShaders.MODEL_KEY ? selected
-                            : net.minecraft.client.MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(shader);
+                            : MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(shader);
                         RenderSystem.setShader(drawProgram);
                         RenderSystem.setShaderColor(modulation[0] * tint.r, modulation[1] * tint.g,
                             modulation[2] * tint.b, modulation[3] * tint.a);

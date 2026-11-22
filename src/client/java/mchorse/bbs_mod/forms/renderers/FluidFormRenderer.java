@@ -15,13 +15,13 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidMeshRenderer;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidRuntime;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidWorldSampler;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
@@ -237,7 +237,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         }
         else
         {
-            shader = mchorse.bbs_mod.graphics.RenderBackend::entityShader;
+            shader = RenderBackend::entityShader;
         }
 
         this.draw(surface, context.stack, shader, context.overlay, context.light, context.color, context.isPicking(), !context.ui);
@@ -262,7 +262,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
             this.draw(
                 this.thumbnail.evaluate(p, 0F, List.of()),
                 stack,
-                mchorse.bbs_mod.graphics.RenderBackend::entityShader,
+                RenderBackend::entityShader,
                 OverlayTexture.DEFAULT_UV,
                 LightmapTextureManager.MAX_LIGHT_COORDINATE,
                 0xffffffff,

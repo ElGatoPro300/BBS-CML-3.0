@@ -8,9 +8,11 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.ColorHelper;
 
 /** Draw-time sampling of replay overlays; never installs real player effects or boss bars. */
 public final class PovOverlayRenderer
@@ -49,14 +51,14 @@ public final class PovOverlayRenderer
             {
                 int x = 225 - index % 10 * 25;
                 int y = index / 10 * 26;
-                context.drawGuiTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, Identifier.ofVanilla(PovTrackSampling.held(effect.ambient, tick, false)
+                context.drawGuiTexture(RenderLayer::getGuiTextured, Identifier.ofVanilla(PovTrackSampling.held(effect.ambient, tick, false)
                     ? "hud/effect_background_ambient" : "hud/effect_background"), x, y, 24, 24);
                 float remaining = PovTrackSampling.timer(effect.duration, tick, true);
                 float alpha = PovTrackSampling.held(effect.duration, tick, 0) < 0 || remaining > 200F ? 1F
                     : (float) Math.min(1D, 0.25D + remaining / 200D + Math.cos(remaining * Math.PI / 5D) * 0.25D);
-                context.drawSpriteStretched(net.minecraft.client.render.RenderLayer::getGuiTextured,
+                context.drawSpriteStretched(RenderLayer::getGuiTextured,
                     client.getStatusEffectSpriteManager().getSprite(entry), x + 3, y + 3, 18, 18,
-                    net.minecraft.util.math.ColorHelper.getWhite(Math.max(0F, alpha)));
+                    ColorHelper.getWhite(Math.max(0F, alpha)));
                 context.draw();
             });
         }

@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.HorseScreen;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.passive.AbstractHorseEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.screen.HorseScreenHandler;
@@ -49,7 +50,7 @@ public final class PovGuiMountAdapter
     public static Screen create(PovGuiPlayer player, NbtCompound data)
     {
         NbtCompound mount = data.getCompound("mount");
-        Entity entity = EntityType.get(mount.getString("id")).map(type -> type.create(player.getWorld(), net.minecraft.entity.SpawnReason.COMMAND)).orElse(null);
+        Entity entity = EntityType.get(mount.getString("id")).map(type -> type.create(player.getWorld(), SpawnReason.COMMAND)).orElse(null);
         if (!(entity instanceof AbstractHorseEntity horse))
         {
             return null;
