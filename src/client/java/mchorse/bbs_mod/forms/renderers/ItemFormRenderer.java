@@ -28,7 +28,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         VanillaMeshPass.renderUI(
             context, x1, y1, x2, y2, this.form, this.form.color.get(),
-            null,
+            (matrices) -> matrices.translate(0F, 0.8F, 0F),
             (matrices, consumers) -> MinecraftClient.getInstance().getItemRenderer()
                 .renderItem(stack, mode, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, matrices, consumers, MinecraftClient.getInstance().world, 0)
         );
