@@ -13,11 +13,12 @@ import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import io.netty.buffer.Unpooled;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.FriendlyByteBuf;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.Collections;

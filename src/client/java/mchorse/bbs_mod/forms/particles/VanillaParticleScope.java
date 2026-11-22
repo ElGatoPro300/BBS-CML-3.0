@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.particles;
 import net.minecraft.client.Minecraft;
 
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
+
 import org.lwjgl.opengl.GL11;
 
 /** A nested simulation/render scope suppresses external side effects and optionally seeds native construction. */

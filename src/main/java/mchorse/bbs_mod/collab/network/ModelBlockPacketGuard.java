@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.collab.network;
 
-import io.netty.buffer.Unpooled;
-
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.level.block.entity.BlockEntity;
+
+import io.netty.buffer.Unpooled;
 
 /**
  * Guards vanilla block entity update packets against exceeding Minecraft's 8 MiB play-packet

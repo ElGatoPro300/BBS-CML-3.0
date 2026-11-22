@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.ui.framework;
 
-import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.collab.sync.SyncStatusRenderer;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;

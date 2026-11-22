@@ -27,7 +27,9 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.vertex.PoseStack;
+
+import org.joml.Matrix3x2fStack;
+
 import java.io.File;
 import java.util.Locale;
 
@@ -322,7 +324,7 @@ public class UIAudioRecorder extends UIElement
 
         String timer = formatElapsed(this.recorder.getTime());
         float timerScale = 1.5F;
-        org.joml.Matrix3x2fStack matrices = context.batcher.getContext().pose();
+        Matrix3x2fStack matrices = context.batcher.getContext().pose();
 
         matrices.pushMatrix();
         matrices.translate(ex - CARD_PAD, y + 13F);

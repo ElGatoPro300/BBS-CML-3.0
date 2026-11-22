@@ -7,9 +7,8 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.colors.Colors;
-
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 

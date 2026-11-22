@@ -1,30 +1,33 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.film.pov.PovClientBlocks;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.actions.PovEffectMath;
 import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import com.mojang.blaze3d.platform.Lighting;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import com.mojang.math.Axis;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 /** Canvas overlays only. Fog/lightmap/projection effects are evaluated by their own adapters. */
 public final class PovScreenEffectRenderer
@@ -126,11 +129,11 @@ public final class PovScreenEffectRenderer
 
     private static void fire(GuiGraphicsExtractor context, PovScreenEffectClip clip, float local, float phase, Color color)
     {
-        Matrix4f previous = new Matrix4f(mchorse.bbs_mod.graphics.ShaderDrawScope.readProjection());
+        Matrix4f previous = new Matrix4f(ShaderDrawScope.readProjection());
         try
         {
-            mchorse.bbs_mod.client.BBSRendering.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(70D),
-                clip.canvasWidth.get() / (float) clip.canvasHeight.get(), 0.05F, 100F), com.mojang.blaze3d.ProjectionType.PERSPECTIVE);
+            BBSRendering.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(70D),
+                clip.canvasWidth.get() / (float) clip.canvasHeight.get(), 0.05F, 100F), ProjectionType.PERSPECTIVE);
             Link link = clip.texture.interpolate(local, null);
             Texture texture = PovEffectTextures.sample(link == null ? new Link("minecraft", "textures/block/fire_1.png") : link, phase);
             color.a *= 0.9F;
@@ -142,7 +145,7 @@ public final class PovScreenEffectRenderer
         }
         finally
         {
-            mchorse.bbs_mod.client.BBSRendering.setProjectionMatrix(previous, com.mojang.blaze3d.ProjectionType.ORTHOGRAPHIC);
+            BBSRendering.setProjectionMatrix(previous, ProjectionType.ORTHOGRAPHIC);
         }
     }
 
@@ -157,9 +160,9 @@ public final class PovScreenEffectRenderer
             return;
         }
         BlockState state = PovClientBlocks.resolve(clip.block.interpolate(local, "minecraft:stone"));
-        net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
-        context.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, sprite, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get(),
-            net.minecraft.util.ARGB.colorFromFloat(color.a, color.r * 0.1F, color.g * 0.1F, color.b * 0.1F));
+        TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, 0, clip.canvasWidth.get(), clip.canvasHeight.get(),
+            ARGB.colorFromFloat(color.a, color.r * 0.1F, color.g * 0.1F, color.b * 0.1F));
     }
 
     private static void totem(GuiGraphicsExtractor context, PovScreenEffectClip clip, float local, float phase)
@@ -184,7 +187,7 @@ public final class PovScreenEffectRenderer
             item = new ItemStack(Items.TOTEM_OF_UNDYING);
         }
         Minecraft client = Minecraft.getInstance();
-        mchorse.bbs_mod.client.render.ItemRenderHelper.renderItem(item, ItemDisplayContext.FIXED, matrices, 15728880, OverlayTexture.NO_OVERLAY, client.level, null, true);
+        ItemRenderHelper.renderItem(item, ItemDisplayContext.FIXED, matrices, 15728880, OverlayTexture.NO_OVERLAY, client.level, null, true);
     }
 
     private PovScreenEffectRenderer()

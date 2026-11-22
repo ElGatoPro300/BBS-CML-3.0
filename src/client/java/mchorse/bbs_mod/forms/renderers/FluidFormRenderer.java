@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -15,19 +16,19 @@ import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidMeshRenderer;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidRuntime;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidWorldSampler;
+import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.Lightmap;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.List;
 import java.util.Map;
@@ -237,7 +238,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         }
         else
         {
-            shader = mchorse.bbs_mod.graphics.RenderBackend::entityShader;
+            shader = RenderBackend::entityShader;
         }
 
         this.draw(surface, context.stack, shader, context.overlay, context.light, context.color, context.isPicking(), !context.ui);
@@ -262,9 +263,9 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
             this.draw(
                 this.thumbnail.evaluate(p, 0F, List.of()),
                 stack,
-                mchorse.bbs_mod.graphics.RenderBackend::entityShader,
+                RenderBackend::entityShader,
                 OverlayTexture.NO_OVERLAY,
-                mchorse.bbs_mod.client.renderer.LightTexture.FULL_BRIGHT,
+                LightTexture.FULL_BRIGHT,
                 0xffffffff,
                 false,
                 false

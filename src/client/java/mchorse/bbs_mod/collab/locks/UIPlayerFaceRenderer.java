@@ -10,6 +10,8 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.Identifier;
 
+import com.mojang.renderpearl.backend.opengl.GlTexture;
+
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
@@ -97,7 +99,7 @@ public final class UIPlayerFaceRenderer
     {
         AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(id);
 
-        return texture == null || texture.getTexture() == null ? -1 : ((com.mojang.renderpearl.backend.opengl.GlTexture) texture.getTexture()).glId();
+        return texture == null || texture.getTexture() == null ? -1 : ((GlTexture) texture.getTexture()).glId();
     }
 
     private static void drawFace(Batcher2D batcher, int glId, int x, int y, int size)

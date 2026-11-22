@@ -12,10 +12,10 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.item.ItemStack;
-import com.mojang.math.Axis;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;

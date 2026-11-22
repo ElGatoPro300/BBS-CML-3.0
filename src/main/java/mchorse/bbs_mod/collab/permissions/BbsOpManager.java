@@ -7,6 +7,7 @@ import mchorse.bbs_mod.utils.PermissionUtils;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.nio.file.Path;
@@ -53,7 +54,7 @@ public final class BbsOpManager
 
         UUID uuid = player.getUUID();
 
-        if (!STORE.hasExplicitEntry(uuid) && server.isSingleplayerOwner(new net.minecraft.server.players.NameAndId(player.getGameProfile())))
+        if (!STORE.hasExplicitEntry(uuid) && server.isSingleplayerOwner(new NameAndId(player.getGameProfile())))
         {
             STORE.setLevel(uuid, BbsOpStore.LEVEL_ADMIN);
         }

@@ -21,12 +21,13 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.DataPath;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import io.netty.buffer.Unpooled;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.HashMap;

@@ -5,7 +5,6 @@ import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.PipelineSnippets;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import net.minecraft.client.renderer.BindGroupLayouts;

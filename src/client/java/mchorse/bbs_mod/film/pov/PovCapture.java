@@ -15,18 +15,19 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.InBedChatScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.InBedChatScreen;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 /** One take buffer. Constructing it never changes the destination replay. */
 public final class PovCapture
@@ -63,7 +64,7 @@ public final class PovCapture
         PovHandTracks hand = this.data.hand;
         PovHeldItemAccessor held = (PovHeldItemAccessor) player.firstPersonHandsAndItems();
         boolean left = player.getMainArm() == HumanoidArm.LEFT;
-        net.minecraft.world.entity.LivingEntity.SwingDescription swingDesc = player.getCurrentSwing();
+        LivingEntity.SwingDescription swingDesc = player.getCurrentSwing();
         boolean swingLeft = (swingDesc != null && swingDesc.hand() == InteractionHand.OFF_HAND) != left;
         float swing = player.getSwingAnimation(0F);
 

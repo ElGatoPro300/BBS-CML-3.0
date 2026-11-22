@@ -9,10 +9,11 @@ import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import io.netty.buffer.Unpooled;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

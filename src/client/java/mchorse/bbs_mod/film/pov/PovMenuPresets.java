@@ -4,10 +4,10 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 
 /** Authored presets retain translation components; detached native widgets never receive input. */

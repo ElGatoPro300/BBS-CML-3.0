@@ -8,9 +8,11 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Recorded slots and carried item are presentation only; no live AbstractContainerMenu is changed. */
 public final class PovInventoryRenderer
@@ -44,7 +46,7 @@ public final class PovInventoryRenderer
     {
         float tick = frame.tick();
         PovHudTracks hud = frame.replay().pov.hud;
-        context.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
+        context.blit(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
         for (int i = 0; i < hud.inventory.size(); i++)
         {
             item(context, hud.inventory.get(i).interpolate(tick, ""), 8 + i % 9 * 18, 8 + i / 9 * 18);

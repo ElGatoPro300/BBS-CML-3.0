@@ -1,12 +1,11 @@
 package mchorse.bbs_mod.collab.coop;
 
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-
-import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 /**
  * Keybinds for responding to incoming cooperative recording invitations.

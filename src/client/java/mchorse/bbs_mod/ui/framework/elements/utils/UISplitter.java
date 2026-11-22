@@ -3,9 +3,8 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.utils.colors.Colors;
-
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
  * Draggable splitter dividing two sibling {@link UIElement} panes horizontally or

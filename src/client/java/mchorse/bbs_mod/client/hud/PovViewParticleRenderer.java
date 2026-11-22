@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.hud;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovParticleRuntime;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
@@ -12,15 +13,16 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.renderer.LevelRenderer;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
@@ -73,13 +75,13 @@ public final class PovViewParticleRenderer
         }
         Minecraft client = Minecraft.getInstance();
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
-        int light = net.minecraft.util.LightCoordsUtil.getLightCoords(client.level, BlockPos.containing(client.gameRenderer.mainCamera().position()));
+        int light = LightCoordsUtil.getLightCoords(client.level, BlockPos.containing(client.gameRenderer.mainCamera().position()));
         float fov = (float) Math.max(1D, Math.min(179D, BBSModClient.getCameraController().getFOV()));
         modelView.pushMatrix().identity();
         try (VanillaParticleScope scope = VanillaParticleScope.lit(light, true))
         {
-            mchorse.bbs_mod.client.BBSRendering.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F), com.mojang.blaze3d.ProjectionType.PERSPECTIVE);
-            com.mojang.renderpearl.backend.opengl.GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            BBSRendering.setProjectionMatrix(new Matrix4f().perspective((float) Math.toRadians(fov), 320F / 180F, 0.05F, 100F), ProjectionType.PERSPECTIVE);
+            GlStateManager._depthFunc(GL11.GL_ALWAYS);
             FormRenderingContext context = new FormRenderingContext();
             context.light = light;
             this.painter.render(particles, context, 0F);

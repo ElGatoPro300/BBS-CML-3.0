@@ -13,9 +13,9 @@ import mchorse.bbs_mod.collab.utils.ModelPathUtils;
 import mchorse.bbs_mod.data.types.MapType;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.network.chat.Component;
 
 import java.io.File;
 import java.io.IOException;

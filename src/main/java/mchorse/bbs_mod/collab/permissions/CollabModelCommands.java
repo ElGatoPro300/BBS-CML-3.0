@@ -3,9 +3,10 @@ package mchorse.bbs_mod.collab.permissions;
 import mchorse.bbs_mod.collab.locks.AssetTombstones;
 import mchorse.bbs_mod.collab.utils.AssetPaths;
 
-import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.Permissions;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -30,7 +31,7 @@ public final class CollabModelCommands
 
     public static boolean canRestore(CommandSourceStack source)
     {
-        return !source.isPlayer() || source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)
+        return !source.isPlayer() || source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)
             || BbsOpManager.getLevel(source.getPlayer()) >= BbsOpStore.LEVEL_ADMIN;
     }
 

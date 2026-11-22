@@ -6,9 +6,9 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.item.ItemStack;
 
 import org.joml.Vector3f;
 

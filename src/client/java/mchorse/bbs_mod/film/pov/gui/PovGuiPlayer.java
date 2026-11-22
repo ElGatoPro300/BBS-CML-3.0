@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.pov.gui;
 import net.minecraft.client.ClientRecipeBook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.chat.ChatAbilities;
+import net.minecraft.client.player.ItemActivation;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.stats.StatsCounter;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -18,7 +19,7 @@ public final class PovGuiPlayer extends LocalPlayer
 
     public PovGuiPlayer(Minecraft client)
     {
-        super(client, client.level, client.getConnection(), new StatsCounter(), new ClientRecipeBook(), Input.EMPTY, false, ChatAbilities.NO_RESTRICTIONS, new net.minecraft.client.player.ItemActivation());
+        super(client, client.level, client.getConnection(), new StatsCounter(), new ClientRecipeBook(), Input.EMPTY, false, ChatAbilities.NO_RESTRICTIONS, new ItemActivation());
         this.setSilent(true);
     }
 

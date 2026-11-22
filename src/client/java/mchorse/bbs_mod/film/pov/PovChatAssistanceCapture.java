@@ -10,10 +10,10 @@ import mchorse.bbs_mod.mixin.client.PovChatSuggestorAccessor;
 import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 
 import com.mojang.brigadier.suggestion.Suggestion;
 
@@ -52,7 +52,7 @@ public final class PovChatAssistanceCapture
             for (Suggestion suggestion : suggestions.subList(first, last))
             {
                 entries.add(new PovChatSuggestions.Entry(suggestion.getText(), suggestion.getTooltip() == null
-                    ? PovText.empty() : PovClientText.capture(net.minecraft.network.chat.ComponentUtils.fromMessage(suggestion.getTooltip()))));
+                    ? PovText.empty() : PovClientText.capture(ComponentUtils.fromMessage(suggestion.getTooltip()))));
             }
             if (!suggestions.isEmpty()) start = suggestions.getFirst().getRange().getStart();
             selected = window.bbs$getSelection() - first;

@@ -4,9 +4,9 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.l10n.LanguageFallbacks;
 
 import net.minecraft.client.resources.language.ClientLanguage;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.resources.Identifier;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

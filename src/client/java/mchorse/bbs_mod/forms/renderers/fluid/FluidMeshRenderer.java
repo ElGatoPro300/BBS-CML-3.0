@@ -1,26 +1,24 @@
 package mchorse.bbs_mod.forms.renderers.fluid;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
+import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.Minecraft;
-import com.mojang.renderpearl.backend.opengl.GlProgram;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import mchorse.bbs_mod.client.render.Tesselator;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
-
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import java.util.function.Supplier;
 
@@ -56,29 +54,29 @@ public final class FluidMeshRenderer
             }
 
             BBSModClient.getTextures().bindTexture(texture);
-            mchorse.bbs_mod.graphics.FormLighting.get().entity();
+            FormLighting.get().entity();
 
             GlProgram program = shader.get();
-            com.mojang.renderpearl.backend.opengl.GlStateManager._enableDepthTest();
-            com.mojang.renderpearl.backend.opengl.GlStateManager._depthMask(true);
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
 
             if (sphere)
             {
-                com.mojang.renderpearl.backend.opengl.GlStateManager._enableCull();
+                GlStateManager._enableCull();
             }
             else
             {
-                com.mojang.renderpearl.backend.opengl.GlStateManager._disableCull();
+                GlStateManager._disableCull();
             }
 
             if (picking)
             {
-                com.mojang.renderpearl.backend.opengl.GlStateManager._disableBlend(0);
+                GlStateManager._disableBlend(0);
             }
             else
             {
-                com.mojang.renderpearl.backend.opengl.GlStateManager._enableBlend(0);
-                com.mojang.renderpearl.backend.opengl.GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                GlStateManager._enableBlend(0);
+                GlStateManager._blendFuncSeparate(770, 771, 1, 0);
             }
 
             float red = FluidParameters.finite(color.r, 1F, 0F, 1F);
