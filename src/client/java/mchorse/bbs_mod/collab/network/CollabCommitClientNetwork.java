@@ -9,7 +9,6 @@ import mchorse.bbs_mod.collab.film.CollabFilmSyncClient;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;

@@ -5,7 +5,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.registry.Registries;
 

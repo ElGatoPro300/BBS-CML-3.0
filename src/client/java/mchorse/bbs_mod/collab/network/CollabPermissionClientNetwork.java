@@ -2,7 +2,6 @@ package mchorse.bbs_mod.collab.network;
 
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
-import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;

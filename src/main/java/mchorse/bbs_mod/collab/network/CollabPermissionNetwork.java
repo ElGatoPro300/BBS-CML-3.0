@@ -5,7 +5,6 @@ import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.collab.permissions.BbsOpStore;
-import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;

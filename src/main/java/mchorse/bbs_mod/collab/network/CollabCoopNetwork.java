@@ -4,13 +4,11 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.collab.coop.CoopSession;
 import mchorse.bbs_mod.collab.coop.CoopSessionManager;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.network.PacketByteBuf;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 

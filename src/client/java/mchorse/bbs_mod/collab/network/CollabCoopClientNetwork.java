@@ -6,7 +6,6 @@ import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
