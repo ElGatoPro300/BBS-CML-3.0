@@ -49,6 +49,8 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
+import org.objectweb.asm.Opcodes;
+
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host, PovHandDepth.Host, SecondarySceneRenderer.Host, SceneRenderBackend.WorldHost
 {
@@ -281,6 +283,13 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         {
             info.cancel();
         }
+    }
+
+    @ModifyExpressionValue(method = "renderItemInHand", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD,
+        target = "Lnet/minecraft/client/renderer/state/gui/GuiRenderState;isHudHidden:Z"))
+    private boolean bbs$showFilmPovHandsWithHiddenHud(boolean hidden)
+    {
+        return hidden && !this.bbs$isFilmPovHandPass();
     }
 
     @ModifyExpressionValue(method = "renderItemInHand", at = @At(value = "INVOKE",
