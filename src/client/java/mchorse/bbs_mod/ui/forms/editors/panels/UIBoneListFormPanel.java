@@ -87,6 +87,25 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
         this.bonesSearch.h(20 + UIConstants.LIST_ITEM_HEIGHT * 8);
     }
 
+    protected UIToggle createDebugToggle(IKey label, ValueModelDebug config)
+    {
+        UIToggle toggle = new UIToggle(label, (b) ->
+        {
+            if (config != null)
+            {
+                config.enabled.set(b.getValue());
+            }
+        });
+
+        if (config != null)
+        {
+            toggle.setValue(config.enabled.get());
+            toggle.context(() -> new UIDebugOverlayContextMenu(config));
+        }
+
+        return toggle;
+    }
+
     protected UIElement debugRow(UIToggle debug, ValueModelDebug config)
     {
         UIIcon settings = new UIIcon(Icons.GEAR, (b) -> this.getContext().replaceContextMenu(new UIDebugOverlayContextMenu(config)));

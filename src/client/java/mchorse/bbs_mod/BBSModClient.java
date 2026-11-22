@@ -34,6 +34,7 @@ import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.font.BBSFontManager;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
@@ -149,6 +150,7 @@ public class BBSModClient implements ClientModInitializer
     private static FramebufferManager framebuffers;
     private static SoundManager sounds;
     private static VideoManager videos;
+    private static BBSFontManager fonts;
     private static L10n l10n;
 
     private static ModelManager models;
@@ -254,6 +256,11 @@ public class BBSModClient implements ClientModInitializer
     public static VideoManager getVideos()
     {
         return videos;
+    }
+
+    public static BBSFontManager getFonts()
+    {
+        return fonts;
     }
 
     public static L10n getL10n()
@@ -497,6 +504,7 @@ public class BBSModClient implements ClientModInitializer
         framebuffers = new FramebufferManager();
         sounds = new SoundManager(provider);
         videos = new VideoManager();
+        fonts = new BBSFontManager();
         l10n = new L10n();
         l10n.register((lang) -> Collections.singletonList(Link.assets("strings/" + lang + ".json")));
 
@@ -685,6 +693,11 @@ public class BBSModClient implements ClientModInitializer
                 videos.delete();
             }
 
+            if (fonts != null)
+            {
+                fonts.delete();
+            }
+
             ClientNetwork.resetHandshake();
             films.reset();
             cameraController.reset();
@@ -833,6 +846,11 @@ public class BBSModClient implements ClientModInitializer
             if (videos != null)
             {
                 videos.delete();
+            }
+
+            if (fonts != null)
+            {
+                fonts.delete();
             }
         });
         ClientLifecycleEvents.CLIENT_STARTED.register((e) ->
