@@ -14,7 +14,6 @@ import net.minecraft.util.math.Vec3d;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -112,8 +111,10 @@ public final class SceneRenderBackend
 
     public static Matrix4f cameraView(Camera camera, float roll)
     {
-        return new Matrix4f().rotateZ((float) Math.toRadians(roll))
-            .rotate(camera.getRotation().conjugate(new Quaternionf()));
+        return new Matrix4f()
+            .rotateZ((float) Math.toRadians(roll))
+            .rotateX((float) Math.toRadians(camera.getPitch()))
+            .rotateY((float) Math.toRadians(camera.getYaw() + 180F));
     }
 
     private SceneRenderBackend()
