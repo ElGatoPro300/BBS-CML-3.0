@@ -10,6 +10,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 public class LabelForm extends Form
 {
     public final ValueString text = new ValueString("text", "Hello, World!");
+    public final ValueString font = new ValueString("font", "");
     public final ValueBoolean billboard = new ValueBoolean("billboard", false);
     public final ValueColor color = new ValueColor("color", Color.white());
 
@@ -32,6 +33,7 @@ public class LabelForm extends Form
         super();
 
         this.add(this.text);
+        this.add(this.font);
         this.add(this.billboard);
         this.add(this.color);
         this.add(this.max);

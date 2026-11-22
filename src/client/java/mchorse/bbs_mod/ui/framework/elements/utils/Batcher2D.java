@@ -718,6 +718,11 @@ public class Batcher2D
         this.text(label, x, y, color, true);
     }
 
+    public void textShadow(FontRenderer font, String label, float x, float y, int color)
+    {
+        this.text(font, label, x, y, color, true);
+    }
+
     public void text(String label, float x, float y, int color, boolean shadow)
     {
         this.drawTextDirect(label, x, y, color, shadow);
@@ -805,7 +810,9 @@ public class Batcher2D
         /* TextRenderer promotes alpha below four back to opaque. */
         if ((color >>> 24) >= 4)
         {
-            this.context.drawText(font.getRenderer(), label, (int) x, (int) y, color, shadow);
+            FontRenderer target = font == null ? this.font : font;
+
+            this.context.drawText(target.getRenderer(), label, (int) x, (int) y, color, shadow);
         }
     }
 

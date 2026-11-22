@@ -11,7 +11,6 @@ import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
-import mchorse.bbs_mod.ui.forms.editors.utils.UIDebugOverlayContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -46,6 +45,7 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
     public UITrackpad iterations;
     public UIToggle collisions;
     public UITrackpad radius;
+
     private final UIWindControlEditor windEditor;
 
     private UIElement gravityRow;
@@ -60,8 +60,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
     {
         super(editor);
 
-        IKey axis = IKey.constant("%s (%s)");
-
         this.bonePresets(ModelPhysicsManager.INSTANCE, "_CopyModelPhysics",
             UIKeys.FORMS_EDITORS_MODEL_PHYSICS_CONTEXT_COPY,
             UIKeys.FORMS_EDITORS_MODEL_PHYSICS_CONTEXT_PASTE,
@@ -70,18 +68,17 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
             UIKeys.FORMS_EDITORS_MODEL_PHYSICS_CONTEXT_NAME
         );
 
-        this.debug = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_DEBUG, (b) ->
-        {
-            if (BBSSettings.physicsDebug != null)
-            {
-                BBSSettings.physicsDebug.enabled.set(b.getValue());
-            }
-        });
-        if (BBSSettings.physicsDebug != null)
-        {
-            this.debug.setValue(BBSSettings.physicsDebug.enabled.get());
-            this.debug.context(() -> new UIDebugOverlayContextMenu(BBSSettings.physicsDebug));
-        }
+        this.debug = this.createDebugToggle(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_DEBUG, BBSSettings.physicsDebug);
+        this.initChainControls();
+        this.initCollisionControls();
+        this.initBonePickers();
+        this.windEditor = new UIWindControlEditor(this::editWind);
+        this.buildLayout();
+    }
+
+    private void initChainControls()
+    {
+        IKey axis = IKey.constant("%s (%s)");
 
         this.enabled = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_ENABLED, (b) ->
         {
@@ -122,23 +119,28 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         this.iterations = new UITrackpad((v) -> this.editBone((bone) -> bone.physicsIterations.set(v.intValue())));
         this.iterations.onlyNumbers().integer().values(1D).increment(1D).limit(1D, 20D, true);
         this.iterations.tooltip(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_ITERATIONS);
-        this.resetBone(this.iterations, (bone) -> bone.physicsIterations);
 
+        this.resetBone(this.iterations, (bone) -> bone.physicsIterations);
+        this.resetBone(this.relativeGravity, (bone) -> bone.physicsRelativeGravity);
+        this.resetBone(this.relativeGravityRotateX, (bone) -> bone.physicsGravityRotateX);
+        this.resetBone(this.relativeGravityRotateY, (bone) -> bone.physicsGravityRotateY);
+        this.resetBone(this.relativeGravityRotateZ, (bone) -> bone.physicsGravityRotateZ);
+    }
+
+    private void initCollisionControls()
+    {
         this.collisions = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_COLLISIONS, (b) -> this.editBone((bone) -> bone.physicsCollisions.set(b.getValue())));
 
         this.radius = new UITrackpad((v) -> this.editBone((bone) -> bone.physicsRadius.set(v.floatValue())));
         this.radius.limit(0D, 1D).values(0.05D, 0.01D, 0.2D);
         this.radius.tooltip(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_RADIUS);
 
-        this.resetBone(this.relativeGravity, (bone) -> bone.physicsRelativeGravity);
-        this.resetBone(this.relativeGravityRotateX, (bone) -> bone.physicsGravityRotateX);
-        this.resetBone(this.relativeGravityRotateY, (bone) -> bone.physicsGravityRotateY);
-        this.resetBone(this.relativeGravityRotateZ, (bone) -> bone.physicsGravityRotateZ);
         this.resetBone(this.collisions, (bone) -> bone.physicsCollisions);
         this.resetBone(this.radius, (bone) -> bone.physicsRadius);
+    }
 
-        this.windEditor = new UIWindControlEditor(this::editWind);
-
+    private void initBonePickers()
+    {
         this.end = new UIBonePicker((bone) ->
         {
             if (this.form == null || this.selectedBone.isEmpty() || !this.isEndCandidate(bone))
@@ -170,7 +172,10 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
 
             picker.bones(this.modelInstance.model, this.modelInstance.getEffectiveDisabledBones()).none().set(this.readBone((b) -> b.physicsTargetBone.get(), ""));
         });
+    }
 
+    private void buildLayout()
+    {
         UISection settings = this.section(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_SETTINGS, "physics.settings", true);
 
         this.gravityRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_GRAVITY, this.gravity);
@@ -194,7 +199,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         );
 
         this.collisionsSection = this.section(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_COLLISIONS, "physics.collisions", false);
-
         this.collisionsSection.fields.add(
             this.collisions,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_RADIUS, this.radius)
@@ -208,6 +212,7 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         {
             this.options.add(this.debugRow(this.debug, BBSSettings.physicsDebug));
         }
+
         this.options.add(
             this.bonesSearch,
             settings,
@@ -225,7 +230,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         }
 
         super.startEdit(form);
-
         this.updateWindFields();
     }
 
@@ -235,6 +239,12 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         this.bonesSearch.setEnabled(enabled);
         this.bones.setEnabled(enabled);
         this.enabled.setEnabled(enabled);
+        this.setChainControlsEnabled(enabled);
+        this.windEditor.setEnabled(enabled);
+    }
+
+    private void setChainControlsEnabled(boolean enabled)
+    {
         this.end.setEnabled(enabled);
         this.targetBone.setEnabled(enabled);
         this.gravity.setEnabled(enabled);
@@ -247,7 +257,6 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         this.iterations.setEnabled(enabled);
         this.collisions.setEnabled(enabled);
         this.radius.setEnabled(enabled);
-        this.windEditor.setEnabled(enabled);
     }
 
     private void editControl(Consumer<PhysicsControl> edit)
@@ -282,12 +291,11 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         FormBone bone = this.selectedFormBone();
         PhysicsControl control = bone == null ? PhysicsControl.DEFAULT : bone.physics.get();
         boolean hasChain = bone != null && bone.hasPhysicsChain();
-        boolean active = panelEnabled && boneSelected && hasChain && control.enabled;
+        boolean on = hasChain && control.enabled;
+        boolean active = panelEnabled && boneSelected && on;
 
         this.enabled.setEnabled(panelEnabled && boneSelected);
-        this.enabled.setValue(hasChain && control.enabled);
-
-        boolean on = hasChain && control.enabled;
+        this.enabled.setValue(on);
 
         this.end.setVisible(on);
         this.targetBone.setVisible(on);
@@ -301,18 +309,7 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         this.collisionsSection.setVisible(on);
         this.options.resize();
 
-        this.end.setEnabled(active);
-        this.targetBone.setEnabled(active);
-        this.gravity.setEnabled(active);
-        this.relativeGravity.setEnabled(active);
-        this.relativeGravityRotateX.setEnabled(active);
-        this.relativeGravityRotateY.setEnabled(active);
-        this.relativeGravityRotateZ.setEnabled(active);
-        this.stiffness.setEnabled(active);
-        this.damping.setEnabled(active);
-        this.iterations.setEnabled(active);
-        this.collisions.setEnabled(active);
-        this.radius.setEnabled(active);
+        this.setChainControlsEnabled(active);
 
         String endName = bone == null ? "" : bone.physicsEnd.get();
         String target = bone == null ? "" : bone.physicsTargetBone.get();
