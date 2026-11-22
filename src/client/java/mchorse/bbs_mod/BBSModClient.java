@@ -757,7 +757,7 @@ public class BBSModClient implements ClientModInitializer
             while (keyItemEditor.wasPressed()) this.keyOpenModelBlockEditor(mc);
             while (keyPlayFilm.wasPressed()) this.keyPlayFilm();
             while (keyPauseFilm.wasPressed()) this.keyPauseFilm();
-            while (keyRecordReplay.wasPressed()) this.keyRecordReplay();
+            while (keyRecordReplay.wasPressed()) keyRecordReplay();
             while (keyRecordVideo.wasPressed()) this.keyRecordVideo(mc);
             while (keyPlayFilmAndRecord.wasPressed()) this.keyPlayFilmAndRecord();
             while (keyOpenReplays.wasPressed()) this.keyOpenReplays();
@@ -1226,7 +1226,22 @@ public class BBSModClient implements ClientModInitializer
         }
     }
 
-    private void keyRecordReplay()
+    public static boolean stopPovClipTake(long window, int key, int scancode)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        Recorder recorder = films == null ? null : films.getRecorder();
+
+        if (recorder == null || !recorder.isPovClipTake() || window != client.getWindow().getHandle()
+            || !keyRecordReplay.matchesKey(key, scancode))
+        {
+            return false;
+        }
+
+        keyRecordReplay();
+        return true;
+    }
+
+    private static void keyRecordReplay()
     {
         if (CoopSessionClient.isCoopTakeActive())
         {
@@ -1248,10 +1263,21 @@ public class BBSModClient implements ClientModInitializer
         if (recorder != null)
         {
             recorder = getFilms().stopRecording();
-            if (recorder != null && !recorder.hasNotStarted() && film == recorder.film)
+            try
             {
-                panel.applyRecordedKeyframes(recorder, film);
+                if (recorder != null && !recorder.hasNotStarted() && film == recorder.film)
+                {
+                    panel.applyRecordedKeyframes(recorder, film);
+                }
             }
+            finally
+            {
+                if (recorder != null)
+                {
+                    recorder.returnToEditor();
+                }
+            }
+
             return;
         }
 

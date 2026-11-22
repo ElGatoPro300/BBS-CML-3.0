@@ -727,11 +727,15 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         FilmRecordingMerge.applyRecordedKeyframes(recorder, film);
 
-        Replay replay = film == null || recorder == null ? null : CollectionUtils.getSafe(film.replays.getList(), recorder.exception);
+        Replay replay = recorder == null ? null : recorder.resolveTarget(film);
 
         if (replay != null)
         {
             CollabRecordingSync.finishSession(film, replay);
+        }
+        else if (recorder != null && recorder.isPovClipTake())
+        {
+            CollabRecordingSync.cancelSession();
         }
     }
 

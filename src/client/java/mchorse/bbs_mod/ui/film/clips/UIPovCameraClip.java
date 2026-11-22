@@ -2,9 +2,11 @@ package mchorse.bbs_mod.ui.film.clips;
 
 import mchorse.bbs_mod.camera.clips.misc.PovCameraClip;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.clips.modules.UIPointModule;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -24,6 +26,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     private UITrackpad fov;
     private UIButton perspective;
     private UIButton source;
+    private UIButton record;
     private UIPointModule offset;
 
     public UIPovCameraClip(PovCameraClip clip, IUIClipsDelegate editor)
@@ -34,6 +37,14 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     @Override
     protected void registerUI()
     {
+        this.record = new UIButton(UIKeys.FILM_CONTROLLER_RECORD_TITLE, button ->
+        {
+            if (UIScreen.getCurrentMenu() instanceof UIDashboard dashboard
+                && dashboard.getPanels().panel instanceof UIFilmPanel panel)
+            {
+                panel.getController().recordingSession.startPovClipTake(this.clip);
+            }
+        });
         this.source = new UIButton(UIKeys.CAMERA_PANELS_TARGET_TITLE, button ->
         {
             UIFilmPanel panel = this.getParent(UIFilmPanel.class);
@@ -65,7 +76,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     protected void registerPanels()
     {
         super.registerPanels();
-        this.panels.add(new UISection(UIKeys.POV.get("title"), this.source, this.perspective, this.headLook,
+        this.panels.add(new UISection(UIKeys.POV.get("title"), this.source, this.record, this.perspective, this.headLook,
             this.hardcoreLook, this.cameraShake, this.hands, this.hud, this.actions, this.crosshair, this.fov), this.offset);
     }
 
