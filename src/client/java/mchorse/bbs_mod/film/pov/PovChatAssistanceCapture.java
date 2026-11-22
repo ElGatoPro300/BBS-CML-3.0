@@ -13,7 +13,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.util.math.Rect2i;
-import net.minecraft.text.Text;
+import net.minecraft.text.Texts;
 
 import com.mojang.brigadier.suggestion.Suggestion;
 
@@ -52,7 +52,7 @@ public final class PovChatAssistanceCapture
             for (Suggestion suggestion : suggestions.subList(first, last))
             {
                 entries.add(new PovChatSuggestions.Entry(suggestion.getText(), suggestion.getTooltip() == null
-                    ? PovText.empty() : PovClientText.capture(net.minecraft.text.Texts.toText(suggestion.getTooltip()))));
+                    ? PovText.empty() : PovClientText.capture(Texts.toText(suggestion.getTooltip()))));
             }
             if (!suggestions.isEmpty()) start = suggestions.get(0).getRange().getStart();
             selected = window.bbs$getPovSelection() - first;
