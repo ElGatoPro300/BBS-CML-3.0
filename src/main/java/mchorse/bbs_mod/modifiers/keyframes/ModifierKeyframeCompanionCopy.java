@@ -6,7 +6,6 @@ import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.HashSet;
 import java.util.List;
@@ -398,9 +397,11 @@ public final class ModifierKeyframeCompanionCopy
             return;
         }
 
-        KeyframeChannel<Float> channel = (KeyframeChannel<Float>) maps.getOrCreate(path, KeyframeFactories.FLOAT);
+        /* Only a companion that is keyed already follows the key: a channel is created by the user (ticking a bone, keying a weight),
+         * never by duplicating a key, or tracks and keys nobody made would appear and change the scope between keys */
+        KeyframeChannel<Float> channel = (KeyframeChannel<Float>) maps.get(path);
 
-        if (channel == null)
+        if (channel == null || channel.isEmpty())
         {
             return;
         }
