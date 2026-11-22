@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.pov.gui;
 
+import mchorse.bbs_mod.client.render.PreviewEntityIds;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.mixin.client.PovHorseInventoryAccessor;
 import mchorse.bbs_mod.mixin.client.PovHorseScreenAccessor;
@@ -62,6 +63,7 @@ public final class PovGuiMountAdapter
             return null;
         }
         horse.load(TagValueInput.create(ProblemReporter.DISCARDING, horse.registryAccess(), mount.copy()));
+        PreviewEntityIds.assign(horse);
         horse.setSilent(true);
         int columns = Math.max(0, Math.min(5, data.getInt("mount_columns").orElse(0)));
         if (((PovHorseInventoryAccessor) horse).bbs$getPovHorseStorage().getContainerSize() < 1 + columns * 3)

@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(MenuScreens.class)
 public interface PovHandledScreensInvoker
 {
-    @Invoker("getProvider")
+    @Invoker("getConstructor")
     static <T extends AbstractContainerMenu> MenuScreens.ScreenConstructor<T, ?> bbs$getPovProvider(MenuType<T> type)
     {
         throw new AssertionError();

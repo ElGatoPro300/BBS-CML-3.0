@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.pov.gui;
 
+import mchorse.bbs_mod.client.render.PreviewEntityIds;
+
 import net.minecraft.client.ClientRecipeBook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.chat.ChatAbilities;
@@ -20,6 +22,7 @@ public final class PovGuiPlayer extends LocalPlayer
     public PovGuiPlayer(Minecraft client)
     {
         super(client, client.level, client.getConnection(), new StatsCounter(), new ClientRecipeBook(), Input.EMPTY, false, ChatAbilities.NO_RESTRICTIONS, new ItemActivation());
+        PreviewEntityIds.assign(this);
         this.setSilent(true);
     }
 

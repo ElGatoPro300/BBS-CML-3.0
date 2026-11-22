@@ -42,7 +42,7 @@ public interface PovCreativeScreenAccessor
     @Accessor("displayOperatorCreativeTab")
     boolean bbs$hasPovOperatorTab();
 
-    @Invoker("setSelectedTab")
+    @Invoker("selectTab")
     void bbs$selectPovTab(CreativeModeTab group);
 
     @Invoker("refreshSearchResults")
