@@ -5,16 +5,19 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 
 public class UILabelFormPanel extends UIFormPanel<LabelForm>
 {
     public UITextbox text;
+    public UIButton font;
     public UIToggle billboard;
     public UIColor color;
     public UITrackpad max;
@@ -39,6 +42,14 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         super(editor);
 
         this.text = new UITextbox(10000, (t) -> this.form.text.set(t));
+        this.font = new UIButton(UIKeys.FONT_DEFAULT, (b) ->
+        {
+            UIFontOverlayPanel.open(this.getContext(), this.form.font.get(), (selected) ->
+            {
+                this.form.font.set(selected);
+                this.font.label = UIFontOverlayPanel.labelFor(selected);
+            });
+        });
         this.billboard = new UIToggle(UIKeys.FORMS_EDITORS_BILLBOARD_TITLE, (b) -> this.form.billboard.set(b.getValue()));
         this.color = new UIColor((c) -> this.form.color.set(Color.rgba(c))).withAlpha();
         this.max = new UITrackpad((value) -> this.form.max.set(value.intValue()));
@@ -58,7 +69,10 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         this.background = new UIColor((value) -> this.form.background.set(Color.rgba(value))).withAlpha();
         this.offset = new UITrackpad((value) -> this.form.offset.set(value.floatValue()));
 
-        UIElement labelContent = UI.column(5, 0, UI.label(UIKeys.FORMS_EDITORS_LABEL_LABEL), this.text, this.billboard, this.color, this.max);
+        UIElement labelContent = UI.column(5, 0,
+            UI.label(UIKeys.FORMS_EDITORS_LABEL_LABEL), this.text,
+            UI.label(UIKeys.FORMS_EDITORS_LABEL_FONT), this.font,
+            this.billboard, this.color, this.max);
         this.labelSection = new UISection(UIKeys.FORMS_EDITORS_LABEL_TITLE, labelContent);
 
         UIElement anchorContent = UI.column(5, 0, UI.row(this.anchorX, this.anchorY), this.anchorLines);
@@ -84,6 +98,7 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         super.startEdit(form);
 
         this.text.setText(form.text.get());
+        this.font.label = UIFontOverlayPanel.labelFor(form.font.get());
         this.billboard.setValue(form.billboard.get());
         this.color.setColor(form.color.get().getARGBColor());
         this.max.setValue(form.max.get());

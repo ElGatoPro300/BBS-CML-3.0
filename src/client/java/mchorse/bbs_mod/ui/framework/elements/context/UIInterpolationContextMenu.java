@@ -85,17 +85,17 @@ public class UIInterpolationContextMenu extends UIContextMenu
         INTERP_ICON_MAP.put(Interpolations.CIRCLE_IN, Icons.INTERP_CIRCLE_IN);
         INTERP_ICON_MAP.put(Interpolations.CIRCLE_OUT, Icons.INTERP_CIRCLE_OUT);
         INTERP_ICON_MAP.put(Interpolations.CIRCLE_INOUT, Icons.INTERP_CIRCLE_INOUT);
-        INTERP_ICON_MAP.put(Interpolations.CUBIC, Icons.INTERP_CUBIC_INOUT);
-        INTERP_ICON_MAP.put(Interpolations.HERMITE, Icons.INTERP_CUBIC_INOUT);
+        INTERP_ICON_MAP.put(Interpolations.CUBIC, Icons.INTERP_CUBIC);
+        INTERP_ICON_MAP.put(Interpolations.HERMITE, Icons.INTERP_HERMITE);
         INTERP_ICON_MAP.put(Interpolations.BEZIER, Icons.INTERP_BEZIER);
         INTERP_ICON_MAP.put(Interpolations.BSPLINE, Icons.INTERP_BSPLINE);
-        INTERP_ICON_MAP.put(Interpolations.SMOOTHSTEP, Icons.INTERP_CUBIC_INOUT);
-        INTERP_ICON_MAP.put(Interpolations.SMOOTHERSTEP, Icons.INTERP_QUINT_INOUT);
-        INTERP_ICON_MAP.put(Interpolations.AKIMA, Icons.INTERP_CUBIC_INOUT);
-        INTERP_ICON_MAP.put(Interpolations.TCB, Icons.INTERP_CUBIC_INOUT);
-        INTERP_ICON_MAP.put(Interpolations.NURBS, Icons.INTERP_BSPLINE);
-        INTERP_ICON_MAP.put(Interpolations.MAKIMA, Icons.INTERP_CUBIC_INOUT);
-        INTERP_ICON_MAP.put(Interpolations.MONOTONE, Icons.INTERP_CUBIC_INOUT);
+        INTERP_ICON_MAP.put(Interpolations.SMOOTHSTEP, Icons.INTERP_SMOOTHSTEP);
+        INTERP_ICON_MAP.put(Interpolations.SMOOTHERSTEP, Icons.INTERP_SMOOTHERSTEP);
+        INTERP_ICON_MAP.put(Interpolations.AKIMA, Icons.INTERP_AKIMA);
+        INTERP_ICON_MAP.put(Interpolations.TCB, Icons.INTERP_TCB);
+        INTERP_ICON_MAP.put(Interpolations.NURBS, Icons.INTERP_NURBS);
+        INTERP_ICON_MAP.put(Interpolations.MAKIMA, Icons.INTERP_MAKIMA);
+        INTERP_ICON_MAP.put(Interpolations.MONOTONE, Icons.INTERP_MONOTONE);
     }
 
     public UIInterpolationContextMenu(Interpolation interpolation)

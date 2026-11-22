@@ -9,6 +9,7 @@ public class Icons
 {
     public static final Map<String, Icon> ICONS = new HashMap<>();
     public static final Link ATLAS = Link.assets("textures/icons.png");
+    public static final Link ATLAS_EXTRA = Link.assets("textures/icons_extra.png");
 
     public static final Icon NONE = new Icon(null, "none", 0, 0);
 
@@ -218,56 +219,64 @@ public class Icons
     public static final Icon IMAGEN = register(new Icon(ATLAS, "imagen", 160, 176));
     public static final Icon MOON = register(new Icon(ATLAS, "moon", 176, 176));
 
-    public static final Icon INTERP_LINEAR = register(new Icon(ATLAS, "interp_linear", 0, 192));
-    public static final Icon INTERP_CONST = register(new Icon(ATLAS, "interp_const", 16, 192));
-    public static final Icon INTERP_STEP = register(new Icon(ATLAS, "interp_step", 32, 192));
-    public static final Icon INTERP_QUAD_INOUT = register(new Icon(ATLAS, "interp_quad_inout", 48, 192));
-    public static final Icon INTERP_CUBIC_INOUT = register(new Icon(ATLAS, "interp_cubic_inout", 64, 192));
-    public static final Icon INTERP_QUART_INOUT = register(new Icon(ATLAS, "interp_quart_inout", 80, 192));
-    public static final Icon INTERP_QUINT_INOUT = register(new Icon(ATLAS, "interp_quint_inout", 96, 192));
-    public static final Icon INTERP_EXP_INOUT = register(new Icon(ATLAS, "interp_exp_inout", 112, 192));
-    public static final Icon INTERP_BACK_INOUT = register(new Icon(ATLAS, "interp_back_inout", 128, 192));
-    public static final Icon INTERP_ELASTIC_INOUT = register(new Icon(ATLAS, "interp_elastic_inout", 144, 192));
-    public static final Icon INTERP_BOUNCE_INOUT = register(new Icon(ATLAS, "interp_bounce_inout", 160, 192));
-    public static final Icon INTERP_SINE_INOUT = register(new Icon(ATLAS, "interp_sine_inout", 176, 192));
-    public static final Icon INTERP_CIRCLE_INOUT = register(new Icon(ATLAS, "interp_circle_inout", 192, 192));
-    public static final Icon INTERP_BEZIER = register(new Icon(ATLAS, "interp_bezier", 208, 192));
+    public static final Icon INTERP_LINEAR = register(new Icon(ATLAS, "interp_linear", 0, 208));
+    public static final Icon INTERP_CONST = register(new Icon(ATLAS, "interp_const", 16, 208));
+    public static final Icon INTERP_STEP = register(new Icon(ATLAS, "interp_step", 32, 208));
+    public static final Icon INTERP_QUAD_INOUT = register(new Icon(ATLAS, "interp_quad_inout", 48, 208));
+    public static final Icon INTERP_CUBIC_INOUT = register(new Icon(ATLAS, "interp_cubic_inout", 64, 208));
+    public static final Icon INTERP_QUART_INOUT = register(new Icon(ATLAS, "interp_quart_inout", 80, 208));
+    public static final Icon INTERP_QUINT_INOUT = register(new Icon(ATLAS, "interp_quint_inout", 96, 208));
+    public static final Icon INTERP_EXP_INOUT = register(new Icon(ATLAS, "interp_exp_inout", 112, 208));
+    public static final Icon INTERP_BACK_INOUT = register(new Icon(ATLAS, "interp_back_inout", 128, 208));
+    public static final Icon INTERP_ELASTIC_INOUT = register(new Icon(ATLAS, "interp_elastic_inout", 144, 208));
+    public static final Icon INTERP_BOUNCE_INOUT = register(new Icon(ATLAS, "interp_bounce_inout", 160, 208));
+    public static final Icon INTERP_SINE_INOUT = register(new Icon(ATLAS, "interp_sine_inout", 176, 208));
+    public static final Icon INTERP_CIRCLE_INOUT = register(new Icon(ATLAS, "interp_circle_inout", 192, 208));
+    public static final Icon INTERP_BEZIER = register(new Icon(ATLAS, "interp_bezier", 208, 208));
+    public static final Icon INTERP_AKIMA = register(new Icon(ATLAS, "interp_akima", 224, 208));
+    public static final Icon INTERP_MAKIMA = register(new Icon(ATLAS, "interp_makima", 240, 208));
 
-    public static final Icon INTERP_QUAD_OUT = register(new Icon(ATLAS, "interp_quad_out", 48, 208));
-    public static final Icon INTERP_CUBIC_OUT = register(new Icon(ATLAS, "interp_cubic_out", 64, 208));
-    public static final Icon INTERP_QUART_OUT = register(new Icon(ATLAS, "interp_quart_out", 80, 208));
-    public static final Icon INTERP_QUINT_OUT = register(new Icon(ATLAS, "interp_quint_out", 96, 208));
-    public static final Icon INTERP_EXP_OUT = register(new Icon(ATLAS, "interp_exp_out", 112, 208));
-    public static final Icon INTERP_BACK_OUT = register(new Icon(ATLAS, "interp_back_out", 128, 208));
-    public static final Icon INTERP_ELASTIC_OUT = register(new Icon(ATLAS, "interp_elastic_out", 144, 208));
-    public static final Icon INTERP_BOUNCE_OUT = register(new Icon(ATLAS, "interp_bounce_out", 160, 208));
-    public static final Icon INTERP_SINE_OUT = register(new Icon(ATLAS, "interp_sine_out", 176, 208));
-    public static final Icon INTERP_CIRCLE_OUT = register(new Icon(ATLAS, "interp_circle_out", 192, 208));
-    public static final Icon INTERP_BSPLINE = register(new Icon(ATLAS, "interp_bspline", 208, 208));
+    public static final Icon INTERP_CUBIC = register(new Icon(ATLAS, "interp_cubic", 0, 224));
+    public static final Icon INTERP_HERMITE = register(new Icon(ATLAS, "interp_hermite", 16, 224));
+    public static final Icon INTERP_TCB = register(new Icon(ATLAS, "interp_tcb", 32, 224));
+    public static final Icon INTERP_QUAD_OUT = register(new Icon(ATLAS, "interp_quad_out", 48, 224));
+    public static final Icon INTERP_CUBIC_OUT = register(new Icon(ATLAS, "interp_cubic_out", 64, 224));
+    public static final Icon INTERP_QUART_OUT = register(new Icon(ATLAS, "interp_quart_out", 80, 224));
+    public static final Icon INTERP_QUINT_OUT = register(new Icon(ATLAS, "interp_quint_out", 96, 224));
+    public static final Icon INTERP_EXP_OUT = register(new Icon(ATLAS, "interp_exp_out", 112, 224));
+    public static final Icon INTERP_BACK_OUT = register(new Icon(ATLAS, "interp_back_out", 128, 224));
+    public static final Icon INTERP_ELASTIC_OUT = register(new Icon(ATLAS, "interp_elastic_out", 144, 224));
+    public static final Icon INTERP_BOUNCE_OUT = register(new Icon(ATLAS, "interp_bounce_out", 160, 224));
+    public static final Icon INTERP_SINE_OUT = register(new Icon(ATLAS, "interp_sine_out", 176, 224));
+    public static final Icon INTERP_CIRCLE_OUT = register(new Icon(ATLAS, "interp_circle_out", 192, 224));
+    public static final Icon INTERP_BSPLINE = register(new Icon(ATLAS, "interp_bspline", 208, 224));
+    public static final Icon INTERP_MONOTONE = register(new Icon(ATLAS, "interp_monotone", 240, 224));
 
-    public static final Icon INTERP_QUAD_IN = register(new Icon(ATLAS, "interp_quad_in", 48, 224));
-    public static final Icon INTERP_CUBIC_IN = register(new Icon(ATLAS, "interp_cubic_in", 64, 224));
-    public static final Icon INTERP_QUART_IN = register(new Icon(ATLAS, "interp_quart_in", 80, 224));
-    public static final Icon INTERP_QUINT_IN = register(new Icon(ATLAS, "interp_quint_in", 96, 224));
-    public static final Icon INTERP_EXP_IN = register(new Icon(ATLAS, "interp_exp_in", 112, 224));
-    public static final Icon INTERP_BACK_IN = register(new Icon(ATLAS, "interp_back_in", 128, 224));
-    public static final Icon INTERP_ELASTIC_IN = register(new Icon(ATLAS, "interp_elastic_in", 144, 224));
-    public static final Icon INTERP_BOUNCE_IN = register(new Icon(ATLAS, "interp_bounce_in", 160, 224));
-    public static final Icon INTERP_SINE_IN = register(new Icon(ATLAS, "interp_sine_in", 176, 224));
-    public static final Icon INTERP_CIRCLE_IN = register(new Icon(ATLAS, "interp_circle_in", 192, 224));
+    public static final Icon INTERP_NURBS = register(new Icon(ATLAS, "interp_nurbs", 0, 240));
+    public static final Icon INTERP_SMOOTHSTEP = register(new Icon(ATLAS, "interp_smoothstep", 16, 240));
+    public static final Icon INTERP_SMOOTHERSTEP = register(new Icon(ATLAS, "interp_smootherstep", 32, 240));
+    public static final Icon INTERP_QUAD_IN = register(new Icon(ATLAS, "interp_quad_in", 48, 240));
+    public static final Icon INTERP_CUBIC_IN = register(new Icon(ATLAS, "interp_cubic_in", 64, 240));
+    public static final Icon INTERP_QUART_IN = register(new Icon(ATLAS, "interp_quart_in", 80, 240));
+    public static final Icon INTERP_QUINT_IN = register(new Icon(ATLAS, "interp_quint_in", 96, 240));
+    public static final Icon INTERP_EXP_IN = register(new Icon(ATLAS, "interp_exp_in", 112, 240));
+    public static final Icon INTERP_BACK_IN = register(new Icon(ATLAS, "interp_back_in", 128, 240));
+    public static final Icon INTERP_ELASTIC_IN = register(new Icon(ATLAS, "interp_elastic_in", 144, 240));
+    public static final Icon INTERP_BOUNCE_IN = register(new Icon(ATLAS, "interp_bounce_in", 160, 240));
+    public static final Icon INTERP_SINE_IN = register(new Icon(ATLAS, "interp_sine_in", 176, 240));
+    public static final Icon INTERP_CIRCLE_IN = register(new Icon(ATLAS, "interp_circle_in", 192, 240));
 
-    public static final Icon MOUSE_LMB = new Icon(ATLAS, "mouse_lmb", 242, 229, 6, 7);
-    public static final Icon MOUSE_RMB = new Icon(ATLAS, "mouse_rmb", 248, 229, 6, 7);
+    public static final Icon CHECKBOARD = register(new Icon(ATLAS_EXTRA, "checkboard", 0, 0, 16, 16, 64, 64));
+    public static final Icon DISABLED = register(new Icon(ATLAS_EXTRA, "disabled", 16, 0, 16, 16, 64, 64));
+    public static final Icon CURSOR = register(new Icon(ATLAS_EXTRA, "cursor", 32, 0, 16, 16, 64, 64));
 
-    public static final Icon KEY_CAP_LEFT = new Icon(ATLAS, "key_cap", 220, 236, 4, 20);
-    public static final Icon KEY_CAP_REPEATABLE = new Icon(ATLAS, "key_cap_repeatable", 224, 236, 12, 20);
-    public static final Icon KEY_CAP_RIGHT = new Icon(ATLAS, "key_cap", 236, 236, 4, 20);
+    public static final Icon KEY_CAP_LEFT = new Icon(ATLAS_EXTRA, "key_cap", 0, 20, 4, 20, 64, 64);
+    public static final Icon KEY_CAP_REPEATABLE = new Icon(ATLAS_EXTRA, "key_cap_repeatable", 4, 20, 12, 20, 64, 64);
+    public static final Icon KEY_CAP_RIGHT = new Icon(ATLAS_EXTRA, "key_cap", 16, 20, 4, 20, 64, 64);
 
-    public static final Icon MOUSE_BODY = new Icon(ATLAS, "mouse_body", 241, 237, 14, 18);
-
-    public static final Icon CHECKBOARD = register(new Icon(ATLAS, "checkboard", 0, 240));
-    public static final Icon DISABLED = register(new Icon(ATLAS, "disabled", 16, 240));
-    public static final Icon CURSOR = register(new Icon(ATLAS, "cursor", 32, 240));
+    public static final Icon MOUSE_LMB = new Icon(ATLAS_EXTRA, "mouse_lmb", 25, 20, 6, 7, 64, 64);
+    public static final Icon MOUSE_RMB = new Icon(ATLAS_EXTRA, "mouse_rmb", 31, 20, 6, 7, 64, 64);
+    public static final Icon MOUSE_BODY = new Icon(ATLAS_EXTRA, "mouse_body", 24, 28, 14, 18, 64, 64);
 
     public static Icon register(Icon icon)
     {

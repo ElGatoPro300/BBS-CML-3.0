@@ -762,6 +762,10 @@ public class UIKeys
     public static final IKey FILM_DETAILS_DESCRIPTION = L10n.lang("bbs.ui.film.details.description");
     public static final IKey FILM_TOGGLE_LAYOUT = L10n.lang("bbs.ui.film.toggle_layout");
     public static final IKey FILM_VIDEO_RECORDING = L10n.lang("bbs.ui.film.video_recording");
+    public static final IKey FONT_DEFAULT = L10n.lang("bbs.ui.font.default");
+    public static final IKey FONT_OPEN_FOLDER = L10n.lang("bbs.ui.font.open_folder");
+    public static final IKey FONT_PICK = L10n.lang("bbs.ui.font.pick");
+    public static final IKey FONT_REFRESH = L10n.lang("bbs.ui.font.refresh");
     public static final IKey FORMS_CATEGORIES_ADD_CATEGORY_DESCRIPTION = L10n.lang("bbs.ui.forms.categories.add_category-description");
     public static final IKey FORMS_CATEGORIES_ADD_CATEGORY_TITLE = L10n.lang("bbs.ui.forms.categories.add_category-title");
     public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY = L10n.lang("bbs.ui.forms.categories.context.add_category");
@@ -865,6 +869,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_LABEL_ANCHOR = L10n.lang("bbs.ui.forms.editors.label.anchor");
     public static final IKey FORMS_EDITORS_LABEL_ANCHOR_LINES = L10n.lang("bbs.ui.forms.editors.label.anchor_lines");
     public static final IKey FORMS_EDITORS_LABEL_BACKGROUND = L10n.lang("bbs.ui.forms.editors.label.background");
+    public static final IKey FORMS_EDITORS_LABEL_FONT = L10n.lang("bbs.ui.forms.editors.label.font");
     public static final IKey FORMS_EDITORS_LABEL_LABEL = L10n.lang("bbs.ui.forms.editors.label.label");
     public static final IKey FORMS_EDITORS_LABEL_SHADOW_COLOR = L10n.lang("bbs.ui.forms.editors.label.shadow_color");
     public static final IKey FORMS_EDITORS_LABEL_SHADOW_OFFSET = L10n.lang("bbs.ui.forms.editors.label.shadow_offset");
