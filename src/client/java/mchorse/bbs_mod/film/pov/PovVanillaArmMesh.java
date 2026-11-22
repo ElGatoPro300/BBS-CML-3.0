@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.pov;
 
+import mchorse.bbs_mod.utils.colors.Colors;
+
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.model.ModelTransform;
@@ -46,7 +48,8 @@ public record PovVanillaArmMesh(Part arm, Part sleeve, Identifier skin)
         int color = 0xff000000 | (id & 255) << 16 | (id & 0xff00) | (id >> 16 & 255);
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         RenderSystem.disableBlend();
-        BufferBuilder buffer = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder buffer = Tessellator.getInstance().getBuffer();
+        buffer.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         this.arm.draw(stack, buffer, 0, color);
         BufferRenderer.drawWithGlobalProgram(buffer.end());
     }
@@ -61,7 +64,8 @@ public record PovVanillaArmMesh(Part arm, Part sleeve, Identifier skin)
             {
                 this.part.setTransform(this.transform);
                 this.part.visible = this.visible;
-                this.part.render(stack, buffer, light, OverlayTexture.DEFAULT_UV, color);
+                this.part.render(stack, buffer, light, OverlayTexture.DEFAULT_UV,
+                    Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
             }
             finally
             {
