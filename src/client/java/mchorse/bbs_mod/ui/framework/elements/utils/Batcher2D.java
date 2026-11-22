@@ -522,7 +522,17 @@ public class Batcher2D
         this.text(label, x, y, color, true);
     }
 
+    public void textShadow(FontRenderer font, String label, float x, float y, int color)
+    {
+        this.text(font, label, x, y, color, true);
+    }
+
     public void text(String label, float x, float y, int color, boolean shadow)
+    {
+        this.text(this.font, label, x, y, color, shadow);
+    }
+
+    public void text(FontRenderer font, String label, float x, float y, int color, boolean shadow)
     {
         /* Minecraft treats near-zero text alpha as opaque, so skip those glyphs. */
         color = this.applyOpacity(color);
@@ -531,7 +541,9 @@ public class Batcher2D
             return;
         }
 
-        this.context.drawText(this.font.getRenderer(), label, (int) x, (int) y, color, shadow);
+        FontRenderer target = font == null ? this.font : font;
+
+        this.context.drawText(target.getRenderer(), label, (int) x, (int) y, color, shadow);
         this.context.draw();
 
         RenderSystem.depthFunc(GL11.GL_ALWAYS);

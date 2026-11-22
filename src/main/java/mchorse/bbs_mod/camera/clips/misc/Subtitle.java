@@ -12,6 +12,7 @@ public class Subtitle
     public float surfaceWidth = 480F;
     public float surfaceHeight = 100F;
     public String label = "";
+    public String font = "";
     public int x;
     public int y;
     public float size;

@@ -13,9 +13,9 @@ public final class KeyframeTrackCatalog
     {
         POSITION(0xe77d73), ROTATION(0xe4c65b), VELOCITY(0x63b4e7), EQUIPMENT(0xe8a563),
         CONTROLS(0xc8a1e5), TRANSFORMS(0x64c78b), POSE(0xd786b9), APPEARANCE(0x7ccac7),
-        LIGHTING(0xe0d48b), ANIMATION(0xb190e5), PARTICLES(0xeab879), TEXT(0x93cda6),
-        AUDIO(0xb5ce77), PLAYBACK(0x89a7dd), LAYOUT(0x75bfb0), SAMPLING(0x95b9cc),
-        PHYSICS(0xd49d82), ACTIONS(0xb58be5), CUSTOM(0xa9b5cf);
+        OUTLINE(0xffab55), LIGHTING(0xe0d48b), ANIMATION(0xb190e5), PARTICLES(0xeab879),
+        TEXT(0x93cda6), AUDIO(0xb5ce77), PLAYBACK(0x89a7dd), LAYOUT(0x75bfb0),
+        SAMPLING(0x95b9cc), PHYSICS(0xd49d82), ACTIONS(0xb58be5), CUSTOM(0xa9b5cf);
 
         public final int color;
 
@@ -118,7 +118,11 @@ public final class KeyframeTrackCatalog
         {
             return Family.LIGHTING;
         }
-        if (key.startsWith("color") || key.startsWith("outline") || key.equals("opacity") || key.equals("background") || key.equals("tintblockentities"))
+        if (key.startsWith("outline"))
+        {
+            return Family.OUTLINE;
+        }
+        if (key.startsWith("color") || key.equals("opacity") || key.equals("background") || key.equals("tintblockentities"))
         {
             return Family.APPEARANCE;
         }
