@@ -88,7 +88,7 @@ Copy this block into your proposal and fill it in:
 | Situation | Often means |
 |---|---|
 | Needs **world-space** replay root motion | Not a modifier scope in v1; use replay tracks + Math on **FORM** transform |
-| Must **replace** base keyframes silently | Conflicts with overlay model; needs explicit "bake" feature or Remapper-style design |
+| Must **replace** base keyframes silently | The **Replace** modifier does it, never silently: it is a layer in the stack (its envelope mixes from the base to its value, a Math after it adds to the result) and it writes nothing to the keys. Anything else: the explicit "bake" feature |
 | **Duplicates** geometry or draw calls | Likely **RENDER** + instance list in context (Array-like); tier **L** |
 | **Screen-space** effect on final pixels | RENDER + compositing; test with and without Iris |
 | **Deforms mesh** beyond transform deltas | May need deform pipeline or tier **R** (Twisted-class) |
@@ -224,7 +224,7 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
 | Capability | Method | Use it to |
 |---|---|---|
 | `IPoseModifier` | `applyPose(PoseTarget, ModifierEnv)` | Move a form, a body part or the bones of a model (the Shake). |
-| `IChannelModifier` | `overlayFormProperties`, `replayTrackDelta`, `clipTrackDelta` (each defaults to nothing) | Add to form properties, replay tracks or clip channels. |
+| `IChannelModifier` | `overlayFormProperties`, `replayTrackDelta` / `applyReplayTrack`, `clipTrackDelta` / `applyClipTrack` (the delta defaults to nothing; the `apply...` default is `value + delta`) | Add to form properties, or **fold** a replay track or a clip channel through the stack (an addition implements the delta, a modifier that sets or mixes the value implements `apply...`: Math, Replace). |
 | `ICopyModifier` | `applyToCopy(InstanceDrawState, ModifierEnv)` | Change how each copy of a generator (a Trail) is drawn. |
 
 * `ModifierEnv` is what the modifier is given, already resolved for it: **its own
@@ -398,8 +398,9 @@ Use as **starting labels**; revise when implementation proves otherwise.
 |---|---|---|
 | Translate / Rotate / Scale | S–M | Scale semantics (add vs multiply) still open |
 | Shake | S–M | Procedural noise; component mask |
-| Math / Sequencer / Stepped | M | Parser context + keyframe channels |
-| Remapper | M | Curve UI; inspired by camera Remapper clip |
+| Math / Replace | M (implemented) | One formula (one to three values, x y z) added to or replacing the base values; see [math-replace-modifiers-blueprint.md](math-replace-modifiers-blueprint.md) |
+| Sequencer / Stepped | M | Parser context + keyframe channels |
+| Remapper | M | Curve UI; inspired by camera Remapper clip (that clip remaps **time**, not values: the modifier that sets values is Replace) |
 | Outline | L | RENDER compositing |
 | Array | L | Instance list; order vs Shake |
 | Twisted | R | Deform beyond deltas |
@@ -661,6 +662,20 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 **An overlay that is not a pose (the Action Overlay).** It is not an `IPoseModifier`: it changes the **actions** of a model form (slot to animation and its settings). `ModelFormRenderer#ensureAnimator` merges the overlays of the context stack over the model and the form's actions track, in stack order (`OverlayActionsApplier`), only for a frame armed with keys, and **returns early while a copy of a generator is drawn** (the live and preview renderers hold the frame, the film renderer arms the copy's instance: `isCopyFrame`), so a copy never reconfigures the one animator of the form. A copy replays the baked pose of the original, so an overlay before or after a Trail is read at the time of the original; a copy whose rules read its instance gets an animator of its own (`CopyAnimatorVariants`). Details and limits: [action-overlay-modifier-blueprint.md](action-overlay-modifier-blueprint.md).
 
 **Variables.** Declare every parameter as an exposed variable. A value per bone is a **variable family** (`limb.<bone>.<channel>`) that the rule picker lists under *Limbs*; a type whose Limb list holds no bones says `listsBones() == false` in its panel, and one whose targets are tracks names the scope and the first row in its panel (`limbScopeLabel`, `limbSelfLabel`).
+
+## A modifier that sets a value instead of adding to it (found with Math and Replace)
+
+**Rule.** Everything that adds (the Shake, the overlays, Math) can be summed in any order; a modifier that **sets or mixes** (Replace) cannot, so every walk that used to sum deltas now **folds the value through the stack in stack order**: the numeric replay tracks (`ModifierReplayOverlay#resolveNumericTrackValue`, and the entity, which folds the value it has: position and its previous tick, angles, velocity, fall, hurt timer, sticks), the clip channels (`ModifierClipOverlay#resolveValue`), and the pose walk, which was always ordered. A new capability that returns a delta keeps working (`applyReplayTrack` / `applyClipTrack` default to `value + delta`); one that sets the value overrides them. A replace after an addition hides it; an addition after a replace adds to the replaced value.
+
+**The base.** A formula that replaces can read the value it replaces as `var.value` (an addition reads 0). It is the base of the component being written (degrees for a rotation); after a **Trail** there is no base (the modifiers after a generator are walked onto an empty pose and reduced to deltas), so a Replace there sets the value *relative to the identity* and `var.value` reads the identity; to replace exactly, put the Replace before the Trail.
+
+**One formula, up to three values.** The text is split on its top-level commas into `x, y, z` (one value applies to every axis); a track `x`, `y` or `z` and the channels of a vector read the first, second and third, any other channel the first. The formula is evaluated **once per target** and asked for each axis. The keys of the formula are a text track (`FORMULA` factory) that **blends** from one formula to the next when the interpolation of the key is not constant (both are evaluated at the tick), and steps otherwise.
+
+**Rules and variables.** The formula is text: no rule can write it (the exemption of the contract check, as the actions of the Action Overlay). The envelope, the switch, the scope weights and the weight of each component are normal targets, so a rule can fade a Replace per copy. A formula reads the variables of **published** Variables (`var.<name>`), the timeline variables and the instance (`var.index`, `var.count`, `var.t`, `var.tick`, `var.copy.time`...), so each copy of a Trail or an Array evaluates its own value.
+
+**Editor.** The formula field marks itself red while the text does not parse or names a variable the host cannot read, and commits on losing focus (`UIFormulaBox`); the folded package key edits the formula key at its tick through the sink, the unfolded child key through `UIFormulaKeyframeFactory`.
+
+**Checks.** `check_formula.py` (evaluation, blend), `check_math_pose.py` and `check_replace_pose.py` (the pose walk), `check_formula_bindings.py` (tracks, properties, pose bindings, clips, the fold), `check_formula_column.py` (the column and the red mark), `check_formula_variables.py` (rules and copies). Details, limits and the verification list: [math-replace-modifiers-blueprint.md](math-replace-modifiers-blueprint.md).
 
 ## A track that is not a float still belongs to the column (found with the Action Overlay)
 

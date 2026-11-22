@@ -1,6 +1,6 @@
 # Math and Replace modifiers — blueprint
 
-> **Status:** **MR0 ✅ (read-only; findings in section 9, which revises D-M2 and answers P-M1 / P-M2), MR1 ✅ (data, formula, evaluator, maths, types; section 10; P-M3 decided and built), MR2 ✅ (Math in the pose walk; section 11), MR3 ✅ (Replace in the pose walk; section 12), MR4 ✅ (replay bindings, numeric tracks and clip overlay for both; section 13), MR5 ✅ (panel, formula editor, timeline track, names and strings; section 14; in-game verification pending).** Design agreed in conversation; MR6 not implemented. Phases **MR0–MR6**. Statements in sections 1 to 8 about existing code that section 9 corrects are marked there.
+> **Status:** **MR0 ✅ (read-only; findings in section 9, which revises D-M2 and answers P-M1 / P-M2), MR1 ✅ (data, formula, evaluator, maths, types; section 10; P-M3 decided and built), MR2 ✅ (Math in the pose walk; section 11), MR3 ✅ (Replace in the pose walk; section 12), MR4 ✅ (replay bindings, numeric tracks and clip overlay for both; section 13), MR5 ✅ (panel, formula editor, timeline track, names and strings; section 14), MR6 ✅ (Variables, copies, closure; section 15; in-game verification pending).** Design agreed in conversation; **all phases implemented.** Phases **MR0–MR6**. Statements in sections 1 to 8 about existing code that section 9 corrects are marked there.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract, order, variables, "A track that is not a float still belongs to the column"), [overlay-modifiers-blueprint.md](overlay-modifiers-blueprint.md), [action-overlay-modifier-blueprint.md](action-overlay-modifier-blueprint.md) (the last series: the pattern of phases, the column rule, the checks), [modifiers-core-blueprint.md](modifiers-core-blueprint.md).
 
 ## 1. Problem
@@ -54,7 +54,7 @@ One phase per request. "Level" is the effort the phase needs (Low: mechanical; M
 | **MR3** ✅ | **High** | **Replace** in pose and transform: the replace operation by weight, rotation / scale / pivot semantics from MR0, order and Trail. | A Replace modifier sets the value of its formula on a form and a limb, and the envelope blends from the base. |
 | **MR4** ✅ | **High** | Replay **tracks and properties** for both types (additive for Math, replace-by-weight for Replace) and the clip overlay where the Shake has it. | The same formula drives a replay track or property, added by Math and replaced by Replace. |
 | **MR5** ✅ | **High** | Panel, timeline track (child row of the package, column rule), the formula editor with its red mark, the folded package key editor, the "?" catalog, strings in the 22 languages. | The user can key and blend formulas in the modifier timeline; saves and reloads. |
-| **MR6** ⬜ | **Medium** | Variables: what a rule can write (the keyed parameters declared as variables), per-copy behaviour after a Trail; then closure: verification checklist, rows in `how-to-modifier.md`, README line, table of limits. | Checklist verified. |
+| **MR6** ✅ | **Medium** | Variables: what a rule can write (the keyed parameters declared as variables), per-copy behaviour after a Trail; then closure: verification checklist, rows in `how-to-modifier.md`, README line, table of limits. | Checklist verified. |
 
 ## 6. Order and variables (contract lines, to fill in MR0)
 
@@ -178,3 +178,52 @@ Domain only (`src/main`, no `net.minecraft`) plus three strings. Nothing evaluat
 **Not in this phase.** Variables (what a rule can write on the formula, per-copy behaviour after a Trail) and the closure (checklist, how-to rows, README line, table of limits) are MR6. Nothing was run in the game: the panel, the red mark, the key editor, the Add menu and the language switch are for the in-game verification.
 
 **Limits.** (L-M22) The formula field commits on losing focus (not on Enter or per letter): a click on another key commits first, but closing the editor with the field still focused depends on the focus hand-over of the panel, as for the other delayed fields. (L-M23) The red mark judges against the modifiers of the timeline at present: a variable declared by a Variables modifier that is not in that timeline reads 0 and is not marked. (L-M24) The translations of the six keys were reviewed by meaning against the terms each language already uses, not by a native speaker.
+
+## 15. MR6 — Variables, copies and closure
+
+**What was checked (and built).**
+- **Rules.** The parameters a rule can write on Math and Replace are the ones `FormulaVariables` declares (MR1): the switch, the envelope, the three scope weights and the twelve component weights; the formula is text and no rule writes it (the exemption of the contract check, which was already there). `check_formula_variables.py` (`FormulaVariablesCheck`) proves it on the real walk of a replay track: a rule on `enabled` (even / odd) turns a Math off for the odd copy and not for the even one; a rule on `envelope` with an expression of `var.index` mixes a Replace half way to its value for the copy of index 2 of 4.
+- **Variables read by a formula.** A formula sees the variables a Variables modifier **publishes** (`var.<name>`, also `var.<owner>.<name>`), exactly what a rule of another modifier sees; an unpublished variable reads 0. The check declares one, reads it (1 + 4 x 2 = 9) and unpublishes it.
+- **Copies.** After a Trail or an Array each copy evaluates its own formula: the runtime loads the instance of the copy being drawn (`var.index`, `var.count`, `var.t`, `var.copy.time`), in the pose walk (MR2, `check_math_pose.py`) and in the numeric track walk (this phase: Math `var.index * 10 + var.count` gives 35 for index 3 of 5 and the original its own; a Replace of `var.index` sets each copy to its index). Before a Trail the modifier is part of what is copied (the generic rule).
+- **No code change was needed** for any of it: the three pieces (the rules host, the formula runtime, the instance context) were already shared by the walks.
+
+**Closure.** `how-to-modifier.md`: the capability table (the `apply...` methods of `IChannelModifier`), the row that said a replace "conflicts with the overlay model" (now: the Replace layer), the catalog rows (Math / Replace implemented, Remapper = time), and a new section **"A modifier that sets a value instead of adding to it"** with the rule, the base, the Trail case, one formula and three values, rules and variables, the editor and the checks. `README.md`: the line of this blueprint.
+
+**Verification list (section 7), by what proves each item.**
+
+| # | Item | Proof |
+|---|---|---|
+| 1 | Math adds a constant and a formula of the tick to a form and a limb | `check_math_pose.py` ✅ |
+| 2 | Replace sets the value; envelope 0, 0.5, 1 | `check_replace_pose.py`, `check_formula_bindings.py` ✅ |
+| 3 | Two keys: steps; blend with a non-constant interpolation | `check_formula.py` ✅ |
+| 4 | Invalid formula: red mark, neutral value, nothing breaks | `check_formula.py` (neutral), `check_formula_column.py` (the validator) ✅; the red field itself: **in game** |
+| 5 | Order against Shake, each other, a Trail, both orders | `check_math_pose.py`, `check_replace_pose.py`, `check_formula_bindings.py` (tracks, clips) ✅; a real Trail with a Replace: **in game** |
+| 6 | Replay tracks and properties, with and without keys | `check_formula_bindings.py` ✅ (the entity and the film need the engine: **in game**) |
+| 7 | The column: child and parent keys move, delete, insert together | `check_formula_column.py` ✅; the key panels: **in game** |
+| 8 | Rules on the envelope and the switch; formulas reading variables | `check_formula_variables.py` ✅ |
+| 9 | Save and reload; undo / redo; language switch of every string | strings present in the 22 languages ✅; the rest: **in game** |
+
+**In-game verification for the user.** (1) Add a Math to a form, type `0, 1, 0` and see it rise; a Replace with `var.value * 2`. (2) A bad formula (`1 +`) turns the field red. (3) Key two formulas at different ticks with a non-constant interpolation and see the blend; fold and unfold the modifier and edit the formula from the package key and from the child key. (4) A Replace on the `x` or `yaw` track of a replay (with an actor that is not player-controlled) and a Math on a clip track such as the fov. (5) A Trail or an Array with a Math of `var.index` and a rule that switches it off for odd copies. (6) Save, reload, undo, change the language.
+
+**Table of limits (all phases).**
+
+| # | Limit | Where |
+|---|---|---|
+| L-M1 | The Shake and Math overlap where a formula of the tick is a wave; the Shake stays the oscillation | §8 |
+| L-M2 | A formula is evaluated per frame, per target and per copy (compiled once per text) | §8 |
+| L-M4 | Rotation, scale and pivot: replace per component, in the units of the editor (degrees; scale is the factor) | §8, §12 |
+| L-M5 / L-M9 | The formula is text: no rule writes it | §8 |
+| L-M6 | Blending two formulas evaluates both over the span | §8 |
+| L-M7 / L-M17 | A Replace after a Trail is a set relative to the identity (acts as add or multiply on the copies); put it before the Trail to replace exactly | §12 |
+| L-M8 | The track and clip walks fold in stack order (behaviour-preserving for the Shake, checked) | §13 |
+| L-M10 | The camera `MathClip` and `RemapperClip` are unrelated systems | §9 |
+| L-M15 | Math in the Limb scope reaches the bones of a pose, the base transform and the body-part transform, as the Shake | §11 |
+| L-M16 / L-M18 | The strength is an amplitude for Math (`value x strength`) and a mix weight for Replace | §11, §12 |
+| L-M19 | A Replace on an entity track replaces what the engine gave; it fights a player-controlled actor | §13 |
+| L-M20 | Replay and clip bindings have no phase (a formula has no wave) | §13 |
+| L-M21 | Velocity, fall and hurt timer are folded as numbers; the hurt timer is rounded | §13 |
+| L-M22 | The formula field commits on losing focus | §14 |
+| L-M23 | The red mark judges against the modifiers of the timeline at present | §14 |
+| L-M24 | The six strings were reviewed by meaning, not by a native speaker | §14 |
+| L-M25 | A formula reads only **published** variables of Variables modifiers (and the timeline and instance variables) | §15 |
+| L-M26 | Not reached by headless checks: the entity (`IEntity`), the film walk (`Film`), the panel and key editors; they compile and share the code that is tested | §13, §14 |
