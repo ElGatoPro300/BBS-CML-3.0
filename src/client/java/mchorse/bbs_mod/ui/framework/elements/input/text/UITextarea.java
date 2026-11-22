@@ -5,6 +5,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IFocusedUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UISurfaceControl;
 import mchorse.bbs_mod.ui.framework.elements.input.text.undo.TextEditUndo;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.Cursor;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
@@ -1471,10 +1472,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
     protected void renderBackground(UIContext context)
     {
-        int borderColor = this.focused ? Colors.A100 | BBSSettings.primaryColor.get() : Colors.LIGHTER_GRAY;
-
-        this.area.render(context.batcher, borderColor);
-        this.area.render(context.batcher, Colors.A100, 1);
+        UISurfaceControl.renderInput(context, this.area, this.focused, this.area.isInside(context));
     }
 
     protected void renderForeground(FontRenderer font, UIContext context)

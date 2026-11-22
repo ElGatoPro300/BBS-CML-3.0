@@ -101,7 +101,6 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     protected void render3D(FormRenderingContext context)
     {
         super.render3D(context);
-        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), context.stack, context.isPicking());
 
         if (BBSRendering.isIrisShadowPass() || context.type == FormRenderType.ITEM_INVENTORY)
         {
@@ -110,24 +109,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         if (context.modelRenderer || context.ui)
         {
-            PoseStack stack = context.stack;
-            float scale = BBSSettings.axesScale.get();
-            float axisSize = 1F;
-            float axisOffset = 0.01F;
-            float outlineSize = 1.01F;
-            float outlineOffset = 0.02F;
-
-            axisOffset *= scale;
-            outlineOffset *= scale; int i = 10;
-
-            BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-
-            Draw.fillBox(builder, stack, -outlineOffset, -outlineSize, -outlineOffset, outlineOffset, outlineSize, outlineOffset, 0, 0, 0);
-            Draw.fillBox(builder, stack, -axisOffset, -axisSize, -axisOffset, axisOffset, axisSize, axisOffset, 0, 1, 0);
-
-            GlStateManager._disableDepthTest();
-
-            Draw.flush(builder);
+            this.renderPreviewAxis(context.stack);
 
             return;
         }
@@ -139,7 +121,6 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         PoseStack stack = context.stack;
         Matrix4f camInverse = new Matrix4f(InverseView.get());
-
         Camera camera = context.camera;
         double baseX = camera.position.x;
         double baseY = camera.position.y;
@@ -150,32 +131,77 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         if (!this.form.paused.get())
         {
-            Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(stack.last().pose());
-
-            Vector4f top = new Vector4f(0F, 1F, 0F, 1F);
-            Vector4f bottom = new Vector4f(0F, -1F, 0F, 1F);
-
-            modelView.transform(top);
-            modelView.transform(bottom);
-            camInverse.transform(top);
-            camInverse.transform(bottom);
-
-            top.mul(1F / top.w);
-            bottom.mul(1F / bottom.w);
-
-            Trail record = new Trail();
-
-            record.tick = current;
-            record.top = new Vector3d(top.x + baseX, top.y + baseY, top.z + baseZ);
-            record.bottom = new Vector3d(bottom.x + baseX, bottom.y + baseY, bottom.z + baseZ);
-            record.stop = new Vector3f(top.x - bottom.x, top.y - bottom.y, top.z - bottom.z).lengthSquared() < 1.0E-4D;
-
-            trails.addLast(record);
+            trails.addLast(this.sampleTrail(stack, camInverse, baseX, baseY, baseZ, current));
         }
 
-        boolean loop = this.form.loop.get();
         float length = this.form.length.get();
-        float end = current - length;
+        boolean render = this.pruneAndCheckVisible(trails, current - length);
+
+        if (!render || trails.size() <= 1 || !(length > 0.001D))
+        {
+            return;
+        }
+
+        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), stack, context.isPicking());
+
+        BBSModClient.getTextures().bindTexture(this.form.texture.get());
+
+        stack.pushPose();
+
+        Matrix4f m = stack.last().pose();
+
+        m.set(RenderSystem.getModelViewMatrixCopy()).invert();
+        m.mul(new Matrix4f(camInverse).invert());
+
+        colors.run(() -> this.drawRibbon(m, trails, baseX, baseY, baseZ, current, length, this.form.loop.get()));
+
+        stack.popPose();
+    }
+
+    private void renderPreviewAxis(PoseStack stack)
+    {
+        float scale = BBSSettings.axesScale.get();
+        float axisSize = 1F;
+        float axisOffset = 0.01F * scale;
+        float outlineSize = 1.01F;
+        float outlineOffset = 0.02F * scale;
+
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+
+        Draw.fillBox(builder, stack, -outlineOffset, -outlineSize, -outlineOffset, outlineOffset, outlineSize, outlineOffset, 0F, 0F, 0F);
+        Draw.fillBox(builder, stack, -axisOffset, -axisSize, -axisOffset, axisOffset, axisSize, axisOffset, 0F, 1F, 0F);
+
+        GlStateManager._disableDepthTest();
+        Draw.flush(builder);
+        GlStateManager._enableDepthTest();
+    }
+
+    private Trail sampleTrail(PoseStack stack, Matrix4f camInverse, double baseX, double baseY, double baseZ, float current)
+    {
+        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(stack.last().pose());
+        Vector4f top = new Vector4f(0F, 1F, 0F, 1F);
+        Vector4f bottom = new Vector4f(0F, -1F, 0F, 1F);
+
+        modelView.transform(top);
+        modelView.transform(bottom);
+        camInverse.transform(top);
+        camInverse.transform(bottom);
+
+        top.mul(1F / top.w);
+        bottom.mul(1F / bottom.w);
+
+        Trail sample = new Trail();
+
+        sample.tick = current;
+        sample.top = new Vector3d(top.x + baseX, top.y + baseY, top.z + baseZ);
+        sample.bottom = new Vector3d(bottom.x + baseX, bottom.y + baseY, bottom.z + baseZ);
+        sample.stop = new Vector3f(top.x - bottom.x, top.y - bottom.y, top.z - bottom.z).lengthSquared() < 1.0E-4D;
+
+        return sample;
+    }
+
+    private boolean pruneAndCheckVisible(ArrayDeque<Trail> trails, float end)
+    {
         Iterator<Trail> it = trails.iterator();
         boolean render = false;
         boolean lastStop = true;
@@ -195,85 +221,61 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             }
         }
 
-        if (!render || trails.size() <= 1 || !(length > 0.001D))
-        {
-            return;
-        }
+        return render;
+    }
 
-        BBSModClient.getTextures().bindTexture(this.form.texture.get());
-
-        stack.pushPose();
-
-        Trail last = null;
-        Trail trail;
-        Matrix4f m = stack.last().pose();
-
-        m.set(RenderSystem.getModelViewMatrixCopy()).invert();
-        m.mul(new Matrix4f(camInverse).invert());
-
+    private void drawRibbon(Matrix4f m, ArrayDeque<Trail> trails, double baseX, double baseY, double baseZ, float current, float length, boolean loop)
+    {
         BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX);
+        Trail last = null;
 
-        for (it = trails.iterator(); it.hasNext(); last = trail)
+        for (Trail trail : trails)
         {
-            trail = it.next();
-
             if (last != null && !last.stop && !trail.stop)
             {
-                double x1 = trail.top.x - baseX;
-                double x2 = trail.bottom.x - baseX;
-                double x3 = last.bottom.x - baseX;
-                double x4 = last.top.x - baseX;
+                float u1 = loop ? trail.tick / length : (current - trail.tick) / length;
+                float u2 = loop ? last.tick / length : (current - last.tick) / length;
 
-                double y1 = trail.top.y - baseY;
-                double y2 = trail.bottom.y - baseY;
-                double y3 = last.bottom.y - baseY;
-                double y4 = last.top.y - baseY;
-
-                double z1 = trail.top.z - baseZ;
-                double z2 = trail.bottom.z - baseZ;
-                double z3 = last.bottom.z - baseZ;
-                double z4 = last.top.z - baseZ;
-
-                if (loop)
-                {
-                    float u1 = trail.tick / length;
-                    float u2 = last.tick / length;
-
-                    builder.addVertex(m, (float) x1, (float) y1, (float) z1).setUv(u1, 0F);
-                    builder.addVertex(m, (float) x2, (float) y2, (float) z2).setUv(u1, 1F);
-                    builder.addVertex(m, (float) x3, (float) y3, (float) z3).setUv(u2, 1F);
-                    builder.addVertex(m, (float) x4, (float) y4, (float) z4).setUv(u2, 0F);
-                    /* Other side */
-                    builder.addVertex(m, (float) x4, (float) y4, (float) z4).setUv(u2, 0F);
-                    builder.addVertex(m, (float) x3, (float) y3, (float) z3).setUv(u2, 1F);
-                    builder.addVertex(m, (float) x2, (float) y2, (float) z2).setUv(u1, 1F);
-                    builder.addVertex(m, (float) x1, (float) y1, (float) z1).setUv(u1, 0F);
-                }
-                else
-                {
-                    float u1 = (current - trail.tick) / length;
-                    float u2 = (current - last.tick) / length;
-
-                    builder.addVertex(m, (float) x1, (float) y1, (float) z1).setUv(u1, 0F);
-                    builder.addVertex(m, (float) x2, (float) y2, (float) z2).setUv(u1, 1F);
-                    builder.addVertex(m, (float) x3, (float) y3, (float) z3).setUv(u2, 1F);
-                    builder.addVertex(m, (float) x4, (float) y4, (float) z4).setUv(u2, 0F);
-                    /* Other side */
-                    builder.addVertex(m, (float) x4, (float) y4, (float) z4).setUv(u2, 0F);
-                    builder.addVertex(m, (float) x3, (float) y3, (float) z3).setUv(u2, 1F);
-                    builder.addVertex(m, (float) x2, (float) y2, (float) z2).setUv(u1, 1F);
-                    builder.addVertex(m, (float) x1, (float) y1, (float) z1).setUv(u1, 0F);
-                }
+                this.emitDoubleSidedSegment(builder, m, trail, last, baseX, baseY, baseZ, u1, u2);
             }
             else
             {
                 length = current - trail.tick;
             }
+
+            last = trail;
         }
 
         Draw.flush(builder, getTrailLayer());
+    }
 
-        stack.popPose();
+    private void emitDoubleSidedSegment(BufferBuilder builder, Matrix4f m, Trail trail, Trail last, double baseX, double baseY, double baseZ, float u1, float u2)
+    {
+        float x1 = (float) (trail.top.x - baseX);
+        float x2 = (float) (trail.bottom.x - baseX);
+        float x3 = (float) (last.bottom.x - baseX);
+        float x4 = (float) (last.top.x - baseX);
+
+        float y1 = (float) (trail.top.y - baseY);
+        float y2 = (float) (trail.bottom.y - baseY);
+        float y3 = (float) (last.bottom.y - baseY);
+        float y4 = (float) (last.top.y - baseY);
+
+        float z1 = (float) (trail.top.z - baseZ);
+        float z2 = (float) (trail.bottom.z - baseZ);
+        float z3 = (float) (last.bottom.z - baseZ);
+        float z4 = (float) (last.top.z - baseZ);
+
+        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F);
+        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F);
+        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F);
+        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F);
+
+        /* Other side */
+        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F);
+        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F);
+        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F);
+        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F);
     }
 
     @Override

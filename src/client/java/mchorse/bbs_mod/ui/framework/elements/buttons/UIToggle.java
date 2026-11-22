@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.framework.elements.buttons;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -93,12 +92,6 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
         return this;
     }
 
-    /** Straight per channel blend of two RGB colours; alpha is added by the caller. */
-    private static int blend(int from, int to, float factor)
-    {
-        return Colors.interpolate(from, to, factor) & Colors.RGB;
-    }
-
     /**
      * Fill a box over its own shadow. The shadow falls down and to the right rather than
      * ringing the whole box, which at this size just reads as a black outline.
@@ -122,19 +115,9 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
         int top = y - TRACK_H / 2;
 
         float slide = this.animation.update();
-        int targetTrack1 = BBSSettings.primaryColor.get();
-        int targetTrack2 = BBSSettings.secondaryColor.get();
-        int offTrack = 0x444444;
-        int track1 = blend(offTrack, targetTrack1, slide);
-        int track2 = blend(offTrack, targetTrack2, slide);
-
-        int hover1 = this.getValue() ? Colors.mulRGB(track1, 0.85F) : 0x3a3a3a;
-        int hover2 = this.getValue() ? Colors.mulRGB(track2, 0.85F) : 0x3a3a3a;
-        track1 = Colors.interpolate(track1, hover1, this.getHoverFactor());
-        track2 = Colors.interpolate(track2, hover2, this.getHoverFactor());
 
         context.batcher.box(x + SHADOW_OFFSET, top + SHADOW_OFFSET, x + TRACK_W + SHADOW_OFFSET, top + TRACK_H + SHADOW_OFFSET, Colors.A50);
-        context.batcher.gradientHBox(x, top, x + TRACK_W, top + TRACK_H, Colors.A100 | track1, Colors.A100 | track2);
+        UISurfaceControl.renderToggleTrack(context, x, top, x + TRACK_W, top + TRACK_H, slide, this.getHoverFactor());
 
         /* Draw the knob, inset so the track stays visible all the way around it */
         int off = x + KNOB_INSET;

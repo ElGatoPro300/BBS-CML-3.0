@@ -258,6 +258,7 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
             float size = p.mode() == 2 ? p.radius() * 2F : Math.max(p.width(), p.depth());
             float scale = 1.4F / size;
 
+            stack.translate(0F, 0.8F, 0F);
             stack.scale(scale, scale, scale);
             stack.rotate(Axis.XP.rotationDegrees(25F));
             this.draw(

@@ -5,11 +5,13 @@ import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.context.UITabbedContextMenu;
-import mchorse.bbs_mod.ui.utils.context.ColorfulContextAction;
+import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.factory.IFactory;
 
 import java.util.ArrayList;
@@ -140,6 +142,34 @@ public class UIAddClipContextMenu extends UITabbedContextMenu
             }
         };
 
-        tab.action(new ColorfulContextAction(data.icon, typeKey, runnable, data.color));
+        tab.action(new ClipContextAction(data.icon, typeKey, runnable, data.color));
+    }
+
+    /**
+     * Renders clip entries with a clean theme hover and a subtle left color bar
+     * instead of stacking saturated full-row gradients.
+     */
+    private static class ClipContextAction extends ContextAction
+    {
+        private static final int INDICATOR_W = 2;
+
+        private final int color;
+
+        public ClipContextAction(Icon icon, IKey label, Runnable runnable, int color)
+        {
+            super(icon, label, runnable);
+
+            this.color = color;
+        }
+
+        @Override
+        protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)
+        {
+            super.renderBackground(context, x, y, w, h, hover, selected);
+
+            int accent = Colors.setA(this.color, hover ? 1F : 0.85F);
+
+            context.batcher.box(x, y, x + INDICATOR_W, y + h, accent);
+        }
     }
 }

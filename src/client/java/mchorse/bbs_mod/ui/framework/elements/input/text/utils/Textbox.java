@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UISurfaceControl;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.StringGroupMatcher;
@@ -710,14 +711,16 @@ public class Textbox
 
         if (this.background)
         {
-            this.area.render(context.batcher, 0xff000000);
-
-            if (this.border)
-            {
-                int borderColor = this.focused ? 0xff000000 + BBSSettings.primaryColor.get() : 0xffaaaaaa;
-
-                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), borderColor);
-            }
+            UISurfaceControl.renderInput(
+                context,
+                this.area.x,
+                this.area.y,
+                this.area.ex(),
+                this.area.ey(),
+                this.focused,
+                this.area.isInside(mouseX, mouseY),
+                this.border
+            );
         }
 
         int x = this.area.x + 4;
