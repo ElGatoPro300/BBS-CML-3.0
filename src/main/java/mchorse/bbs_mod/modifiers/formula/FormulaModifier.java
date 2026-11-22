@@ -25,6 +25,7 @@ public abstract class FormulaModifier extends Modifier
     public final ValueFormula formula;
 
     private final ModifierFormulaRuntime runtime = new ModifierFormulaRuntime(true);
+    private boolean synced;
 
     protected FormulaModifier(String defaultFormula)
     {
@@ -43,6 +44,7 @@ public abstract class FormulaModifier extends Modifier
     public void sync(List<Modifier> ordered)
     {
         this.runtime.sync(null, ordered);
+        this.synced = true;
     }
 
     /**
@@ -52,6 +54,12 @@ public abstract class FormulaModifier extends Modifier
      */
     public FormulaEvaluation evaluation(ModifierEnv env)
     {
+        /* A walk that did not prepare the host (the form editor) still knows the built-ins and var.value */
+        if (!this.synced)
+        {
+            this.sync(List.of());
+        }
+
         this.runtime.load(this.instanceId.get().hashCode(), env.instance(), env.keyContext(), env.maps(), env.tick());
 
         StringBlend blend = ModifierParamResolver.resolveStringBlend(
