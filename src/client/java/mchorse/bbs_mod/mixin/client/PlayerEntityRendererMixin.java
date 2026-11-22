@@ -111,7 +111,7 @@ public class PlayerEntityRendererMixin
                 }
                 if (editor != null)
                 {
-                    editor.captureArm(pov, right, base, light, PovVanillaArmMesh.capture(arm, sleeve, player.getSkinTextures().texture()), null);
+                    editor.captureArm(pov, right, base, light, PovVanillaArmMesh.capture(arm, sleeve, player.getSkinTexture()), null);
                 }
             }
             else if (editor != null && morph instanceof ModelFormRenderer)
