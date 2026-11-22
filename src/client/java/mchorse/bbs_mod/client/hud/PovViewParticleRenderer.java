@@ -17,7 +17,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
 
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
@@ -72,7 +71,7 @@ public final class PovViewParticleRenderer
             return;
         }
         MinecraftClient client = MinecraftClient.getInstance();
-        net.minecraft.client.util.math.MatrixStack modelView = RenderSystem.getModelViewStack();
+        MatrixStack modelView = RenderSystem.getModelViewStack();
         int light = WorldRenderer.getLightmapCoordinates(client.world, BlockPos.ofFloored(client.gameRenderer.getCamera().getPos()));
         float fov = (float) Math.max(1D, Math.min(179D, BBSModClient.getCameraController().getFOV()));
         modelView.push();

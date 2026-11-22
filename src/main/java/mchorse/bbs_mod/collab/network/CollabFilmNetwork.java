@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.collab.film.CollabFilmServer;
 import mchorse.bbs_mod.collab.film.CollabUndoServer;
 import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
-import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;

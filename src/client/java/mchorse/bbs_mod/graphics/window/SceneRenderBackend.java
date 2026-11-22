@@ -12,11 +12,11 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /** Minecraft world and camera rendering adapters. */
 public final class SceneRenderBackend

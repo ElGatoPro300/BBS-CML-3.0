@@ -16,7 +16,6 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;

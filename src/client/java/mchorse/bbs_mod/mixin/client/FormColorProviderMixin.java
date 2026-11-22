@@ -3,16 +3,17 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
-
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
+import com.mojang.blaze3d.systems.VertexSorter;
 
 /** The provider owns the effect scope, including flushes triggered by a layer switch. */
 @Mixin(VertexConsumerProvider.Immediate.class)
@@ -46,7 +47,7 @@ public class FormColorProviderMixin
                 layer.startDrawing();
                 try
                 {
-                    net.minecraft.client.render.BufferRenderer.drawWithGlobalProgram(built);
+                    BufferRenderer.drawWithGlobalProgram(built);
                 }
                 finally
                 {

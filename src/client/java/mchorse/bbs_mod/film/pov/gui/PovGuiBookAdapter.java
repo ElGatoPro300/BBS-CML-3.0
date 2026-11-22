@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screen.ingame.BookEditScreen;
 import net.minecraft.client.gui.screen.ingame.BookScreen;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.text.StringVisitable;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 
@@ -30,7 +31,7 @@ public final class PovGuiBookAdapter
             int count = contents.getPageCount();
             for (int i = 0; i < count; i++)
             {
-                net.minecraft.text.StringVisitable page = contents.getPage(i);
+                StringVisitable page = contents.getPage(i);
                 Text text = page instanceof Text t ? t : Text.literal(page.getString());
                 PovRecording.write(book.page(i).text, tick, PovClientText.capture(text));
             }
@@ -120,7 +121,7 @@ public final class PovGuiBookAdapter
             }
 
             @Override
-            public net.minecraft.text.StringVisitable getPageUnchecked(int index)
+            public StringVisitable getPageUnchecked(int index)
             {
                 return pages.get(index);
             }

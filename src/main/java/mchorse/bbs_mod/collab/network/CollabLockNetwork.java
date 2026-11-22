@@ -6,7 +6,6 @@ import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockMode;
 import mchorse.bbs_mod.collab.locks.AssetLockStore;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
-import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
