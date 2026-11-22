@@ -51,7 +51,7 @@ public record PovPlaybackFrame(Film film, Replay replay, IEntity entity, float t
             }
 
             if (controller.getPovMode() == UIFilmController.CAMERA_MODE_FIRST_PERSON
-                && replay != null && replay.enabled.get() && (replay.pov.enabled.get() || replay.pov.hasData()))
+                && replay != null && replay.enabled.get() && (replay.pov.enabled.get() || replay.pov.hasData() || controller.handEditor.active()))
             {
                 float delta = controller.panel.getRunner().isRunning() ? transition : 0F;
                 IEntity entity = controller.getCurrentEntity();

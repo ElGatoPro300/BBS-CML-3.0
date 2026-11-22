@@ -135,6 +135,7 @@ public final class UIFreeCameraPanel extends UIElement implements AutoCloseable
 
     private void renderFilmCameraMarker(SceneContext context)
     {
+        this.interaction.drawHands();
         if (!BBSModClient.getVideoRecorder().isRecording() && !this.film.recorder.isRecording())
         {
             FreeCameraMarker.render(context, new Position(this.film.getWorldCamera()),
