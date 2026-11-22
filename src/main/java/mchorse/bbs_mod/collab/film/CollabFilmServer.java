@@ -15,12 +15,13 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-import io.netty.buffer.Unpooled;
-
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -576,10 +577,10 @@ public final class CollabFilmServer
 
             stacks.add(player.getMainHandItem().copy());
             stacks.add(player.getOffhandItem().copy());
-            stacks.add(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).copy());
-            stacks.add(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).copy());
-            stacks.add(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).copy());
-            stacks.add(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.HEAD).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.CHEST).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.LEGS).copy());
+            stacks.add(player.getItemBySlot(EquipmentSlot.FEET).copy());
 
             film.inventory.setStacks(stacks);
 

@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;

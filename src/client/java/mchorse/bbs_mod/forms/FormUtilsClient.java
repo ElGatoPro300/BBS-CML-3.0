@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FormRenderEvents;
-import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.collab.sync.OversizedRowPainter;
 import mchorse.bbs_mod.forms.forms.AnchorForm;

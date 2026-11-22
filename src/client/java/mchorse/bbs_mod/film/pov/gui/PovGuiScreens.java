@@ -6,14 +6,14 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 import mchorse.bbs_mod.mixin.client.PovHandledScreensInvoker;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.resources.Identifier;
 
 /** Reuse vanilla registered providers with GUI-owned handlers; never call MenuScreens.open. */
 public final class PovGuiScreens

@@ -8,7 +8,7 @@ import mchorse.bbs_mod.data.types.MapType;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.level.storage.LevelResource;
 
 import com.mojang.authlib.GameProfile;
@@ -153,7 +153,7 @@ public final class BehaviorLogManager
 
     public static boolean isOperator(MinecraftServer server, ServerPlayer player)
     {
-        return server != null && player != null && server.getPlayerList().isOp(new net.minecraft.server.players.NameAndId(player.getGameProfile()));
+        return server != null && player != null && server.getPlayerList().isOp(new NameAndId(player.getGameProfile()));
     }
 
     public static boolean isOperator(MinecraftServer server, UUID playerId)
@@ -167,13 +167,13 @@ public final class BehaviorLogManager
 
         if (online != null)
         {
-            return server.getPlayerList().isOp(new net.minecraft.server.players.NameAndId(online.getGameProfile()));
+            return server.getPlayerList().isOp(new NameAndId(online.getGameProfile()));
         }
 
         String name = STORE.findPlayerName(playerId);
         GameProfile profile = findProfile(server, name);
 
-        return profile != null && server.getPlayerList().isOp(new net.minecraft.server.players.NameAndId(profile));
+        return profile != null && server.getPlayerList().isOp(new NameAndId(profile));
     }
 
     public static boolean isManager(MinecraftServer server, ServerPlayer player)
@@ -196,7 +196,7 @@ public final class BehaviorLogManager
             return false;
         }
 
-        net.minecraft.server.players.NameAndId entry = new net.minecraft.server.players.NameAndId(profile);
+        NameAndId entry = new NameAndId(profile);
         boolean current = server.getPlayerList().isOp(entry);
 
         if (current != op)

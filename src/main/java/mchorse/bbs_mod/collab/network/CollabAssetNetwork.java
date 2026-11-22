@@ -5,13 +5,14 @@ import mchorse.bbs_mod.collab.sync.CollabAssetSyncServer;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.network.ServerNetwork;
 
-import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.resources.Identifier;
+
+import io.netty.buffer.Unpooled;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -18,12 +18,14 @@ import mchorse.bbs_mod.mixin.client.PovTextFieldAccessor;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.chat.GuiMessage;
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+
+import com.mojang.serialization.JsonOps;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -130,7 +132,7 @@ public final class PovVisualCapture
         for (GuiMessage message : messages)
         {
             String encoded = this.richText.computeIfAbsent(message,
-                line -> net.minecraft.network.chat.ComponentSerialization.CODEC.encodeStart(client.level.registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), line.content()).result().map(Object::toString).orElse(""));
+                line -> ComponentSerialization.CODEC.encodeStart(client.level.registryAccess().createSerializationContext(JsonOps.INSTANCE), line.content()).result().map(Object::toString).orElse(""));
             lines.add(new PovChatHistory.Line(encoded, message.content().getString(), local - (now - message.addedTime()),
                 message.tag() == null ? -1 : message.tag().indicatorColor()));
         }

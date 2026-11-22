@@ -7,8 +7,8 @@ import mchorse.bbs_mod.mixin.client.PovBossBarAccessor;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.LerpingBossEvent;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.effect.MobEffectInstance;
 
 import java.util.HashSet;
 import java.util.Map;

@@ -14,10 +14,11 @@ import mchorse.bbs_mod.ui.forms.editors.utils.IFormPreviewScene;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIPickableFormRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.InteractionHand;
 
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 /** First-person resting placement; the same native arm/attachment paths feed mesh, stencil and matrices. */
 public final class PovHandPreviewScene implements IFormPreviewScene

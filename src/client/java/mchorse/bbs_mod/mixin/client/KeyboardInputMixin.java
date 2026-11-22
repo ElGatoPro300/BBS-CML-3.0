@@ -33,8 +33,8 @@ public class KeyboardInputMixin extends ClientInput
         KeyboardInput input = (KeyboardInput) (Object) this;
         if (PovPlaybackInput.isLocked())
         {
-            this.moveVector = net.minecraft.world.phys.Vec2.ZERO;
-            this.keyPresses = net.minecraft.world.entity.player.Input.EMPTY;
+            this.moveVector = Vec2.ZERO;
+            this.keyPresses = Input.EMPTY;
             return;
         }
         UIBaseMenu menu = UIScreen.getCurrentMenu();

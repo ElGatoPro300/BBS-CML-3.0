@@ -5,21 +5,20 @@ import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidParameters;
 import mchorse.bbs_mod.forms.forms.utils.fluid.FluidSurface;
+import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
-
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.function.Supplier;
 
@@ -55,29 +54,29 @@ public final class FluidMeshRenderer
             }
 
             BBSModClient.getTextures().bindTexture(texture);
-            mchorse.bbs_mod.graphics.FormLighting.get().entity();
+            FormLighting.get().entity();
 
             GlProgram program = shader.get();
-            com.mojang.blaze3d.opengl.GlStateManager._enableDepthTest();
-            com.mojang.blaze3d.opengl.GlStateManager._depthMask(true);
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
 
             if (sphere)
             {
-                com.mojang.blaze3d.opengl.GlStateManager._enableCull();
+                GlStateManager._enableCull();
             }
             else
             {
-                com.mojang.blaze3d.opengl.GlStateManager._disableCull();
+                GlStateManager._disableCull();
             }
 
             if (picking)
             {
-                com.mojang.blaze3d.opengl.GlStateManager._disableBlend();
+                GlStateManager._disableBlend();
             }
             else
             {
-                com.mojang.blaze3d.opengl.GlStateManager._enableBlend();
-                com.mojang.blaze3d.opengl.GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                GlStateManager._enableBlend();
+                GlStateManager._blendFuncSeparate(770, 771, 1, 0);
             }
 
             float red = FluidParameters.finite(color.r, 1F, 0F, 1F);
