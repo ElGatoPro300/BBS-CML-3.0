@@ -116,6 +116,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
@@ -328,7 +329,7 @@ public class BBSModClient implements ClientModInitializer
     {
         for (KeyBinding binding : new KeyBinding[] {keyPlayFilm, keyPauseFilm, keyRecordVideo, keyPlayFilmAndRecord, keyDashboard})
         {
-            if (binding != null && binding.matchesKey(new net.minecraft.client.input.KeyInput(key, scancode, 0)))
+            if (binding != null && binding.matchesKey(new KeyInput(key, scancode, 0)))
             {
                 return true;
             }
@@ -767,7 +768,7 @@ public class BBSModClient implements ClientModInitializer
             while (keyItemEditor.wasPressed()) this.keyOpenModelBlockEditor(mc);
             while (keyPlayFilm.wasPressed()) this.keyPlayFilm();
             while (keyPauseFilm.wasPressed()) this.keyPauseFilm();
-            while (keyRecordReplay.wasPressed()) this.keyRecordReplay();
+            while (keyRecordReplay.wasPressed()) keyRecordReplay();
             while (keyRecordVideo.wasPressed()) this.keyRecordVideo(mc);
             while (keyPlayFilmAndRecord.wasPressed()) this.keyPlayFilmAndRecord();
             while (keyOpenReplays.wasPressed()) this.keyOpenReplays();
@@ -1236,7 +1237,22 @@ public class BBSModClient implements ClientModInitializer
         }
     }
 
-    private void keyRecordReplay()
+    public static boolean stopPovClipTake(long window, KeyInput input)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        Recorder recorder = films == null ? null : films.getRecorder();
+
+        if (recorder == null || !recorder.isPovClipTake() || window != client.getWindow().getHandle()
+            || !keyRecordReplay.matchesKey(input))
+        {
+            return false;
+        }
+
+        keyRecordReplay();
+        return true;
+    }
+
+    private static void keyRecordReplay()
     {
         if (CoopSessionClient.isCoopTakeActive())
         {
@@ -1258,10 +1274,21 @@ public class BBSModClient implements ClientModInitializer
         if (recorder != null)
         {
             recorder = getFilms().stopRecording();
-            if (recorder != null && !recorder.hasNotStarted() && film == recorder.film)
+            try
             {
-                panel.applyRecordedKeyframes(recorder, film);
+                if (recorder != null && !recorder.hasNotStarted() && film == recorder.film)
+                {
+                    panel.applyRecordedKeyframes(recorder, film);
+                }
             }
+            finally
+            {
+                if (recorder != null)
+                {
+                    recorder.returnToEditor();
+                }
+            }
+
             return;
         }
 

@@ -19,6 +19,7 @@ public final class UIPosePendingKeyframe
     private UIKeyframeSheet sheet;
     private IntSupplier cursor;
     private int timelineTick;
+    private boolean requirePreference;
     private UIKeyframeFactory controls;
 
     public UIPosePendingKeyframe(UIKeyframes view)
@@ -28,6 +29,11 @@ public final class UIPosePendingKeyframe
 
     public Keyframe prepare(UIKeyframeSheet sheet, int timelineTick, float localTick, IntSupplier cursor)
     {
+        return this.prepare(sheet, timelineTick, localTick, cursor, true);
+    }
+
+    public Keyframe prepare(UIKeyframeSheet sheet, int timelineTick, float localTick, IntSupplier cursor, boolean requirePreference)
+    {
         KeyframeChannel sample = new KeyframeChannel(sheet.id, sheet.channel.getFactory());
 
         sample.fromData(sheet.channel.toData());
@@ -35,13 +41,14 @@ public final class UIPosePendingKeyframe
 
         if (value == null)
         {
-            value = sheet.property == null ? sheet.channel.getFactory().createEmpty() : sheet.property.get();
+            value = sheet.property == null || sheet.isBoneTrack ? sheet.channel.getFactory().createEmpty() : sheet.property.get();
         }
 
         this.pending = new PendingKeyframe(sheet.channel, localTick, value);
         this.sheet = sheet;
         this.timelineTick = timelineTick;
         this.cursor = cursor;
+        this.requirePreference = requirePreference;
 
         return this.pending.frame();
     }
@@ -72,7 +79,7 @@ public final class UIPosePendingKeyframe
 
     public void validate()
     {
-        if (this.pending != null && (!BBSSettings.posePreKeyframes.get() || this.cursor.getAsInt() != this.timelineTick))
+        if (this.pending != null && (this.requirePreference && !BBSSettings.posePreKeyframes.get() || this.cursor.getAsInt() != this.timelineTick))
         {
             this.clear();
             this.view.pickKeyframe(null);

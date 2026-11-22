@@ -162,6 +162,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.runner = new RunnerCameraController(this, (playing) ->
         {
             this.lifecycle.notifyServer(playing ? ActionState.PLAY : ActionState.PAUSE);
+            this.getController().handEditor.playbackChanged(playing);
         });
         this.runner.getContext().captureSnapshots();
 
@@ -725,11 +726,15 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         FilmRecordingMerge.applyRecordedKeyframes(recorder, film);
 
-        Replay replay = film == null || recorder == null ? null : CollectionUtils.getSafe(film.replays.getList(), recorder.exception);
+        Replay replay = recorder == null ? null : recorder.resolveTarget(film);
 
         if (replay != null)
         {
             CollabRecordingSync.finishSession(film, replay);
+        }
+        else if (recorder != null && recorder.isPovClipTake())
+        {
+            CollabRecordingSync.cancelSession();
         }
     }
 
@@ -1225,6 +1230,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.tickLogic.markFlightEdit();
 
         this.runner.ticks = Math.max(0, value);
+        this.controller.handEditor.updateCamera();
 
         this.notifyServer(ActionState.SEEK);
     }

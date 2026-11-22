@@ -20,6 +20,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -98,6 +99,22 @@ public final class PovUiClientCheckPresentation
         replay.pov.overlays.bosses.getOrCreate("fixture-boss");
         replay.pov.overlays.effects.getOrCreate("minecraft:speed");
         List<UIKeyframeSheet> sheets = ReplayChannelSheetBuilder.build(replay, ReplayCategory.POV).sheets;
+        List<UIKeyframeSheet> classic = ReplayChannelSheetBuilder.build(replay, ReplayCategory.ALL).sheets;
+        require(!classic.isEmpty() && classic.stream().noneMatch(sheet -> sheet.id.startsWith("pov/")),
+            "The Channels aggregate included a POV sheet");
+        require(sheets.stream().allMatch(sheet -> sheet.id.startsWith("pov/")) && !sheets.isEmpty(),
+            "The POV aggregate included a classic sheet");
+        require(ReplayCategory.POV.icon == ReplayCategory.ALL.icon && ReplayCategory.POV.label == ReplayCategory.ALL.label
+            && ReplayCategory.POV.tooltip == ReplayCategory.ALL.tooltip, "Aggregate labels differ between the two scopes");
+        List<UIKeyframeSheet> filteredPov = new ArrayList<>(sheets);
+        ReplayChannelSheetBuilder.applyDisabledFilter(filteredPov, Set.of("x"));
+        require(filteredPov.size() == sheets.size(), "A classic x filter removed a POV sheet");
+        UIKeyframeSheet povCursor = sheets.stream().filter(sheet -> sheet.channel == replay.pov.hud.cursorX).findFirst().orElseThrow();
+        ReplayChannelSheetBuilder.applyDisabledFilter(filteredPov, Set.of(ReplayChannelSheetBuilder.filterKey(povCursor)));
+        require(!filteredPov.contains(povCursor) && filteredPov.size() == sheets.size() - 1, "The POV filter did not isolate its track");
+        require(sheets.stream().anyMatch(sheet -> sheet.channel == replay.pov.hud.crosshairSurface.x)
+            && sheets.stream().anyMatch(sheet -> sheet.channel == replay.pov.hud.cursorSurface.opacity)
+            && sheets.stream().anyMatch(sheet -> sheet.channel == replay.pov.hud.statusBarsVisible), "The POV aggregate omitted HUD tracks");
         requireFamily(sheets, replay.pov.hand.rightPose, Family.POSE);
         requireFamily(sheets, replay.pov.hand.mainItem, Family.EQUIPMENT);
         requireFamily(sheets, replay.pov.hand.rightSwingProgress, Family.ANIMATION);

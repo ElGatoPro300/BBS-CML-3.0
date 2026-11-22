@@ -23,7 +23,9 @@ public final class PovUiClientCheckMaster
             .noneMatch(sheet -> sheet.channel == replay.pov.hand.mainItem), "All created POV sheets for an empty replay");
         replay.pov.enabled.set(true);
         require(ReplayChannelSheetBuilder.build(replay, ReplayCategory.ALL).sheets.stream()
-            .anyMatch(sheet -> sheet.channel == replay.pov.hand.mainItem), "All omitted native POV hand sheets");
+            .noneMatch(sheet -> sheet.channel == replay.pov.hand.mainItem), "Channels included native POV hand sheets");
+        require(ReplayChannelSheetBuilder.build(replay, ReplayCategory.POV).sheets.stream()
+            .anyMatch(sheet -> sheet.channel == replay.pov.hand.mainItem), "The POV aggregate omitted native hand sheets");
         require(ReplayChannelSheetBuilder.build(replay, ReplayCategory.POV_HAND).sheets.stream()
             .noneMatch(sheet -> sheet.channel == replay.pov.hud.cursorX), "Master mixed HUD and hand categories");
         replay.pov.hand.color.insert(0F, Color.white());

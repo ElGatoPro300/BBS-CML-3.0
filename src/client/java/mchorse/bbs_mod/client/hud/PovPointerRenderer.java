@@ -3,11 +3,15 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.replays.pov.PovCursorMetrics;
 import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
+import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
-import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.Identifier;
 
 import org.joml.Vector4f;
 
@@ -22,12 +26,17 @@ public final class PovPointerRenderer
         Link link = style == null ? null : style.cursorTexture.interpolate(tick, null);
         float scale = style == null ? 1F : style.cursorScale.interpolate(tick, 1F);
         Texture texture = link == null ? null : PovEffectTextures.sample(link, tick);
-        if (texture == BBSModClient.getTextures().getError() || texture != null && (texture.width < 1 || texture.height < 1))
+        if (texture != null && texture != BBSModClient.getTextures().getError() && texture.width > 0 && texture.height > 0)
         {
-            texture = null;
+            Vector4f crop = style.cursorCrop.interpolate(tick, new Vector4f(0F));
+            return new Pointer(texture, PovCursorMetrics.sample(texture.width, texture.height, crop, scale));
         }
-        Vector4f crop = style == null || texture == null ? new Vector4f(0F) : style.cursorCrop.interpolate(tick, new Vector4f(0F));
-        return new Pointer(texture, PovCursorMetrics.sample(texture == null ? 8 : texture.width, texture == null ? 12 : texture.height, crop, scale));
+
+        Icon icon = Icons.CURSOR;
+        PovCursorMetrics size = PovCursorMetrics.sample(icon.w, icon.h, new Vector4f(0F), scale);
+        PovCursorMetrics atlas = new PovCursorMetrics(icon.x / (float) icon.textureW, icon.y / (float) icon.textureH,
+            icon.w / (float) icon.textureW, icon.h / (float) icon.textureH, size.width(), size.height(), size.scale());
+        return new Pointer(BBSModClient.getTextures().getTexture(icon.texture), atlas);
     }
 
     public static void draw(DrawContext context, PovHudTracks style, float tick, int x, int y)
@@ -38,11 +47,14 @@ public final class PovPointerRenderer
     public static void draw(DrawContext context, Pointer pointer, int x, int y)
     {
         PovCursorMetrics size = pointer.metrics();
-        if (pointer.texture() != null)
+        Texture texture = pointer.texture();
+        Identifier id = texture == null ? null : AdoptedTexture.identifier(texture);
+        if (id != null)
         {
-            org.joml.Matrix4f mat = new org.joml.Matrix4f().mul(context.getMatrices());
-            PovEffectTextures.quad(mat, pointer.texture(), x, y, size.width(), size.height(), 0F,
-                size.u(), size.v(), size.uw(), size.vh(), Color.white());
+            context.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, size.u() * texture.width, size.v() * texture.height,
+                Math.max(1, Math.round(size.width())), Math.max(1, Math.round(size.height())),
+                Math.max(1, Math.round(size.uw() * texture.width)), Math.max(1, Math.round(size.vh() * texture.height)),
+                texture.width, texture.height);
             return;
         }
         context.getMatrices().pushMatrix();

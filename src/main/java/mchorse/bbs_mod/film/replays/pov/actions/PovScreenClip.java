@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.replays.pov.actions;
 
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -19,7 +21,8 @@ public abstract class PovScreenClip extends PovVisualClip
     protected PovScreenClip(String type)
     {
         super(320, 240);
-        this.type = new ValueString("type", type);
+        /* The clip factory owns "type" for its registered clip ID. */
+        this.type = new ValueString("pov_type", type);
         this.add(this.type);
         this.add(this.canvasWidth);
         this.add(this.canvasHeight);
@@ -31,5 +34,21 @@ public abstract class PovScreenClip extends PovVisualClip
         this.layout.uniform.width.set(100D);
         this.layout.uniform.height.set(100D);
         this.duration.set(100);
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+
+        if (data instanceof MapType map && !map.has(this.type.getId()))
+        {
+            String legacy = map.getString("type");
+
+            if (!legacy.isEmpty() && !legacy.startsWith("bbs:pov_"))
+            {
+                this.type.set(legacy);
+            }
+        }
     }
 }

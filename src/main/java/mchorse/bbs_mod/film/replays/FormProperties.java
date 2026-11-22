@@ -132,6 +132,16 @@ public class FormProperties extends ValueGroup
 
     public void applyProperties(Form form, float tick, float blend)
     {
+        this.applyProperties(form, tick, blend, true);
+    }
+
+    public void applyProperties(Form form, float tick, float blend, boolean resetUntargetedPoseLayers)
+    {
+        this.applyProperties(form, tick, blend, resetUntargetedPoseLayers, null);
+    }
+
+    public void applyProperties(Form form, float tick, float blend, boolean resetUntargetedPoseLayers, KeyframeChannel<?> omitted)
+    {
         if (form == null)
         {
             return;
@@ -142,6 +152,10 @@ public class FormProperties extends ValueGroup
 
         for (KeyframeChannel value : this.properties.values())
         {
+            if (value == omitted)
+            {
+                continue;
+            }
             if (!PerLimbService.isPoseBoneChannel(value.getId()))
             {
                 this.applyProperty(tick, form, value, clampedBlend);
@@ -161,7 +175,7 @@ public class FormProperties extends ValueGroup
             if (poseBonePath != null)
             {
                 String poseKey = poseBonePath.propertyKey();
-                if (processedLayers.add(poseKey) && !this.properties.containsKey(poseKey))
+                if (resetUntargetedPoseLayers && processedLayers.add(poseKey) && !this.properties.containsKey(poseKey))
                 {
                     BaseValue pose = FormUtils.getProperty(form, poseKey);
                     if (pose instanceof ValuePose valuePose)

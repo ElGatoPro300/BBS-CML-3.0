@@ -13,6 +13,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -46,7 +47,7 @@ final class PovArmFormScope implements AutoCloseable
         }
     }
 
-    private void apply(Form form, FormProperties tracks, float tick)
+    private void apply(Form form, FormProperties tracks, float tick, KeyframeChannel<?> edited, Transform preview)
     {
         for (BaseValue value : tracks.getAll())
         {
@@ -65,10 +66,22 @@ final class PovArmFormScope implements AutoCloseable
             }
         }
 
-        tracks.applyProperties(form, tick);
+        boolean previewing = edited != null && edited.getParent() == tracks;
+        tracks.applyProperties(form, tick, 1F, false, previewing ? edited : null);
+        if (previewing)
+        {
+            KeyframeChannel sample = new KeyframeChannel(edited.getId(), edited.getFactory());
+            sample.insert(tick, preview);
+            tracks.applyPreviewProperty(form, sample, tick);
+        }
     }
 
     void apply(Form form, PovHandTracks tracks, float tick)
+    {
+        this.apply(form, tracks, tick, null, null);
+    }
+
+    void apply(Form form, PovHandTracks tracks, float tick, KeyframeChannel<?> edited, Transform preview)
     {
         if (form instanceof ModelForm model)
         {
@@ -95,8 +108,8 @@ final class PovArmFormScope implements AutoCloseable
             }
         }
 
-        this.apply(form, tracks.poseTracks, tick);
-        this.apply(form, tracks.bodyPartTracks, tick);
+        this.apply(form, tracks.poseTracks, tick, edited, preview);
+        this.apply(form, tracks.bodyPartTracks, tick, edited, preview);
     }
 
     @Override
