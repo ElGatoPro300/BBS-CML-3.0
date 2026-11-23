@@ -122,7 +122,7 @@ The **Geometry** outline (`bbs:outline_geometry`) has a **Gradient** color mode:
 | L-VG5 | The gradient spans the whole screen along its axis: two forms far apart see different parts of it | §8 |
 | L-VG6 | Up to 16 colors (the Geometry shader has eight uniforms; this program reads them from a table) | §8 |
 | L-VG7 | The mode is stored and the rainbow stays the keyed switch: a rule can write the switch but not the mode | §7 |
-| L-VG8 | The strings of the series (panel, tips, variables) exist in English and Spanish only; the other languages fall back to English | §9, §10 |
+| L-VG8 | The strings of the series are in the 22 languages (done after the tests; the texts of the angle, the offset and the scale speak of the form, not the screen). The Geometry-only strings (its transform rows, tips and variables, about 40) are still English outside English and Spanish | §9, §10 |
 
 ## 12. The gradient lies on the form (after the first tests)
 
