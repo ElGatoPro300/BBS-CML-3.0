@@ -26,6 +26,9 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
  */
 public class OutlineModifier extends Modifier implements IOutlineModifier
 {
+    /** Bottom to top, as the Geometry gradient; and a scale that shows a form of a third of the screen the whole gradient once (the outline cannot measure the form). */
+    public static final float DEFAULT_GRADIENT_ANGLE = 90F;
+    public static final float DEFAULT_GRADIENT_SCALE = 6F;
     public static final String GRADIENT_ANGLE = "gradient_angle";
     public static final String GRADIENT_OFFSET = "gradient_offset";
     public static final String GRADIENT_SCALE = "gradient_scale";
@@ -47,11 +50,11 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     /** The colors of the gradient (their count, stored, and their parts, animatable), shared with the Outline (Geometry). */
     public final OutlineGradientStops gradientStops;
     /** The direction of the axis of the gradient on the screen, in degrees. Animatable. */
-    public final ValueFloat gradientAngle = new ValueFloat(GRADIENT_ANGLE, 0F);
+    public final ValueFloat gradientAngle = new ValueFloat(GRADIENT_ANGLE, DEFAULT_GRADIENT_ANGLE);
     /** How far the colors are shifted along the axis, in cycles. Animatable. */
     public final ValueFloat gradientOffset = new ValueFloat(GRADIENT_OFFSET, 0F);
     /** How many times the colors repeat over the screen. Animatable. */
-    public final ValueFloat gradientScale = new ValueFloat(GRADIENT_SCALE, 1F, OutlineGradient.MIN_CYCLES, OutlineGradient.MAX_CYCLES);
+    public final ValueFloat gradientScale = new ValueFloat(GRADIENT_SCALE, DEFAULT_GRADIENT_SCALE, OutlineGradient.MIN_CYCLES, OutlineGradient.MAX_CYCLES);
 
     public OutlineModifier()
     {

@@ -59,8 +59,8 @@ public final class OutlineVariables
             }
         }
 
-        variables.add(instance(OutlineModifier.GRADIENT_SCALE, ValueType.FLOAT, 1D));
-        variables.add(instance(OutlineModifier.GRADIENT_ANGLE, ValueType.FLOAT, 0D));
+        variables.add(instance(OutlineModifier.GRADIENT_SCALE, ValueType.FLOAT, OutlineModifier.DEFAULT_GRADIENT_SCALE));
+        variables.add(instance(OutlineModifier.GRADIENT_ANGLE, ValueType.FLOAT, OutlineModifier.DEFAULT_GRADIENT_ANGLE));
         variables.add(instance(OutlineModifier.GRADIENT_OFFSET, ValueType.FLOAT, 0D));
 
         return List.copyOf(variables);
