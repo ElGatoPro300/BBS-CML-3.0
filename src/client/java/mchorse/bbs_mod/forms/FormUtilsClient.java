@@ -195,6 +195,12 @@ public class FormUtilsClient
         }
     }
 
+    /** How many forms are being drawn one inside the other right now: 1 for a form on its own, more for its body parts, held models and so on. */
+    public static int renderDepth()
+    {
+        return currentForm.size();
+    }
+
     public static void render(Form form, FormRenderingContext context)
     {
         FormRenderer renderer = getRenderer(form);

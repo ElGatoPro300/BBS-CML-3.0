@@ -48,7 +48,7 @@ public class SoftDrawQueue
             SoftFogSnapshot.capture(),
             new Vector3f(RenderSystem.shaderLightDirections[0]),
             new Vector3f(RenderSystem.shaderLightDirections[1]),
-            ColorReplayView.keeping(OutlineGroupShells.bind(draw))
+            ColorReplayView.keeping(OutlineGroupShells.bind(SoftTransparencyBrightness.keeping(draw)))
         ));
     }
 

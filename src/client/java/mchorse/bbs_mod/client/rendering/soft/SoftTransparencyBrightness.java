@@ -3,11 +3,13 @@ package mchorse.bbs_mod.client.rendering.soft;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * With a shader pack a translucent form comes out darker than its colours. The setting of the brightness of the transparency lights it
@@ -32,15 +34,63 @@ public final class SoftTransparencyBrightness
     private static int suppressed;
     private static int glowSuppressed;
     private static boolean only;
+    /* A body that draws forms for another form (a model held in the hand) runs with this on, also when it runs later from the queue */
+    private static boolean carriedNested;
     private static boolean onlyGlow;
 
     private SoftTransparencyBrightness()
     {}
 
-    /** @return whether a form of this opacity gets the brightness: there is a setting, a pack, and the form is soft */
+    /**
+     * @return whether a form of this opacity gets the brightness: there is a setting, a pack, and the form is soft. Only the form that is on its
+     *         own gets it: one drawn inside another (a body part, a model it holds) is already lit through the form it belongs to, so it would
+     *         get it twice
+     */
     public static boolean applies(float alpha)
     {
-        return strength() > 0F && SoftOpacityPolicy.isSoft(alpha) && VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass();
+        return strength() > 0F && SoftOpacityPolicy.isSoft(alpha) && VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass() && !isNested();
+    }
+
+    /** @return whether the form that is drawn is inside another form */
+    public static boolean isNested()
+    {
+        return carriedNested || FormUtilsClient.renderDepth() > 1;
+    }
+
+    /** Wraps a draw that runs later (from the soft queue) so it is nested, or not, as the draw that asked for it. */
+    public static Runnable keeping(Runnable draw)
+    {
+        return carrying(isNested(), draw);
+    }
+
+    /**
+     * Wraps what draws the forms of a holder (a held model): the forms it draws are nested, also when it runs later from the queue, outside the
+     * draw of the holder.
+     */
+    public static <T> Consumer<T> nesting(Consumer<T> body)
+    {
+        boolean inside = FormUtilsClient.renderDepth() > 0;
+
+        return (value) -> carrying(inside || isNested(), () -> body.accept(value)).run();
+    }
+
+    private static Runnable carrying(boolean nested, Runnable draw)
+    {
+        return () ->
+        {
+            boolean before = carriedNested;
+
+            carriedNested = nested;
+
+            try
+            {
+                draw.run();
+            }
+            finally
+            {
+                carriedNested = before;
+            }
+        };
     }
 
     /**
