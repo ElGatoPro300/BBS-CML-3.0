@@ -88,6 +88,12 @@ public final class CopyLiveRenderer
         Transform offset = form.transform.get();
 
         state.record(living.age, living.getX(), living.getY(), living.getZ(), living.bodyYaw, (int) Math.ceil(window));
+
+        if (base.entity != null)
+        {
+            state.recordHeld(living.age, base.entity);
+        }
+
         state.recordPath(
             living.age, living.getX() + offset.translate.x, living.getY() + offset.translate.y,
             living.getZ() + offset.translate.z, breakDistance(generator)
@@ -144,7 +150,7 @@ public final class CopyLiveRenderer
             double z = frozen && anchor.followsPosition() ? heldZ : pose[2];
             double yaw = frozen && anchor.followsRotation() ? heldYaw : pose[3];
 
-            draw(form, base, generator, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift);
+            draw(form, base, state.held(), generator, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift);
         }
 
         CopyAdapters.armBake(form, clock, window);
@@ -165,6 +171,7 @@ public final class CopyLiveRenderer
     private static void draw(
         Form form,
         FormRenderingContext base,
+        TrailHistory<TrailLiveState.Held> heldHistory,
         CopyGenerator generator,
         CopyInstance instance,
         Map<String, Float> weights,
@@ -215,6 +222,10 @@ public final class CopyLiveRenderer
             copy.stepGroups(groups);
         }
 
+        /* The items the copy holds and how they animate are the ones the entity had at the time of its pose, not the present ones */
+        TrailLiveState.Held held = live ? null : heldHistory.sample(Math.floor(at), TrailLiveState.HELD_BLEND);
+        HeldScope scope = HeldScope.open(base.entity, held);
+
         stack.push();
         stack.translate(dx + state.translateX(), dy + state.translateY(), dz + state.translateZ());
         stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) -yaw));
@@ -222,13 +233,20 @@ public final class CopyLiveRenderer
         CopyRenderer.applyGroupPose(stack, form);
         CopyRenderer.applyLocalTransform(stack, state);
 
+        /* The animated items it holds are as far behind as its pose */
+        float itemShift = ItemTimeShift.begin(live ? 0F : (float) (clock - at));
+        long itemFreeze = instance.frozen() && !live ? ItemTimeShift.beginFrozen(instance.time()) : ItemTimeShift.frozenKey();
+
         try
         {
             FormUtilsClient.render(form, copy);
         }
         finally
         {
+            ItemTimeShift.end(itemShift);
+            ItemTimeShift.endFrozen(itemFreeze);
             stack.pop();
+            scope.close();
             limbs.restore();
             frames.restore();
         }

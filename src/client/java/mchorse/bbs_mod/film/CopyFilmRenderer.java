@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -26,6 +27,7 @@ import mchorse.bbs_mod.modifiers.trail.CopyLimbFilter;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.CopyTiming;
+import mchorse.bbs_mod.modifiers.trail.ItemTimeShift;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -35,6 +37,8 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.LightType;
 
@@ -133,6 +137,7 @@ public final class CopyFilmRenderer
         float propertiesShift = FilmModifierPlayback.propertiesTime(replay, form, now) - lead;
         float transformShift = FilmModifierPlayback.transformTime(replay, form, now) - lead;
         EntityState saved = EntityState.capture(entity);
+        HeldState items = HeldState.capture(entity);
         Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
         /* The copies write their own angle offsets on the frame; the original's is put back afterwards, for its bake */
@@ -154,6 +159,7 @@ public final class CopyFilmRenderer
         finally
         {
             saved.restore(entity);
+            items.restore(entity);
             FilmModifierPlayback.applyProperties(replay, form, now);
             FilmModifierPlayback.apply(form, replay, now);
             form.modifierPlayback.setReplayAngleOffsets(originalOffsets);
@@ -220,6 +226,9 @@ public final class CopyFilmRenderer
         float time = (float) instance.time();
         float poseT = (float) instance.poseTime(lead);
         int whole = (int) Math.floor(poseT);
+
+        /* The items the copy holds, and how they animate (use, swing), are the ones of its own time, not of the form that is drawn now */
+        replay.keyframes.applyHeld(whole, entity);
 
         Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
 
@@ -304,12 +313,18 @@ public final class CopyFilmRenderer
         formContext.mobStates = CopyAdapters.mobStatesAt(form, poseT + poseShift, instance.livePose());
         formContext.stepGroups(copyGroups(form, replay, now, poseT, poseShift));
 
+        /* The animated items it holds are as far behind as its pose */
+        float itemShift = ItemTimeShift.begin(now - (poseT + poseShift));
+        long itemFreeze = instance.frozen() && !instance.livePose() ? ItemTimeShift.beginFrozen(instance.time()) : ItemTimeShift.frozenKey();
+
         try
         {
             FormUtilsClient.render(form, formContext);
         }
         finally
         {
+            ItemTimeShift.end(itemShift);
+            ItemTimeShift.endFrozen(itemFreeze);
             limbs.restore();
         }
 
@@ -323,6 +338,37 @@ public final class CopyFilmRenderer
                 context.consumers, stack, context.transition, x, y, z, 0F, 0F, 0F, context.shadowRadius, (float) state.alpha()
             );
             stack.pop();
+        }
+    }
+
+    /** What the entity holds and wears, and the animation state of those items, to put back after the copies replayed them at their time. */
+    private record HeldState(ItemStack[] stacks, PlayerAnimationState animation, int age)
+    {
+        private static final EquipmentSlot[] SLOTS = {
+            EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        };
+
+        static HeldState capture(IEntity entity)
+        {
+            ItemStack[] stacks = new ItemStack[SLOTS.length];
+
+            for (int i = 0; i < SLOTS.length; i++)
+            {
+                stacks[i] = entity.getEquipmentStack(SLOTS[i]);
+            }
+
+            return new HeldState(stacks, entity.getPlayerAnimationState(), entity.getAge());
+        }
+
+        void restore(IEntity entity)
+        {
+            for (int i = 0; i < SLOTS.length; i++)
+            {
+                entity.setEquipmentStack(SLOTS[i], this.stacks[i]);
+            }
+
+            entity.setPlayerAnimationState(this.animation);
+            entity.setAge(this.age);
         }
     }
 

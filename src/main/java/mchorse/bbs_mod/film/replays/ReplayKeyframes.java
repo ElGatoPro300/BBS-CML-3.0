@@ -723,6 +723,16 @@ public class ReplayKeyframes extends ValueGroup
             sticks[9] = this.extra2Y.interpolate(tick).floatValue();
         }
 
+        this.applyHeld(tick, entity);
+        BBSMod.getReplayTracks().apply(this, tick, entity, groups);
+    }
+
+    /**
+     * Applies what the entity holds and wears at a tick, and the animation state of those items (use, swing, pose): the part of a frame that
+     * a Trail copy replays at its own time.
+     */
+    public void applyHeld(int tick, IEntity entity)
+    {
         entity.setEquipmentStack(EquipmentSlot.MAINHAND, this.mainHand.interpolate(tick));
         entity.setEquipmentStack(EquipmentSlot.OFFHAND, this.offHand.interpolate(tick));
         entity.setEquipmentStack(EquipmentSlot.HEAD, this.armorHead.interpolate(tick));
@@ -730,7 +740,6 @@ public class ReplayKeyframes extends ValueGroup
         entity.setEquipmentStack(EquipmentSlot.LEGS, this.armorLegs.interpolate(tick));
         entity.setEquipmentStack(EquipmentSlot.FEET, this.armorFeet.interpolate(tick));
         this.applyPlayerAnimation(tick, entity);
-        BBSMod.getReplayTracks().apply(this, tick, entity, groups);
     }
 
     public void applyPlayerAnimation(int tick, IEntity entity)
