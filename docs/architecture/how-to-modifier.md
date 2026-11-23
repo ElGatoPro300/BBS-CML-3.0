@@ -677,6 +677,12 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 
 **Checks.** `check_formula.py` (evaluation, blend), `check_math_pose.py` and `check_replace_pose.py` (the pose walk), `check_formula_bindings.py` (tracks, properties, pose bindings, clips, the fold), `check_formula_column.py` (the column and the red mark), `check_formula_variables.py` (rules and copies). Details, limits and the verification list: [math-replace-modifiers-blueprint.md](math-replace-modifiers-blueprint.md).
 
+## Companion tracks belong to the key that made them (found with Math and Replace)
+
+**Rule.** A companion track (`targets/*`, `mask/*`, `scope/*`, `replay/*`) is created **only by the user**: ticking a limb in the tree, or keying a weight by hand. Duplicating, pasting or inserting a key never creates one; `ModifierKeyframeCompanionCopy` copies a key into a companion that is **already keyed** and skips the rest.
+
+**A limb ticked at one key is ticked at that key only.** A track with one key is a constant, so writing a lone key `1` would tick the limb in every parent key. `ModifierTimelineAnimatableSink` therefore pins the other parent keys with the state the limb has there before it writes (`pinTargetSiblings`), and unticking writes `0` at that key (`untickTarget`) and drops the track only when no key has the limb ticked. The form editor has no keys: it stores one set.
+
 ## A track that is not a float still belongs to the column (found with the Action Overlay)
 
 **The bug it prevents.** The Action Overlay first drew its track as a sheet of its own, under the path `…/actions`, and left it out of `getDopeTrackParams()`. The timeline then did not know it was a child of the package row: moving the child key created a **new** parent key and left the one at the old tick, moving the parent column did not move the child, deleting the parent left the child, and a child key opened the panel of the whole modifier below its own editor (a second *Enabled* toggle). A track must never be built outside the column.

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierLinks;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -24,6 +25,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.DoubleSupplier;
 
 /**
@@ -162,6 +164,19 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         }
 
         KeyframeChannel channel = this.maps.get(path);
+
+        if (channel == null || channel.isEmpty())
+        {
+            return;
+        }
+
+        /* A limb of a key is unticked at that key; the track is dropped only when no key has it ticked */
+        if (paramId.startsWith("targets/") && this.untickTarget(paramId, path))
+        {
+            return;
+        }
+
+        channel = this.maps.get(path);
 
         if (channel == null || channel.isEmpty())
         {
@@ -545,6 +560,11 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             );
         }
 
+        if (paramId.startsWith("targets/"))
+        {
+            this.pinTargetSiblings(channel, paramId.substring("targets/".length()), tick, !useCacheSubmit);
+        }
+
         channel.insert(tick, value, !useCacheSubmit);
         ModifierColumnInvariant.afterParamWrite(
             this.maps,
@@ -581,6 +601,80 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
 
             this.afterCommit.run();
         }
+    }
+
+    /**
+     * Before a limb is ticked at one key: every other key of the modifier gets the state the limb has there now, so the new track
+     * does not hold the ticked state across all the keys (a track with one key is a constant). The ticked state belongs to that key.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void pinTargetSiblings(KeyframeChannel channel, String limbPath, float tick, boolean notify)
+    {
+        String instanceId = this.modifier.instanceId.get();
+        ModifierKeyframeBank bank = this.maps.getActiveBank(instanceId);
+        KeyframeChannel<?> parent = this.maps.get(ModifierKeyframePaths.path(instanceId, bank, "enabled"));
+
+        if (parent == null || parent.isEmpty())
+        {
+            return;
+        }
+
+        Set<String> formTargets = this.modifier.targetFilter.targets.get();
+        List<Float> ticks = new ArrayList<>();
+
+        for (Object key : parent.getKeyframes())
+        {
+            float at = ((Keyframe<?>) key).getTick();
+
+            if (Math.abs(at - tick) > 1.0E-4F && !hasKeyAt(channel, at))
+            {
+                ticks.add(at);
+            }
+        }
+
+        for (Float at : ticks)
+        {
+            float state = ModifierTargetWeights.resolve(this.context, this.maps, instanceId, limbPath, at, formTargets);
+
+            channel.insert(at, state, notify);
+        }
+    }
+
+    private static boolean hasKeyAt(KeyframeChannel<?> channel, float tick)
+    {
+        for (Keyframe<?> key : channel.getKeyframes())
+        {
+            if (Math.abs(key.getTick() - tick) <= 1.0E-4F)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Unticks a limb at this key only: its track keeps the other keys, and goes away when no key has the limb ticked any more. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private boolean untickTarget(String paramId, String path)
+    {
+        this.insertValue(paramId, 0F);
+
+        KeyframeChannel<Float> channel = (KeyframeChannel<Float>) this.maps.get(path);
+
+        if (channel == null)
+        {
+            return true;
+        }
+
+        for (Keyframe<Float> key : channel.getKeyframes())
+        {
+            if (key.getValue() != null && key.getValue() >= ModifierTargetWeights.ON_THRESHOLD)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private String resolveWritePath(String paramId)
