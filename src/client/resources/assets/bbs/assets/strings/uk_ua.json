@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Модель",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "Запис",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Світ",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "Перевищено ліміт у %s кольорових ефектів на форму: цей ефект не малюється. Збільште ліміт кольорових ефектів у налаштуваннях або видаліть частину ефектів.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Перевищено ліміт у %s масок для цього ефекту: ця маска до нього не застосовується.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "У цьому стеку немає колірних ефектів, які маска могла б обмежити.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Позначте ефекти, до яких застосовується ця маска (до %s масок на ефект). Ефект без маски охоплює всю свою область.",
     "bbs.ui.forms.editors.modifiers.disabled": "Увімкніть модифікатори в налаштуваннях.",

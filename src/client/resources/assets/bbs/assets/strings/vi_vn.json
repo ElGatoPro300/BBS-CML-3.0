@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Mô hình",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "Replay",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Thế giới",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "Vượt quá giới hạn %s hiệu ứng màu cho mỗi form: hiệu ứng này không được vẽ. Hãy tăng giới hạn hiệu ứng màu trong phần cài đặt hoặc xóa bớt hiệu ứng.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Vượt quá giới hạn %s mặt nạ cho hiệu ứng này: mặt nạ này không được áp dụng cho nó.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Không có hiệu ứng màu nào trong ngăn xếp này để mặt nạ giới hạn.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Đánh dấu các hiệu ứng mà mặt nạ này áp dụng (tối đa %s mặt nạ cho mỗi hiệu ứng). Hiệu ứng không có mặt nạ sẽ bao phủ toàn bộ phạm vi.",
     "bbs.ui.forms.editors.modifiers.disabled": "Bật modifier trong cài đặt.",

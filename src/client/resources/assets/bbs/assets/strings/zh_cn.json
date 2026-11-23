@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "模型",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "回放",
     "bbs.ui.forms.editors.modifiers.color.space.world": "世界",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "超出每个形态 %s 个颜色效果的上限：此效果不会被绘制。请在设置中提高颜色效果上限，或移除部分效果。",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "超出此效果 %s 个遮罩的上限：此遮罩不会应用于它。",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "此堆栈中没有蒙版可限制的颜色效果。",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "勾选此蒙版所作用的效果（每个效果最多 %s 个蒙版）。没有蒙版的效果会覆盖其整个范围。",
     "bbs.ui.forms.editors.modifiers.disabled": "请在设置中启用修饰器。",

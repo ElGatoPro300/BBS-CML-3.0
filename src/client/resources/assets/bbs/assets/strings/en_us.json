@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "Replay",
     "bbs.ui.forms.editors.modifiers.color.space.world": "World",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "Over the limit of %s color effects per form: this effect is not drawn. Raise the color effect limit in the settings or remove some effects.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Over the limit of %s masks for this effect: this mask is not applied to it.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "There are no color effects in this stack for a mask to restrict.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Tick the effects this mask applies to (up to %s masks per effect). An effect with no mask covers its whole scope.",
     "bbs.ui.forms.editors.modifiers.disabled": "Enable modifiers in settings.",

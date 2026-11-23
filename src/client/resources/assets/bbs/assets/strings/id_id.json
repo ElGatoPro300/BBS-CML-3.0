@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "Rekaman",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Dunia",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "Melebihi batas %s efek warna per form: efek ini tidak digambar. Naikkan batas efek warna di pengaturan atau hapus beberapa efek.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Melebihi batas %s mask untuk efek ini: mask ini tidak diterapkan padanya.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Tidak ada efek warna di tumpukan ini yang dapat dibatasi masker.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Centang efek yang menjadi sasaran masker ini (hingga %s masker per efek). Efek tanpa masker mencakup seluruh cakupannya.",
     "bbs.ui.forms.editors.modifiers.disabled": "Aktifkan modifier di pengaturan.",

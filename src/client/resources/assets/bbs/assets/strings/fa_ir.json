@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "مدل",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "بازپخش",
     "bbs.ui.forms.editors.modifiers.color.space.world": "جهان",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "از حد مجاز %s افکت رنگ برای هر فرم فراتر رفته‌اید: این افکت ترسیم نمی‌شود. حد افکت رنگ را در تنظیمات افزایش دهید یا چند افکت را حذف کنید.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "از حد مجاز %s ماسک برای این افکت فراتر رفته‌اید: این ماسک روی آن اعمال نمی‌شود.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "در این پشته جلوه رنگی‌ای نیست که ماسک بتواند محدود کند.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "جلوه‌هایی را که این ماسک روی آن‌ها اعمال می‌شود تیک بزنید (حداکثر %s ماسک برای هر جلوه). جلوه بدون ماسک کل محدودهٔ خود را می‌پوشاند.",
     "bbs.ui.forms.editors.modifiers.disabled": "اصلاح‌گرها را در تنظیمات فعال کنید.",

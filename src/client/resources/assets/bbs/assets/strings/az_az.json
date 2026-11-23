@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "Təkrar oxutma",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Dünya",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "Hər form üçün %s rəng effekti limiti aşılıb: bu effekt çəkilmir. Ayarlarda rəng effekti limitini artırın və ya bəzi effektləri silin.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Bu effekt üçün %s maska limiti aşılıb: bu maska ona tətbiq olunmur.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Bu yığında maskanın məhdudlaşdıra biləcəyi rəng effekti yoxdur.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Bu maskanın tətbiq olunduğu effektləri işarələyin (hər effekt üçün ən çox %s maska). Maskası olmayan effekt bütün əhatəsini örtür.",
     "bbs.ui.forms.editors.modifiers.disabled": "Parametrlərdə modifikatorları aktiv edin.",

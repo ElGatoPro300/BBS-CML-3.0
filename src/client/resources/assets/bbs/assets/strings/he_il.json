@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "מודל",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "שידור חוזר",
     "bbs.ui.forms.editors.modifiers.color.space.world": "עולם",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "חרגת ממגבלת %s אפקטי צבע לכל צורה: האפקט הזה לא מצויר. הגדילו את מגבלת אפקטי הצבע בהגדרות או הסירו כמה אפקטים.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "חרגת ממגבלת %s מסכות לאפקט הזה: המסכה הזו לא מוחלת עליו.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "אין בערימה הזו אפקטי צבע שמסכה יכולה להגביל.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "סמנו את האפקטים שהמסכה הזו חלה עליהם (עד %s מסכות לכל אפקט). אפקט ללא מסכה מכסה את כל הטווח שלו.",
     "bbs.ui.forms.editors.modifiers.disabled": "הפעל משנים בהגדרות.",

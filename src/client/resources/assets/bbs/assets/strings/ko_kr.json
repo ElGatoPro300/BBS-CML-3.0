@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "모델",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "리플레이",
     "bbs.ui.forms.editors.modifiers.color.space.world": "월드",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "폼당 색상 효과 %s개 제한을 넘었습니다: 이 효과는 그려지지 않습니다. 설정에서 색상 효과 제한을 높이거나 일부 효과를 제거하세요.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "이 효과의 마스크 %s개 제한을 넘었습니다: 이 마스크는 해당 효과에 적용되지 않습니다.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "이 스택에는 마스크가 제한할 수 있는 색상 효과가 없습니다.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "이 마스크를 적용할 효과를 선택하세요(효과당 최대 %s개의 마스크). 마스크가 없는 효과는 전체 범위에 적용됩니다.",
     "bbs.ui.forms.editors.modifiers.disabled": "설정에서 수정자를 켜세요.",

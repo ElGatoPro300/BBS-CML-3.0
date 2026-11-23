@@ -359,6 +359,35 @@ public class ColorModifiersCheck
         reaching.contributeColor(new ColorTarget(null, included, "bp/1/"), env);
         check(!included.plan().isEmpty(), "a modifier that includes the body parts colours the nested form");
 
+        /* What the limits leave out is known before drawing: effects past the shader limit, and masks past the limit of an effect */
+        List<mchorse.bbs_mod.modifiers.model.Modifier> stack = new java.util.ArrayList<>();
+        ColorGradeModifier[] grades = new ColorGradeModifier[3];
+
+        for (int i = 0; i < grades.length; i++)
+        {
+            grades[i] = new ColorGradeModifier();
+            grades[i].brightness.set(0.5F);
+            stack.add(grades[i]);
+        }
+
+        ColorGradeModifier neutralGrade = new ColorGradeModifier();
+
+        stack.add(0, neutralGrade);
+
+        java.util.Set<String> beyond = mchorse.bbs_mod.modifiers.color.ColorLimitOverflow.effectsBeyond(stack, 2);
+
+        check(beyond.size() == 1 && beyond.contains(grades[2].instanceId.get()), "the effects past the shader limit are the last ones, and a neutral one takes no place");
+
+        ColorMaskModifier first = new ColorMaskModifier();
+        ColorMaskModifier second = new ColorMaskModifier();
+        String maskedId = grades[0].instanceId.get();
+
+        first.colorTargets.set(java.util.Set.of(maskedId));
+        second.colorTargets.set(java.util.Set.of(maskedId));
+        stack.add(first);
+        stack.add(second);
+        check(!mchorse.bbs_mod.modifiers.color.ColorLimitOverflow.maskBeyond(stack, first, maskedId, 1) && mchorse.bbs_mod.modifiers.color.ColorLimitOverflow.maskBeyond(stack, second, maskedId, 1), "the masks past the limit of an effect are the later ones");
+
         ColorMaskModifier lonely = new ColorMaskModifier();
 
         lonely.contributeColor(noneTarget, env);

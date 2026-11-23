@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Modèle",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "Replay",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Monde",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "Limite de %s effets de couleur par forme dépassée : cet effet n'est pas dessiné. Augmentez la limite d'effets de couleur dans les paramètres ou retirez des effets.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Limite de %s masques pour cet effet dépassée : ce masque ne lui est pas appliqué.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "Il n'y a aucun effet de couleur dans cette pile qu'un masque puisse restreindre.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Cochez les effets auxquels ce masque s'applique (jusqu'à %s masques par effet). Un effet sans masque couvre toute sa portée.",
     "bbs.ui.forms.editors.modifiers.disabled": "Activez les modificateurs dans les réglages.",

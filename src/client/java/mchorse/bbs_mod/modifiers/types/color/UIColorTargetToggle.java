@@ -18,13 +18,24 @@ public class UIColorTargetToggle extends UIToggle
     private final int color;
     private final InstancePickState pick;
 
-    public UIColorTargetToggle(IKey label, boolean value, String instanceId, int color, InstancePickState pick, Consumer<UIToggle> callback)
+    private final boolean beyondLimit;
+
+    /**
+     * @param beyondLimit {@code null} for a row that works; else why the shader leaves it out (it is marked and the reason is its tooltip)
+     */
+    public UIColorTargetToggle(IKey label, boolean value, String instanceId, int color, InstancePickState pick, IKey beyondLimit, Consumer<UIToggle> callback)
     {
         super(label, value, callback);
 
         this.instanceId = instanceId;
         this.color = color;
         this.pick = pick;
+        this.beyondLimit = beyondLimit != null;
+
+        if (beyondLimit != null)
+        {
+            this.tooltip(beyondLimit);
+        }
     }
 
     @Override
@@ -50,6 +61,14 @@ public class UIColorTargetToggle extends UIToggle
         }
 
         super.render(context);
+
+        /* A row the limits of the colour shader leave out is marked */
+        if (this.beyondLimit)
+        {
+            String mark = "!";
+
+            context.batcher.textShadow(mark, this.area.ex() - context.batcher.getFont().getWidth(mark) - 4, this.area.my() - context.batcher.getFont().getHeight() / 2, Colors.ORANGE);
+        }
     }
 
     @Override

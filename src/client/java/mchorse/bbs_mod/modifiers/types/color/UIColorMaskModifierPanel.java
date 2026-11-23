@@ -3,6 +3,8 @@ package mchorse.bbs_mod.modifiers.types.color;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.color.ColorLimitOverflow;
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierTargets;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
@@ -451,6 +453,9 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             this.targets.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_EMPTY).color(Colors.setA(Colors.WHITE, 0.6F), true));
         }
 
+        ColorLimits limits = BBSShaders.getColorLimits();
+        Set<String> beyondEffects = ColorLimitOverflow.effectsBeyond(this.hostModifiers(), limits.shaderEffects());
+
         for (int i = 0; i < effects.size(); i++)
         {
             Modifier effect = effects.get(i);
@@ -458,8 +463,20 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             String name = descriptor == null ? effect.getType().toString() : descriptor.getDisplayName().get();
             String id = effect.instanceId.get();
             int accent = descriptor == null ? Colors.WHITE : descriptor.getMenuAccentColor();
+            /* What the shader leaves out is said on the row: the effect itself, or this mask for that effect */
+            IKey beyond = null;
+
+            if (beyondEffects.contains(id))
+            {
+                beyond = UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_BEYOND_EFFECTS.format(limits.shaderEffects());
+            }
+            else if (ColorLimitOverflow.maskBeyond(this.hostModifiers(), this.color, id, limits.masksPerEffect()))
+            {
+                beyond = UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_TARGETS_BEYOND_MASKS.format(limits.masksPerEffect());
+            }
+
             UIToggle toggle = new UIColorTargetToggle(
-                IKey.constant((i + 1) + ". " + name), this.color.colorTargets.get().contains(id), id, accent, this.instancePick,
+                IKey.constant((i + 1) + ". " + name), this.color.colorTargets.get().contains(id), id, accent, this.instancePick, beyond,
                 (b) ->
                 {
                     if (b.getValue() != this.color.colorTargets.get().contains(id))

@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "โมเดล",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "รีเพลย์",
     "bbs.ui.forms.editors.modifiers.color.space.world": "โลก",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "เกินขีดจำกัด %s เอฟเฟกต์สีต่อฟอร์ม: เอฟเฟกต์นี้จะไม่ถูกวาด เพิ่มขีดจำกัดเอฟเฟกต์สีในการตั้งค่า หรือลบเอฟเฟกต์บางส่วนออก",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "เกินขีดจำกัด %s มาสก์สำหรับเอฟเฟกต์นี้: มาสก์นี้จะไม่ถูกใช้กับเอฟเฟกต์นั้น",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "ไม่มีเอฟเฟกต์สีในสแตกนี้ที่มาสก์จะจำกัดได้",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "ติ๊กเอฟเฟกต์ที่มาสก์นี้ใช้กับ (สูงสุด %s มาสก์ต่อเอฟเฟกต์) เอฟเฟกต์ที่ไม่มีมาสก์จะครอบคลุมขอบเขตทั้งหมด",
     "bbs.ui.forms.editors.modifiers.disabled": "เปิดตัวปรับแต่งในการตั้งค่า",

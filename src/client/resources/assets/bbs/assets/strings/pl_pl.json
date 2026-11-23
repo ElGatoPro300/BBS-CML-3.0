@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "Model",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "Powtórka",
     "bbs.ui.forms.editors.modifiers.color.space.world": "Świat",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "Przekroczono limit %s efektów koloru na formę: ten efekt nie jest rysowany. Zwiększ limit efektów koloru w ustawieniach lub usuń część efektów.",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "Przekroczono limit %s masek dla tego efektu: ta maska nie jest do niego stosowana.",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "W tym stosie nie ma efektów koloru, które maska mogłaby ograniczyć.",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "Zaznacz efekty, do których odnosi się ta maska (do %s masek na efekt). Efekt bez maski obejmuje cały swój zakres.",
     "bbs.ui.forms.editors.modifiers.disabled": "Włącz modyfikatory w ustawieniach.",

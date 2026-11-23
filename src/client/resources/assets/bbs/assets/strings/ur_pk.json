@@ -1651,6 +1651,8 @@
     "bbs.ui.forms.editors.modifiers.color.space.model": "ماڈل",
     "bbs.ui.forms.editors.modifiers.color.space.replay": "ری پلے",
     "bbs.ui.forms.editors.modifiers.color.space.world": "دنیا",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_effects": "ہر فارم کے لیے %s رنگ ایفیکٹس کی حد سے تجاوز ہو گیا: یہ ایفیکٹ نہیں بنایا جاتا۔ سیٹنگز میں رنگ ایفیکٹ کی حد بڑھائیں یا کچھ ایفیکٹس ہٹا دیں۔",
+    "bbs.ui.forms.editors.modifiers.color.targets_beyond_masks": "اس ایفیکٹ کے لیے %s ماسکس کی حد سے تجاوز ہو گیا: یہ ماسک اس پر لاگو نہیں ہوتا۔",
     "bbs.ui.forms.editors.modifiers.color.targets_empty": "اس اسٹیک میں رنگ کے ایسے اثرات نہیں جنہیں ماسک محدود کر سکے۔",
     "bbs.ui.forms.editors.modifiers.color.targets_hint": "ان اثرات پر نشان لگائیں جن پر یہ ماسک لاگو ہوتا ہے (ہر اثر کے لیے زیادہ سے زیادہ %s ماسک)۔ ماسک کے بغیر اثر اپنا پورا دائرہ ڈھانپتا ہے۔",
     "bbs.ui.forms.editors.modifiers.disabled": "ترتیبات میں موڈيفائرز فعال کریں۔",
