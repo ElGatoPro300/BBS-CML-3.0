@@ -850,6 +850,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_SELECT_GEOMETRY = L10n.lang("bbs.ui.forms.editors.modifiers.limb.select_geometry");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMB_DESELECT_GEOMETRY = L10n.lang("bbs.ui.forms.editors.modifiers.limb.deselect_geometry");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline.section");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.outline.mode");
+    public static final KeyCollection FORMS_EDITORS_MODIFIERS_OUTLINE_GRADIENT_ROW = new KeyCollection("bbs.ui.forms.editors.modifiers.outline.gradient_row.^");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_R = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_r");
     public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_G = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_g");
