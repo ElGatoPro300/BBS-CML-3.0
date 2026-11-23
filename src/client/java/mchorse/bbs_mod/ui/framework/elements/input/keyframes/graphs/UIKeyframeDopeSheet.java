@@ -60,6 +60,12 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     /** The gradient of a row at rest, in every timeline: the one of the hover (0.35 to 0.08), softer. */
     private static final float REST_TINT_START = 0.16F;
     private static final float REST_TINT_END = 0.03F;
+    /** The rows that hang from another one (see {@link UIKeyframeElement#child}) take a softer tint and bar */
+    private static final float CHILD_TINT_START = 0.08F;
+    private static final float CHILD_TINT_END = 0.015F;
+    private static final float CHILD_HOVER_START = 0.22F;
+    private static final float CHILD_HOVER_END = 0.05F;
+    private static final float CHILD_BAR = 0.5F;
 
     public final UIPoseTrackTree poseTree = new UIPoseTrackTree();
     /* The eye of a pose track: whether it applies to a sheet, whether it is on, and what clicking it does (none for the hosts without it) */
@@ -1425,11 +1431,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (hover)
         {
-            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, 0.35F), Colors.setA(group.color, 0.08F));
+            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, group.child ? CHILD_HOVER_START : 0.35F), Colors.setA(group.color, group.child ? CHILD_HOVER_END : 0.08F));
         }
         else
         {
-            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, REST_TINT_START), Colors.setA(group.color, REST_TINT_END));
+            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, group.child ? CHILD_TINT_START : REST_TINT_START), Colors.setA(group.color, group.child ? CHILD_TINT_END : REST_TINT_END));
         }
 
         if (chrome != null && chrome.applies(group))
@@ -1440,7 +1446,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         /* Subtle row divider at bottom */
         context.batcher.box(lx, y + th - 1, lx + w, y + th, 0x0cffffff);
 
-        context.batcher.box(lx, y, lx + 2, y + (int) this.trackHeight, group.color | Colors.A100);
+        context.batcher.box(lx, y, lx + 2, y + (int) this.trackHeight, group.child ? Colors.setA(group.color, CHILD_BAR) : group.color | Colors.A100);
 
         if (chromePad > 0)
         {
@@ -1536,11 +1542,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
         else if (hover)
         {
-            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, 0.35F), Colors.setA(sheet.color, 0.08F));
+            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, sheet.child ? CHILD_HOVER_START : 0.35F), Colors.setA(sheet.color, sheet.child ? CHILD_HOVER_END : 0.08F));
         }
         else
         {
-            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, REST_TINT_START), Colors.setA(sheet.color, REST_TINT_END));
+            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, sheet.child ? CHILD_TINT_START : REST_TINT_START), Colors.setA(sheet.color, sheet.child ? CHILD_TINT_END : REST_TINT_END));
         }
 
         if (chrome != null && chrome.applies(sheet))
@@ -1551,7 +1557,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         /* Subtle row divider at bottom */
         context.batcher.box(lx, y + th - 1, lx + w, y + th, 0x0cffffff);
 
-        context.batcher.box(lx, y, lx + 2, y + (int) this.trackHeight, sheet.color | Colors.A100);
+        context.batcher.box(lx, y, lx + 2, y + (int) this.trackHeight, sheet.child ? Colors.setA(sheet.color, CHILD_BAR) : sheet.color | Colors.A100);
 
         if (chromePad > 0)
         {

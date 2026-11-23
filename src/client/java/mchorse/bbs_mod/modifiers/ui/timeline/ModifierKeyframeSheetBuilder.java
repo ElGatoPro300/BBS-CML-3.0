@@ -31,6 +31,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.Axis;
@@ -280,7 +281,28 @@ public final class ModifierKeyframeSheetBuilder
             appendCompanionSubgroups(group, modInstance, maps, type, color, layout, form);
         }
 
+        soften(group);
+
         return group.packageSheet != null || !group.children.isEmpty() ? group : null;
+    }
+
+    /** The tracks under the row of a modifier (and the subgroups among them) are drawn softer than the row itself. */
+    private static void soften(UIKeyframeGroup group)
+    {
+        for (UIKeyframeElement element : group.children)
+        {
+            element.child = true;
+
+            if (element instanceof UIKeyframeGroup nested)
+            {
+                if (nested.packageSheet != null)
+                {
+                    nested.packageSheet.child = true;
+                }
+
+                soften(nested);
+            }
+        }
     }
 
     /** Whether the type shows the track of a parameter for this modifier (see {@link IModifierType#showsDopeParam}). */
