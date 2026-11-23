@@ -1,6 +1,6 @@
 # Outline (Visual): the custom gradient of the Geometry outline — blueprint
 
-> **Status:** **OVG0 ✅ (analysis and decisions), OVG1 ✅ (the data, section 7), OVG2 ✅ (the render, section 8; the shader is not validated here), OVG3 ✅ (the panel, section 9), OVG4 ✅ (tracks, variables and names, section 10; not seen in game).** OVG5 not implemented. Phases **OVG0–OVG5**; one phase per request.
+> **Status:** **OVG0 ✅ (analysis and decisions), OVG1 ✅ (the data, section 7), OVG2 ✅ (the render, section 8; the shader is not validated here), OVG3 ✅ (the panel, section 9), OVG4 ✅ (tracks, variables and names, section 10), OVG5 ✅ (closure, section 11; in-game verification pending).** All phases implemented. Phases **OVG0–OVG5**; one phase per request.
 > Related: [outline-geometry-modifier-blueprint.md](outline-geometry-modifier-blueprint.md) (sections 48 and 49: the data and the shader of the Gradient mode), [outline-modifier-blueprint.md](outline-modifier-blueprint.md) (the Visual outline), [how-to-modifier.md](how-to-modifier.md).
 
 ## 1. Problem
@@ -34,7 +34,7 @@ The **Geometry** outline (`bbs:outline_geometry`) has a **Gradient** color mode:
 | **OVG2** ✅ | **High** | **Render.** Transport of the gradient by style id to `outline_composite` (Q-VG2), the screen coordinate (axis angle, offset, cycles) and the lookup with the repeat, as `OutlineGradient#colorAt`. The rainbow path is untouched. | A gradient outline draws on a form with and without a shader pack; two styles with different gradients on one screen keep their own; the rainbow still works. |
 | **OVG3** ✅ | **High** | **UI.** Extract `UIOutlineGradientEditor` to a shared package; the Visual panel mounts it in a section of its own with the mode selector and the screen transform rows; relayout when the count changes. | The section edits colors, positions and count in the form editor and in a film. |
 | **OVG4** ✅ | **High** | **Tracks, variables, strings.** One keyed subgroup per color in the timeline (only the added ones), `showsDopeParam` / `dopeLayoutKey` for the Visual type, rule variables with names and descriptions, the column (`check_formula_column`-style check), a tip on every option, strings in the 22 languages. | A color keyed in a film plays; a rule writes a position; moving a key moves its column; language switch. |
-| **OVG5** ⬜ | **Low** | **Closure.** Checklist, rows in `how-to-modifier.md` and the README line, table of limits. | Checklist verified. |
+| **OVG5** ✅ | **Low** | **Closure.** Checklist, rows in `how-to-modifier.md` and the README line, table of limits. | Checklist verified. |
 
 ## 5. Open questions (answered before OVG1)
 
@@ -92,3 +92,34 @@ The **Geometry** outline (`bbs:outline_geometry`) has a **Gradient** color mode:
 **Not verified in game:** the subgroups per color in the timeline and their folding, adding or removing a color in a film (the groups appearing and going), keying a color / position / angle, a rule on a position, moving and copying the parent key with its colors.
 
 **Not done (OVG5).** Closure: the checklist, the rows in `how-to-modifier.md`, the table of limits, and the pass of the strings of the series over the 22 languages if wanted.
+
+## 11. OVG5 — closure
+
+**Verification list, by what proves each item.**
+
+| # | Item | Proof |
+|---|---|---|
+| 1 | The ids, defaults, count, remap and range of the colors, shared with Geometry | `check_outline_visual_gradient.py` ✅ |
+| 2 | Style with and without gradient: equality, rainbow switch ignored in the gradient mode, opacity, invisible when transparent | same ✅ |
+| 3 | The Geometry outline keeps its ids, parts and colors through the shared stops | same ✅ and `check_outline_geometry.py` ✅ |
+| 4 | Tracks as child rows, groups per color, hiding by count, variables, the column | same ✅ |
+| 5 | The layout the renderer writes is the one the shader reads | same ✅ (a text guard) |
+| 6 | The shader links and draws the gradient (angle, offset, cycles, repeat, several styles, with a rainbow, a translucent copy, Iris / Sodium) | **in game** |
+| 7 | The panel: selector, section, bar, adding / removing colors, relayout, Geometry panel unchanged | **in game** |
+| 8 | The timeline: subgroups, folding, keying, a rule on a position, moving / copying the parent key | **in game** |
+| 9 | Save and reload, undo, language switch | **in game** (the new strings exist in English and Spanish) |
+
+**In-game verification for the user.** (1) Add an Outline (Visual), choose **Gradient** in the color mode and open the Gradient section: see the colors run across the screen; add and move colors in the bar. (2) Change the angle (if 90 runs top to bottom, flip the sign of the axis in `outline_composite.fsh`), the offset and the scale; animate the offset from 0 to 1. (3) Two outlines with different gradients, one with a rainbow, a translucent copy. (4) In a film: key a color and a position, see the subgroups, fold them, add and remove a color, write a position with a rule, move the parent key. (5) The Geometry outline gradient as before. (6) Save, reload, undo, change the language.
+
+**Table of limits.**
+
+| # | Limit | Where |
+|---|---|---|
+| L-VG1 | The gradient is in screen space: it does not follow the model (as the rainbow). A model-space version is a later phase | §6 |
+| L-VG2 | The shader is not validated here; the game reads the program when it loads | §6 |
+| L-VG3 | A gradient style costs a few more samples in the composition pass | §6 |
+| L-VG4 | `OutlineGradient` moved to a shared package; Geometry keeps its API as delegates | §6, §7 |
+| L-VG5 | The gradient spans the whole screen along its axis: two forms far apart see different parts of it | §8 |
+| L-VG6 | Up to 16 colors (the Geometry shader has eight uniforms; this program reads them from a table) | §8 |
+| L-VG7 | The mode is stored and the rainbow stays the keyed switch: a rule can write the switch but not the mode | §7 |
+| L-VG8 | The strings of the series (panel, tips, variables) exist in English and Spanish only; the other languages fall back to English | §9, §10 |

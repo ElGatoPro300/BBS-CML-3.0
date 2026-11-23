@@ -677,6 +677,14 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 
 **Checks.** `check_formula.py` (evaluation, blend), `check_math_pose.py` and `check_replace_pose.py` (the pose walk), `check_formula_bindings.py` (tracks, properties, pose bindings, clips, the fold), `check_formula_column.py` (the column and the red mark), `check_formula_variables.py` (rules and copies). Details, limits and the verification list: [math-replace-modifiers-blueprint.md](math-replace-modifiers-blueprint.md).
 
+## A custom gradient shared by two outlines (found with the Outline (Visual) gradient)
+
+**Rule.** When two modifiers need the same piece of UI and data, move it to a shared package instead of copying it: the colors of the gradient are `OutlineGradientStops` (ids `gradient_<i>_r/g/b/a/pos`, count, defaults, remap, read at a tick) and `OutlineGradient` in `modifiers.outlinegradient`, and the editor is `UIOutlineGradientColors` with a small `Host` each panel implements. What differs stays in the type: Geometry lays the gradient in the space of the form (a 3D transform), Visual on the **screen** (angle, offset, cycles).
+
+**Mode.** A stored `color_mode` chooses the gradient; the rainbow of the Visual outline stays its keyed switch, and the panel shows both as one selector. A gradient style carries its gradient in `OutlineStyle`, empty for a plain style so equal styles still merge.
+
+**Render.** A post-process that colors from a style per pixel cannot carry many colors in the mask: send them by style id in a small float texture (`OutlineGradientRows`) and mark the style in a channel that already exists (speed -2). Keep a text check that the layout Java writes is the one the shader reads. Details and limits: [outline-visual-gradient-blueprint.md](outline-visual-gradient-blueprint.md).
+
 ## Companion tracks belong to the key that made them (found with Math and Replace)
 
 **Rule.** A companion track (`targets/*`, `mask/*`, `scope/*`, `replay/*`) is created **only by the user**: ticking a limb in the tree, or keying a weight by hand. Duplicating, pasting or inserting a key never creates one; `ModifierKeyframeCompanionCopy` copies a key into a companion that is **already keyed** and skips the rest.
