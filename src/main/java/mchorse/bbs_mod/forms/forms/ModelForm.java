@@ -3,16 +3,21 @@ package mchorse.bbs_mod.forms.forms;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.physics.WindControl;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.utils.ValueBones;
+import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
 import mchorse.bbs_mod.forms.values.ValueActionsConfig;
 import mchorse.bbs_mod.forms.values.ValueShapeKeys;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.core.ValueWindControl;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
@@ -26,6 +31,9 @@ import java.util.Map;
 public class ModelForm extends Form implements IPosedForm
 {
     public final ValueLink texture = new ValueLink("texture", null);
+    public final ValueMaterials materials = new ValueMaterials("materials");
+    public final ValueFloat pbrNormalIntensity = new ValueFloat("pbr_normal_intensity", 1F, 0F, 4F);
+    public final ValueFloat pbrSpecularIntensity = new ValueFloat("pbr_specular_intensity", 1F, 0F, 4F);
     public final ValueString model = new ValueString("model", "");
     public final ValuePose pose = new ValuePose("pose", new Pose());
     public final ValuePose poseOverlay = new ValuePose("pose_overlay", new Pose());
@@ -52,6 +60,9 @@ public class ModelForm extends Form implements IPosedForm
         super();
 
         this.add(this.texture);
+        this.add(this.materials);
+        this.add(this.pbrNormalIntensity);
+        this.add(this.pbrSpecularIntensity);
         this.add(this.model);
         this.add(this.pose);
         this.add(this.poseOverlay);
@@ -73,6 +84,24 @@ public class ModelForm extends Form implements IPosedForm
         this.add(this.armorOpacity);
         this.add(this.bones);
         this.add(this.wind);
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+        if (data instanceof MapType map && !map.has("materials") && map.has("bbsfbx_material_textures"))
+        {
+            for (String line : map.getString("bbsfbx_material_textures").split("\n"))
+            {
+                int separator = line.indexOf('=');
+                if (separator > 0)
+                {
+                    Link link = Link.create(line.substring(separator + 1).trim());
+                    if (link != null) this.materials.ensure(line.substring(0, separator).trim()).texture.setDirect(link);
+                }
+            }
+        }
     }
 
     @Override

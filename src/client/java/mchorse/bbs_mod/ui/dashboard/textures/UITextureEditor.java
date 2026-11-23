@@ -25,6 +25,17 @@ public class UITextureEditor extends UIPixelsEditor
 {
     private Link texture;
     private final ModelForm previewModel = new ModelForm();
+    private String previewMaterial = "";
+
+    public String getPreviewMaterial()
+    {
+        return this.previewMaterial;
+    }
+
+    public void setPreviewMaterial(String name)
+    {
+        this.previewMaterial = name;
+    }
     private Consumer<Link> saveCallback;
     private Consumer<Link> renameCallback;
     private Predicate<Link> saveTargetAllowed = (link) -> true;

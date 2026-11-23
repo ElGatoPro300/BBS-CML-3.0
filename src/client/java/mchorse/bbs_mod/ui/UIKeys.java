@@ -12,6 +12,10 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey MODEL_MATERIALS = L10n.lang("bbs.ui.model.materials.title");
+    public static final IKey MODEL_MATERIAL_NORMAL = L10n.lang("bbs.ui.model.materials.normal");
+    public static final IKey MODEL_MATERIAL_SPECULAR = L10n.lang("bbs.ui.model.materials.specular");
+    public static final IKey MODEL_MATERIAL_TRACK = L10n.lang("bbs.ui.model.materials.track");
     public static final IKey ACTIONS_FADE_OUT = L10n.lang("bbs.ui.forms.editors.actions.fade_out");
     public static final IKey ACTIONS_SMOOTH = L10n.lang("bbs.ui.forms.editors.actions.smooth");
     public static final IKey ACTIONS_INTERRUPTIBLE = L10n.lang("bbs.ui.forms.editors.actions.interruptible");
@@ -2103,6 +2107,9 @@ public class UIKeys
     public static final IKey CONFIG_EDITOR_PREVIEW_MODE_EXPORT = L10n.lang("bbs.config.editor.preview_size_mode.export");
     public static final IKey CONFIG_EDITOR_PREVIEW_MODE_CUSTOM = L10n.lang("bbs.config.editor.preview_size_mode.custom");
     public static final IKey CONFIG_EDITOR_PREVIEW_MODE_AUTO = L10n.lang("bbs.config.editor.preview_size_mode.auto");
+    public static final IKey CONFIG_MODEL_PREVIEW_CLASSIC = L10n.lang("bbs.config.appearance.model_preview_mode.classic");
+    public static final IKey CONFIG_MODEL_PREVIEW_FROZEN = L10n.lang("bbs.config.appearance.model_preview_mode.frozen");
+    public static final IKey CONFIG_MODEL_PREVIEW_OPTIMIZED = L10n.lang("bbs.config.appearance.model_preview_mode.optimized");
     public static final IKey CONFIG_EDITOR_DISPLAY_TIME_TICKS = L10n.lang("bbs.config.editor.display_time.ticks");
     public static final IKey CONFIG_EDITOR_DISPLAY_TIME_SECONDS = L10n.lang("bbs.config.editor.display_time.seconds");
     public static final IKey CONFIG_EDITOR_DISPLAY_TIME_FRAMES = L10n.lang("bbs.config.editor.display_time.frames");

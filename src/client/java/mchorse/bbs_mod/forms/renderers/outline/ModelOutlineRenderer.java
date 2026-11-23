@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
+import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outline.OutlinePart;
@@ -267,6 +268,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
+        this.captureModel(model, stack, color, light, overlay, keys, textures, originalMaterials, MaterialDrawSettings.defaults());
+    }
+
+    public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    {
         Group group = this.active;
 
         if (group == null)
@@ -285,7 +291,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
                 RenderSystem.disableCull();
             }
 
-            model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials);
+            model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials, materials);
         };
         boolean owner = model == group.owner;
         float[] frame = null;

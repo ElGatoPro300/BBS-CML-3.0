@@ -32,6 +32,7 @@ import mchorse.bbs_mod.ui.film.replays.overlays.UIAnimationToPoseOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
 import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
 import mchorse.bbs_mod.ui.film.variables.VariablesHost;
+import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -150,6 +151,7 @@ public class UIAnimationStateEditor extends UIElement
         Form lastForm = null;
         List<UIKeyframeSheet> formSheets = new ArrayList<>();
 
+        ModelMaterialTracks.prepare(this.editor.form);
         for (String key : FormUtils.collectPropertyPaths(this.editor.form))
         {
             KeyframeChannel property = this.state.properties.getOrCreate(this.editor.form, key);
@@ -157,7 +159,7 @@ public class UIAnimationStateEditor extends UIElement
             if (property != null)
             {
                 BaseValueBasic formProperty = FormUtils.getProperty(this.editor.form, key);
-                Form form = formProperty.getParent() instanceof Form f ? f : null;
+                Form form = FormUtils.getForm(formProperty);
 
                 if (form != lastForm)
                 {

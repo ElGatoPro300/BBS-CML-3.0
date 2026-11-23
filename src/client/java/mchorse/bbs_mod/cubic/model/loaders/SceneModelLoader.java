@@ -25,6 +25,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** Thin asset adapter for pure scene readers. Loader instances preserve native format precedence. */
 public final class SceneModelLoader implements IModelLoader
@@ -42,6 +43,7 @@ public final class SceneModelLoader implements IModelLoader
     }
 
     private final Format format;
+    private final EmoticonSceneAnimations emoticons = new EmoticonSceneAnimations();
 
     public SceneModelLoader(Format format)
     {
@@ -102,6 +104,7 @@ public final class SceneModelLoader implements IModelLoader
             if (scene.primitives().isEmpty()) throw new IOException("Scene has no renderable primitives");
             scene = withDefaultMaterial(scene);
             List<Link> textures = SceneTextureCache.prepare(scene);
+            this.legacyMaterials(scene, textures, model, links, models, id);
             Animations animations = new Animations(models.parser);
 
             for (ModelScene.Clip clip : scene.clips())
@@ -112,6 +115,7 @@ public final class SceneModelLoader implements IModelLoader
             }
 
             ModelInstance instance = new ModelInstance(id, new SceneModel(scene, textures), animations, textures.getFirst());
+            if (this.format == Format.SNB) this.emoticons.inject(models, id, animations, ((SceneModel) instance.model).getArmature());
             instance.applyConfig(config);
 
             return instance;
@@ -120,6 +124,21 @@ public final class SceneModelLoader implements IModelLoader
         {
             System.err.println("Failed to load scene " + source + ": " + exception.getMessage());
             return null;
+        }
+    }
+
+    private void legacyMaterials(ModelScene scene, List<Link> textures, Link folder, Collection<Link> links, ModelManager manager, String id) throws IOException
+    {
+        Map<String, Link> overrides = LegacyMaterialTextures.read(manager, id, folder, links);
+        for (int index = 0; index < scene.materials().size(); index++)
+        {
+            String name = scene.materials().get(index).name();
+            Link chosen = overrides.get(name);
+            if (chosen != null)
+            {
+                textures.set(index, chosen);
+                manager.registerDependency(id, chosen);
+            }
         }
     }
 

@@ -49,6 +49,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellOpacity;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -64,6 +65,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
+import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.BoneTextures;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -189,6 +191,7 @@ public final class ModelFormDrawPipeline
         }
 
         Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
+        MaterialDrawSettings materials = MaterialDrawSettings.capture(this.form);
         boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
         ColorPassPlan formPlan = ColorModifierPlans.planOf(this.form);
         ColorBounds colorBounds = formPlan.isEmpty() ? null : ModelColorBounds.of(model.model);
@@ -230,8 +233,8 @@ public final class ModelFormDrawPipeline
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
             this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSShaders::getModel,
-            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, bodyShells, shellTexture, elements),
-            (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
+            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, bodyShells, shellTexture, elements, materials),
+            (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials, materials),
             /* The outline of a form drawn in pieces goes after the depth stamp: its color, and its glow (the halo), which the pieces cannot have in their own draw; the silhouette of the body hides both */
             bodyShells != null ? this.shellPieces(model, newStack, shells, elements, color, colorBounds, program, light, shellTexture, overlay, shapeKeys, textures, originalMaterials, glintTable) : null,
             hidden, shellAlpha);
@@ -242,7 +245,7 @@ public final class ModelFormDrawPipeline
 
         if (!queued)
         {
-            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, bodyShells, shellTexture, elements).wrap(UnaryOperator.identity()).run();
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, bodyShells, shellTexture, elements, materials).wrap(UnaryOperator.identity()).run();
         }
 
         this.bodyHidden = false;
@@ -251,8 +254,8 @@ public final class ModelFormDrawPipeline
         {
             ModelFormSoftDraw.Request shellRequest = new ModelFormSoftDraw.Request(model, newStack, shellAlpha, ui, false,
                 this.form.noshadingOpacity.get(), colorPlan.isEmpty() && glintTable == null, !colorPlan.passes(ColorPassPlan.Kind.GLOW).isEmpty(), glintTable != null, program, BBSShaders::getModel,
-                (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shells, shellTexture, elements),
-                (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials),
+                (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys.copy(), textures, originalMaterials, shells, shellTexture, elements, materials),
+                (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy(), textures, originalMaterials, materials),
                 null, true, shellAlpha);
 
             /* The draw of the shells alone leaves the body out, as the one of a hidden body does; when it cannot be queued it is drawn now */
@@ -260,7 +263,7 @@ public final class ModelFormDrawPipeline
 
             if (!this.softDraw.submit(shellRequest))
             {
-                this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, shells, shellTexture, elements).wrap(UnaryOperator.identity()).run();
+                this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, shells, shellTexture, elements, materials).wrap(UnaryOperator.identity()).run();
             }
 
             this.bodyHidden = false;
@@ -268,7 +271,7 @@ public final class ModelFormDrawPipeline
 
         if (stencilMap == null)
         {
-            ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get(), textures, originalMaterials);
+            ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get(), textures, originalMaterials, materials);
             /* The shells of the outline (Geometry) in other render layers, in the silhouette of the Visual outlines that reach them */
             ModelOutlineRenderer.get().captureShells(model, newStack, shelled ? shells : null, shellTexture, light, () -> bodySilhouette(model, newStack, overlay, this.form.shapeKeys.get(), textures, originalMaterials));
         }
@@ -297,9 +300,16 @@ public final class ModelFormDrawPipeline
             };
             Runnable worn = () ->
             {
-                for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+                if (model.model instanceof BOBJModel bobj && bobj.getArmor() != null)
                 {
-                    this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
+                    bobj.getArmor().render(target, stack, program, color, this.form.armorOpacity.get() ? color.a : 1F, light, OverlayTexture.DEFAULT_UV);
+                }
+                else
+                {
+                    for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+                    {
+                        this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
+                    }
                 }
             };
             Runnable head = () ->
@@ -538,12 +548,21 @@ public final class ModelFormDrawPipeline
         }
     }
 
+    /** The body of the form drawn with the normal and specular intensity of its materials set in the program that draws it. */
+    private static void renderBody(ModelInstance model, MatrixStack stack, Supplier<ShaderProgram> selected, Color tint, int illumination, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
+    {
+        try (MaterialUniformScope scope = new MaterialUniformScope(selected.get(), materials.normal(), materials.specular()))
+        {
+            model.render(stack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials, materials);
+        }
+    }
+
     /** The draw of the mesh, with the textures of the bones known to the outline (Geometry) while it runs (see OutlineBoneTextures). */
-    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements)
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials)
     {
         /* A replay of a queue runs after the group closed: the draw enters it again, so what hides its shells is the silhouette of the whole */
         OutlineGroupShells.Frame group = outlineTable == null ? null : OutlineGroupShells.current();
-        ModelFormSoftDraw.MeshDraw body = this.meshDrawBody(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, outlineTable, shellTexture, elements);
+        ModelFormSoftDraw.MeshDraw body = this.meshDrawBody(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, outlineTable, shellTexture, elements, materials);
         ModelFormSoftDraw.MeshDraw inner = outlineTable == null || textures.isEmpty() ? body : (geometry) ->
         {
             Runnable draw = body.wrap(geometry);
@@ -576,7 +595,7 @@ public final class ModelFormDrawPipeline
         };
     }
 
-    private ModelFormSoftDraw.MeshDraw meshDrawBody(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements)
+    private ModelFormSoftDraw.MeshDraw meshDrawBody(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, OutlineGeometryTable outlineTable, Link shellTexture, ColorElementPlans elements, MaterialDrawSettings materials)
     {
         /* What the shells are drawn with when it is not what the body is (render layers): each group of shells has its own plan and opacity */
         List<ColorElementPlans.Group> groups = elements.groups();
@@ -599,7 +618,7 @@ public final class ModelFormDrawPipeline
             {
                 if (!bodyOff)
                 {
-                    model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
+                    this.renderBody(model, newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials, materials);
                 }
             }).run();
 
@@ -711,7 +730,7 @@ public final class ModelFormDrawPipeline
                 {
                     if (!bodyOff)
                     {
-                        model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
+                        this.renderBody(model, newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials, materials);
                     }
 
                     withBodyMask(selected, hiddenBy.getAsInt(), () ->
@@ -746,7 +765,7 @@ public final class ModelFormDrawPipeline
 
                     if (!bodyOff)
                     {
-                        model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
+                        this.renderBody(model, newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials, materials);
                     }
                 }).run();
 
@@ -1439,9 +1458,9 @@ public final class ModelFormDrawPipeline
     }
 
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */
-    private Runnable stampDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials)
+    private Runnable stampDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
-        return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys, textures, originalMaterials);
+        return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys, textures, originalMaterials, materials);
     }
 
     public void captureMatrices(ModelInstance model)

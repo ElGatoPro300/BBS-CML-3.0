@@ -33,7 +33,7 @@ public class UIWelcomeLanguageSlide extends UIElement
 
         this.title = UI.label(UIKeys.WELCOME_TITLE).labelAnchor(0.5F, 0.5F);
         this.subtitle = UI.label(UIKeys.WELCOME_SUBTITLE_LANGUAGE).labelAnchor(0.5F, 0.5F);
-        this.subtitle.color(0xaaaaaa, true);
+        this.subtitle.color(Colors.LIGHTER_GRAY, true);
 
         this.labels = BBSModClient.getL10n().getSupportedLanguageLabels();
         this.dropdown = new UIDropdown((b) -> this.selectLanguageByIndex(b.getValue()));
@@ -102,7 +102,7 @@ public class UIWelcomeLanguageSlide extends UIElement
             int cx = this.area.mx();
             int ty = this.area.y + 140;
 
-            context.batcher.text(shortCredits, cx - font.getWidth(shortCredits) / 2, ty, 0x888899, true);
+            context.batcher.text(shortCredits, cx - font.getWidth(shortCredits) / 2, ty, 0xff888899, true);
         }
 
         super.render(context);
@@ -184,7 +184,7 @@ public class UIWelcomeLanguageSlide extends UIElement
             String text = font.limitToWidth(this.title, this.area.w - 4);
             int tx = this.area.mx(font.getWidth(text));
             int ty = this.area.y + 22;
-            context.batcher.text(text, tx, ty, hover || selected ? Colors.WHITE : 0xaaaaaa, true);
+            context.batcher.text(text, tx, ty, hover || selected ? Colors.WHITE : Colors.LIGHTER_GRAY, true);
 
             super.render(context);
         }

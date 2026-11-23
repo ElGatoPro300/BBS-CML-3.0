@@ -182,25 +182,28 @@ public class CubicCubeRenderer implements ICubicRenderer
             u3.set(baseData.uvs.get(i * 3 + 2));
 
             /* Apply shape keys */
-            for (Map.Entry<String, Float> entry : this.shapeKeys.shapeKeys.entrySet())
+            if (this.shapeKeys != null && this.shapeKeys.shapeKeys != null)
             {
-                ModelData data = mesh.data.get(entry.getKey());
-                float value = entry.getValue();
-
-                if (data != null)
+                for (Map.Entry<String, Float> entry : this.shapeKeys.shapeKeys.entrySet())
                 {
-                    /* final = temporary + lerp(initial, current, x) - initial */
-                    this.relativeShift(v1, baseData.vertices.get(i * 3), data.vertices.get(i * 3), value);
-                    this.relativeShift(v2, baseData.vertices.get(i * 3 + 1), data.vertices.get(i * 3 + 1), value);
-                    this.relativeShift(v3, baseData.vertices.get(i * 3 + 2), data.vertices.get(i * 3 + 2), value);
+                    ModelData data = mesh.data.get(entry.getKey());
+                    float value = entry.getValue();
 
-                    this.relativeShift(n1, baseData.normals.get(i * 3), data.normals.get(i * 3), value);
-                    this.relativeShift(n2, baseData.normals.get(i * 3 + 1), data.normals.get(i * 3 + 1), value);
-                    this.relativeShift(n3, baseData.normals.get(i * 3 + 2), data.normals.get(i * 3 + 2), value);
+                    if (data != null)
+                    {
+                        /* final = temporary + lerp(initial, current, x) - initial */
+                        this.relativeShift(v1, baseData.vertices.get(i * 3), data.vertices.get(i * 3), value);
+                        this.relativeShift(v2, baseData.vertices.get(i * 3 + 1), data.vertices.get(i * 3 + 1), value);
+                        this.relativeShift(v3, baseData.vertices.get(i * 3 + 2), data.vertices.get(i * 3 + 2), value);
 
-                    this.relativeShift(u1, baseData.uvs.get(i * 3), data.uvs.get(i * 3), value);
-                    this.relativeShift(u2, baseData.uvs.get(i * 3 + 1), data.uvs.get(i * 3 + 1), value);
-                    this.relativeShift(u3, baseData.uvs.get(i * 3 + 2), data.uvs.get(i * 3 + 2), value);
+                        this.relativeShift(n1, baseData.normals.get(i * 3), data.normals.get(i * 3), value);
+                        this.relativeShift(n2, baseData.normals.get(i * 3 + 1), data.normals.get(i * 3 + 1), value);
+                        this.relativeShift(n3, baseData.normals.get(i * 3 + 2), data.normals.get(i * 3 + 2), value);
+
+                        this.relativeShift(u1, baseData.uvs.get(i * 3), data.uvs.get(i * 3), value);
+                        this.relativeShift(u2, baseData.uvs.get(i * 3 + 1), data.uvs.get(i * 3 + 1), value);
+                        this.relativeShift(u3, baseData.uvs.get(i * 3 + 2), data.uvs.get(i * 3 + 2), value);
+                    }
                 }
             }
 

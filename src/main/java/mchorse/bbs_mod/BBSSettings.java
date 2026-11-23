@@ -31,6 +31,9 @@ import java.util.HashSet;
 
 public class BBSSettings {
 	public static final int DEFAULT_STENCIL_HIGHLIGHT_COLOR = 0x800080ff;
+	public static final int MODEL_PREVIEW_CLASSIC = 0;
+	public static final int MODEL_PREVIEW_FROZEN = 1;
+	public static final int MODEL_PREVIEW_OPTIMIZED = 2;
 
 
 	public static ValueIKDebug ikDebug;
@@ -62,7 +65,7 @@ public class BBSSettings {
 	public static ValueFloat fov;
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
-	public static ValueBoolean freezeModels;
+	public static ValueInt modelPreviewMode;
 	public static ValueBoolean modifiersEnabled;
 	public static ValueBoolean modifiersRemoveFolderDeletesModifiers;
 	public static ValueBoolean variablesRemoveGroupDeletesVariables;
@@ -509,7 +512,7 @@ public class BBSSettings {
 		fov = builder.getFloat("fov", 40, 0, 180);
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
-		freezeModels = builder.getBoolean("freeze_models", false);
+		modelPreviewMode = builder.getInt("model_preview_mode", MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_OPTIMIZED);
 		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
         poseBoneMarks = new ValueBoneMarks("pose_bone_marks");
         poseBoneMarks.invisible();
@@ -709,7 +712,7 @@ public class BBSSettings {
 		irisImprovements = builder.getBoolean("enabled", true);
 		softTransparencyBackfaces = builder.getBoolean("soft_transparency_backfaces", true);
 		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
-		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
+		shaderShadowDither = builder.getBoolean("shader_shadow_dither", false);
 		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
 		softTransparencyBrightness = builder.getInt("soft_transparency_brightness", 0, 0, 100);
 		softTransparencyBrightnessPeak = builder.getInt("soft_transparency_brightness_peak", 250, 150, 1000);

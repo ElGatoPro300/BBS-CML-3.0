@@ -10,6 +10,8 @@ import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.math.molang.expressions.MolangValue;
 import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.List;
@@ -45,6 +47,32 @@ public class AnimationPart implements IMapSerializable
         if (data.has("translate")) parseChannel(this.x, this.y, this.z, data.get("translate"), MolangParser.ZERO);
         if (data.has("scale")) parseChannel(this.sx, this.sy, this.sz, data.get("scale"), MolangParser.ONE);
         if (data.has("rotate")) parseChannel(this.rx, this.ry, this.rz, data.get("rotate"), MolangParser.ZERO);
+        for (KeyframeChannel<MolangExpression> channel : this.channels)
+        {
+            if (channel.isEmpty() && data.has(channel.getId())) this.parseLegacyAxis(channel, data.get(channel.getId()));
+        }
+    }
+
+    private void parseLegacyAxis(KeyframeChannel<MolangExpression> channel, BaseType data)
+    {
+        ListType keys = data.isMap() ? data.asMap().getList("keyframes") : data.isList() ? data.asList() : new ListType();
+        for (BaseType element : keys)
+        {
+            if (!element.isMap()) continue;
+            MapType key = element.asMap();
+            MolangExpression fallback = channel.getId().startsWith("s") ? MolangParser.ONE : MolangParser.ZERO;
+            MolangExpression expression = key.has("value") ? this.parseValue(this.parser, key.get("value"), fallback) : fallback;
+            int index = channel.insert(key.getFloat("tick"), expression);
+            Keyframe<MolangExpression> frame = channel.get(index);
+            if (key.has("interp")) frame.getInterpolation().fromData(key.get("interp"));
+            if (key.has("curves")) frame.curves.fromData(key.get("curves"));
+            frame.setDuration(key.getFloat("duration"));
+            if (key.has("lx")) frame.lx = key.getFloat("lx");
+            if (key.has("ly")) frame.ly = key.getFloat("ly");
+            if (key.has("rx")) frame.rx = key.getFloat("rx");
+            if (key.has("ry")) frame.ry = key.getFloat("ry");
+        }
+        channel.sort();
     }
 
     private void parseChannel(KeyframeChannel<MolangExpression> x, KeyframeChannel<MolangExpression> y, KeyframeChannel<MolangExpression> z, BaseType data, MolangExpression defaultValue)
@@ -107,28 +135,34 @@ public class AnimationPart implements IMapSerializable
             relative.putString("rotation", "entity");
             data.put("relative_to", relative);
         }
-        data.put("translate", this.serializeChannel(this.x, this.y, this.z));
-        data.put("scale", this.serializeChannel(this.sx, this.sy, this.sz));
-        data.put("rotate", this.serializeChannel(this.rx, this.ry, this.rz));
+        data.put("translate", new ListType());
+        data.put("scale", new ListType());
+        data.put("rotate", new ListType());
+        for (KeyframeChannel<MolangExpression> channel : this.channels)
+        {
+            if (!channel.isEmpty()) data.put(channel.getId(), this.serializeAxis(channel));
+        }
     }
 
-    private ListType serializeChannel(KeyframeChannel<MolangExpression> x, KeyframeChannel<MolangExpression> y, KeyframeChannel<MolangExpression> z)
+    private MapType serializeAxis(KeyframeChannel<MolangExpression> channel)
     {
-        ListType list = new ListType();
-
-        /* TODO: for (AnimationVector keyframe : channel.keyframes)
+        MapType data = new MapType();
+        ListType keyframes = new ListType();
+        for (Keyframe<MolangExpression> frame : channel.getKeyframes())
         {
-            ListType keyframeList = new ListType();
-
-            keyframeList.addDouble(keyframe.time);
-            keyframeList.addString(AnimationInterpolation.toName(keyframe.interp));
-            keyframeList.add(keyframe.x.toData());
-            keyframeList.add(keyframe.y.toData());
-            keyframeList.add(keyframe.z.toData());
-
-            list.add(keyframeList);
-        } */
-
-        return list;
+            MapType key = new MapType();
+            key.putFloat("tick", frame.getTick());
+            key.put("value", frame.getValue().toData());
+            if (!frame.curves.isEmpty()) key.put("curves", frame.curves.toData());
+            if (frame.getDuration() != 0F) key.putFloat("duration", frame.getDuration());
+            if (!frame.getInterpolation().getInterp().equals(Interpolations.LINEAR)) key.put("interp", frame.getInterpolation().toData());
+            if (frame.lx != 5F) key.putFloat("lx", frame.lx);
+            if (frame.ly != 0F) key.putFloat("ly", frame.ly);
+            if (frame.rx != 5F) key.putFloat("rx", frame.rx);
+            if (frame.ry != 0F) key.putFloat("ry", frame.ry);
+            keyframes.add(key);
+        }
+        data.put("keyframes", keyframes);
+        return data;
     }
 }

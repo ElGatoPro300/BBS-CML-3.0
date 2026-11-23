@@ -3,6 +3,7 @@ package mchorse.bbs_mod.graphics.texture;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.thumbnails.FilmThumbnailLibrary;
+import mchorse.bbs_mod.forms.renderers.model.ModelPreviewCache;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -34,6 +35,12 @@ public class TextureManager implements IWatchDogListener
     /* Ticks added to the clock of the animated textures while a form that a Step holds is drawn */
     private int tickOffset;
     private final FilmThumbnailLibrary filmThumbnails = new FilmThumbnailLibrary();
+    private final ModelPreviewCache modelPreviews = new ModelPreviewCache();
+
+    public ModelPreviewCache getModelPreviews()
+    {
+        return this.modelPreviews;
+    }
 
     public TextureManager(AssetProvider provider)
     {
@@ -269,6 +276,7 @@ public class TextureManager implements IWatchDogListener
 
     public void delete()
     {
+        this.modelPreviews.clear();
         this.filmThumbnails.clear();
         for (Texture texture : this.textures.values())
         {
@@ -308,6 +316,7 @@ public class TextureManager implements IWatchDogListener
     @Override
     public void accept(Path path, WatchDogEvent event)
     {
+        this.modelPreviews.clear();
         Link link = BBSMod.getProvider().getLink(path.toFile());
 
         if (link == null)

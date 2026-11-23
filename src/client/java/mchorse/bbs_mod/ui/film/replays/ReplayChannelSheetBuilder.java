@@ -18,6 +18,7 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.AddonTrackPresentation;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
@@ -135,6 +136,7 @@ public final class ReplayChannelSheetBuilder
         Form lastForm = null;
         List<UIKeyframeSheet> formSheets = new ArrayList<>();
 
+        ModelMaterialTracks.prepare(replay.form.get());
         for (String key : FormUtils.collectPropertyPaths(replay.form.get()))
         {
             KeyframeChannel property = replay.properties.getOrCreate(replay.form.get(), key);
@@ -152,7 +154,7 @@ public final class ReplayChannelSheetBuilder
             {
                 BaseValueBasic formProperty = FormUtils.getProperty(replay.form.get(), key);
                 Form form
-                    = formProperty.getParent() instanceof Form ? (Form) formProperty.getParent() : null;
+                    = FormUtils.getForm(formProperty);
 
                 if (form != lastForm)
                 {

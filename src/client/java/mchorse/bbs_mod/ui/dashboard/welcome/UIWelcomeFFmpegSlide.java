@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.FFMpegUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -34,7 +35,7 @@ public class UIWelcomeFFmpegSlide extends UIElement
 
         this.title = UI.label(UIKeys.WELCOME_TITLE).labelAnchor(0.5F, 0.5F);
         this.subtitle = UI.label(UIKeys.WELCOME_SUBTITLE_FFMPEG).labelAnchor(0.5F, 0.5F);
-        this.subtitle.color(0xaaaaaa, true);
+        this.subtitle.color(Colors.LIGHTER_GRAY, true);
 
         this.pickButton = new UIButton(UIKeys.WELCOME_FFMPEG_PICK, (b) -> this.findOrPickFFmpeg());
         this.guideButton = new UIButton(UIKeys.WELCOME_TUTORIALS, (b) -> UIUtils.openWebLink(UIKeys.GENERAL_FFMPEG_ERROR_GUIDE_LINK.get()));
@@ -91,18 +92,18 @@ public class UIWelcomeFFmpegSlide extends UIElement
         if (this.available)
         {
             String text = "✔ " + UIKeys.WELCOME_FFMPEG_FOUND.get();
-            context.batcher.text(text, cx - font.getWidth(text) / 2, statusY, 0x44ee88, true);
+            context.batcher.text(text, cx - font.getWidth(text) / 2, statusY, 0xff44ee88, true);
 
             String pathShort = font.limitToWidth(currentPath, this.area.w - 40);
-            context.batcher.text(pathShort, cx - font.getWidth(pathShort) / 2, statusY + 16, 0x888899, true);
+            context.batcher.text(pathShort, cx - font.getWidth(pathShort) / 2, statusY + 16, 0xff888899, true);
         }
         else
         {
             String text = "✖ " + UIKeys.WELCOME_FFMPEG_NOT_FOUND.get();
-            context.batcher.text(text, cx - font.getWidth(text) / 2, statusY, 0xff5555, true);
+            context.batcher.text(text, cx - font.getWidth(text) / 2, statusY, 0xffff5555, true);
 
             String hint = font.limitToWidth(currentPath.isEmpty() ? "No path set" : currentPath, this.area.w - 40);
-            context.batcher.text(hint, cx - font.getWidth(hint) / 2, statusY + 16, 0x888899, true);
+            context.batcher.text(hint, cx - font.getWidth(hint) / 2, statusY + 16, 0xff888899, true);
         }
 
         super.render(context);
