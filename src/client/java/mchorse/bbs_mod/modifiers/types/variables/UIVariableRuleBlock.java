@@ -46,6 +46,8 @@ import java.util.function.Supplier;
  */
 public class UIVariableRuleBlock extends UIElement
 {
+    private static final int STACKED_GAP = 6;
+
     private final VariableRule rule;
     private final VariablesModifier owner;
     private final Supplier<List<Modifier>> host;
@@ -492,7 +494,7 @@ public class UIVariableRuleBlock extends UIElement
         boolean literal = !this.formulaShown && text.matches("-?\\d+");
         UIElement field = literal
             ? this.typed(type, Float.parseFloat(text), (v) -> this.rule.expression.set(String.valueOf(Math.round(v))))
-            : this.text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.expression, true);
+            : this.textbox(this.rule.expression, true);
         UIIcon switcher = new UIIcon(Icons.CODE, (b) ->
         {
             if (literal)
@@ -516,7 +518,22 @@ public class UIVariableRuleBlock extends UIElement
         switcher.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_EXPRESSION);
         switcher.w(20);
 
-        return UI.row(4, field, switcher);
+        UIElement row = UI.row(4, field, switcher);
+
+        /* The formula goes under its label, the input of its type goes beside it */
+        return literal ? row : this.stacked(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, row);
+    }
+
+    /** A label over its input, which takes the whole width: for the formulas, that need the room more than the numbers. */
+    private UIElement stacked(IKey label, UIElement input)
+    {
+        UIElement column = new UIElement();
+
+        /* The label sits on its input, and a gap after the block keeps it apart from the next label */
+        column.column(0).vertical().stretch();
+        column.add(UI.label(label, 11), input.h(20), new UIElement().h(STACKED_GAP));
+
+        return column;
     }
 
     /** A button that opens the list of options of an enum target; {@code write} receives the index. */
@@ -731,6 +748,13 @@ public class UIVariableRuleBlock extends UIElement
             return new UIElement();
         }
 
+        UITextbox box = this.textbox(value, formula);
+
+        return formula ? this.stacked(label, box) : UI.labelRow(label, box);
+    }
+
+    private UITextbox textbox(ValueString value, boolean formula)
+    {
         UITextbox box = new UITextbox(256, null);
 
         box.setText(value.get());
@@ -742,7 +766,7 @@ public class UIVariableRuleBlock extends UIElement
             this.colorText(box, text, formula);
         };
 
-        return UI.labelRow(label, box);
+        return box;
     }
 
     private void colorText(UITextbox box, String text, boolean formula)

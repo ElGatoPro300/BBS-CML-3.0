@@ -12,27 +12,43 @@ import java.util.function.Supplier;
  */
 public final class RuleTargetNode
 {
+    public static final int NO_ACCENT = -1;
+
     private final String id;
     private final Supplier<IKey> label;
     private final Supplier<List<RuleTargetNode>> children;
     private final Runnable pick;
+    private final int accent;
 
-    private RuleTargetNode(String id, Supplier<IKey> label, Supplier<List<RuleTargetNode>> children, Runnable pick)
+    private RuleTargetNode(String id, Supplier<IKey> label, Supplier<List<RuleTargetNode>> children, Runnable pick, int accent)
     {
         this.id = id;
         this.label = label;
         this.children = children;
         this.pick = pick;
+        this.accent = accent;
     }
 
     public static RuleTargetNode group(String id, Supplier<IKey> label, Supplier<List<RuleTargetNode>> children)
     {
-        return new RuleTargetNode(id, label, children, null);
+        return new RuleTargetNode(id, label, children, null, NO_ACCENT);
+    }
+
+    /** A group with a color (RGB): its row and the rows under it are drawn with a bar and a gradient of it. */
+    public static RuleTargetNode group(String id, Supplier<IKey> label, int accent, Supplier<List<RuleTargetNode>> children)
+    {
+        return new RuleTargetNode(id, label, children, null, accent & 0xFFFFFF);
     }
 
     public static RuleTargetNode leaf(String id, Supplier<IKey> label, Runnable pick)
     {
-        return new RuleTargetNode(id, label, null, pick);
+        return new RuleTargetNode(id, label, null, pick, NO_ACCENT);
+    }
+
+    /** The color of the row, or {@link #NO_ACCENT} when it takes the one of the group it is in. */
+    public int accent()
+    {
+        return this.accent;
     }
 
     /** A stable path: the same row has the same id every time the picker is built, so its open or closed state can be kept. */

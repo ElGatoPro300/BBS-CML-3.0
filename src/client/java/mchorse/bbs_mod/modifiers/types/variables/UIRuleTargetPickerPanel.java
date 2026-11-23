@@ -10,7 +10,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
@@ -29,6 +28,8 @@ public class UIRuleTargetPickerPanel extends UIOverlayPanel
 {
     private static final int ROW_HEIGHT = 18;
     private static final int INDENT = 12;
+    private static final int CHEVRON_WIDTH = 7;
+    private static final int CHEVRON_HEIGHT = 4;
     /* Only the rows down to this depth are remembered between sessions; a rig can have a hundred bones */
     private static final int REMEMBERED_DEPTH = 1;
 
@@ -67,7 +68,7 @@ public class UIRuleTargetPickerPanel extends UIOverlayPanel
         String query = this.search.getText().trim().toLowerCase(Locale.ROOT);
         List<Row> rows = new ArrayList<>();
 
-        this.collect(this.roots, 0, query, rows);
+        this.collect(this.roots, 0, query, RuleTargetNode.NO_ACCENT, rows);
 
         double scroll = this.list.scroll.getScroll();
 
@@ -87,7 +88,7 @@ public class UIRuleTargetPickerPanel extends UIOverlayPanel
         }
     }
 
-    private void collect(List<RuleTargetNode> nodes, int depth, String query, List<Row> out)
+    private void collect(List<RuleTargetNode> nodes, int depth, String query, int inherited, List<Row> out)
     {
         for (RuleTargetNode node : nodes)
         {
@@ -97,12 +98,13 @@ public class UIRuleTargetPickerPanel extends UIOverlayPanel
             }
 
             boolean open = node.isGroup() && this.isOpen(node, depth, query);
+            int accent = node.accent() == RuleTargetNode.NO_ACCENT ? inherited : node.accent();
 
-            out.add(new Row(node, depth, open));
+            out.add(new Row(node, depth, open, accent));
 
             if (open)
             {
-                this.collect(node.children(), depth + 1, query, out);
+                this.collect(node.children(), depth + 1, query, accent, out);
             }
         }
     }
@@ -186,14 +188,16 @@ public class UIRuleTargetPickerPanel extends UIOverlayPanel
         private final RuleTargetNode node;
         private final int depth;
         private final boolean open;
+        private final int accent;
 
-        private Row(RuleTargetNode node, int depth, boolean open)
+        private Row(RuleTargetNode node, int depth, boolean open, int accent)
         {
             super(null);
 
             this.node = node;
             this.depth = depth;
             this.open = open;
+            this.accent = accent;
 
             this.h(ROW_HEIGHT);
         }
@@ -218,13 +222,48 @@ public class UIRuleTargetPickerPanel extends UIOverlayPanel
             }
         }
 
+        /** A bar of the color of the modifier at the left and a gradient along the row; stronger on the modifier than under it. */
+        private void renderAccent(UIContext context, boolean top)
+        {
+            int bar = (top ? Colors.A100 : Colors.A50) | this.accent;
+            int from = (top ? Colors.A25 : 0x14000000) | this.accent;
+
+            context.batcher.box(this.area.x, this.area.y, this.area.x + 2, this.area.ey(), bar);
+            context.batcher.gradientHBox(this.area.x + 2, this.area.y, this.area.ex(), this.area.ey(), from, this.accent);
+        }
+
+        /** A chevron that points right when the row is closed and down when it is open. */
+        private void renderChevron(UIContext context, int x)
+        {
+            int y = this.area.my();
+
+            if (this.open)
+            {
+                for (int i = 0; i < CHEVRON_HEIGHT; i++)
+                {
+                    context.batcher.box(x + i, y - 1 + i, x + CHEVRON_WIDTH - i, y + i, Colors.WHITE);
+                }
+
+                return;
+            }
+
+            for (int i = 0; i < CHEVRON_HEIGHT; i++)
+            {
+                context.batcher.box(x + 1 + i, y - 3 + i, x + 2 + i, y + 4 - i, Colors.WHITE);
+            }
+        }
+
         @Override
         protected void renderSkin(UIContext context)
         {
             boolean top = this.depth == 0;
             int x = this.area.x + this.depth * INDENT + 2;
 
-            if (top)
+            if (this.accent != RuleTargetNode.NO_ACCENT)
+            {
+                this.renderAccent(context, top);
+            }
+            else if (top)
             {
                 this.area.render(context.batcher, 0x44000000);
             }
@@ -236,9 +275,9 @@ public class UIRuleTargetPickerPanel extends UIOverlayPanel
 
             if (this.node.isGroup())
             {
-                context.batcher.icon(this.open ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT, Colors.WHITE, x, this.area.y + 1);
+                this.renderChevron(context, x + 2);
 
-                x += 16;
+                x += 14;
             }
             else
             {

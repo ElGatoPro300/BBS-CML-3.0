@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -15,7 +16,9 @@ import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.ui.UIKeys;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The targets a rule can write to, as the tree its picker shows: one group per modifier of the host (in stack order) holding
@@ -57,15 +60,7 @@ public final class RuleTargetTree
             Modifier modifier = host.get(i);
             int position = i + 1;
             String id = modifier.instanceId.get();
-            List<RuleTargetNode> children = new ArrayList<>();
-
-            for (ModifierRuleTargets.Target target : targets)
-            {
-                if (target.modifierId().equals(id))
-                {
-                    children.add(RuleTargetNode.leaf(id + "/" + target.paramId(), () -> paramLabel(modifier, target), () -> picks.target(target)));
-                }
-            }
+            List<RuleTargetNode> children = params(modifier, targets, picks);
 
             if (limbOwners.contains(modifier))
             {
@@ -84,11 +79,78 @@ public final class RuleTargetTree
 
             if (!children.isEmpty())
             {
-                roots.add(RuleTargetNode.group(id, () -> IKey.constant(position + ". " + typeName(modifier).get()), () -> children));
+                IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+                int accent = descriptor == null ? 0xA9B5CF : descriptor.getMenuAccentColor();
+
+                roots.add(RuleTargetNode.group(id, () -> IKey.constant(position + ". " + typeName(modifier).get()), accent, () -> children));
             }
         }
 
         return roots;
+    }
+
+    /**
+     * The parameters of a modifier: the ones that are in a group the type declares for its tracks (the channels of a color, say)
+     * go under a row with the name of the group, as the timeline has them, so repeated names can be told apart; the others stay
+     * as plain rows, before the groups.
+     */
+    private static List<RuleTargetNode> params(Modifier modifier, List<ModifierRuleTargets.Target> targets, Picks picks)
+    {
+        String id = modifier.instanceId.get();
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+        IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+        List<DopeParamGroup> groups = type == null ? List.of() : type.getDopeParamGroups();
+        Set<String> grouped = new HashSet<>();
+        List<ModifierRuleTargets.Target> own = new ArrayList<>();
+        List<RuleTargetNode> rows = new ArrayList<>();
+
+        for (DopeParamGroup group : groups)
+        {
+            grouped.addAll(group.params());
+        }
+
+        for (ModifierRuleTargets.Target target : targets)
+        {
+            if (target.modifierId().equals(id))
+            {
+                own.add(target);
+
+                if (!grouped.contains(target.paramId()))
+                {
+                    rows.add(paramLeaf(modifier, target, id + "/" + target.paramId(), picks));
+                }
+            }
+        }
+
+        for (DopeParamGroup group : groups)
+        {
+            List<RuleTargetNode> leaves = new ArrayList<>();
+
+            for (String paramId : group.params())
+            {
+                for (ModifierRuleTargets.Target target : own)
+                {
+                    if (target.paramId().equals(paramId))
+                    {
+                        leaves.add(paramLeaf(modifier, target, id + "/" + target.paramId(), picks));
+                    }
+                }
+            }
+
+            if (!leaves.isEmpty())
+            {
+                IKey label = descriptor == null ? IKey.constant(group.id()) : descriptor.getDopeParamGroupLabel(group.id());
+
+                rows.add(RuleTargetNode.group(id + "/group." + group.id(), () -> label, () -> leaves));
+            }
+        }
+
+        return rows;
+    }
+
+    private static RuleTargetNode paramLeaf(Modifier modifier, ModifierRuleTargets.Target target, String id, Picks picks)
+    {
+        return RuleTargetNode.leaf(id, () -> paramLabel(modifier, target), () -> picks.target(target));
     }
 
     /** The limbs of a modifier: a leaf per bone when the family has one parameter, else a group per bone with a leaf per channel. */
