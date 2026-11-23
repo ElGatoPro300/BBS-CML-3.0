@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Válasszon egy mappát textúrákkal a véletlenszerű kiosztáshoz:",
     "bbs.ui.scene.replays.random_textures.error": "Válasszon egy .png fájlokat tartalmazó mappát, és győződjön meg róla, hogy a visszajátszások rendelkeznek textúra tulajdonsággal.",
     "bbs.ui.scene.replays.random_textures.title": "Véletlenszerű textúrák",
+    "bbs.ui.screen_panels.use_keyframes": "Kulcskockák használata",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Be: a tulajdonságok módosítása kulcskockákat szúr be. Ki: egyetlen érték vonatkozik a klip teljes időtartamára.",
     "bbs.ui.search": "Keresés...",
     "bbs.ui.select_folder.title": "Mappa kiválasztása",
     "bbs.ui.selection.actions": "Műveletek",

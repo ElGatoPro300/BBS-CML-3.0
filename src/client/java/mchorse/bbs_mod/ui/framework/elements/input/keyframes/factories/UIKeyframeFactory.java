@@ -2,8 +2,10 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
 import mchorse.bbs_mod.camera.clips.hud.HudProperty;
+import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -142,8 +144,56 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         }
     }
 
+    /**
+     * The target and attachment tracks of a tracker clip pick an actor or a bone from a menu instead
+     * of taking a typed value, so they get their own editors.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static UIKeyframeFactory createTrackerPanel(Keyframe keyframe, UIKeyframes editor)
+    {
+        BaseValue parent = keyframe.getParent();
+
+        while (parent != null && !(parent instanceof TrackerClip))
+        {
+            parent = parent.getParent();
+        }
+
+        if (parent == null || editor == null || editor.getGraph() == null)
+        {
+            return null;
+        }
+
+        UIKeyframeSheet sheet = editor.getGraph().getSheet(keyframe);
+
+        if (sheet == null)
+        {
+            return null;
+        }
+
+        if (keyframe.getFactory() == KeyframeFactories.DOUBLE && "target".equals(sheet.id))
+        {
+            return new UITrackerTargetKeyframeFactory(keyframe, editor);
+        }
+
+        if (keyframe.getFactory() == KeyframeFactories.STRING && "attachment".equals(sheet.id))
+        {
+            return new UITrackerAttachmentKeyframeFactory(keyframe, editor);
+        }
+
+        return null;
+    }
+
     public static <T> UIKeyframeFactory createPanel(Keyframe<T> keyframe, UIKeyframes editor)
     {
+        UIKeyframeFactory tracker = createTrackerPanel(keyframe, editor);
+
+        if (tracker != null)
+        {
+            tracker.scroll.scroll.setScroll(SCROLLS.getOrDefault(keyframe.getFactory(), 0));
+
+            return tracker;
+        }
+
         IUIKeyframeFactoryFactory<T> factory = getPropertyFactory(keyframe, editor);
 
         if (factory == null)

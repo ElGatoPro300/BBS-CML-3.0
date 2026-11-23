@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Wählen Sie einen Ordner mit Texturen:",
     "bbs.ui.scene.replays.random_textures.error": "Wählen Sie einen Ordner mit .png-Texturen.",
     "bbs.ui.scene.replays.random_textures.title": "Zufällige Texturen",
+    "bbs.ui.screen_panels.use_keyframes": "Keyframes verwenden",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Ein: Eigenschaftsänderungen fügen Keyframes ein. Aus: Ein Wert gilt für die gesamte Clipdauer.",
     "bbs.ui.search": "Suchen...",
     "bbs.ui.select_folder.title": "Ordner auswählen",
     "bbs.ui.selection.actions": "Aktionen",

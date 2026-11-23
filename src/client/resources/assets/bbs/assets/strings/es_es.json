@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Elige una carpeta con texturas para aplicar aleatoriamente a los replays seleccionados:",
     "bbs.ui.scene.replays.random_textures.error": "Elige una carpeta con texturas .png y asegúrate de que los replays tengan propiedad de textura.",
     "bbs.ui.scene.replays.random_textures.title": "Texturas aleatorias",
+    "bbs.ui.screen_panels.use_keyframes": "Usar fotogramas clave",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Activado: los cambios insertan fotogramas clave. Desactivado: un único valor para toda la duración del clip.",
     "bbs.ui.search": "Buscar...",
     "bbs.ui.select_folder.title": "Seleccionar carpeta",
     "bbs.ui.selection.actions": "Acciones",

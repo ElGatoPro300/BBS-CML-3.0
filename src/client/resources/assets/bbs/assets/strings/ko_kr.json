@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "무작위로 적용할 텍스처 폴더를 선택하세요:",
     "bbs.ui.scene.replays.random_textures.error": ".png 텍스처가 있는 폴더를 선택하고 리플레이에 텍스처 속성이 있는지 확인하세요.",
     "bbs.ui.scene.replays.random_textures.title": "무작위 텍스처",
+    "bbs.ui.screen_panels.use_keyframes": "키프레임 사용",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "켜기: 속성 변경으로 인해 키프레임이 삽입됩니다. 끄기: 전체 클립 지속 시간에 하나의 값이 적용됩니다.",
     "bbs.ui.search": "검색...",
     "bbs.ui.select_folder.title": "폴더 선택",
     "bbs.ui.selection.actions": "작업",

@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Seçilmiş təkrarlara təsadüfi tətbiq etmək üçün teksturalı qovluq seçin:",
     "bbs.ui.scene.replays.random_textures.error": ".png teksturalı qovluq seçin və təkrarların tekstura xüsusiyyətinə malik olduğundan əmin olun.",
     "bbs.ui.scene.replays.random_textures.title": "Təsadüfi dokular",
+    "bbs.ui.screen_panels.use_keyframes": "Açar kadrlardan istifadə et",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Aktiv: xassə dəyişiklikləri açar kadrlar əlavə edir. Deaktiv: bütün klip müddəti üçün bir dəyər tətbiq olunur.",
     "bbs.ui.search": "Axtar...",
     "bbs.ui.select_folder.title": "Qovluq seçin",
     "bbs.ui.selection.actions": "Fəaliyyətlər",

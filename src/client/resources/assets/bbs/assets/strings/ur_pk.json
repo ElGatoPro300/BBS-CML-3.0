@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "بے ترتیب لاگو کرنے کے لیے بناوٹ والا فولڈر منتخب کریں:",
     "bbs.ui.scene.replays.random_textures.error": ".png بناوٹ والا فولڈر منتخب کریں اور یقینی بنائیں کہ ری پلیز میں بناوٹ کی خصوصیت ہے۔",
     "bbs.ui.scene.replays.random_textures.title": "بے ترتیب بناوٹ",
+    "bbs.ui.screen_panels.use_keyframes": "کلیدی فریم استعمال کریں",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "آن: پراپرٹی کی تبدیلیاں کلیدی فریم داخل کریں۔ آف: کلپ کی پوری مدت کے لیے ایک قدر لاگو ہوتی ہے۔",
     "bbs.ui.search": "تلاش...",
     "bbs.ui.select_folder.title": "فولڈر منتخب کریں",
     "bbs.ui.selection.actions": "اعمال",

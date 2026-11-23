@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Оберіть папку з текстурами для випадкового застосування:",
     "bbs.ui.scene.replays.random_textures.error": "Оберіть папку з файлами .png та переконайтеся, що записи мають властивість текстури.",
     "bbs.ui.scene.replays.random_textures.title": "Випадкові текстури",
+    "bbs.ui.screen_panels.use_keyframes": "Використовувати ключові кадри",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Увімкнено: зміни властивостей вставляють ключові кадри. Вимкнено: одне значення застосовується для всієї тривалості кліпу.",
     "bbs.ui.search": "Шукати...",
     "bbs.ui.select_folder.title": "Обрати папку",
     "bbs.ui.selection.actions": "Дії",

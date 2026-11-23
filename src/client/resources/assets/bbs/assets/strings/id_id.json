@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Pilih folder dengan tekstur untuk diterapkan secara acak:",
     "bbs.ui.scene.replays.random_textures.error": "Pilih folder berisi file .png dan pastikan rekaman memiliki properti tekstur.",
     "bbs.ui.scene.replays.random_textures.title": "Tekstur Acak",
+    "bbs.ui.screen_panels.use_keyframes": "Gunakan keyframe",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Aktif: perubahan properti menyisipkan keyframe. Mati: satu nilai berlaku untuk seluruh durasi klip.",
     "bbs.ui.search": "Cari...",
     "bbs.ui.select_folder.title": "Pilih Folder",
     "bbs.ui.selection.actions": "Aksi",

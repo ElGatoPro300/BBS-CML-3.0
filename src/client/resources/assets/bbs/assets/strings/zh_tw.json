@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "選擇包含材质的資料夾：",
     "bbs.ui.scene.replays.random_textures.error": "请選擇包含 .png 材质的資料夾。",
     "bbs.ui.scene.replays.random_textures.title": "随机材质",
+    "bbs.ui.screen_panels.use_keyframes": "使用關鍵幀",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "開啟：屬性變更插入關鍵幀。關閉：一個值適用於整個剪輯持續時間。",
     "bbs.ui.search": "搜索...",
     "bbs.ui.select_folder.title": "選擇資料夾",
     "bbs.ui.selection.actions": "動作",

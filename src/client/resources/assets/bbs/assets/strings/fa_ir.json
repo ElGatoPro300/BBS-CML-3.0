@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "پوشه ای با بافت انتخاب کنید تا به طور تصادفی روی پخش مجدد انتخاب شده اعمال شود:",
     "bbs.ui.scene.replays.random_textures.error": "پوشه‌ای با بافت‌های png. انتخاب کنید و مطمئن شوید که تکرارها دارای ویژگی بافت هستند.",
     "bbs.ui.scene.replays.random_textures.title": "بافت های تصادفی",
+    "bbs.ui.screen_panels.use_keyframes": "استفاده از کی‌فریم",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "روشن: تغییر ویژگی‌ها کی‌فریم درج می‌کند. خاموش: یک مقدار برای کل مدت کلیپ اعمال می‌شود.",
     "bbs.ui.search": "جستجو...",
     "bbs.ui.select_folder.title": "پوشه را انتخاب کنید",
     "bbs.ui.selection.actions": "اقدامات",

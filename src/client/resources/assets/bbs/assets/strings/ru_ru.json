@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Выберите папку с текстурами, которые будут случайно применены к выбранным реплеям:",
     "bbs.ui.scene.replays.random_textures.error": "Выберите папку с .png текстурами и убедитесь, что у реплеев есть свойство texture.",
     "bbs.ui.scene.replays.random_textures.title": "Рандомные текстуры",
+    "bbs.ui.screen_panels.use_keyframes": "Использовать ключевые кадры",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Вкл.: изменение свойства добавляет ключевые кадры. Выкл.: одно значение применяется ко всей длительности клипа.",
     "bbs.ui.search": "Поиск...",
     "bbs.ui.select_folder.title": "Выбрать папку",
     "bbs.ui.selection.actions": "Действия",

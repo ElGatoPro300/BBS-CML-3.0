@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Chọn thư mục chứa họa tiết để áp dụng ngẫu nhiên:",
     "bbs.ui.scene.replays.random_textures.error": "Hãy chọn thư mục chứa các tệp .png và đảm bảo các bản ghi có thuộc tính họa tiết.",
     "bbs.ui.scene.replays.random_textures.title": "Họa tiết ngẫu nhiên",
+    "bbs.ui.screen_panels.use_keyframes": "Dùng keyframe",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Bật: thay đổi thuộc tính sẽ chèn keyframe. Tắt: một giá trị áp dụng cho toàn bộ thời lượng clip.",
     "bbs.ui.search": "Tìm kiếm...",
     "bbs.ui.select_folder.title": "Chọn thư mục",
     "bbs.ui.selection.actions": "Hành động",
