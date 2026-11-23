@@ -16,8 +16,8 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;

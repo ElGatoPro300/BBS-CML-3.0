@@ -6,8 +6,8 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;

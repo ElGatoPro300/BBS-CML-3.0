@@ -1,4 +1,4 @@
-package mchorse.bbs_mod.modifiers.outlinegeometry;
+package mchorse.bbs_mod.modifiers.outlinegradient;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -90,6 +90,15 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
         return new OutlineGradient(sorted, finite(tx), finite(ty), finite(tz), finite(rx), finite(ry), finite(rz), finite(px), finite(py), finite(pz), Float.isFinite(cycles) ? Math.max(MIN_CYCLES, Math.min(MAX_CYCLES, cycles)) : 1F, false);
     }
 
+    /** The color with its alpha multiplied by an opacity; a non-finite opacity leaves it unchanged. */
+    public static int fade(int argb, float opacity)
+    {
+        float factor = Float.isFinite(opacity) ? Math.max(0F, Math.min(1F, opacity)) : 1F;
+        int alpha = Math.round((argb >>> 24) * factor);
+
+        return alpha << 24 | argb & 0xFFFFFF;
+    }
+
     private static float finite(float value)
     {
         return Float.isFinite(value) ? value : 0F;
@@ -108,7 +117,7 @@ public record OutlineGradient(List<Stop> stops, float tx, float ty, float tz, fl
 
         for (Stop stop : this.stops)
         {
-            faded.add(new Stop(OutlineFaceColors.fade(stop.argb(), opacity), stop.position()));
+            faded.add(new Stop(fade(stop.argb(), opacity), stop.position()));
         }
 
         return new OutlineGradient(faded, this.tx, this.ty, this.tz, this.rx, this.ry, this.rz, this.px, this.py, this.pz, this.cycles, this.inherited);

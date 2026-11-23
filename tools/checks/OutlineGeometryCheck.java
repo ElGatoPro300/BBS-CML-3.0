@@ -14,7 +14,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;

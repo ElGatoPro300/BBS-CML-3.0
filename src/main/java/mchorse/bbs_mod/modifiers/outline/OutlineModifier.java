@@ -6,10 +6,13 @@ import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
@@ -23,6 +26,10 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
  */
 public class OutlineModifier extends Modifier implements IOutlineModifier
 {
+    public static final String GRADIENT_ANGLE = "gradient_angle";
+    public static final String GRADIENT_OFFSET = "gradient_offset";
+    public static final String GRADIENT_SCALE = "gradient_scale";
+
     public final ValueFloat colorR = new ValueFloat("color_r", 1F, 0F, 1F);
     public final ValueFloat colorG = new ValueFloat("color_g", 1F, 0F, 1F);
     public final ValueFloat colorB = new ValueFloat("color_b", 1F, 0F, 1F);
@@ -35,6 +42,16 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     public final ValueFloat rainbowScale = new ValueFloat("rainbow_scale", OutlineStyle.DEFAULT_SCALE, OutlineStyle.MIN_SCALE, OutlineStyle.MAX_SCALE);
     /** Whether the rainbow runs on the clock of the frame (the tick of the modifier) instead of the wall clock. Animatable (held between keys). */
     public final ValueBoolean deterministic = new ValueBoolean("deterministic", true);
+    /** The id of an {@link OutlineColorMode}. Stored, not keyed. */
+    public final ValueString colorMode = new ValueString("color_mode", OutlineColorMode.SOLID.id);
+    /** The colors of the gradient (their count, stored, and their parts, animatable), shared with the Outline (Geometry). */
+    public final OutlineGradientStops gradientStops;
+    /** The direction of the axis of the gradient on the screen, in degrees. Animatable. */
+    public final ValueFloat gradientAngle = new ValueFloat(GRADIENT_ANGLE, 0F);
+    /** How far the colors are shifted along the axis, in cycles. Animatable. */
+    public final ValueFloat gradientOffset = new ValueFloat(GRADIENT_OFFSET, 0F);
+    /** How many times the colors repeat over the screen. Animatable. */
+    public final ValueFloat gradientScale = new ValueFloat(GRADIENT_SCALE, 1F, OutlineGradient.MIN_CYCLES, OutlineGradient.MAX_CYCLES);
 
     public OutlineModifier()
     {
@@ -47,6 +64,35 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
         this.add(this.rainbowSpeed);
         this.add(this.rainbowScale);
         this.add(this.deterministic);
+        this.add(this.colorMode);
+        this.gradientStops = new OutlineGradientStops(this::add);
+        this.add(this.gradientAngle);
+        this.add(this.gradientOffset);
+        this.add(this.gradientScale);
+    }
+
+    public OutlineColorMode getColorMode()
+    {
+        return OutlineColorMode.byId(this.colorMode.get());
+    }
+
+    /** The custom gradient at a tick (keyed or driven by a rule), or the empty one when the outline is not in the gradient mode. */
+    private OutlineScreenGradient resolveGradient(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    {
+        if (this.getColorMode() != OutlineColorMode.GRADIENT)
+        {
+            return OutlineScreenGradient.NONE;
+        }
+
+        String id = this.instanceId.get();
+
+        return OutlineScreenGradient.of(
+            this.gradientStops.resolve(id, keyContext, maps, tick),
+            /* The scale is in half cycles, as in the Geometry outline: with the two default colors at 0 and 0.5, a scale of 1 shows them once */
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, GRADIENT_SCALE, tick, this.gradientScale.get()) * 0.5F,
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, GRADIENT_ANGLE, tick, this.gradientAngle.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, GRADIENT_OFFSET, tick, this.gradientOffset.get())
+        );
     }
 
     @Override
@@ -101,7 +147,8 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_speed", tick, this.rainbowSpeed.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_scale", tick, this.rainbowScale.get()),
             tick,
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get())
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get()),
+            this.resolveGradient(keyContext, maps, tick)
         );
     }
 

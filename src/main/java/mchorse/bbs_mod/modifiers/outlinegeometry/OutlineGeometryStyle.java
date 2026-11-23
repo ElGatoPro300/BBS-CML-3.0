@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.outlinegeometry;
 
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.resources.Link;
 
 import java.util.ArrayList;

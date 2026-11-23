@@ -305,7 +305,7 @@ public class RenderLayersCheck
 
         /* RL7: the parts of the Visual outline carry the render layers of their modifier; equal styles with other reach are not merged */
         OutlineTable halo = new OutlineTable();
-        OutlineStyle haloStyle = new OutlineStyle(0xFFFFFFFF, 2F, false, 1F, 1F, 0F, true);
+        OutlineStyle haloStyle = new OutlineStyle(0xFFFFFFFF, 2F, false, 1F, 1F, 0F, true, mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient.NONE);
 
         halo.contribute(haloStyle, List.of("limb/arm"), false);
         halo.contribute(haloStyle, List.of("limb/leg"), false, new RenderLayerReach(RenderLayerSet.of(0, 1)), shell);

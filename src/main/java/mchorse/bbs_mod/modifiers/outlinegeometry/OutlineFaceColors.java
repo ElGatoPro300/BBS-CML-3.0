@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.outlinegeometry;
 
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+
 /**
  * The colors of the six sides of a cube, packed ARGB each. Used by the Faces mode of an Outline (Geometry). Zero-UI.
  */
@@ -57,9 +59,6 @@ public record OutlineFaceColors(int front, int right, int back, int left, int to
     /** The color with its alpha multiplied by an opacity; a non-finite opacity leaves it unchanged. */
     static int fade(int argb, float opacity)
     {
-        float factor = Float.isFinite(opacity) ? Math.max(0F, Math.min(1F, opacity)) : 1F;
-        int alpha = Math.round((argb >>> 24) * factor);
-
-        return alpha << 24 | argb & 0xFFFFFF;
+        return OutlineGradient.fade(argb, opacity);
     }
 }

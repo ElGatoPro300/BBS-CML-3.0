@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;

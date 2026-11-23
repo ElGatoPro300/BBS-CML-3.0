@@ -1,7 +1,7 @@
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientAnchor;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGradientPaint;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;

@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.modifiers.types.outlinegeometry;
 
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.settings.values.base.BaseValue;

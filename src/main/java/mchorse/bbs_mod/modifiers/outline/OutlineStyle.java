@@ -11,8 +11,10 @@ package mchorse.bbs_mod.modifiers.outline;
  * @param tick         the clock of the modifier, in ticks, that moves the rainbow when it runs on the frame clock; 0 otherwise
  * @param deterministic whether the rainbow runs on the clock of the frame (the tick of the modifier: it stops when the timeline does and
  *                     an export is the same every time) instead of the wall clock; true when there is no rainbow
+ * @param gradient     the custom gradient when the outline is in the gradient mode ({@link OutlineScreenGradient#NONE} otherwise, so a plain style
+ *                     does not depend on it); it takes the place of the plain color and of the rainbow
  */
-public record OutlineStyle(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick, boolean deterministic)
+public record OutlineStyle(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick, boolean deterministic, OutlineScreenGradient gradient)
 {
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
     public static final float DEFAULT_THICKNESS = 2F;
@@ -24,7 +26,7 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
     public static final float MAX_SCALE = 10F;
 
     /** The style the old form properties defaulted to. */
-    public static final OutlineStyle DEFAULT = new OutlineStyle(DEFAULT_COLOR, DEFAULT_THICKNESS, false, DEFAULT_SPEED, DEFAULT_SCALE, 0F, true);
+    public static final OutlineStyle DEFAULT = new OutlineStyle(DEFAULT_COLOR, DEFAULT_THICKNESS, false, DEFAULT_SPEED, DEFAULT_SCALE, 0F, true, OutlineScreenGradient.NONE);
 
     /** The same at tick 0, for a style without a rainbow. */
     public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale)
@@ -44,6 +46,22 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
     /** The same with the clock chosen: the frame (the tick) or the wall clock. */
     public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick, boolean deterministic)
     {
+        return of(color, thickness, rainbow, rainbowSpeed, rainbowScale, tick, deterministic, OutlineScreenGradient.NONE);
+    }
+
+    /**
+     * The same with a custom gradient. An active gradient takes the place of the rainbow: the style then has none (and no clock), so two
+     * styles with the same gradient are equal whatever the rainbow of the modifier says.
+     */
+    public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale, float tick, boolean deterministic, OutlineScreenGradient gradient)
+    {
+        OutlineScreenGradient shown = gradient == null || !gradient.active() ? OutlineScreenGradient.NONE : gradient;
+
+        if (shown.active())
+        {
+            return new OutlineStyle(color, finite(thickness, DEFAULT_THICKNESS, 0F, MAX_THICKNESS), false, DEFAULT_SPEED, DEFAULT_SCALE, 0F, true, shown);
+        }
+
         return new OutlineStyle(
             color,
             finite(thickness, DEFAULT_THICKNESS, 0F, MAX_THICKNESS),
@@ -51,7 +69,8 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
             finite(rainbowSpeed, DEFAULT_SPEED, 0F, MAX_SPEED),
             finite(rainbowScale, DEFAULT_SCALE, MIN_SCALE, MAX_SCALE),
             rainbow && deterministic && Float.isFinite(tick) ? tick : 0F,
-            !rainbow || deterministic
+            !rainbow || deterministic,
+            OutlineScreenGradient.NONE
         );
     }
 
@@ -66,12 +85,12 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
         float factor = Float.isFinite(opacity) ? Math.max(0F, Math.min(1F, opacity)) : 1F;
         int alpha = Math.round((this.color >>> 24) * factor);
 
-        return new OutlineStyle(alpha << 24 | this.color & 0xFFFFFF, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale, this.tick, this.deterministic);
+        return new OutlineStyle(alpha << 24 | this.color & 0xFFFFFF, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale, this.tick, this.deterministic, this.gradient.withOpacity(opacity));
     }
 
     /** Whether it draws anything: not fully transparent and not zero pixels thick. */
     public boolean isVisible()
     {
-        return (this.color >>> 24) > 0 && this.thickness > 0F;
+        return (this.gradient.active() ? this.gradient.colors().isVisible() : (this.color >>> 24) > 0) && this.thickness > 0F;
     }
 }

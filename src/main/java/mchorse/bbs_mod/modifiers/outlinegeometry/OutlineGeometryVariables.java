@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.outlinegeometry;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 
 import java.util.ArrayList;
 import java.util.List;

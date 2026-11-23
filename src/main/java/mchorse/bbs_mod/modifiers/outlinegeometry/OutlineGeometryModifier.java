@@ -6,6 +6,8 @@ import mchorse.bbs_mod.modifiers.effects.OutlineGeometryTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
@@ -16,9 +18,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
  * An outline built as geometry in the world: a shell around the cubes of a form or of some of its limbs. The color is
@@ -43,8 +43,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     /** How many times the colors of the gradient repeat over the height of the form. */
     public static final String GRADIENT_SCALE = "gradient_scale";
     /** The parts of one color of the gradient: its four channels and its position. */
-    public static final String[] GRADIENT_PARTS = {"r", "g", "b", "a", "pos"};
-    private static final Pattern GRADIENT_PARAM = Pattern.compile("gradient_([1-9]|1[0-6])_(r|g|b|a|pos)");
+    public static final String[] GRADIENT_PARTS = OutlineGradientStops.PARTS;
 
     public final ValueFloat colorR = new ValueFloat("color_r", 1F, 0F, 1F);
     public final ValueFloat colorG = new ValueFloat("color_g", 1F, 0F, 1F);
@@ -77,15 +76,15 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     public final ValueFloat glow = new ValueFloat("glow", OutlineGeometryStyle.DEFAULT_GLOW, OutlineGeometryStyle.MIN_GLOW, OutlineGeometryStyle.MAX_GLOW);
     /** How far the halo spreads. Animatable. */
     public final ValueFloat glowRadius = new ValueFloat("glow_radius", OutlineGeometryStyle.DEFAULT_GLOW_RADIUS, 0F, OutlineGeometryStyle.MAX_GLOW_RADIUS);
-    /** How many colors the gradient has, from {@link OutlineGradient#MIN_STOPS} to {@link OutlineGradient#MAX_STOPS}. Stored, not keyed. */
-    public final ValueInt gradientCount = new ValueInt("gradient_count", OutlineGradient.MIN_STOPS, OutlineGradient.MIN_STOPS, OutlineGradient.MAX_STOPS);
     /** The image of the outline, keyed like the texture tracks of the forms; {@code null} is the texture of the form. */
     public final ValueLink texture = new ValueLink(TEXTURE, null);
 
     /** The channels of the color of each side, {@link #CHANNELS} per side in the order of {@link OutlineFace}. Animatable. */
     private final ValueFloat[] faceChannels = new ValueFloat[SIDES * CHANNELS];
-    /** The parts of each color of the gradient, {@link #GRADIENT_PARTS} per color. Animatable. */
-    private final ValueFloat[] gradientParts = new ValueFloat[OutlineGradient.MAX_STOPS * GRADIENT_PARTS.length];
+    /** The colors of the gradient (their count, stored, and their parts, animatable), shared with the Outline (Visual). */
+    public final OutlineGradientStops gradientStops;
+    /** How many colors the gradient has. Stored, not keyed. */
+    public final ValueInt gradientCount;
     /** The transform of the gradient, in the order of {@link #GRADIENT_TRANSFORM}. Animatable. */
     private final ValueFloat[] rainbowTransform = new ValueFloat[RAINBOW_TRANSFORM.length];
     /** How many times the colors of the gradient repeat over the height of the form. Animatable. */
@@ -127,22 +126,8 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.add(this.luminous);
         this.add(this.glow);
         this.add(this.glowRadius);
-        this.add(this.gradientCount);
-
-        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
-        {
-            int argb = OutlineGradient.DEFAULT_COLORS[stop];
-            float[] defaults = {(argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, 1F, OutlineGradient.DEFAULT_POSITIONS[stop]};
-
-            for (int part = 0; part < GRADIENT_PARTS.length; part++)
-            {
-                /* The position is not limited (it wraps); the channels are 0 to 1 */
-                ValueFloat value = part == 4 ? new ValueFloat(gradientParamId(stop, part), defaults[part]) : new ValueFloat(gradientParamId(stop, part), defaults[part], 0F, 1F);
-
-                this.gradientParts[stop * GRADIENT_PARTS.length + part] = value;
-                this.add(value);
-            }
-        }
+        this.gradientStops = new OutlineGradientStops(this::add);
+        this.gradientCount = this.gradientStops.count;
 
         for (int i = 0; i < GRADIENT_TRANSFORM.length; i++)
         {
@@ -158,64 +143,31 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     /** The id of one part (an index of {@link #GRADIENT_PARTS}) of one color of the gradient, counting the colors from 0. */
     public static String gradientParamId(int stop, int part)
     {
-        return "gradient_" + (stop + 1) + "_" + GRADIENT_PARTS[part];
+        return OutlineGradientStops.paramId(stop, part);
     }
 
-    /**
-     * Rearranges the stored colors of the gradient: slot {@code i} takes what slot {@code sourceOf[i]} held, or its default when that is
-     * negative, and the gradient has {@code count} colors afterwards. The keys of the tracks are the caller's, since they are not stored here.
-     *
-     * @param sourceOf one entry for each of the eight slots
-     */
+    /** See {@link OutlineGradientStops#remap}. */
     public void remapGradientStops(int[] sourceOf, int count)
     {
-        int parts = GRADIENT_PARTS.length;
-        float[][] before = new float[OutlineGradient.MAX_STOPS][parts];
-
-        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
-        {
-            for (int part = 0; part < parts; part++)
-            {
-                before[stop][part] = this.gradientPart(stop, part).get();
-            }
-        }
-
-        for (int stop = 0; stop < OutlineGradient.MAX_STOPS; stop++)
-        {
-            int source = stop < sourceOf.length ? sourceOf[stop] : stop;
-
-            if (source == stop)
-            {
-                continue;
-            }
-
-            for (int part = 0; part < parts; part++)
-            {
-                this.gradientPart(stop, part).set(source >= 0 && source < OutlineGradient.MAX_STOPS ? before[source][part] : gradientDefault(stop, part));
-            }
-        }
-
-        this.gradientCount.set(count);
+        this.gradientStops.remap(sourceOf, count);
     }
 
     /** What a part of a color of the gradient is for a new color (the ones of a new modifier). */
     public static float gradientDefault(int stop, int part)
     {
-        int argb = OutlineGradient.DEFAULT_COLORS[stop];
-
-        return part == 4 ? OutlineGradient.DEFAULT_POSITIONS[stop] : part == 3 ? 1F : (argb >> (16 - part * 8) & 255) / 255F;
+        return OutlineGradientStops.defaultOf(stop, part);
     }
 
     /** The color (counting from 0) that a track of the gradient belongs to, or -1 for any other id. */
     public static int gradientStopOf(String paramId)
     {
-        return paramId != null && GRADIENT_PARAM.matcher(paramId).matches() ? Integer.parseInt(paramId.substring("gradient_".length(), paramId.indexOf('_', "gradient_".length()))) - 1 : -1;
+        return OutlineGradientStops.stopOf(paramId);
     }
 
     /** One stored part of one color of the gradient. */
     public ValueFloat gradientPart(int stop, int part)
     {
-        return this.gradientParts[stop * GRADIENT_PARTS.length + part];
+        return this.gradientStops.part(stop, part);
     }
 
     /** One stored number of the transform of the rainbow (an index of {@link #RAINBOW_TRANSFORM}). */
@@ -248,20 +200,7 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     private OutlineGradient resolveGradient(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
     {
         String id = this.instanceId.get();
-        List<OutlineGradient.Stop> stops = new ArrayList<>();
-        int count = Math.max(OutlineGradient.MIN_STOPS, Math.min(OutlineGradient.MAX_STOPS, this.gradientCount.get()));
-
-        for (int stop = 0; stop < count; stop++)
-        {
-            float[] values = new float[GRADIENT_PARTS.length];
-
-            for (int part = 0; part < values.length; part++)
-            {
-                values[part] = ModifierParamResolver.resolveFloatHost(keyContext, maps, id, gradientParamId(stop, part), tick, this.gradientPart(stop, part).get());
-            }
-
-            stops.add(new OutlineGradient.Stop(pack(values[0], values[1], values[2], values[3]), values[4]));
-        }
+        List<OutlineGradient.Stop> stops = this.gradientStops.resolve(id, keyContext, maps, tick);
 
         float[] transform = new float[GRADIENT_TRANSFORM.length];
 
@@ -280,18 +219,12 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
     /** The stored colors of the gradient, packed ARGB, as many as it has. */
     public int getGradientColor(int stop)
     {
-        return pack(
-            this.gradientPart(stop, 0).get(), this.gradientPart(stop, 1).get(),
-            this.gradientPart(stop, 2).get(), this.gradientPart(stop, 3).get()
-        );
+        return this.gradientStops.getColor(stop);
     }
 
     public void setGradientColor(int stop, int argb)
     {
-        this.gradientPart(stop, 3).set((argb >>> 24 & 255) / 255F);
-        this.gradientPart(stop, 0).set((argb >> 16 & 255) / 255F);
-        this.gradientPart(stop, 1).set((argb >> 8 & 255) / 255F);
-        this.gradientPart(stop, 2).set((argb & 255) / 255F);
+        this.gradientStops.setColor(stop, argb);
     }
 
     @Override
