@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 
 import net.minecraft.client.gl.ShaderProgram;
 
@@ -24,13 +25,23 @@ final class OutlineView implements AutoCloseable
     /** The clock of the rainbow of the styles of this frame, in seconds, or NaN when no style has one. */
     private float rainbowSeconds = Float.NaN;
     private boolean rainbowDeterministic;
+    /** The custom gradient of each style id of this frame (the row {@code id - 1}), read by the composition from the style it selects. */
+    private final OutlineGradientRows gradients = new OutlineGradientRows();
 
     int addGroup(float thickness, boolean jitteredScene)
     {
+        return this.addGroup(thickness, jitteredScene, null);
+    }
+
+    /** @param gradient the custom gradient of the style of the group, or {@code null} when it has none */
+    int addGroup(float thickness, boolean jitteredScene, OutlineScreenGradient gradient)
+    {
         this.radius = Math.max(this.radius, thickness);
         this.sceneSampleRadius = jitteredScene ? 1 : this.sceneSampleRadius;
+        this.groups += 1;
+        this.gradients.set(this.groups, gradient);
 
-        return ++this.groups;
+        return this.groups;
     }
 
     /** The rainbow moves with the clock of the modifier that has it; the last style that has one sets it for the view. */
@@ -51,6 +62,7 @@ final class OutlineView implements AutoCloseable
         this.rainbowSeconds = Float.NaN;
         this.rainbowDeterministic = false;
         this.populated = false;
+        this.gradients.clear();
         this.groups = 0;
         this.radius = 0F;
         this.sceneSampleRadius = 0;
@@ -144,6 +156,8 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(3, this.targets.sceneDepth.id);
             RenderSystem.setShaderTexture(4, this.targets.horizontal.getMainTexture().id);
             RenderSystem.setShaderTexture(5, this.targets.tilesNear.getMainTexture().id);
+            /* Without a gradient nothing reads the table: any texture fills the slot */
+            RenderSystem.setShaderTexture(6, this.gradients.isEmpty() ? this.targets.mask.textures.get(0).id : this.gradients.upload());
             composite.getUniform("Radius").set((int) Math.ceil(this.radius));
             composite.getUniform("Seconds").set(Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
             FullscreenPass.draw(composite);
@@ -175,5 +189,6 @@ final class OutlineView implements AutoCloseable
     public void close()
     {
         this.targets.close();
+        this.gradients.close();
     }
 }

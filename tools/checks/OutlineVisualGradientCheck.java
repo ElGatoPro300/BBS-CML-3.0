@@ -120,8 +120,20 @@ public class OutlineVisualGradientCheck
         check(geometry.getGradientColor(1) == 0xFF112233, "and its colors");
     }
 
-    public static void main(String[] args)
+    /** The composition pass reads the rows of the gradient table by the layout the renderer writes: colors from texel 2, positions after the last color. */
+    private static void shaderLayout() throws java.io.IOException
     {
+        String shader = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/bbs/shaders/core/outline_composite.fsh"));
+        int positions = 2 + OutlineGradient.MAX_STOPS;
+
+        check(shader.contains("ivec2(" + positions + " + i, row)") && shader.contains("ivec2(" + positions + ", row)"), "the shader reads the positions after the last of the colors");
+        check(shader.contains("2, " + OutlineGradient.MAX_STOPS + ");") && shader.contains("ivec2(2 + count - 1, row)"), "and as many colors as the gradient can have");
+        check(shader.contains("selectedStyle.z < -1.5") && shader.contains("uniform sampler2D Sampler6;"), "a style with a speed of -2 takes the table of gradients");
+    }
+
+    public static void main(String[] args) throws java.io.IOException
+    {
+        shaderLayout();
         stops();
         mode();
         styles();

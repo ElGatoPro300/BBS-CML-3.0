@@ -8,6 +8,8 @@ uniform sampler2D Sampler2;
 uniform sampler2D Sampler3;
 uniform sampler2D Sampler4;
 uniform sampler2D Sampler5;
+/* The custom gradients, one row per style id: the axis (cos, sin), the cycles and the offset; the count; the colors; the positions (in the red) */
+uniform sampler2D Sampler6;
 uniform int Radius;
 uniform float Seconds;
 in vec2 uv;
@@ -17,6 +19,47 @@ vec3 rainbow(float hue)
 {
     vec3 channels = abs(fract(hue + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
     return clamp(channels - 1.0, 0.0, 1.0);
+}
+
+/* The color of the custom gradient of a style at a pixel, as OutlineGradient#colorAt: the coordinate repeats, and past the last color it blends back into the first.
+   The coordinate is the position along the axis (an angle of the screen, 0 from left to right and 90 from bottom to top), 0 to 1 across the whole screen along
+   that axis, times the cycles, plus the offset. */
+vec4 gradientColor(int row, vec2 coord, float aspect)
+{
+    vec4 axis = texelFetch(Sampler6, ivec2(0, row), 0);
+    int count = clamp(int(texelFetch(Sampler6, ivec2(1, row), 0).x + 0.5), 2, 16);
+    float extent = max(aspect * abs(axis.x) + abs(axis.y), 1.0e-4);
+    float along = ((coord.x - 0.5) * aspect * axis.x + (coord.y - 0.5) * axis.y) / extent + 0.5;
+    float t = fract(along * axis.z + axis.w);
+
+    vec4 firstColor = texelFetch(Sampler6, ivec2(2, row), 0);
+    float firstPos = texelFetch(Sampler6, ivec2(18, row), 0).x;
+    vec4 lastColor = texelFetch(Sampler6, ivec2(2 + count - 1, row), 0);
+    float lastPos = texelFetch(Sampler6, ivec2(18 + count - 1, row), 0).x;
+
+    if (t <= firstPos)
+    {
+        return mix(lastColor, firstColor, clamp((t - (lastPos - 1.0)) / max(firstPos - (lastPos - 1.0), 1.0e-6), 0.0, 1.0));
+    }
+
+    if (t >= lastPos)
+    {
+        return mix(lastColor, firstColor, clamp((t - lastPos) / max(firstPos + 1.0 - lastPos, 1.0e-6), 0.0, 1.0));
+    }
+
+    for (int i = 1; i < count; i++)
+    {
+        float nextPos = texelFetch(Sampler6, ivec2(18 + i, row), 0).x;
+
+        if (t <= nextPos)
+        {
+            float previousPos = texelFetch(Sampler6, ivec2(18 + i - 1, row), 0).x;
+
+            return mix(texelFetch(Sampler6, ivec2(2 + i - 1, row), 0), texelFetch(Sampler6, ivec2(2 + i, row), 0), clamp((t - previousPos) / max(nextPos - previousPos, 1.0e-6), 0.0, 1.0));
+        }
+    }
+
+    return lastColor;
 }
 
 float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId, float sceneDepth, out vec4 style, out float depth)
@@ -151,7 +194,14 @@ void main()
 
     if (coverage <= 0.0) discard;
 
-    if (selectedStyle.z >= 0.0)
+    if (selectedStyle.z < -1.5)
+    {
+        /* A custom gradient: its own alpha in every color, times the opacity of the draw (the alpha of the mask color) */
+        vec4 gradient = gradientColor(int(selectedStyle.x + 0.5) - 1, uv, float(size.x) / float(size.y));
+
+        selectedColor = vec4(gradient.rgb, gradient.a * selectedColor.a);
+    }
+    else if (selectedStyle.z >= 0.0)
     {
         float aspect = float(size.x) / float(size.y);
         float hue = (uv.x * aspect + uv.y) * selectedStyle.w - Seconds * selectedStyle.z * 0.25;

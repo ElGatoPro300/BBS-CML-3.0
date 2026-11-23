@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outline.OutlinePart;
+import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -832,10 +833,15 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** One style of an outline and what it draws: only some limbs, or everything except some limbs (and the vanilla layers). */
     private static final class Entry
     {
+        /** The speed a style with a custom gradient sends: below the -1 of a plain color, so the composition tells them apart. */
+        private static final float GRADIENT_SPEED = -2F;
+
         private final Color color;
         private final float thickness;
         private final float speed;
         private final float scale;
+        /** The custom gradient of the style ({@link OutlineScreenGradient#NONE} when it has none). */
+        private final OutlineScreenGradient gradient;
         /** The clock of the rainbow in seconds (the tick of the modifier over 20), or NaN without a rainbow. */
         private final float seconds;
         private final boolean deterministic;
@@ -860,9 +866,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
             this.reach = reach;
             this.output = output;
             this.layer = layer;
-            this.color = new Color().set(style.color());
+            /* A gradient has its own alpha in every color, so the color of the entry only carries the opacity of the draw */
+            this.color = new Color().set(style.gradient().active() ? 0xFFFFFFFF : style.color());
+            this.gradient = style.gradient();
             this.thickness = style.thickness();
-            this.speed = style.rainbow() ? style.rainbowSpeed() : -1F;
+            /* The speed says what colors the outline: a rainbow, a gradient (-2) or the color (-1) */
+            this.speed = style.gradient().active() ? GRADIENT_SPEED : style.rainbow() ? style.rainbowSpeed() : -1F;
             this.scale = style.rainbowScale();
             this.deterministic = style.deterministic();
             /* The clock of the frame, or the wall clock the way the glint reads it */
@@ -897,7 +906,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
                 return this.id;
             }
 
-            return this.shellIds.computeIfAbsent(membership, (key) -> this.view.addGroup(this.thickness, group.depthSampleRadius > 0F));
+            return this.shellIds.computeIfAbsent(membership, (key) -> this.view.addGroup(this.thickness, group.depthSampleRadius > 0F, this.gradient));
         }
 
         private void uniforms(ShaderProgram shader, float depthSampleRadius, float opacity)
@@ -960,7 +969,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
                 /* An entry that shares the id of the owner's was counted with it */
                 if (entry.id == 0)
                 {
-                    entry.id = entry.view.addGroup(entry.thickness, this.depthSampleRadius > 0F);
+                    entry.id = entry.view.addGroup(entry.thickness, this.depthSampleRadius > 0F, entry.gradient);
                 }
 
                 if (!Float.isNaN(entry.seconds))
