@@ -1456,6 +1456,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             || chrome == null
             || !chrome.applies(group);
         int trailing = chrome != null && chrome.applies(group) ? chrome.trailingWidth(group, hover) : (showFold ? 18 : 0);
+
+        /* On a short track only the fold arrow is drawn at the right (the type, badge and state icons need 12 px): the name takes the rest */
+        if (th < 12)
+        {
+            trailing = showFold ? 18 : 0;
+        }
+
         int maxTextWidth = w - 5 - offset - chromePad - Math.max(trailing, 4) - 2;
 
         /* A long name is cut with an ellipsis before the icons at the right, as the sheet labels are. A narrow strip (the icons of a
@@ -1563,7 +1570,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         FontRenderer font = context.batcher.getFont();
         int textColor = hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F);
         String label = sheet.title.get();
-        int maxTextWidth = w - 4 - textOffset - (sheet.getIcon() != null || this.isPoseTabParent(sheet) ? 18 : 4) - (this.hasPoseEye(sheet) ? 18 : 0);
+        /* The icons at the right are not drawn on a short track: the name takes their room then */
+        boolean iconsShown = this.trackHeight >= 12D;
+        int maxTextWidth = w - 4 - textOffset - (iconsShown && (sheet.getIcon() != null || this.isPoseTabParent(sheet)) ? 18 : 4) - (iconsShown && this.hasPoseEye(sheet) ? 18 : 0);
 
         label = font.limitToWidth(label, Math.max(maxTextWidth, MIN_LABEL_WIDTH));
 
