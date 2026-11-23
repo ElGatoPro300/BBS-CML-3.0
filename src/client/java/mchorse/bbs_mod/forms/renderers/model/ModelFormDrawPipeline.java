@@ -93,6 +93,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -698,6 +699,12 @@ public final class ModelFormDrawPipeline
 
             OutlineGeometryTable shells = splitColor && SoftReplay.drawsShell() && SoftReplay.drawsLive() ? groupGlows(outlineTable, groups)
                 : glowIntensity > 0F ? outlineTable.withExtraGlow(glowIntensity, glowRadius, packTint(glowColor, glowIntensity)) : outlineTable;
+            /* The silhouette of a translucent body, or of the whole group of a body part (see below), which hides the outline of this draw where the body is */
+            int[] firstMask = {0};
+            /* The silhouette that the color of the outline is hidden by (see below) */
+            int[] shellMask = {0};
+            /* The luminous paints and the glows with a mask or limbs redraw the shells too: they are hidden where the color and the glow of the outline are, or they showed on the faces that stay hidden */
+            IntSupplier hiddenBy = () -> shellMask[0] != 0 ? shellMask[0] : firstMask[0];
             ModelSurfaceColorPass.Draw added = shells == null || !SoftReplay.drawsLive() ? draw : shellFirst || splitColor ? draw
                 : (selected, tint, illumination) ->
                 geometry.apply(() ->
@@ -707,18 +714,18 @@ public final class ModelFormDrawPipeline
                         model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys, textures, originalMaterials);
                     }
 
-                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT);
+                    withBodyMask(selected, hiddenBy.getAsInt(), () ->
+                        OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT, null, hiddenBy.getAsInt()));
                 }).run();
             ModelSurfaceColorPass.Draw shellOnly = (selected, tint, illumination) ->
-                geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT)).run();
+                geometry.apply(() -> withBodyMask(selected, hiddenBy.getAsInt(), () ->
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT, null, hiddenBy.getAsInt()))).run();
 
             /* The color effects that run in the first draw (tint, paint, grade, with their masks) work in the program of the model, which the
              * own program of the outline does not have: while one is on, the outline is part of that draw instead of having its own pass.
              * It is the route of a shader pack: one color per layer, the image or a white one. */
             /* The glint over the outline in the first draw of a color effect: it goes right after the color of the outline and before the body, once (see below) */
             AtomicReference<Runnable> glintFirst = new AtomicReference<>();
-            /* The silhouette of a translucent body (see below), which hides the outline of this draw where the body is */
-            int[] firstMask = {0};
             ModelSurfaceColorPass.Draw first = shells == null || shellPlain || !SoftReplay.drawsShell() || splitColor ? draw : (selected, tint, illumination) ->
                 geometry.apply(() ->
                 {
@@ -749,14 +756,13 @@ public final class ModelFormDrawPipeline
                     OutlineGeometryRenderer.redraw(model, newStack, shells, selected, new Color().set(1F, 1F, 1F, tint.a), illumination, shellTexture, OutlineGeometryRenderer.Redraw.FIRST, shells.stylesOf(group.membership()), firstMask[0]))).run();
             /* The glows and luminous paints of a group of shells: only its layers */
             Function<ColorElementPlans.Group, ModelSurfaceColorPass.Draw> shellOnlyDraw = (group) -> (selected, tint, illumination) ->
-                geometry.apply(() -> OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT, shells.stylesOf(group.membership()))).run();
+                geometry.apply(() -> withBodyMask(selected, hiddenBy.getAsInt(), () ->
+                    OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PAINT, shells.stylesOf(group.membership()), hiddenBy.getAsInt()))).run();
 
             /* The color of the outline goes before the body, which covers what is not the rim (its depth goes after the body, before the
              * redraws). A queue that is drawn after the shader pack composed the frame has no pack to follow. A body that leaves depth alone
              * has the outline drawn after the depth stamp instead (see ModelFormSoftDraw). */
             AtomicReference<Predicate<OutlineGeometryStyle>> liveLayers = new AtomicReference<>();
-            /* The silhouette of a translucent body, which hides the outline where the body is: the glint over the outline is hidden by it too */
-            int[] shellMask = {0};
             /* The glint over the shells goes after the frame once, not for every pass of the colour effects (see deferShellGlint) */
             boolean[] shellGlintDeferred = {false};
 

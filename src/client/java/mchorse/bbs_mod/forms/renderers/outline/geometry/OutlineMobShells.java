@@ -720,8 +720,9 @@ public final class OutlineMobShells
         private void drawMask(ModelOutlineRenderer contour, OutlineGeometryLayer layer)
         {
             Map<Integer, List<OutlineMobCuboid>> groups = new LinkedHashMap<>();
+            List<OutlineMobCuboid> mine = this.cuboidsOf(layer);
 
-            for (OutlineMobCuboid cuboid : this.cuboidsOf(layer))
+            for (OutlineMobCuboid cuboid : mine)
             {
                 if (this.opacityOf(cuboid) > 0F)
                 {
@@ -730,6 +731,8 @@ public final class OutlineMobShells
             }
 
             List<OutlineMobCuboid> flats = this.flatOf(layer);
+            /* The same faces the shells of the layer keep (minimum block, omit inner faces, walls), over all the cuboids of the layer as they are there */
+            Map<OutlineMobCuboid, boolean[]> keep = OutlineMobFilters.select(mine, layer.style(), layer.inflate() / 16F);
 
             if (groups.isEmpty() && flats.isEmpty())
             {
@@ -747,7 +750,7 @@ public final class OutlineMobShells
             {
                 for (Map.Entry<Integer, List<OutlineMobCuboid>> group : groups.entrySet())
                 {
-                    Mesh mesh = this.build(group.getValue(), layer.inflate() / 16F, new IdentityHashMap<>(), false, true);
+                    Mesh mesh = this.build(group.getValue(), layer.inflate() / 16F, keep, false, true);
 
                     RenderSystem.setShaderTexture(0, group.getKey() > 0 ? group.getKey() : white);
 

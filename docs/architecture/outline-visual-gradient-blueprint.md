@@ -104,10 +104,10 @@ The **Geometry** outline (`bbs:outline_geometry`) has a **Gradient** color mode:
 | 3 | The Geometry outline keeps its ids, parts and colors through the shared stops | same ✅ and `check_outline_geometry.py` ✅ |
 | 4 | Tracks as child rows, groups per color, hiding by count, variables, the column | same ✅ |
 | 5 | The layout the renderer writes is the one the shader reads | same ✅ (a text guard) |
-| 6 | The shader links and draws the gradient (angle, offset, cycles, repeat, several styles, with a rainbow, a translucent copy, Iris / Sodium) | **in game** |
-| 7 | The panel: selector, section, bar, adding / removing colors, relayout, Geometry panel unchanged | **in game** |
-| 8 | The timeline: subgroups, folding, keying, a rule on a position, moving / copying the parent key | **in game** |
-| 9 | Save and reload, undo, language switch | **in game** (the new strings exist in English and Spanish) |
+| 6 | The shader links and draws the gradient (angle, offset, cycles, repeat, several styles, with a rainbow, a translucent copy, Iris / Sodium) | **in game ✅** (verified by the author, 2026-11-23) |
+| 7 | The panel: selector, section, bar, adding / removing colors, relayout, Geometry panel unchanged | **in game ✅** (verified by the author, 2026-11-23) |
+| 8 | The timeline: subgroups, folding, keying, a rule on a position, moving / copying the parent key | **in game ✅** (verified by the author, 2026-11-23) |
+| 9 | Save and reload, undo, language switch | **in game ✅** (verified by the author, 2026-11-23) (the strings of the series are in the 22 languages; parity 100%) |
 
 **In-game verification for the user.** (1) Add an Outline (Visual), choose **Gradient** in the color mode and open the Gradient section: see the colors run across the screen; add and move colors in the bar. (2) Change the angle (if 90 runs top to bottom, flip the sign of the axis in `outline_composite.fsh`), the offset and the scale; animate the offset from 0 to 1. (3) Two outlines with different gradients, one with a rainbow, a translucent copy. (4) In a film: key a color and a position, see the subgroups, fold them, add and remove a color, write a position with a rule, move the parent key. (5) The Geometry outline gradient as before. (6) Save, reload, undo, change the language.
 
