@@ -6,6 +6,7 @@ import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
+import mchorse.bbs_mod.client.renderer.item.HeldItemTint;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.ModelInstance;
@@ -245,7 +246,18 @@ public final class ModelFormDrawPipeline
 
         if (!queued)
         {
-            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, bodyShells, shellTexture, elements, materials).wrap(UnaryOperator.identity()).run();
+            ModelFormSoftDraw.MeshDraw live = this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, colorPlan, colorBounds, glintTable, shapeKeys, textures, originalMaterials, bodyShells, shellTexture, elements, materials);
+
+            /* A translucent form of a model with no culling that cannot be queued (it is drawn from inside the queue itself, as the model a copy of a Trail holds is) still
+             * needs its faces in order: the far ones first, then the near ones, or the back of the model is painted over its front */
+            if (!model.culling && !ui && stencilMap == null && SoftOpacityPolicy.isSoft(color.a) && !BBSRendering.isIrisShadowPass())
+            {
+                SoftReplay.of(model, newStack, true).run(live);
+            }
+            else
+            {
+                live.wrap(UnaryOperator.identity()).run();
+            }
         }
 
         this.bodyHidden = false;
@@ -1716,6 +1728,8 @@ public final class ModelFormDrawPipeline
                 {
                     CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
+                    long heldTint = HeldItemTint.begin(color);
+
                     try
                     {
                         consumers.setSubstitute(BBSRendering.getColorConsumer(color));
@@ -1736,6 +1750,7 @@ public final class ModelFormDrawPipeline
                     }
                     finally
                     {
+                        HeldItemTint.end(heldTint);
                         CustomVertexConsumerProvider.clearRunnables();
                     }
                 });

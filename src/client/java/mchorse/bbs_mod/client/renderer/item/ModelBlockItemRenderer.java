@@ -114,9 +114,17 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
                 try (RenderStateGuard guard = new RenderStateGuard())
                 {
                     RenderSystem.enableDepthTest();
-                    FormUtilsClient.render(form, new FormRenderingContext()
+                    FormRenderingContext context = new FormRenderingContext()
                         .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, partial)
-                        .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+                        .camera(MinecraftClient.getInstance().gameRenderer.getCamera());
+
+                    /* Held by a form: the item takes its colour and opacity (a copy of a Trail fades it too) */
+                    if (HeldItemTint.isActive())
+                    {
+                        context.color(HeldItemTint.argb());
+                    }
+
+                    FormUtilsClient.render(form, context);
                 }
                 finally
                 {
