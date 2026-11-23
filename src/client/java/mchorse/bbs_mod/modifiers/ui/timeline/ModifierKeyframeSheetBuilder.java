@@ -21,6 +21,7 @@ import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
+import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.limb.ModifierLimbTargetLabels;
@@ -190,7 +191,7 @@ public final class ModifierKeyframeSheetBuilder
 
         maps.ensureExpandedBank(instanceId);
 
-        IKey title = descriptor != null ? descriptor.getDisplayName() : IKey.constant(modInstance.getType().toString());
+        IKey title = ModifierLabels.of(modInstance, descriptor != null ? descriptor.getDisplayName() : IKey.constant(modInstance.getType().toString()));
         int color = descriptor != null ? descriptor.getMenuAccentColor() : 0xa9b5cf;
         Icon badge = ownershipIcon == null ? null : ownershipIcon.apply(entry.ownership());
         ModifierTrackGroup group = new ModifierTrackGroup(instanceId, title, color, badge);

@@ -289,6 +289,19 @@ public class ArrayModifierCheck
         check(near(limbs.get(2).limbs().bones().get("arm").translate(0), 1.5D), "the limb delta of a copy is the one the rule set");
         check(new ArrayModifier().targetFilter != null, "the Array carries the target filter the limb filter reads");
 
+        /* The names of a modifier are kept per language */
+        ArrayModifier named = new ArrayModifier();
+
+        check(mchorse.bbs_mod.modifiers.model.ModifierNames.get(named, "es_es").isEmpty(), "a modifier has no name until it is given one");
+        check(mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "es_es", "  Órbita \"A\"  "), "a name is set for a language");
+        check(mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "en_us", "Orbit"), "another language gets its own");
+        check("Órbita \"A\"".equals(mchorse.bbs_mod.modifiers.model.ModifierNames.get(named, "es_es")), "the name is trimmed and kept as it was typed");
+        check("Orbit".equals(mchorse.bbs_mod.modifiers.model.ModifierNames.get(named, "en_us")), "a language does not change the name of another one");
+        check(!mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "en_us", "Orbit"), "the same name changes nothing");
+        mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "en_us", "");
+        mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "es_es", "");
+        check(named.names.get().isEmpty(), "an empty name takes it away and the stored names are empty again");
+
         /* The size of the form scales the relative offset */
         List<CopyInstance> big = ArrayPlanner.plan(fixed(3, 1D, 0D, ArraySpace.LOCAL), host(id, new double[] {3D, 1D, 1D}, null, null), NOW);
 

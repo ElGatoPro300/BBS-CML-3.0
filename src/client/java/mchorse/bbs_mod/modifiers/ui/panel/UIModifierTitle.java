@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.panel;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -42,7 +43,9 @@ public class UIModifierTitle extends UIElement
 
         this.icon = descriptor == null ? Icons.MORE : descriptor.getIcon();
         this.accent = descriptor == null ? Colors.WHITE & Colors.RGB : descriptor.getMenuAccentColor() & Colors.RGB;
-        this.name = descriptor == null || modifier == null ? IKey.constant(modifier == null ? "" : modifier.getType().toString()) : descriptor.getDisplayName();
+        this.name = descriptor == null || modifier == null
+            ? IKey.constant(modifier == null ? "" : modifier.getType().toString())
+            : ModifierLabels.of(modifier, descriptor.getDisplayName());
 
         IKey description = descriptor == null ? null : descriptor.getDescription();
 

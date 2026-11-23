@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -258,7 +259,7 @@ public final class RuleTargetTree
     {
         IModifierClientDescriptor descriptor = modifier == null ? null : ModifierClientDescriptors.INSTANCE.get(modifier.getType());
 
-        return descriptor == null ? IKey.constant("?") : descriptor.getDisplayName();
+        return descriptor == null ? IKey.constant("?") : ModifierLabels.of(modifier, descriptor.getDisplayName());
     }
 
     /** The name of a target inside its modifier: a parameter as the tracks name it, a variable as the catalog names it, or the limbs set. */

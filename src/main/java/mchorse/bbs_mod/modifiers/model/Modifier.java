@@ -45,6 +45,10 @@ public abstract class Modifier extends ValueGroup
      * {@link mchorse.bbs_mod.modifiers.folders.ModifierFolders}; left out of the stored data while empty. Not animatable.
      */
     public final ValueString group = new ValueString("group", "");
+    /**
+     * The names the user gave the modifier, one per language (see {@link ModifierNames}); left out of the stored data while empty. Not animatable.
+     */
+    public final ValueString names = new ValueString("names", "");
     public final ModifierTargetFilter targetFilter = new ModifierTargetFilter("target");
     /**
      * Transform-channel mask for DATA-style modifiers. Always persisted; UI is
@@ -76,6 +80,7 @@ public abstract class Modifier extends ValueGroup
         this.add(this.runsBefore);
         this.add(this.runsAfter);
         this.add(this.group);
+        this.add(this.names);
         this.add(this.targetFilter);
         this.add(this.componentMask);
         this.add(this.replayBindings);
@@ -99,6 +104,11 @@ public abstract class Modifier extends ValueGroup
         if (value == this.group)
         {
             return !this.group.get().isEmpty();
+        }
+
+        if (value == this.names)
+        {
+            return !this.names.get().isEmpty();
         }
 
         return value != this.renderLayers || !this.renderLayers.isDefault();

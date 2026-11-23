@@ -35,6 +35,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierNames;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -46,6 +47,7 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
+import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
@@ -76,6 +78,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UINumeric
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -2710,6 +2713,8 @@ public class UIModifiersTimelineView extends UIElement
                     int visual = this.trackModel.visualIndexOf(instanceId);
                     int total = this.trackModel.entryCount();
 
+                    menu.action(Icons.EDIT, UIKeys.FORMS_EDITORS_MODIFIERS_RENAME, () -> this.renameModifier(modifier));
+
                     if (visual > 0)
                     {
                         menu.action(Icons.MOVE_UP, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_UP, () ->
@@ -2794,6 +2799,8 @@ public class UIModifiersTimelineView extends UIElement
                     String regionPrefix = this.trackModel.regionPrefixOf(instanceId);
                     int local = this.trackModel.indexInRegion(regionPrefix, instanceId);
                     int regionSize = this.trackModel.regionSize(regionPrefix);
+
+                    menu.action(Icons.EDIT, UIKeys.FORMS_EDITORS_MODIFIERS_RENAME, () -> this.renameModifier(modifier));
 
                     if (local > 0)
                     {
@@ -3045,6 +3052,37 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return form != null && this.host.getContextModifierStack() != null;
+    }
+
+    /** Asks for the name of a modifier in the language that is on: an empty one takes it away, and the modifier shows the name of its type again. */
+    private void renameModifier(Modifier modifier)
+    {
+        String language = ModifierLabels.language();
+        String typeName = ModifierLabels.typeName(modifier);
+        UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
+            UIKeys.FORMS_EDITORS_MODIFIERS_RENAME_TITLE,
+            UIKeys.FORMS_EDITORS_MODIFIERS_RENAME_MESSAGE,
+            (text) ->
+            {
+                boolean[] changed = {false};
+
+                /* The name of the type is what an empty one gives: writing it back is the same as leaving it empty, and nothing is stored for it */
+                String name = text.trim().equals(typeName) ? "" : text;
+
+                this.host.editForm(() -> changed[0] = ModifierNames.set(modifier, language, name));
+
+                if (changed[0])
+                {
+                    this.afterStackChange();
+                }
+            }
+        );
+
+        /* It starts with the name the modifier is shown with, so a small change does not mean writing it all again */
+        String shown = ModifierNames.get(modifier, language);
+
+        prompt.text.setText(shown.isEmpty() ? typeName : shown);
+        UIOverlay.addOverlay(this.getContext(), prompt);
     }
 
     private void removeModifier(
