@@ -30,6 +30,20 @@ vec4 gradientColor(int row, vec2 coord, float aspect)
     int count = clamp(int(texelFetch(Sampler6, ivec2(1, row), 0).x + 0.5), 2, 16);
     float extent = max(aspect * abs(axis.x) + abs(axis.y), 1.0e-4);
     float along = ((coord.x - 0.5) * aspect * axis.x + (coord.y - 0.5) * axis.y) / extent + 0.5;
+
+    /* With a frame (the bottom and the top of the box of the model of the form on the screen), the coordinate runs from the bottom to the top of the form
+       along the axis, and the colors repeat beyond; without one, across the whole screen */
+    if (texelFetch(Sampler6, ivec2(34, row), 0).x > 0.5)
+    {
+        vec2 bottom = texelFetch(Sampler6, ivec2(35, row), 0).xy;
+        vec2 top = texelFetch(Sampler6, ivec2(36, row), 0).xy;
+        float low = ((bottom.x - 0.5) * aspect * axis.x + (bottom.y - 0.5) * axis.y) / extent + 0.5;
+        float high = ((top.x - 0.5) * aspect * axis.x + (top.y - 0.5) * axis.y) / extent + 0.5;
+        float span = high - low;
+
+        along = (along - low) / (abs(span) > 1.0e-4 ? span : 1.0e-4);
+    }
+
     float t = fract(along * axis.z + axis.w);
 
     vec4 firstColor = texelFetch(Sampler6, ivec2(2, row), 0);

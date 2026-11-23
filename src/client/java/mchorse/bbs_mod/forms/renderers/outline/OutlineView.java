@@ -44,6 +44,18 @@ final class OutlineView implements AutoCloseable
         return this.groups;
     }
 
+    /** Gives the gradient of a style id the frame of its form (see {@link OutlineGradientRows}); a style with no gradient ignores it. */
+    void gradientFrame(int id, float[] corners)
+    {
+        this.gradients.setFrame(id, corners);
+    }
+
+    /** Gives a style id the frame another one has (the shells of a render layer are outlined apart but colored by the same form). */
+    void copyGradientFrame(int from, int to)
+    {
+        this.gradients.setFrame(to, this.gradients.frameOf(from));
+    }
+
     /** The rainbow moves with the clock of the modifier that has it; the last style that has one sets it for the view. */
     void useRainbowTime(float seconds, boolean deterministic)
     {

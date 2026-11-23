@@ -17,15 +17,19 @@ import java.util.List;
 /**
  * The custom gradients of the styles of a frame as a float texture, one row per style id (the row {@code id - 1}), for the composition pass
  * that colors the outline from the style it selects. A row is {@link #WIDTH} texels of four floats: the axis ({@code cos}, {@code sin}), the
- * cycles and the offset; then the count of colors; then {@link OutlineGradient#MAX_STOPS} colors (rgba); then their positions (in the red).
+ * cycles and the offset; then the count of colors; then {@link OutlineGradient#MAX_STOPS} colors (rgba); then their positions (in the red); then the
+ * <b>frame</b>: a flag (1 when the form gave one) and the bottom and the top of the box of the model of the form on the screen, at its center (u, v), so the gradient lies on the
+ * form (from its bottom to its top along the axis, repeating beyond) and not on the whole screen.
  * One texture is kept and written again each frame that has a gradient; the draws of the outline run on the render thread, one after the other.
  */
 final class OutlineGradientRows implements AutoCloseable
 {
     /** The texels of a row: the axis, the count, the colors and the positions. */
-    static final int WIDTH = 2 + OutlineGradient.MAX_STOPS * 2;
+    static final int WIDTH = 2 + OutlineGradient.MAX_STOPS * 2 + 1 + 2;
 
     private final List<OutlineScreenGradient> rows = new ArrayList<>();
+    /** The frame of each style id (bottom and top as u, v pairs), or {@code null}. */
+    private final List<float[]> frames = new ArrayList<>();
     private int texture;
 
     /** Sets the gradient of a style id ({@code null} or an inactive one is a row nothing reads). */
@@ -37,6 +41,23 @@ final class OutlineGradientRows implements AutoCloseable
         }
 
         this.rows.set(id - 1, gradient != null && gradient.active() ? gradient : null);
+    }
+
+    /** Sets the frame of a style id: the eight corners of the box of its form on the screen, as 4 numbers (u, v of the bottom, u, v of the top). */
+    void setFrame(int id, float[] corners)
+    {
+        while (this.frames.size() < id)
+        {
+            this.frames.add(null);
+        }
+
+        this.frames.set(id - 1, corners);
+    }
+
+    /** The frame of a style id, or {@code null}. */
+    float[] frameOf(int id)
+    {
+        return id >= 1 && id <= this.frames.size() ? this.frames.get(id - 1) : null;
     }
 
     boolean isEmpty()
@@ -55,6 +76,7 @@ final class OutlineGradientRows implements AutoCloseable
     void clear()
     {
         this.rows.clear();
+        this.frames.clear();
     }
 
     /** @return the id of the texture with one row for each style id, written now */
@@ -87,7 +109,7 @@ final class OutlineGradientRows implements AutoCloseable
         {
             for (int row = 0; row < height; row++)
             {
-                this.write(pixels, row < this.rows.size() ? this.rows.get(row) : null);
+                this.write(pixels, row < this.rows.size() ? this.rows.get(row) : null, row < this.frames.size() ? this.frames.get(row) : null);
             }
 
             pixels.flip();
@@ -116,7 +138,7 @@ final class OutlineGradientRows implements AutoCloseable
     }
 
     /** One row: see the class comment. A row nothing reads is zeros. */
-    private void write(FloatBuffer pixels, OutlineScreenGradient gradient)
+    private void write(FloatBuffer pixels, OutlineScreenGradient gradient, float[] frame)
     {
         if (gradient == null)
         {
@@ -144,6 +166,13 @@ final class OutlineGradientRows implements AutoCloseable
         for (int i = 0; i < OutlineGradient.MAX_STOPS; i++)
         {
             pixels.put(i < stops.size() ? stops.get(i).position() : 0F).put(0F).put(0F).put(0F);
+        }
+
+        pixels.put(frame == null ? 0F : 1F).put(0F).put(0F).put(0F);
+
+        for (int i = 0; i < 2; i++)
+        {
+            pixels.put(frame == null ? 0F : frame[i * 2]).put(frame == null ? 0F : frame[i * 2 + 1]).put(0F).put(0F);
         }
     }
 

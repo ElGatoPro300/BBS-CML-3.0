@@ -26,9 +26,9 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
  */
 public class OutlineModifier extends Modifier implements IOutlineModifier
 {
-    /** Bottom to top, as the Geometry gradient; and a scale that shows a form of a third of the screen the whole gradient once (the outline cannot measure the form). */
+    /** As the Geometry gradient: bottom to top, and the colors once over the height of the form (the gradient lies on the box of the form). */
     public static final float DEFAULT_GRADIENT_ANGLE = 90F;
-    public static final float DEFAULT_GRADIENT_SCALE = 6F;
+    public static final float DEFAULT_GRADIENT_SCALE = 1F;
     public static final String GRADIENT_ANGLE = "gradient_angle";
     public static final String GRADIENT_OFFSET = "gradient_offset";
     public static final String GRADIENT_SCALE = "gradient_scale";

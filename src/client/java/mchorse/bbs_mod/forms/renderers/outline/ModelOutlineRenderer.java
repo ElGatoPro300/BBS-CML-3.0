@@ -288,9 +288,17 @@ public final class ModelOutlineRenderer implements AutoCloseable
             model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials);
         };
         boolean owner = model == group.owner;
+        float[] frame = null;
 
         for (Entry entry : group.entries)
         {
+            /* A gradient lies on the box of the model of the form (not on its body parts, nor the whole screen): where that box is on the screen */
+            if (owner && entry.gradient.active())
+            {
+                frame = frame == null ? OutlineGradientFrame.of(model, stack) : frame;
+                entry.view.gradientFrame(entry.id, frame);
+            }
+
             /* The body is the render layer 0: an outline that does not reach it leaves the body out of its silhouette */
             if (!entry.reach.reaches(RenderLayerSet.BASE))
             {
@@ -906,7 +914,14 @@ public final class ModelOutlineRenderer implements AutoCloseable
                 return this.id;
             }
 
-            return this.shellIds.computeIfAbsent(membership, (key) -> this.view.addGroup(this.thickness, group.depthSampleRadius > 0F, this.gradient));
+            return this.shellIds.computeIfAbsent(membership, (key) ->
+            {
+                int shell = this.view.addGroup(this.thickness, group.depthSampleRadius > 0F, this.gradient);
+
+                this.view.copyGradientFrame(this.id, shell);
+
+                return shell;
+            });
         }
 
         private void uniforms(ShaderProgram shader, float depthSampleRadius, float opacity)
