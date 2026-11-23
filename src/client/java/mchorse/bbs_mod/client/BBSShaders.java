@@ -49,6 +49,7 @@ public class BBSShaders
     private static ShaderProgram softArmorGlint;
     private static ShaderProgram enchantGlint;
     private static ShaderProgram particleMask;
+    private static ShaderProgram povHandDepth;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -95,6 +96,7 @@ public class BBSShaders
         if (softArmorGlint != null) softArmorGlint.close();
         if (enchantGlint != null) enchantGlint.close();
         if (particleMask != null) particleMask.close();
+        if (povHandDepth != null) povHandDepth.close();
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerBillboard != null) pickerBillboard.close();
@@ -131,6 +133,7 @@ public class BBSShaders
             outlineComposite = new ShaderProgram(factory, "outline_composite", VertexFormats.POSITION_TEXTURE);
             softArmorGlint = new ShaderProgram(factory, "soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             enchantGlint = new ShaderProgram(factory, "enchant_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            povHandDepth = new ShaderProgram(factory, "pov_hand_depth", VertexFormats.POSITION_TEXTURE);
 
             pickerPreview = new ShaderProgram(factory, "picker_preview", VertexFormats.POSITION_TEXTURE_COLOR);
             pickerBillboard = new ShaderProgram(factory, "picker_billboard", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -172,6 +175,11 @@ public class BBSShaders
     public static ShaderProgram getTextGlowCapture()
     {
         return textGlowCapture;
+    }
+
+    public static ShaderProgram getPovHandDepth()
+    {
+        return povHandDepth;
     }
 
     public static ShaderProgram getColorEffects()

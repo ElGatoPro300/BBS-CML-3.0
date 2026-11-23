@@ -22,6 +22,12 @@ public class KeyframeFactories
     public static final PoseKeyframeFactory POSE = new PoseKeyframeFactory();
     public static final BooleanKeyframeFactory BOOLEAN = new BooleanKeyframeFactory();
     public static final StringKeyframeFactory STRING = new StringKeyframeFactory();
+    public static final ItemSnapshotKeyframeFactory ITEM_SNAPSHOT = new ItemSnapshotKeyframeFactory();
+    public static final BlockSnapshotKeyframeFactory BLOCK_SNAPSHOT = new BlockSnapshotKeyframeFactory();
+    public static final ParticleSnapshotKeyframeFactory PARTICLE_SNAPSHOT = new ParticleSnapshotKeyframeFactory();
+    public static final PovChatHistoryKeyframeFactory POV_CHAT_HISTORY = new PovChatHistoryKeyframeFactory();
+    public static final PovChatSuggestionsKeyframeFactory POV_CHAT_SUGGESTIONS = new PovChatSuggestionsKeyframeFactory();
+    public static final PovTextKeyframeFactory POV_TEXT = new PovTextKeyframeFactory();
     public static final FloatKeyframeFactory FLOAT = new FloatKeyframeFactory();
     public static final DoubleKeyframeFactory DOUBLE = new DoubleKeyframeFactory();
     public static final IntegerKeyframeFactory INTEGER = new IntegerKeyframeFactory();
@@ -30,6 +36,7 @@ public class KeyframeFactories
     public static final Vector3fKeyframeFactory VECTOR3F = new Vector3fKeyframeFactory(new Vector3f());
     public static final Vector3fKeyframeFactory VECTOR3F_SCALE = new Vector3fKeyframeFactory(new Vector3f(1F, 1F, 1F));
     public static final Vector4fKeyframeFactory VECTOR4F = new Vector4fKeyframeFactory();
+    public static final CursorCropKeyframeFactory CURSOR_CROP = new CursorCropKeyframeFactory();
     public static final AnchorKeyframeFactory ANCHOR = new AnchorKeyframeFactory();
     public static final BlockStateKeyframeFactory BLOCK_STATE = new BlockStateKeyframeFactory();
     public static final ItemStackKeyframeFactory ITEM_STACK = new ItemStackKeyframeFactory();
@@ -133,6 +140,12 @@ public class KeyframeFactories
         FACTORIES.put("framebuffer_view_extent", FRAMEBUFFER_VIEW_EXTENT);
         FACTORIES.put("boolean", BOOLEAN);
         FACTORIES.put("string", STRING);
+        FACTORIES.put("item_snapshot", ITEM_SNAPSHOT);
+        FACTORIES.put("block_snapshot", BLOCK_SNAPSHOT);
+        FACTORIES.put("particle_snapshot", PARTICLE_SNAPSHOT);
+        FACTORIES.put("pov_chat_history", POV_CHAT_HISTORY);
+        FACTORIES.put("pov_chat_suggestions", POV_CHAT_SUGGESTIONS);
+        FACTORIES.put("pov_text", POV_TEXT);
         FACTORIES.put("float", FLOAT);
         FACTORIES.put("double", DOUBLE);
         FACTORIES.put("integer", INTEGER);
@@ -141,6 +154,7 @@ public class KeyframeFactories
         FACTORIES.put("vector3f", VECTOR3F);
         FACTORIES.put("vector3f_scale", VECTOR3F_SCALE);
         FACTORIES.put("vector4f", VECTOR4F);
+        FACTORIES.put("cursor_crop", CURSOR_CROP);
         FACTORIES.put("anchor", ANCHOR);
         FACTORIES.put("block_state", BLOCK_STATE);
         FACTORIES.put("item_stack", ITEM_STACK);

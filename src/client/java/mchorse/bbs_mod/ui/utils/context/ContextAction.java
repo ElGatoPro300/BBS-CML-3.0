@@ -129,10 +129,17 @@ public class ContextAction
         context.batcher.text(label, textX, y + (h - font.getHeight()) / 2 + 1, textColor, false);
     }
 
-    protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)
+    protected float updateHighlight(boolean hover)
     {
         this.highlight.setForward(hover);
-        float factor = this.highlight.update();
+
+        return this.highlight.update();
+    }
+
+    protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)
+    {
+        float factor = this.updateHighlight(hover);
+
         if (factor > 0F)
         {
             int c1 = Colors.setA(BBSSettings.primaryColor.get(), Colors.getA(Colors.A50) * factor);

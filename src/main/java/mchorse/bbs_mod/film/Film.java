@@ -18,6 +18,7 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.numeric.ValueLong;
+import mchorse.bbs_mod.settings.values.ui.ValueCategoryColors;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.utils.clips.Clips;
 
@@ -47,6 +48,7 @@ public class Film extends ValueGroup
     );
     /** Global tracks of the variables timeline ({@code bbs.global.*}); written only when there are tracks. */
     public final VariableTracks globalVariables = new VariableTracks("global_variables");
+    public final ValueCategoryColors replayCategoryColors = new ValueCategoryColors("replay_category_colors");
 
     public final Inventory inventory = new Inventory("inventory");
     public final ValueFloat hp = new ValueFloat("hp", 20F);
@@ -85,6 +87,7 @@ public class Film extends ValueGroup
 
         /* The expressions of the modifiers of the clips read the global tracks of this film (there is no host replay) */
         this.clipModifierKeyframes.setVariables(new HostVariables(() -> null, () -> this.globalVariables)::lookup);
+        this.add(this.replayCategoryColors);
 
         this.add(this.inventory);
         this.add(this.hp);

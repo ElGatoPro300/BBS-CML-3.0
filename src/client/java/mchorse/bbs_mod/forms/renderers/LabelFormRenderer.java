@@ -49,7 +49,6 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisTextProgram;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
@@ -110,16 +109,17 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     {
         int color = this.form.color.get().getARGBColor();
         String text = StringUtils.processColoredText(this.form.text.get());
-        List<String> wrap = context.batcher.getFont().wrap(text, x2 - x1 - 4);
+        FontRenderer font = BBSModClient.getFonts().getFontRenderer(this.form.font.get());
+        List<String> wrap = font.wrap(text, x2 - x1 - 4);
 
-        int th = context.batcher.getFont().getHeight();
+        int th = font.getHeight();
         int lineHeight = th + 4;
         int h = th + (wrap.size() - 1) * lineHeight;
         int y = (y2 + y1) / 2 - h / 2;
 
         for (String s : wrap)
         {
-            context.batcher.textShadow(s, x1 + 2, y, color);
+            context.batcher.textShadow(font, s, x1 + 2, y, color);
 
             y += lineHeight;
         }
@@ -279,7 +279,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
      */
     private double faceDistanceSq(MatrixStack kept)
     {
-        TextRenderer renderer = MinecraftClient.getInstance().textRenderer;
+        TextRenderer renderer = BBSModClient.getFonts().getTextRenderer(this.form.font.get());
         int w = renderer.getWidth(StringUtils.processColoredText(this.form.text.get())) - 1;
         int h = renderer.fontHeight - 2;
         float x = -w * this.form.anchorX.get();
@@ -327,7 +327,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     /** Draws the text, its shadow, its background and its effects, in the space of the label (the billboard already applied). */
     private void drawLabel(FormRenderingContext context)
     {
-        TextRenderer renderer = MinecraftClient.getInstance().textRenderer;
+        TextRenderer renderer = BBSModClient.getFonts().getTextRenderer(this.form.font.get());
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         float scale = SCALE;
         int light = context.light;

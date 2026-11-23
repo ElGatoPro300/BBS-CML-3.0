@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.keyframes;
 
+import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -15,11 +16,20 @@ public final class PendingKeyframe<T>
     private T baseline;
     private boolean committed;
 
+    @SuppressWarnings("unchecked")
     public PendingKeyframe(KeyframeChannel<T> channel, float tick, T value)
     {
         this.channel = channel;
         this.frame = new Keyframe<>("", channel.getFactory(), tick, channel.getFactory().copy(value));
         this.frame.setParent(channel);
+
+        Keyframe<T> source = PerLimbService.findExtraSource(channel, tick);
+
+        if (source != null)
+        {
+            this.frame.copyOverExtra(source);
+        }
+
         this.resetBaseline();
     }
 

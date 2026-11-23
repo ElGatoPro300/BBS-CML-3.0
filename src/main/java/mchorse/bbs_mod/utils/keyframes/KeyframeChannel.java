@@ -2,12 +2,15 @@ package mchorse.bbs_mod.utils.keyframes;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 
 import java.util.Collections;
 import java.util.List;
@@ -291,6 +294,8 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
      */
     public int insert(float tick, T value, boolean notify)
     {
+        value = this.sanitizeInsertedValue(tick, value);
+
         if (notify)
         {
             this.preNotify();
@@ -415,6 +420,8 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
     @Override
     public BaseType toData()
     {
+        this.sanitizeRuntimeKeyframes();
+
         MapType data = new MapType();
 
         data.put("keyframes", super.toData());
@@ -439,6 +446,87 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         super.fromData(map.getList("keyframes"));
 
         this.sort();
+        this.sanitizeRuntimeKeyframes();
+    }
+
+    @SuppressWarnings("unchecked")
+    private T sanitizeInsertedValue(float tick, T value)
+    {
+        if (!this.isTextureLinkChannel() || !(value instanceof Link link) || !TextureTweenBridge.isRuntimeLink(link))
+        {
+            return value;
+        }
+
+        Link before = null;
+        Link after = null;
+
+        for (Keyframe<T> keyframe : this.list)
+        {
+            if (!(keyframe.getValue() instanceof Link candidate) || TextureTweenBridge.isRuntimeLink(candidate))
+            {
+                continue;
+            }
+
+            if (keyframe.getTick() == tick)
+            {
+                return (T) candidate;
+            }
+
+            if (keyframe.getTick() < tick)
+            {
+                before = candidate;
+            }
+            else if (after == null)
+            {
+                after = candidate;
+            }
+        }
+
+        return (T) TextureTweenBridge.recoverPersistentSource(link, before, after);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void sanitizeRuntimeKeyframes()
+    {
+        if (!this.isTextureLinkChannel() || this.list.isEmpty())
+        {
+            return;
+        }
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            Keyframe<T> keyframe = this.list.get(i);
+
+            if (!(keyframe.getValue() instanceof Link link) || !TextureTweenBridge.isRuntimeLink(link))
+            {
+                continue;
+            }
+
+            Link previous = this.findNeighborPersistentLink(i, -1);
+            Link next = this.findNeighborPersistentLink(i, 1);
+
+            keyframe.setValue((T) TextureTweenBridge.recoverPersistentSource(link, previous, next), false);
+        }
+    }
+
+    private Link findNeighborPersistentLink(int startIndex, int step)
+    {
+        for (int index = startIndex + step; index >= 0 && index < this.list.size(); index += step)
+        {
+            T candidate = this.list.get(index).getValue();
+
+            if (candidate instanceof Link link && !TextureTweenBridge.isRuntimeLink(link))
+            {
+                return link;
+            }
+        }
+
+        return null;
+    }
+
+    private boolean isTextureLinkChannel()
+    {
+        return this.factory == KeyframeFactories.LINK && TextureTweenMode.isTextureChannel(this.getId());
     }
 
     public void copyKeyframes(KeyframeChannel<T> channel)

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
+import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.ArrayList;
@@ -18,13 +19,18 @@ public final class HotbarContent extends HudContent
 
     public HotbarContent(String id)
     {
+        this(id, KeyframeFactories.STRING);
+    }
+
+    public HotbarContent(String id, IKeyframeFactory<String> itemFactory)
+    {
         super(id);
         this.number("selected_slot", "items", 0D, 8D, true);
         for (int i = 0; i < 9; i++)
         {
-            this.item("slot_" + i);
+            this.item("slot_" + i, itemFactory);
         }
-        this.item("offhand");
+        this.item("offhand", itemFactory);
         this.toggle("right_offhand", "items", false);
         this.number("health", "health", 20D, 200D, false);
         this.number("max_health", "health", 20D, 200D, false);
@@ -67,9 +73,9 @@ public final class HotbarContent extends HudContent
         this.register(new HotbarProperty<>(id, category, new ValueBoolean("value", initial), KeyframeFactories.BOOLEAN, 1D, false));
     }
 
-    private void item(String id)
+    private void item(String id, IKeyframeFactory<String> factory)
     {
-        this.register(new HotbarProperty<>(id, "items", new ValueString("value", ""), KeyframeFactories.STRING, 0D, false));
+        this.register(new HotbarProperty<>(id, "items", new ValueString("value", ""), factory, 0D, false));
     }
 
     private void register(HotbarProperty<?> property)

@@ -172,7 +172,7 @@ public class UIKeyframes extends UIElement
         this.labelResizer = new UIDraggable((context) ->
         {
             int w = context.mouseX - this.area.x;
-            BBSSettings.editorLayoutSettings.setKeyframeLabelWidth(w);
+            this.setLabelWidth(w);
             this.resize();
             /* Notify parents so e.g. replay editor can sync its category bar width */
             for (UIElement p = this.getParent(); p != null; p = p.getParent())
@@ -297,6 +297,11 @@ public class UIKeyframes extends UIElement
     public int getLabelWidth()
     {
         return BBSSettings.editorLayoutSettings.getKeyframeLabelWidth();
+    }
+
+    protected void setLabelWidth(int width)
+    {
+        BBSSettings.editorLayoutSettings.setKeyframeLabelWidth(width);
     }
 
     public UIKeyframes single()

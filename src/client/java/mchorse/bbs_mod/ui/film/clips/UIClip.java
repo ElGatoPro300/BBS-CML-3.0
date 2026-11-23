@@ -25,6 +25,7 @@ import mchorse.bbs_mod.camera.clips.hud.HotbarClip;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClientClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
+import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
@@ -44,6 +45,12 @@ import mchorse.bbs_mod.camera.clips.overwrite.PathClip;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -68,6 +75,12 @@ import mchorse.bbs_mod.ui.film.clips.actions.UIUseItemActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIWorldItemActionClip;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIClipProperties;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIEnvelope;
+import mchorse.bbs_mod.ui.film.pov.UIPovChatClip;
+import mchorse.bbs_mod.ui.film.pov.UIPovGuiClip;
+import mchorse.bbs_mod.ui.film.pov.UIPovMenuClip;
+import mchorse.bbs_mod.ui.film.pov.UIPovParticleClip;
+import mchorse.bbs_mod.ui.film.pov.UIPovScreenEffectClip;
+import mchorse.bbs_mod.ui.film.pov.UIPovToastClip;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -95,6 +108,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
     public IUIClipsDelegate editor;
 
     public UIToggle enabled;
+    public UIToggle locked;
     public UITextbox title;
     public UITrackpad layer;
     public UITrackpad tick;
@@ -121,6 +135,13 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(MathClip.class, UIMathClip::new);
         register(LookClip.class, UILookClip::new);
         register(TrackerClientClip.class, UITrackerClip::new);
+        register(PovCameraClientClip.class, UIPovCameraClip::new);
+        register(PovChatClip.class, UIPovChatClip::new);
+        register(PovToastClip.class, UIPovToastClip::new);
+        register(PovMenuClip.class, UIPovMenuClip::new);
+        register(PovGuiClip.class, UIPovGuiClip::new);
+        register(PovScreenEffectClip.class, UIPovScreenEffectClip::new);
+        register(PovParticleClip.class, UIPovParticleClip::new);
         register(OrbitClip.class, UIOrbitClip::new);
         register(RemapperClip.class, UIRemapperClip::new);
         register(AudioClientClip.class, UIAudioClip::new);
@@ -193,6 +214,10 @@ public abstract class UIClip <T extends Clip> extends UIElement
         {
             value.set(b.getValue());
         }));
+        this.locked = new UIToggle(UIKeys.CAMERA_PANELS_LOCKED, (b) -> this.editor.editMultiple(this.clip.locked, (value) ->
+        {
+            value.set(b.getValue());
+        }));
         this.title = new UITextbox(1000, (t) -> this.editor.editMultiple(this.clip.title, value -> value.set(t)));
         this.title.tooltip(UIKeys.CAMERA_PANELS_TITLE_TOOLTIP);
         this.layer = new UITrackpad((v) -> this.editor.editMultiple(this.clip.layer, v.intValue()));
@@ -226,7 +251,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
 
     protected void registerPanels()
     {
-        this.titleSection = new UISection(UIKeys.CAMERA_PANELS_TITLE, this.title, this.enabled);
+        this.titleSection = new UISection(UIKeys.CAMERA_PANELS_TITLE, this.title, UI.row(this.enabled, this.locked));
         this.metricsSection = new UISection(UIKeys.CAMERA_PANELS_METRICS, UI.row(this.layer, this.tick), this.duration);
 
         this.panels.add(this.titleSection, this.metricsSection);
@@ -293,6 +318,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         TimeUtilsClient.configure(this.duration, 1);
 
         this.enabled.setValue(this.clip.enabled.get());
+        this.locked.setValue(this.clip.locked.get());
         this.title.setText(this.clip.title.get());
         this.title.placeholder(IKey.constant(this.editor.getClipDisplayName(this.clip)));
         this.layer.setValue(this.clip.layer.get());

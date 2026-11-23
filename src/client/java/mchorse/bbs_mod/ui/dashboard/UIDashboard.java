@@ -8,7 +8,9 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.OrbitCamera;
 import mchorse.bbs_mod.camera.controller.OrbitCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.collab.behaviors.UIServerBehaviorsOverlayPanel;
+import mchorse.bbs_mod.collab.commits.CommitUi;
+import mchorse.bbs_mod.collab.commits.UICommitsOverlayPanel;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
@@ -35,11 +37,11 @@ import mchorse.bbs_mod.ui.model.UIModelSettingsPanel;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.news.NewsService;
+import mchorse.bbs_mod.ui.news.UIAboutOverlayPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 import mchorse.bbs_mod.ui.utils.UIChalkboard;
-import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -57,7 +59,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.glfw.GLFW;
 
-import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -124,7 +125,6 @@ public class UIDashboard extends UIBaseMenu
         /* Register keys */
         IKey category = UIKeys.DASHBOARD_CATEGORY;
 
-        this.main.keys().register(Keys.CYCLE_PANELS, this::cyclePanels).category(category);
         this.overlay.keys().register(Keys.TOGGLE_VISIBILITY, this::toggleInterface).category(category);
         this.overlay.keys().register(Keys.OPEN_UTILITY_PANEL, this::openUtilityPanel);
 
@@ -213,6 +213,26 @@ public class UIDashboard extends UIBaseMenu
     public void openAsset()
     {
         UIOverlay.addOverlay(this.context, new UIOpenAssetOverlayPanel(this), 520, 330);
+    }
+
+    public void openAbout()
+    {
+        UIOverlay.addOverlay(this.context, new UIAboutOverlayPanel(this.news), 0.72F, 0.85F);
+    }
+
+    public void openServerBehaviors()
+    {
+        UIOverlay.addOverlay(this.context, new UIServerBehaviorsOverlayPanel(this), 0.84F, 0.82F);
+    }
+
+    public void openFilmCommits()
+    {
+        this.openFilmCommits("");
+    }
+
+    public void openFilmCommits(String filmId)
+    {
+        UIOverlay.addOverlay(this.context, new UICommitsOverlayPanel(filmId), 0.88F, 0.84F);
     }
 
     public void openUtilityPanel()
@@ -376,18 +396,6 @@ public class UIDashboard extends UIBaseMenu
         this.camera.setup(BBSModClient.getCameraController().camera, 0F);
     }
 
-    private void cyclePanels()
-    {
-        List<UIDashboardPanel> panels = this.panels.getVisiblePanels();
-
-        int direction = Window.isShiftPressed() ? -1 : 1;
-        int index = panels.indexOf(this.panels.panel);
-        int newIndex = MathUtils.cycler(index + direction, panels);
-
-        this.setPanel(panels.get(newIndex));
-        UIUtils.playClick();
-    }
-
     public UIDashboardPanels getPanels()
     {
         return this.panels;
@@ -512,6 +520,7 @@ public class UIDashboard extends UIBaseMenu
         this.panels.registerPanel(new UIMorphingPanel(this), UIKeys.MORPHING_TITLE, Icons.MORPH);
         this.panels.registerPanel(new UIModelBlockPanel(this), UIKeys.MODEL_BLOCKS_TITLE, Icons.BLOCK);
         this.panels.registerPanel(new UITextureManagerPanel(this), UIKeys.TEXTURES_TOOLTIP, Icons.MATERIAL);
+        CommitUi.install(this);
         this.panels.registerDevPanel(new UICreatorPanel(this), UIKeys.PANELS_UI_CREATOR, Icons.CODE);
 
         /* Hidden from the task bar, reached through the workspace home instead */

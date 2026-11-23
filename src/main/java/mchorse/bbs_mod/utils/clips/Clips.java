@@ -46,7 +46,7 @@ public class Clips extends ValueGroup
                 float b1 = newClip.tick.get();
                 float b2 = b1 + newClip.duration.get();
 
-                if (layer == newClip.layer.get() && MathUtils.isInside(a1, a2, b1, b2))
+                if (newClip != clip && layer == newClip.layer.get() && MathUtils.isInside(a1, a2, b1, b2))
                 {
                     layer += 1;
 

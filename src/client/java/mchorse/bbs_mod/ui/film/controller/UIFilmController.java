@@ -18,6 +18,8 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.EditorSpectatorHelper;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.pov.FilmPovHandEditor;
+import mchorse.bbs_mod.ui.film.pov.PovKeyframeInsertion;
 import mchorse.bbs_mod.ui.film.replays.UIRecordOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayList;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
@@ -77,6 +79,7 @@ public class UIFilmController extends UIElement
     public final FilmRecordingSession recordingSession;
     private final FilmControlInteraction controlInteraction = new FilmControlInteraction(this::isOwnActorBody);
     public final FilmPickingController picking;
+    public final FilmPovHandEditor handEditor;
     public final FilmPovController povControl;
 
     private boolean instantKeyframes;
@@ -89,6 +92,7 @@ public class UIFilmController extends UIElement
         this.panel = panel;
         this.actorControl = new FilmActorControl(new ActorControlHost());
         this.recordingSession = new FilmRecordingSession(new RecordingSessionHost());
+        this.handEditor = new FilmPovHandEditor(panel);
         this.picking = new FilmPickingController(new PickingHost());
         this.povControl = new FilmPovController(new PovHost());
 
@@ -517,6 +521,12 @@ public class UIFilmController extends UIElement
             return;
         }
 
+        if (category.name().startsWith("POV"))
+        {
+            PovKeyframeInsertion.insert(replay, category, this.getTick());
+            return;
+        }
+
         if (category == UIReplaysEditor.ReplayCategory.ACTIONS)
         {
             BaseValue.edit(replay.keyframes, keyframes -> keyframes.record(this.getTick(), this.getCurrentEntity(), List.of(ReplayKeyframes.GROUP_ACTIONS)));
@@ -606,6 +616,7 @@ public class UIFilmController extends UIElement
 
     public void startRenderFrame(float tickDelta)
     {
+        this.handEditor.beginFrame();
         if (this.editorController != null)
         {
             this.editorController.startRenderFrame(tickDelta);
@@ -648,7 +659,7 @@ public class UIFilmController extends UIElement
 
     public Pair<String, TransformSpace> getBone()
     {
-        if (this.panel.replayEditor.getCategory() == UIReplaysEditor.ReplayCategory.PLAYER)
+        if (this.handEditor.active() || this.panel.replayEditor.getCategory() == UIReplaysEditor.ReplayCategory.PLAYER)
         {
             return null;
         }

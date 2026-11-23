@@ -9,6 +9,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
+import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -28,6 +29,8 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.LightmapTextureManager;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -174,16 +177,22 @@ public class Films
 
     public void startRecording(Film film, int replayId, int tick)
     {
+        this.startRecording(film, replayId, tick, null);
+    }
+
+    public boolean startRecording(Film film, int replayId, int tick, Runnable returnToEditor)
+    {
         Replay replay = film == null ? null : CollectionUtils.getSafe(film.replays.getList(), replayId);
 
-        if (!this.canRecord(film, replay) || MinecraftClient.getInstance().player == null)
+        if (this.recorder != null || !this.canRecord(film, replay) || MinecraftClient.getInstance().player == null)
         {
-            return;
+            return false;
         }
 
         Morph morph = Morph.getMorph(MinecraftClient.getInstance().player);
 
-        this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick);
+        this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick, returnToEditor);
+        CollabRecordingSync.beginSession(film);
 
         if (ClientNetwork.isIsBBSModOnServer())
         {
@@ -194,6 +203,8 @@ public class Films
         {
             ClientNetwork.sendPlayerForm(replay.form.get());
         }
+
+        return true;
     }
 
     public Recorder stopRecording()
@@ -204,6 +215,11 @@ public class Films
 
         if (recorder != null)
         {
+            if (recorder.hasNotStarted() || !ClientNetwork.isIsBBSModOnServer())
+            {
+                CollabRecordingSync.cancelSession();
+            }
+
             for (KeyframeChannel<?> channel : recorder.keyframes.getChannels())
             {
                 channel.simplify();
@@ -320,6 +336,14 @@ public class Films
         }
     }
 
+    public void updatePausedRecording()
+    {
+        if (this.recorder != null)
+        {
+            this.recorder.updatePausedPov();
+        }
+    }
+
     public void updateEndWorld()
     {
         boolean wasDriving = ItemUseRenderState.isDrivingLocalPlayerUse();
@@ -352,6 +376,23 @@ public class Films
         }
 
         RenderSystem.disableDepthTest();
+    }
+
+    public void renderPovParticles(LightmapTextureManager lightmap, Camera camera, float transition)
+    {
+        for (BaseFilmController controller : this.controllers)
+        {
+            controller.renderPovParticles(lightmap, camera, transition);
+        }
+        BaseFilmController editor = getActiveEditor();
+        if (editor != null && !this.controllers.contains(editor))
+        {
+            editor.renderPovParticles(lightmap, camera, transition);
+        }
+        if (this.recorder != null && !this.controllers.contains(this.recorder))
+        {
+            this.recorder.renderPovParticles(lightmap, camera, transition);
+        }
     }
 
     public void renderHud(Batcher2D batcher2D, float tickDelta)

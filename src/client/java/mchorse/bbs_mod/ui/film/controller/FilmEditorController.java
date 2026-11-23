@@ -194,7 +194,7 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
-    protected float getTransition(IEntity entity, float transition)
+    public float getTransition(IEntity entity, float transition)
     {
         boolean current = this.isCurrent(entity) && this.controller.isControlling();
         float delta = !this.controller.isPlaying() && !current ? 0F : transition;
@@ -211,7 +211,7 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
-    protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
+    public boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
     {
         return super.canUpdate(i, replay, entity, updateMode)
             || this.controller.getPovMode() != UIFilmController.CAMERA_MODE_FIRST_PERSON

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels.selection;
 
+import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.projects.ProjectTrail;
@@ -371,6 +372,15 @@ public class SelectionCrudController<T extends ValueGroup>
         }
 
         DataPath first = selected.get(0);
+        String full = first.toString();
+
+        if (!first.getLast().equals("..") && this.host.typeOf(full) == ContentType.FILMS
+            && !AssetLockUi.isFilmEditableInList(this.host.localOf(full), first.folder))
+        {
+            AssetLockUi.notifyFilmLocked(this.host.getContext());
+
+            return;
+        }
 
         if (first.folder)
         {
@@ -508,6 +518,19 @@ public class SelectionCrudController<T extends ValueGroup>
         if (selected.isEmpty())
         {
             return;
+        }
+
+        for (DataPath path : selected)
+        {
+            String full = path.toString();
+
+            if (!path.getLast().equals("..") && this.host.typeOf(full) == ContentType.FILMS
+                && !AssetLockUi.isFilmEditableInList(this.host.localOf(full), path.folder))
+            {
+                AssetLockUi.notifyFilmLocked(this.host.getContext());
+
+                return;
+            }
         }
 
         boolean folderOnly = selected.size() == 1 && selected.get(0).folder && !selected.get(0).getLast().equals("..");

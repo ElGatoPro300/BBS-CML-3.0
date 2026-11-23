@@ -10,6 +10,7 @@ import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -37,6 +38,7 @@ import java.util.List;
 public final class UISubtitleRenderer
 {
     private static final float RASTER_SCALE = 2F;
+    private static final float MAX_SMOOTH_RASTER_SCALE = 8F;
     private static final float MAX_BLUR = 32F;
 
     private static Framebuffer surface()
@@ -55,6 +57,13 @@ public final class UISubtitleRenderer
 
     public static int getCanvasWidth()
     {
+        ScreenCanvas primary = FilmPreviewCanvas.primaryCanvas();
+
+        if (primary != null)
+        {
+            return primary.width();
+        }
+
         net.minecraft.client.gl.Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
 
         return ScreenCanvas.forResolution(target.textureWidth, target.textureHeight).width();
@@ -62,6 +71,13 @@ public final class UISubtitleRenderer
 
     public static int getCanvasHeight()
     {
+        ScreenCanvas primary = FilmPreviewCanvas.primaryCanvas();
+
+        if (primary != null)
+        {
+            return primary.height();
+        }
+
         net.minecraft.client.gl.Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
 
         return ScreenCanvas.forResolution(target.textureWidth, target.textureHeight).height();
@@ -86,7 +102,8 @@ public final class UISubtitleRenderer
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope())
         {
-            FontRenderer font = Batcher2D.getDefaultTextRenderer();
+            FontRenderer font = BBSModClient.getFonts().getFontRenderer(subtitle.font);
+            boolean smooth = BBSModClient.getFonts().isSmoothFont(subtitle.font);
             SubtitleTextLayout measured = SubtitleTextLayout.measure(subtitle, font);
             boolean legacy = subtitle.clip.legacyLayout.get();
             /* Rasterize intrinsic content independently of animated display size. */
@@ -95,17 +112,20 @@ public final class UISubtitleRenderer
             subtitle.surfaceWidth = Math.max(legacy ? 0F : (float) subtitle.clip.nativeWidth(), unitsW * subtitle.size);
             subtitle.surfaceHeight = Math.max(legacy ? 0F : (float) subtitle.clip.nativeHeight(), unitsH * subtitle.size);
             int limit = Math.min(4096, GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE));
+            float rasterScale = resolveRasterScale(smooth, subtitle.size, unitsW, unitsH, limit);
             /* Reserve the maximum shadow radius on a fixed texel grid, outside the placement frame. */
-            float rasterW = rasterUnits(unitsW);
-            float rasterH = rasterUnits(unitsH);
-            int pixelsW = Math.max(1, Math.min(limit, (int) (rasterW * RASTER_SCALE)));
-            int pixelsH = Math.max(1, Math.min(limit, (int) (rasterH * RASTER_SCALE)));
+            float rasterW = rasterUnits(unitsW, rasterScale);
+            float rasterH = rasterUnits(unitsH, rasterScale);
+            int pixelsW = Math.max(1, Math.min(limit, (int) (rasterW * rasterScale)));
+            int pixelsH = Math.max(1, Math.min(limit, (int) (rasterH * rasterScale)));
             Framebuffer framebuffer = surface();
             Texture texture = framebuffer.getMainTexture();
             if (texture.width != pixelsW || texture.height != pixelsH)
             {
                 framebuffer.resize(pixelsW, pixelsH);
             }
+            texture.bind();
+            texture.setFilter(smooth ? GL11.GL_LINEAR : GL11.GL_NEAREST);
             RenderSystem.disableScissor();
             RenderSystem.disableDepthTest();
             RenderSystem.disableCull();
@@ -126,15 +146,29 @@ public final class UISubtitleRenderer
                     (float) ScreenCanvas.heightPercent(unitsH * subtitle.size), subtitle.anchorX, subtitle.anchorY,
                     subtitle.windowX, subtitle.windowY, subtitle.factor);
             }
-            compose(stack, batcher, subtitle, overlay, texture,
+            compose(stack, batcher, subtitle, overlay, texture, rasterScale,
                 rasterW * subtitle.size / subtitle.surfaceWidth, rasterH * subtitle.size / subtitle.surfaceHeight);
             batcher.flush();
         }
     }
 
-    private static float rasterUnits(float units)
+    private static float resolveRasterScale(boolean smooth, float subtitleSize, float unitsW, float unitsH, int limit)
     {
-        return (float) Math.ceil((units + MAX_BLUR / RASTER_SCALE * 2F) * RASTER_SCALE) / RASTER_SCALE;
+        if (!smooth)
+        {
+            return RASTER_SCALE;
+        }
+
+        float desired = Math.max(RASTER_SCALE, Math.min(MAX_SMOOTH_RASTER_SCALE, subtitleSize * 2F));
+        float maxW = Math.max(1F, limit - MAX_BLUR * 2F) / Math.max(1F, unitsW);
+        float maxH = Math.max(1F, limit - MAX_BLUR * 2F) / Math.max(1F, unitsH);
+
+        return Math.max(RASTER_SCALE, Math.min(desired, Math.min(maxW, maxH)));
+    }
+
+    private static float rasterUnits(float units, float rasterScale)
+    {
+        return (float) Math.ceil((units + MAX_BLUR / rasterScale * 2F) * rasterScale) / rasterScale;
     }
 
     private static void paint(Batcher2D batcher, FontRenderer font, Subtitle subtitle, SubtitleTextLayout measured, float width, float height)
@@ -165,7 +199,7 @@ public final class UISubtitleRenderer
                 try
                 {
                     textStack.translate(textX + (measured.textWidth() - font.getWidth(line)) * subtitle.alignment, textY, 0F);
-                    batcher.text(line, 0F, 0F, subtitle.color, subtitle.textShadow);
+                    batcher.text(font, line, 0F, 0F, subtitle.color, subtitle.textShadow);
                 }
                 finally
                 {
@@ -177,7 +211,7 @@ public final class UISubtitleRenderer
     }
 
     private static void compose(MatrixStack stack, Batcher2D batcher, Subtitle subtitle, ImageOverlay overlay, Texture texture,
-        float contentWidthRatio, float contentHeightRatio)
+        float rasterScale, float contentWidthRatio, float contentHeightRatio)
     {
         int width = getCanvasWidth();
         int height = getCanvasHeight();
@@ -203,7 +237,7 @@ public final class UISubtitleRenderer
         GlUniform size = program.getUniform("TextureSize");
         if (blur != null)
         {
-            blur.set(Math.min(MAX_BLUR, subtitle.shadow * RASTER_SCALE / subtitle.size), subtitle.shadowOpaque ? 1F : 0F);
+            blur.set(Math.min(MAX_BLUR, subtitle.shadow * rasterScale / subtitle.size), subtitle.shadowOpaque ? 1F : 0F);
         }
         if (size != null)
         {

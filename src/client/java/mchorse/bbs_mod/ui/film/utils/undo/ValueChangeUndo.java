@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.utils.undo;
 
 import mchorse.bbs_mod.api.values.ValueEditRequest.Origin;
+import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -118,12 +119,11 @@ public class ValueChangeUndo extends FilmEditorUndo
             return null;
         }
 
-        try
+        BaseValue live = FilmPathResolver.resolveValue(context, this.name);
+
+        if (live != null)
         {
-            return context.getRecursively(this.name);
-        }
-        catch (IllegalStateException ignored)
-        {
+            return live;
         }
 
         KeyframeChannel<?> recreated = ModifierKeyframeMaps.ensureChannelForUndo(

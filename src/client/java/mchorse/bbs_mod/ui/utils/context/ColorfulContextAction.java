@@ -20,19 +20,16 @@ public class ColorfulContextAction extends ContextAction
     @Override
     protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)
     {
-        /* Hover tints the whole row with the action's own color */
-        if (hover)
-        {
-            int rgb = this.color & Colors.RGB;
+        /* A disabled action keeps its color, fainter */
+        float dim = this.enabled ? 1F : 0.5F;
+        float factor = this.updateHighlight(hover && this.enabled);
+        float leftAlpha = (0.22F + 0.38F * factor) * dim;
+        float rightAlpha = 0.18F * factor * dim;
+        int accent = Colors.setA(this.color, (0.85F + 0.15F * factor) * dim);
+        int left = Colors.setA(this.color, leftAlpha);
+        int right = Colors.setA(this.color, rightAlpha);
 
-            context.batcher.gradientHBox(x, y, x + w, y + h, Colors.A75 | rgb, Colors.A25 | rgb);
-        }
-
-        int bar = this.enabled ? (Colors.A100 | this.color) : (Colors.A50 | this.color);
-        int soft = this.enabled ? (Colors.A25 | this.color) : (Colors.A12 | (this.color & Colors.RGB));
-        int hard = this.enabled ? this.color : (this.color & Colors.RGB);
-
-        context.batcher.box(x, y, x + 2, y + h, bar);
-        context.batcher.gradientHBox(x + 2, y, x + 24, y + h, soft, hard);
+        context.batcher.box(x, y, x + 2, y + h, accent);
+        context.batcher.gradientHBox(x + 2, y, x + w, y + h, left, right);
     }
 }

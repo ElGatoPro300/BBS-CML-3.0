@@ -120,6 +120,24 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         return controls.toArray(new UIElement[0]);
     }
 
+    /** The widgets of the editor of the pose: the ones of the selected bone, with the search of the groups first when they are shown. */
+    protected UIElement[] poseWidgets(boolean groups)
+    {
+        UIElement[] controls = this.poseControls();
+
+        if (!groups)
+        {
+            return controls;
+        }
+
+        UIElement[] all = new UIElement[controls.length + 1];
+
+        all[0] = this.poseEditor.groupsSearch;
+        System.arraycopy(controls, 0, all, 1, controls.length);
+
+        return all;
+    }
+
     @Override
     public void resize()
     {
@@ -135,15 +153,14 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
             this.poseEditor.groupsSearch.h(bodyHeight);
             this.poseEditor.add(UI.row(
-                UI.scrollView(this.poseControls()).h(bodyHeight),
+                UI.scrollView(this.poseWidgets(false)).h(bodyHeight),
                 this.poseEditor.groupsSearch
             ));
         }
         else
         {
             this.poseEditor.groupsSearch.h(UIConstants.LIST_ITEM_HEIGHT * 6 + 20);
-            this.poseEditor.add(this.poseEditor.groupsSearch);
-            this.poseEditor.add(this.poseControls());
+            this.poseEditor.add(this.poseWidgets(true));
         }
 
         /* Ew... */

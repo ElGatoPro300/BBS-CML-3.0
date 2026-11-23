@@ -183,8 +183,11 @@ public class Texture
 
     public void delete()
     {
-        GL11.glDeleteTextures(this.id);
-        this.id = -1;
+        if (this.id >= 0)
+        {
+            TextureUtil.releaseTextureId(this.id);
+            this.id = -1;
+        }
     }
 
     public void setSize(int width, int height)

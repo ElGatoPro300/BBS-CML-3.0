@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
@@ -13,6 +14,8 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UILabelListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -56,17 +59,27 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_ABERRATION, Icons.CAMERA, 0xFF8A2BE2, EffectsClip.GROUP_ABERRATION),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LENS, Icons.SPHERE, 0xFF20B2AA, EffectsClip.GROUP_LENS),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_GRADE, Icons.COLOR, 0xFFFFA500, EffectsClip.GROUP_GRADE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_BLOOM, Icons.LIGHT, 0xFFFFE066, EffectsClip.GROUP_BLOOM),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_GRADIENT, Icons.COLOR, 0xFF2EB8B8, EffectsClip.GROUP_GRADIENT),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_VIGNETTE, Icons.MATERIAL, 0xFF708090, EffectsClip.GROUP_VIGNETTE),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_GRAIN, Icons.PARTICLE, 0xFFDAA520, EffectsClip.GROUP_GRAIN),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_VHS, Icons.CONSOLE, 0xFF9370DB, EffectsClip.GROUP_VHS),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_VINTAGE, Icons.FILM, 0xFFCD853F, EffectsClip.GROUP_VINTAGE),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_BLUR, Icons.REFRESH, 0xFF4682B4, EffectsClip.GROUP_BLUR),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_DOF, Icons.CAMERA, 0xFF5F9EA0, EffectsClip.GROUP_DOF),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_UNDERWATER, Icons.DROP, 0xFF0E7C9C, EffectsClip.GROUP_UNDERWATER),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_RAIN, Icons.DROP, 0xFF00CED1, EffectsClip.GROUP_RAIN),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_HEAT, Icons.SUN, 0xFFFF4500, EffectsClip.GROUP_HEAT),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LIGHT_LEAK, Icons.LIGHT, 0xFFFFD700, EffectsClip.GROUP_LIGHT_LEAK),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_PIXELATE, Icons.BLOCK, 0xFF66CC66, EffectsClip.GROUP_PIXELATE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_GLITCH, Icons.CONSOLE, 0xFFFF33AA, EffectsClip.GROUP_GLITCH),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_CRT, Icons.CAMERA, 0xFF44AA88, EffectsClip.GROUP_CRT),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_HALFTONE, Icons.PARTICLE, 0xFFEE8844, EffectsClip.GROUP_HALFTONE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_SPEEDLINES, Icons.SHARD, 0xFF66CCFF, EffectsClip.GROUP_SPEEDLINES),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_COLOR, Icons.COLOR, 0xFFDC143C, EffectsClip.GROUP_COLOR),
         new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_LETTERBOX, Icons.FILM, 0xFF2F4F4F, EffectsClip.GROUP_LETTERBOX),
-        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_EYE, Icons.VISIBLE, 0xFFBA55D3, EffectsClip.GROUP_EYE)
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_EYE, Icons.VISIBLE, 0xFFBA55D3, EffectsClip.GROUP_EYE),
+        new EffectGroup(UIKeys.CAMERA_PANELS_EFFECTS_GROUP_IMPACT, Icons.SHARD, 0xFFFF2442, EffectsClip.GROUP_IMPACT)
     );
 
     private final Set<String> expandedGroupIds = new HashSet<>();
@@ -81,13 +94,20 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         super(clip, editor);
     }
 
-    public static void offerEffectsGroups(UIContext context, Consumer<EffectGroup> callback)
+    public static void offerEffectsGroups(UIContext context, Set<String> existingCategories, Consumer<EffectGroup> callback)
     {
         List<Label<String>> list = new ArrayList<>();
 
         for (int i = 0; i < EFFECT_GROUPS.size(); i++)
         {
             EffectGroup group = EFFECT_GROUPS.get(i);
+            String category = group.channels.isEmpty() ? "" : EffectsClip.getChannelCategory(group.channels.get(0));
+
+            if (existingCategories != null && existingCategories.contains(category))
+            {
+                continue;
+            }
+
             list.add(new Label<>(group.title, String.valueOf(i)));
         }
 
@@ -171,6 +191,10 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         }
 
         /* Color Grading */
+        if (!existing.contains(EffectsClip.GRADE_EXPOSURE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_EXPOSURE, EffectsClip.GRADE_EXPOSURE));
+        }
         if (!existing.contains(EffectsClip.GRADE_BRIGHTNESS))
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_BRIGHTNESS, EffectsClip.GRADE_BRIGHTNESS));
@@ -183,9 +207,33 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_SATURATION, EffectsClip.GRADE_SATURATION));
         }
+        if (!existing.contains(EffectsClip.GRADE_VIBRANCE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_VIBRANCE, EffectsClip.GRADE_VIBRANCE));
+        }
         if (!existing.contains(EffectsClip.GRADE_HUE))
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_HUE, EffectsClip.GRADE_HUE));
+        }
+        if (!existing.contains(EffectsClip.GRADE_TEMPERATURE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TEMPERATURE, EffectsClip.GRADE_TEMPERATURE));
+        }
+        if (!existing.contains(EffectsClip.GRADE_TINT))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TINT, EffectsClip.GRADE_TINT));
+        }
+        if (!existing.contains(EffectsClip.GRADE_LEVELS_BLACK))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_BLACK, EffectsClip.GRADE_LEVELS_BLACK));
+        }
+        if (!existing.contains(EffectsClip.GRADE_LEVELS_WHITE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_WHITE, EffectsClip.GRADE_LEVELS_WHITE));
+        }
+        if (!existing.contains(EffectsClip.GRADE_LEVELS_GAMMA))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_GAMMA, EffectsClip.GRADE_LEVELS_GAMMA));
         }
         if (!existing.contains(EffectsClip.GRADE_LIFT))
         {
@@ -198,6 +246,38 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         if (!existing.contains(EffectsClip.GRADE_GAIN))
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAIN, EffectsClip.GRADE_GAIN));
+        }
+
+        /* Bloom */
+        if (!existing.contains(EffectsClip.BLOOM_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_STRENGTH, EffectsClip.BLOOM_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.BLOOM_THRESHOLD))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_THRESHOLD, EffectsClip.BLOOM_THRESHOLD));
+        }
+        if (!existing.contains(EffectsClip.BLOOM_RADIUS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_RADIUS, EffectsClip.BLOOM_RADIUS));
+        }
+
+        /* Gradient / Colorize */
+        if (!existing.contains(EffectsClip.GRADIENT_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_STRENGTH, EffectsClip.GRADIENT_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.GRADIENT_COLOR_A))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_A, EffectsClip.GRADIENT_COLOR_A));
+        }
+        if (!existing.contains(EffectsClip.GRADIENT_COLOR_B))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_B, EffectsClip.GRADIENT_COLOR_B));
+        }
+        if (!existing.contains(EffectsClip.GRADIENT_ANGLE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_ANGLE, EffectsClip.GRADIENT_ANGLE));
         }
 
         /* Vignette */
@@ -238,10 +318,50 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_DUST, EffectsClip.VINTAGE_DUST));
         }
 
-        /* Blur, Rain, Heat & Light Leak */
+        /* Blur, DoF, Underwater, Rain, Heat & Light Leak */
+        if (!existing.contains(EffectsClip.BLUR_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLUR_STRENGTH, EffectsClip.BLUR_STRENGTH));
+        }
         if (!existing.contains(EffectsClip.BLUR_RADIAL))
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLUR_RADIAL, EffectsClip.BLUR_RADIAL));
+        }
+        if (!existing.contains(EffectsClip.DOF_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_DOF_STRENGTH, EffectsClip.DOF_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.DOF_FOCUS_DISTANCE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_DISTANCE, EffectsClip.DOF_FOCUS_DISTANCE));
+        }
+        if (!existing.contains(EffectsClip.DOF_FOCUS_RANGE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_RANGE, EffectsClip.DOF_FOCUS_RANGE));
+        }
+        if (!existing.contains(EffectsClip.DOF_AUTOFOCUS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_DOF_AUTOFOCUS, EffectsClip.DOF_AUTOFOCUS));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_STRENGTH, EffectsClip.UNDERWATER_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_DISTORTION))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_DISTORTION, EffectsClip.UNDERWATER_DISTORTION));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_CAUSTICS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_CAUSTICS, EffectsClip.UNDERWATER_CAUSTICS));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_FOG))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_FOG, EffectsClip.UNDERWATER_FOG));
+        }
+        if (!existing.contains(EffectsClip.UNDERWATER_COLOR))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_COLOR, EffectsClip.UNDERWATER_COLOR));
         }
         if (!existing.contains(EffectsClip.RAIN_STRENGTH))
         {
@@ -262,6 +382,80 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         if (!existing.contains(EffectsClip.LIGHT_LEAK_STRENGTH))
         {
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LIGHT_LEAK_STRENGTH, EffectsClip.LIGHT_LEAK_STRENGTH));
+        }
+
+        /* Stylized: Pixelate, Glitch, CRT, Halftone & Speedlines */
+        if (!existing.contains(EffectsClip.PIXELATE_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_STRENGTH, EffectsClip.PIXELATE_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.PIXELATE_SIZE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_SIZE, EffectsClip.PIXELATE_SIZE));
+        }
+        if (!existing.contains(EffectsClip.PIXELATE_COLORS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_COLORS, EffectsClip.PIXELATE_COLORS));
+        }
+        if (!existing.contains(EffectsClip.PIXELATE_DITHER))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_DITHER, EffectsClip.PIXELATE_DITHER));
+        }
+        if (!existing.contains(EffectsClip.GLITCH_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_STRENGTH, EffectsClip.GLITCH_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.GLITCH_BLOCKS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_BLOCKS, EffectsClip.GLITCH_BLOCKS));
+        }
+        if (!existing.contains(EffectsClip.GLITCH_SPEED))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_SPEED, EffectsClip.GLITCH_SPEED));
+        }
+        if (!existing.contains(EffectsClip.CRT_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_CRT_STRENGTH, EffectsClip.CRT_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.CRT_CURVATURE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_CRT_CURVATURE, EffectsClip.CRT_CURVATURE));
+        }
+        if (!existing.contains(EffectsClip.CRT_SCANLINES))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_CRT_SCANLINES, EffectsClip.CRT_SCANLINES));
+        }
+        if (!existing.contains(EffectsClip.HALFTONE_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_STRENGTH, EffectsClip.HALFTONE_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.HALFTONE_SCALE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_SCALE, EffectsClip.HALFTONE_SCALE));
+        }
+        if (!existing.contains(EffectsClip.HALFTONE_ANGLE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_ANGLE, EffectsClip.HALFTONE_ANGLE));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_STRENGTH, EffectsClip.SPEEDLINES_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_DENSITY))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_DENSITY, EffectsClip.SPEEDLINES_DENSITY));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_RADIUS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_RADIUS, EffectsClip.SPEEDLINES_RADIUS));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_SPEED))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_SPEED, EffectsClip.SPEEDLINES_SPEED));
+        }
+        if (!existing.contains(EffectsClip.SPEEDLINES_COLOR))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_COLOR, EffectsClip.SPEEDLINES_COLOR));
         }
 
         /* Color Tint */
@@ -334,6 +528,15 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_Y, EffectsClip.EYE_OFFSET_Y));
         }
 
+        /* Impact Frame */
+        for (String id : EffectsClip.GROUP_IMPACT)
+        {
+            if (!existing.contains(id))
+            {
+                list.add(new Label<>(getTrackTitle(id), id));
+            }
+        }
+
         UILabelListOverlayPanel panel = new UILabelListOverlayPanel(UIKeys.CAMERA_PANELS_PICK_KEY, list, callback);
 
         panel.strings.list.sort();
@@ -363,13 +566,31 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case EffectsClip.LENS_SHARPEN -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_SHARPEN;
 
             /* Color Grading */
+            case EffectsClip.GRADE_EXPOSURE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_EXPOSURE;
             case EffectsClip.GRADE_BRIGHTNESS -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_BRIGHTNESS;
             case EffectsClip.GRADE_CONTRAST -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_CONTRAST;
             case EffectsClip.GRADE_SATURATION -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_SATURATION;
+            case EffectsClip.GRADE_VIBRANCE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_VIBRANCE;
             case EffectsClip.GRADE_HUE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_HUE;
+            case EffectsClip.GRADE_TEMPERATURE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TEMPERATURE;
+            case EffectsClip.GRADE_TINT -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_TINT;
+            case EffectsClip.GRADE_LEVELS_BLACK -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_BLACK;
+            case EffectsClip.GRADE_LEVELS_WHITE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_WHITE;
+            case EffectsClip.GRADE_LEVELS_GAMMA -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LEVELS_GAMMA;
             case EffectsClip.GRADE_LIFT -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LIFT;
             case EffectsClip.GRADE_GAMMA -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAMMA;
             case EffectsClip.GRADE_GAIN -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAIN;
+
+            /* Bloom */
+            case EffectsClip.BLOOM_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_STRENGTH;
+            case EffectsClip.BLOOM_THRESHOLD -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_THRESHOLD;
+            case EffectsClip.BLOOM_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_BLOOM_RADIUS;
+
+            /* Gradient / Colorize */
+            case EffectsClip.GRADIENT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_STRENGTH;
+            case EffectsClip.GRADIENT_COLOR_A -> UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_A;
+            case EffectsClip.GRADIENT_COLOR_B -> UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_COLOR_B;
+            case EffectsClip.GRADIENT_ANGLE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADIENT_ANGLE;
 
             /* Vignette */
             case EffectsClip.VIGNETTE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_VIGNETTE_STRENGTH;
@@ -385,13 +606,43 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case EffectsClip.VINTAGE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_STRENGTH;
             case EffectsClip.VINTAGE_DUST -> UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_DUST;
 
-            /* Blur, Rain, Heat & Light Leak */
+            /* Blur, DoF, Underwater, Rain, Heat & Light Leak */
+            case EffectsClip.BLUR_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_BLUR_STRENGTH;
             case EffectsClip.BLUR_RADIAL -> UIKeys.CAMERA_PANELS_EFFECTS_BLUR_RADIAL;
+            case EffectsClip.DOF_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_STRENGTH;
+            case EffectsClip.DOF_FOCUS_DISTANCE -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_DISTANCE;
+            case EffectsClip.DOF_FOCUS_RANGE -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_FOCUS_RANGE;
+            case EffectsClip.DOF_AUTOFOCUS -> UIKeys.CAMERA_PANELS_EFFECTS_DOF_AUTOFOCUS;
+            case EffectsClip.UNDERWATER_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_STRENGTH;
+            case EffectsClip.UNDERWATER_DISTORTION -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_DISTORTION;
+            case EffectsClip.UNDERWATER_CAUSTICS -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_CAUSTICS;
+            case EffectsClip.UNDERWATER_FOG -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_FOG;
+            case EffectsClip.UNDERWATER_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_UNDERWATER_COLOR;
             case EffectsClip.RAIN_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_RAIN_STRENGTH;
             case EffectsClip.HEAT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_HEAT_STRENGTH;
             case EffectsClip.HEAT_SPEED -> UIKeys.CAMERA_PANELS_EFFECTS_HEAT_SPEED;
             case EffectsClip.HEAT_SCALE -> UIKeys.CAMERA_PANELS_EFFECTS_HEAT_SCALE;
             case EffectsClip.LIGHT_LEAK_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_LIGHT_LEAK_STRENGTH;
+
+            /* Stylized: Pixelate, Glitch, CRT, Halftone & Speedlines */
+            case EffectsClip.PIXELATE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_STRENGTH;
+            case EffectsClip.PIXELATE_SIZE -> UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_SIZE;
+            case EffectsClip.PIXELATE_COLORS -> UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_COLORS;
+            case EffectsClip.PIXELATE_DITHER -> UIKeys.CAMERA_PANELS_EFFECTS_PIXELATE_DITHER;
+            case EffectsClip.GLITCH_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_STRENGTH;
+            case EffectsClip.GLITCH_BLOCKS -> UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_BLOCKS;
+            case EffectsClip.GLITCH_SPEED -> UIKeys.CAMERA_PANELS_EFFECTS_GLITCH_SPEED;
+            case EffectsClip.CRT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_CRT_STRENGTH;
+            case EffectsClip.CRT_CURVATURE -> UIKeys.CAMERA_PANELS_EFFECTS_CRT_CURVATURE;
+            case EffectsClip.CRT_SCANLINES -> UIKeys.CAMERA_PANELS_EFFECTS_CRT_SCANLINES;
+            case EffectsClip.HALFTONE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_STRENGTH;
+            case EffectsClip.HALFTONE_SCALE -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_SCALE;
+            case EffectsClip.HALFTONE_ANGLE -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_ANGLE;
+            case EffectsClip.SPEEDLINES_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_STRENGTH;
+            case EffectsClip.SPEEDLINES_DENSITY -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_DENSITY;
+            case EffectsClip.SPEEDLINES_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_RADIUS;
+            case EffectsClip.SPEEDLINES_SPEED -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_SPEED;
+            case EffectsClip.SPEEDLINES_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_COLOR;
 
             /* Color Tint */
             case EffectsClip.COLOR_TINT -> UIKeys.CAMERA_PANELS_EFFECTS_COLOR_TINT;
@@ -415,6 +666,30 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case EffectsClip.EYE_OFFSET_X -> UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_X;
             case EffectsClip.EYE_OFFSET_Y -> UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_Y;
 
+            /* Impact Frame */
+            case EffectsClip.IMPACT_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_STRENGTH;
+            case EffectsClip.IMPACT_THRESHOLD -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_THRESHOLD;
+            case EffectsClip.IMPACT_CONTRAST -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_CONTRAST;
+            case EffectsClip.IMPACT_EDGE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_EDGE_STRENGTH;
+            case EffectsClip.IMPACT_EDGE_THICKNESS -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_EDGE_THICKNESS;
+            case EffectsClip.IMPACT_CENTER_X -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_CENTER_X;
+            case EffectsClip.IMPACT_CENTER_Y -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_CENTER_Y;
+            case EffectsClip.IMPACT_BLAST_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_BLAST_RADIUS;
+            case EffectsClip.IMPACT_RAYS_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_RAYS_STRENGTH;
+            case EffectsClip.IMPACT_RAYS_DENSITY -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_RAYS_DENSITY;
+            case EffectsClip.IMPACT_SMEAR_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_SMEAR_STRENGTH;
+            case EffectsClip.IMPACT_LIGHTNING_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_LIGHTNING_STRENGTH;
+            case EffectsClip.IMPACT_SLASH_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_SLASH_STRENGTH;
+            case EffectsClip.IMPACT_SLASH_ANGLE -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_SLASH_ANGLE;
+            case EffectsClip.IMPACT_SLASH_WIDTH -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_SLASH_WIDTH;
+            case EffectsClip.IMPACT_DEPTH_SPLIT -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_DEPTH_SPLIT;
+            case EffectsClip.IMPACT_DEPTH_CUTOFF -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_DEPTH_CUTOFF;
+            case EffectsClip.IMPACT_CORE_GLOW -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_CORE_GLOW;
+            case EffectsClip.IMPACT_INVERT -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_INVERT;
+            case EffectsClip.IMPACT_DARK_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_DARK_COLOR;
+            case EffectsClip.IMPACT_LIGHT_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_LIGHT_COLOR;
+            case EffectsClip.IMPACT_CORE_COLOR -> UIKeys.CAMERA_PANELS_EFFECTS_IMPACT_CORE_COLOR;
+
             default -> IKey.constant(channelId);
         };
     }
@@ -428,17 +703,27 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "aberration" -> Icons.CAMERA;
             case "lens" -> Icons.SPHERE;
             case "grade" -> Icons.COLOR;
+            case "bloom" -> Icons.LIGHT;
+            case "gradient" -> Icons.COLOR;
             case "vignette" -> Icons.MATERIAL;
             case "grain" -> Icons.PARTICLE;
             case "vhs" -> Icons.CONSOLE;
             case "vintage" -> Icons.FILM;
             case "blur" -> Icons.REFRESH;
+            case "dof" -> Icons.CAMERA;
+            case "underwater" -> Icons.DROP;
             case "rain" -> Icons.DROP;
             case "heat" -> Icons.SUN;
             case "light_leak" -> Icons.LIGHT;
+            case "pixelate" -> Icons.BLOCK;
+            case "glitch" -> Icons.CONSOLE;
+            case "crt" -> Icons.CAMERA;
+            case "halftone" -> Icons.PARTICLE;
+            case "speedlines" -> Icons.SHARD;
             case "color" -> Icons.COLOR;
             case "letterbox" -> Icons.FILM;
             case "eye" -> Icons.VISIBLE;
+            case "impact" -> Icons.SHARD;
             default -> Icons.GRAPH;
         };
     }
@@ -452,17 +737,27 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             case "aberration" -> 0xFF8A2BE2;
             case "lens" -> 0xFF20B2AA;
             case "grade" -> 0xFFFFA500;
+            case "bloom" -> 0xFFFFE066;
+            case "gradient" -> 0xFF2EB8B8;
             case "vignette" -> 0xFF708090;
             case "grain" -> 0xFFDAA520;
             case "vhs" -> 0xFF9370DB;
             case "vintage" -> 0xFFCD853F;
             case "blur" -> 0xFF4682B4;
+            case "dof" -> 0xFF5F9EA0;
+            case "underwater" -> 0xFF0E7C9C;
             case "rain" -> 0xFF00CED1;
             case "heat" -> 0xFFFF4500;
             case "light_leak" -> 0xFFFFD700;
+            case "pixelate" -> 0xFF66CC66;
+            case "glitch" -> 0xFFFF33AA;
+            case "crt" -> 0xFF44AA88;
+            case "halftone" -> 0xFFEE8844;
+            case "speedlines" -> 0xFF66CCFF;
             case "color" -> 0xFFDC143C;
             case "letterbox" -> 0xFF2F4F4F;
             case "eye" -> 0xFFBA55D3;
+            case "impact" -> 0xFFFF2442;
             default -> channelId.hashCode() & Colors.RGB;
         };
     }
@@ -485,7 +780,14 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         {
             menu.action(Icons.ADD, UIKeys.CAMERA_PANELS_EFFECTS_ADD_GROUP, () ->
             {
-                offerEffectsGroups(this.getContext(), (group) ->
+                Set<String> existingCategories = new HashSet<>();
+
+                for (KeyframeChannel<?> channel : this.clip.channels.getAllKeyframeChannels())
+                {
+                    existingCategories.add(EffectsClip.getChannelCategory(channel.getId()));
+                }
+
+                offerEffectsGroups(this.getContext(), existingCategories, (group) ->
                 {
                     for (String channelId : group.channels)
                     {
@@ -530,14 +832,26 @@ public class UIEffectsClip extends UIClip<EffectsClip>
                 });
             }).order(-3);
 
-            UIKeyframeSheet sheet = this.keyframes.view.getDopeSheet().getSheet(this.getContext().mouseY);
+            int mouseY = this.getContext().mouseY;
+            UIKeyframeSheet sheet = this.keyframes.view.getDopeSheet().getSheet(mouseY);
+
+            if (sheet == null)
+            {
+                UIKeyframeGroup group = this.keyframes.view.getDopeSheet().getGroup(mouseY);
+
+                if (group != null)
+                {
+                    sheet = this.findFirstSheet(group);
+                }
+            }
 
             if (sheet != null)
             {
+                UIKeyframeSheet targetSheet = sheet;
+
                 menu.action(Icons.REMOVE, UIKeys.CAMERA_PANELS_EFFECTS_REMOVE, Colors.RED, () ->
                 {
-                    this.clip.channels.removeChannel(sheet.channel);
-                    this.fillData();
+                    this.removeEffectCategory(targetSheet);
                 });
             }
         });
@@ -550,6 +864,62 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
+    }
+
+    private UIKeyframeSheet findFirstSheet(UIKeyframeGroup group)
+    {
+        for (UIKeyframeElement child : group.children)
+        {
+            if (child instanceof UIKeyframeSheet childSheet)
+            {
+                return childSheet;
+            }
+            if (child instanceof UIKeyframeGroup childGroup)
+            {
+                UIKeyframeSheet nested = this.findFirstSheet(childGroup);
+
+                if (nested != null)
+                {
+                    return nested;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private void removeEffectCategory(UIKeyframeSheet sheet)
+    {
+        String category = EffectsClip.getChannelCategory(sheet.channel.getId());
+
+        if ("other".equals(category))
+        {
+            this.clip.channels.removeChannel(sheet.channel);
+            this.fillData();
+
+            return;
+        }
+
+        BaseValue.edit(this.clip, (clip) ->
+        {
+            for (KeyframeChannel<?> channel : new ArrayList<>(clip.channels.getAllKeyframeChannels()))
+            {
+                if (category.equals(EffectsClip.getChannelCategory(channel.getId())))
+                {
+                    clip.channels.removeChannel(channel);
+                }
+            }
+
+            for (KeyframeChannel<?> channel : new ArrayList<>(clip.staticValues.getAllKeyframeChannels()))
+            {
+                if (category.equals(EffectsClip.getChannelCategory(channel.getId())))
+                {
+                    clip.staticValues.removeChannel(channel);
+                }
+            }
+        });
+
+        this.fillData();
     }
 
     private UIKeyframeSheet createKeyframeSheet(KeyframeChannel<?> channel, boolean separator)
@@ -629,6 +999,18 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             lastCategory = category;
 
             KeyframeChannel<?> primary = catChannels.get(0);
+            boolean hasSubcategories = EffectsClip.getChannelSubcategory(primary.getId()) != null;
+
+            if (hasSubcategories)
+            {
+                for (int i = 0; i < catChannels.size(); i++)
+                {
+                    allSheets.add(this.createKeyframeSheet(catChannels.get(i), i == 0 && separator));
+                }
+
+                continue;
+            }
+
             UIKeyframeSheet primarySheet = this.createKeyframeSheet(primary, separator);
 
             allSheets.add(primarySheet);

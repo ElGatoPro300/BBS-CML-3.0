@@ -23,7 +23,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
 {
-    private UITextbox string;
+    protected UITextbox string;
     private UIButton replay;
     private UIMemberSelector selector;
     private UIReplayPicker picker;

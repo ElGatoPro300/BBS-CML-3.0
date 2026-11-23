@@ -19,6 +19,10 @@ public abstract class CameraWorkCameraController implements ICameraController
 
     public CameraWorkCameraController setWork(Clips clips)
     {
+        if (this.context.clips != clips)
+        {
+            this.context.runtimeData.clear();
+        }
         this.context.clips = clips;
 
         return this;

@@ -3,11 +3,15 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
 import mchorse.bbs_mod.api.film.FilmDocumentOwner;
+import mchorse.bbs_mod.collab.commits.FilmLoadContext;
+import mchorse.bbs_mod.collab.film.CollabFilmBranchBridge;
 import mchorse.bbs_mod.data.DataParser;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.manager.BaseManager;
 import mchorse.bbs_mod.utils.manager.DeferredWriter;
 import mchorse.bbs_mod.utils.manager.storage.CompressedDataStorage;
+
+import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -40,6 +44,38 @@ public class FilmManager extends BaseManager<Film>
     @Override
     public boolean save(String id, MapType data)
     {
+        ServerPlayerEntity branchPlayer = FilmLoadContext.get();
+
+        if (branchPlayer != null)
+        {
+            String branch = CollabFilmBranchBridge.branchOf(id, branchPlayer.getUuid());
+
+            if (!CollabFilmBranchBridge.isDefaultBranch(id, branch) && FilmLoadContext.beginBranchSave())
+            {
+                try
+                {
+                    synchronized (this.documents)
+                    {
+                        if (!this.documents.canWrite(id))
+                        {
+                            return false;
+                        }
+                    }
+
+                    Film film = this.create(id, data);
+
+                    CollabFilmBranchBridge.save(id, branch, film);
+                    CollabFilmBranchBridge.setWorking(id, branch, data);
+
+                    return true;
+                }
+                finally
+                {
+                    FilmLoadContext.endBranchSave();
+                }
+            }
+        }
+
         synchronized (this.documents)
         {
             return this.documents.canWrite(id) && super.save(id, data);
@@ -125,6 +161,30 @@ public class FilmManager extends BaseManager<Film>
     @Override
     public Film load(String id)
     {
+        ServerPlayerEntity branchPlayer = FilmLoadContext.get();
+
+        if (branchPlayer != null)
+        {
+            String branch = CollabFilmBranchBridge.branchOf(id, branchPlayer.getUuid());
+
+            if (!CollabFilmBranchBridge.isDefaultBranch(id, branch) && FilmLoadContext.beginBranchLoad())
+            {
+                try
+                {
+                    Film working = CollabFilmBranchBridge.working(id, branch);
+
+                    if (working != null)
+                    {
+                        return working;
+                    }
+                }
+                finally
+                {
+                    FilmLoadContext.endBranchLoad();
+                }
+            }
+        }
+
         DeferredWriter.get().await(this.getFile(id));
 
         try
@@ -139,7 +199,17 @@ public class FilmManager extends BaseManager<Film>
             Path root = this.getFolder().toPath().toRealPath();
             Path source = this.getFile(id).toPath().toAbsolutePath().normalize();
             boolean json = !Files.isRegularFile(source);
-            if (json) source = root.resolve(id + ".json").normalize();
+
+            if (json)
+            {
+                source = root.resolve(id + ".json").normalize();
+            }
+
+            if (!Files.isRegularFile(source))
+            {
+                return null;
+            }
+
             source = source.toRealPath();
             if (!source.startsWith(root) || Files.size(source) > 67108864L) return null;
             MapType data = json ? DataParser.parse(Files.readString(source)).asMap() : this.storage.load(source.toFile());

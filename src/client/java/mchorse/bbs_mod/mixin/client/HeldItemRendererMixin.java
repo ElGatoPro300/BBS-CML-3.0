@@ -1,14 +1,21 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
+import mchorse.bbs_mod.film.pov.PovHandPlayback;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Arm;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -16,10 +23,31 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 @Mixin(HeldItemRenderer.class)
 public class HeldItemRendererMixin
 {
+    @Unique
+    private PovPlaybackFrame bbs$povFrame;
+
     @WrapMethod(method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider$Immediate;Lnet/minecraft/client/network/ClientPlayerEntity;I)V")
     private void bbs$renderReplayHands(float tickDelta, MatrixStack matrices, VertexConsumerProvider.Immediate consumers,
         ClientPlayerEntity player, int light, Operation<Void> original)
     {
+        PovPlaybackFrame pov = PovPlaybackFrame.current(tickDelta);
+
+        if (pov != null)
+        {
+            this.bbs$povFrame = pov;
+
+            try
+            {
+                PovHandPlayback.render(pov, (HeldItemRenderer) (Object) this, player, matrices, consumers, light);
+            }
+            finally
+            {
+                this.bbs$povFrame = null;
+            }
+
+            return;
+        }
+
         FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.find(player, tickDelta);
 
         if (sample == null || !MinecraftClient.getInstance().options.getBobView().getValue())
@@ -38,6 +66,19 @@ public class HeldItemRendererMixin
         finally
         {
             matrices.pop();
+        }
+    }
+
+    @Inject(method = "renderArmHoldingItem", at = @At("HEAD"), cancellable = true)
+    private void bbs$hidePovArm(MatrixStack matrices, VertexConsumerProvider consumers, int light,
+        float equip, float swing, Arm arm, CallbackInfo info)
+    {
+        PovPlaybackFrame pov = this.bbs$povFrame;
+
+        if (pov != null && !(arm == Arm.RIGHT ? pov.replay().pov.hand.rightHandVisible : pov.replay().pov.hand.leftHandVisible)
+            .interpolate(pov.tick(), true))
+        {
+            info.cancel();
         }
     }
 }

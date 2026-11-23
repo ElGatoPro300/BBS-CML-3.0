@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -19,6 +20,9 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenContext;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -33,6 +37,11 @@ import java.util.Set;
 public class FormProperties extends ValueGroup
 {
     public final Map<String, KeyframeChannel> properties = new HashMap<>();
+
+    public static void applyColorMetadata(Form form, KeyframeSegment<?> segment)
+    {
+        form.noshadingOpacity.setRuntimeValue(segment == null ? null : segment.getClosest().isNoshadingOpacity());
+    }
 
     public FormProperties(String id)
     {
@@ -148,10 +157,25 @@ public class FormProperties extends ValueGroup
 
     public void applyProperties(Form form, float tick, float blend)
     {
-        this.applyProperties(form, tick, blend, null);
+        this.applyProperties(form, tick, blend, null, true, null);
     }
 
     public void applyProperties(Form form, float tick, float blend, ChannelTick channelTick)
+    {
+        this.applyProperties(form, tick, blend, channelTick, true, null);
+    }
+
+    public void applyProperties(Form form, float tick, float blend, boolean resetUntargetedPoseLayers)
+    {
+        this.applyProperties(form, tick, blend, null, resetUntargetedPoseLayers, null);
+    }
+
+    public void applyProperties(Form form, float tick, float blend, boolean resetUntargetedPoseLayers, KeyframeChannel<?> omitted)
+    {
+        this.applyProperties(form, tick, blend, null, resetUntargetedPoseLayers, omitted);
+    }
+
+    public void applyProperties(Form form, float tick, float blend, ChannelTick channelTick, boolean resetUntargetedPoseLayers, KeyframeChannel<?> omitted)
     {
         if (form == null)
         {
@@ -163,6 +187,10 @@ public class FormProperties extends ValueGroup
 
         for (KeyframeChannel value : this.properties.values())
         {
+            if (value == omitted)
+            {
+                continue;
+            }
             if (!PerLimbService.isPoseBoneChannel(value.getId()))
             {
                 this.applyProperty(channelTick == null ? tick : channelTick.of(value, value.getFactory() == KeyframeFactories.POSE, tick), form, value, clampedBlend, channelTick == null || !channelTick.perComponent() ? null : channelTick, tick);
@@ -182,7 +210,7 @@ public class FormProperties extends ValueGroup
             if (poseBonePath != null)
             {
                 String poseKey = poseBonePath.propertyKey();
-                if (processedLayers.add(poseKey) && !this.properties.containsKey(poseKey))
+                if (resetUntargetedPoseLayers && processedLayers.add(poseKey) && !this.properties.containsKey(poseKey))
                 {
                     BaseValue pose = FormUtils.getProperty(form, poseKey);
                     if (pose instanceof ValuePose valuePose)
@@ -269,10 +297,25 @@ public class FormProperties extends ValueGroup
             /* Always sync true and false from the colour keyframe, so toggling it off does not leave the runtime on. */
             if (colorTrack)
             {
-                form.noshadingOpacity.setRuntimeValue(segment.getClosest().isNoshadingOpacity());
+                applyColorMetadata(form, segment);
             }
 
-            Object interpolated = this.interpolateValue(value, property.get(), segment, blend);
+            Object interpolated;
+
+            if (TextureTweenMode.isTextureChannel(value.getId()))
+            {
+                Form targetForm = FormUtils.getForm(property);
+                ModelForm modelForm = targetForm instanceof ModelForm mf ? mf : null;
+
+                try (TextureTweenContext ignored = TextureTweenBridge.context(modelForm))
+                {
+                    interpolated = this.interpolateValue(value, property.get(), segment, blend);
+                }
+            }
+            else
+            {
+                interpolated = this.interpolateValue(value, property.get(), segment, blend);
+            }
 
             if (components != null)
             {
@@ -285,7 +328,7 @@ public class FormProperties extends ValueGroup
         {
             if (colorTrack)
             {
-                form.noshadingOpacity.setRuntimeValue(null);
+                applyColorMetadata(form, null);
             }
 
             property.setRuntimeValue(null);

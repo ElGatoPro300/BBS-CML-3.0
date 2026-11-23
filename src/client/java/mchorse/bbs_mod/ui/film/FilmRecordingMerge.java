@@ -5,7 +5,6 @@ import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
-import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.Map;
@@ -20,8 +19,7 @@ final class FilmRecordingMerge
 
     static void applyRecordedKeyframes(Recorder recorder, Film film)
     {
-        int replayId = recorder.exception;
-        Replay rp = CollectionUtils.getSafe(film.replays.getList(), replayId);
+        Replay rp = recorder.resolveTarget(film);
 
         if (rp == null)
         {
@@ -31,6 +29,7 @@ final class FilmRecordingMerge
         BaseValue.edit(film, (f) ->
         {
             rp.keyframes.copyOver(recorder.keyframes, 0);
+            recorder.pov.merge(rp);
 
             Form form = rp.form.get();
 

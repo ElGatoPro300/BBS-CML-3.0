@@ -1,15 +1,18 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -24,9 +27,47 @@ public class ReplayCategoryController
 {
     private final ReplayListActionsHost host;
 
+    public static int defaultColor(String rawCategory)
+    {
+        String cat = Replay.normalizeCategory(rawCategory);
+
+        if (cat.isEmpty())
+        {
+            return BBSSettings.primaryColor(Colors.A100);
+        }
+
+        float hue = Math.abs(cat.hashCode() % 360) / 360F;
+
+        return Colors.HSVtoRGB(hue, 0.62F, 0.92F).getARGBColor() | Colors.A100;
+    }
+
     public ReplayCategoryController(ReplayListActionsHost host)
     {
         this.host = host;
+    }
+
+    public int getColor(Film film, String rawCategory)
+    {
+        String cat = Replay.normalizeCategory(rawCategory);
+
+        if (film != null && !cat.isEmpty())
+        {
+            Integer custom = film.replayCategoryColors.getColor(cat);
+
+            if (custom != null)
+            {
+                return custom | Colors.A100;
+            }
+        }
+
+        return defaultColor(cat);
+    }
+
+    public boolean hasCustomColor(Film film, String rawCategory)
+    {
+        String cat = Replay.normalizeCategory(rawCategory);
+
+        return film != null && !cat.isEmpty() && film.replayCategoryColors.getColor(cat) != null;
     }
 
     /**
@@ -45,6 +86,7 @@ public class ReplayCategoryController
 
         names.remove(normalizedName);
         film.replayCategoryNames.set(names);
+        film.replayCategoryColors.removeColor(normalizedName);
 
         for (Replay r : film.replays.getList())
         {
@@ -222,5 +264,56 @@ public class ReplayCategoryController
         }
 
         this.applyCategory(List.of(draggedEntry.replay), folderEntry.folderName);
+    }
+
+    public void openColorOverlay(String normalizedName)
+    {
+        Film film = this.host.getFilm();
+
+        if (film == null || normalizedName == null || normalizedName.isEmpty())
+        {
+            return;
+        }
+
+        int initial = this.getColor(film, normalizedName);
+        int[] chosen = { initial };
+        UIColor colorField = new UIColor((c) -> chosen[0] = c);
+
+        colorField.setColor(initial);
+
+        UIConfirmOverlayPanel panel = new UIConfirmOverlayPanel(
+            UIKeys.SCENE_REPLAYS_CATEGORY_COLOR_TITLE,
+            UIKeys.SCENE_REPLAYS_CATEGORY_COLOR_DESCRIPTION,
+            (ok) ->
+            {
+                if (colorField.picker.hasParent())
+                {
+                    colorField.picker.removeFromParent();
+                }
+
+                if (ok)
+                {
+                    film.replayCategoryColors.setColor(normalizedName, chosen[0]);
+                }
+            }
+        );
+
+        colorField.relative(panel.confirm).y(-1F, -5).w(1F).h(20);
+        panel.confirm.w(1F, -10);
+        panel.content.add(colorField);
+
+        UIOverlay.addOverlay(this.host.getContext(), panel);
+    }
+
+    public void resetColor(String normalizedName)
+    {
+        Film film = this.host.getFilm();
+
+        if (film == null || normalizedName == null || normalizedName.isEmpty())
+        {
+            return;
+        }
+
+        film.replayCategoryColors.removeColor(normalizedName);
     }
 }

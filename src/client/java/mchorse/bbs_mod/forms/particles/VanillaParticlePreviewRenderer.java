@@ -92,6 +92,7 @@ public final class VanillaParticlePreviewRenderer
         {
             return;
         }
+        VanillaParticleScope.applyTransparency();
 
         this.vertices.target(builder, 0F, 0F, 0F);
 

@@ -33,6 +33,7 @@ import mchorse.bbs_mod.api.events.RegisterFormModifiersEvent;
 import mchorse.bbs_mod.api.events.RegisterFormsEvent;
 import mchorse.bbs_mod.api.events.RegisterKeyframeFactoriesEvent;
 import mchorse.bbs_mod.api.events.RegisterModifierTypesEvent;
+import mchorse.bbs_mod.api.events.RegisterPovClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterReplayTracksEvent;
 import mchorse.bbs_mod.api.events.RegisterSettingsEvent;
 import mchorse.bbs_mod.api.events.RegisterSourcePacksEvent;
@@ -54,6 +55,7 @@ import mchorse.bbs_mod.camera.clips.hud.HotbarClip;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
+import mchorse.bbs_mod.camera.clips.misc.PovCameraClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClip;
 import mchorse.bbs_mod.camera.clips.modifiers.AngleClip;
@@ -70,16 +72,36 @@ import mchorse.bbs_mod.camera.clips.overwrite.DollyClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.clips.overwrite.PathClip;
+import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
+import mchorse.bbs_mod.collab.commits.FilmBranchStore;
+import mchorse.bbs_mod.collab.coop.CoopSessionManager;
+import mchorse.bbs_mod.collab.film.CollabFilmServer;
+import mchorse.bbs_mod.collab.film.CollabFilmWriteGuard;
+import mchorse.bbs_mod.collab.locks.AssetLockManager;
+import mchorse.bbs_mod.collab.locks.AssetTombstones;
+import mchorse.bbs_mod.collab.network.CollabCommitNetwork;
+import mchorse.bbs_mod.collab.network.CollabFilmNetwork;
+import mchorse.bbs_mod.collab.network.ServerCrusherPool;
+import mchorse.bbs_mod.collab.permissions.BbsOpManager;
+import mchorse.bbs_mod.collab.presence.CollabPresenceServer;
+import mchorse.bbs_mod.collab.sync.CollabAssetSyncServer;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.film.FilmManager;
+import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovScreenEffectClip;
+import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.forms.FormArchitect;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.forms.forms.FluidForm;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.forms.LabelForm;
@@ -247,6 +269,7 @@ public class BBSMod implements ModInitializer
 
     private static MapFactory<Clip, ClipFactoryData> factoryCameraClips;
     private static MapFactory<Clip, ClipFactoryData> factoryActionClips;
+    private static MapFactory<Clip, ClipFactoryData> factoryPovClips;
 
     public static final EntityType<ActorEntity> ACTOR_ENTITY = Registry.register(
         Registries.ENTITY_TYPE,
@@ -501,6 +524,11 @@ public class BBSMod implements ModInitializer
         return factoryActionClips;
     }
 
+    public static MapFactory<Clip, ClipFactoryData> getFactoryPovClips()
+    {
+        return factoryPovClips;
+    }
+
     @Override
     public void onInitialize()
     {
@@ -557,7 +585,8 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("mob"), MobForm.class, null)
             .register(Link.bbs("vanilla_particles"), VanillaParticleForm.class, null)
             .register(Link.bbs("trail"), TrailForm.class, null)
-            .register(Link.bbs("framebuffer"), FramebufferForm.class, null);
+            .register(Link.bbs("framebuffer"), FramebufferForm.class, null)
+            .register(Link.bbs("fluid"), FluidForm.class, null);
 
         events.post(new RegisterFormsEvent(forms));
         events.post(new RegisterFormModifiersEvent());
@@ -572,6 +601,13 @@ public class BBSMod implements ModInitializer
         films = new FilmManager(() -> new File(worldFolder, "bbs/films"));
 
         /* Register camera clips */
+        factoryPovClips = new MapFactory<Clip, ClipFactoryData>()
+            .register(Link.bbs("pov_chat"), PovChatClip.class, new ClipFactoryData(Icons.BUBBLE, Colors.YELLOW))
+            .register(Link.bbs("pov_toast"), PovToastClip.class, new ClipFactoryData(Icons.BUBBLE, Colors.YELLOW))
+            .register(Link.bbs("pov_menu"), PovMenuClip.class, new ClipFactoryData(Icons.GEAR, Colors.YELLOW))
+            .register(Link.bbs("pov_gui"), PovGuiClip.class, new ClipFactoryData(Icons.BLOCK, Colors.YELLOW))
+            .register(Link.bbs("pov_screen_effect"), PovScreenEffectClip.class, new ClipFactoryData(Icons.GEAR, Colors.YELLOW))
+            .register(Link.bbs("pov_particle"), PovParticleClip.class, new ClipFactoryData(Icons.MATERIAL, Colors.YELLOW));
         factoryCameraClips = new MapFactory<Clip, ClipFactoryData>()
             .register(Link.bbs("idle"), IdleClip.class, new ClipFactoryData(Icons.FRUSTUM, 0x159e64)
                 .withConverter(Link.bbs("dolly"), new IdleToDollyConverter())
@@ -602,6 +638,7 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("image"), ImageClip.class, new ClipFactoryData(Icons.IMAGE, 0x3388ee))
             .register(Link.bbs("curve"), CurveClip.class, new ClipFactoryData(Icons.ARC, 0xff1493))
             .register(Link.bbs("tracker"), TrackerClip.class, new ClipFactoryData(Icons.USER, 0xffffff))
+            .register(Link.bbs("pov"), PovCameraClip.class, new ClipFactoryData(Icons.VISIBLE, 0x4cedfc))
             .register(Link.bbs("dolly_zoom"), DollyZoomClip.class, new ClipFactoryData(Icons.FILTER, 0x7d56c9))
             .register(Link.bbs("video"), VideoClip.class, new ClipFactoryData(Icons.VIDEO_CAMERA, 0xd21f3c))
             .register(Link.bbs("effects"), EffectsClip.class, new ClipFactoryData(Icons.FADING, 0x8a2be2));
@@ -629,6 +666,7 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("swipe"), SwipeActionClip.class, new ClipFactoryData(Icons.LIMB, Colors.ORANGE));
 
         events.post(new RegisterActionClipsEvent(factoryActionClips));
+        events.post(new RegisterPovClipsEvent(factoryPovClips));
 
         setupConfig(Icons.PROCESSOR, "bbs", new File(settingsFolder, "bbs.json"), BBSSettings::register);
         BBSSettings.migrateLegacyStencilColor();
@@ -695,8 +733,33 @@ public class BBSMod implements ModInitializer
         {
             worldFolder = event.getSavePath(WorldSavePath.ROOT).toFile();
             setRegistryManager(event.getRegistryManager());
+            BbsOpManager.onServerStarted(event);
+            AssetLockManager.onServerStarted(event);
+            AssetTombstones.onServerStarted(event);
+            BehaviorLogManager.onServerStarted(event);
+            CollabAssetSyncServer.onServerStarted();
+            FilmBranchStore.install();
+            CollabFilmWriteGuard.setExtraLockPredicate(CoopSessionManager::isFilmLockedForEditing);
+            CollabCommitNetwork.setPlayerInCoopPredicate(CoopSessionManager::isPlayerInSession);
         });
-        ServerPlayConnectionEvents.JOIN.register((a, b, c) -> ServerNetwork.sendHandshake(c, b));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+        {
+            ServerNetwork.sendHandshake(server, sender);
+            BbsOpManager.onPlayerJoin(server, handler.getPlayer());
+            AssetLockManager.onPlayerJoin(server, handler.getPlayer());
+            BehaviorLogManager.onPlayerJoin(handler.getPlayer());
+            CollabAssetSyncServer.onPlayerJoin(handler.getPlayer());
+            CollabPresenceServer.onPlayerJoin(server, handler.getPlayer());
+            CollabCommitNetwork.onPlayerJoin(server, handler.getPlayer());
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+        {
+            CollabAssetSyncServer.onPlayerDisconnect(handler.getPlayer());
+            CollabFilmNetwork.onPlayerDisconnect(server, handler.getPlayer());
+            CoopSessionManager.onDisconnect(handler.getPlayer().getUuid(), server);
+        });
+        AssetLockManager.registerBlockEvents();
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ServerCrusherPool.remove(handler.getPlayer().getUuid()));
 
         ActionHandler.registerHandlers(actions);
 
@@ -707,6 +770,8 @@ public class BBSMod implements ModInitializer
 
         ServerTickEvents.END_SERVER_TICK.register((server) ->
         {
+            CoopSessionManager.sweep(server);
+
             for (Runnable runnable : runnables)
             {
                 runnable.run();
@@ -715,8 +780,25 @@ public class BBSMod implements ModInitializer
             runnables.clear();
         });
 
+        ServerLifecycleEvents.SERVER_STOPPING.register((server) ->
+        {
+            BbsOpManager.onServerStopping(server);
+            AssetLockManager.onServerStopping(server);
+            AssetTombstones.onServerStopping();
+            BehaviorLogManager.onServerStopping();
+            CollabFilmServer.flushPendingSaves(server);
+            CollabCommitNetwork.onServerStopping();
+        });
         ServerLifecycleEvents.SERVER_STOPPED.register((server) ->
         {
+            BbsOpManager.onServerStopped();
+            AssetLockManager.onServerStopped();
+            AssetTombstones.onServerStopped();
+            BehaviorLogManager.onServerStopped();
+            CollabAssetSyncServer.onServerStopped();
+            CollabFilmNetwork.onServerStopped();
+            CollabCommitNetwork.onServerStopped();
+            CoopSessionManager.reset();
             actions.reset();
             ServerNetwork.reset();
         });

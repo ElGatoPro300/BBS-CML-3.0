@@ -8,6 +8,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 public abstract class Clip extends ValueGroup
 {
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
+    public final ValueBoolean locked = new ValueBoolean("locked", false);
     public final ValueString title = new ValueString("title", "");
     /**
      * Stable identity for Clip-modifier bindings ({@code clip_id}). Survives
@@ -24,6 +25,7 @@ public abstract class Clip extends ValueGroup
         super("");
 
         this.add(this.enabled);
+        this.add(this.locked);
         this.add(this.title);
         this.add(this.uid);
         this.add(this.layer);

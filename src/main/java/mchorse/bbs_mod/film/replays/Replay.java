@@ -10,6 +10,7 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.VariableTracks;
@@ -61,6 +62,7 @@ public class Replay extends ValueGroup
     public final ModifierFolders contextFolders = new ModifierFolders(ModifiersConstants.CONTEXT_FOLDERS_ID);
     /** Local tracks of the variables timeline ({@code bbs.local.*} of this replay); written only when there are tracks. */
     public final VariableTracks localVariables = new VariableTracks("local_variables");
+    public final ReplayPov pov = new ReplayPov("pov");
     public final Clips actions = new Clips("actions", BBSMod.getFactoryActionClips());
 
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
@@ -130,6 +132,7 @@ public class Replay extends ValueGroup
         this.add(this.contextFolders);
         this.add(this.localVariables);
         this.add(this.localVariables.groups);
+        this.add(this.pov);
         this.add(this.actions);
 
         /* The expressions of the modifier parameters read the local tracks of this replay and the global ones of its film */
@@ -273,6 +276,7 @@ public class Replay extends ValueGroup
     {
         this.keyframes.shift(tick);
         this.properties.shift(tick);
+        this.pov.shift(tick);
         this.actions.shift(tick);
     }
 

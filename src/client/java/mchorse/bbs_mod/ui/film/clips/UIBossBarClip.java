@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips;
 import mchorse.bbs_mod.camera.clips.hud.BossBarClip;
 import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
 import mchorse.bbs_mod.camera.clips.hud.HudProperty;
+import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -121,12 +122,7 @@ public final class UIBossBarClip extends UIClip<BossBarClip>
 
     private static IKey option(HudProperty<Double> property, int index)
     {
-        if (property.getId().equals("palette"))
-        {
-            return UIKeys.BOSS_BAR.get("palette_" + index);
-        }
-        return index == 0 ? UIKeys.BOSS_BAR.get("solid")
-            : UIKeys.BOSS_BAR.get("segments").format(switch (index) { case 1 -> 6; case 2 -> 10; case 3 -> 12; default -> 20; });
+        return BossBarTracks.optionLabel(property.getId(), index);
     }
 
     private <T> void write(HudProperty<T> property, T value)

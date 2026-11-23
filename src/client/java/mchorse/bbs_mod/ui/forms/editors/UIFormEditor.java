@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.forms.forms.FluidForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ItemForm;
@@ -37,6 +38,7 @@ import mchorse.bbs_mod.ui.forms.editors.forms.UIAnchorForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIBillboardForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIBlockForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIExtrudedForm;
+import mchorse.bbs_mod.ui.forms.editors.forms.UIFluidForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIFramebufferForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIItemForm;
@@ -167,6 +169,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         register(VanillaParticleForm.class, UIVanillaParticleForm::new);
         register(TrailForm.class, UITrailForm::new);
         register(FramebufferForm.class, UIFramebufferForm::new);
+        register(FluidForm.class, UIFluidForm::new);
     }
 
     public static void register(Class clazz, Supplier<UIForm> supplier)
@@ -677,7 +680,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public boolean switchEditor(Form form)
     {
-        UIForm editor = createPanel(form);
+        UIForm editor = this.createFormPanel(form);
 
         if (editor == null)
         {
@@ -702,6 +705,11 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.refillState();
 
         return true;
+    }
+
+    protected UIForm createFormPanel(Form form)
+    {
+        return createPanel(form);
     }
 
     public Form finish()

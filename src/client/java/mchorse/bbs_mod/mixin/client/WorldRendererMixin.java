@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.Framebuffer;
@@ -15,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import org.joml.Matrix4f;
 
@@ -25,6 +27,27 @@ import org.lwjgl.opengl.GL11;
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin
 {
+    @Inject(method = "render", at = @At(value = "INVOKE",
+        target = "Lcom/mojang/blaze3d/systems/RenderSystem;getModelViewStack()Lorg/joml/Matrix4fStack;"))
+    private void bbs$restoreEntityViewport(CallbackInfo ci)
+    {
+        SecondarySceneRenderer renderer = SecondarySceneRenderer.get();
+
+        if (renderer.isRendering() && !BBSRendering.isIrisShadersEnabled())
+        {
+            /* Outline and fabulous buffers use the primary window dimensions. */
+            renderer.getActiveTarget().beginWrite(true);
+        }
+    }
+
+    @Inject(method = "canDrawEntityOutlines", at = @At("HEAD"), cancellable = true)
+    private void bbs$skipPrimaryOutlines(CallbackInfoReturnable<Boolean> cir)
+    {
+        if (SecondarySceneRenderer.get().isRendering())
+        {
+            cir.setReturnValue(false);
+        }
+    }
     @ModifyVariable(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
         at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private Matrix4f bbs$rotateSkyView(Matrix4f view)

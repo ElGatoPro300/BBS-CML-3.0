@@ -35,6 +35,9 @@ public class UISection extends UIElement
     private UIElement restoredParent;
     private IKey restoredTitle;
     private boolean plain;
+    private boolean hasAccent;
+    private int accentColor;
+    private int badgeCount = -1;
 
     public UISection()
     {
@@ -284,6 +287,15 @@ public class UISection extends UIElement
         return this.stateId;
     }
 
+    public UISection accent(int color, int badgeCount)
+    {
+        this.hasAccent = true;
+        this.accentColor = color | Colors.A100;
+        this.badgeCount = badgeCount;
+
+        return this;
+    }
+
     private void restoreExpandedState()
     {
         this.restoreExpandedState(true);
@@ -400,6 +412,13 @@ public class UISection extends UIElement
 
     private void paintBar(UIContext context, UILabel title)
     {
+        if (this.hasAccent)
+        {
+            this.paintAccentBar(context, title);
+
+            return;
+        }
+
         Area bar = title.area;
         FontRenderer font = context.batcher.getFont();
         boolean hover = bar.isInside(context);
@@ -466,5 +485,42 @@ public class UISection extends UIElement
 
             context.batcher.box(bar.x, bar.ey(), bar.ex(), bar.ey() + 1, headerOutline);
         }
+    }
+
+    private void paintAccentBar(UIContext context, UILabel title)
+    {
+        Area bar = title.area;
+        FontRenderer font = context.batcher.getFont();
+        boolean hover = bar.isInside(context);
+
+        context.batcher.box(bar.x, bar.y, bar.ex(), bar.ey(), hover ? 0x36000000 : 0x24000000);
+        context.batcher.gradientHBox(bar.x, bar.y, bar.ex(), bar.ey(),
+            Colors.setA(this.accentColor, hover ? 0.34F : 0.18F),
+            Colors.setA(this.accentColor, hover ? 0.10F : 0.03F));
+        context.batcher.box(bar.x, bar.y, bar.x + 2, bar.ey(), this.accentColor);
+        context.batcher.box(bar.x, bar.ey() - 1, bar.ex(), bar.ey(), 0x18FFFFFF);
+
+        Icon chevron = this.animation.getProgress() > 0.5F ? Icons.VERTICAL_ARROW : Icons.HORIZONTAL_ARROW;
+        int chevronX = bar.ex() - chevron.w;
+        int chevronY = bar.my() - chevron.h / 2;
+
+        context.batcher.icon(chevron, hover ? Colors.WHITE : 0xFFD0D0D0, chevronX, chevronY);
+
+        int textY = bar.my() - font.getHeight() / 2;
+        int labelEndLimit = chevronX - 4;
+
+        if (this.badgeCount >= 0)
+        {
+            String countText = String.valueOf(this.badgeCount);
+            int countX = chevronX - font.getWidth(countText) - 2;
+
+            context.batcher.textShadow(countText, countX, textY, Colors.setA(Colors.WHITE, hover ? 0.85F : 0.50F));
+            labelEndLimit = countX - 6;
+        }
+
+        int textX = bar.x + 8;
+        String text = font.limitToWidth(title.label.get(), Math.max(8, labelEndLimit - textX));
+
+        context.batcher.textShadow(text, textX, textY, hover ? Colors.WHITE : 0xFFEAEAEA);
     }
 }

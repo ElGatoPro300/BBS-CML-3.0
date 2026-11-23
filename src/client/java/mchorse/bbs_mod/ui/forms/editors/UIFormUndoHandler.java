@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors;
 
+import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.IValueListener;
@@ -112,6 +113,11 @@ public class UIFormUndoHandler
 
     public void handlePreValues(BaseValue baseValue, int flag)
     {
+        if (RemoteSyncGuard.isApplyingRemoteSync())
+        {
+            return;
+        }
+
         if (this.uiData == null && this.uiElement.getRoot() != null)
         {
             this.uiData = this.uiElement.getRoot().collectAllUndoData();
@@ -193,6 +199,11 @@ public class UIFormUndoHandler
 
     protected void handleValue(BaseValue value)
     {}
+
+    public void flushBeforeRemoteSync()
+    {
+        this.handleTimers();
+    }
 
     protected void handleTimers()
     {

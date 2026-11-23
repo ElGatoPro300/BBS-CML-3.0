@@ -5,14 +5,17 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HotbarRecording;
+import mchorse.bbs_mod.film.pov.PovCapture;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.Inventory;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -37,6 +40,8 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.List;
+
 public class Recorder extends WorldFilmController
 {
     public ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
@@ -55,6 +60,9 @@ public class Recorder extends WorldFilmController
 
     public int countdown;
     public final int initialTick;
+    public final PovCapture pov;
+    private final Replay targetReplay;
+    private final Runnable returnToEditor;
 
     public static void renderCameraPreview(Position position, Camera camera, MatrixStack stack)
     {
@@ -113,13 +121,72 @@ public class Recorder extends WorldFilmController
 
     public Recorder(Film film, Form form, int replayId, int tick)
     {
+        this(film, form, replayId, tick, null);
+    }
+
+    public Recorder(Film film, Form form, int replayId, int tick, Runnable returnToEditor)
+    {
         super(film);
 
         this.lastForm = FormUtils.copy(form);
+        this.returnToEditor = returnToEditor;
         this.exception = replayId;
         this.tick = tick;
         this.countdown = TimeUtils.toTick(BBSSettings.recordingCountdown.get());
         this.initialTick = tick;
+        this.targetReplay = CollectionUtils.getSafe(film.replays.getList(), replayId);
+        this.pov = new PovCapture(this.targetReplay, this.isPovClipTake());
+    }
+
+    public boolean isPovClipTake()
+    {
+        return this.returnToEditor != null;
+    }
+
+    public void returnToEditor()
+    {
+        if (this.returnToEditor != null)
+        {
+            this.returnToEditor.run();
+        }
+    }
+
+    public Replay resolveTarget(Film film)
+    {
+        if (film == null)
+        {
+            return null;
+        }
+
+        if (!this.isPovClipTake())
+        {
+            return CollectionUtils.getSafe(film.replays.getList(), this.exception);
+        }
+
+        if (film != this.film || this.lastPosition == null || this.targetReplay == null)
+        {
+            return null;
+        }
+
+        List<Replay> replays = film.replays.getList();
+        int index = CollectionUtils.getIndex(replays, this.targetReplay);
+
+        if (index >= 0)
+        {
+            return this.targetReplay;
+        }
+
+        /* A collaboration snapshot can recreate the actor while the HUD is hidden. */
+        String stableId = this.targetReplay.stableId.get();
+
+        if (!stableId.isEmpty())
+        {
+            return replays.stream().filter(replay -> stableId.equals(replay.stableId.get())).findFirst().orElse(null);
+        }
+
+        Replay atOriginalIndex = CollectionUtils.getSafe(replays, this.exception);
+
+        return this.targetReplay.equals(atOriginalIndex) ? atOriginalIndex : null;
     }
 
     public boolean hasNotStarted()
@@ -129,13 +196,40 @@ public class Recorder extends WorldFilmController
 
     public void update()
     {
-        if (this.hasNotStarted())
+        if (!this.advanceCountdown())
         {
-            this.countdown -= 1;
-
             return;
         }
 
+        this.capturePlayerFrame();
+        super.update();
+    }
+
+    /** Paused native screens extend the take without simulating film/world actors or actions. */
+    public void updatePausedPov()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (!client.isPaused() || client.player == null || this.paused || !this.pov.capturesPausedScreen(client.currentScreen)
+            || !this.advanceCountdown())
+        {
+            return;
+        }
+        this.capturePlayerFrame();
+        this.tick += 1;
+    }
+
+    private boolean advanceCountdown()
+    {
+        if (this.hasNotStarted())
+        {
+            this.countdown -= 1;
+            return false;
+        }
+        return true;
+    }
+
+    private void capturePlayerFrame()
+    {
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
 
         if (this.lastPosition == null)
@@ -156,9 +250,8 @@ public class Recorder extends WorldFilmController
 
             this.keyframes.record(this.tick, morph.entity, null);
             HotbarRecording.recordJump(this.keyframes, this.tick, player.getMountJumpStrength());
+            this.pov.capture(this.tick);
         }
-
-        super.update();
     }
 
     public void render(WorldRenderContext context)

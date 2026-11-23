@@ -2,6 +2,10 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
+import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
@@ -117,6 +121,11 @@ public class UIClips extends UIElement
 
         this.context((menu) ->
         {
+            if (!this.canEditTimeline())
+            {
+                return;
+            }
+
             UIContext context = this.getContext();
             int mouseX = context.mouseX;
             int mouseY = context.mouseY;
@@ -134,7 +143,11 @@ public class UIClips extends UIElement
 
             if (hasSelected)
             {
+                Clip current = this.delegate.getClip();
+                boolean locked = current != null && current.locked.get();
+
                 this.actions.addConverters(menu, context);
+                menu.action(locked ? Icons.UNLOCKED : Icons.LOCKED, locked ? UIKeys.CAMERA_TIMELINE_CONTEXT_UNLOCK : UIKeys.CAMERA_TIMELINE_CONTEXT_LOCK, this.actions::toggleLocked);
                 menu.action(Icons.CUT, UIKeys.CAMERA_TIMELINE_CONTEXT_CUT, this.actions::cut);
                 menu.action(Icons.MOVE_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT, this.actions::shiftToCursor);
                 menu.action(Icons.SHIFT_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION, this.actions::shiftDurationToCursor);
@@ -150,12 +163,14 @@ public class UIClips extends UIElement
 
         Supplier<Boolean> canUseKeybinds = () -> this.delegate.canUseKeybinds() && !this.hasEmbeddedView();
         Supplier<Boolean> canUseKeybindsSelected = () -> this.delegate.getClip() != null && canUseKeybinds.get();
+        Supplier<Boolean> canEditKeybinds = () -> canUseKeybinds.get() && this.canEditTimeline();
+        Supplier<Boolean> canEditKeybindsSelected = () -> canUseKeybindsSelected.get() && this.canEditTimeline();
 
         this.keys().register(Keys.KEYFRAMES_MAXIMIZE, this::resetView).category(KEYS_CATEGORY);
         this.keys().register(Keys.DESELECT, () -> this.pickClip(null)).category(KEYS_CATEGORY).active(canUseKeybindsSelected);
-        this.keys().register(Keys.ADD_ON_TOP, this.actions::showAddsOnTop).category(KEYS_CATEGORY).active(canUseKeybindsSelected);
-        this.keys().register(Keys.ADD_AT_CURSOR, this.actions::showAddsAtCursor).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.ADD_AT_TICK, this.actions::showAddsAtTick).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.ADD_ON_TOP, this.actions::showAddsOnTop).category(KEYS_CATEGORY).active(canEditKeybindsSelected);
+        this.keys().register(Keys.ADD_AT_CURSOR, this.actions::showAddsAtCursor).category(KEYS_CATEGORY).active(canEditKeybinds);
+        this.keys().register(Keys.ADD_AT_TICK, this.actions::showAddsAtTick).category(KEYS_CATEGORY).active(canEditKeybinds);
         this.keys().register(Keys.COPY, () ->
         {
             if (this.copyPasteController.copy()) UIUtils.playClick();
@@ -166,13 +181,13 @@ public class UIClips extends UIElement
             {
                 UIUtils.playClick();
             }
-        }).category(KEYS_CATEGORY).active(canUseKeybindsSelected);
+        }).category(KEYS_CATEGORY).active(canEditKeybindsSelected);
         this.keys().register(Keys.PASTE, () ->
         {
             UIContext context = this.getContext();
 
             if (this.copyPasteController.paste(context.mouseX, context.mouseY)) UIUtils.playClick();
-        }).category(KEYS_CATEGORY).active(canUseKeybinds);
+        }).category(KEYS_CATEGORY).active(canEditKeybinds);
         this.keys().register(Keys.PRESETS, () ->
         {
             UIContext context = this.getContext();
@@ -183,11 +198,11 @@ public class UIClips extends UIElement
                 UIUtils.playClick();
             }
         }).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_CUT, this.actions::cut).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_SHIFT, this.actions::shiftToCursor).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_DURATION, this.actions::shiftDurationToCursor).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.DELETE, this.actions::removeSelected).label(UIKeys.CAMERA_TIMELINE_CONTEXT_REMOVE_CLIPS).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_ENABLE, this.actions::toggleEnabled).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_CUT, this.actions::cut).category(KEYS_CATEGORY).active(canEditKeybinds);
+        this.keys().register(Keys.CLIP_SHIFT, this.actions::shiftToCursor).category(KEYS_CATEGORY).active(canEditKeybinds);
+        this.keys().register(Keys.CLIP_DURATION, this.actions::shiftDurationToCursor).category(KEYS_CATEGORY).active(canEditKeybinds);
+        this.keys().register(Keys.DELETE, this.actions::removeSelected).label(UIKeys.CAMERA_TIMELINE_CONTEXT_REMOVE_CLIPS).category(KEYS_CATEGORY).active(canEditKeybinds);
+        this.keys().register(Keys.CLIP_ENABLE, this.actions::toggleEnabled).category(KEYS_CATEGORY).active(canEditKeybinds);
         this.keys().register(Keys.CLIP_SELECT_ALL, this.actions::selectAll).category(KEYS_CATEGORY).active(canUseKeybinds);
         this.keys().register(Keys.CLIP_SELECT_TRACK, this.actions::selectTrack).category(KEYS_CATEGORY).active(canUseKeybinds);
         this.keys().register(Keys.CLIP_SELECT_TRACK_BEFORE, this.actions::selectTrackBefore).category(KEYS_CATEGORY).active(canUseKeybinds);
@@ -616,6 +631,10 @@ public class UIClips extends UIElement
     public void setClips(Clips clips)
     {
         this.clips = clips;
+        if (clips != null)
+        {
+            this.factory = clips.getFactory();
+        }
         this.addPreview = null;
 
         this.vertical.scrollToEnd();
@@ -676,7 +695,12 @@ public class UIClips extends UIElement
         return this.vertical.scrollSize - this.vertical.area.h - (int) this.vertical.getScroll();
     }
 
-    private int getLayerHeight()
+    private boolean canEditTimeline()
+    {
+        return !(this.getParent() instanceof UIClipsPanel clipsPanel) || BbsOpClientState.canEditPanel(clipsPanel.filmPanel);
+    }
+
+    public int getLayerHeight()
     {
         return this.layerHeight;
     }
@@ -725,6 +749,11 @@ public class UIClips extends UIElement
     public boolean hasEmbeddedView()
     {
         return this.embedded != null;
+    }
+
+    public UIElement getEmbeddedView()
+    {
+        return this.embedded;
     }
 
     public void embedView(UIElement element)
@@ -847,7 +876,11 @@ public class UIClips extends UIElement
                     }
                 }
 
-                this.drag.beginGrab(clip, context, mouseX, mouseY);
+                if (this.canEditTimeline())
+                {
+                    this.drag.beginGrab(clip, context, mouseX, mouseY);
+                }
+
                 this.setMouse(mouseX, mouseY);
 
                 return true;
@@ -1010,6 +1043,31 @@ public class UIClips extends UIElement
             this.handleInput(context.mouseX, context.mouseY);
             this.handleScrolling(context.mouseX, context.mouseY);
             this.timelineRenderer.paint(context);
+
+            if (this.getParent() instanceof UIClipsPanel clipsPanel)
+            {
+                CollabTimelineCursorRenderer.renderClipTimelinePresence(this, clipsPanel, context);
+
+                if (CollabFilmClientNetwork.isConnected() && this.area.isInside(context) && clipsPanel.filmPanel != null && clipsPanel.filmPanel.getData() != null)
+                {
+                    int editorType = CollabTimelineCursorRenderer.resolveEditorType(clipsPanel.filmPanel);
+
+                    if (editorType >= 0)
+                    {
+                        float tick = (float) this.scale.from(context.mouseX);
+                        float row = (float) this.fromLayerY(context.mouseY);
+
+                        CollabPresenceClient.sendCursorThrottled(
+                            clipsPanel.filmPanel.getData().getId(),
+                            editorType,
+                            tick,
+                            row,
+                            Collections.emptyList(),
+                            clipsPanel.filmPanel.getCursor()
+                        );
+                    }
+                }
+            }
         }
 
         super.render(context);

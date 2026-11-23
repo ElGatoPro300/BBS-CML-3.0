@@ -433,37 +433,41 @@ public abstract class FormRenderer <T extends Form>
         return transform;
     }
 
-    protected void renderBodyPart(BodyPart part, FormRenderingContext context)
+    public void renderBodyPart(BodyPart part, FormRenderingContext context)
     {
         IEntity oldEntity = context.entity;
 
-        context.entity = part.useTarget.get() ? oldEntity : part.getEntity();
-
-        if (part.getForm() != null)
+        try
         {
-            Transform transform = this.bodyPartTransform(part);
+            context.entity = part.useTarget.get() ? oldEntity : part.getEntity();
 
-            context.stack.push();
-            context.world.push();
-            MatrixStackUtils.applyTransform(context.stack, transform);
-            MatrixStackUtils.applyTransform(context.world, transform);
-
-            context.bodyPartNesting += 1;
-
-            try
+            if (part.getForm() != null)
             {
-                FormUtilsClient.render(part.getForm(), context);
-            }
-            finally
-            {
-                context.bodyPartNesting -= 1;
-            }
+                Transform transform = this.bodyPartTransform(part);
 
-            context.stack.pop();
-            context.world.pop();
+                context.stack.push();
+                context.world.push();
+                MatrixStackUtils.applyTransform(context.stack, transform);
+                MatrixStackUtils.applyTransform(context.world, transform);
+
+                context.bodyPartNesting += 1;
+
+                try
+                {
+                    FormUtilsClient.render(part.getForm(), context);
+                }
+                finally
+                {
+                    context.bodyPartNesting -= 1;
+                    context.stack.pop();
+                    context.world.pop();
+                }
+            }
         }
-
-        context.entity = oldEntity;
+        finally
+        {
+            context.entity = oldEntity;
+        }
     }
 
     public MatrixCache collectMatrices(IEntity entity, float transition)

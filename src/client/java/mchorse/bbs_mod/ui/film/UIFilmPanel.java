@@ -11,10 +11,21 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
+import mchorse.bbs_mod.collab.film.CollabFilmCache;
+import mchorse.bbs_mod.collab.film.CollabFilmSnapshotClient;
+import mchorse.bbs_mod.collab.film.CollabRecordingSync;
+import mchorse.bbs_mod.collab.film.CollabUndoSync;
+import mchorse.bbs_mod.collab.locks.AssetLockClient;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickHost;
@@ -44,6 +55,10 @@ import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
+import mchorse.bbs_mod.ui.film.views.FilmSceneAdapter;
+import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
+import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -95,6 +110,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIElement editArea;
     public UIFilmRecorder recorder;
     public UIFilmPreview preview;
+    public UIFreeCameraPanel freeCamera;
+    public UIFilmCommitsView commitsView;
 
     public UIIcon duplicateFilm;
 
@@ -135,6 +152,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     UIFilmFullscreenPlaybackBar fullscreenPlaybackBar;
 
     private boolean newFilm;
+    private boolean closingPanel;
     final FilmPresentationController presentation = new FilmPresentationController(this);
 
     /* Docking: layout panels and drag-to-swap/split */
@@ -163,6 +181,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.runner = new RunnerCameraController(this, (playing) ->
         {
             this.lifecycle.notifyServer(playing ? ActionState.PLAY : ActionState.PAUSE);
+            this.getController().handEditor.playbackChanged(playing);
         });
         this.runner.getContext().captureSnapshots();
 
@@ -210,6 +229,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             }
         };
         this.preview = new UIFilmPreview(this);
+        this.freeCamera = new UIFreeCameraPanel(this);
+        this.commitsView = new UIFilmCommitsView(() -> this.data == null ? "" : this.data.getId());
         this.panelById.put(PANEL_MAIN_ID, this.main);
         this.panelById.put(PANEL_PREVIEW_ID, this.preview);
         this.panelById.put(PANEL_EDIT_AREA_ID, this.editArea);
@@ -232,6 +253,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.panelById.put(PANEL_REPLAYS_LIST_ID, this.replayEditor.replaysList);
         this.panelById.put(PANEL_REPLAY_PROPS_ID, this.replayEditor.replayProperties);
+        this.panelById.put(UIFreeCameraPanel.ID, this.freeCamera);
+        this.panelById.put(UIFilmCommitsView.ID, this.commitsView);
         this.dock = new FilmDockLayout(this);
 
         this.tickLogic = new FilmEditorTickLogic(FilmPanelHostWiring.tickLogic(this));
@@ -352,7 +375,19 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void fillToolsMenu(ContextMenuManager menu)
     {
-        this.ensureShellActions().fillFilmContextMenu(menu);
+        this.ensureShellActions().fillEditorToolsMenu(menu);
+    }
+
+    @Override
+    public void fillHistoryToolsMenu(ContextMenuManager menu)
+    {
+        this.ensureShellActions().fillHistoryToolsMenu(menu);
+    }
+
+    @Override
+    public void fillCollabToolsMenu(ContextMenuManager menu)
+    {
+        this.ensureShellActions().fillCollabToolsMenu(menu);
     }
 
     @Override
@@ -416,6 +451,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         switch (panelId)
         {
             case PANEL_PREVIEW_ID: return Icons.VIDEO_CAMERA;
+            case UIFreeCameraPanel.ID: return Icons.CAMERA;
+            case UIFilmCommitsView.ID: return Icons.GRAPH;
             case PANEL_EDIT_AREA_ID: return Icons.EDITOR;
             case PANEL_REPLAYS_LIST_ID: return Icons.LIST;
             case PANEL_REPLAY_PROPS_ID: return Icons.PROPERTIES;
@@ -431,11 +468,22 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public IKey getDockPanelLabel(String panelId)
     {
+        if ("replayTimeline".equals(panelId))
+        {
+            return () -> this.replayEditor.getCategory().name().startsWith("POV")
+                ? UIKeys.POV.get("title").get() : UIKeys.FILM_WORKSPACE_CHANNELS.get();
+        }
         if (this.videoWindows != null && this.videoWindows.contains(panelId))
         {
             return this.videoWindows.label(panelId);
         }
         return FilmWorkspace.label(panelId);
+    }
+
+    @Override
+    public void fillDockPanelMenu(ContextMenuManager menu, String panelId)
+    {
+        this.layoutController.fillDockPanelMenu(menu, panelId);
     }
 
     @Override
@@ -470,7 +518,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public Map<String, UIElement> getDockPanels()
     {
-        return this.panelById;
+        return BBSModClient.getWindows().dockPanels(this, this.panelById);
     }
 
     @Override
@@ -895,7 +943,28 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void applyRecordedKeyframes(Recorder recorder, Film film)
     {
+        if (film == null || (CoopSessionClient.isInSession() && (CoopSessionClient.room == null || !film.getId().equals(CoopSessionClient.room.filmId))))
+        {
+            if (CoopSessionClient.isCoopTakeActive())
+            {
+                CoopSessionClient.sendTakeDirect(recorder);
+            }
+
+            return;
+        }
+
         FilmRecordingMerge.applyRecordedKeyframes(recorder, film);
+
+        Replay replay = recorder == null ? null : recorder.resolveTarget(film);
+
+        if (replay != null)
+        {
+            CollabRecordingSync.finishSession(film, replay);
+        }
+        else if (recorder != null && recorder.isPovClipTake())
+        {
+            CollabRecordingSync.cancelSession();
+        }
     }
 
     @Override
@@ -903,22 +972,52 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.appear();
         this.lifecycle.appear();
+
         if (this.data == null && this.selectionPanel != null)
         {
             this.selectionPanel.refresh();
+        }
+        else if (this.data != null)
+        {
+            CollabFilmSnapshotClient.onFilmAppear(this);
         }
     }
 
     @Override
     public void close()
     {
-        super.close();
+        CollabFilmSnapshotClient.onFilmClosed(this, this.data);
+        AssetLockClient.setCurrentFilm(null);
+
+        if (this.freeCamera != null)
+        {
+            this.freeCamera.close();
+        }
+
+        this.closingPanel = true;
+
+        try
+        {
+            super.close();
+        }
+        finally
+        {
+            this.closingPanel = false;
+        }
+
         this.lifecycle.close();
     }
 
     @Override
     public void disappear()
     {
+        CollabFilmSnapshotClient.onFilmDisappear(this);
+
+        if (this.freeCamera != null)
+        {
+            this.freeCamera.close();
+        }
+
         super.disappear();
         this.videoWindows.releasePlayers();
         this.lifecycle.disappear();
@@ -981,9 +1080,16 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         Film previous = this.data;
 
+        CollabEditSyncQueue.reset();
+        AssetLockClient.setCurrentFilm(data != null ? data.getId() : null);
         this.notifyServer(ActionState.STOP);
         super.fill(data);
         this.notifyServer(ActionState.RESTART);
+
+        if (data != null)
+        {
+            CollabFilmSnapshotClient.onFilmFilled(this, data);
+        }
 
         if (previous != data)
         {
@@ -1058,11 +1164,39 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     }
 
     @Override
+    public void save()
+    {
+        if (this.closingPanel && CollabFilmClientNetwork.isConnected() && MinecraftClient.getInstance().getServer() == null && !CollabEditSyncQueue.hasDirtyEdits())
+        {
+            return;
+        }
+
+        super.save();
+    }
+
+    @Override
     public void forceSave()
     {
+        if (CollabRecordingSync.shouldSuppressFullFilmSaveAfterRecording())
+        {
+            return;
+        }
+
+        CollabEditSyncQueue.flush(this);
         this.presentation.initialize(this.data);
         super.forceSave();
         this.presentation.saved();
+
+        if (this.data != null && CollabFilmClientNetwork.isConnected())
+        {
+            String filmId = this.data.getId();
+
+            if (!CollabFilmSnapshotClient.consumeCloseSaveBroadcastSuppressed(filmId) && !CollabFilmCache.isCachedFilmLoad(filmId))
+            {
+                CollabEditSyncQueue.markCommitted();
+                CollabFilmClientNetwork.sendFilmSaveSync(filmId, this.data, true);
+            }
+        }
     }
 
     void persistThumbnail(Film film, String encoded)
@@ -1092,6 +1226,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void undo()
     {
+        if (!BbsOpClientState.canEditPanel(this))
+        {
+            return;
+        }
+
         if (this.data != null && this.data.getEditBinding() != null)
         {
             this.data.getEditBinding().requestUndo();
@@ -1099,11 +1238,20 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             return;
         }
 
-        if (this.data != null && this.undoHandler.getUndoManager().undo(this.data)) UIUtils.playClick();
+        if (this.data != null && this.undoHandler.getUndoManager().undo(this.data))
+        {
+            UIUtils.playClick();
+            CollabUndoSync.broadcast(this, false);
+        }
     }
 
     public void redo()
     {
+        if (!BbsOpClientState.canEditPanel(this))
+        {
+            return;
+        }
+
         if (this.data != null && this.data.getEditBinding() != null)
         {
             this.data.getEditBinding().requestRedo();
@@ -1111,7 +1259,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             return;
         }
 
-        if (this.data != null && this.undoHandler.getUndoManager().redo(this.data)) UIUtils.playClick();
+        if (this.data != null && this.undoHandler.getUndoManager().redo(this.data))
+        {
+            UIUtils.playClick();
+            CollabUndoSync.broadcast(this, true);
+        }
     }
 
     public boolean isFlying()
@@ -1263,6 +1415,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
 
         this.controller.renderFrame(context);
+
+        if (this.freeCamera != null && this.freeCamera.getView() != null)
+        {
+            SecondarySceneRenderer.get().capturePrimaryOverlay(FilmSceneAdapter.wrap(context), new Position(this.getWorldCamera()), this.freeCamera::renderMarker);
+        }
     }
 
     /* IUICameraWorkDelegate implementation */
@@ -1274,6 +1431,13 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public Camera getCamera()
     {
+        SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
+
+        if (scope != null && scope.film == this)
+        {
+            return scope.camera;
+        }
+
         return this.camera;
     }
 
@@ -1315,6 +1479,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.tickLogic.markFlightEdit();
 
         this.runner.ticks = Math.max(0, value);
+        this.controller.handEditor.updateCamera();
 
         this.notifyServer(ActionState.SEEK);
     }

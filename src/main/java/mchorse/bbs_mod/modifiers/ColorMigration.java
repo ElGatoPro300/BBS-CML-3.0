@@ -7,7 +7,6 @@ import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGradeModifier;
@@ -84,10 +83,10 @@ public final class ColorMigration
         return effects.brightness() != 0F || effects.contrast() != 1F || effects.hue() % 360F != 0F || effects.saturation() != 1F;
     }
 
-    /** The form reader calls this with the raw data of every form it loads. Only model forms had the property. */
+    /** The form reader calls this with the raw data of every form it loads. Model forms had the property, and the other forms have it from master (the effects they kept in the form itself are colour modifiers here). */
     public static void migrateForm(Form form, MapType data)
     {
-        if (!(form instanceof ModelForm) || data == null)
+        if (form == null || data == null)
         {
             return;
         }
@@ -208,13 +207,13 @@ public final class ColorMigration
             String path = entry.getKey();
             Form form = resolve(root, OutlineMigration.prefixOf(path));
 
-            if (form instanceof ModelForm)
+            if (form != null)
             {
                 copyTrack(entry.getValue(), form, maps, claimed);
             }
             else
             {
-                LOGGER.warn("Color effects track {} dropped: the form it belonged to is not a model form", path);
+                LOGGER.warn("Color effects track {} dropped: the form it belonged to is gone", path);
             }
 
             properties.properties.remove(path);

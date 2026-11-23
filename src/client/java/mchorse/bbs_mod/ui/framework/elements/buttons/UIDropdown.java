@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
+import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
@@ -62,6 +63,30 @@ public class UIDropdown extends UICirculate
 
     private void open(UIContext context)
     {
+        UISimpleContextMenu menu = this.createMenu(context);
+
+        if (menu == null)
+        {
+            return;
+        }
+
+        menu.getEvents().register(UIRemovedEvent.class, (e) ->
+        {
+            this.opened = false;
+            this.closedAt = System.currentTimeMillis();
+        });
+
+        this.opened = true;
+
+        context.replaceContextMenu(menu);
+    }
+
+    /**
+     * Build the context menu displayed when clicking this dropdown.
+     * Subclasses may override this to return custom categorized menus.
+     */
+    protected UISimpleContextMenu createMenu(UIContext context)
+    {
         ContextMenuManager manager = new ContextMenuManager().custom(new UIDropdownList(this.area));
         List<IKey> labels = this.getLabels();
 
@@ -77,18 +102,10 @@ public class UIDropdown extends UICirculate
             manager.action(new DropdownAction(labels.get(i), () -> this.pick(index), i == this.getValue()));
         }
 
-        manager.onClose((e) ->
-        {
-            this.opened = false;
-            this.closedAt = System.currentTimeMillis();
-        });
-
-        this.opened = true;
-
-        context.replaceContextMenu(manager.create());
+        return manager.create();
     }
 
-    private void pick(int index)
+    protected void pick(int index)
     {
         this.setValue(index);
 
@@ -101,14 +118,11 @@ public class UIDropdown extends UICirculate
     @Override
     protected void renderSkin(UIContext context)
     {
-        int color1 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.primaryColor.get());
-        int color2 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.secondaryColor.get());
-
+        int color1 = this.custom ? this.customColor : BBSSettings.primaryColor.get();
+        int color2 = this.custom ? this.customColor : BBSSettings.secondaryColor.get();
         float hover = this.opened ? 1F : this.getHoverFactor();
-        color1 = Colors.mulRGB(color1, 1F - 0.15F * hover);
-        color2 = Colors.mulRGB(color2, 1F - 0.15F * hover);
 
-        context.batcher.gradientHBox(this.area.x, this.area.y, this.area.ex(), this.area.ey(), color1, color2);
+        UISurfaceControl.renderButton(context, this.area, color1, color2, hover, false, this.custom);
 
         FontRenderer font = context.batcher.getFont();
         int textColor = Colors.mulRGB(Colors.WHITE, 1F - 0.1F * this.getHoverFactor());

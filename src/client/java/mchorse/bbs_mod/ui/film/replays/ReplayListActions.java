@@ -188,6 +188,7 @@ public class ReplayListActions
             this.host.setActiveReplay(last);
             this.host.scrollToReplay(last);
             this.host.updateFilmEditor();
+            this.host.syncStructureSnapshot();
         }
     }
 
@@ -378,6 +379,7 @@ public class ReplayListActions
         this.host.setActiveReplay(replay);
         this.host.scrollToReplay(replay);
         this.host.updateFilmEditor();
+        this.host.syncStructureSnapshot();
 
         this.host.openFormEditor(replay.form, false, null);
     }
@@ -423,6 +425,7 @@ public class ReplayListActions
         this.host.setActiveReplay(replay);
         this.host.scrollToReplay(replay);
         this.host.updateFilmEditor();
+        this.host.syncStructureSnapshot();
 
         this.host.openFormEditor(replay.form, false, null);
     }
@@ -515,6 +518,7 @@ public class ReplayListActions
         this.host.setActiveReplay(replay);
         this.host.scrollToReplay(replay);
         this.host.updateFilmEditor();
+        this.host.syncStructureSnapshot();
     }
 
     public void dupeReplay()
@@ -545,6 +549,7 @@ public class ReplayListActions
             this.host.setActiveReplay(last);
             this.host.scrollToReplay(last);
             this.host.updateFilmEditor();
+            this.host.syncStructureSnapshot();
         }
     }
 
@@ -584,5 +589,6 @@ public class ReplayListActions
         }
 
         this.host.updateFilmEditor();
+        this.host.syncStructureSnapshot();
     }
 }

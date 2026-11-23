@@ -10,6 +10,7 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -19,6 +20,8 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
 import mchorse.bbs_mod.ui.film.gizmo.UIPlacementGizmo2D;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
+import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -335,10 +338,19 @@ public class UIFilmPreview extends UIElement
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.onionSkin.area);
         }
+
+        this.recordReplay.setEnabled(BbsOpClientState.canRecord());
     }
 
     public Area getViewport()
     {
+        SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
+
+        if (scope != null && scope.film == this.panel)
+        {
+            return scope.area;
+        }
+
         int width = BBSRendering.getVideoWidth();
         int height = BBSRendering.getVideoHeight();
         int w = this.getViewportWidth();
@@ -484,7 +496,10 @@ public class UIFilmPreview extends UIElement
 
         int w = context.menu.width;
         int h = context.menu.height;
-        Vector2i resize = Vectors.resize(texture.width / (float) texture.height, w, h);
+        float aspect = BBSRendering.isCustomSize()
+            ? Math.max(1, BBSRendering.getVideoWidth()) / (float) Math.max(1, BBSRendering.getVideoHeight())
+            : texture.width / (float) texture.height;
+        Vector2i resize = Vectors.resize(aspect, w, h);
         Area area = new Area();
 
         area.setSize(resize.x, resize.y);

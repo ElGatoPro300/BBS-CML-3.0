@@ -27,18 +27,20 @@ public class UILinkKeyframeFactory extends UIKeyframeFactory<Link>
         if (editor.defaultLink == null)
         {
             this.scroll.add(pick);
+        }
+        else
+        {
+            /* A track whose default image has a value of its own: the X changes this key to it (the key stays) */
+            UIElement row = new UIElement().h(20);
+            UIIcon clear = new UIIcon(Icons.CLOSE, (b) -> this.editor.getGraph().setValue(this.editor.defaultLink, true));
 
-            return;
+            clear.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE);
+            pick.relative(row).xy(0, 0).w(1F, -22).h(20);
+            clear.relative(row).x(1F, -20).y(0).wh(20, 20);
+            row.add(pick, clear);
+            this.scroll.add(row);
         }
 
-        /* A track whose default image has a value of its own: the X changes this key to it (the key stays) */
-        UIElement row = new UIElement().h(20);
-        UIIcon clear = new UIIcon(Icons.CLOSE, (b) -> this.editor.getGraph().setValue(this.editor.defaultLink, true));
-
-        clear.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE);
-        pick.relative(row).xy(0, 0).w(1F, -22).h(20);
-        clear.relative(row).x(1F, -20).y(0).wh(20, 20);
-        row.add(pick, clear);
-        this.scroll.add(row);
+        UITextureTweenControls.appendControls(this.scroll, keyframe, editor);
     }
 }

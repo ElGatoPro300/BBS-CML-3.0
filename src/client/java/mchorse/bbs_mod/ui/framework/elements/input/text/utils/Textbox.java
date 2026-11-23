@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UISurfaceControl;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.StringGroupMatcher;
@@ -334,8 +335,7 @@ public class Textbox
     {
         int cursor = selection ? this.selection : this.cursor;
         int length = this.text.length();
-        int offset = this.background ? 10 : 0;
-        int max = this.area.w - offset;
+        int max = this.area.w - 10;
 
         if (this.font.getWidth(this.text) < max)
         {
@@ -517,12 +517,7 @@ public class Textbox
 
     private int getIndexAt(int x)
     {
-        x -= this.area.x;
-
-        if (this.background)
-        {
-            x -= 4;
-        }
+        x -= this.area.x + 4;
 
         if (x >= 0)
         {
@@ -715,26 +710,25 @@ public class Textbox
             this.moveCursorTo(this.getIndexAt(mouseX));
         }
 
-        int x = this.area.x;
-        int y = this.area.y;
-
         if (this.background)
         {
-            this.area.render(context.batcher, 0xff000000);
-
-            if (this.border)
-            {
-                int borderColor = this.focused ? 0xff000000 + BBSSettings.primaryColor.get() : 0xffaaaaaa;
-
-                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), borderColor);
-            }
-
-            x = this.area.x + 4;
-            y = this.area.my() - this.font.getHeight() / 2;
+            UISurfaceControl.renderInput(
+                context,
+                this.area.x,
+                this.area.y,
+                this.area.ex(),
+                this.area.ey(),
+                this.focused,
+                this.area.isInside(mouseX, mouseY),
+                this.border
+            );
         }
 
+        int x = this.area.x + 4;
+        int y = this.area.my() - this.font.getHeight() / 2;
+
         boolean empty = !this.focused && this.text.isEmpty();
-        String text = empty ? this.font.limitToWidth(this.placeholder.get(), this.area.w - 5) : this.getWrappedText();
+        String text = empty ? this.font.limitToWidth(this.placeholder.get(), Math.max(0, this.area.w - 8)) : this.getWrappedText();
         int length = text.length();
         int color = empty ? 0xaaaaaa : this.color;
 

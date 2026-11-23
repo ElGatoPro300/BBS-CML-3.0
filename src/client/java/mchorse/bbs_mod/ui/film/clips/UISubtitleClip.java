@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -32,6 +33,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
     public UIHudLayout layout;
     public UIKeyframeEditor keyframes;
     public UITextarea<TextLine> text;
+    public UIButton font;
     private UIToggle animateContent;
     private Map<HudProperty<Double>, UITrackpad> numbers;
     private Map<HudProperty<Color>, UIColor> colors;
@@ -61,11 +63,22 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
         });
         this.text = new UITextarea<TextLine>(value -> HudPropertyBinding.write(this.editor, this.clip.content.text, value)).background();
         this.text.h(80).tooltip(UIKeys.SUBTITLE.get("text"));
+        this.font = new UIButton(UIKeys.FONT_DEFAULT, button ->
+        {
+            float tick = this.editor.getCursor() - this.clip.tick.get();
+            String current = this.clip.content.font.sample(tick, this.clip.animateContent.get());
+
+            UIFontOverlayPanel.open(this.getContext(), current, selected ->
+            {
+                HudPropertyBinding.write(this.editor, this.clip.content.font, selected);
+                this.font.label = UIFontOverlayPanel.labelFor(selected);
+            });
+        });
         for (String group : new String[] {"text", "background", "shadow", "image"})
         {
             this.groups.put(group, new UISection(UIKeys.SUBTITLE.get(group)));
         }
-        this.groups.get("text").addFields(this.text);
+        this.groups.get("text").addFields(this.text, UI.label(SubtitleTracks.label("font")), this.font);
         this.number(this.clip.content.size, 0.1D, 100D);
         this.number(this.clip.content.lineHeight, 1D, 200D);
         this.number(this.clip.content.maxWidth, 0D, 2000D);
@@ -127,6 +140,7 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
         {
             this.text.setText(content);
         }
+        this.font.label = UIFontOverlayPanel.labelFor(this.clip.content.font.sample(tick, animated));
         this.numbers.forEach((property, field) -> field.setValue(property.sample(tick, animated)));
         this.colors.forEach((property, field) -> field.setColor(property.sample(tick, animated).getARGBColor()));
         this.flags.forEach((property, field) -> field.setValue(property.sample(tick, animated)));

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
 import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.AddonTrackPresentation;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -62,17 +64,27 @@ public final class ReplayChannelSheetBuilder
         }
     }
 
-    public static Result build(Replay replay, UIReplaysEditor.ReplayCategory category, boolean tabsEnabled)
+    public static Result build(Replay replay, UIReplaysEditor.ReplayCategory category)
     {
+        boolean all = category == UIReplaysEditor.ReplayCategory.ALL;
         List<UIKeyframeSheet> sheets = new ArrayList<>();
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = new HashMap<>();
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = new HashMap<>();
 
-        if (!tabsEnabled || category == UIReplaysEditor.ReplayCategory.PLAYER)
+        if (category.isPov())
+        {
+            PovTimelineSheets.add(replay, sheets, category);
+            PovTimelineSheets.decorate(replay, sheets, poseTabs, poseTabMetas);
+            AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
+
+            return new Result(sheets, poseTabs, poseTabMetas);
+        }
+
+        if (all || category == UIReplaysEditor.ReplayCategory.PLAYER)
         {
             for (String key : ReplayKeyframes.CURATED_CHANNELS)
             {
-                if (tabsEnabled && (key.equals("sneaking") || key.equals("sprinting")))
+                if (!all && (key.equals("sneaking") || key.equals("sprinting")))
                 {
                     continue;
                 }
@@ -88,11 +100,11 @@ public final class ReplayChannelSheetBuilder
             }
         }
 
-        if (!tabsEnabled || category == UIReplaysEditor.ReplayCategory.ACTIONS)
+        if (all || category == UIReplaysEditor.ReplayCategory.ACTIONS)
         {
             for (String key : ReplayKeyframes.ACTION_CHANNELS)
             {
-                if (!tabsEnabled && ReplayKeyframes.CURATED_CHANNELS.contains(key))
+                if (all && ReplayKeyframes.CURATED_CHANNELS.contains(key))
                 {
                     continue;
                 }
@@ -108,7 +120,7 @@ public final class ReplayChannelSheetBuilder
         {
             boolean player = track.category() == ReplayTrack.Category.PLAYER;
 
-            if (!tabsEnabled || category == (player ? UIReplaysEditor.ReplayCategory.PLAYER : UIReplaysEditor.ReplayCategory.ACTIONS))
+            if (all || category == (player ? UIReplaysEditor.ReplayCategory.PLAYER : UIReplaysEditor.ReplayCategory.ACTIONS))
             {
                 if (track.id().equals(ActorInvulnerabilityTrack.TRACK) && !replay.actor.get())
                 {
@@ -148,7 +160,7 @@ public final class ReplayChannelSheetBuilder
                 || name.startsWith("shape_keys");
 
             if (property != null
-                && (!tabsEnabled
+                && (all
                 || (category == UIReplaysEditor.ReplayCategory.MODEL && !isPose)
                 || (category == UIReplaysEditor.ReplayCategory.POSE && isPose)))
             {
@@ -160,7 +172,7 @@ public final class ReplayChannelSheetBuilder
                 {
                     if (lastForm != null)
                     {
-                        flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
+                        flushForm(sheets, formSheets, lastForm, category, replay, poseTabs, poseTabMetas);
                     }
 
                     lastForm = form;
@@ -183,7 +195,7 @@ public final class ReplayChannelSheetBuilder
 
         if (lastForm != null)
         {
-            flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
+            flushForm(sheets, formSheets, lastForm, category, replay, poseTabs, poseTabMetas);
         }
 
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
@@ -197,8 +209,8 @@ public final class ReplayChannelSheetBuilder
 
         for (UIKeyframeSheet sheet : sheets)
         {
-            keys.add(sheet.isBoneTrack ? sheet.id : StringUtils.fileName(sheet.id));
-            if (sheet.isBoneTrack && BBSSettings.disabledSheets.get().contains(sheet.title.get()))
+            keys.add(filterKey(sheet));
+            if (!sheet.id.startsWith("pov/") && sheet.isBoneTrack && BBSSettings.disabledSheets.get().contains(sheet.title.get()))
             {
                 keys.add(sheet.title.get());
             }
@@ -207,13 +219,32 @@ public final class ReplayChannelSheetBuilder
         return keys;
     }
 
+    public static String filterKey(UIKeyframeSheet sheet)
+    {
+        if (sheet.id.startsWith("pov/"))
+        {
+            BaseValue owner = sheet.channel.getParent();
+            while (owner != null && !(owner instanceof ReplayPov))
+            {
+                owner = owner.getParent();
+            }
+            return owner == null ? sheet.id : sheet.channel.getRelativePath(owner).toString();
+        }
+        return sheet.isBoneTrack ? sheet.id : StringUtils.fileName(sheet.id);
+    }
+
     public static void applyDisabledFilter(List<UIKeyframeSheet> sheets, Set<String> disabled)
     {
+        Set<String> filters = normalizeDisabledFilters(disabled);
         sheets.removeIf(v ->
         {
+            if (v.id.startsWith("pov/"))
+            {
+                return filters.contains(filterKey(v));
+            }
             String filterKey = v.isBoneTrack ? v.title.get() : StringUtils.fileName(v.id);
 
-            for (String s : disabled)
+            for (String s : filters)
             {
                 if (filterKey.equals(s) || v.id.equals(s) || v.id.endsWith("/" + s))
                 {
@@ -223,6 +254,17 @@ public final class ReplayChannelSheetBuilder
 
             return false;
         });
+    }
+
+    public static Set<String> normalizeDisabledFilters(Set<String> filters)
+    {
+        Set<String> normalized = new LinkedHashSet<>();
+        for (String filter : filters)
+        {
+            int root = filter.startsWith("pov/") ? filter.lastIndexOf("/pov/") : -1;
+            normalized.add(root < 0 ? filter : filter.substring(root + 1));
+        }
+        return normalized;
     }
 
     public static void markFormSeparators(List<UIKeyframeSheet> sheets)
@@ -246,19 +288,19 @@ public final class ReplayChannelSheetBuilder
         List<UIKeyframeSheet> sheets,
         List<UIKeyframeSheet> formSheets,
         Form form,
-        boolean tabsEnabled,
         UIReplaysEditor.ReplayCategory category,
         Replay replay,
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs,
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas
     )
     {
+        boolean all = category == UIReplaysEditor.ReplayCategory.ALL;
         List<UIKeyframeSheet> ordered = new ArrayList<>(formSheets);
         formSheets.clear();
         for (UIKeyframeSheet sheet : ordered)
         {
             sheets.add(sheet);
-            if ((!tabsEnabled || category == UIReplaysEditor.ReplayCategory.POSE)
+            if ((all || category == UIReplaysEditor.ReplayCategory.POSE)
                 && form instanceof IPosedForm && sheet.channel.getFactory() == KeyframeFactories.POSE
                 && PerLimbService.isPoseName(StringUtils.fileName(sheet.id)))
             {
