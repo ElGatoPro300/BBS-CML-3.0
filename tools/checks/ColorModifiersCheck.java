@@ -212,7 +212,7 @@ public class ColorModifiersCheck
 
             check(created != null && type.getId().equals(created.getType()), id + ": create returns its own type");
             check(type.getSupportedScopes().contains(mchorse.bbs_mod.modifiers.model.ModifierScope.FORM), id + ": supports the Form scope");
-            check(type.getSupportedScopes().contains(mchorse.bbs_mod.modifiers.model.ModifierScope.LIMB) == !id.equals("color_mask"), id + ": the Limb scope is for the effects, not the mask");
+            check(type.getSupportedScopes().contains(mchorse.bbs_mod.modifiers.model.ModifierScope.LIMB), id + ": supports the Limb scope (the mask too, since it picks the limbs it covers)");
 
             Modifier copy = type.create();
 
@@ -347,8 +347,17 @@ public class ColorModifiersCheck
         off.contributeColor(skippedTarget, env);
         muted.contributeColor(skippedTarget, env);
         limb.contributeColor(skippedTarget, env);
+        /* A nested form is only reached when the modifier includes the body parts (the default) */
+        nested.targetFilter.includeBodyParts.set(false);
         nested.contributeColor(new ColorTarget(null, skipped, "bp/1/"), env);
-        check(skipped.plan().isEmpty(), "a disabled, muted, Limb-scope or nested-form modifier does not colour the form");
+        check(skipped.plan().isEmpty(), "a disabled, muted, Limb-scope (no limb chosen) or nested-form (body parts excluded) modifier does not colour the form");
+
+        ColorTable included = new ColorTable();
+        ColorGradeModifier reaching = new ColorGradeModifier();
+
+        reaching.brightness.set(0.5F);
+        reaching.contributeColor(new ColorTarget(null, included, "bp/1/"), env);
+        check(!included.plan().isEmpty(), "a modifier that includes the body parts colours the nested form");
 
         ColorMaskModifier lonely = new ColorMaskModifier();
 
