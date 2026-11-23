@@ -17,6 +17,8 @@ import java.util.function.Consumer;
 public class UIActionList extends UIList<ContextAction>
 {
     private ContextAction hoveredTooltipAction;
+    /** The row of the action whose tooltip is shown: the tooltip sits beside it, not at the middle of the whole list */
+    private final Area hoveredRow = new Area();
 
     public UIActionList(Consumer<List<ContextAction>> callback)
     {
@@ -40,6 +42,7 @@ public class UIActionList extends UIList<ContextAction>
         if (hover && element.tooltip != null)
         {
             this.hoveredTooltipAction = element;
+            this.hoveredRow.set(x, y, this.area.w, h);
             context.tooltip.set(context, this);
         }
     }
@@ -52,7 +55,7 @@ public class UIActionList extends UIList<ContextAction>
             return;
         }
 
-        new ColoredLabelTooltip(this.hoveredTooltipAction.tooltip, this.hoveredTooltipAction.tooltipColor)
+        new ColoredLabelTooltip(this.hoveredTooltipAction.tooltip, this.hoveredTooltipAction.tooltipColor, this.hoveredRow)
             .renderTooltip(context);
     }
 
@@ -60,13 +63,15 @@ public class UIActionList extends UIList<ContextAction>
     {
         private final IKey label;
         private final int color;
+        private final Area row;
         private final int width = 200;
         private final Direction direction = Direction.RIGHT;
 
-        private ColoredLabelTooltip(IKey label, int color)
+        private ColoredLabelTooltip(IKey label, int color, Area row)
         {
             this.label = label;
             this.color = color;
+            this.row = row;
         }
 
         @Override
@@ -94,7 +99,7 @@ public class UIActionList extends UIList<ContextAction>
             }
 
             TooltipStyle style = TooltipStyle.get();
-            Area elementArea = context.tooltip.area;
+            Area elementArea = this.row;
 
             this.layout(context, strings, this.direction, elementArea, Area.SHARED);
 
