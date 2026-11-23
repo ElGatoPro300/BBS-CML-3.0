@@ -15,9 +15,17 @@ import java.util.function.DoubleFunction;
  * @param axes     the axis of each Trail
  * @param formSize size of the form in blocks (X, Y, Z)
  * @param objects  the offset object of each Array
+ * @param formPosition the world position of the form at a time, or {@code null}: with it a Trail spaced by distance follows the path of each
+ *                 copy of an Array that comes after it (the form plus the place of the copy) instead of the path of the form alone
  */
-public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects)
+public record CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects, DoubleFunction<double[]> formPosition)
 {
+    /** Without the position of the form. */
+    public CopyEnvironment(TrailAxisProvider axes, double[] formSize, ObjectOffsets objects)
+    {
+        this(axes, formSize, objects, null);
+    }
+
     /** Only the axes of the Trails. */
     public static CopyEnvironment of(TrailAxisProvider axes)
     {

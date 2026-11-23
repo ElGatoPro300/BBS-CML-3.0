@@ -105,7 +105,14 @@ public final class CopyFilmRenderer
             new CopyEnvironment(
                 (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance),
                 CopyAdapters.formSize(form),
-                FilmObjectOffsets.of(replay, entity, context.entities, context.transition)
+                FilmObjectOffsets.of(replay, entity, context.entities, context.transition),
+                (t) ->
+                {
+                    double[] at = TrailFilmAxes.position(replay, t);
+
+                    /* The body yaw turns the offsets that are in the frame of the form */
+                    return new double[] {at[0], at[1], at[2], replay.keyframes.bodyYaw.interpolate((float) t, 0D)};
+                }
             )
         );
         /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */

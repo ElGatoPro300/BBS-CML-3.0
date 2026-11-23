@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.DoubleFunction;
 
 /**
  * Composes the plans of nested Trails (a Trail after another one in the stack).
@@ -24,18 +25,58 @@ public final class CopyNesting
     {
     }
 
+    /** The place of the copies of a generator that sets them apart in space (an Array), relative to the form. */
+    @FunctionalInterface
+    public interface Motion
+    {
+        /** @return the translation (X, Y, Z) of the copy {@code copy} of the generator at a time */
+        double[] offset(int copy, double time);
+
+        /** Whether the translation is in the frame of the form (it turns with the form) and not in the world axes. */
+        default boolean local()
+        {
+            return false;
+        }
+    }
+
+    /** What a Trail spaced by distance needs to follow the path of a copy of the generator after it instead of the path of the form. */
+    @FunctionalInterface
+    public interface Retarget
+    {
+        /**
+         * @param offset the translation of the copy relative to the form at a time
+         * @param local  whether that translation is in the frame of the form
+         * @return the planner of the Trail whose axis is the path of that copy
+         */
+        CopyPlanner following(DoubleFunction<double[]> offset, boolean local);
+    }
+
     /**
      * One generator of the nesting, outermost first.
      *
-     * @param planner the planner with its settings and host bound
-     * @param window  how far back in time the generator reads the history
+     * @param planner  the planner with its settings and host bound
+     * @param window   how far back in time the generator reads the history
+     * @param motion   the place of the copies of an Array, or {@code null}
+     * @param retarget how a Trail spaced by distance follows the path of a copy of an Array after it, or {@code null}
      */
-    public record Level(CopyPlanner planner, double window)
+    public record Level(CopyPlanner planner, double window, Motion motion, Retarget retarget)
     {
+        /** A level that follows nothing and offers nothing. */
+        public Level(CopyPlanner planner, double window)
+        {
+            this(planner, window, null, null);
+        }
+
         /** A Trail level. */
         public Level(TrailSettings settings, TrailHost host)
         {
-            this(TrailPlanner.of(settings, host), settings.window());
+            this(settings, host, null);
+        }
+
+        /** A Trail level that can follow the copies of an Array after it. */
+        public Level(TrailSettings settings, TrailHost host, Retarget retarget)
+        {
+            this(TrailPlanner.of(settings, host), settings.window(), null, retarget);
         }
     }
 
@@ -44,6 +85,11 @@ public final class CopyNesting
         if (levels.isEmpty())
         {
             return TrailPlanner.plan(new TrailSettings(0, 0D, 0D, "linear", false, 0D, 0, false, 0D), null, tick);
+        }
+
+        if (levels.size() == 2 && levels.get(0).retarget() != null && levels.get(1).motion() != null)
+        {
+            return planFollowing(levels.get(0), levels.get(1), tick);
         }
 
         Level first = levels.get(0);
@@ -92,6 +138,66 @@ public final class CopyNesting
         }
 
         return order(fade(drawable), tick);
+    }
+
+    /**
+     * A Trail spaced by distance followed by an Array whose copies move (they turn around an object): each copy of the Array is followed along
+     * its own path, the form plus its place, so the copies of the Trail keep trailing it when the form stands still and the copy goes on moving.
+     * Where the copy was when the Trail copy was left is where the Array places it, read at that time. The copy 0 of the Array is the form: the
+     * plain Trail follows it.
+     */
+    private static List<CopyInstance> planFollowing(Level trail, Level array, double tick)
+    {
+        List<CopyInstance> plain = new ArrayList<>();
+
+        for (CopyInstance instance : trail.planner().plan(tick, InstanceContext.ROOT))
+        {
+            plain.add(withAges(instance, List.of(tick - instance.time())));
+        }
+
+        int count = array.planner().plan(tick, InstanceContext.ROOT).size();
+        List<CopyInstance> instances = new ArrayList<>();
+
+        for (int copy = 0; copy < count; copy++)
+        {
+            int index = copy;
+            List<CopyInstance> outers = plain;
+
+            if (copy > 0)
+            {
+                outers = new ArrayList<>();
+
+                for (CopyInstance instance : trail.retarget().following((time) -> array.motion().offset(index, time), array.motion().local()).plan(tick, InstanceContext.ROOT))
+                {
+                    outers.add(withAges(instance, List.of(tick - instance.time())));
+                }
+            }
+
+            for (CopyInstance outer : outers)
+            {
+                if (!outer.visible() || outer.alpha() <= HIDDEN_ALPHA)
+                {
+                    continue;
+                }
+
+                for (CopyInstance inner : array.planner().plan(outer.time(), outer.context()))
+                {
+                    if (inner.context().getIndex() != copy)
+                    {
+                        continue;
+                    }
+
+                    CopyInstance composed = compose(outer, inner);
+
+                    if (isDrawable(composed))
+                    {
+                        instances.add(composed);
+                    }
+                }
+            }
+        }
+
+        return order(fade(instances), tick);
     }
 
     /** Sum of the history windows of every Trail: how far back the composition can reach. */

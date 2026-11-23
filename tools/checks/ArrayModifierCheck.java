@@ -111,6 +111,42 @@ public class ArrayModifierCheck
         );
     }
 
+    private static TrailHost trailHost(TrailAxis axis)
+    {
+        return new TrailHost()
+        {
+            @Override
+            public double firstTick()
+            {
+                return 0D;
+            }
+
+            @Override
+            public boolean freezeAt(double time)
+            {
+                return false;
+            }
+
+            @Override
+            public String generatorId()
+            {
+                return "trail-d";
+            }
+
+            @Override
+            public TrailAxis axis()
+            {
+                return axis;
+            }
+
+            @Override
+            public TrailAxis pathAxis()
+            {
+                return axis;
+            }
+        };
+    }
+
     private static ArraySettings fixed(int count, double relativeX, double constantX, ArraySpace space)
     {
         return settings(ArrayFitType.FIXED_COUNT, count, 0D, relativeX, constantX, space, 0D, false);
@@ -296,6 +332,43 @@ public class ArrayModifierCheck
         }
 
         check(near(farthest, 4D), "the local offsets of the nesting are those of the Array");
+
+        /* A Trail spaced by distance after which an Array turns around an object: the form stands still and the copy of the Array moves, so the
+         * Trail follows the path of that copy instead of staying where the form stopped */
+        TrailAxis standing = new TrailAxis()
+        {
+            @Override
+            public double value(double time)
+            {
+                return 0D;
+            }
+
+            @Override
+            public double timeAt(double value, double notBefore, double now)
+            {
+                return Double.NaN;
+            }
+        };
+        TrailSettings byDistance = new TrailSettings(2, 0D, 0.1D, "linear", false, 0D, 0, false, 0D, true, 1D, 100D);
+        CopyNesting.Retarget following = (offset, inFrame) -> TrailPlanner.of(byDistance, trailHost(
+            mchorse.bbs_mod.modifiers.trail.TrailCopyPath.axis((t) -> new double[3], offset, false, 0D, 0D)
+        ));
+        CopyNesting.Level distanceTrail = new CopyNesting.Level(byDistance, trailHost(standing), following);
+        CopyNesting.Level turning = new CopyNesting.Level(
+            ArrayPlanner.of(fixed(3, 0D, 2D, ArraySpace.WORLD), host(id, null, null, null)), 0D,
+            (copy, time) -> new double[] {Math.sin(0.1D * time) * 3D * copy, 0D, 0D}, null
+        );
+        List<CopyInstance> trailed = CopyNesting.plan(List.of(distanceTrail, turning), NOW);
+        boolean left = false;
+
+        for (CopyInstance instance : trailed)
+        {
+            List<Integer> path = instance.context().getPath();
+
+            left |= path.size() == 2 && path.get(0) > 0 && path.get(1) == 1 && instance.time() < NOW - 1D;
+        }
+
+        check(left, "a Trail by distance follows a copy of the Array that moves while the form stands still");
 
         /* A Trail that counts the separation: copies set apart by the Array are not faded as if they had not moved */
         TrailAxis still = new TrailAxis()

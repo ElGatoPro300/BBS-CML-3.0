@@ -296,7 +296,33 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
         /* The poses of the copies run behind the present by their lag: the history has to reach back that far */
         double window = (ArrayPlanner.count(settings, host, tick) - 1) * settings.delay();
 
-        return new CopyNesting.Level(ArrayPlanner.of(settings, host), window);
+        /* Where the copy k is relative to the form at a time: the step (which an object offset moves) applied k times, in the world axes */
+        double[] size = host.formSize();
+        int count = ArrayPlanner.count(settings, host, tick);
+        boolean world = settings.space() != ArraySpace.LOCAL;
+        CopyNesting.Motion motion = new CopyNesting.Motion()
+        {
+            @Override
+            public double[] offset(int copy, double time)
+            {
+                if (copy <= 0 || copy >= count)
+                {
+                    return new double[3];
+                }
+
+                ArrayTransform place = ArrayStep.of(settings, size, host.objectOffset(time)).placements(copy + 1).get(copy);
+
+                return new double[] {place.tx(), place.ty(), place.tz()};
+            }
+
+            @Override
+            public boolean local()
+            {
+                return !world;
+            }
+        };
+
+        return new CopyNesting.Level(ArrayPlanner.of(settings, host), window, host.objectOffset(tick) == null ? null : motion, null);
     }
 
     @Override

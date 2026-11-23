@@ -23,6 +23,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.function.DoubleFunction;
 
 /**
  * Generator that draws the form again as delayed, fading copies (or, in freeze
@@ -353,15 +354,31 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
         /* The path the minimum-travel threshold reads; lazy, so it costs nothing while the threshold is off. */
         TrailAxis path = axes == null || !allowDistance ? null : axes.of(this, true);
 
+        BiFunction<InstanceContext, Double, ModifierOverrides> rules = (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue());
+        boolean hasRules = ModifierRuleEvaluator.targets(ordered, this.instanceId.get());
+        TrailSettings used = settings;
+        CopyNesting.Retarget retarget = null;
+
+        /* Spaced by distance, the Trail can follow each copy of an Array after it along the path of the copy (the form and its place around it),
+         * not only the path of the form: a copy that turns around an object goes on moving when the form stands still */
+        if (used.distanceSpacing() && environment != null && environment.formPosition() != null)
+        {
+            DoubleFunction<double[]> position = environment.formPosition();
+            double breakDistance = this.breakDistance.get();
+            double start = Math.max(firstTick, tick - Math.max(1D, used.lookback()));
+
+            retarget = (offset, local) ->
+            {
+                TrailAxis following = TrailCopyPath.axis(position, offset, local, start, breakDistance);
+
+                return TrailPlanner.of(used, this.host(firstTick, context, maps, rules, following, following, hasRules));
+            };
+        }
+
         return new CopyNesting.Level(
             settings,
-            this.host(
-                firstTick, context, maps,
-                (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue()),
-                axis == null ? TrailAxis.IDENTITY : axis,
-                path,
-                ModifierRuleEvaluator.targets(ordered, this.instanceId.get())
-            )
+            this.host(firstTick, context, maps, rules, axis == null ? TrailAxis.IDENTITY : axis, path, hasRules),
+            retarget
         );
     }
 

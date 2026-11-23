@@ -156,7 +156,7 @@ public final class TrailFilmAxes
     }
 
     /** World position of the form root at a tick: the replay's position keys plus the form transform keys. */
-    private static double[] position(Replay replay, double time)
+    public static double[] position(Replay replay, double time)
     {
         float tick = (float) time;
         double x = replay.keyframes.x.interpolate(tick);
