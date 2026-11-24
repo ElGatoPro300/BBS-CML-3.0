@@ -6,6 +6,7 @@
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
+uniform sampler2D Sampler3;
 #include <bbs:bbs_screen_pass.glsl>
 layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 fragColor;
@@ -35,11 +36,23 @@ void main()
 {
     ivec2 size = textureSize(Sampler0, 0);
     ivec2 pixel = ivec2(uv * vec2(size));
+
+    /* Far from every root: the result is empty, and the target is not cleared between frames */
+    float tile = outlineTile(Sampler3, pixel);
+
+    if (tile < 0.5)
+    {
+        fragColor = vec4(0.0);
+
+        return;
+    }
+
+    int radius = outlineTileRadius(tile, Radius);
     float occupied = 0.0;
     float different = 0.0;
     float selfId = texelFetch(Sampler0, pixel, 0).x;
 
-    for (int x = -Radius; x <= Radius; x++)
+    for (int x = -radius; x <= radius; x++)
     {
         ivec2 samplePixel = pixel + ivec2(x, 0);
 

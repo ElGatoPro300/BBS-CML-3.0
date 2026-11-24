@@ -1,0 +1,607 @@
+package mchorse.bbs_mod.modifiers.ui.timeline;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ModifierBodyPartDemotion;
+import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
+import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
+import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.model.FormCapabilities;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierNames;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
+import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
+import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
+import mchorse.bbs_mod.modifiers.ui.limb.UIBodyPartPickerOverlayPanel;
+import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+/**
+ * Right-click context menu and stack/ownership/rename/add/remove actions
+ * for {@link UIModifiersTimelineView}.
+ */
+final class ModifierTimelineContextActions
+{
+    private final UIModifiersTimelineView view;
+    private final ModifierTimelineHost host;
+    private final ModifierTrackListModel trackModel;
+    private final ModifierFolderActions folderActions;
+
+    ModifierTimelineContextActions(
+        UIModifiersTimelineView view,
+        ModifierTimelineHost host,
+        ModifierTrackListModel trackModel,
+        ModifierFolderActions folderActions
+    )
+    {
+        this.view = view;
+        this.host = host;
+        this.trackModel = trackModel;
+        this.folderActions = folderActions;
+    }
+
+    void fillContextMenu(ContextMenuManager menu)
+    {
+        Form form = this.host.getForm();
+        boolean clipWorkspace = this.host.isClipModifiersWorkspace();
+
+        if (!clipWorkspace && form == null)
+        {
+            return;
+        }
+
+        if (clipWorkspace && this.host.getContextModifierStack() == null)
+        {
+            return;
+        }
+
+        UIContext context = this.view.getContext();
+        ModifierFolderEditor rootFolders = ModifierFolderEditors.root(this.host, this.trackModel);
+
+        if (context != null && rootFolders != null
+            && ModifierFolderArranger.elementAt(this.view.keyframeEditor.view.getDopeSheet(), context.mouseY) instanceof ModifierFolderHeader folderRow)
+        {
+            ModifierFolderEditor owner = folderRow.prefix.isEmpty() ? rootFolders : ModifierFolderEditors.region(this.trackModel, folderRow.prefix);
+
+            if (owner != null)
+            {
+                this.folderActions.fillFolder(menu, owner, folderRow);
+            }
+        }
+
+        if (context != null && !this.trackModel.isEmpty())
+        {
+            UIKeyframeSheet sheet = this.view.keyframeEditor.view.getDopeSheet().getSheet(context.mouseY);
+
+            if (sheet != null)
+            {
+                this.fillSheetActions(menu, context, form, clipWorkspace, sheet);
+            }
+        }
+
+        menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form));
+
+        if (rootFolders != null)
+        {
+            this.folderActions.fillAdd(menu, rootFolders);
+        }
+
+        if (!clipWorkspace && hasBodyPartForms(form))
+        {
+            menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_BODY_PART, () -> this.openBodyPartPicker(form));
+        }
+    }
+
+    private void fillSheetActions(ContextMenuManager menu, UIContext context, Form form, boolean clipWorkspace, UIKeyframeSheet sheet)
+    {
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+        ModifierTrackOwnership ownership = this.trackModel.ownershipOf(instanceId);
+        ModifierStack owningStack = this.trackModel.getStack(ownership);
+
+        if (modifier != null && owningStack != null)
+        {
+            int visual = this.trackModel.visualIndexOf(instanceId);
+            int total = this.trackModel.entryCount();
+
+            menu.action(Icons.EDIT, UIKeys.FORMS_EDITORS_MODIFIERS_RENAME, () -> this.renameModifier(modifier));
+
+            if (visual > 0)
+            {
+                menu.action(Icons.MOVE_UP, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_UP, () ->
+                    this.host.editForm(() ->
+                    {
+                        if (this.view.stepModifier(modifier, -1, () -> this.trackModel.moveVisual(visual, visual - 1)))
+                        {
+                            this.view.afterStackChange();
+                        }
+                    }));
+            }
+
+            if (visual >= 0 && visual < total - 1)
+            {
+                menu.action(Icons.MOVE_DOWN, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_DOWN, () ->
+                    this.host.editForm(() ->
+                    {
+                        if (this.view.stepModifier(modifier, 1, () -> this.trackModel.moveVisual(visual, visual + 1)))
+                        {
+                            this.view.afterStackChange();
+                        }
+                    }));
+            }
+
+            ModifierFolderEditor modifierFolders = ModifierFolderEditors.of(this.host, this.trackModel, instanceId);
+
+            if (modifierFolders != null)
+            {
+                this.folderActions.fillModifier(menu, modifierFolders, modifier);
+            }
+
+            ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+            if (maps != null)
+            {
+                menu.action(Icons.CLOSE, UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_KEYS, () ->
+                {
+                    maps.removeChannelsForInstance(modifier.instanceId.get());
+                    this.view.afterStackChange();
+                });
+            }
+
+            boolean formTakes = form == null || form.modifiers.accepts(modifier);
+
+            if (ownership == ModifierTrackOwnership.CONTEXT
+                && form != null
+                && formTakes
+                && isDemoteContext(this.host.getKeyframeContext()))
+            {
+                menu.action(this.host.getFormOwnershipIcon(), UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FORM, () ->
+                    this.host.editForm(() -> this.moveToForm(form, modifier, owningStack))
+                ).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FORM_TOOLTIP);
+            }
+            else if (ownership == ModifierTrackOwnership.FORM && form != null && !clipWorkspace)
+            {
+                menu.action(this.host.getContextOwnershipIcon(), UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM, () ->
+                    this.host.editForm(() -> this.moveToFilm(context, form, modifier, maps))
+                ).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM_TOOLTIP);
+            }
+
+            if (ownership == ModifierTrackOwnership.CONTEXT
+                && formTakes
+                && isDemoteContext(this.host.getKeyframeContext()))
+            {
+                menu.action(Icons.MORPH, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE, () ->
+                    this.host.editForm(() -> this.demoteToFormBase(modifier, owningStack, maps))
+                ).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE_TOOLTIP);
+            }
+
+            menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
+                this.host.editForm(() -> this.removeModifier(context, form, modifier, ownership, maps))
+            );
+        }
+        else if (modifier != null && ownership == ModifierTrackOwnership.NESTED)
+        {
+            String regionPrefix = this.trackModel.regionPrefixOf(instanceId);
+            int local = this.trackModel.indexInRegion(regionPrefix, instanceId);
+            int regionSize = this.trackModel.regionSize(regionPrefix);
+
+            menu.action(Icons.EDIT, UIKeys.FORMS_EDITORS_MODIFIERS_RENAME, () -> this.renameModifier(modifier));
+
+            if (local > 0)
+            {
+                menu.action(Icons.MOVE_UP, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_UP, () ->
+                    this.host.editForm(() ->
+                    {
+                        if (this.view.stepModifier(modifier, -1, () -> this.trackModel.moveInRegion(regionPrefix, local, local - 1)))
+                        {
+                            this.view.afterStackChange();
+                        }
+                    }));
+            }
+
+            if (local >= 0 && local < regionSize - 1)
+            {
+                menu.action(Icons.MOVE_DOWN, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_DOWN, () ->
+                    this.host.editForm(() ->
+                    {
+                        if (this.view.stepModifier(modifier, 1, () -> this.trackModel.moveInRegion(regionPrefix, local, local + 1)))
+                        {
+                            this.view.afterStackChange();
+                        }
+                    }));
+            }
+
+            ModifierFolderEditor nestedFolders = ModifierFolderEditors.of(this.host, this.trackModel, instanceId);
+
+            if (nestedFolders != null)
+            {
+                this.folderActions.fillModifier(menu, nestedFolders, modifier);
+            }
+
+            ModifierKeyframeMaps nestedMaps = this.host.getModifierKeyframes();
+
+            if (nestedMaps != null)
+            {
+                menu.action(Icons.CLOSE, UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_KEYS, () ->
+                {
+                    nestedMaps.removeChannelsForInstance(modifier.instanceId.get());
+                    this.view.afterStackChange();
+                });
+            }
+
+            if (!this.host.isClipModifiersWorkspace() && ModifierBodyPartPromotion.canRetarget(modifier))
+            {
+                menu.action(this.host.getContextOwnershipIcon(), UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM, () ->
+                    this.host.editForm(() -> this.moveNestedToFilm(context, form, modifier, nestedMaps))
+                ).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_NESTED_TO_FILM_TOOLTIP);
+            }
+
+            menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
+                this.host.editForm(() -> this.removeNestedModifier(context, form, modifier))
+            );
+        }
+    }
+
+    private static boolean hasBodyPartForms(Form form)
+    {
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void openBodyPartPicker(Form root)
+    {
+        UIContext context = this.view.getContext();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        UIOverlay.addOverlay(context, new UIBodyPartPickerOverlayPanel(root, (node) ->
+        {
+            UIContext current = this.view.getContext();
+
+            if (current != null)
+            {
+                current.replaceContextMenu(new UIModifierPickerMenu(
+                    FormCapabilitiesBuilder.from(node.form()),
+                    this.host.getStackKind(),
+                    this.host.getTypeFilter(),
+                    (type) -> this.addBodyPartModifierType(node.prefix(), type),
+                    null
+                ));
+            }
+        }), 260, 0.6F);
+    }
+
+    private void addBodyPartModifierType(String prefix, Link type)
+    {
+        Form root = this.host.getForm();
+        ModifierStack contextStack = this.host.getContextModifierStack();
+
+        if (root == null || contextStack == null || type == null)
+        {
+            return;
+        }
+
+        this.trackModel.bind(root.modifiers, contextStack);
+        this.trackModel.bindRegions(ModifierRegionDiscovery.discover(root));
+
+        Modifier modifier = ModifierRegistry.INSTANCE.create(type);
+
+        if (modifier == null)
+        {
+            return;
+        }
+
+        this.trackModel.ensureUniqueInstanceId(modifier);
+        ModifierBodyPartPromotion.aimAtBodyPart(modifier, prefix);
+        contextStack.addModifier(modifier);
+        this.view.afterStackChange();
+    }
+
+    private void moveToForm(Form form, Modifier modifier, ModifierStack contextStack)
+    {
+        if (modifier.locked.get())
+        {
+            return;
+        }
+
+        if (!ModifierBodyPartDemotion.demote(form, contextStack, modifier, this.host.getModifierKeyframes()))
+        {
+            ModifierOwnershipTransfer.moveContextToForm(form, contextStack, modifier);
+        }
+
+        this.notifyOwnerMove(UIKeys.FORMS_EDITORS_MODIFIERS_MOVED_TO_FORM);
+        this.view.afterStackChange();
+    }
+
+    private void moveToFilm(UIContext context, Form form, Modifier modifier, ModifierKeyframeMaps maps)
+    {
+        ModifierStack contextStack = this.host.getContextModifierStack();
+
+        if (contextStack == null)
+        {
+            return;
+        }
+
+        ModifierOwnershipTransfer.PromoteTarget current = new ModifierOwnershipTransfer.PromoteTarget(contextStack, maps);
+
+        if (ModifierOwnershipUi.moveFormToContexts(context, form, modifier, current))
+        {
+            this.notifyOwnerMove(UIKeys.FORMS_EDITORS_MODIFIERS_MOVED_TO_FILM);
+            this.view.afterStackChange();
+        }
+    }
+
+    private void moveNestedToFilm(UIContext context, Form root, Modifier modifier, ModifierKeyframeMaps maps)
+    {
+        ModifierStack contextStack = this.host.getContextModifierStack();
+
+        if (contextStack == null)
+        {
+            return;
+        }
+
+        String instanceId = modifier.instanceId.get();
+        Form owner = this.trackModel.ownerFormOf(instanceId, root);
+        String prefix = this.trackModel.regionPrefixOf(instanceId);
+        ModifierBodyPartPromotion.Result result = ModifierOwnershipUi.moveNestedToContexts(
+            context, root, owner, prefix, modifier, new ModifierOwnershipTransfer.PromoteTarget(contextStack, maps)
+        );
+
+        if (result == ModifierBodyPartPromotion.Result.NONE)
+        {
+            return;
+        }
+
+        this.notifyOwnerMove(result == ModifierBodyPartPromotion.Result.PROMOTED_SCOPE_KEYS_DROPPED
+            ? UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_SCOPE_KEYS_DROPPED
+            : UIKeys.FORMS_EDITORS_MODIFIERS_MOVED_TO_FILM);
+        this.view.afterStackChange();
+    }
+
+    private void notifyOwnerMove(IKey message)
+    {
+        UIContext context = this.view.getContext();
+
+        if (context != null)
+        {
+            context.notifyInfo(message);
+        }
+    }
+
+    private void demoteToFormBase(Modifier modifier, ModifierStack contextStack, ModifierKeyframeMaps maps)
+    {
+        Form form = this.host.getForm();
+
+        if (form == null || modifier == null || contextStack == null)
+        {
+            return;
+        }
+
+        float tick = this.view.keyframeEditor.view.getTick();
+
+        ModifierOwnershipTransfer.demoteContextToForm(
+            form,
+            contextStack,
+            modifier,
+            maps,
+            this.host.getKeyframeContext(),
+            tick
+        );
+        this.view.afterStackChange();
+    }
+
+    private static boolean isDemoteContext(ModifierKeyframeContext context)
+    {
+        return context == ModifierKeyframeContext.FILM_REPLAY
+            || context == ModifierKeyframeContext.ANIMATION_STATE;
+    }
+
+    private boolean canOpenAddPicker(Form form)
+    {
+        if (this.host.isClipModifiersWorkspace())
+        {
+            return this.host.getContextModifierStack() != null;
+        }
+
+        return form != null && this.host.getContextModifierStack() != null;
+    }
+
+    private void renameModifier(Modifier modifier)
+    {
+        String language = ModifierLabels.language();
+        String typeName = ModifierLabels.typeName(modifier);
+        UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
+            UIKeys.FORMS_EDITORS_MODIFIERS_RENAME_TITLE,
+            UIKeys.FORMS_EDITORS_MODIFIERS_RENAME_MESSAGE,
+            (text) ->
+            {
+                boolean[] changed = {false};
+                String name = text.trim().equals(typeName) ? "" : text;
+
+                this.host.editForm(() -> changed[0] = ModifierNames.set(modifier, language, name));
+
+                if (changed[0])
+                {
+                    this.view.afterStackChange();
+                }
+            }
+        );
+        String shown = ModifierNames.get(modifier, language);
+
+        prompt.text.setText(shown.isEmpty() ? typeName : shown);
+        UIOverlay.addOverlay(this.view.getContext(), prompt);
+    }
+
+    void removeModifier(
+        UIContext context,
+        Form form,
+        Modifier modifier,
+        ModifierTrackOwnership ownership,
+        ModifierKeyframeMaps maps
+    )
+    {
+        if (ownership == ModifierTrackOwnership.CONTEXT)
+        {
+            if (maps != null)
+            {
+                maps.removeChannelsForInstance(modifier.instanceId.get());
+            }
+
+            ModifierStack contextStack = this.trackModel.getContextStack();
+
+            if (contextStack != null)
+            {
+                contextStack.removeModifier(modifier);
+            }
+
+            if (BBSSettings.editorLayoutSettings != null)
+            {
+                BBSSettings.editorLayoutSettings.setModifierTrackExpanded(modifier.instanceId.get(), false);
+            }
+
+            this.view.afterStackChange();
+
+            return;
+        }
+
+        boolean hadKeys = ModifierKeyframeUiCleanup.hasKeysForModifier(context, form, modifier);
+
+        if (!ModifierOwnershipUi.removeOrPromoteFromForm(context, form, modifier))
+        {
+            return;
+        }
+
+        if (hadKeys && context != null)
+        {
+            context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_TO_CONTEXT);
+        }
+
+        if (BBSSettings.editorLayoutSettings != null)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackExpanded(modifier.instanceId.get(), false);
+        }
+
+        this.view.afterStackChange();
+    }
+
+    void removeNestedModifier(UIContext context, Form root, Modifier modifier)
+    {
+        String instanceId = modifier.instanceId.get();
+        Form owner = this.trackModel.ownerFormOf(instanceId, root);
+        String prefix = this.trackModel.regionPrefixOf(instanceId);
+        boolean hadKeys = ModifierKeyframeUiCleanup.hasKeysForModifier(context, root, modifier);
+        ModifierBodyPartPromotion.Result result = ModifierOwnershipUi.removeOrPromoteNested(
+            context, root, owner, prefix, modifier
+        );
+
+        if (hadKeys && context != null)
+        {
+            if (result == ModifierBodyPartPromotion.Result.PROMOTED)
+            {
+                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_TO_CONTEXT);
+            }
+            else if (result == ModifierBodyPartPromotion.Result.PROMOTED_SCOPE_KEYS_DROPPED)
+            {
+                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_SCOPE_KEYS_DROPPED);
+            }
+            else
+            {
+                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_REMOVED_KEYS_CLEARED);
+            }
+        }
+
+        if (BBSSettings.editorLayoutSettings != null)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackExpanded(instanceId, false);
+        }
+
+        this.view.afterStackChange();
+    }
+
+    private void openPicker(Form form)
+    {
+        UIContext context = this.view.getContext();
+
+        if (context == null || !this.canOpenAddPicker(form))
+        {
+            return;
+        }
+
+        boolean clipWorkspace = this.host.isClipModifiersWorkspace();
+        FormCapabilities capabilities = clipWorkspace || form == null
+            ? FormCapabilities.EMPTY
+            : FormCapabilitiesBuilder.from(form);
+
+        context.replaceContextMenu(new UIModifierPickerMenu(
+            capabilities,
+            this.host.getStackKind(),
+            this.host.getTypeFilter(),
+            this::addModifierType,
+            null
+        ));
+    }
+
+    private void addModifierType(Link type)
+    {
+        Form form = this.host.getForm();
+        ModifierStack contextStack = this.host.getContextModifierStack();
+        boolean clipWorkspace = this.host.isClipModifiersWorkspace();
+
+        if (contextStack == null || type == null)
+        {
+            return;
+        }
+
+        if (!clipWorkspace && form == null)
+        {
+            return;
+        }
+
+        this.trackModel.bind(form == null ? null : form.modifiers, contextStack);
+
+        Modifier modifier = ModifierRegistry.INSTANCE.create(type);
+
+        if (modifier == null)
+        {
+            return;
+        }
+
+        this.trackModel.ensureUniqueInstanceId(modifier);
+
+        if (clipWorkspace)
+        {
+            modifier.targetFilter.scope.set(ModifierScope.CLIP.id);
+            ModifierCompanionFoldPolicy.applyForScope(modifier.instanceId.get(), ModifierScope.CLIP);
+        }
+
+        contextStack.addModifier(modifier);
+        this.view.afterStackChange();
+    }
+}

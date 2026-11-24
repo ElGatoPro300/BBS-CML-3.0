@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.ResourceLoadStateTracker;
 
@@ -17,6 +16,5 @@ public class ResourceReloadLoggerMixin
     public void onOnFinishedLoading(CallbackInfo info)
     {
         BBSModClient.getSounds().deleteSounds();
-        FormUtilsClient.resetColorShaders();
     }
 }

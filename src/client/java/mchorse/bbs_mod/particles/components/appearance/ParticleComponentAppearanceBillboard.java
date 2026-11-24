@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.math.molang.MolangException;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
@@ -26,10 +27,14 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 
 public class ParticleComponentAppearanceBillboard extends ParticleComponentBase implements IComponentParticleRender
 {
+    /** The period, in blocks, the world position of the glint is brought back to (it keeps the numbers small). */
+    private static final double GLINT_PERIOD = 2048D;
+
     /* Options */
     public MolangExpression sizeW = MolangParser.ZERO;
     public MolangExpression sizeH = MolangParser.ZERO;
@@ -79,6 +84,10 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
 
     /* Reusable scratch for resolving the direction_x/y/z facing vector (avoids per-particle allocations) */
     private Vector3f bDir = new Vector3f();
+
+    /* The emitter of the draw in progress, for the UV of the glint */
+    private ParticleEmitter glintEmitter;
+    private final Vector3f glintFacing = new Vector3f();
 
     public ParticleComponentAppearanceBillboard()
     {}
@@ -374,6 +383,7 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
     @Override
     public void render(ParticleEmitter emitter, VertexFormat format, Particle particle, BufferBuilder builder, Matrix4f matrix, int overlay, float transition)
     {
+        this.glintEmitter = emitter;
         this.calculateUVs(particle, emitter, transition);
 
         /* Render the particle */
@@ -491,8 +501,16 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         {
             this.n.set(0F, 0F, 1F);
 
-            Matrices.EMPTY_3F.set(this.transform).transform(this.n);
+            Matrices.TEMP_3F.set(this.transform).transform(this.n);
             this.n.normalize();
+
+            /* The glint pass reads the world position by the normal: a constant one weighs its three planes equally. The real one is kept
+             * for the glint of a shader pack, which projects each sprite on the plane that faces it best */
+            if (emitter.glintPass)
+            {
+                this.glintFacing.set(this.n);
+                this.n.set(0.57735F, 0.57735F, 0.57735F);
+            }
         }
 
         this.rotation.identity();
@@ -564,9 +582,26 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
 
     private void writeVertex(BufferBuilder builder, VertexFormat format, Matrix4f matrix, Vector4f vertex, float u, float v, int overlay, Particle particle)
     {
+        float[] glint = this.glintUv(vertex, u, v);
+        int maskU = 0;
+        int maskV = 0;
+
+        if (glint != null)
+        {
+            /* The own program limits the glint by the sprite, so the place on the texture goes in the overlay (fixed point) */
+            if (GlintModelPass.isOwnExplicitUv())
+            {
+                maskU = Math.round(u * 32767F);
+                maskV = Math.round(v * 32767F);
+            }
+
+            u = glint[0];
+            v = glint[1];
+        }
+
         if (format == DefaultVertexFormat.PARTICLE)
         {
-            /* VertexFormats.POSITION_TEXTURE_COLOR_LIGHT */
+            /* DefaultVertexFormat.PARTICLE */
             builder.addVertex(matrix, vertex.x, vertex.y, vertex.z)
                 .setUv(u, v)
                 .setColor(particle.r, particle.g, particle.b, particle.a)
@@ -574,14 +609,62 @@ public class ParticleComponentAppearanceBillboard extends ParticleComponentBase 
         }
         else
         {
-            /* VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL */
-            builder.addVertex(matrix, vertex.x, vertex.y, vertex.z)
+            /* DefaultVertexFormat.ENTITY */
+            VertexConsumer written = builder.addVertex(matrix, vertex.x, vertex.y, vertex.z)
                 .setColor(particle.r, particle.g, particle.b, particle.a)
-                .setUv(u, v)
-                .setOverlay(overlay)
-                .setLight(this.light)
-                .setNormal(this.n.x, this.n.y, this.n.z);
+                .setUv(u, v);
+
+            if (GlintModelPass.isOwnExplicitUv())
+            {
+                written.setUv1(maskU, maskV);
+            }
+            else
+            {
+                written.setOverlay(overlay);
+            }
+
+            written.setLight(this.light).setNormal(this.n.x, this.n.y, this.n.z);
         }
+    }
+
+    /**
+     * The UV the glint of a shader pack reads, in units of the pattern (two per block): the position in the world for the Form mapping
+     * (projected on the plane the sprite faces best, so it is never stretched) and the position on the sprite for the UV mapping (each
+     * sprite has its own piece). {@code null} when the glint does not ask for it.
+     */
+    private float[] glintUv(Vector4f vertex, float u, float v)
+    {
+        if (this.glintEmitter == null || !this.glintEmitter.glintPass || !GlintModelPass.isExplicitUv())
+        {
+            return null;
+        }
+
+        if (GlintModelPass.isFormUv())
+        {
+            double x = (vertex.x + this.glintEmitter.cX) % GLINT_PERIOD;
+            double y = (vertex.y + this.glintEmitter.cY) % GLINT_PERIOD;
+            double z = (vertex.z + this.glintEmitter.cZ) % GLINT_PERIOD;
+
+            /* The plane that the sprite faces best (a flat sprite seen from above has no height to run the pattern along): the axis its
+             * normal points along is dropped. A sprite takes one plane, so the pattern is continuous inside it, not between sprites. */
+            float ax = Math.abs(this.glintFacing.x);
+            float ay = Math.abs(this.glintFacing.y);
+            float az = Math.abs(this.glintFacing.z);
+
+            if (ay >= ax && ay >= az)
+            {
+                return new float[] {(float) (x * 2D), (float) (z * 2D)};
+            }
+
+            return ax >= az ? new float[] {(float) (z * 2D), (float) (y * 2D)} : new float[] {(float) (x * 2D), (float) (y * 2D)};
+        }
+
+        float width = this.u2 - this.u1;
+        float height = this.v2 - this.v1;
+        float fu = width == 0F ? 0F : (u * this.textureWidth - this.u1) / width;
+        float fv = height == 0F ? 0F : (v * this.textureHeight - this.v1) / height;
+
+        return new float[] {fu * this.w * 2F, fv * this.h * 2F};
     }
 
     @Override

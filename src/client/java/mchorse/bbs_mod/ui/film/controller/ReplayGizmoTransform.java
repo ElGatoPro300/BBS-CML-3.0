@@ -11,16 +11,21 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Vector3d;
 
-/** Adapts the existing transform gesture to a replay's current frame. */
+/**
+ * Adapts the existing transform gesture to a replay's current frame.
+ * Not mounted in the film panel tree — {@link #getContext()} comes from the
+ * picking host so trackball promote-during-render cannot mutate panel children.
+ */
 final class ReplayGizmoTransform extends UIPropTransform
 {
+    private final FilmPickingController.Host host;
     private final ReplayTransformEdit edit;
-    private final UIContext context;
 
     ReplayGizmoTransform(FilmPickingController.Host host)
     {
         /* Gesture input needs the editor context, but this adapter is not a panel child. */
-        this.context = host.uiContext();
+        this.host = host;
+
         Replay replay = host.panel().replayEditor.getReplay();
 
         this.edit = new ReplayTransformEdit(replay.keyframes, replay.getTick(host.panel().getCursor()));
@@ -28,6 +33,7 @@ final class ReplayGizmoTransform extends UIPropTransform
 
         transform.rotate.set((float) Math.toRadians(this.edit.initial("pitch")),
             (float) Math.toRadians(-this.edit.initial("bodyYaw")), 0F);
+        float pitch = transform.rotate.x;
         float yaw = transform.rotate.y;
 
         this.setTransform(transform);
@@ -37,7 +43,7 @@ final class ReplayGizmoTransform extends UIPropTransform
         this.callbacks(null, () ->
         {
             this.edit.apply(transform.translate.x, transform.translate.y, transform.translate.z,
-                0D,
+                rotationDelta(transform.rotate.x - pitch),
                 -rotationDelta(transform.rotate.y - yaw));
             if (replay.isCameraRelative())
             {
@@ -65,7 +71,9 @@ final class ReplayGizmoTransform extends UIPropTransform
     @Override
     public UIContext getContext()
     {
-        return this.context;
+        UIContext context = this.host.uiContext();
+
+        return context != null ? context : super.getContext();
     }
 
     @Override

@@ -13,12 +13,13 @@ import java.util.Set;
 
 public class KeyframeSelection
 {
+    /** Keys of one column can differ by float noise: a key this close to the tick counts as on it. */
+    private static final float TICK_EPSILON = 0.001F;
+
     private static final List<Integer> tmpIndices = new ArrayList<>();
 
     private KeyframeChannel channel;
     private Set<Integer> selected = new LinkedHashSet<>();
-
-    private List<Keyframe> tmp = new ArrayList<>();
 
     public KeyframeSelection(KeyframeChannel channel)
     {
@@ -62,7 +63,7 @@ public class KeyframeSelection
             {
                 Keyframe keyframe = (Keyframe) keyframes.get(i);
 
-                if (keyframe.getTick() > tick) return;
+                if (keyframe.getTick() > tick + TICK_EPSILON) return;
 
                 this.selected.add(i);
             }
@@ -73,7 +74,7 @@ public class KeyframeSelection
             {
                 Keyframe keyframe = (Keyframe) keyframes.get(i);
 
-                if (keyframe.getTick() < tick) return;
+                if (keyframe.getTick() < tick - TICK_EPSILON) return;
 
                 this.selected.add(i);
             }
@@ -92,11 +93,17 @@ public class KeyframeSelection
 
     public void add(Keyframe keyframe)
     {
-        int index = this.channel.getKeyframes().indexOf(keyframe);
+        /* Identity match — equals() can collide when two keys share a tick. */
+        List keyframes = this.channel.getKeyframes();
 
-        if (index >= 0)
+        for (int i = 0; i < keyframes.size(); i++)
         {
-            this.add(index);
+            if (keyframes.get(i) == keyframe)
+            {
+                this.add(i);
+
+                return;
+            }
         }
     }
 
@@ -112,13 +119,22 @@ public class KeyframeSelection
 
     public void removeSelected()
     {
+        this.removeSelected(true);
+    }
+
+    /**
+     * @param notify when false, channel mutate without Value notify (batch
+     *               inside {@code cacheKeyframes}/{@code submitKeyframes}).
+     */
+    public void removeSelected(boolean notify)
+    {
         tmpIndices.clear();
         tmpIndices.addAll(this.selected);
         tmpIndices.sort(Comparator.reverseOrder());
 
         for (Integer index : tmpIndices)
         {
-            this.channel.remove(index);
+            this.channel.remove(index, notify);
         }
 
         this.selected.clear();
@@ -134,9 +150,14 @@ public class KeyframeSelection
         return null;
     }
 
+    /**
+     * Snapshot of selected keyframes. Must return a fresh list: callers (and
+     * nested listeners during move notify) may call {@code getSelected()} again
+     * while iterating — a shared mutable buffer caused ConcurrentModificationException.
+     */
     public List<Keyframe> getSelected()
     {
-        this.tmp.clear();
+        List<Keyframe> out = new ArrayList<>(this.selected.size());
 
         for (Integer index : this.selected)
         {
@@ -144,11 +165,11 @@ public class KeyframeSelection
 
             if (keyframe != null)
             {
-                this.tmp.add(keyframe);
+                out.add(keyframe);
             }
         }
 
-        return this.tmp;
+        return out;
     }
 
     public Collection<Integer> getIndices()

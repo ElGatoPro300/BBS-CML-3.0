@@ -31,6 +31,7 @@ public class BOBJModel implements IModel
     private BOBJModelVAO vao;
     private boolean simple;
     private Set<Integer> deformingBones;
+    private float[] strongestWeights;
     private EmoticonArmor armor;
 
     public BOBJModel(BOBJArmature armature, BOBJLoader.CompiledData meshData, boolean simple)
@@ -77,6 +78,37 @@ public class BOBJModel implements IModel
         }
 
         return this.deformingBones.contains(boneIndex);
+    }
+
+    /**
+     * Whether some vertex takes at least {@code minWeight} of its weight from a bone, which is what makes it a limb with geometry
+     * for the selection of limbs. A parent bone that only carries residual weights below it (the anchor of an emoticon) draws
+     * nothing of its own, though {@link #boneDeformsMesh} counts it.
+     */
+    public boolean boneHasWeightOf(int boneIndex, float minWeight)
+    {
+        if (this.strongestWeights == null)
+        {
+            this.strongestWeights = new float[this.armature.orderedBones.size()];
+
+            if (this.meshData != null && this.meshData.boneIndexData != null && this.meshData.weightData != null)
+            {
+                int[] indices = this.meshData.boneIndexData;
+                float[] weights = this.meshData.weightData;
+
+                for (int i = 0; i < indices.length; i++)
+                {
+                    int bone = indices[i];
+
+                    if (bone >= 0 && bone < this.strongestWeights.length && weights[i] > this.strongestWeights[bone])
+                    {
+                        this.strongestWeights[bone] = weights[i];
+                    }
+                }
+            }
+        }
+
+        return boneIndex >= 0 && boneIndex < this.strongestWeights.length && this.strongestWeights[boneIndex] > 0F && this.strongestWeights[boneIndex] >= minWeight;
     }
 
     public BOBJLoader.CompiledData getMeshData()
@@ -171,6 +203,7 @@ public class BOBJModel implements IModel
             bone.transform.translate.add(transform.translate);
             bone.transform.scale.add(transform.scale).sub(1, 1, 1);
             bone.transform.addRotation(transform);
+            bone.transform.pivot.add(transform.pivot);
         }
     }
 

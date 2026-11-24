@@ -295,6 +295,12 @@ public final class ProgramBindings
         return index;
     }
 
+    /** Texture unit the program samples a named sampler from, or -1 when unknown or unused. */
+    public int sampler(String name)
+    {
+        return this.resolved ? this.samplers.getOrDefault(name, -1) : -1;
+    }
+
     /** Whether the program's uniforms keep their source names, so they can be set directly. */
     public boolean hasSourceNames()
     {

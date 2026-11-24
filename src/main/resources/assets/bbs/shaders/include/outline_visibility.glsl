@@ -3,6 +3,9 @@
 
 #include <bbs:depth_convention.glsl>
 
+/* Side in pixels of a tile of the occupancy map; the same value as OutlineTargets.TILE. */
+const int OUTLINE_TILE = 16;
+
 bool outlineInside(ivec2 pixel, ivec2 size)
 {
     return all(greaterThanEqual(pixel, ivec2(0))) && all(lessThan(pixel, size));
@@ -41,5 +44,17 @@ float outlineSceneDepth(sampler2D scene, ivec2 pixel, ivec2 size, int sampleRadi
 bool outlineHaloVisible(float modelDepth, float sceneDepthAtPixel)
 {
     return depthCloserOrEqual(modelDepth, sceneDepthAtPixel, OUTLINE_DEPTH_EPSILON);
+}
+/* The tile of the dilated map under a pixel: 0 when no outline can touch it, else 1 plus the largest thickness in reach. */
+float outlineTile(sampler2D tiles, ivec2 pixel)
+{
+    return texelFetch(tiles, pixel / OUTLINE_TILE, 0).x;
+}
+
+/* How far from a pixel a root can still show: a pixel at distance d shows when d < thickness + 0.5. The limit is the
+   radius of the widest style, which the value of a tile never exceeds. */
+int outlineTileRadius(float tile, int limit)
+{
+    return min(limit, max(int(ceil(tile - 1.49)), 0));
 }
 #endif

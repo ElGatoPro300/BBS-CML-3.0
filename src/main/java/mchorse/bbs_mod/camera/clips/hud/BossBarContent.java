@@ -4,6 +4,8 @@ import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -41,10 +43,21 @@ public final class BossBarContent extends HudContent
 
     public State sample(float tick, boolean animated)
     {
-        return new State(this.text.sample(tick, animated), (float) clamp(this.progress.sample(tick, animated), 0D, 1D),
-            (int) clamp(this.palette.sample(tick, animated), 0D, 6D), (int) clamp(this.style.sample(tick, animated), 0D, 4D),
-            this.tint.sample(tick, animated).getARGBColor(), this.textColor.sample(tick, animated).getARGBColor(),
-            (float) clamp(this.textSize.sample(tick, animated), 0.25D, 4D), this.shadow.sample(tick, animated));
+        return this.sample(tick, animated, null, null);
+    }
+
+    public State sample(float tick, boolean animated, Clip clip, ClipContext<?, ?> context)
+    {
+        return new State(
+            this.text.sample(tick, animated, clip, context),
+            (float) clamp(this.progress.sample(tick, animated, clip, context), 0D, 1D),
+            (int) clamp(this.palette.sample(tick, animated, clip, context), 0D, 6D),
+            (int) clamp(this.style.sample(tick, animated, clip, context), 0D, 4D),
+            this.tint.sample(tick, animated, clip, context).getARGBColor(),
+            this.textColor.sample(tick, animated, clip, context).getARGBColor(),
+            (float) clamp(this.textSize.sample(tick, animated, clip, context), 0.25D, 4D),
+            this.shadow.sample(tick, animated, clip, context)
+        );
     }
 
     private static double clamp(double value, double minimum, double maximum)

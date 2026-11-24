@@ -5,6 +5,8 @@
 layout(std140) uniform BBSModel {
     mat3 NormalMat;
     mat3 ViewRotationMat;
+    float Unlit;
+    float NoDiffuse;
 };
 
 #endif

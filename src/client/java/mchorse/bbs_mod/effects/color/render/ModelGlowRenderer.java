@@ -2,6 +2,8 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
@@ -41,13 +43,19 @@ public final class ModelGlowRenderer implements AutoCloseable
 
     public void capture(SurfaceColor surface, PoseStack root, Color color, ModelSurfaceColorPass.Draw draw)
     {
+        this.capture(surface, ColorPassPlan.EMPTY, null, root, ColorShaders.ENTITY, color, draw);
+    }
+
+    /** With the masks of a glow modifier, placed in {@code bounds} when they are relative to the form. */
+    public void capture(SurfaceColor surface, ColorPassPlan layers, ColorBounds bounds, PoseStack root, ColorShaders shaders, Color color, ModelSurfaceColorPass.Draw draw)
+    {
         if (surface.intensity() <= 0F || surface.radius() <= 0F)
         {
             return;
         }
         boolean worldCapture = this.worldFrame && BBSRendering.isRenderingWorld() && !BBSRendering.isRenderingOffscreen();
         GlowView view = worldCapture ? this.worldView(surface.radius()) : this.preview;
-        view.capture(surface, root, color, draw);
+        view.capture(surface, layers, bounds, root, shaders, color, draw);
         if (!worldCapture)
         {
             this.composite.render(view, surface.radius(), false);

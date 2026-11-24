@@ -88,4 +88,10 @@ public class UIRemapperClip extends UIClip<RemapperClip>
             data.putString("embed", "remapper");
         }
     }
+
+    @Override
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return this.keyframes;
+    }
 }

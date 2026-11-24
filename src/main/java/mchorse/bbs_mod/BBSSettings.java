@@ -1,6 +1,7 @@
 package mchorse.bbs_mod;
 
 import mchorse.bbs_mod.collab.values.ValueKeyframeInterpolation;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -68,6 +69,24 @@ public class BBSSettings {
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
 	public static ValueInt modelPreviewMode;
+	public static ValueBoolean modifiersEnabled;
+	public static ValueBoolean modifiersRemoveFolderDeletesModifiers;
+	public static ValueBoolean variablesRemoveGroupDeletesVariables;
+	public static ValueBoolean modifiersShowCompanionTracks;
+	public static ValueBoolean modifiersAutoFoldCompanionGroups;
+	public static ValueBoolean modifiersShowFormTreeThumbnails;
+	public static ValueInt outlineClipRects;
+	public static ValueInt outlineStructureFaces;
+	public static ValueInt outlineStructureBlockEntities;
+	public static ValueBoolean outlineFaintAfterFrame;
+	public static ValueBoolean modifiersCompactPicker;
+	public static ValueInt modifiersCompactPickerLetters;
+	public static ValueBoolean modifiersInspectorTitleOnTop;
+	public static ValueBoolean glintFollowPlayerOptions;
+	public static ValueFloat modifiersGeometryMinWeight;
+	public static ValueInt colorEffectLimit;
+	/** The most copies an Array modifier may draw, the original included; there is no upper limit. */
+	public static ValueInt arrayMaxCopies;
 	/**
 	 * When true (default), model {@code disabledBones} / {@code picking_overrides} hide or remap
 	 * bones in form/pose UI. When false, every bone stays selectable (e.g. player torso/body).
@@ -241,6 +260,14 @@ public class BBSSettings {
 	public static ValueBoolean shaderShadowDither;
 	/** The most cube pieces all the soft limbs of one form may be sorted by; 0 sorts every limb as a whole. */
 	public static ValueInt softSortPieces;
+	public static ValueInt softTransparencyBrightness;
+	public static ValueInt softTransparencyBrightnessPeak;
+	/** Translucent mob forms sort their faces back to front (ON); OFF draws them twice, depth first, so only the nearest surface shows. */
+	public static ValueBoolean mobFaceSorting;
+	/** Translucent mob forms are sorted by pieces against the other soft forms (ON); OFF keeps the sorting inside one mob. */
+	public static ValueBoolean mobPieceSorting;
+	/** With a shader pack, the particle effects that brighten and are read inside each particle get an extra additive pass (ON); OFF saves that pass. */
+	public static ValueBoolean particleMaskAdditivePass;
 
 	/** Player and procedural models raise and bob the holding arm while eating or drinking; OFF matches vanilla third person. */
 	public static ValueBoolean eatingArmAnimation;
@@ -279,6 +306,8 @@ public class BBSSettings {
 	public static ValueBoolean devMode;
 	/** Draws the no shading forms against the scene depth the shader pack rendered; OFF draws them without a depth test. */
 	public static ValueBoolean postCompositeDepth;
+	/** Patches the glint program of a shader pack so the glint of a model or a mob skips the texels its texture leaves transparent; read when the shaders compile. */
+	public static ValueBoolean glintAlphaMaskWithPack;
 
 	/** Neutral tint behind the low alpha surface washes and panel drop shadows. */
 	private static final int NEUTRAL_SURFACE = 0x646473;
@@ -671,6 +700,27 @@ public class BBSSettings {
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
 		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
 
+		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
+		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);
+		modifiersRemoveFolderDeletesModifiers = builder.getBoolean("remove_folder_deletes_modifiers", true);
+		modifiersShowCompanionTracks = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_COMPANION_TRACKS_KEY, true);
+		modifiersAutoFoldCompanionGroups = builder.getBoolean(ModifiersConstants.SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY, true);
+		modifiersShowFormTreeThumbnails = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_FORM_TREE_THUMBNAILS_KEY, true);
+		modifiersCompactPicker = builder.getBoolean(ModifiersConstants.SETTINGS_COMPACT_PICKER_KEY, true);
+		modifiersCompactPickerLetters = builder.getInt("compact_picker_letters", 2, 0, 16);
+		modifiersInspectorTitleOnTop = builder.getBoolean("inspector_title_on_top", true);
+		glintFollowPlayerOptions = builder.getBoolean("glint_follow_player_options", true);
+		modifiersGeometryMinWeight = builder.getFloat("geometry_min_weight", 0.05F, 0F, 1F);
+		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
+		arrayMaxCopies = builder.getInt("array_max_copies", 1000, 1, Integer.MAX_VALUE);
+		outlineClipRects = builder.getInt("outline_clip_rects", 1024, 1, 65536);
+		outlineStructureFaces = builder.getInt("outline_structure_faces", 50000, 1, 1000000);
+		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 6400, 0, 65536);
+		outlineFaintAfterFrame = builder.getBoolean("outline_faint_after_frame", false);
+
+		builder.category("variables");
+		variablesRemoveGroupDeletesVariables = builder.getBoolean("remove_group_deletes_variables", true);
+
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);
 		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
@@ -702,6 +752,11 @@ public class BBSSettings {
 		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
 		shaderShadowDither = builder.getBoolean("shader_shadow_dither", false);
 		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
+		softTransparencyBrightness = builder.getInt("soft_transparency_brightness", 0, 0, 100);
+		softTransparencyBrightnessPeak = builder.getInt("soft_transparency_brightness_peak", 250, 150, 1000);
+		mobFaceSorting = builder.getBoolean("mob_face_sorting", true);
+		mobPieceSorting = builder.getBoolean("mob_piece_sorting", true);
+		particleMaskAdditivePass = builder.getBoolean("particle_mask_additive_pass", true);
 
 		builder.category("audio");
 		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);
@@ -742,6 +797,7 @@ public class BBSSettings {
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);
 		postCompositeDepth = builder.getBoolean("post_composite_depth", true);
+		glintAlphaMaskWithPack = builder.getBoolean("glint_alpha_mask_with_pack", true);
 	}
 
 	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;

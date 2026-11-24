@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
@@ -9,6 +10,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.TrackpadRecorder;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.utils.UIBezierHandles;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -43,6 +47,63 @@ public abstract class UINumericKeyframeFactory<T extends Number> extends UIKeyfr
         this.setupRecordingContextMenu();
         this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, this::startEditingMode).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
         this.scroll.add(this.value, this.handles.createColumn());
+    }
+
+    /**
+     * Drop the primary value trackpad from the scroll column (e.g. modifiers
+     * timeline already edits that value in the type inspector below).
+     */
+    public void hidePrimaryValueField()
+    {
+        if (this.value != null && this.value.hasParent())
+        {
+            this.value.removeFromParent();
+        }
+    }
+
+    /**
+     * Ensures the primary value trackpad is visible with a descriptive label
+     * above it (expanded modifier param tracks).
+     */
+    public void showPrimaryValueWithLabel(IKey label)
+    {
+        if (this.value == null || this.scroll == null)
+        {
+            return;
+        }
+
+        if (!this.value.hasParent())
+        {
+            this.scroll.add(this.value);
+        }
+
+        if (label != null)
+        {
+            UILabel title = UI.label(label, UIConstants.CONTROL_HEIGHT).labelAnchor(0F, 0.5F);
+
+            this.scroll.addBefore(this.value, title);
+        }
+    }
+
+    /**
+     * Clamp the primary value trackpad (e.g. companion weight channels 0…1).
+     */
+    public void limitPrimaryValue(double min, double max)
+    {
+        if (this.value == null)
+        {
+            return;
+        }
+
+        this.value.limit(min, max);
+
+        double current = this.value.getValue();
+        double clamped = MathUtils.clamp(current, min, max);
+
+        if (clamped != current)
+        {
+            this.value.setValue(clamped);
+        }
     }
 
     /**

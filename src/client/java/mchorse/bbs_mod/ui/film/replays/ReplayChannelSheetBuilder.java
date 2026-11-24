@@ -306,7 +306,7 @@ public final class ReplayChannelSheetBuilder
             {
                 List<UIKeyframeSheet> bones = new ArrayList<>();
                 Map<String, TreeGuides.Meta> metas = new HashMap<>();
-                UIReplaysEditorUtils.addBoneTrackSheets(form, replay.properties, bones, metas, StringUtils.fileName(sheet.id));
+                UIReplaysEditorUtils.addBoneTrackSheets(form, replay.properties, bones, metas, StringUtils.fileName(sheet.id), replay.shownHiddenBones.get().contains(sheet.id));
                 if (!bones.isEmpty())
                 {
                     poseTabs.put(sheet, bones);

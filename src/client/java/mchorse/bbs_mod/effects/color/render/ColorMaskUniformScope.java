@@ -10,6 +10,8 @@ import org.joml.Matrix4f;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
+import org.lwjgl.opengl.GL20;
+
 /** Color mask parameters; no active effect is stored outside this draw scope. */
 public final class ColorMaskUniformScope implements AutoCloseable
 {
@@ -19,7 +21,8 @@ public final class ColorMaskUniformScope implements AutoCloseable
     public static boolean supports(GlProgram program)
     {
         return program != null && program.getProgramId() > 0
-            && ProgramBindings.get(program).block(BBSUniforms.COLOR_MASK.getName()) >= 0;
+            && (ProgramBindings.get(program).block(BBSUniforms.COLOR_MASK.getName()) >= 0
+                || GL20.glGetUniformLocation(program.getProgramId(), "bbsColorMaskEnabled") >= 0);
     }
 
     public ColorMaskUniformScope(ColorEffects effects, Matrix4f rootView)
@@ -42,6 +45,7 @@ public final class ColorMaskUniformScope implements AutoCloseable
             !mask.enabled() ? 2F : valid ? 1F : 0F);
         BBSUniforms.COLOR_MASK.set("bbsSurfaceTint", surface.red(), surface.green(), surface.blue(), surface.intensity());
         BBSUniforms.COLOR_MASK.set("bbsSurfaceMode", mode);
+        BBSUniforms.COLOR_MASK.set("bbsSurfaceFlat", surface.flatMix());
     }
 
     @Override

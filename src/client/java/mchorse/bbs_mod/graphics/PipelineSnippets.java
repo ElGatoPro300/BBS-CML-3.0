@@ -34,8 +34,26 @@ public final class PipelineSnippets
         .withBindGroupLayout(BindGroupLayouts.LIGHTING)
         .buildSnippet();
 
+    public static final BindGroupLayout SAMPLER0_SAMPLER2 = BindGroupLayout.builder()
+        .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
+        .build();
+
     public static final BindGroupLayout SAMPLER0_SAMPLER3 = BindGroupLayout.builder()
         .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler3", UniformType.COMBINED_IMAGE_SAMPLER)
+        .build();
+
+    public static final BindGroupLayout SAMPLER0_SAMPLER2_SAMPLER3 = BindGroupLayout.builder()
+        .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler3", UniformType.COMBINED_IMAGE_SAMPLER)
+        .build();
+
+    public static final BindGroupLayout SAMPLER0_TO_SAMPLER3 = BindGroupLayout.builder()
+        .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler1", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
         .withUniform("Sampler3", UniformType.COMBINED_IMAGE_SAMPLER)
         .build();
 
@@ -45,6 +63,20 @@ public final class PipelineSnippets
         .withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
         .withUniform("Sampler3", UniformType.COMBINED_IMAGE_SAMPLER)
         .withUniform("Sampler4", UniformType.COMBINED_IMAGE_SAMPLER)
+        .build();
+
+    public static final BindGroupLayout SAMPLER0_TO_SAMPLER6 = BindGroupLayout.builder()
+        .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler1", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler3", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler4", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler5", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler6", UniformType.COMBINED_IMAGE_SAMPLER)
+        .build();
+
+    public static final BindGroupLayout BBS_MASK_TEXTURE = BindGroupLayout.builder()
+        .withUniform("bbsMaskTexture", UniformType.COMBINED_IMAGE_SAMPLER)
         .build();
 
     private PipelineSnippets()

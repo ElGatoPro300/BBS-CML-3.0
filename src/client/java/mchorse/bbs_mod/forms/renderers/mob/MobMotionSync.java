@@ -1,0 +1,265 @@
+package mchorse.bbs_mod.forms.renderers.mob;
+
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
+
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.component.SwingAnimation;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * Handles modifier pose evaluation, entity motion/tick synchronization, and per-limb tint/noshading grouping for mobs.
+ */
+public final class MobMotionSync
+{
+    private float prevHandSwing;
+    private float prevYawHead;
+    private float prevPitch;
+
+    public static Pose posedByModifiers(MobForm form, Pose base, List<String> bones, float clientTick)
+    {
+        ModifierPlaybackFrame frame = form.modifierPlayback;
+
+        if (!ModifiersFeatures.isEnabled() || !frame.shouldApply(form))
+        {
+            return base;
+        }
+
+        Pose pose = base.copy();
+
+        for (String bone : bones)
+        {
+            pose.get(bone);
+        }
+
+        if (pose.transforms.isEmpty())
+        {
+            return base;
+        }
+
+        if (frame.isExplicit())
+        {
+            ModifierPosePlayback.applyToPose(pose, form, frame.getContext(), frame.getMaps(), frame.getTick(), frame.getContextModifiers(), null);
+        }
+        else
+        {
+            ModifierPosePlayback.applyToPose(pose, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clientTick, null, null);
+        }
+
+        return pose;
+    }
+
+    public static Set<String> noshadingBones(Pose... poses)
+    {
+        Set<String> bones = new HashSet<>();
+
+        for (Pose pose : poses)
+        {
+            pose.transforms.forEach((bone, transform) ->
+            {
+                if (transform.noshadingOpacity)
+                {
+                    bones.add(bone);
+                }
+            });
+        }
+
+        return bones;
+    }
+
+    public static List<TintGroup> tintGroups(ColorPassPlan plan, Color base, Pose pose, Pose overlay)
+    {
+        Set<String> candidates = new LinkedHashSet<>();
+
+        for (String limb : plan.alphaLimbs())
+        {
+            candidates.add(limb.startsWith(LimbTarget.LIMB_SEGMENT + "/") ? limb.substring(LimbTarget.LIMB_SEGMENT.length() + 1) : limb);
+        }
+
+        candidates.addAll(pose.transforms.keySet());
+        candidates.addAll(overlay.transforms.keySet());
+
+        Map<List<Float>, TintGroup> groups = new LinkedHashMap<>();
+
+        for (String bone : candidates)
+        {
+            PoseTransform own = pose.transforms.get(bone);
+            PoseTransform over = overlay.transforms.get(bone);
+            Color a = own == null ? Color.white() : own.color;
+            Color b = over == null ? Color.white() : over.color;
+            float alpha = plan.alphaOfLimb(LimbTarget.boneId(bone), base.a * a.a * b.a);
+            float red = base.r * a.r * b.r;
+            float green = base.g * a.g * b.g;
+            float blue = base.b * a.b * b.b;
+
+            if (red == base.r && green == base.g && blue == base.b && alpha == base.a)
+            {
+                continue;
+            }
+
+            groups.computeIfAbsent(List.of(red, green, blue, alpha), (key) -> new TintGroup(new Color().set(red, green, blue, alpha), new HashSet<>())).bones().add(bone);
+        }
+
+        return new ArrayList<>(groups.values());
+    }
+
+    public static Predicate<String> narrow(Predicate<String> outer, Predicate<String> inner)
+    {
+        return outer == null ? inner : outer.and(inner);
+    }
+
+    public static Runnable syncHeldMotion(LivingEntity mob, IEntity target)
+    {
+        if (!(mob.walkAnimation instanceof LimbAnimatorAccessor own) || !(target.getLimbAnimator() instanceof LimbAnimatorAccessor source))
+        {
+            return null;
+        }
+
+        float pos = own.getPos();
+        float speed = own.getSpeed();
+        float prevSpeed = own.getPrevSpeed();
+        int age = mob.tickCount;
+        float headYaw = mob.yHeadRot;
+        float prevHeadYaw = mob.yHeadRotO;
+        float pitch = mob.getXRot();
+        float prevPitch = mob.xRotO;
+
+        mob.yHeadRot = target.getHeadYaw() - target.getBodyYaw();
+        mob.yHeadRotO = target.getPrevHeadYaw() - target.getPrevBodyYaw();
+        mob.setXRot(target.getPitch());
+        mob.xRotO = target.getPrevPitch();
+        own.setPos(source.getPos());
+        own.setSpeed(source.getSpeed());
+        own.setPrevSpeed(source.getPrevSpeed());
+        mob.tickCount = target.getAge();
+
+        return () ->
+        {
+            own.setPos(pos);
+            own.setSpeed(speed);
+            own.setPrevSpeed(prevSpeed);
+            mob.tickCount = age;
+            mob.yHeadRot = headYaw;
+            mob.yHeadRotO = prevHeadYaw;
+            mob.setXRot(pitch);
+            mob.xRotO = prevPitch;
+        };
+    }
+
+    public static Runnable applyMotion(LivingEntity mob, MobMotion motion)
+    {
+        int age = mob.tickCount;
+
+        mob.tickCount = motion.age();
+
+        if (!(mob.walkAnimation instanceof LimbAnimatorAccessor own))
+        {
+            return () -> mob.tickCount = age;
+        }
+
+        float pos = own.getPos();
+        float speed = own.getSpeed();
+        float prevSpeed = own.getPrevSpeed();
+
+        own.setPos(motion.limbPos());
+        own.setSpeed(motion.limbSpeed());
+        own.setPrevSpeed(motion.limbPrevSpeed());
+
+        return () ->
+        {
+            mob.tickCount = age;
+            own.setPos(pos);
+            own.setSpeed(speed);
+            own.setPrevSpeed(prevSpeed);
+        };
+    }
+
+    public void tickEntity(Entity mob, IEntity source)
+    {
+        mob.tick();
+        mob.xRotO = this.prevPitch;
+        mob.yRotO = 0F;
+
+        if (mob instanceof LivingEntity livingEntity)
+        {
+            this.syncLivingAnimation(livingEntity, source);
+        }
+
+        mob.setYRot(0F);
+        mob.setYHeadRot(source.getHeadYaw() - source.getBodyYaw());
+        mob.setXRot(source.getPitch());
+        mob.setYBodyRot(0F);
+        mob.setPos(source.getX(), source.getY(), source.getZ());
+        mob.setOnGround(source.isOnGround());
+        mob.setShiftKeyDown(source.isSneaking());
+        mob.setSprinting(source.isSprinting());
+        mob.setPose(source.getEntityPose());
+
+        if (mob instanceof LivingEntity living)
+        {
+            living.setItemSlot(EquipmentSlot.MAINHAND, source.getEquipmentStack(EquipmentSlot.MAINHAND));
+            living.setItemSlot(EquipmentSlot.OFFHAND, source.getEquipmentStack(EquipmentSlot.OFFHAND));
+            living.setItemSlot(EquipmentSlot.HEAD, source.getEquipmentStack(EquipmentSlot.HEAD));
+            living.setItemSlot(EquipmentSlot.CHEST, source.getEquipmentStack(EquipmentSlot.CHEST));
+            living.setItemSlot(EquipmentSlot.LEGS, source.getEquipmentStack(EquipmentSlot.LEGS));
+            living.setItemSlot(EquipmentSlot.FEET, source.getEquipmentStack(EquipmentSlot.FEET));
+        }
+
+        mob.tickCount = source.getAge();
+        mob.noPhysics = true;
+
+        this.prevYawHead = source.getHeadYaw() - source.getBodyYaw();
+        this.prevPitch = source.getPitch();
+    }
+
+    private void syncLivingAnimation(LivingEntity livingEntity, IEntity source)
+    {
+        livingEntity.yHeadRotO = this.prevYawHead;
+        livingEntity.yBodyRotO = 0F;
+
+        if (livingEntity.walkAnimation instanceof LimbAnimatorAccessor a && source.getLimbAnimator() instanceof LimbAnimatorAccessor b)
+        {
+            a.setPrevSpeed(b.getPrevSpeed());
+            a.setSpeed(b.getSpeed());
+            a.setPos(b.getPos());
+        }
+
+        float handSwingProgress = source.getHandSwingProgress(0F);
+
+        if (handSwingProgress < this.prevHandSwing)
+        {
+            this.prevHandSwing = 0F;
+        }
+
+        if (handSwingProgress > 0F && this.prevHandSwing == 0F)
+        {
+            livingEntity.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+        }
+
+        this.prevHandSwing = handSwingProgress;
+    }
+
+    public record TintGroup(Color color, Set<String> bones)
+    {}
+}

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.AnimationConfigResolver;
@@ -20,18 +21,29 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.model.ArmBoneVisibilityScope;
+import mchorse.bbs_mod.forms.renderers.model.CopyAnimatorVariants;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormDrawPipeline;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.CopyPhases;
+import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.Pose;
-import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.InteractionHand;
@@ -47,6 +59,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -60,8 +74,15 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     private final ModelFormDrawPipeline drawPipeline;
     private final ModelFormUiPreview uiPreview;
     private final ModelFormWorldDraw worldDraw;
+    /** Baked poses for Trail copies (memory only, see TrailPoseBake). */
+    public final TrailPoseBake poseBake = new TrailPoseBake();
 
     private final AnimationConfigResolver actionConfigs = new AnimationConfigResolver();
+    private ModelInstance sortedFor;
+    private final CopyAnimatorVariants copyVariants = new CopyAnimatorVariants();
+    /* The animator of the copy being drawn when it has one of its own; null for the form itself and for the copies that replay the baked pose */
+    private IAnimator drawVariant;
+    private List<String> sortedNames;
     private ActionsConfig lastConfigs;
     private IAnimator animator;
     private ModelInstance lastModel;
@@ -146,6 +167,40 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     public Pose getPose()
     {
+        return this.buildPose(null);
+    }
+
+    /**
+     * The pose to solve while a Trail is armed: the modifiers after it are left out (see {@link #getResultPoseDeltas}).
+     */
+    public Pose getSolvePose()
+    {
+        Set<Modifier> resultSide = this.form.modifierPlayback.getPoseResultSide();
+
+        return this.buildPose(resultSide == null ? null : CopyPhases.sourceOnly(resultSide));
+    }
+
+    /**
+     * What the modifiers after a Trail add to the final pose: walked onto an empty pose at the current tick.
+     */
+    public CopyLimbDeltas getResultPoseDeltas()
+    {
+        Set<Modifier> resultSide = this.form.modifierPlayback.getPoseResultSide();
+
+        if (resultSide == null)
+        {
+            return CopyLimbDeltas.NONE;
+        }
+
+        Pose pose = new Pose();
+
+        this.applyModifiersToPose(pose, CopyPhases.resultOnly(resultSide));
+
+        return CopyLimbDeltas.fromPose(pose);
+    }
+
+    private Pose buildPose(Predicate<Modifier> accept)
+    {
         Pose pose = this.form.pose.get().copy();
         Pose overlay = this.form.poseOverlay.get();
 
@@ -156,42 +211,185 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             this.applyPose(pose, newPose.get());
         }
 
+        this.applyModifiersToPose(pose, accept);
+
         return pose;
+    }
+
+    /**
+     * Ensure model limbs exist on the render pose (stored form pose is often
+     * empty at rest) then apply the armed {@link Form#modifierPlayback} frame,
+     * or form defaults when nothing explicit was set.
+     */
+    private void applyModifiersToPose(Pose pose, Predicate<Modifier> accept)
+    {
+        if (!ModifiersFeatures.isEnabled())
+        {
+            return;
+        }
+
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!frame.shouldApply(this.form))
+        {
+            return;
+        }
+
+        for (String bone : this.getBones())
+        {
+            pose.get(bone);
+        }
+
+        if (pose.transforms.isEmpty())
+        {
+            return;
+        }
+
+        if (frame.isExplicit())
+        {
+            ModifierPosePlayback.applyToPose(
+                pose,
+                this.form,
+                frame.getContext(),
+                frame.getMaps(),
+                frame.getTick(),
+                frame.getContextModifiers(),
+                accept
+            );
+        }
+        else
+        {
+            ModifierPosePlayback.applyToPose(
+                pose,
+                this.form,
+                ModifierKeyframeContext.FORM_DEFAULTS,
+                null,
+                this.clientTick(),
+                null,
+                accept
+            );
+        }
     }
 
     private void applyPose(Pose targetPose, Pose pose)
     {
-        for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
-        {
-            PoseTransform poseTransform = targetPose.get(entry.getKey());
-            PoseTransform value = entry.getValue();
-            if (value.texture != null) poseTransform.copyTexture(value);
+        OverlayMath.addPose(targetPose, pose);
+    }
 
-            if (value.fix != 0)
-            {
-                poseTransform.translate.lerp(value.translate, value.fix);
-                poseTransform.scale.lerp(value.scale, value.fix);
-                poseTransform.lerpRotation(value, value.fix);
-            }
-            else
-            {
-                poseTransform.translate.add(value.translate);
-                poseTransform.scale.add(value.scale).sub(1, 1, 1);
-                poseTransform.addRotation(value);
-            }
+    /**
+     * The actions of the form with the Action Overlays of the film replay or the animation state over them. The stack belongs to
+     * the form that owns it (the root of the tree for a replay, the form the state is on for a state), so a form nested in a replay
+     * gets nothing; a frame that is not armed with keys (the form editor, a live entity) gets nothing either.
+     */
+    private ActionsConfig withActionOverlays(ActionsConfig actions, ModelInstance model)
+    {
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!ModifiersFeatures.isEnabled() || !frame.isExplicit() || !OverlayActionsApplier.ownsStack(frame.getContext(), this.form.getParent() instanceof BodyPart))
+        {
+            return actions;
         }
+
+        return OverlayActionsApplier.apply(
+            actions, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(),
+            () -> this.sortedAnimations(model)
+        );
+    }
+
+    /** The animations of the model sorted by name, the list a rule indexes (kept while the model is the same). */
+    private List<String> sortedAnimations(ModelInstance model)
+    {
+        if (this.sortedFor != model || this.sortedNames == null)
+        {
+            List<String> names = new ArrayList<>(model.animations.animations.keySet());
+
+            Collections.sort(names);
+
+            this.sortedNames = names;
+            this.sortedFor = model;
+        }
+
+        return this.sortedNames;
+    }
+
+    /** Whether the frame is the one of a copy of a generator (held, or armed with the instance of the copy) and not the one of the form itself. */
+    private boolean isCopyFrame(ModifierPlaybackFrame frame)
+    {
+        return frame.isHeld() || frame.getInstance() != InstanceContext.ROOT;
+    }
+
+    /**
+     * The animator of the copy being drawn when it needs a config of actions of its own: the Action Overlays read at the instance of the
+     * copy differ from the ones read at the root instance at the same time (a difference that comes from time alone is already in the
+     * baked pose the copy replays). {@code null} when the copy keeps the baked pose: it does not differ, the cap is reached, the model has
+     * the procedural animator, or the form is nested.
+     */
+    private IAnimator selectCopyVariant(ModelInstance model)
+    {
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!(this.animator instanceof Animator) || !ModifiersFeatures.isEnabled() || !frame.isExplicit()
+            || !OverlayActionsApplier.ownsStack(frame.getContext(), this.form.getParent() instanceof BodyPart)
+            || !OverlayActionsApplier.hasOverlay(frame.getContextModifiers()))
+        {
+            return null;
+        }
+
+        List<Integer> key = frame.getInstance().getPath();
+        ActionsConfig base = this.actionConfigs.resolve(model.actions, this.form.actions.get());
+        Supplier<List<String>> names = () -> this.sortedAnimations(model);
+        /* The config the original would have at this time first, then the one of the copy: its rules are the ones left prepared for the draw */
+        ActionsConfig root = OverlayActionsApplier.apply(
+            base, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), InstanceContext.ROOT, names
+        );
+        ActionsConfig own = OverlayActionsApplier.apply(
+            base, this.form.modifiers, frame.getContextModifiers(), frame.getContext(), frame.getMaps(), frame.getTick(), frame.getInstance(), names
+        );
+
+        if (own.equals(root))
+        {
+            this.copyVariants.release(key);
+
+            return null;
+        }
+
+        return this.copyVariants.select(key, model, own);
     }
 
     public void resetAnimator()
     {
         this.animator = null;
         this.lastModel = null;
+        this.drawVariant = null;
+        this.copyVariants.clear();
     }
 
     public void ensureAnimator(float transition)
     {
         ModelInstance model = this.getModel();
+        boolean copy = this.isCopyFrame(this.form.modifierPlayback);
+
+        if (!copy)
+        {
+            this.drawVariant = null;
+        }
+
+        /* A Trail or Array copy is drawn with the frame shifted in time (the live and preview renderers hold it, the film renderer arms the
+         * instance of the copy): the one animator of the form keeps the config of the original, and a copy that needs a config of its own
+         * draws with an animator of its own */
+        if (model != null && this.animator != null && this.lastModel == model && copy)
+        {
+            this.drawVariant = this.selectCopyVariant(model);
+
+            return;
+        }
+
         ActionsConfig actionsConfig = model == null ? this.form.actions.get() : this.actionConfigs.resolve(model.actions, this.form.actions.get());
+
+        if (model != null)
+        {
+            actionsConfig = this.withActionOverlays(actionsConfig, model);
+        }
 
         if (model == null || this.lastModel == model)
         {
@@ -206,6 +404,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return;
         }
 
+        this.copyVariants.clear();
+        this.drawVariant = null;
         this.animator = model.procedural ? new VanillaPlayerAnimator() : new Animator();
         this.animator.setup(model, actionsConfig, false);
 
@@ -281,6 +481,25 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     @Override
     public void renderBodyParts(FormRenderingContext context)
     {
+        double[][] floor = SoftOwnerStamp.enter();
+
+        try
+        {
+            this.renderBodyPartsNow(context);
+        }
+        finally
+        {
+            SoftOwnerStamp.leave(floor);
+        }
+    }
+
+    private void renderBodyPartsNow(FormRenderingContext context)
+    {
+        if (context.skipBodyParts)
+        {
+            return;
+        }
+
         context.stack.pushPose();
 
         for (BodyPart part : this.form.parts.getAllTyped())
@@ -445,6 +664,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         if (this.animator != null)
         {
             this.animator.update(entity);
+            this.copyVariants.tick(entity);
         }
     }
 
@@ -508,10 +728,29 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     private final class WorldDrawHost implements ModelFormWorldDraw.Host
     {
         @Override
+        public TrailPoseBake getPoseBake()
+        {
+            return ModelFormRenderer.this.poseBake;
+        }
+
+        @Override
+        public Pose getSolvePose()
+        {
+            return ModelFormRenderer.this.getSolvePose();
+        }
+
+        @Override
+        public CopyLimbDeltas getResultPoseDeltas()
+        {
+            return ModelFormRenderer.this.getResultPoseDeltas();
+        }
+
+        @Override
         public void renderArmParts(FormRenderingContext context, String root)
         {
             ModelFormRenderer.this.renderArmParts(context, root);
         }
+
         @Override
         public void ensureAnimator(float transition)
         {
@@ -527,7 +766,13 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         @Override
         public IAnimator getAnimator()
         {
-            return ModelFormRenderer.this.animator;
+            return ModelFormRenderer.this.drawVariant != null ? ModelFormRenderer.this.drawVariant : ModelFormRenderer.this.animator;
+        }
+
+        @Override
+        public boolean usesCopyVariant()
+        {
+            return ModelFormRenderer.this.drawVariant != null;
         }
 
         @Override
@@ -557,16 +802,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         @Override
         public Supplier<GlProgram> resolveWorldShader(FormRenderingContext context, Supplier<GlProgram> mainShader)
         {
-            if (context.isPicking())
-            {
-                GlProgram pickerProgram = BBSShaders.getPickerModelsProgram();
-
-                ModelFormRenderer.this.setupTarget(context, pickerProgram);
-
-                return () -> pickerProgram;
-            }
-
-            return mainShader;
+            return ModelFormRenderer.this.getShader(context, mainShader, BBSShaders::getPickerModelsProgram);
         }
     }
 }

@@ -34,6 +34,7 @@ public class UISection extends UIElement
     private String restoredStatePath;
     private UIElement restoredParent;
     private IKey restoredTitle;
+    private boolean plain;
     private boolean hasAccent;
     private int accentColor;
     private int badgeCount = -1;
@@ -190,8 +191,11 @@ public class UISection extends UIElement
         int bg = BBSSettings.isSurfaceBlur() ? 0x25000000 : BBSSettings.surfaceRecessed();
         int outline = BBSSettings.outlineFor(bg);
 
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
-        context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
+        if (!this.plain)
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
+            context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
+        }
 
         if (this.animation.isAnimating())
         {
@@ -205,6 +209,37 @@ public class UISection extends UIElement
         }
     }
 
+    /**
+     * Puts the height of the section where {@link #render} would put it once the content is laid out, without waiting for the next frame.
+     * The height follows the content of the frame before, and a text that wraps only knows its lines once its width is laid out, so a
+     * section that has just been mounted was drawn one frame short and then grew.
+     */
+    public void syncHeight()
+    {
+        if (this.animation.isAnimating())
+        {
+            return;
+        }
+
+        int target = this.getTargetHeight();
+
+        if (this.area.h != target)
+        {
+            this.h(target);
+        }
+    }
+
+    /**
+     * No recessed fill and no outline: the section sits on whatever surface it
+     * is placed on, with only a faint header wash (a Blender-style panel group).
+     */
+    public UISection plain()
+    {
+        this.plain = true;
+
+        return this;
+    }
+
     public UISection title(IKey title)
     {
         this.title.label = title;
@@ -215,6 +250,21 @@ public class UISection extends UIElement
     public boolean isExpanded()
     {
         return this.animation.isForward();
+    }
+
+    /**
+     * In-memory expand state used as the fallback when
+     * {@link mchorse.bbs_mod.settings.values.ui.ValueEditorLayout#getSectionExpanded}
+     * has no saved entry for this section. Call before the section is parented
+     * so {@link #restoreExpandedState()} picks it up; does not write layout.
+     */
+    public UISection fallbackExpanded(boolean expanded)
+    {
+        this.animation.set(expanded ? 1F : 0F);
+        this.fields.setVisible(expanded);
+        this.h(this.getTargetHeight());
+
+        return this;
     }
 
     public void toggle()
@@ -342,6 +392,24 @@ public class UISection extends UIElement
         }
     }
 
+    /**
+     * Optional leading icon after the chevron (e.g. Replay binding track icon).
+     * {@code null} or {@link Icons#NONE} skips the slot.
+     */
+    protected Icon getHeaderLeadingIcon()
+    {
+        return null;
+    }
+
+    /**
+     * Optional RGB accent for header wash / subclasses. {@code 0} = none.
+     * Alpha bits are ignored; callers apply their own.
+     */
+    protected int getHeaderAccentRgb()
+    {
+        return 0;
+    }
+
     private void paintBar(UIContext context, UILabel title)
     {
         if (this.hasAccent)
@@ -358,7 +426,11 @@ public class UISection extends UIElement
 
         int headerBg;
 
-        if (blur)
+        if (this.plain)
+        {
+            headerBg = hover ? 0x30FFFFFF : 0x18FFFFFF;
+        }
+        else if (blur)
         {
             headerBg = hover ? 0x40000000 : 0x20000000;
         }
@@ -369,17 +441,40 @@ public class UISection extends UIElement
 
         context.batcher.box(bar.x, bar.y, bar.ex(), bar.ey(), headerBg);
 
+        int accentRgb = this.getHeaderAccentRgb() & Colors.RGB;
+
+        if (accentRgb != 0)
+        {
+            /* Soft → fade header wash (2.2-style track / ColorfulContextAction). */
+            context.batcher.gradientHBox(
+                bar.x,
+                bar.y,
+                bar.ex(),
+                bar.ey(),
+                Colors.setA(accentRgb, 0.28F),
+                Colors.setA(accentRgb, 0.04F)
+            );
+        }
+
         Icon chevron = this.animation.getProgress() > 0.5F ? Icons.VERTICAL_ARROW : Icons.HORIZONTAL_ARROW;
         int ix = bar.x + 4;
         int iy = bar.my() - chevron.h / 2;
 
         context.batcher.icon(chevron, hover ? Colors.WHITE : 0xFFCCCCCC, ix, iy);
 
-        int textX = ix + chevron.w + 4;
-        int maxW = Math.max(8, bar.ex() - textX - 4);
+        int cursor = ix + chevron.w + 4;
+        Icon leading = this.getHeaderLeadingIcon();
+
+        if (leading != null && leading != Icons.NONE && leading.w > 0)
+        {
+            context.batcher.icon(leading, hover ? Colors.WHITE : 0xFFCCCCCC, cursor, bar.my() - leading.h / 2);
+            cursor += leading.w + 4;
+        }
+
+        int maxW = Math.max(8, bar.ex() - cursor - 4);
         String text = font.limitToWidth(title.label.get(), maxW);
 
-        context.batcher.textShadow(text, textX, bar.my() - font.getHeight() / 2, Colors.WHITE);
+        context.batcher.textShadow(text, cursor, bar.my() - font.getHeight() / 2, Colors.WHITE);
 
         if (this.animation.getProgress() > 0.05F)
         {

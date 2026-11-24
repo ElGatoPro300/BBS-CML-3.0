@@ -7,9 +7,8 @@
 #include <bbs:bbs_color_mask.glsl>
 
 uniform sampler2D Sampler0;
-
-
-
+/* The silhouette of the body of a mob, by the screen coordinate: the outline of a mob is discarded where the body is (see outline_geometry.fsh) */
+uniform sampler2D Sampler3;
 
 layout(location = 1) in float sphericalVertexDistance;
 layout(location = 2) in float cylindricalVertexDistance;
@@ -19,6 +18,7 @@ layout(location = 0) out vec4 fragColor;
 
 void main()
 {
+    if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01) discard;
     vec4 source = texture(Sampler0, texCoord0);
     if (source.a < 0.1) discard;
     vec4 emission = bbsApplyColorMask(source) * vertexColor * ColorModulator;

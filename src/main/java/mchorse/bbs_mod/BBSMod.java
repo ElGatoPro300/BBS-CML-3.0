@@ -32,6 +32,7 @@ import mchorse.bbs_mod.api.events.RegisterCameraClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterFormModifiersEvent;
 import mchorse.bbs_mod.api.events.RegisterFormsEvent;
 import mchorse.bbs_mod.api.events.RegisterKeyframeFactoriesEvent;
+import mchorse.bbs_mod.api.events.RegisterModifierTypesEvent;
 import mchorse.bbs_mod.api.events.RegisterPovClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterReplayTracksEvent;
 import mchorse.bbs_mod.api.events.RegisterSettingsEvent;
@@ -112,6 +113,8 @@ import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.items.GunItem;
+import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.resources.AssetProvider;
@@ -588,6 +591,9 @@ public class BBSMod implements ModInitializer
 
         events.post(new RegisterFormsEvent(forms));
         events.post(new RegisterFormModifiersEvent());
+        BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+        events.post(new RegisterModifierTypesEvent(ModifierRegistry.INSTANCE));
+        ModifierRegistry.INSTANCE.freeze();
         HotbarReplayCapture.register(replayTracks);
         ActorInvulnerabilityTrack.register(replayTracks);
         events.post(new RegisterReplayTracksEvent(replayTracks));

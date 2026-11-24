@@ -8,5 +8,5 @@ layout(location = 0) out vec4 fragColor;
 void main()
 {
     vec3 radiance = glowBlur(Sampler0, uv, Direction);
-    fragColor = vec4(vec3(1.0) - exp(-radiance * 0.25), 0.0);
+    fragColor = vec4((vec3(1.0) - exp(-radiance * 0.25)) * Fade, 0.0);
 }

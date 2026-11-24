@@ -7,6 +7,7 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.world.item.ItemStack;
@@ -45,12 +46,17 @@ public final class HotbarReplaySource
                 }
             }
         }
-        return sampleContent(clip.content, frame.localTick(), clip.animateContent.get(), source);
+        return sampleContent(clip.content, frame.localTick(), clip.animateContent.get(), source, clip, clip.getOverlayContext());
     }
 
     public static MapType sampleContent(HotbarContent content, float tick, boolean animated, MapType source)
     {
-        MapType sampled = content.sample(tick, animated, source);
+        return sampleContent(content, tick, animated, source, null, null);
+    }
+
+    private static MapType sampleContent(HotbarContent content, float tick, boolean animated, MapType source, HotbarClip clip, ClipContext<?, ?> context)
+    {
+        MapType sampled = content.sample(tick, animated, source, clip, context);
         if (source != null)
         {
             for (String key : source.keys())

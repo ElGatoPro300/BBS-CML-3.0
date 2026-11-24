@@ -49,6 +49,11 @@ public final class UniformBlock
         return this.name;
     }
 
+    public boolean hasField(String field)
+    {
+        return this.offsets.containsKey(field);
+    }
+
     /** Declares the block on a pipeline so the engine assigns it a binding. */
     public BindGroupLayout getLayout()
     {
@@ -103,6 +108,45 @@ public final class UniformBlock
         }
     }
 
+    public void setIntAt(String field, int index, int value)
+    {
+        int offset = this.offset(field) + index * 16;
+
+        if (this.data.getInt(offset) != value)
+        {
+            this.data.putInt(offset, value);
+            this.slice = null;
+        }
+    }
+
+    public void setVecAt(String field, int index, float... values)
+    {
+        int offset = this.offset(field) + index * 16;
+
+        for (int i = 0; i < values.length; i++)
+        {
+            this.putFloat(offset + i * 4, values[i]);
+        }
+    }
+
+    public void setMat4At(String field, int index, Matrix4fc matrix)
+    {
+        int offset = this.offset(field) + index * 64;
+
+        for (int column = 0; column < 4; column++)
+        {
+            for (int row = 0; row < 4; row++)
+            {
+                this.putFloat(offset + column * 16 + row * 4, matrix.get(column, row));
+            }
+        }
+    }
+
+    public void free()
+    {
+        MemoryUtil.memFree(this.data);
+    }
+
     /** Copies the whole block so a scope can restore what it changed. */
     public byte[] snapshot()
     {
@@ -115,8 +159,11 @@ public final class UniformBlock
 
     public void restore(byte[] bytes)
     {
-        this.data.put(0, bytes);
-        this.slice = null;
+        if (bytes != null && bytes.length == this.data.capacity())
+        {
+            this.data.put(0, bytes);
+            this.slice = null;
+        }
     }
 
     /** Uploaded contents, streamed again only after a change. */
@@ -156,7 +203,7 @@ public final class UniformBlock
     {
         private final String name;
         private final Map<String, Integer> offsets = new HashMap<>();
-        private final ByteBuffer defaults = ByteBuffer.allocate(1024).order(ByteOrder.nativeOrder());
+        private ByteBuffer defaults = ByteBuffer.allocate(1024).order(ByteOrder.nativeOrder());
         private int size;
 
         private Builder(String name)
@@ -229,9 +276,47 @@ public final class UniformBlock
             return this;
         }
 
+        public Builder intArray(String field, int count)
+        {
+            this.add(field, 16, count * 16);
+
+            return this;
+        }
+
+        public Builder vec3Array(String field, int count)
+        {
+            this.add(field, 16, count * 16);
+
+            return this;
+        }
+
+        public Builder vec4Array(String field, int count)
+        {
+            this.add(field, 16, count * 16);
+
+            return this;
+        }
+
+        public Builder mat4Array(String field, int count)
+        {
+            int offset = this.add(field, 16, count * 64);
+
+            for (int elem = 0; elem < count; elem++)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    this.defaults.putFloat(offset + elem * 64 + i * 16 + i * 4, 1F);
+                }
+            }
+
+            return this;
+        }
+
         public UniformBlock build()
         {
             int size = (this.size + 15) / 16 * 16;
+
+            this.ensureCapacity(size);
 
             return new UniformBlock(this.name, this.offsets, size, this.defaults);
         }
@@ -240,10 +325,25 @@ public final class UniformBlock
         {
             int offset = (this.size + alignment - 1) / alignment * alignment;
 
+            this.ensureCapacity(offset + length);
             this.offsets.put(field, offset);
             this.size = offset + length;
 
             return offset;
+        }
+
+        private void ensureCapacity(int required)
+        {
+            if (required <= this.defaults.capacity())
+            {
+                return;
+            }
+
+            int next = Math.max(required, this.defaults.capacity() * 2);
+            ByteBuffer grown = ByteBuffer.allocate(next).order(ByteOrder.nativeOrder());
+
+            grown.put(0, this.defaults, 0, this.defaults.capacity());
+            this.defaults = grown;
         }
     }
 }

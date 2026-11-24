@@ -41,7 +41,7 @@ public class UIItemFormPanel extends UIFormPanel<ItemForm>
                     }
                     else
                     {
-                        menu.action(Icons.LINE, IKey.constant(value.getSerializedName()), () -> this.setModelTransform(value));
+                        menu.action(Icons.LINE, IKey.constant(value.getSerializedName()), () -> this.setPartPose(value));
                     }
                 }
             });
@@ -59,7 +59,7 @@ public class UIItemFormPanel extends UIFormPanel<ItemForm>
         );
     }
 
-    private void setModelTransform(ItemDisplayContext value)
+    private void setPartPose(ItemDisplayContext value)
     {
         this.form.modelTransform.set(value);
 

@@ -204,7 +204,9 @@ public class TextureExtruder
             float[] u = CollectionUtils.toArray(uvs);
             float[] t = BBSRendering.calculateTangents(v, n, u);
 
-            return new ModelVAO(new ModelVAOData(v, n, t, u));
+            ModelVAOData data = new ModelVAOData(v, n, t, u);
+
+            return new ModelVAO(data).keepFormUvSource(data);
         }
 
         return null;

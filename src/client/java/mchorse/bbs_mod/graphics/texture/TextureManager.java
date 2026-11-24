@@ -31,6 +31,8 @@ public class TextureManager implements IWatchDogListener
     private Texture error;
     private TextureExtruder extruder = new TextureExtruder();
     private int tick;
+    /* Ticks added to the clock of the animated textures while a form that a Step holds is drawn */
+    private int tickOffset;
     private final FilmThumbnailLibrary filmThumbnails = new FilmThumbnailLibrary();
     private final ModelPreviewCache modelPreviews = new ModelPreviewCache();
 
@@ -229,7 +231,7 @@ public class TextureManager implements IWatchDogListener
                         {
                             AnimatedTexture animatedTexture = AnimatedTexture.load(stream, pixels);
 
-                            texture = animatedTexture.getTexture(this.tick);
+                            texture = animatedTexture.getTexture(this.tick + this.tickOffset);
 
                             System.out.println("Animated texture \"" + link + "\" was loaded!");
 
@@ -274,7 +276,7 @@ public class TextureManager implements IWatchDogListener
     {
         if (this.animatedTextures.containsKey(link))
         {
-            Texture texture = this.animatedTextures.get(link).getTexture(this.tick);
+            Texture texture = this.animatedTextures.get(link).getTexture(this.tick + this.tickOffset);
 
             return texture == null ? this.error : texture;
         }
@@ -302,6 +304,17 @@ public class TextureManager implements IWatchDogListener
         this.animatedTextures.clear();
         BBSRendering.clearTrackedTextures();
         this.extruder.deleteAll();
+    }
+
+    public int getTickOffset()
+    {
+        return this.tickOffset;
+    }
+
+    /** Shifts the frame of the animated textures for a draw; put the previous value back after it. */
+    public void setTickOffset(int offset)
+    {
+        this.tickOffset = offset;
     }
 
     public void update()

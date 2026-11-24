@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.dashboard.UIAddAssetOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
@@ -73,6 +74,12 @@ public class SelectionCrudController<T extends ValueGroup>
         this.addTyped(type, this.host.namesList().getPath());
     }
 
+    /** Prompt for a name and create a project of the given type, with the window in {@code context}. */
+    public void addTyped(ContentType type, UIContext context)
+    {
+        this.addTyped(type, this.host.namesList().getPath(), context);
+    }
+
     /**
      * The same, into a folder named by the caller.
      *
@@ -81,6 +88,15 @@ public class SelectionCrudController<T extends ValueGroup>
      * off whichever folder this home was left sitting in.</p>
      */
     public void addTyped(ContentType type, DataPath folder)
+    {
+        this.addTyped(type, folder, this.host.getContext());
+    }
+
+    /**
+     * The same, drawing the prompt in a context the caller gives. The home screen of a panel is not in the interface while another panel
+     * is open (the menu bar creates from any editor), and then it has no context of its own to put the window in.
+     */
+    public void addTyped(ContentType type, DataPath folder, UIContext context)
     {
         DataPath into = folder.copy();
 
@@ -92,7 +108,7 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        UIOverlay.addOverlay(this.host.getContext(),
+        UIOverlay.addOverlay(context,
             new UIAddAssetOverlayPanel(type, into, this::createNamed),
             UIAddAssetOverlayPanel.W, UIAddAssetOverlayPanel.H);
     }

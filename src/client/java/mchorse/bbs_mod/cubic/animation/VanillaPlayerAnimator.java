@@ -61,6 +61,12 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         }
     }
 
+    @Override
+    public boolean drivesHeadFromYaw()
+    {
+        return true;
+    }
+
     private void prepareBiped(IEntity target, float transition)
     {
         /* Vanilla leaves some pivots untouched in individual poses. Start each
@@ -115,7 +121,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
 
         if (state.isDead())
         {
-            /* World actors already receive this rotation in ActorEntityRenderer. */
+            /* Level actors already receive this rotation in ActorEntityRenderer. */
             if (!(target instanceof MCEntity entity && entity.getMcEntity() instanceof ActorEntity actor && actor.deathTime > 0))
             {
                 transform.rotate.z += Math.min(1F, Mth.sqrt(Math.max(0F, (state.deathTicks() + transition - 1F) / 20F * 1.6F))) * 90F * degrees;

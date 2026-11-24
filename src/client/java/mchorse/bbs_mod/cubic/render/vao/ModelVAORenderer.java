@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
+import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
@@ -31,10 +33,17 @@ public class ModelVAORenderer
         {
             return;
         }
+
         try (ShaderDrawScope scope = new ShaderDrawScope(shader,
             new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
         {
             setupUniforms(stack, shader);
+
+            if (OutlineBodyMask.drawing())
+            {
+                GL11.glColorMask(true, true, true, true);
+            }
+
             if (piece >= 0 && modelVAO instanceof ModelVAO limb)
             {
                 limb.render(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay, piece);
@@ -61,6 +70,28 @@ public class ModelVAORenderer
         GlStateManager._bindTexture(texture);
     }
 
+    /** Draws a run of vertices of a limb (see {@link ModelVAO#renderRange}) with the same state as {@link #render}. */
+    public static void renderRange(GlProgram shader, ModelVAO limb, PoseStack stack, float r, float g, float b, float a, int light, int overlay, int first, int count)
+    {
+        if (shader == null || shader.getProgramId() <= 0 || limb == null)
+        {
+            return;
+        }
+
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader,
+            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
+        {
+            setupUniforms(stack, shader);
+
+            if (OutlineBodyMask.drawing())
+            {
+                GL11.glColorMask(true, true, true, true);
+            }
+
+            limb.renderRange(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay, first, count);
+        }
+    }
+
     /** Sets the per-part uniforms and binds the BBS blocks; call right before drawing. */
     public static void setupUniforms(PoseStack stack, GlProgram shader)
     {
@@ -70,6 +101,8 @@ public class ModelVAORenderer
         }
 
         BBSUniforms.MODEL.set("NormalMat", stack.last().normal());
+        BBSUniforms.MODEL.set("ViewRotationMat", InverseView.get());
+        BBSUniforms.MODEL.set("Unlit", BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
         BBSUniforms.bind(shader);
 
         /* Shader pack programs keep loose engine uniforms; pipeline programs read them from engine blocks. */
@@ -107,6 +140,23 @@ public class ModelVAORenderer
         if (colorModulator >= 0)
         {
             GL20.glUniform4f(colorModulator, 1F, 1F, 1F, 1F);
+        }
+
+        int viewRotation = GL20.glGetUniformLocation(shader.getProgramId(), "ViewRotationMat");
+
+        if (viewRotation >= 0)
+        {
+            try (MemoryStack memory = MemoryStack.stackPush())
+            {
+                GL20.glUniformMatrix3fv(viewRotation, false, InverseView.get().get(memory.mallocFloat(9)));
+            }
+        }
+
+        int unlit = GL20.glGetUniformLocation(shader.getProgramId(), "Unlit");
+
+        if (unlit >= 0)
+        {
+            GL20.glUniform1f(unlit, BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
         }
     }
 }

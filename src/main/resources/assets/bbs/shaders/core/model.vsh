@@ -47,8 +47,22 @@ void main()
     vertexColor = Color;
     lightMapColor = vec4(1.0);
 #else
-    vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, fixNormal, Color);
-    lightMapColor = sample_lightmap(Sampler2, UV2);
+    if (Unlit > 0.5)
+    {
+        vertexColor = Color;
+        lightMapColor = vec4(1.0);
+    }
+    else if (NoDiffuse > 0.5)
+    {
+        vertexColor = Color;
+        /* The lightmap as the terrain layers sample it (filtered, kept half a texel from the edge), not the texel the entity layers fetch: the two differ a little at every light level */
+        lightMapColor = texture(Sampler2, clamp(vec2(UV2) / 256.0, vec2(0.5 / 16.0), vec2(15.5 / 16.0)));
+    }
+    else
+    {
+        vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, fixNormal, Color);
+        lightMapColor = sample_lightmap(Sampler2, UV2);
+    }
 #endif
     overlayColor = texelFetch(Sampler1, UV1, 0);
 #endif

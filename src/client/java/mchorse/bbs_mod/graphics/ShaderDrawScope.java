@@ -1,11 +1,16 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.color.render.iris.IrisLayerUnwrapper;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -40,6 +45,7 @@ import java.util.List;
 public final class ShaderDrawScope implements AutoCloseable
 {
     private static final ThreadLocal<Vector4f> COLOR = ThreadLocal.withInitial(() -> new Vector4f(1F));
+    private static final ThreadLocal<Matrix4f> TEXTURE_MATRIX = ThreadLocal.withInitial(Matrix4f::new);
 
     private final GlProgram shader;
     private final ProgramBindings bindings;
@@ -47,7 +53,7 @@ public final class ShaderDrawScope implements AutoCloseable
     private final RenderPassState state = new RenderPassState();
     private final List<Binding> savedBindings = new ArrayList<>();
     private final int uniformBuffer = GL11.glGetInteger(GL31.GL_UNIFORM_BUFFER_BINDING);
-    private final int[] samplers = new int[5];
+    private final int[] samplers = new int[7];
 
     private record Binding(int slot, int buffer, long offset, long length)
     {}
@@ -75,6 +81,91 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             COLOR.set(new Vector4f(red, green, blue, alpha));
         }
+    }
+
+    public static Matrix4f getTextureMatrix()
+    {
+        return new Matrix4f(TEXTURE_MATRIX.get());
+    }
+
+    public static void setTextureMatrix(Matrix4f matrix)
+    {
+        if (matrix == null)
+        {
+            TEXTURE_MATRIX.remove();
+        }
+        else
+        {
+            TEXTURE_MATRIX.set(new Matrix4f(matrix));
+        }
+    }
+
+    public static void resetTextureMatrix()
+    {
+        TEXTURE_MATRIX.remove();
+    }
+
+    public static int getShaderTexture(int unit)
+    {
+        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
+        int id = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GlStateManager._activeTexture(active);
+
+        return id;
+    }
+
+    public static void setShaderTexture(int unit, int textureId)
+    {
+        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
+        GlStateManager._bindTexture(textureId);
+        GlStateManager._activeTexture(active);
+    }
+
+    public static void setShaderTexture(int unit, Identifier id)
+    {
+        setShaderTexture(unit, getTextureGlId(id));
+    }
+
+    public static int getTextureGlId(AbstractTexture texture)
+    {
+        return texture != null && texture.getTexture() instanceof GlTexture gl ? gl.glId() : 0;
+    }
+
+    public static int getTextureGlId(Identifier id)
+    {
+        if (id == null)
+        {
+            return 0;
+        }
+
+        return getTextureGlId(Minecraft.getInstance().getTextureManager().getTexture(id));
+    }
+
+    public static int getLayerTextureId(RenderType layer)
+    {
+        if (layer == null)
+        {
+            return 0;
+        }
+
+        if (BBSRendering.isIrisLoaded())
+        {
+            layer = IrisLayerUnwrapper.unwrap(layer);
+        }
+
+        for (PreparedRenderType.Texture texture : LayerTextures.of(layer))
+        {
+            if ("Sampler0".equals(texture.name()) && texture.textureView() != null && texture.textureView().texture() instanceof GlTexture gl)
+            {
+                return gl.glId();
+            }
+        }
+
+        return 0;
     }
 
     public static Matrix4f readProjection()
@@ -127,7 +218,8 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             this.bind(shader, "Globals", RenderSystem.getGlobalSettingsUniform().slice());
         }
-        this.bind(shader, "DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(COLOR.get()), new Vector3f(), textureMatrix));
+        Matrix4f effectiveTextureMatrix = new Matrix4f(textureMatrix).mul(TEXTURE_MATRIX.get());
+        this.bind(shader, "DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(COLOR.get()), new Vector3f(), effectiveTextureMatrix));
 
         for (int i = 0; i < this.samplers.length; i++)
         {
@@ -172,7 +264,7 @@ public final class ShaderDrawScope implements AutoCloseable
 
         if (slot >= 0)
         {
-            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(COLOR.get()), new Vector3f(), new Matrix4f());
+            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(COLOR.get()), new Vector3f(), new Matrix4f(TEXTURE_MATRIX.get()));
             GL30.glBindBufferRange(GL31.GL_UNIFORM_BUFFER, slot,
                 ((GlGpuBufferAccessor) slice.buffer()).bbs$getId(), slice.offset(), slice.length());
         }

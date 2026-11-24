@@ -7,6 +7,8 @@ public abstract class UIKeyframeElement
     public IKey title;
     public int color;
     public boolean separator;
+    /** A track under another one (the tracks of a modifier under its row): its label is drawn with a softer bar and gradient than the row it hangs from. */
+    public boolean child;
     
     public UIKeyframeElement(IKey title, int color)
     {

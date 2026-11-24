@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.values.ValueChannels;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
@@ -59,7 +60,12 @@ public class CurveClip extends CameraClip
         {
             if (!channel.isEmpty())
             {
-                values.put(channel.getId(), channel.interpolate(context.relativeTick + context.transition));
+                values.put(
+                    channel.getId(),
+                    ModifierClipOverlay.sampleDouble(
+                        context, this, channel, context.relativeTick + context.transition
+                    )
+                );
             }
         }
 
@@ -67,7 +73,15 @@ public class CurveClip extends CameraClip
         {
             if (!channel.isEmpty())
             {
-                values.put(channel.getId(), channel.interpolate(context.relativeTick + context.transition, false) ? 1D : 0D);
+                boolean flag = ModifierClipOverlay.sampleBoolean(
+                    context,
+                    this,
+                    channel,
+                    context.relativeTick + context.transition,
+                    false
+                );
+
+                values.put(channel.getId(), flag ? 1D : 0D);
             }
         }
 
