@@ -24,8 +24,8 @@ state UI are **out of scope** for the first skeleton PR unless noted.
 | `ModifierKeyframeContext` resolver (film = replay only) | Variables timeline integration |
 | `ModifierRegistry` + one reference type (**Shake**) | Outline / Array / RENDER passes |
 | `evaluate()` pipeline (DATA only) | Export-specific modifier baking |
-| Form editor: add/remove/reorder + defaults | Compact/expanded track polish |
-| Film: mirrored tracks + key on replay; **Add modifier** from timeline mutates form stack | Addon docs beyond event stubs |
+| Form editor: add/remove/reorder + defaults | Limb multi-check sticky, drop blacklist (**4d**); Limb↔BP subtree nav (**4g**) |
+| Film: mirrored tracks + key on replay; **Add modifier** from timeline mutates form stack | Drag + compact/expanded (**4e**); component mask (**4f**); addon docs beyond stubs |
 
 ---
 
@@ -82,7 +82,7 @@ src/client/.../modifiers
 |---|---|
 | `forms…Form` | `public final ModifierStack modifiers = new ModifierStack("modifiers");` |
 | `film.replays.Replay` | `public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");` |
-| `forms.states.AnimationState` | Same maps type (planned); **omit in skeleton** or stub empty field |
+| `forms.states.AnimationState` | `public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");` |
 | Film orchestrator / replay editor | Mount `UIModifiersTimelinePanel` collaborator |
 | Form editor | Mount `UIModifierStackPanel` |
 
@@ -112,7 +112,7 @@ public abstract class Modifier extends ValueGroup
 ```java
 public class ModifierStack extends ValueList<Modifier>
 {
-    public void evaluateAll(ModifierContext ctx) { /* bottom → top, enabled only */ }
+    public void evaluateAll(ModifierContext ctx) { /* top → bottom, enabled only */ }
 }
 ```
 
@@ -145,7 +145,7 @@ public class ModifierKeyframeMaps extends ValueGroup
 |---|---|---|
 | `Form.modifiers` | Static defaults on each `Modifier` | Always |
 | `Replay.modifierKeyframes` | Sparse channels | `FILM_REPLAY` |
-| `AnimationState.modifierKeyframes` (later) | Sparse channels | `ANIMATION_STATE` |
+| `AnimationState.modifierKeyframes` | Sparse channels | `ANIMATION_STATE` |
 
 **Resolver (domain)**
 
@@ -190,6 +190,10 @@ public final class ModifierEvaluator
 **`ModifierContext` (per stack pass, reused each modifier)**
 
 * `filmTick` / `localTime`, `variables`, `baseValues[]`, `deltaBuffer[]`
+  (numeric Math-style channels; still typically additive)
+* Running Form/Limb transform/pose is updated by transform DATA via sequential
+  compose (see [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md));
+  not every type only writes `deltaBuffer`
 * `RenderModifierState renderState` (empty stub in skeleton)
 * Optional: `instanceIndex` for future Array (unused in skeleton)
 
@@ -197,8 +201,10 @@ public final class ModifierEvaluator
 
 1. Existing replay/form property evaluation produces base transforms.
 2. Build `ModifierEvaluationRequest` with `FILM_REPLAY` + `replay.modifierKeyframes`.
-3. `ModifierEvaluator` walks `form.modifiers` bottom → top, each `evaluate(ctx)`.
-4. Apply resolved deltas to morph/render input (adapter applies `ctx` to form pose path).
+3. Evaluator walks `form.modifiers` then context stack, top → bottom; each
+   `evaluate(ctx)` (transform types compose onto running state).
+4. Adapter consumes the running transform/pose plus any resolved numeric
+   context for morph/render input.
 
 Skeleton may **log-only** or apply Shake to a single test float until form hook exists.
 
@@ -332,6 +338,7 @@ the replay / animation state immediately after.
 | **M4 — Film UI** | `UIModifiersTimelinePanel`, mirrored tracks, keyframe write/read, **Add modifier** context menu → form stack |
 | **M5 — Playback** | Hook evaluator into replay morph evaluate (film path only) |
 | **M6 — State** | `AnimationState.modifierKeyframes`, dual Base/Modifiers in state editor |
+| **M6b — UX catch-up** | Plan phases **4d–4g**: sticky multi-check (no blacklist), timeline drag/compact, component mask, Limb hybrid BP nav + orphans — see product doc scopes section |
 
 M1–M5 = **core skeleton** referenced in the architecture doc.
 
@@ -358,6 +365,12 @@ These can be decided during M2–M4 without rewriting domain:
 - [ ] Incompatible type shown disabled in picker with red tooltip on hover.
 - [ ] LIMB_WITH_GEOMETRY: checkable empty bone + red tooltip; no effect at runtime on that id.
 - [ ] `runClient`: add Shake on form, mirror track on replay, key `amount`, see evaluate change.
+
+---
+
+## 14. Form parity (invariant)
+
+A modifier does the same on every form type. The logic lives in the shared layer (the playback frame, the plans and tables, `StepLiveHold` / `StepFilmHold`, the Trail copy frames) and each renderer calls it; a renderer does not carry a version of its own. The differences that remain are **limitations of the system** (a shader pack that does not run an own program, a clock that cannot be stepped) and are listed, with the reason, in the table of limits of the blueprint of each modifier. The checklist every modifier and every new form renderer has to answer is in [how-to-modifier.md](how-to-modifier.md) ("Form parity rule").
 
 ---
 

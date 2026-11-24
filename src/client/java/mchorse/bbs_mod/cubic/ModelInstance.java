@@ -25,6 +25,8 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
@@ -95,6 +97,9 @@ public class ModelInstance implements IModelInstance
     public ArmorSlot fpOffhand;
 
     private Map<ModelGroup, ModelVAO> vaos = new HashMap<>();
+    /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
+    private final OutlineShellSet outlineShells = new OutlineShellSet();
+    private OutlineBobjHull bobjHull;
 
     public ModelInstance(String id, IModel model, Animations animations, Link texture)
     {
@@ -144,6 +149,22 @@ public class ModelInstance implements IModelInstance
     public ControllerProfile getAnimationController()
     {
         return this.animationController;
+    }
+
+    /** @return the hull of the outline (Geometry) of a BOBJ model, made on the first request; render thread only */
+    public OutlineBobjHull getBobjHull(BOBJModel bobj)
+    {
+        if (this.bobjHull == null)
+        {
+            this.bobjHull = new OutlineBobjHull(bobj);
+        }
+
+        return this.bobjHull;
+    }
+
+    public OutlineShellSet getOutlineShells()
+    {
+        return this.outlineShells;
     }
 
     public Map<ModelGroup, ModelVAO> getVaos()
@@ -346,6 +367,13 @@ public class ModelInstance implements IModelInstance
         }
 
         this.vaos.clear();
+        this.outlineShells.delete();
+
+        if (this.bobjHull != null)
+        {
+            this.bobjHull.delete();
+            this.bobjHull = null;
+        }
     }
 
     /* Rendering */
@@ -435,6 +463,23 @@ public class ModelInstance implements IModelInstance
         }
     }
 
+    /**
+     * The format the mesh is built in for a program: the one of the entity programs, or position and texture only for a
+     * program that takes nothing else (the glint of vanilla). The renderers write every element of the entity format; a
+     * builder ignores the ones its format does not have.
+     */
+    private static VertexFormat formatOf(Supplier<ShaderProgram> program)
+    {
+        ShaderProgram shader = program.get();
+
+        if (shader != null && shader.getFormat() == VertexFormats.POSITION_TEXTURE)
+        {
+            return VertexFormats.POSITION_TEXTURE;
+        }
+
+        return VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+    }
+
     public void render(MatrixStack stack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
     {
         this.render(stack, program, color, light, overlay, stencilMap, keys, Map.of(), true);
@@ -481,7 +526,7 @@ public class ModelInstance implements IModelInstance
 
                 BufferBuilder builder = Tessellator.getInstance().getBuffer();
 
-                builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+                builder.begin(VertexFormat.DrawMode.TRIANGLES, formatOf(program));
                 CubicRenderer.processRenderModel(renderProcessor, builder, stack, model);
                 BuiltBuffer built = builder.endNullable();
 

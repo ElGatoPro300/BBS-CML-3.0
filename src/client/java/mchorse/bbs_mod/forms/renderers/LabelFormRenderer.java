@@ -2,16 +2,30 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
+import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.renderers.label.LabelGlowPass;
+import mchorse.bbs_mod.forms.renderers.label.LabelOutlinePass;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineAfterComposite;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
-import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.render.BufferBuilder;
@@ -20,18 +34,30 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
+/**
+ * FormRenderer orchestrator for {@link LabelForm}: handles soft deferral, shell routing,
+ * line layout, and delegates glow/outline/glint passes to {@link LabelGlowPass} and {@link LabelOutlinePass}.
+ */
 public class LabelFormRenderer extends FormRenderer<LabelForm>
 {
     private static final int LINE_HEIGHT = 12;
+
+    private final LabelOutlinePass outlinePass = new LabelOutlinePass();
+    private Set<FlatShellRoutes.Key> routed = Set.of();
+    private FlatShellRoutes.Key onlyShell;
 
     public LabelFormRenderer(LabelForm form)
     {
@@ -64,28 +90,173 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     {
         context.stack.push();
 
-        if (this.form.billboard.get())
+        try
         {
-            Matrix4f modelMatrix = context.stack.peek().getPositionMatrix();
-            Vector3f scale = Vectors.TEMP_3F;
+            if (this.form.billboard.get())
+            {
+                MatrixStackUtils.billboard(context.stack);
+            }
 
-            modelMatrix.getScale(scale);
+            Set<FlatShellRoutes.Key> routes = this.routeShells(context);
 
-            modelMatrix.m00(1).m01(0).m02(0);
-            modelMatrix.m10(0).m11(1).m12(0);
-            modelMatrix.m20(0).m21(0).m22(1);
+            if (this.deferSoft(context, routes))
+            {
+                return;
+            }
 
-            modelMatrix.scale(scale);
+            this.withRoutes(routes, null, () -> this.drawLabel(context));
+        }
+        finally
+        {
+            context.stack.pop();
+        }
+    }
 
-            context.stack.peek().getNormalMatrix().identity();
+    private void withRoutes(Set<FlatShellRoutes.Key> routes, FlatShellRoutes.Key only, Runnable draw)
+    {
+        Set<FlatShellRoutes.Key> previous = this.routed;
+        FlatShellRoutes.Key previousOnly = this.onlyShell;
+
+        this.routed = routes;
+        this.onlyShell = only;
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            this.routed = previous;
+            this.onlyShell = previousOnly;
+        }
+    }
+
+    private Set<FlatShellRoutes.Key> routeShells(FormRenderingContext context)
+    {
+        Set<FlatShellRoutes.Key> routes = new HashSet<>();
+
+        if (context.isPicking() || context.ui || BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
+        {
+            return routes;
         }
 
+        OutlineGeometryTable table = OutlineGeometryModifiers.wholeTableOf(this.form);
+
+        if (table == null || table.isEmpty())
+        {
+            return routes;
+        }
+
+        Color probe = this.form.color.get().copy();
+
+        probe.mul(context.color);
+
+        float alpha = this.alpha(context, probe.a);
+        ColorPassPlan wholePlan = ColorModifierPlans.planOf(this.form);
+
+        ShellGroupPasses.eachByMembership(this.form, wholePlan, ShellGroupPasses.formOpacityOf(wholePlan, alpha), alpha, GlintModifierPlans.tableOf(this.form), (pass) ->
+        {
+            float opacity = pass.opacity();
+
+            if (opacity <= 0F || opacity >= 0.999F || alpha < 0.999F)
+            {
+                return;
+            }
+
+            FlatShellRoutes.Key key = FlatShellRoutes.Key.of(pass);
+            MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
+            FormRenderingContext copy = this.copyOf(context, kept, context.light);
+            Runnable run = () -> this.withRoutes(Set.of(), key, () -> this.replay(kept, copy));
+
+            if (BBSModClient.getSoftTransparency().getGate().shouldDefer(opacity, false, false)
+                && SoftFlatDraw.tryDefer(opacity, false, false, false, () -> this.faceDistanceSq(kept), run))
+            {
+                routes.add(key);
+            }
+        });
+
+        return routes;
+    }
+
+    private boolean deferSoft(FormRenderingContext context, Set<FlatShellRoutes.Key> routes)
+    {
+        if (context.isPicking())
+        {
+            return false;
+        }
+
+        Color probe = this.form.color.get().copy();
+
+        probe.mul(context.color);
+
+        float alpha = this.alpha(context, probe.a);
+        MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
+        FormRenderingContext copy = this.copyOf(context, kept, context.light);
+        Runnable draw = () -> this.withRoutes(routes, null, () -> this.replay(kept, copy));
+
+        if (SoftFlatDraw.tryDeferPostComposite(alpha, this.form.noshadingOpacity.get(), context.ui, false, false, false, () -> this.faceDistanceSq(kept),
+            () -> VanillaFormColorPass.forcingNativePrograms(() -> OutlineAfterComposite.run(() -> this.withRoutes(routes, null, () -> this.replay(kept, copy))))))
+        {
+            return true;
+        }
+
+        return SoftFlatDraw.tryDefer(alpha, context.ui, false, false, () -> this.faceDistanceSq(kept), draw);
+    }
+
+    private double faceDistanceSq(MatrixStack kept)
+    {
+        TextRenderer renderer = BBSModClient.getFonts().getTextRenderer(this.form.font.get());
+        int w = renderer.getWidth(StringUtils.processColoredText(this.form.text.get())) - 1;
+        int h = renderer.fontHeight - 2;
+        float x = -w * this.form.anchorX.get();
+        float y = -h * this.form.anchorY.get();
+        Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(kept.peek().getPositionMatrix());
+        Vector3f p1 = eye.transformPosition(new Vector3f(x * LabelGlowPass.SCALE, -y * LabelGlowPass.SCALE, 0F));
+        Vector3f p2 = eye.transformPosition(new Vector3f((x + w) * LabelGlowPass.SCALE, -y * LabelGlowPass.SCALE, 0F));
+        Vector3f p3 = eye.transformPosition(new Vector3f(x * LabelGlowPass.SCALE, -(y + h) * LabelGlowPass.SCALE, 0F));
+
+        return SoftOwnerStamp.sortDistance(SoftSortKey.faceDistanceSq(
+            new double[] {p1.x, p1.y, p1.z},
+            new double[] {p2.x - p1.x, p2.y - p1.y, p2.z - p1.z},
+            new double[] {p3.x - p1.x, p3.y - p1.y, p3.z - p1.z},
+            new double[] {0D, 0D, 0D},
+            new double[] {0D, 0D, -1D},
+            0.05D
+        ));
+    }
+
+    private FormRenderingContext copyOf(FormRenderingContext context, MatrixStack stack, int light)
+    {
+        FormRenderingContext copy = new FormRenderingContext().set(context.type, null, stack, light, context.overlay, context.transition);
+
+        copy.ui = context.ui;
+        copy.color = context.color;
+
+        return copy;
+    }
+
+    private void replay(MatrixStack stack, FormRenderingContext context)
+    {
+        stack.push();
+
+        try
+        {
+            this.drawLabel(context);
+        }
+        finally
+        {
+            stack.pop();
+        }
+    }
+
+    private void drawLabel(FormRenderingContext context)
+    {
         TextRenderer renderer = BBSModClient.getFonts().getTextRenderer(this.form.font.get());
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        float scale = 1F / 16F;
         int light = context.light;
+        MatrixStack root = context.isPicking() ? null : SoftFlatDraw.copyOf(context.stack);
 
-        MatrixStackUtils.scaleStack(context.stack, scale, -scale, scale);
+        MatrixStackUtils.scaleStack(context.stack, LabelGlowPass.SCALE, -LabelGlowPass.SCALE, LabelGlowPass.SCALE);
 
         RenderSystem.disableCull();
 
@@ -102,58 +273,79 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 light = 0;
             }
 
-            this.renderText(context, consumers, renderer, light);
+            this.renderText(context, root, consumers, renderer, light);
         }
         finally
         {
             CustomVertexConsumerProvider.clearRunnables();
             RenderSystem.enableDepthTest();
             RenderSystem.enableCull();
-            context.stack.pop();
         }
     }
 
-    private void renderText(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
+    private float alpha(FormRenderingContext context, float alpha)
+    {
+        return context.isPicking() ? alpha : ColorElementPlans.bodyOf(ColorModifierPlans.planOf(this.form)).alphaOfForm(alpha);
+    }
+
+    private void renderText(FormRenderingContext context, MatrixStack root, CustomVertexConsumerProvider consumers, TextRenderer renderer, int light)
     {
         String content = StringUtils.processColoredText(this.form.text.get());
-        List<String> lines = this.resolveLines(renderer, content);
-        boolean multiline = lines.size() > 1;
-
+        List<String> rawLines = this.resolveLines(renderer, content);
+        boolean multiline = rawLines.size() > 1;
         int w = 0;
 
-        for (String line : lines)
+        for (String line : rawLines)
         {
             w = Math.max(renderer.getWidth(line) - 1, w);
         }
 
-        int h = (renderer.fontHeight - 2) + (lines.size() - 1) * LINE_HEIGHT;
+        int h = (renderer.fontHeight - 2) + (rawLines.size() - 1) * LINE_HEIGHT;
         int x = (int) (-w * this.form.anchorX.get());
         int y = (int) (-h * this.form.anchorY.get());
+        List<LabelOutlinePass.OutlineLine> layoutLines = this.buildLayoutLines(renderer, rawLines, multiline, w, x, y);
 
         Color shadowColor = this.form.shadowColor.get().copy();
         Color textColor = this.form.color.get().copy();
 
         shadowColor.mul(context.color);
+        shadowColor.a = this.alpha(context, shadowColor.a);
         textColor.mul(context.color);
+        textColor.a = this.alpha(context, textColor.a);
 
-        if (shadowColor.a > 0F)
+        int width = w;
+        int height = h;
+
+        LabelGlowPass.drawText(this.form, root, x, y, width, height, textColor, light, (redraw, argb) ->
         {
-            context.stack.push();
-            context.stack.translate(0F, 0F, -0.1F);
-            this.drawLines(
-                context, consumers, renderer, lines, multiline, w,
-                x + this.form.shadowX.get(), y + this.form.shadowY.get(),
-                shadowColor.getARGBColor(), light
-            );
-            context.stack.pop();
+            if (!redraw)
+            {
+                this.outlinePass.drawOutline(this.form, context, root, consumers, renderer, light, textColor.a, layoutLines, x, y, width, height, this.routed, this.onlyShell);
+            }
+
+            if (this.onlyShell != null)
+            {
+                return;
+            }
+
+            if (!redraw && shadowColor.a > 0F)
+            {
+                context.stack.push();
+                context.stack.translate(0F, 0F, -0.1F);
+                this.drawPositionedLines(context, consumers, renderer, layoutLines, this.form.shadowX.get(), this.form.shadowY.get(), shadowColor.getARGBColor(), light);
+                context.stack.pop();
+            }
+
+            this.drawPositionedLines(context, consumers, renderer, layoutLines, 0F, 0F, argb, light);
+            RenderSystem.enableDepthTest();
+            consumers.draw();
+        });
+
+        if (this.onlyShell == null)
+        {
+            this.outlinePass.drawGlint(this.form, context, root, consumers, renderer, textColor.a, light, layoutLines);
+            this.renderBackground(context, x, y, w, h);
         }
-
-        this.drawLines(context, consumers, renderer, lines, multiline, w, x, y, textColor.getARGBColor(), light);
-
-        RenderSystem.enableDepthTest();
-        consumers.draw();
-
-        this.renderBackground(context, x, y, w, h);
     }
 
     private List<String> resolveLines(TextRenderer renderer, String content)
@@ -180,40 +372,31 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         return lines;
     }
 
-    private void drawLines(
-        FormRenderingContext context,
-        CustomVertexConsumerProvider consumers,
-        TextRenderer renderer,
-        List<String> lines,
-        boolean multiline,
-        int maxWidth,
-        float baseX,
-        float baseY,
-        int argb,
-        int light
-    )
+    private List<LabelOutlinePass.OutlineLine> buildLayoutLines(TextRenderer renderer, List<String> lines, boolean multiline, int width, int x, int y)
     {
+        List<LabelOutlinePass.OutlineLine> out = new ArrayList<>(lines.size());
         boolean anchorLines = multiline && this.form.anchorLines.get();
         float anchorX = this.form.anchorX.get();
-        float lineY = baseY;
+        int lineY = y;
 
         for (String line : lines)
         {
-            float lineX = baseX + (anchorLines ? (int) ((maxWidth - renderer.getWidth(line)) * anchorX) : 0);
+            int lineX = x + (anchorLines ? (int) ((width - renderer.getWidth(line)) * anchorX) : 0);
 
-            renderer.draw(
-                line,
-                lineX,
-                lineY,
-                argb, false,
-                context.stack.peek().getPositionMatrix(),
-                consumers,
-                TextRenderer.TextLayerType.NORMAL,
-                0,
-                light
-            );
-
+            out.add(new LabelOutlinePass.OutlineLine(line, lineX, lineY));
             lineY += LINE_HEIGHT;
+        }
+
+        return out;
+    }
+
+    private void drawPositionedLines(FormRenderingContext context, CustomVertexConsumerProvider consumers, TextRenderer renderer, List<LabelOutlinePass.OutlineLine> lines, float dx, float dy, int argb, int light)
+    {
+        Matrix4f matrix = context.stack.peek().getPositionMatrix();
+
+        for (LabelOutlinePass.OutlineLine line : lines)
+        {
+            LabelGlowPass.drawVisible(renderer, line.text(), line.x() + dx, line.y() + dy, argb, false, matrix, consumers, TextRenderer.TextLayerType.NORMAL, 0, light);
         }
     }
 
@@ -223,6 +406,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         Color color = this.form.background.get().copy();
 
         color.mul(context.color);
+        color.a = this.alpha(context, color.a);
 
         if (color.a <= 0F)
         {

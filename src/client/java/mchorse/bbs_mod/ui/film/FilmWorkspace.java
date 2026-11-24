@@ -3,9 +3,13 @@ package mchorse.bbs_mod.ui.film;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelinePanel;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.replays.UIReplayPanelsMerged;
+import mchorse.bbs_mod.ui.film.variables.FilmVariablesHost;
+import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
 import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
@@ -29,6 +33,8 @@ final class FilmWorkspace extends UIElement
             case "main" -> UIKeys.FILM_WORKSPACE_CAMERA;
             case "replayTimeline" -> UIKeys.FILM_WORKSPACE_CHANNELS;
             case "actionTimeline" -> UIKeys.FILM_WORKSPACE_ACTIONS;
+            case UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID -> UIKeys.FILM_WORKSPACE_MODIFIERS;
+            case UIFilmPanel.PANEL_VARIABLES_ID -> UIKeys.FILM_WORKSPACE_VARIABLES;
             case "preview" -> UIKeys.FILM_WORKSPACE_PREVIEW;
             case UIFreeCameraPanel.ID -> UIKeys.FILM_FREE_VIEW_TITLE;
             case UIFilmCommitsView.ID -> UIKeys.COLLAB_COMMITS_TITLE;
@@ -59,9 +65,60 @@ final class FilmWorkspace extends UIElement
             this.film.preview, this.film.freeCamera, this.film.commitsView,
             this.film.replayEditor.replaysList, this.film.replayEditor.replayProperties);
 
+        this.syncModifiersFeature();
+
         if (FilmLayoutController.isReplayPropertiesMerged())
         {
             this.mergeReplayPanels();
+        }
+    }
+
+    /**
+     * Mount or tear down the Modifiers timeline when
+     * {@link BBSSettings#modifiersEnabled} toggles without reopening the film.
+     */
+    void syncModifiersFeature()
+    {
+        String id = UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID;
+        boolean want = ModifiersFeatures.isEnabled();
+        UIElement existing = this.film.panelById.get(id);
+
+        if (want)
+        {
+            if (existing == null)
+            {
+                UIModifiersTimelinePanel modifiersTimeline = new UIModifiersTimelinePanel(this.film);
+
+                this.film.panelById.put(id, modifiersTimeline);
+                this.add(modifiersTimeline);
+            }
+        }
+        else if (existing != null)
+        {
+            existing.removeFromParent();
+            this.film.panelById.remove(id);
+        }
+
+        this.syncVariablesPanel(want);
+    }
+
+    /** The Variables panel follows the Modifiers feature: its tracks are read by the field expressions and rules of the modifiers. */
+    private void syncVariablesPanel(boolean want)
+    {
+        String id = UIFilmPanel.PANEL_VARIABLES_ID;
+        UIElement existing = this.film.panelById.get(id);
+
+        if (want && existing == null)
+        {
+            UIVariablesTimelinePanel variables = new UIVariablesTimelinePanel(new FilmVariablesHost(this.film));
+
+            this.film.panelById.put(id, variables);
+            this.add(variables);
+        }
+        else if (!want && existing != null)
+        {
+            existing.removeFromParent();
+            this.film.panelById.remove(id);
         }
     }
 

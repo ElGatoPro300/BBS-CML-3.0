@@ -46,8 +46,11 @@ public final class HotbarClip extends HudOverlayClip
     @Override
     protected void applyClip(ClipContext context, Position position)
     {
+        this.overlayContext = context;
         float local = context.relativeTick + context.transition;
-        this.layout.evaluate(local, this.envelope.factorEnabled(this.duration.get(), local));
+        this.layout.evaluate(
+            local, this.envelope.factorEnabled(this.duration.get(), local), this, context
+        );
         this.layout.overlay.renderOrder = context.count;
         if (this.layout.overlay.opacity > 0F)
         {

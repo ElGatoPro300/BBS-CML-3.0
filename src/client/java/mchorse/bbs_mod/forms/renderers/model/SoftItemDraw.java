@@ -3,7 +3,9 @@ package mchorse.bbs_mod.forms.renderers.model;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.modifiers.trail.ItemTimeShift;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
@@ -32,8 +34,11 @@ final class SoftItemDraw
      * @param stack the stack placed at the item; the body may move it freely
      * @param body  the whole draw, which sets up and undoes its own consumer state
      */
-    static void run(IEntity target, ItemStack item, float alpha, boolean ui, MatrixStack stack, Consumer<MatrixStack> body)
+    static void run(IEntity target, ItemStack item, float alpha, boolean ui, MatrixStack stack, Consumer<MatrixStack> drawing)
     {
+        /* The draw of a copy of a Trail may run after the copy is done: it keeps the delay of the items it was made with */
+        Consumer<MatrixStack> body = SoftTransparencyBrightness.nesting(ItemTimeShift.carry(drawing));
+
         if (!SoftArmorPolicy.isVisible(alpha))
         {
             return;

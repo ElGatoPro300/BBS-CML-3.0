@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.TrailForm;
@@ -106,8 +105,6 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             return;
         }
 
-        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), stack, context.isPicking());
-
         BBSModClient.getTextures().bindTexture(this.form.texture.get());
 
         stack.push();
@@ -124,7 +121,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             RenderSystem.setShader(GameRenderer::getPositionTexColorProgram);
             RenderSystem.defaultBlendFunc();
             RenderSystem.enableBlend();
-            colors.buffer(built);
+            BufferRenderer.drawWithGlobalProgram(built);
             RenderSystem.enableDepthTest();
         }
 

@@ -4,10 +4,10 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.Axis;
-import mchorse.bbs_mod.utils.joml.Matrices;
 
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import java.util.EnumSet;
@@ -30,7 +30,8 @@ public final class ReplayGizmoRenderer
             Gizmo.bakeModelViewForCapture(stack.peek().getPositionMatrix());
         }
 
-        Gizmo.INSTANCE.reorientForSpace(stack, TransformSpace.GLOBAL, view, Matrices.EMPTY_3F);
+        /* A fresh identity: a shared matrix can be written by anything that draws before the gizmo and would turn its axes */
+        Gizmo.INSTANCE.reorientForSpace(stack, TransformSpace.GLOBAL, view, new Matrix3f());
 
         if (stencil == null)
         {

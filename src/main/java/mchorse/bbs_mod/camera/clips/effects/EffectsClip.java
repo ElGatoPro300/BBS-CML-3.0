@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.values.ValueChannels;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -468,7 +469,12 @@ public class EffectsClip extends CameraClip
             if (!channel.isEmpty() && this.isGroupEnabled(getChannelCategory(channel.getId())))
             {
                 String id = channel.getId();
-                double target = EffectsParameters.finite(id, channel.interpolate(this.animated.get() ? tick : 0F));
+                double base = this.animated.get()
+                    ? channel.interpolate(ModifierClipOverlay.trackTick(context, this, id, tick))
+                    : channel.interpolate(0F);
+                /* Static mode still gets CLIP overlays; in-range gate lives in resolveValue. */
+                double sampled = ModifierClipOverlay.overlayDouble(context, this, id, base);
+                double target = EffectsParameters.finite(id, sampled);
                 double previous = values.getOrDefault(id, EffectsParameters.neutral(id));
                 values.put(id, previous + (target - previous) * factor);
             }

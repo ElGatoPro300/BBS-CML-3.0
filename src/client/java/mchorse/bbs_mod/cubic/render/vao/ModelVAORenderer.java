@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
+
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
@@ -8,6 +11,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 public class ModelVAORenderer
@@ -27,6 +31,12 @@ public class ModelVAORenderer
 
         shader.bind();
 
+        /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
+        if (OutlineBodyMask.drawing())
+        {
+            GL11.glColorMask(true, true, true, true);
+        }
+
         if (piece >= 0 && modelVAO instanceof ModelVAO limb)
         {
             limb.render(shader.getFormat(), r, g, b, a, light, overlay, piece);
@@ -35,6 +45,29 @@ public class ModelVAORenderer
         {
             modelVAO.render(shader.getFormat(), r, g, b, a, light, overlay);
         }
+        shader.unbind();
+
+        GL30.glBindVertexArray(currentVAO);
+        GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
+    }
+
+    /** Draws a run of vertices of a limb (see {@link ModelVAO#renderRange}) with the same state as {@link #render}. */
+    public static void renderRange(ShaderProgram shader, ModelVAO limb, MatrixStack stack, float r, float g, float b, float a, int light, int overlay, int first, int count)
+    {
+        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
+
+        setupUniforms(stack, shader);
+
+        shader.bind();
+
+        /* The silhouette of the body: the program leaves the color mask at nothing once bound, and the mask would receive no color */
+        if (OutlineBodyMask.drawing())
+        {
+            GL11.glColorMask(true, true, true, true);
+        }
+
+        limb.renderRange(shader.getFormat(), r, g, b, a, light, overlay, first, count);
         shader.unbind();
 
         GL30.glBindVertexArray(currentVAO);
@@ -99,6 +132,17 @@ public class ModelVAORenderer
             shader.colorModulator.set(1F, 1F, 1F, 1F);
         }
 
+        /* The glint takes its strength and its tint from the state of the render system, as in a vanilla draw */
+        if (shader.glintAlpha != null)
+        {
+            shader.glintAlpha.set(RenderSystem.getShaderGlintAlpha());
+
+            if (shader.colorModulator != null)
+            {
+                shader.colorModulator.set(RenderSystem.getShaderColor());
+            }
+        }
+
         if (shader.gameTime != null)
         {
             shader.gameTime.set(RenderSystem.getShaderGameTime());
@@ -110,5 +154,12 @@ public class ModelVAORenderer
         }
 
         RenderSystem.setupShaderLights(shader);
+
+        GlUniform unlit = shader.getUniform("Unlit");
+
+        if (unlit != null)
+        {
+            unlit.set(BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
+        }
     }
 }

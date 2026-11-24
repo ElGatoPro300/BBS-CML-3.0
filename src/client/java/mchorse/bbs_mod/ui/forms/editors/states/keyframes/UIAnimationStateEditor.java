@@ -3,21 +3,35 @@ package mchorse.bbs_mod.ui.forms.editors.states.keyframes;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.film.replays.PerLimbService;
+import mchorse.bbs_mod.film.variables.VariableReferences;
+import mchorse.bbs_mod.film.variables.VariableScope;
+import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.states.AnimationState;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierTimelineHost;
+import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelineView;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIAnimationToPoseOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
+import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
+import mchorse.bbs_mod.ui.film.variables.VariablesHost;
 import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -33,6 +47,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -40,6 +55,7 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Matrices;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -51,6 +67,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class UIAnimationStateEditor extends UIElement
 {
@@ -61,6 +80,10 @@ public class UIAnimationStateEditor extends UIElement
 
     private AnimationState state;
     private Set<String> keys = new LinkedHashSet<>();
+    private AnimationStateCategory category = AnimationStateCategory.BASE;
+    private UIAnimationStateCategoryBar categoryBar;
+    private UIModifiersTimelineView modifiersTimeline;
+    private UIVariablesTimelinePanel variablesPanel;
 
     public UIAnimationStateEditor(UIFormEditor editor)
     {
@@ -91,6 +114,7 @@ public class UIAnimationStateEditor extends UIElement
         this.draggable.hoverOnly().relative(this).x(0.5F).y(0).w(80).h(6).anchor(0.5F, 0.5F);
 
         this.add(this.draggable);
+        this.ensureModifiersUi();
     }
 
     public AnimationState getState()
@@ -114,8 +138,12 @@ public class UIAnimationStateEditor extends UIElement
 
         if (this.state == null)
         {
+            this.applyCategoryVisibility();
+            this.syncKeyframePropertiesToInspectorMode();
             return;
         }
+
+        this.ensureModifiersUi();
 
         List<UIKeyframeSheet> sheets = new ArrayList<>();
 
@@ -265,11 +293,329 @@ public class UIAnimationStateEditor extends UIElement
             this.prepend(this.keyframeEditor);
         }
 
+        if (this.modifiersTimeline != null)
+        {
+            this.modifiersTimeline.forceResync();
+        }
+
+        this.bringCategoryBarToFront();
+        this.applyCategoryVisibility();
+        this.syncKeyframePropertiesToInspectorMode();
         this.resize();
 
         if (this.keyframeEditor != null && lastEditor == null)
         {
             this.keyframeEditor.view.resetView();
+        }
+    }
+
+    public AnimationStateCategory getCategory()
+    {
+        return this.category;
+    }
+
+    public void setCategory(AnimationStateCategory category)
+    {
+        if (category == null || this.category == category)
+        {
+            return;
+        }
+
+        this.category = category;
+        this.applyCategoryVisibility();
+        this.syncKeyframePropertiesToInspectorMode();
+
+        if (this.category == AnimationStateCategory.MODIFIERS && this.modifiersTimeline != null)
+        {
+            this.modifiersTimeline.forceResync();
+        }
+    }
+
+    private void syncKeyframePropertiesToInspectorMode()
+    {
+        this.setKeyframePropertiesVisible(this.editor.getInspectorMode() == UIFormEditor.InspectorMode.KEYFRAME);
+    }
+
+    public void setKeyframePropertiesVisible(boolean visible)
+    {
+        boolean modifiersMode = this.category == AnimationStateCategory.MODIFIERS;
+
+        if (this.keyframeEditor != null)
+        {
+            this.keyframeEditor.setPropertiesVisible(visible && !modifiersMode);
+        }
+
+        if (this.modifiersTimeline != null)
+        {
+            this.modifiersTimeline.setPropertiesVisible(visible && modifiersMode);
+        }
+
+        if (this.variablesPanel != null)
+        {
+            this.variablesPanel.setPropertiesVisible(visible && this.category == AnimationStateCategory.VARIABLES);
+        }
+    }
+
+    private void ensureModifiersUi()
+    {
+        if (!ModifiersFeatures.isEnabled() || this.categoryBar != null)
+        {
+            return;
+        }
+
+        this.categoryBar = new UIAnimationStateCategoryBar(this::getCategory, this::setCategory);
+        this.categoryBar.relative(this).x(0).y(0).w(UIKeyframes.LABEL_WIDTH_DEFAULT).h(20);
+
+        this.modifiersTimeline = new UIModifiersTimelineView(new StateModifierTimelineHost());
+        this.modifiersTimeline.relative(this).full(this);
+        this.modifiersTimeline.setVisible(false);
+
+        this.variablesPanel = new UIVariablesTimelinePanel(new StateVariablesHost());
+        this.variablesPanel.relative(this).full(this);
+        this.variablesPanel.setVisible(false);
+
+        this.add(this.modifiersTimeline);
+        this.add(this.variablesPanel);
+        this.add(this.categoryBar);
+    }
+
+    private void bringCategoryBarToFront()
+    {
+        if (this.categoryBar == null)
+        {
+            return;
+        }
+
+        if (this.categoryBar.getParent() != null)
+        {
+            this.categoryBar.removeFromParent();
+        }
+
+        this.add(this.categoryBar);
+    }
+
+    private void applyCategoryVisibility()
+    {
+        boolean modifiersEnabled = ModifiersFeatures.isEnabled() && this.categoryBar != null;
+        boolean hasState = this.state != null;
+        boolean modifiersMode = modifiersEnabled && this.category == AnimationStateCategory.MODIFIERS;
+
+        if (this.categoryBar != null)
+        {
+            this.categoryBar.setVisible(modifiersEnabled && hasState);
+        }
+
+        if (this.keyframeEditor != null)
+        {
+            this.keyframeEditor.setVisible(hasState && !modifiersMode);
+        }
+
+        if (this.modifiersTimeline != null)
+        {
+            this.modifiersTimeline.setVisible(hasState && modifiersMode);
+        }
+
+        if (this.variablesPanel != null)
+        {
+            this.variablesPanel.setVisible(hasState && modifiersEnabled && this.category == AnimationStateCategory.VARIABLES);
+        }
+    }
+
+    private int getActiveLabelWidth()
+    {
+        if (this.category == AnimationStateCategory.VARIABLES)
+        {
+            return UIKeyframes.LABEL_WIDTH_DEFAULT;
+        }
+
+        if (this.category == AnimationStateCategory.MODIFIERS && this.modifiersTimeline != null)
+        {
+            return this.modifiersTimeline.getLabelWidth();
+        }
+
+        return this.keyframeEditor != null ? this.keyframeEditor.view.getLabelWidth() : UIKeyframes.LABEL_WIDTH_DEFAULT;
+    }
+
+    /** The Variables panel in the state editor: the local variables of the state, edited next to its modifiers. */
+    private class StateVariablesHost implements VariablesHost
+    {
+        @Override
+        public List<VariableScope> getScopes()
+        {
+            return List.of(VariableScope.LOCAL);
+        }
+
+        @Override
+        public VariableScope getDefaultScope()
+        {
+            return VariableScope.LOCAL;
+        }
+
+        @Override
+        public VariableTracks getStore(VariableScope scope)
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? null : current.localVariables;
+        }
+
+        @Override
+        public UIKeyframes createView(Consumer<Keyframe> picked)
+        {
+            return new UIAnimationStateKeyframes(UIAnimationStateEditor.this.editor, picked);
+        }
+
+        @Override
+        public int getDuration()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? 0 : current.duration.get();
+        }
+
+        @Override
+        public void renderBackground(UIContext context, UIKeyframes view)
+        {}
+
+        @Override
+        public Set<String> collectIssues()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? Set.of() : current.modifierKeyframes.getExpressionIssues();
+        }
+
+        @Override
+        public void clearIssues()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            if (current != null)
+            {
+                current.modifierKeyframes.clearExpressionIssues();
+            }
+        }
+
+        @Override
+        public String getUndoId()
+        {
+            return "form_animation_state_variables_editor";
+        }
+
+        @Override
+        public List<String> getReferenceTexts()
+        {
+            return VariableReferences.texts(UIAnimationStateEditor.this.state, UIAnimationStateEditor.this.editor.form);
+        }
+
+        @Override
+        public UIElement getEditTarget()
+        {
+            return UIAnimationStateEditor.this.editor.keyframeEditorContainer;
+        }
+
+        @Override
+        public void onKeyPicked()
+        {
+            UIAnimationStateEditor.this.editor.setInspectorMode(UIFormEditor.InspectorMode.KEYFRAME);
+        }
+    }
+
+    private class StateModifierTimelineHost implements ModifierTimelineHost
+    {
+        @Override
+        public ModifierStackKind getStackKind()
+        {
+            return ModifierStackKind.STATE;
+        }
+
+        @Override
+        public Form getForm()
+        {
+            return UIAnimationStateEditor.this.editor.form;
+        }
+
+        @Override
+        public ModifierKeyframeMaps getModifierKeyframes()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? null : current.modifierKeyframes;
+        }
+
+        @Override
+        public ModifierStack getContextModifierStack()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? null : current.contextModifiers;
+        }
+
+        @Override
+        public ModifierFolders getContextFolders()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? null : current.contextFolders;
+        }
+
+        @Override
+        public Icon getContextOwnershipIcon()
+        {
+            return Icons.POSE;
+        }
+
+        @Override
+        public Supplier<Integer> getDuration()
+        {
+            return () ->
+            {
+                AnimationState current = UIAnimationStateEditor.this.state;
+
+                return current == null ? 0 : current.duration.get();
+            };
+        }
+
+        @Override
+        public Function<Consumer<Keyframe>, UIKeyframes> createKeyframesView()
+        {
+            return consumer -> new UIAnimationStateKeyframes(UIAnimationStateEditor.this.editor, consumer);
+        }
+
+        @Override
+        public UIElement getEditTarget()
+        {
+            return UIAnimationStateEditor.this.editor.keyframeEditorContainer;
+        }
+
+        @Override
+        public Supplier<Integer> getEditPanelTopOffset()
+        {
+            return () -> 0;
+        }
+
+        @Override
+        public String getUndoId()
+        {
+            return "form_animation_state_modifier_keyframe_editor";
+        }
+
+        @Override
+        public ModifierKeyframeContext getKeyframeContext()
+        {
+            return ModifierKeyframeContext.ANIMATION_STATE;
+        }
+
+        @Override
+        public Runnable getPickListener()
+        {
+            return () -> UIAnimationStateEditor.this.editor.setInspectorMode(UIFormEditor.InspectorMode.KEYFRAME);
+        }
+
+        @Override
+        public void onModified()
+        {
+            UIAnimationStateEditor.this.editor.markNextUndoUnmergeable();
         }
     }
 
@@ -288,6 +634,11 @@ public class UIAnimationStateEditor extends UIElement
 
     public boolean clickViewport(UIContext context, StencilFormFramebuffer stencil)
     {
+        if (this.category != AnimationStateCategory.BASE)
+        {
+            return false;
+        }
+
         if (stencil.hasPicked() && this.state != null)
         {
             Pair<Form, String> pair = stencil.getPicked();
@@ -306,6 +657,11 @@ public class UIAnimationStateEditor extends UIElement
 
     public boolean startGizmo(UIContext context, int stencilIndex)
     {
+        if (this.category != AnimationStateCategory.BASE || this.keyframeEditor == null)
+        {
+            return false;
+        }
+
         UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(this.keyframeEditor);
         GizmoDrag drag = this.buildGizmoDrag(transform, context.getTransition());
 
@@ -433,15 +789,29 @@ public class UIAnimationStateEditor extends UIElement
             return Matrices.EMPTY_4F;
         }
 
-        Matrix4f matrix = ownFrame ? entry.matrix() : entry.origin();
+        Matrix4f matrix = MobBoneFrame.gizmo(root, bone.a, ownFrame ? entry.matrix() : entry.origin());
 
         return matrix == null ? Matrices.EMPTY_4F : matrix;
     }
 
     @Override
+    public void resize()
+    {
+        if (this.categoryBar != null && this.categoryBar.isVisible())
+        {
+            int labelWidth = this.getActiveLabelWidth();
+
+            this.categoryBar.relative(this).x(0).y(0).w(labelWidth).h(20);
+            this.categoryBar.resize();
+        }
+
+        super.resize();
+    }
+
+    @Override
     public void render(UIContext context)
     {
-        if (this.keyframeEditor != null)
+        if (this.category == AnimationStateCategory.BASE && this.keyframeEditor != null)
         {
             UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(this.keyframeEditor);
 

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -22,6 +23,8 @@ public class UIKeyframeSheet extends UIKeyframeElement
     public final KeyframeSelection selection;
     public final BaseValueBasic property;
     public final boolean isBoneTrack;
+    /** Where the track hangs in a tree of bones (the tracks of a Pose Overlay), or {@code null} when it is in no tree */
+    public TreeGuides.Meta boneMeta;
 
     public UIKeyframeSheet(int color, boolean separator, KeyframeChannel channel, BaseValueBasic property)
     {
@@ -66,20 +69,41 @@ public class UIKeyframeSheet extends UIKeyframeElement
 
     public List<Integer> sort()
     {
-        List<Keyframe> selected = this.selection.getSelected();
+        List<Keyframe> selected = new ArrayList<>(this.selection.getSelected());
         List<Integer> lastSelection = new ArrayList<>(this.selection.getIndices());
 
         this.channel.sort();
         this.selection.clear();
 
-        List keyframes = this.channel.getKeyframes();
-
+        /* Re-bind by identity (not equals) so same-tick merges stay selected. */
         for (Keyframe keyframe : selected)
         {
-            this.selection.add(keyframes.indexOf(keyframe));
+            this.selection.add(keyframe);
         }
 
         return lastSelection;
+    }
+
+    /**
+     * After mid-channel removes (e.g. same-tick coalesce), refresh selection
+     * indices for the given keyframe identities still present in the channel.
+     */
+    public void rebindSelection(List<Keyframe> keep)
+    {
+        this.selection.clear();
+
+        if (keep == null)
+        {
+            return;
+        }
+
+        for (Keyframe keyframe : keep)
+        {
+            if (keyframe != null)
+            {
+                this.selection.add(keyframe);
+            }
+        }
     }
 
     public void setTickBy(float diff, boolean dirty)
@@ -142,12 +166,21 @@ public class UIKeyframeSheet extends UIKeyframeElement
 
     public void remove(Keyframe keyframe)
     {
+        this.remove(keyframe, true);
+    }
+
+    /**
+     * @param notify when false, channel mutate without Value notify (batch
+     *               inside {@code cacheKeyframes}/{@code submitKeyframes}).
+     */
+    public void remove(Keyframe keyframe, boolean notify)
+    {
         int index = this.channel.getKeyframes().indexOf(keyframe);
 
         if (index >= 0)
         {
             this.selection.remove(index);
-            this.channel.remove(index);
+            this.channel.remove(index, notify);
         }
     }
 }

@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -14,7 +13,6 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
@@ -25,7 +23,6 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import java.util.function.Supplier;
@@ -75,11 +72,17 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
         Supplier<ShaderProgram> shader = this.getShader(context,
-            shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexLightmapColorProgram,
+            shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexColorProgram,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 
         this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
+    }
+
+    /** Whether the image never changes, so the field of its silhouette for the outline is kept (a video overrides it: its frames change). */
+    protected boolean isStill()
+    {
+        return true;
     }
 
     protected Texture getTexture(float transition)
@@ -158,35 +161,22 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             uvQuad.transform(matrix);
         }
 
-        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, picking);
         Color color = this.form.color.get().copy();
 
         color.mul(overlayColor);
 
         if (this.form.billboard.get())
         {
-            Matrix4f modelMatrix = matrices.peek().getPositionMatrix();
-            Vector3f scale = Vectors.TEMP_3F;
-
-            modelMatrix.getScale(scale);
-
-            modelMatrix.m00(1).m01(0).m02(0);
-            modelMatrix.m10(0).m11(1).m12(0);
-            modelMatrix.m20(0).m21(0).m22(1);
-
-            modelMatrix.scale(scale);
-
-            matrices.peek().getNormalMatrix().identity();
+            MatrixStackUtils.billboard(matrices);
         }
 
         float[] quadXY = {TLx, TLy, BRx, TLy, TLx, BRy, BRx, BRy};
         float[] uvXY = {uvQuad.p1.x, uvQuad.p1.y, uvQuad.p2.x, uvQuad.p2.y, uvQuad.p3.x, uvQuad.p3.y, uvQuad.p4.x, uvQuad.p4.y};
 
         TexturedQuadPass.submit(new TexturedQuadPass.Spec(
-            format, texture, shader, matrices, color, quadXY, uvXY, overlay, light,
-            ui, picking, this.form.noshadingOpacity.get(),
-            true, this.form.linear.get(), this.form.mipmap.get(),
-            false, colors
+            this.form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light,
+            ui, picking, this.isStill(), false, this.form.linear.get(), this.form.mipmap.get(),
+            1F, false, null
         ));
     }
 }

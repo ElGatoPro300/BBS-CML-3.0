@@ -1,9 +1,12 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
+import mchorse.bbs_mod.effects.color.render.ColorReplayView;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -43,7 +46,9 @@ public class SoftDrawQueue
             new Matrix4f(RenderSystem.getProjectionMatrix()),
             new Matrix4f(RenderSystem.getModelViewMatrix()),
             SoftFogSnapshot.capture(),
-            draw
+            new Vector3f(RenderSystem.shaderLightDirections[0]),
+            new Vector3f(RenderSystem.shaderLightDirections[1]),
+            ColorReplayView.keeping(OutlineGroupShells.bind(SoftTransparencyBrightness.keeping(draw)))
         ));
     }
 

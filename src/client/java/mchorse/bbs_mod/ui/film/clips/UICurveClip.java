@@ -237,4 +237,10 @@ public class UICurveClip extends UIClip<CurveClip>
 
         super.collectUndoData(data);
     }
+
+    @Override
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return this.keyframes;
+    }
 }

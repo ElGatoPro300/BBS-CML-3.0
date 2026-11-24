@@ -4,6 +4,8 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -84,10 +86,21 @@ public final class HotbarContent extends HudContent
 
     public MapType sample(float tick, boolean animated, MapType source)
     {
+        return this.sample(tick, animated, source, null, null);
+    }
+
+    public MapType sample(
+        float tick,
+        boolean animated,
+        MapType source,
+        Clip clip,
+        ClipContext<?, ?> context
+    )
+    {
         MapType result = new MapType();
         for (HotbarProperty<?> property : this.properties)
         {
-            Object value = property.sample(tick, animated);
+            Object value = property.sample(tick, animated, clip, context);
             boolean override = animated && !property.track.isEmpty();
             if (source != null && source.has(property.getId()) && !property.category.equals("visibility") && !override)
             {

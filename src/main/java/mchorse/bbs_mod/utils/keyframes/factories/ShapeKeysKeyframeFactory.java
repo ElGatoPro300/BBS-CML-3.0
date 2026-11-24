@@ -4,10 +4,13 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
-public class ShapeKeysKeyframeFactory implements IKeyframeFactory<ShapeKeys>
+public class ShapeKeysKeyframeFactory implements IKeyframeFactory<ShapeKeys>, IOverlayChannelProvider
 {
     private static Set<String> keys = new HashSet<>();
     private ShapeKeys i = new ShapeKeys();
@@ -70,5 +73,62 @@ public class ShapeKeysKeyframeFactory implements IKeyframeFactory<ShapeKeys>
         }
 
         return this.i;
+    }
+
+    @Override
+    public List<String> listOverlayChannels(Object value)
+    {
+        if (!(value instanceof ShapeKeys shapeKeys) || shapeKeys.shapeKeys.isEmpty())
+        {
+            return Collections.emptyList();
+        }
+
+        List<String> ids = new ArrayList<>(shapeKeys.shapeKeys.keySet());
+
+        Collections.sort(ids);
+
+        return ids;
+    }
+
+    @Override
+    public List<String> defaultOverlayChannels(Object value)
+    {
+        List<String> listed = this.listOverlayChannels(value);
+
+        return listed.isEmpty() ? KeyframeOverlayChannels.SCALAR_IDS : listed;
+    }
+
+    @Override
+    public float readOverlayChannel(Object value, String channelId)
+    {
+        if (!(value instanceof ShapeKeys shapeKeys) || channelId == null || channelId.isEmpty())
+        {
+            return 0F;
+        }
+
+        if (KeyframeOverlayChannels.SCALAR.equals(channelId))
+        {
+            return 0F;
+        }
+
+        return shapeKeys.shapeKeys.getOrDefault(channelId, 0F);
+    }
+
+    @Override
+    public Object writeOverlayChannel(Object value, String channelId, float channelValue)
+    {
+        if (!(value instanceof ShapeKeys shapeKeys)
+            || channelId == null
+            || channelId.isEmpty()
+            || KeyframeOverlayChannels.SCALAR.equals(channelId))
+        {
+            return value;
+        }
+
+        ShapeKeys copy = shapeKeys.copy();
+
+        copy.shapeKeys.put(channelId, channelValue);
+
+        return copy;
     }
 }

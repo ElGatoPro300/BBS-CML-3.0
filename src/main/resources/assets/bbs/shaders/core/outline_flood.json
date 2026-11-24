@@ -1,0 +1,23 @@
+{
+    "vertex": "outline_screen",
+    "fragment": "outline_flood",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [
+        {
+            "name": "Sampler0"
+        }
+    ],
+    "uniforms": [
+        {
+            "name": "Jump",
+            "type": "int",
+            "count": 1,
+            "values": [
+                1
+            ]
+        }
+    ]
+}

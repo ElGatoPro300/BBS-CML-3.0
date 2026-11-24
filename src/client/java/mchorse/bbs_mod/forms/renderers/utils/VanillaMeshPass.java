@@ -3,19 +3,17 @@ package mchorse.bbs_mod.forms.renderers.utils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
-import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
@@ -24,12 +22,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.DoubleSupplier;
-import java.util.function.Function;
 
 /**
- * Shared render pass for vanilla-mesh forms (blocks, items) that draw through
- * {@link CustomVertexConsumerProvider} with color effects, picking, and soft deferral.
+ * Shared render pass utilities for vanilla-mesh forms (blocks and items) drawn through
+ * {@link CustomVertexConsumerProvider} with UI previews, soft deferral, color passes, and picking.
  */
 public final class VanillaMeshPass
 {
@@ -59,8 +55,6 @@ public final class VanillaMeshPass
             MatrixStackUtils.multiply(matrices, uiMatrix);
             matrices.scale(scale, scale, scale);
 
-            FormColorDraw colors = new FormColorDraw(form.colorEffects.get(), matrices, false);
-
             if (beforeNormalFix != null)
             {
                 beforeNormalFix.accept(matrices);
@@ -71,11 +65,8 @@ public final class VanillaMeshPass
 
             consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
             consumers.setUI(true);
-            colors.run(() ->
-            {
-                draw.accept(matrices, consumers);
-                consumers.draw();
-            });
+            draw.accept(matrices, consumers);
+            consumers.draw();
         }
         finally
         {
@@ -85,113 +76,67 @@ public final class VanillaMeshPass
         }
     }
 
-    public static void submit3D(
-        FormRenderingContext context,
-        Form form,
-        Color formColor,
-        Consumer<MatrixStack> preTransform,
-        Function<MatrixStack, DoubleSupplier> distanceSupplier,
-        Runnable setupPicker,
-        MeshDraw draw
-    )
-    {
-        boolean picking = context.isPicking();
-        FormColorDraw colors = new FormColorDraw(form.colorEffects.get(), context.stack, picking);
-        Color tint = new Color().set(context.color);
-        int light = picking ? 0 : context.light;
-        int overlay = OverlayTexture.DEFAULT_UV;
-
-        tint.mul(formColor);
-
-        context.stack.push();
-
-        try
-        {
-            if (preTransform != null)
-            {
-                preTransform.accept(context.stack);
-            }
-
-            if (picking)
-            {
-                colors.run(() -> execute(context.stack, tint, light, overlay, setupPicker, SoftDrawMode.LIVE, draw));
-
-                return;
-            }
-
-            MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
-            DoubleSupplier distance = distanceSupplier.apply(drawStack);
-
-            /* With No shading the mesh is drawn after the shader pack composed the frame; a soft mesh is drawn
-             * later, back to front, sorted by its reference point, like any other soft form. */
-            if (SoftFlatDraw.tryDeferPostComposite(tint.a, form.noshadingOpacity.get(), context.ui, false, true, true, distance,
-                () -> colors.run(() -> execute(drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, draw))))
-            {
-                return;
-            }
-
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance,
-                () -> colors.run(() -> execute(drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, draw))))
-            {
-                colors.run(() -> execute(context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, draw));
-            }
-        }
-        finally
-        {
-            context.stack.pop();
-            RenderSystem.enableDepthTest();
-        }
-    }
-
-    /**
-     * @param setupPicker picker shader setup callback, or {@code null} when it is not a picking draw
-     * @param mode        how the draw is made: a queued replay must not leave blend, colour or depth state to the
-     *                    entry that follows it, and No shading draws with the BBS model shader
-     */
-    private static void execute(MatrixStack stack, Color tint, int light, int overlay, Runnable setupPicker, SoftDrawMode mode, MeshDraw draw)
+    public static void drawPicking(MatrixStack stack, Color tint, int light, int overlay, Runnable setupPicker, MeshDraw draw)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-        try
+        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            if (setupPicker != null)
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    setupPicker.run();
-                    RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
-                });
-            }
-            else
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    RenderSystem.enableBlend();
+            setupPicker.run();
+            RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
+        });
+        consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
+        draw.draw(stack, consumers, light, overlay);
+        consumers.draw();
+        consumers.setSubstitute(null);
+    }
 
-                    if (mode.queued())
-                    {
-                        /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
-                        RenderSystem.defaultBlendFunc();
-                        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-                        RenderSystem.depthMask(true);
-                    }
+    /** Draws vanilla layers once with the program an effect chose ({@code null}: vanilla's own). */
+    public static void drawLayers(
+        MatrixStack stack,
+        Color color,
+        int illumination,
+        int overlay,
+        ShaderProgram effect,
+        SoftDrawMode mode,
+        Consumer<RenderLayer> pack,
+        MeshDraw draw
+    )
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-                    if (mode == SoftDrawMode.NOSHADING)
-                    {
-                        RenderSystem.setShader(BBSShaders::getModel);
-                    }
-                });
-            }
-
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-            draw.draw(stack, consumers, light, overlay);
-            consumers.draw();
-        }
-        finally
+        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            consumers.setSubstitute(null);
-            CustomVertexConsumerProvider.clearRunnables();
-        }
+            RenderSystem.enableBlend();
+
+            if (mode.queued())
+            {
+                /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
+                RenderSystem.defaultBlendFunc();
+                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                RenderSystem.depthMask(true);
+            }
+
+            if (mode == SoftDrawMode.NOSHADING)
+            {
+                RenderSystem.setShader(BBSShaders::getModel);
+            }
+
+            if (effect != null)
+            {
+                RenderSystem.setShader(() -> effect);
+            }
+
+            /* The effects of a pass of a shader pack go into the program the layer chose, after the state of the draw. */
+            if (pack != null)
+            {
+                pack.accept(layer);
+            }
+        });
+        consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+        draw.draw(stack, consumers, illumination, overlay);
+        consumers.draw();
+        consumers.setSubstitute(null);
     }
 
     private VanillaMeshPass()

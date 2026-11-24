@@ -1,0 +1,52 @@
+{
+    "vertex": "outline_screen",
+    "fragment": "outline_range",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [
+        {
+            "name": "Sampler0"
+        },
+        {
+            "name": "Sampler1"
+        }
+    ],
+    "uniforms": [
+        {
+            "name": "Radius",
+            "type": "float",
+            "count": 1,
+            "values": [
+                0
+            ]
+        },
+        {
+            "name": "Colored",
+            "type": "int",
+            "count": 1,
+            "values": [
+                0
+            ]
+        },
+        {
+            "name": "Grid",
+            "type": "float",
+            "count": 3,
+            "values": [
+                1,
+                1,
+                0
+            ]
+        },
+        {
+            "name": "Hollow",
+            "type": "int",
+            "count": 1,
+            "values": [
+                0
+            ]
+        }
+    ]
+}

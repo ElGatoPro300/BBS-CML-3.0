@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
@@ -11,12 +12,21 @@ import net.minecraft.resource.ResourceFactory;
 import net.minecraft.resource.ResourceManager;
 import net.minecraft.util.Identifier;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 public class BBSShaders
 {
     private static ShaderProgram model;
+    private static ShaderProgram textModel;
+    private static ShaderProgram textEmission;
+    private static ShaderProgram textGlowCapture;
     private static ShaderProgram colorEffects;
     private static ShaderProgram glowCapture;
     private static ShaderProgram glowVisibility;
@@ -28,9 +38,17 @@ public class BBSShaders
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
     private static ShaderProgram outlineMask;
+    private static ShaderProgram outlineGeometry;
+    private static ShaderProgram outlineGeometryCapture;
+    private static ShaderProgram outlineTiles;
+    private static ShaderProgram outlineSeed;
+    private static ShaderProgram outlineFlood;
+    private static ShaderProgram outlineRange;
     private static ShaderProgram outlineHorizontal;
     private static ShaderProgram outlineComposite;
     private static ShaderProgram softArmorGlint;
+    private static ShaderProgram enchantGlint;
+    private static ShaderProgram particleMask;
     private static ShaderProgram povHandDepth;
 
     private static ShaderProgram pickerPreview;
@@ -46,8 +64,16 @@ public class BBSShaders
 
     public static void setup()
     {
-        FormUtilsClient.resetColorShaders();
+        /* The arrays of the colour shader have the sizes of the setting, held back by the uniform space of the card; they are
+         * read here because the shaders are compiled with them */
+        int requested = BBSSettings.colorEffectLimit == null ? ColorLimits.MINIMUM : BBSSettings.colorEffectLimit.get();
+
+        ColorLimits.compile(ColorLimits.of(requested, GL11.glGetInteger(GL20.GL_MAX_FRAGMENT_UNIFORM_COMPONENTS)));
+
         if (model != null) model.close();
+        if (textModel != null) textModel.close();
+        if (textEmission != null) textEmission.close();
+        if (textGlowCapture != null) textGlowCapture.close();
         if (colorEffects != null) colorEffects.close();
         if (glowCapture != null) glowCapture.close();
         if (glowVisibility != null) glowVisibility.close();
@@ -59,9 +85,17 @@ public class BBSShaders
         if (subtitles != null) subtitles.close();
         if (imageOverlay != null) imageOverlay.close();
         if (outlineMask != null) outlineMask.close();
+        if (outlineGeometry != null) outlineGeometry.close();
+        if (outlineGeometryCapture != null) outlineGeometryCapture.close();
+        if (outlineTiles != null) outlineTiles.close();
+        if (outlineSeed != null) outlineSeed.close();
+        if (outlineFlood != null) outlineFlood.close();
+        if (outlineRange != null) outlineRange.close();
         if (outlineHorizontal != null) outlineHorizontal.close();
         if (outlineComposite != null) outlineComposite.close();
         if (softArmorGlint != null) softArmorGlint.close();
+        if (enchantGlint != null) enchantGlint.close();
+        if (particleMask != null) particleMask.close();
         if (povHandDepth != null) povHandDepth.close();
 
         if (pickerPreview != null) pickerPreview.close();
@@ -75,6 +109,9 @@ public class BBSShaders
             ResourceFactory factory = new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager());
 
             model = new ShaderProgram(factory, "model", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            textModel = new ShaderProgram(factory, "text_model", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
+            textEmission = new ShaderProgram(factory, "text_emission", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
+            textGlowCapture = new ShaderProgram(factory, "text_glow_capture", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
             colorEffects = new ShaderProgram(factory, "color_effects", VertexFormats.POSITION_TEXTURE);
             glowCapture = new ShaderProgram(factory, "glow_capture", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             glowVisibility = new ShaderProgram(factory, "glow_visibility", VertexFormats.POSITION_TEXTURE);
@@ -86,9 +123,16 @@ public class BBSShaders
             subtitles = new ShaderProgram(factory, "subtitles", VertexFormats.POSITION_TEXTURE_COLOR);
             imageOverlay = new ShaderProgram(factory, "image_overlay", VertexFormats.POSITION_TEXTURE_COLOR);
             outlineMask = new ShaderProgram(factory, "outline_mask", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            outlineGeometry = new ShaderProgram(factory, "outline_geometry", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            outlineGeometryCapture = new ShaderProgram(factory, "outline_geometry_capture", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            outlineTiles = new ShaderProgram(factory, "outline_tiles", VertexFormats.POSITION_TEXTURE);
+            outlineSeed = new ShaderProgram(factory, "outline_seed", VertexFormats.POSITION_TEXTURE);
+            outlineFlood = new ShaderProgram(factory, "outline_flood", VertexFormats.POSITION_TEXTURE);
+            outlineRange = new ShaderProgram(factory, "outline_range", VertexFormats.POSITION_TEXTURE);
             outlineHorizontal = new ShaderProgram(factory, "outline_horizontal", VertexFormats.POSITION_TEXTURE);
             outlineComposite = new ShaderProgram(factory, "outline_composite", VertexFormats.POSITION_TEXTURE);
             softArmorGlint = new ShaderProgram(factory, "soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            enchantGlint = new ShaderProgram(factory, "enchant_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             povHandDepth = new ShaderProgram(factory, "pov_hand_depth", VertexFormats.POSITION_TEXTURE);
 
             pickerPreview = new ShaderProgram(factory, "picker_preview", VertexFormats.POSITION_TEXTURE_COLOR);
@@ -96,6 +140,7 @@ public class BBSShaders
             pickerBillboardNoShading = new ShaderProgram(factory, "picker_billboard_no_shading", VertexFormats.POSITION_TEXTURE_LIGHT_COLOR);
             pickerParticles = new ShaderProgram(factory, "picker_particles", VertexFormats.POSITION_COLOR_TEXTURE_LIGHT);
             pickerModels = new ShaderProgram(factory, "picker_models", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            particleMask = new ShaderProgram(factory, "particle_mask", VertexFormats.POSITION_TEXTURE_COLOR_LIGHT);
         }
         catch (IOException e)
         {
@@ -103,9 +148,33 @@ public class BBSShaders
         }
     }
 
+    /** The sizes the colour shader was compiled with: effects of the shader and masks per effect. */
+    public static ColorLimits getColorLimits()
+    {
+        return ColorLimits.compiled();
+    }
+
     public static ShaderProgram getModel()
     {
         return model;
+    }
+
+    /** The model shader for the text layers of vanilla, which have no normal or overlay. */
+    public static ShaderProgram getTextModel()
+    {
+        return textModel;
+    }
+
+    /** The emission shader (glow and luminous redraws) for the text layers of vanilla. */
+    public static ShaderProgram getTextEmission()
+    {
+        return textEmission;
+    }
+
+    /** The glow capture shader for the text layers of vanilla. */
+    public static ShaderProgram getTextGlowCapture()
+    {
+        return textGlowCapture;
     }
 
     public static ShaderProgram getPovHandDepth()
@@ -143,15 +212,52 @@ public class BBSShaders
         return darkening ? surfaceDarkening : surfaceEmission;
     }
 
+    /** The enchantment glint of the Glint modifier on a model: masked by the texture of the model, with the glow in the dark and the form mapping. */
+    public static ShaderProgram getEnchantGlint()
+    {
+        return enchantGlint;
+    }
+
     /** The enchantment glint masked by the armor texture, for the armor of soft forms. */
     public static ShaderProgram getSoftArmorGlint()
     {
         return softArmorGlint;
     }
 
+    /** The program of the outline that writes the radiance of a halo, as the capture of a glow does (no blending of its own). */
+    public static ShaderProgram getOutlineGeometryCapture()
+    {
+        return outlineGeometryCapture;
+    }
+
+    public static ShaderProgram getOutlineGeometry()
+    {
+        return outlineGeometry;
+    }
+
     public static ShaderProgram getOutlineMask()
     {
         return outlineMask;
+    }
+
+    public static ShaderProgram getOutlineTiles()
+    {
+        return outlineTiles;
+    }
+
+    public static ShaderProgram getOutlineSeed()
+    {
+        return outlineSeed;
+    }
+
+    public static ShaderProgram getOutlineFlood()
+    {
+        return outlineFlood;
+    }
+
+    public static ShaderProgram getOutlineRange()
+    {
+        return outlineRange;
     }
 
     public static ShaderProgram getOutlineHorizontal()
@@ -194,6 +300,12 @@ public class BBSShaders
         return pickerBillboardNoShading;
     }
 
+    /** The program a particle form draws with when its colour masks are read inside each particle; {@code null} if it did not compile. */
+    public static ShaderProgram getParticleMaskProgram()
+    {
+        return particleMask;
+    }
+
     public static ShaderProgram getPickerParticlesProgram()
     {
         return pickerParticles;
@@ -219,6 +331,20 @@ public class BBSShaders
             if (id.getPath().contains("/core/"))
             {
                 return this.manager.getResource(new Identifier(BBSMod.MOD_ID, id.getPath()));
+            }
+
+            /* The colour include is written with the limits the shader is compiled with */
+            if (id.getPath().endsWith("/bbs_color_mask.glsl"))
+            {
+                Optional<Resource> include = this.manager.getResource(id);
+
+                return include.map((resource) -> new Resource(resource.getPack(), () ->
+                {
+                    try (InputStream stream = resource.getInputStream())
+                    {
+                        return new ByteArrayInputStream(ColorLimits.compiled().patch(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8));
+                    }
+                }));
             }
 
             return this.manager.getResource(id);
