@@ -66,7 +66,8 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     {
         super.render3D(context);
 
-        if (BBSRendering.isIrisShadowPass() || context.type == FormRenderType.ITEM_INVENTORY)
+        /* A shadow bake of an addon would add a sample of its own matrices to the record shared with the main draw */
+        if (BBSRendering.isIrisShadowPass() || BBSRendering.isExternalShadowPass() || context.type == FormRenderType.ITEM_INVENTORY)
         {
             return;
         }
