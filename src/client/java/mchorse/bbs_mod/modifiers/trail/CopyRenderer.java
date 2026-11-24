@@ -1,0 +1,212 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+import mchorse.bbs_mod.cubic.BakedPose;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.effects.ICopyModifier;
+import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import org.joml.Quaternionf;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The one place that turns the draw state of a copy into what the renderer
+ * reads: the colour (opacity and tint), the baked poses, the per-bone changes,
+ * the body-part switch and the local transform on the matrix stack. The film,
+ * live and preview adapters only decide where the copy goes, which time it
+ * shows and how it is lit; everything else about how a copy looks is written
+ * here, once.
+ */
+public final class CopyRenderer
+{
+    private CopyRenderer()
+    {
+    }
+
+    /** The draw state of a copy as the Trail planned it. */
+    public static InstanceDrawState stateOf(
+        CopyGenerator generator, CopyInstance instance, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick
+    )
+    {
+        InstanceDrawState state = InstanceDrawState.of(instance);
+
+        if (CopyAdapters.skipsBodyParts(generator, context, maps, tick))
+        {
+            state.hideBodyParts();
+        }
+
+        return state;
+    }
+
+    /**
+     * The draw state of a copy after the modifiers that come behind the
+     * generator had their say: every {@link ICopyModifier} placed after the
+     * outermost Trail runs, in stack order, with its own tick (the Trail timing
+     * applies), the instance of the copy and the rule overrides of that copy.
+     * The state composes what they write, so they never look at each other.
+     *
+     * @param trails the Trails of the nesting, outermost first
+     * @param now    the current time the Trails were planned at
+     */
+    public static InstanceDrawState stateOf(
+        CopyGenerator generator,
+        CopyInstance instance,
+        List<Modifier> ordered,
+        List<CopyGenerator> trails,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        double now
+    )
+    {
+        InstanceDrawState state = stateOf(generator, instance, context, maps, (float) now);
+        int from = -1;
+
+        for (int i = 0; i < ordered.size(); i++)
+        {
+            if (ordered.get(i) == generator.modifier())
+            {
+                from = i;
+
+                break;
+            }
+        }
+
+        Map<Modifier, Float> ticks = null;
+        float copyTime = (float) instance.time();
+        ModifierEnv env = new ModifierEnv(copyTime, context, maps, instance.context());
+
+        for (int i = from + 1; from >= 0 && i < ordered.size(); i++)
+        {
+            if (!(ordered.get(i) instanceof ICopyModifier effect))
+            {
+                continue;
+            }
+
+            if (ticks == null)
+            {
+                /* The rules are evaluated once for this copy, then every modifier reads them. */
+                ModifierRuleHost.prepareAtPresent(maps, context, (float) now, ordered, instance.context());
+                ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, context, maps);
+            }
+
+            /* A rule on the time of the modifier replaces or shifts the tick it reads its own keys at */
+            float at = ModifierOwnTime.resolveHost(maps, ordered.get(i).instanceId.get(), ticks.getOrDefault(ordered.get(i), copyTime));
+
+            effect.applyToCopy(state, env.withTick(at));
+        }
+
+        return state;
+    }
+
+    /**
+     * The modifiers below the Trail, applied to the group: call it after the
+     * position of the copy and before {@link #applyLocalTransform}, with the
+     * result side armed (see {@code CopyAdapters#setResultSide}).
+     */
+    public static void applyGroupPose(PoseStack stack, Form form)
+    {
+        FormUtilsClient.getRenderer(form).applyGroupPose(stack);
+    }
+
+    /**
+     * Fills the render context of a copy from its state.
+     *
+     * @param baseColor the colour the original is drawn with (opacity and tint multiply onto it)
+     * @param baked     the baked poses to draw instead of solving again, or {@code null}
+     */
+    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked)
+    {
+        int color = Colors.mulA(baseColor, (float) state.alpha());
+
+        if (state.isTinted())
+        {
+            color = tint(color, state);
+        }
+
+        copy.color = color;
+        copy.bakedPoses = baked;
+        copy.limbDeltas = limbDeltas(form, state);
+        copy.skipBodyParts = state.skipBodyParts();
+        copy.drawEffects = state.effects().isEmpty() ? null : new ArrayList<>(state.effects());
+    }
+
+    /**
+     * The same, for a Trail in the Limb scope: a copy of a mob shows only the bones the trail reaches.
+     *
+     * @param weights the weights of the bones of the root form ({@link CopyLimbFilter#weights}), or {@code null}
+     */
+    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked, Map<String, Float> weights)
+    {
+        configure(copy, baseColor, form, state, baked);
+
+        copy.limbBones = form instanceof MobForm ? CopyLimbFilter.reached(weights) : null;
+    }
+
+    /**
+     * Rotation, scale and pivot of a copy, applied after its position: the
+     * form turns and grows around the pivot (a point of the form, in blocks).
+     */
+    public static void applyLocalTransform(PoseStack stack, InstanceDrawState state)
+    {
+        if (!state.hasLocalTransform())
+        {
+            return;
+        }
+
+        float px = (float) state.pivotX();
+        float py = (float) state.pivotY();
+        float pz = (float) state.pivotZ();
+
+        stack.translate((float) state.localX(), (float) state.localY(), (float) state.localZ());
+        stack.translate(px, py, pz);
+
+        if (state.rotateX() != 0D || state.rotateY() != 0D || state.rotateZ() != 0D)
+        {
+            stack.mulPose(new Quaternionf().rotationXYZ(
+                (float) Math.toRadians(state.rotateX()), (float) Math.toRadians(state.rotateY()), (float) Math.toRadians(state.rotateZ())
+            ));
+        }
+
+        stack.scale((float) state.scaleX(), (float) state.scaleY(), (float) state.scaleZ());
+        stack.translate(-px, -py, -pz);
+    }
+
+    private static Map<Form, CopyLimbDeltas> limbDeltas(Form form, InstanceDrawState state)
+    {
+        if (state.limbs().isEmpty())
+        {
+            return null;
+        }
+
+        Map<Form, CopyLimbDeltas> map = new IdentityHashMap<>();
+
+        map.put(form, state.limbs());
+
+        return map;
+    }
+
+    private static int tint(int color, InstanceDrawState state)
+    {
+        int a = color >>> 24 & 255;
+        int r = Math.round((color >> 16 & 255) * (float) Math.max(0D, Math.min(1D, state.tintR())));
+        int g = Math.round((color >> 8 & 255) * (float) Math.max(0D, Math.min(1D, state.tintG())));
+        int b = Math.round((color & 255) * (float) Math.max(0D, Math.min(1D, state.tintB())));
+
+        return a << 24 | r << 16 | g << 8 | b;
+    }
+}

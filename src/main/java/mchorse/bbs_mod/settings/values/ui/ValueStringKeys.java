@@ -15,6 +15,12 @@ public class ValueStringKeys extends BaseValueBasic<Set<String>>
     }
 
     @Override
+    protected Set<String> copyValue(Set<String> value)
+    {
+        return value == null ? new HashSet<>() : new HashSet<>(value);
+    }
+
+    @Override
     public BaseType toData()
     {
         ListType list = new ListType();

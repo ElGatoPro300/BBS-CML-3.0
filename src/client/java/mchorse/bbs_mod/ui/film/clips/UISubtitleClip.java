@@ -177,4 +177,10 @@ public final class UISubtitleClip extends UIClip<SubtitleClip>
             this.editor.embedView(this.keyframes);
         }
     }
+
+    @Override
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return this.keyframes;
+    }
 }

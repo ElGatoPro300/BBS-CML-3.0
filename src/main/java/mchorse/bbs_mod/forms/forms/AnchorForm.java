@@ -4,6 +4,5 @@ public class AnchorForm extends Form
 {
     public AnchorForm()
     {
-        this.colorEffects.invisible();
     }
 }

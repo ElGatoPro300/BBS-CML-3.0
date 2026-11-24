@@ -2,7 +2,7 @@ package mchorse.bbs_mod.ui.dashboard;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.world.WorldControlHelper;
+import mchorse.bbs_mod.client.level.WorldControlHelper;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.projects.ProjectTrail;
@@ -338,6 +338,9 @@ public class UIMenuBar extends UIElement
             return;
         }
 
+        /* The home screen may not be in the interface (another editor is open), so the window goes in the context of the menu bar */
+        UIContext context = this.getContext();
+
         for (ContentType type : film.selectionPanel.getTypes())
         {
             if (!type.canCreate())
@@ -345,7 +348,7 @@ public class UIMenuBar extends UIElement
                 continue;
             }
             this.row(menu, film.selectionPanel.getTypeIcon(type), film.selectionPanel.getTypeLabel(type),
-                () -> film.selectionPanel.addTyped(type));
+                () -> film.selectionPanel.addTyped(type, context));
         }
     }
 

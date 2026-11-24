@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.ui.particles;
 
-import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.ParticleFormRenderer;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.InverseView;
@@ -13,7 +13,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.utils.PreviewTickClock;
 
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3x2fc;
@@ -82,10 +81,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         GlStateManager._enableBlend();
         GlStateManager._enableDepthTest();
-        boolean shadersEnabled = BBSRendering.isIrisShadersEnabled();
-        VertexFormat format = shadersEnabled ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.PARTICLE;
-        RenderType layer = ParticleFormRenderer.getParticleLayer(shadersEnabled, false);
-        this.emitter.render(format, layer, stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
+        this.emitter.render(DefaultVertexFormat.PARTICLE, BBSShaders.vanilla(ParticleFormRenderer.PARTICLE_PIPELINE), stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
         GlStateManager._disableDepthTest();
         GlStateManager._disableBlend();
 

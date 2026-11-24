@@ -122,7 +122,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     }
 
     /**
-     * Hand the user back to the unified home. Editors other than the workspace have no
+     * InteractionHand the user back to the unified home. Editors other than the workspace have no
      * home of their own, so a new tab, or the last one closing, lands there instead.
      */
     private void openWorkspaceHome()

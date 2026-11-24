@@ -41,6 +41,8 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
 
         public static void apply(UIKeyframes editor, Keyframe keyframe, Consumer<Transform> consumer)
         {
+            boolean edited = false;
+
             for (UIKeyframeSheet sheet : editor.getGraph().getSheets())
             {
                 if (sheet.channel.getFactory() != keyframe.getFactory())
@@ -52,12 +54,31 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
                 {
                     if (kf.getValue() instanceof Transform transform)
                     {
+                        edited |= kf == keyframe;
                         kf.preNotify();
                         consumer.accept(transform);
                         kf.postNotify();
                     }
                 }
             }
+
+            /*
+             * The keyframe the controls show is always edited, even when the selection holds others: the setters give the change as the
+             * difference to its values, so a shown keyframe that stays still would get the same difference added on every update, and the
+             * rotation would grow for as long as the drag lasts
+             */
+            if (!edited && keyframe.getValue() instanceof Transform transform)
+            {
+                keyframe.preNotify();
+                consumer.accept(transform);
+                keyframe.postNotify();
+            }
+        }
+
+        /** @return the values the setters measure their change against: the ones of the keyframe the controls show, which {@link #apply} edits */
+        private Transform reference()
+        {
+            return this.editor.keyframe.getValue() instanceof Transform value ? value : this.getTransform();
         }
 
         @Override
@@ -101,7 +122,7 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
         @Override
         public void setP(Axis axis, double x, double y, double z)
         {
-            Transform transform = this.getTransform();
+            Transform transform = this.reference();
             float dx = (float) (x - (transform != null ? transform.pivot.x : 0F));
             float dy = (float) (y - (transform != null ? transform.pivot.y : 0F));
             float dz = (float) (z - (transform != null ? transform.pivot.z : 0F));
@@ -117,7 +138,7 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
         @Override
         public void setT(Axis axis, double x, double y, double z)
         {
-            Transform transform = this.getTransform();
+            Transform transform = this.reference();
             float dx = (float) (x - (transform != null ? transform.translate.x : 0F));
             float dy = (float) (y - (transform != null ? transform.translate.y : 0F));
             float dz = (float) (z - (transform != null ? transform.translate.z : 0F));
@@ -133,7 +154,7 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
         @Override
         public void setS(Axis axis, double x, double y, double z)
         {
-            Transform transform = this.getTransform();
+            Transform transform = this.reference();
             float dx = (float) (x - (transform != null ? transform.scale.x : 1F));
             float dy = (float) (y - (transform != null ? transform.scale.y : 1F));
             float dz = (float) (z - (transform != null ? transform.scale.z : 1F));
@@ -155,7 +176,7 @@ public class UITransformKeyframeFactory extends UIKeyframeFactory<Transform>
         @Override
         public void setR(Axis axis, double x, double y, double z)
         {
-            Transform transform = this.getTransform();
+            Transform transform = this.reference();
 
             if (transform != null && transform.rotationMode == Transform.RotationMode.QUATERNION)
             {

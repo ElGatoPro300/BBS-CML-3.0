@@ -1,0 +1,18 @@
+package mchorse.bbs_mod.mixin.client;
+
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.Identifier;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
+
+import java.util.Map;
+
+/** The sprites of an atlas, which the outline looks through to find the one a recorded quad reads. */
+@Mixin(TextureAtlas.class)
+public interface SpriteAtlasTextureAccessor
+{
+    @Accessor("texturesByName")
+    Map<Identifier, TextureAtlasSprite> bbs$sprites();
+}

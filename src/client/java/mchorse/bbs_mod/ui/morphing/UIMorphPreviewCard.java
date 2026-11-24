@@ -10,7 +10,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 
-/** World viewport using the shared model viewer's orbit, pan and zoom controls. */
+/** Level viewport using the shared model viewer's orbit, pan and zoom controls. */
 public class UIMorphPreviewCard extends UIModelRenderer
 {
     @Override

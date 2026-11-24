@@ -1,13 +1,21 @@
 package mchorse.bbs_mod.client.render;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
 public class EntityPreviewRenderHelper
 {
@@ -27,6 +35,50 @@ public class EntityPreviewRenderHelper
             EntityRenderState state = renderer.createRenderState(entity, tickDelta);
             state.lightCoords = light;
             FormRenderCommands.get().render(queue -> renderer.submit(state, matrices, queue, new CameraRenderState()));
+        }
+    }
+
+    public static void renderEntityTo(Entity entity, PoseStack matrices, float tickDelta, int light, MultiBufferSource target)
+    {
+        if (entity == null || target == null)
+        {
+            return;
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        EntityRenderDispatcher manager = mc.getEntityRenderDispatcher();
+        EntityRenderer renderer = manager.getRenderer(entity);
+
+        if (renderer == null)
+        {
+            return;
+        }
+
+        EntityRenderState state = renderer.createRenderState(entity, tickDelta);
+
+        state.lightCoords = light;
+
+        MultiBufferSource.BufferSource immediate = new MultiBufferSource.BufferSource(new ByteBufferBuilder(256), new Object2ObjectLinkedOpenHashMap<>())
+        {
+            @Override
+            public VertexConsumer getBuffer(RenderType layer)
+            {
+                return target.getBuffer(layer);
+            }
+
+            @Override
+            public void endBatch()
+            {}
+        };
+
+        try (FeatureRenderDispatcher dispatcher = new FeatureRenderDispatcher(new SubmitNodeStorage(),
+            mc.getModelManager(), immediate, mc.getAtlasManager(),
+            mc.renderBuffers().outlineBufferSource(), mc.renderBuffers().crumblingBufferSource(), mc.font,
+            mc.gameRenderer.getGameRenderState()))
+        {
+            renderer.submit(state, matrices, dispatcher.getSubmitNodeStorage(), new CameraRenderState());
+            dispatcher.renderAllFeatures();
+            dispatcher.endFrame();
         }
     }
 }

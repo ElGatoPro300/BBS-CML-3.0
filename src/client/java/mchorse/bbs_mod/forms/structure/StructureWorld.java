@@ -55,7 +55,7 @@ import java.util.Map;
 /**
  * StructureWorld
  *
- * Mock World backing block entity renderers (chests, signs, skulls, etc.) of a structure form,
+ * Mock Level backing block entity renderers (chests, signs, skulls, etc.) of a structure form,
  * redirecting state queries to StructureRenderData so neighboring connections resolve accurately.
  */
 public class StructureWorld extends Level

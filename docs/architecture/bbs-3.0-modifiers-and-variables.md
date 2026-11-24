@@ -1,5 +1,7 @@
 # BBS 3.0 — Modifiers and Variables Timelines
 
+> **Superseded in part (2026-10-21):** the generic hook described below (`Modifier#evaluate(ModifierContext)`, `RenderModifierState`, `ModifierPipelineCategory`) was never wired and has been removed. Modifiers take part through **capabilities**: see [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) and [how-to-modifier.md](how-to-modifier.md).
+
 This document defines the design for two BBS 3.0 timeline systems to be
 implemented in this greenfield repository:
 
@@ -17,8 +19,10 @@ centralized animation control.
 
 * Existing timelines stay unchanged. Camera clips, action clips, and replay
   keyframes remain the base animation data.
-* Modifiers never rewrite base keyframes during normal playback. They act as an
-  additive runtime overlay, similar in spirit to pose overlay tracks.
+* Modifiers never rewrite base keyframes during normal playback. They act as a
+  non-destructive runtime overlay (similar in spirit to pose overlay tracks).
+  Transform DATA composes sequentially onto a running transform/pose; numeric
+  channels may still accumulate additively unless a type documents otherwise.
 * Forms can define modifier slots and static default values outside the film
   editor (form editor subsection).
 * Modifier keyframes for **film** live on the **replay**; modifier keyframes for
@@ -41,7 +45,8 @@ The proposed runtime evaluation order is:
 2. Evaluate global and local variable tracks when in a **film** context.
 3. Resolve each form's modifier stack: form defaults + **context keyframes**
    (replay in films; animation state only outside the film evaluation path).
-4. Evaluate modifiers bottom-to-top as an additive overlay.
+4. Evaluate modifiers top-to-bottom as a sequential overlay (form stack, then
+   context stack): each DATA step updates running pipeline state for the steps below it.
 5. Send the final runtime state to forms, actors, renderers, and export.
 
 ```mermaid
@@ -61,7 +66,18 @@ They should only affect the final evaluated value for the current tick/frame.
 
 ---
 
-## Modifier Ownership Model (Hybrid)
+## Modifier Ownership Model (Asymmetric + hybrid keys)
+
+> **4i landed:** Timeline **Add** writes `Replay.contextModifiers` /
+> `AnimationState.contextModifiers` only; form editor owns `Form.modifiers`.
+> Timeline UI concatenates form then context (ownership icons). Evaluate:
+> form-then-context unless a context modifier is anchored between form modifiers
+> (`runs_before` / `runs_after`, see the anchors blueprint); keys still override that instance’s defaults (4h).
+>
+> **4j landed:** ownership **transfer** — promote form→keyed contexts on form
+> Remove when keys exist; film menu bake playhead + demote context→form.
+> Plan: [`modifiers-implementation-phases.md`](../plans/modifiers-implementation-phases.md)
+> §4j / [`.es.md`](../plans/modifiers-implementation-phases.es.md) §4j.
 
 ### Form owns slots and static defaults
 
@@ -70,14 +86,15 @@ with static parameter values (defaults). This is editable from a dedicated
 **Modifiers** subsection in the form editor, with or without a film open.
 
 These defaults behave like other form properties: they travel with the form
-asset and can be configured offline.
+asset and can be configured offline. Form-owned rows **mirror** onto film/state
+Modifiers timelines (MORPH icon).
 
-### Replay owns film modifier keyframes
+### Replay owns film-only slots + modifier keyframes
 
-When a form belongs to a replay, the **Modifiers timeline** in the film editor
-exposes that form's modifier stack for animation. Keyframe tracks that animate
-modifier parameters are stored on the **replay** (same idea as form-property
-keyframe channels on replays today).
+Each **replay** may hold `contextModifiers` (timeline Add / promoted instances)
+and sparse `modifierKeyframes`. The film Modifiers timeline shows form slots
+plus this context stack (FILM icon on context rows). Keys live on the replay
+and override the owning instance’s defaults when channels are non-empty.
 
 ### Animation state owns state modifier keyframes (planned)
 
@@ -129,7 +146,7 @@ flowchart TD
 | Surface | When it is used | What it allows |
 |---|---|---|
 | **Form Editor → Modifiers** | Editing a form directly (no replay required) | Add/remove modifiers, configure scope, set static defaults, reorder stack |
-| **Film → Modifiers timeline** | Film open, replay selected | Animate modifier parameters on the **replay**; reorder stack; compact/expanded tracks |
+| **Film → Modifiers timeline** | Film open, replay selected | Animate modifier parameters on the **replay**; reorder stack; fold package vs multi-track |
 | **Animation state editor → Modifiers timeline** (planned) | Form or model block, animation states open | Animate modifier parameters on the **selected animation state**; same track UX as film modifiers timeline |
 
 ### Animation state editor — dual timeline UI (planned)
@@ -361,11 +378,19 @@ Replay
 
 **Supported scopes (v1):**
 
-* `FORM`
-* `LIMB`
-* `BODY_PART`
+* `FORM` — whole form root transform / form-level targets.
+* `LIMB` — hybrid rig selection: bones **and** nested body parts via one tree
+  (see below). There is **no** separate `BODY_PART` scope.
+* `REPLAY` — additive overlay on replay property/pose **tracks** (film/state UI
+  label **Replay**) or form **Values** (form editor label **Properties**).
+  Opt-in per `IModifierType` (Shake supports it). Ordered `replayBindings`;
+  overlay only (no key writes). Operator guide:
+  [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md).
 
-**Not supported as a modifier scope:** Replay/entity root world position.
+**Removed / not used as a modifier scope:** `BODY_PART` (folded into `LIMB`).
+
+**Not supported as a modifier scope:** Replay/entity root world position
+(distinct from scope `REPLAY`, which targets channels/values, not world XYZ).
 
 Replay-root motion stays on existing replay position/rotation tracks. If a user
 needs to remap or override form XYZ via modifiers, use:
@@ -375,42 +400,75 @@ needs to remap or override form XYZ via modifiers, use:
 
 ### One scope per modifier track
 
-A modifier with scope **Limb** can select **multiple limbs** (e.g. `left_arm` +
-`right_arm`), but it cannot mix Limb with Form in the same track.
+A modifier with scope **Limb** can select **multiple** targets at once (several
+bones and/or nested body parts). It cannot mix Limb with Form in the same track.
 
-> **Rule**: If you want the same effect on the whole Form AND on a specific
-> limb with different parameters, use **two separate modifier tracks**.
+> **Rule**: If you want the same effect on the whole Form AND on specific
+> limbs/body parts with different parameters, use **two separate modifier tracks**.
 
-### Visual rig mini-tree for selection
+### Visual rig mini-tree for selection (Limb scope)
 
-Instead of only flat checkboxes, the UI shows a visual outline of the model's
-rig where the user can select and deselect elements:
+The Limb inspector shows a rig outline. Selection is **checkbox-only** (no
+whitelist/blacklist mode). Multi-select is required.
 
 ```
 ┌─ Modifier: Shake ──────────────────────────────┐
 │  Scope: [Limb ▾]                                │
 │  ┌─ Rig Selection ──────────────────────────┐   │
-│  │  Mode: [● Whitelist  ○ Blacklist]        │   │
-│  │   root                                   │   │
-│  │    ├─ body                               │   │
-│  │    │   ├─ head             ☐             │   │
-│  │    │   ├─ left_arm         ☑             │   │
-│  │    │   ├─ right_arm        ☑             │   │
-│  │    │   └─ ...                            │   │
-│  │    └─ [Body Parts]                       │   │
+│  │ ☑ │ [+] left_arm                         │   │
+│  │ ☑ │     right_arm                        │   │
+│  │ ☐ │     head                             │   │
+│  │ ⚠ │     (missing) old_bp…   [red row]    │   │
 │  │  [Select All] [Clear All] [Invert]       │   │
 │  └──────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────┘
 ```
 
-Tree behavior:
+**Checkbox chrome**
 
-* Built dynamically from the model/rig assigned to the form.
-* Only shows interactive checkboxes for elements relevant to the current scope.
-* **Whitelist** (default): only selected elements receive the effect.
-* **Blacklist**: all elements receive the effect except selected ones.
-* Scope **Form**: applies to the whole form root, with an optional
-  "Include child body parts" toggle.
+* One checkbox per row, **pinned to the far left** of the row.
+* When the tree scrolls **horizontally**, checkboxes stay visually fixed; the
+  name / drill icon scroll with the content.
+
+**Drill-down into nested body parts (replaces BODY_PART scope)**
+
+* When a limb has nested body parts, show a **[+]** (or limb) icon **immediately
+  left of the limb title** (this icon **does** scroll horizontally with the
+  title — it is not sticky like the checkbox).
+* Clicking the icon **replaces** the current tree with that limb’s **subtree**
+  (full substitution, not an in-place expand). A breadcrumb / back control
+  returns to the parent tree.
+* **Future alternative (not v1):** true drill-down / folder history UX may be
+  considered later; v1 is replace-subtree + back.
+* Inside a limb submenu, the **base limb appears as a parent row** and can be
+  checked independently of its children. Parent unchecked + children checked is
+  valid: evaluation applies **only to checked targets** (parent is not implied).
+* Selections **persist across navigation**: root-tree checks remain while the
+  user browses a subtree; mixed root + nested selections are allowed on one
+  modifier.
+
+**Missing / orphan selections**
+
+* If a previously selected path no longer resolves (body part or limb removed),
+  keep it listed as a selected orphan: red background + “not found” label (IKey).
+* User may clear the checkbox manually, or leave it so the effect returns if the
+  same path/id is reintroduced later.
+* **ID strategy (v1):** prefer stable `LimbTarget` ids: `limb/<bone>` for bones,
+  `bp/<bodyPartValueId>/self` for a body part's base transform, and deeper
+  `bp/<id>/…/limb/<bone>` (see the limb form-tree selector blueprint). Body-part **list index** alone is not enough (reorder). Exact path
+  grammar is an implementation detail of phase **4g**; collisions of bare bone
+  names across nested forms are solved by path depth, not blacklist mode.
+
+**Form scope**
+
+* Applies to the **form root** transform (`Form.transform`) only — not every
+  bone in the pose. Component mask (below) selects which root channels receive
+  the effect for that modifier type.
+* **Future (not 4f):** optional Form-scope mode **“Apply to all bones”** that
+  would fan the same DATA effect across pose limbs, with an explicit
+  whitelist/blacklist of bone ids (separate from Limb-scope target picking).
+  Documented here so 4f stays root-only and does not reintroduce per-bone FORM
+  shake by accident.
 
 ### Target filter data model
 
@@ -418,39 +476,45 @@ Tree behavior:
 public enum ModifierScope
 {
     FORM,
-    LIMB,
-    BODY_PART
+    LIMB
+    /* BODY_PART removed — nested BPs selected under LIMB */
 }
 
 /**
- * Domain-pure filter determining which elements within a scope
- * are affected by the parent modifier.
+ * Domain-pure filter: scope + explicit selected target paths.
+ * No whitelist/blacklist flag — presence in selectedIds is the whitelist.
  * Serializes via the Value system. No Minecraft imports.
  */
 public class ModifierTargetFilter extends ValueGroup
 {
     public final ValueEnum<ModifierScope> scope;
-    public final ValueBoolean useBlacklist;       /* false = whitelist (default) */
-    public final ValueStringList selectedIds;     /* limb names or body part IDs */
-    public final ValueBoolean inheritChildren;    /* Form scope: propagate to child BPs */
+    public final ValueStringList selectedIds; /* path ids: limb/… and limb/…/bp/… */
 
     public boolean matches(String elementId)
     {
-        boolean listed = this.selectedIds.contains(elementId);
-
-        return this.useBlacklist.get() ? !listed : listed;
+        return this.scope.get() == ModifierScope.FORM
+            || this.selectedIds.contains(elementId);
     }
 }
 ```
 
+Migration note: existing stacks that used `BODY_PART` scope or a blacklist flag
+should be migrated once in the phase that lands the domain change (**4d** /
+**4g** as scheduled).
+
 ### Component selection
 
-Within a chosen scope, modifiers may still select numeric/transform components
-(`x` / `y` / `z`, rotation axes, shape-key value, etc.):
+Within a chosen scope, modifiers may select which numeric/transform **components**
+receive the effect (`translate` / `rotate` / `scale` / `pivot` × X/Y/Z):
 
-* UI checkboxes generated from the target metadata.
-* Efficient internal representation (flags / stable component IDs).
-
+* Persisted as `ValueStringKeys` of stable ids (`translate_x`, …) on
+  `Modifier.componentMask` (base field). Types that do not need a mask (e.g.
+  future Leash) leave `IModifierType.getComponentMaskOptions` empty → no UI.
+* UI: short X/Y/Z toggles under Translate / Rotate / Scale / Pivot rows.
+* Defaults for **Shake**: translate X, Y, and Z selected (empty stored set also
+  falls back to those defaults at evaluate time for legacy stacks).
+* **Shake FORM** → form root transform; **Shake LIMB** → selected bone poses.
+* Implementation phase: **4f**.
 ---
 
 ## Modifiers Timeline
@@ -483,8 +547,8 @@ strings), for example:
 
 | Action | Behavior |
 |---|---|
-| **Move track up** | Swaps this track with the one above (toward the top of the list / later in evaluation). Disabled when the track is already at the top. |
-| **Move track down** | Swaps with the track below (toward the bottom / earlier in evaluation). Disabled when already at the bottom. |
+| **Move track up** | Swaps this track with the one above (toward the top of the list / earlier in evaluation). Disabled when the track is already at the top. |
+| **Move track down** | Swaps with the track below (toward the bottom / later in evaluation). Disabled when already at the bottom. |
 
 Other standard timeline actions (copy/paste keyframes, remove modifier, etc.)
 remain on the same menu as implemented for other timelines.
@@ -496,65 +560,61 @@ remain on the same menu as implemented for other timelines.
   grips (`bbs.ui.timeline_toolbar.drag` pattern).
 * Press-drag on the handle reorders the track in the list; release commits the
   new stack order (same data model as move up/down).
+* On film/state timelines the list is form-owned tracks then context-owned
+  tracks, interleaved by context anchors. Dragging never changes ownership: it
+  re-anchors film tracks (*Move to form* / *Move to film* change the owner
+  explicitly; keyframes stay keyed by `instanceId`). The list remains
+  form-then-context after commit (no interleaved persistence).
 * Dragging should not steal focus from keyframe editing on the right side of the
   panel when the gesture starts on the handle only.
 
 **Consistency**
 
-* Context menu moves and drag reorder must produce the same stack indices as
-  reordering in **Form Editor → Modifiers** when both surfaces edit the same
-  stack.
-* Form editor may use a simpler list UI, but stack order semantics stay identical.
+* Context menu moves and drag reorder must produce the same visual order as
+  each other. Form-editor list edits `Form.modifiers` only; film/state timeline
+  concat reorder may also promote/demote across ownership.
+* Form editor may use a simpler list UI; within a single owning stack, order
+  semantics stay identical.
 
 ### Track header controls (hover icons)
 
-The left **track title** strip for each modifier row has two optional icons,
-shown only while the pointer hovers that track's title area (not the keyframe
-lane on the right):
+The left **track title** strip for each modifier row shows an optional drag
+handle while the pointer hovers that track's title area (not the keyframe lane
+on the right). Detail (package vs multi-track) is controlled by the **group fold
+chevron**, not a bank-mode button.
 
 ```
 ┌─ Modifiers timeline — track title strip (hover) ─────────────┐
-│  [::] [≡]  ☑ Shake · Limb · …                    (keyframes) │
+│  [::]  ▶ ☑ Shake · Limb · …                      (keyframes) │
 │   ^    ^                                                     │
-│ drag  compact/expanded                                       │
+│ drag  fold (package ↔ children)                              │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 | Control | Placement | Interaction |
 |---|---|---|
 | **Drag handle** | Leftmost in the title strip | Reorder stack (see above). |
-| **Compact / expanded mode** | Immediately to the right of the drag handle, still left-aligned before the track title | **Icon button** (not a toggle switch). Clicks cycle or flip between compact and expanded display for that modifier only. |
+| **Fold chevron** | Group header (standard keyframe group arrow) | Collapse = package / column-sync UI (ex-compact); unfold = children + companions. |
 
 **Visibility and color**
 
-* Both icons are **hidden by default**.
-* They appear when the cursor hovers the **individual track row** in the
-  left-hand title/name region.
+* The drag handle is **hidden by default** and appears on hover over the
+  left-hand title/name region (when the stack has more than one modifier).
 * Default icon tint: **muted white-gray** (timeline chrome secondary color).
 * On hover over the icon itself: **full white** (primary interactive affordance).
 
-**Compact vs expanded modes**
+**Folded vs unfolded (always multi-track model)**
 
-| Mode | Behavior |
+| Fold | Behavior |
 |---|---|
-| **Compact** (default) | One track / keyframe package holding all animatable parameters of that modifier together |
-| **Expanded** | Parent track with nested child tracks, one per animatable parameter |
+| **Collapsed** (default) | Package sheet uses the first dope param (usually `amount`) with compact column-sync; children and companions stay in the model but are hidden in the list |
+| **Unfolded** | Parent package is `enabled`; nested child tracks per animatable param + Phase / companions when enabled |
 
-The mode icon should reflect the current state (two distinct glyphs or one icon
-with a subtle expanded-state variant — exact art TBD). Behavior matches the
-Image camera clip pattern: single bundled keyframe package vs per-property
-channels.
-
-Expanded-mode parent track:
-
-* Remains the modifier header (enable, reorder, scope summary).
-* Child tracks indent under the parent in the track list.
-* Parent may still expose shared controls (`enabled`, `envelope`) when useful;
-  animatable parameters live on child tracks.
-
-Persistence: compact vs expanded is **per modifier instance** on the replay
-timeline (or form defaults where applicable), stored in modifier/timeline UI
-state without changing evaluation semantics.
+Keys always live under the **`expanded/`** bank path. The legacy `compact/`
+bank enum remains dormant (no UI toggle, no migration). Fold state persists per
+instance in `ValueEditorLayout.modifier_track_folds` (default folded). Same UX
+on **film replay**, **clip**, and **animation state** Modifiers views. See
+[modifiers-track-fold-unify-blueprint.md](modifiers-track-fold-unify-blueprint.md).
 
 ### Modifier parameter keyframes (numeric and boolean)
 
@@ -584,19 +644,28 @@ remains numeric-first in MVP (`float` / optional `int`); boolean **variable**
 tracks stay a future type and must not be conflated with boolean **modifier**
 parameters.
 
-### Additive overlay rule
+### Overlay rule (non-destructive)
 
-Default mental model:
+Default mental model — **non-destructive** relative to stored base keyframes:
 
 ```text
-finalValue = baseValue + modifierOverlay
+running = copy(base)
+for each enabled modifier (top → bottom, per stack walk):
+    running = apply(modifier, running)   // type-specific
+final = running
 ```
 
-* Transform/data modifiers contribute deltas (or documented scale semantics).
-* Root form values are not overwritten by default.
+* **Transform DATA** (e.g. Shake): sequential local-frame composition onto the
+  running transform/pose (see
+  [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md)).
+  Not a blind world-space `+=` that ignores prior rotation.
+* **Numeric DATA** (Math and similar `deltaBuffer` channels): still typically
+  `base + sum(deltas)` unless the type documents another mode.
+* Root form / base keyframes are not overwritten during normal playback.
 * Stored base keyframes are not edited unless a future explicit bake feature is
   added.
-* Non-additive modes, if ever needed, must be explicit per modifier.
+* Other modes (replace, multiply-only, etc.), if ever needed, must be explicit
+  per modifier.
 
 ### Stack order and modifier interactions (Blender-like)
 
@@ -612,7 +681,7 @@ compose or fork the same target.
 * Reordering tracks in the Modifiers timeline (or in the form editor stack list)
   must change evaluation order 1:1.
 
-**Single pass, bottom → top**
+**Single pass, top → bottom**
 
 Evaluation walks the resolved stack **once**, in list order. Each enabled modifier
 calls `evaluate(ModifierContext ctx)` (and, for render-integrated types, may
@@ -622,10 +691,10 @@ ignores stack position.
 
 ```text
 base state
-  → modifier[0] (bottom)
+  → modifier[0] (top)
   → modifier[1]
   → …
-  → modifier[n-1] (top)
+  → modifier[n-1] (bottom)
   → final numeric state + final render graph / instances
 ```
 
@@ -636,15 +705,23 @@ differ visually.
 
 When multiple **DATA** modifiers affect the same scoped target/components:
 
-* They run in stack order; each sees the context produced by modifiers below.
-* Default composition remains **additive** on the shared `deltaBuffer` unless a
-  modifier documents a different mode (for example explicit multiply-scale).
-* Later modifiers may read `getFinalValue()` / prior deltas when evaluating
-  formulas (Math, Sequencer).
+* They run in stack order; each sees the context produced by modifiers below
+  (Blender-style sequential pipeline — see
+  [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md)).
+* Transform DATA (e.g. Shake) **composes** onto the running transform/pose
+  (local-frame translate, quaternion rotation mul, scale multiply). Pure
+  translate⊕translate still **commutes as vector math**; Shake also samples a
+  **procedural phase from the concat stack index** (form then context), so
+  reordering tracks / form-list rows changes the waveform mix even for
+  translate-only masks (keys stay on `instanceId`). Rotate/scale compose is
+  the non-commutative TRS path.
+* Numeric `deltaBuffer` channels (Math, etc.) remain additive unless a modifier
+  documents another mode; later modifiers may read `getFinalValue()` / prior
+  deltas.
 
 **Order-dependent pairs (examples)**
 
-| Stack (bottom → top) | Typical visual outcome |
+| Stack (top → bottom, evaluation order) | Typical visual outcome |
 |---|---|
 | **Shake → Array** | One shaken transform (or deformed pose) is **duplicated**; copies share the same shake phase/offset unless Array randomizes per instance. |
 | **Array → Shake** | Base pose is duplicated first; **each instance** is shaken independently (different phase/offset per copy when the shake modifier supports instance index). |
@@ -686,10 +763,11 @@ documented per type.
 **Planning new modifiers**
 
 Authoring checklist and feasibility tiers:
-[how-to-modifier.md](how-to-modifier.md). Each new `IModifierType` should
-document stack behavior, pipeline writes, instance awareness, and 2–3
-order-dependent examples before registration. This file stays the architecture
-reference; the how-to is the living implementation guide.
+[how-to-modifier.md](how-to-modifier.md). Operator guide for scope REPLAY:
+[how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md).
+Each new `IModifierType` should document stack behavior, pipeline writes,
+instance awareness, and 2–3 order-dependent examples before registration. This
+file stays the architecture reference; the how-tos are the living guides.
 
 ---
 
@@ -704,7 +782,7 @@ Determines how the modifier integrates with evaluation and rendering:
 ```java
 public enum ModifierPipelineCategory
 {
-    /** Writes numeric deltas into ModifierContext (transform, shake, math, etc.) */
+    /** Transform DATA composes running state; numeric DATA writes deltaBuffer / ops */
     DATA,
 
     /** Produces RenderModifierState consumed by client adapters (outline, array, shaders) */
@@ -717,8 +795,9 @@ public enum ModifierPipelineCategory
 
 Rules:
 
-* **DATA** modifiers write additive deltas (or documented numeric ops) through
-  `ModifierContext`.
+* **DATA** modifiers update pipeline state for later steps: transform types
+  compose onto a running transform/pose; numeric types typically write
+  `deltaBuffer` (or documented ops) through `ModifierContext`.
 * **RENDER** modifiers do **not** use the numeric delta buffer as their primary
   output. They produce / configure a `RenderModifierState` consumed later by
   `IModifierRenderer` adapters (OpenGL / Iris / compositing).
@@ -819,11 +898,11 @@ a stack owned by that child (future UI detail; root replay uses replay form).
 1. **Form type** — `IModifierType.getCompatibleFormTypeIds()`. Empty = any type.
    Example: deform modifier lists only `model` → disabled on `billboard`.
 2. **Scope availability on this form** — Let `S` = scopes the modifier type
-   supports (`FORM`, `LIMB`, `BODY_PART`). Let `A` = scopes **available** on the
-   form:
+   supports (`FORM`, `LIMB`). Let `A` = scopes **available** on the form:
    * `FORM` ∈ `A` always for any form root.
-   * `LIMB` ∈ `A` only if `hasBoneRig` (bones count; **not** "every limb has mesh").
-   * `BODY_PART` ∈ `A` only if `hasBodyParts`.
+   * `LIMB` ∈ `A` if `hasBoneRig` **or** `hasBodyParts` (nested BPs are selected
+     under Limb; there is no separate `BODY_PART` scope). Bones count for rig
+     presence — **not** "every limb has mesh".
    * If `S ∩ A` is **empty**, the modifier is **incompatible** (e.g. LIMB-only
      type on a Label/Billboard with no rig — even if form type is loosely
      "allowed").
@@ -856,8 +935,8 @@ public enum LimbTargetRequirement
 
 | Phase | `BONE_TRANSFORM` | `LIMB_WITH_GEOMETRY` |
 |---|---|---|
-| **Add-modifier menu** | Enabled if `hasBoneRig` when LIMB ∈ `S` | Same (rig exists; geometry checked per limb later) |
-| **Rig selection (whitelist)** | All listed bones selectable | User **may check** empty limbs; on hover, **red tooltip** explains no geometry; modifier **does not run** on those ids at runtime |
+| **Add-modifier menu** | Enabled if LIMB ∈ `A` when LIMB ∈ `S` | Same (rig/BP presence; geometry checked per limb later) |
+| **Rig selection (checkboxes)** | All listed bones/BP paths selectable | User **may check** empty limbs; on hover, **red tooltip** explains no geometry; modifier **does not run** on those ids at runtime |
 | **Runtime evaluation** | Applies to bone transform even if mesh empty | Skips per limb id not in `limbsWithGeometry` |
 
 **Rig mini-tree UX (v1):** prefer **activatable checkbox + red hover tooltip** on
@@ -890,7 +969,7 @@ Twisted on that same bone → **blocked for that limb** with tooltip/warning
 | `ModelForm` with rig | Twisted, `LIMB_WITH_GEOMETRY` | Enabled; empty bones warn when selected |
 | `ModelForm` without loaded model / no bones | Shake, LIMB-only | Disabled, tooltip *requires rig* |
 | Billboard | Twisted, LIMB-only, model-only | Disabled (fails form type and/or scope) |
-| Model with body parts | Modifier BODY_PART-only | Enabled if `hasBodyParts` |
+| Model with body parts (no separate BP scope) | Shake, LIMB | Enabled if `hasBoneRig` or `hasBodyParts` |
 
 **Suggested localization keys (client)**
 
@@ -899,9 +978,10 @@ Twisted on that same bone → **blocked for that limb** with tooltip/warning
 | `bbs.ui.modifiers.incompatible.generic` | Not compatible with this target |
 | `bbs.ui.modifiers.incompatible.form_type` | Not supported for this form type |
 | `bbs.ui.modifiers.incompatible.requires_rig` | Requires a model with an armature / bones |
-| `bbs.ui.modifiers.incompatible.requires_body_parts` | Requires body parts on this form |
-| `bbs.ui.modifiers.incompatible.scope` | No valid scope for this form (LIMB/BODY_PART unavailable) |
+| `bbs.ui.modifiers.incompatible.requires_limb_targets` | Requires bones or body parts on this form |
+| `bbs.ui.modifiers.incompatible.scope` | No valid scope for this form (LIMB unavailable) |
 | `bbs.ui.modifiers.warning.limb_no_geometry` | This limb has no geometry; this modifier needs mesh to affect |
+| `bbs.ui.modifiers.warning.target_missing` | Selected target not found on this form (orphan checkbox row) |
 
 `IModifierClientDescriptor.getIncompatibilityTooltip(...)` receives the resolved
 `ModifierCompatibility` reason; return a specific key when possible, else generic.
@@ -914,7 +994,7 @@ becomes invalid:
 * **No rig / wrong form type** — non-blocking inspector warning; evaluation
   skips per modifier spec.
 * **LIMB_WITH_GEOMETRY on empty bone** — warning on that limb in the rig
-  mini-tree; modifier continues on other whitelisted limbs that qualify.
+  mini-tree; modifier continues on other checked limbs that qualify.
 * Do not corrupt saved data silently.
 
 ---
@@ -985,7 +1065,7 @@ public enum ModifierCompatibilityReason
     OK,
     INCOMPATIBLE_FORM_TYPE,
     NO_VIABLE_SCOPE,       /* S ∩ A empty — e.g. LIMB-only on form without rig */
-    REQUIRES_BODY_PARTS,
+    REQUIRES_LIMB_TARGETS, /* rig and/or nested body parts — was REQUIRES_BODY_PARTS */
     TYPE_SPECIFIC          /* use descriptor tooltip */
 }
 ```
@@ -1052,7 +1132,7 @@ public abstract class Modifier extends ValueGroup
 ```java
 public class ModifierStack extends ValueList<Modifier>
 {
-    /** Bottom-to-top evaluation (index 0 applied first). */
+    /** Top-to-bottom evaluation (index 0, the top row, applied first). */
     public void evaluate(ModifierContext ctx) { /* enabled modifiers only */ }
 }
 ```
@@ -1117,14 +1197,27 @@ pipeline + UI categories.
 
 * Pipeline: **DATA**
 * UI: **Transform**
-* Scale overlay semantics TBD (additive delta vs multiply vs offset-from-identity).
+* Dedicated Scale type (if added) should document replace vs multiply. Shake’s
+  masked scale axes already **multiply** onto the running transform under
+  sequential compose (4l).
 
 ### Shake Modifier
 
 * Pipeline: **DATA**
 * UI: **Transform**
-* Procedural oscillation/noise on selected components (amount, speed, phase,
-  component mask, optional envelope).
+* Procedural oscillation on selected components (**amount**, **speed**, author
+  **Phase**, component mask, optional envelope). Operator guide:
+  [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md);
+  design: [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md).
+* Applies via sequential local-frame compose onto the running Form/Limb/
+  BodyPart transform (order-dependent when composition is non-commutative).
+  Replay/Properties uses binding overlays (`ModifierReplayOverlay`).
+* **Angle** = `tick×speed` + **phaseGeneral** (instance / keyed, default `0`) +
+  **phaseExtra** (Limb path or Replay binding [+ pose bone], default `0`).
+  There is no automatic per-slot phase: identical Shakes add up, and
+  reordering matters only for non-commutative composition.
+* Phase dope group is always visible (not gated by companion tracks). Extras
+  live under `phase/limb/…` and `phase/bindings/…` (keys only).
 
 ### Math Modifier
 
@@ -1140,7 +1233,8 @@ pipeline + UI categories.
 * Pipeline: **DATA**
 * UI: **Timing / Value**
 * Internal keyframe channels generated from selected target/components.
-* Result contributes as an additive overlay.
+* Result contributes into the sequential overlay (numeric channels typically
+  additive; document if a type composes transforms instead).
 
 ### Stepped Modifier
 
@@ -1236,17 +1330,17 @@ sequenceDiagram
     Form->>Stack: Load modifier slots/defaults
     Replay->>Stack: Overlay replay-local parameter keyframes
 
-    loop Each enabled modifier in stack order (bottom → top)
+    loop Each enabled modifier in stack order (top → bottom)
         Stack->>Stack: Filter by scope/selection
         alt DATA modifier
-            Stack->>Stack: evaluate() updates deltaBuffer / context
+            Stack->>Stack: evaluate() updates running transform/pose and/or deltaBuffer
         else RENDER / instance modifier
             Stack->>Stack: evaluate() updates RenderModifierState / instances
             Stack->>Render: optional beforeRender hooks
         end
     end
 
-    Stack->>Stack: Resolve final numeric values from context
+    Stack->>Stack: Resolve final state from running pipeline + numeric context
     Render->>Render: Draw using final state + render graph
 ```
 
@@ -1301,6 +1395,8 @@ texture variables are already supported.
 Prefer one shared engine with capability profiles.
 
 ### Modifier Math profile
+
+*(Implemented as `mchorse.bbs_mod.modifiers.math.ModifierMathBuilder`; see the instances / variables / Trail blueprint, F0. Built-ins live under `var.*`; `random` and string functions are removed in favour of deterministic `rand` and `var.random`.)*
 
 Allowed:
 
@@ -1371,7 +1467,8 @@ Icon-only timeline tab redesign remains a separate 3.0 UI task.
 
 | Area | Status |
 |---|---|
-| Hybrid ownership (form stack, replay keys, state keys) | Decided |
+| Asymmetric ownership (form stack + context stacks; replay/state keys) | Decided (4i) |
+| Ownership transfer (promote / bake→form) | Decided (4j) |
 | Film uses `FILM_REPLAY` only; states use `ANIMATION_STATE` off-film | **Decided (option B)** |
 | Mirrored empty tracks; defaults from form when no keys | Decided |
 | Stack order, single pass, interaction examples | Decided |
@@ -1387,7 +1484,7 @@ Icon-only timeline tab redesign remains a separate 3.0 UI task.
 * Per-instance evaluation API on `ModifierContext` (Array + procedural).
 * Exact **serialization** package for replay vs `AnimationState` modifier key maps (reuse `FormProperties` pattern vs new `ModifierKeyframeMaps` type).
 * Scale modifier semantics (add / multiply / offset-from-identity).
-* Compact/expanded track iconography and click behavior.
+* Track fold default / companion fold policy polish (see fold-unify blueprint).
 * `FORM_DEFAULTS` optional scrub preview in form-only Modifiers UI.
 * Illusions migration priority; Custom Shaders deferred.
 * Variable rename propagation; add-modifier picker tabs vs scroll-only categories.
@@ -1415,8 +1512,7 @@ Summary:
 * Per-instance evaluation API on `ModifierContext` (index, count, seed) for
   Array + procedural modifiers.
 * Exact scale overlay semantics (add / multiply / offset-from-identity).
-* Compact/expanded icon glyphs and whether click toggles vs cycles modes.
-* Whether expanded parent track always binds to `envelope` or `enabled`.
+* Whether unfolded parent track always binds to `envelope` or `enabled`.
 * Keybind shortcuts for move track up/down (optional; context menu + drag are v1).
 * Whether add-modifier picker uses tabs like camera clips or scrollable category
   sections only.
@@ -1456,13 +1552,13 @@ overlay with a hybrid ownership model:
 * Add-modifier menus mirror **camera clip** context UI (categories, color bar +
   gradient); incompatible form types show **disabled** rows with red tooltips.
 * `IModifierType.evaluateCompatibility(FormCapabilities)` gates the picker (form
-  type + LIMB requires rig + BODY_PART requires parts).
+  type + LIMB requires rig and/or body parts under the hybrid Limb tree).
 * **One keyframe context per pass**; **film = `FILM_REPLAY` only** (option B,
   aligned with animation states not driving film today); state maps for model
   block / state editor; empty channels → form defaults.
 * Film/state timelines **mirror** the form stack as tracks (empty until keyed);
   **Add modifier** from the timeline context menu (camera/curve-clip style) also
-  appends to the form stack — dual entry point, single ownership.
+  appends to `contextModifiers` (4i); form editor Add still grows `Form.modifiers`.
 * `LimbTargetRequirement` separates bone-only vs mesh-based LIMB modifiers.
 
 This keeps the original intent (procedural, reusable, centralized control) while

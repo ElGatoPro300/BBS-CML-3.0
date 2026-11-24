@@ -3,7 +3,9 @@ package mchorse.bbs_mod.particles.emitter;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.math.IExpression;
 import mchorse.bbs_mod.math.Variable;
@@ -13,6 +15,7 @@ import mchorse.bbs_mod.particles.components.IComponentEmitterUpdate;
 import mchorse.bbs_mod.particles.components.IComponentParticleInitialize;
 import mchorse.bbs_mod.particles.components.IComponentParticleRender;
 import mchorse.bbs_mod.particles.components.IComponentParticleUpdate;
+import mchorse.bbs_mod.particles.components.appearance.ParticleComponentAppearanceTinting;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -29,6 +32,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
@@ -36,15 +41,19 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+
+import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 public class ParticleEmitter
 {
@@ -71,6 +80,27 @@ public class ParticleEmitter
     public int lifetime;
     public boolean playing = true;
     public boolean paused;
+
+    /** When set, {@link #render} draws this held copy of the particles instead of the live ones (a Step Interpolation). */
+    public ParticleStepHold hold;
+
+    /** When set, applied to the colour of every particle while {@link #render} draws it (the colour modifiers of the form). */
+    public ParticleColorAdjust colorAdjust;
+
+
+    /**
+     * Set while the glint of the form is drawn: the particles are written again into whatever program the glint pass gives, which has
+     * already bound the glint image and set its blend, so the emitter binds no texture and sets no blend of its own, and the billboards
+     * face a constant direction (the glint reads the world position by the normal, and a constant one blends the three planes equally,
+     * so the pattern does not change as the camera turns).
+     */
+    public boolean glintPass;
+
+    /**
+     * The draws that go over a shader pack's: 1 multiplies what is on the screen by the colour it writes, 2 adds what it writes. Not for
+     * the redraws (a glow, a luminous paint), which have their own blend. 0 is a plain draw.
+     */
+    public int postMode;
 
     public float random1 = (float) Math.random();
     public float random2 = (float) Math.random();
@@ -436,7 +466,7 @@ public class ParticleEmitter
     }
 
     private static final RenderPipeline UI_PARTICLE_PIPELINE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+        RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_particle"))
             .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.TRIANGLES)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
@@ -499,13 +529,39 @@ public class ParticleEmitter
     /**
      * Render all the particles in this particle emitter
      */
-    public void render(VertexFormat format, RenderType layer, PoseStack stack, int overlay, float transition)
+    public void render(VertexFormat format, Supplier<GlProgram> program, PoseStack stack, int overlay, float transition)
     {
         if (this.scheme == null)
         {
             return;
         }
 
+        ParticleStepHold hold = this.hold;
+
+        if (hold == null)
+        {
+            this.renderParticles(format, program, stack, overlay, transition, this.particles, null);
+
+            return;
+        }
+
+        /* A Step holds the draw: the copy of the last step, at the partial tick and the emitter age of that moment */
+        int liveAge = this.age;
+
+        this.age = hold.emitterAge();
+
+        try
+        {
+            this.renderParticles(format, program, stack, overlay, hold.transition(), hold.particles(), hold);
+        }
+        finally
+        {
+            this.age = liveAge;
+        }
+    }
+
+    private void renderParticles(VertexFormat format, Supplier<GlProgram> program, PoseStack stack, int overlay, float transition, List<Particle> drawn, ParticleStepHold hold)
+    {
         List<IComponentParticleRender> renders = this.scheme.particleRender;
 
         for (IComponentParticleRender component : renders)
@@ -513,31 +569,176 @@ public class ParticleEmitter
             component.preRender(this, transition);
         }
 
-        if (!this.particles.isEmpty())
+        if (!drawn.isEmpty())
         {
             Matrix4f matrix = stack.last().pose();
+            boolean adjustFirst = this.colorAdjust != null && !hasTint(renders);
 
-            this.bindTexture();
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
-
-            for (Particle particle : this.particles)
+            if (!this.glintPass)
             {
-                this.setEmitterVariables(transition);
-                this.setParticleVariables(particle, transition);
-
-                for (IComponentParticleRender component : renders)
-                {
-                    component.render(this, format, particle, builder, matrix, overlay, transition);
-                }
+                this.bindTexture();
             }
 
-            Draw.flush(builder, layer);
+            if (this.colorAdjust != null)
+            {
+                this.colorAdjust.begin(this);
+                this.colorAdjust.select(-1);
+            }
+
+            this.drawBatch(format, program, drawn, hold, matrix, overlay, transition, renders, adjustFirst, false);
+
+            /* The redraws the form asks for (a glow, a luminous paint): the same particles again, lit at full, with the state of each */
+            int redraws = this.colorAdjust == null ? 0 : this.colorAdjust.overlays();
+            boolean lit = this.lit;
+
+            this.lit = true;
+
+            try
+            {
+                for (int redraw = 0; redraw < redraws; redraw++)
+                {
+                    this.colorAdjust.select(redraw);
+                    this.drawBatch(format, program, drawn, hold, matrix, overlay, transition, renders, adjustFirst, true);
+                }
+            }
+            finally
+            {
+                this.lit = lit;
+
+                if (this.colorAdjust != null)
+                {
+                    this.colorAdjust.select(-1);
+                }
+            }
         }
 
         for (IComponentParticleRender component : renders)
         {
             component.postRender(this, transition);
         }
+    }
+
+    /** Writes every particle into one buffer and draws it; {@code redraw} puts the state of the selected redraw of the colour adjust on it. */
+    private void drawBatch(VertexFormat format, Supplier<GlProgram> program, List<Particle> drawn, ParticleStepHold hold, Matrix4f matrix, int overlay, float transition, List<IComponentParticleRender> renders, boolean adjustFirst, boolean redraw)
+    {
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
+
+        for (int i = 0; i < drawn.size(); i++)
+        {
+            Particle particle = drawn.get(i);
+
+            if (hold != null)
+            {
+                hold.enter(i);
+            }
+
+            float red = particle.r;
+            float green = particle.g;
+            float blue = particle.b;
+            float alpha = particle.a;
+
+            try
+            {
+                this.setEmitterVariables(transition);
+                this.setParticleVariables(particle, transition);
+
+                if (adjustFirst)
+                {
+                    this.colorAdjust.apply(particle, transition);
+                }
+
+                for (IComponentParticleRender component : renders)
+                {
+                    component.render(this, format, particle, builder, matrix, overlay, transition);
+
+                    /* The tint of the effect writes the colour; the change asked by the form goes on top of it, before the quad is written */
+                    if (this.colorAdjust != null && !adjustFirst && component instanceof ParticleComponentAppearanceTinting)
+                    {
+                        this.colorAdjust.apply(particle, transition);
+                    }
+                }
+            }
+            finally
+            {
+                particle.r = red;
+                particle.g = green;
+                particle.b = blue;
+                particle.a = alpha;
+
+                if (hold != null)
+                {
+                    hold.exit(i);
+                }
+            }
+        }
+
+        MeshData built = builder.build();
+
+        if (built == null)
+        {
+            return;
+        }
+
+        /* The particles mix with what is behind them (a particle with alpha below 1, a soft form seen through them) */
+        GlProgram shader = (redraw ? this.colorAdjust.redrawProgram(program) : program).get();
+
+        if (!this.glintPass)
+        {
+            GlStateManager._enableBlend();
+            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+            GlStateManager._disableCull();
+
+            if (this.postMode == 1 && !redraw)
+            {
+                GlStateManager._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ONE);
+            }
+            else if (this.postMode == 2 && !redraw)
+            {
+                GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+            }
+        }
+
+        if (redraw)
+        {
+            this.colorAdjust.setState();
+        }
+
+        try
+        {
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(shader), shader, true);
+        }
+        finally
+        {
+            if (redraw)
+            {
+                this.colorAdjust.restoreState();
+            }
+
+            if (!this.glintPass)
+            {
+                GlStateManager._enableCull();
+                GlStateManager._disableBlend();
+            }
+        }
+    }
+
+    private static boolean hasTint(List<IComponentParticleRender> renders)
+    {
+        for (IComponentParticleRender component : renders)
+        {
+            if (component instanceof ParticleComponentAppearanceTinting)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return the GL id of the texture the particles draw with (the glint pass reads its alpha to limit itself to the sprite) */
+    public int textureId()
+    {
+        return BBSModClient.getTextures().getTexture(this.texture == null ? this.scheme.texture : this.texture).id;
     }
 
     private void bindTexture()

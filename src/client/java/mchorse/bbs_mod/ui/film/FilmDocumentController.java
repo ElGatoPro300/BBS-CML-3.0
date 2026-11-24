@@ -1,0 +1,290 @@
+package mchorse.bbs_mod.ui.film;
+
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
+import mchorse.bbs_mod.collab.film.CollabFilmCache;
+import mchorse.bbs_mod.collab.film.CollabFilmSnapshotClient;
+import mchorse.bbs_mod.collab.film.CollabRecordingSync;
+import mchorse.bbs_mod.collab.film.CollabUndoSync;
+import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.settings.values.IValueListener;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
+import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.utils.CollectionUtils;
+import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.Clips;
+
+import net.minecraft.client.Minecraft;
+
+/**
+ * Handles film document loading, default initialization, collab save/sync, undo/redo,
+ * and recorded action/keyframe application for {@link UIFilmPanel}.
+ */
+final class FilmDocumentController
+{
+    private final UIFilmPanel panel;
+    private boolean newFilm;
+
+    FilmDocumentController(UIFilmPanel panel)
+    {
+        this.panel = panel;
+    }
+
+    void fillDefaultData(Film data)
+    {
+        IdleClip clip = new IdleClip();
+        Camera camera = new Camera();
+        Minecraft mc = Minecraft.getInstance();
+
+        camera.set(mc.player, MathUtils.toRad(mc.options.fov().get()));
+
+        clip.layer.set(8);
+        clip.duration.set(BBSSettings.getDefaultDuration());
+        clip.fromCamera(camera);
+        data.camera.addClip(clip);
+
+        data.stampCreationTimeNow();
+        this.panel.presentation.initialize(data);
+
+        this.newFilm = true;
+    }
+
+    void fillData(Film data, FilmLifecycleController lifecycle, FilmEditorUserActivity userActivity)
+    {
+        if (this.panel.getData() != null)
+        {
+            lifecycle.disableContext();
+        }
+
+        if (data != null)
+        {
+            this.panel.undoHandler = new UIFilmUndoHandler(this.panel);
+
+            data.preCallback(this.panel.undoHandler::handlePreValues);
+            data.resolution.postCallback((value, flags) ->
+            {
+                if (this.panel.getData() == data)
+                {
+                    this.panel.applyPreviewSizeToBBS();
+                }
+            });
+        }
+        else
+        {
+            this.panel.undoHandler = null;
+        }
+
+        this.panel.duplicateFilm.setEnabled(data != null);
+
+        this.panel.actionEditor.setClips(null);
+        this.panel.runner.setWork(data == null ? null : data.camera);
+        this.panel.cameraEditor.setClips(data == null ? null : data.camera);
+        this.panel.replayEditor.setFilm(data);
+        this.panel.cameraEditor.pickClip(null);
+
+        this.panel.fillData();
+        this.panel.controller.createEntities();
+
+        if (this.newFilm)
+        {
+            Clip main = this.panel.getData().camera.get(0);
+
+            this.panel.cameraEditor.clips.setSelected(main);
+            this.panel.cameraEditor.pickClip(main);
+            this.panel.getContext().defer(() ->
+            {
+                if (this.panel.getData() == data)
+                {
+                    this.panel.presentation.openProperties();
+                }
+            });
+        }
+
+        this.newFilm = false;
+
+        if (data != null)
+        {
+            userActivity.onFilmOpened();
+        }
+        else
+        {
+            userActivity.reset();
+        }
+
+        this.panel.updateTabVisibility();
+    }
+
+    boolean shouldSkipCloseSave(boolean closingPanel)
+    {
+        return closingPanel
+            && CollabFilmClientNetwork.isConnected()
+            && Minecraft.getInstance().getSingleplayerServer() == null
+            && !CollabEditSyncQueue.hasDirtyEdits();
+    }
+
+    boolean shouldSuppressForceSave()
+    {
+        return CollabRecordingSync.shouldSuppressFullFilmSaveAfterRecording();
+    }
+
+    void beforeForceSave()
+    {
+        CollabEditSyncQueue.flush(this.panel);
+        this.panel.presentation.initialize(this.panel.getData());
+    }
+
+    void afterForceSave()
+    {
+        this.panel.presentation.saved();
+
+        Film data = this.panel.getData();
+
+        if (data != null && CollabFilmClientNetwork.isConnected())
+        {
+            String filmId = data.getId();
+
+            if (!CollabFilmSnapshotClient.consumeCloseSaveBroadcastSuppressed(filmId) && !CollabFilmCache.isCachedFilmLoad(filmId))
+            {
+                CollabEditSyncQueue.markCommitted();
+                CollabFilmClientNetwork.sendFilmSaveSync(filmId, data, true);
+            }
+        }
+    }
+
+    void receiveActions(String filmId, int replayId, int tick, BaseType clips)
+    {
+        Film film = this.panel.getData();
+
+        if (film != null && film.getId().equals(filmId) && CollectionUtils.inRange(film.replays.getList(), replayId))
+        {
+            BaseValue.edit(film.replays.getList().get(replayId), IValueListener.FLAG_UNMERGEABLE, (replay) ->
+            {
+                Clips newClips = new Clips("", BBSMod.getFactoryActionClips());
+
+                newClips.fromData(clips);
+                replay.actions.copyOver(newClips, tick);
+            });
+        }
+
+        this.panel.save();
+    }
+
+    void applyRecordedKeyframes(Recorder recorder, Film film)
+    {
+        if (film == null || (CoopSessionClient.isInSession() && (CoopSessionClient.room == null || !film.getId().equals(CoopSessionClient.room.filmId))))
+        {
+            if (CoopSessionClient.isCoopTakeActive())
+            {
+                CoopSessionClient.sendTakeDirect(recorder);
+            }
+
+            return;
+        }
+
+        FilmRecordingMerge.applyRecordedKeyframes(recorder, film);
+
+        Replay replay = recorder == null ? null : recorder.resolveTarget(film);
+
+        if (replay != null)
+        {
+            CollabRecordingSync.finishSession(film, replay);
+        }
+        else if (recorder != null && recorder.isPovClipTake())
+        {
+            CollabRecordingSync.cancelSession();
+        }
+    }
+
+    void undo()
+    {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return;
+        }
+
+        Film data = this.panel.getData();
+
+        if (data != null && data.getEditBinding() != null)
+        {
+            data.getEditBinding().requestUndo();
+
+            return;
+        }
+
+        if (data != null && this.panel.undoHandler.getUndoManager().undo(data))
+        {
+            UIUtils.playClick();
+            CollabUndoSync.broadcast(this.panel, false);
+        }
+    }
+
+    void redo()
+    {
+        if (!BbsOpClientState.canEditPanel(this.panel))
+        {
+            return;
+        }
+
+        Film data = this.panel.getData();
+
+        if (data != null && data.getEditBinding() != null)
+        {
+            data.getEditBinding().requestRedo();
+
+            return;
+        }
+
+        if (data != null && this.panel.undoHandler.getUndoManager().redo(data))
+        {
+            UIUtils.playClick();
+            CollabUndoSync.broadcast(this.panel, true);
+        }
+    }
+
+    void applyUndoData(MapType data)
+    {
+        /* Modifiers shares the replay editor index but its own dock tab — do not
+         * force replayTimeline via showPanel or undo jumps off Modifiers. */
+        String tab = data.getString("timeline_tab");
+
+        if (UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID.equals(tab) || UIFilmPanel.PANEL_VARIABLES_ID.equals(tab))
+        {
+            /* Stay on the tab the author was on (it may not share a stack with the Modifiers one) */
+            this.panel.dock.activateDockStackTab(tab, tab);
+        }
+        else
+        {
+            this.panel.showPanel(data.getInt("panel"));
+        }
+
+        this.panel.setCursor(data.getInt("tick"));
+        this.panel.controller.createEntities();
+    }
+
+    void collectUndoData(MapType data)
+    {
+        data.putInt("panel", this.panel.getPanelIndex());
+        data.putInt("tick", this.panel.getCursor());
+
+        if (this.panel.dock.isDockPanelActive(UIFilmPanel.PANEL_VARIABLES_ID))
+        {
+            data.putString("timeline_tab", UIFilmPanel.PANEL_VARIABLES_ID);
+        }
+        else if (this.panel.dock.isDockPanelActive(UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID))
+        {
+            data.putString("timeline_tab", UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
+        }
+    }
+}

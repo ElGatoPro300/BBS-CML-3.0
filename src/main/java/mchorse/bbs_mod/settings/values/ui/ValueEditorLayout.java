@@ -40,6 +40,13 @@ public class ValueEditorLayout extends BaseValue
     private final Map<String, Set<String>> hiddenByLayout = new LinkedHashMap<>();
     /** Docks left in layout-editing mode, so unlock survives a restart. */
     private final Set<String> unlockedDocks = new HashSet<>();
+    /** Modifier timeline tracks shown in expanded (per-param) mode, by instance id. */
+    private final Set<String> expandedModifierTracks = new HashSet<>();
+    /**
+     * Explicit fold overrides for modifier dope groups / companion subgroups.
+     * Key = instance id, or {@code instanceId/masks|limbs}. Absent → caller default.
+     */
+    private final Map<String, Boolean> modifierTrackFolds = new LinkedHashMap<>();
     /** Where a panel sat before it was taken out of a layout, keyed by {@code layoutId/panelId}. */
     private final Map<String, PanelPlacement> placements = new LinkedHashMap<>();
 
@@ -209,6 +216,72 @@ public class ValueEditorLayout extends BaseValue
         });
     }
 
+    public boolean isModifierTrackExpanded(String instanceId)
+    {
+        return instanceId != null && this.expandedModifierTracks.contains(instanceId);
+    }
+
+    public void setModifierTrackExpanded(String instanceId, boolean expanded)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        boolean currently = this.expandedModifierTracks.contains(instanceId);
+
+        if (currently == expanded)
+        {
+            return;
+        }
+
+        BaseValue.edit(this, (v) ->
+        {
+            if (expanded)
+            {
+                this.expandedModifierTracks.add(instanceId);
+            }
+            else
+            {
+                this.expandedModifierTracks.remove(instanceId);
+            }
+        });
+    }
+
+    /**
+     * Whether a modifier track group / companion subgroup is folded.
+     * Missing keys use {@code defaultFolded} (main group default expanded,
+     * Masks/Limbs default folded).
+     */
+    public boolean isModifierTrackFolded(String foldKey, boolean defaultFolded)
+    {
+        if (foldKey == null || foldKey.isEmpty())
+        {
+            return defaultFolded;
+        }
+
+        Boolean stored = this.modifierTrackFolds.get(foldKey);
+
+        return stored == null ? defaultFolded : stored.booleanValue();
+    }
+
+    public void setModifierTrackFolded(String foldKey, boolean folded)
+    {
+        if (foldKey == null || foldKey.isEmpty())
+        {
+            return;
+        }
+
+        Boolean currently = this.modifierTrackFolds.get(foldKey);
+
+        if (currently != null && currently.booleanValue() == folded)
+        {
+            return;
+        }
+
+        BaseValue.edit(this, (v) -> this.modifierTrackFolds.put(foldKey, folded));
+    }
+
     /* Editor sizes that are not layout trees, kept here because they ship in the same settings key */
 
     public void setStateEditorSizeH(float stateEditorSizeH)
@@ -371,6 +444,33 @@ public class ValueEditorLayout extends BaseValue
             data.put("unlocked_docks", unlocked);
         }
 
+        ListType expandedTracks = new ListType();
+
+        for (String id : this.expandedModifierTracks)
+        {
+            expandedTracks.addString(id);
+        }
+
+        if (!expandedTracks.isEmpty())
+        {
+            data.put("expanded_modifier_tracks", expandedTracks);
+        }
+
+        MapType folds = new MapType();
+
+        for (Map.Entry<String, Boolean> entry : this.modifierTrackFolds.entrySet())
+        {
+            if (entry.getKey() != null && entry.getValue() != null)
+            {
+                folds.putBool(entry.getKey(), entry.getValue().booleanValue());
+            }
+        }
+
+        if (!folds.isEmpty())
+        {
+            data.put("modifier_track_folds", folds);
+        }
+
         MapType placements = new MapType();
 
         for (Map.Entry<String, PanelPlacement> entry : this.placements.entrySet())
@@ -410,6 +510,8 @@ public class ValueEditorLayout extends BaseValue
         this.bound.clear();
         this.hiddenByLayout.clear();
         this.unlockedDocks.clear();
+        this.expandedModifierTracks.clear();
+        this.modifierTrackFolds.clear();
         this.placements.clear();
         this.splitSizes.clear();
         this.sectionStates.clear();
@@ -483,6 +585,21 @@ public class ValueEditorLayout extends BaseValue
             {
                 this.unlockedDocks.add(id.asString());
             }
+        }
+
+        for (BaseType id : map.getList("expanded_modifier_tracks"))
+        {
+            if (id != null && id.isString())
+            {
+                this.expandedModifierTracks.add(id.asString());
+            }
+        }
+
+        MapType folds = map.getMap("modifier_track_folds");
+
+        for (String key : folds.keys())
+        {
+            this.modifierTrackFolds.put(key, folds.getBool(key));
         }
 
         MapType placementMap = map.getMap("placements");

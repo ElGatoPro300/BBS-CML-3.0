@@ -134,6 +134,15 @@ public class UIFormUndoHandler
         }
     }
 
+    /**
+     * Next {@link #submitUndo()} will mark the created undo as unmergeable
+     * (discrete step in history).
+     */
+    public void markNextUndoUnmergeable()
+    {
+        this.cacheMarkLastUndoNoMerging = true;
+    }
+
     public void submitUndo()
     {
         this.handleTimers();

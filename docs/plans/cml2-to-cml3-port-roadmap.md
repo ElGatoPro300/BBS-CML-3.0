@@ -20,6 +20,7 @@
 | **Modifiers API lands early** | Block **J** is a near-term foundation, not a late “nice to have”. Addons and new VFX should target the modifier registry / timeline. |
 | **Color masks → modifiers** | Paint, glow, color grade / transforms, and related color-mask UX are **not** re-ported as the old 2.2 form-property UI. They become **modifier types** (stackable; apply to form / body part / limb per the modifiers design). |
 | **Outline + illusions → modifiers** | Migrate off base-form-only tracks/properties so they can target body parts and limbs via the modifier stack. |
+| **Colour modifiers: concrete design** | [`color-modifiers-blueprint.md`](../architecture/color-modifiers-blueprint.md): six types (Grade, Tint, Paint, Glow, Alpha, Mask), masks as the only spatial mechanism, migration of `ColorEffects`, forms in order (Model, Block / Item, Structure, flat, framebuffer). |
 | **Color remake plan still useful** | [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md) keeps its **render / shader / pass order** guidance; ownership + editor surface shift to modifiers. Adjust that doc when implementing (UI/ownership sections), do not discard the pipeline order. |
 | **Existing 3.0 model color effects** | [`model-color-effects-plan.md`](../architecture/model-color-effects-plan.md) / `ColorEffects` may remain transitional or fold into modifier types — decide at claim time for **J**/**B**, do not double-ship forever. |
 
@@ -147,7 +148,7 @@ flowchart TB
 | 🟨 | Lighting / shadow / shake / particle / structure-light / framebuffer / texture-blend settings | `LightingSettings`, `ShadowSettings`, `ShakeSettings`, `TextureBlend`, … | Spot-check; only promote to modifiers if they fit the API |
 | 🔳 | EffectTransform procedural bone motion | `EffectTransform`, `EffectTransformMath` | Prefer as **modifier type** under **J** |
 | 🔳 | Anchor utility helpers parity | `Anchor` utils | Compare 3.0 `forms/forms/utils` |
-| 🔳 | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor*`, `UIFormOutlineControls` | **Do not port as primary UX**; optional thin adapters only if needed during migration |
+| 🔳 | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor`*, `UIFormOutlineControls` | **Do not port as primary UX**; optional thin adapters only if needed during migration |
 | 🟨 | Multiple stacked color-mask modifiers on one target | — | Goal of modifiers stack (vs single 2.2 property bundle) |
 
 ### 🔳 Block C — HUD & media timeline clips
@@ -262,12 +263,12 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 
 | Status | Feature | Docs / 2.2 | 3.0 notes |
 |--------|---------|------------|-----------|
-| 🔳 | Modifier registry + descriptors (Domain + Client) | `bbs-3.0-modifiers-and-variables.md`, `modifiers-core-blueprint.md`, `how-to-modifier.md`, [`modifiers-implementation-phases.md`](modifiers-implementation-phases.md) | Not landed — **claim soon** (phased M1–M6 + vars) |
-| 🔳 | Form modifier stack (slots + static defaults) + form-editor subsection | same | Not landed |
-| 🔳 | Replay modifier keyframes timeline (film) | same | Not landed |
+| 🟨 | Modifier registry + descriptors (Domain + Client) | `bbs-3.0-modifiers-and-variables.md`, `modifiers-core-blueprint.md`, `how-to-modifier.md`, [`modifiers-implementation-phases.md`](modifiers-implementation-phases.md) | Through **2f**: Shake + client descriptors; more types later |
+| 🟨 | Form modifier stack (slots + static defaults) + form-editor subsection | same | Through **2f**: picker → stack → Shake inspector; film path still open |
+| 🟨 | Replay modifier keyframes timeline (film) | same | Through **3h**: mirror tracks, keying & playback (Shake); states in 4 |
 | 🔳 | Animation-state modifier keyframes (non-film path) | same | Not landed |
 | 🔳 | Variables tracks (film-global / replay-local) | same | Not landed |
-| 🔳 | Target scopes: form / body part / limb | same | Required for outline / illusions / color masks on limbs |
+| 🟨 | Target scopes: form / body part / limb | same | Core model and limb tree landed (Shake); geometry badge deferred |
 | 🔳 | First-party types: outline, illusion | modifiers design + 2.2 tracks | Prefer over base-form-only properties |
 | 🔳 | First-party types: paint / glow / color grade-transform | `master_color_masks_plan.md` + 2.2 | Stackable color masks; see Block **B** |
 | 🟨 | EffectTransform as modifier type | 2.2 `EffectTransform*` | After core API |
@@ -294,7 +295,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Menus (G4) + form/film strips (G5/G7); horizontal pref `gizmo_toolbar_horizontal` |
 | ✅ | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Shared under `ui/film/controller/` (G4); form + future film reuse |
 | 🔳 | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Missing |
-| 🔳 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/*` (`TimelineToolbar`, docks, wiring, interactions) | Package **absent** in 3.0 |
+| 🔳 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/`* (`TimelineToolbar`, docks, wiring, interactions) | Package **absent** in 3.0 |
 | 🔳 | Timeline toolbar: clip placement interaction | `ClipPlacementInteractionState`, `UIClipPlacementInteraction` | Missing |
 | 🔳 | Timeline toolbar: keyframe insert / duplicate / paste | `Keyframe*InteractionState`, `UIKeyframe*Interaction` | Missing |
 | 🔳 | Timeline toolbar: select same / neighbor keyframes | `KeyframeSelect*InteractionState` | Missing |
@@ -466,6 +467,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Soft transparency backfaces / noshading opaque | `softTransparencyBackfaces`, `noshadingOpaqueForms` | Present (settings group "Iris improvements"; not yet verified in game) — see [soft-transparency-iris-improvements-blueprint.md](../architecture/soft-transparency-iris-improvements-blueprint.md) |
 | ✅ | Armor opacity toggles (form and per limb, animatable) and soft armor | `armorOpacity` on `ModelForm` and `PoseTransform`, `SoftArmorPolicy` | Present (default off: armor stays opaque; not yet verified in game) — see [procedural-poses-and-soft-armor-blueprint.md](../architecture/procedural-poses-and-soft-armor-blueprint.md) |
 | 🔳 | Draw Order modifier (manual sort-order bias for soft parts) | planned modifier capability + `ModelFormSoftDraw` / `SoftArmorDeferred` consumers | Blueprint only; waits for the modifiers branch merge — see [draw-order-modifier-blueprint.md](../architecture/draw-order-modifier-blueprint.md) |
+| ✅ | Outline modifier (form and limb scope) replacing the outline properties of model forms, with migration | `IOutlineModifier`, `OutlineTable`, `ModelOutlineRenderer` consuming it | Blueprint; O0 ✅ (findings), O1 ✅ (domain and type), O2 ✅ (form scope drawn, panel), O3 ✅ (limb masks), O4 ✅ (migration, properties removed), O5 ✅ (closure) — see [outline-modifier-blueprint.md](../architecture/outline-modifier-blueprint.md) |
 | ✅ | Soft transparency for BOBJ (emoticon) models: form sorting and per-bone alpha by weights | `BobjSoftDraw`, `BOBJVertexAlpha`, `BOBJModelVAO` alpha attribute | Present (B0–B4: form sorted in the soft queue, per-bone alpha through the weights; not yet verified in game) — see [bobj-soft-transparency-blueprint.md](../architecture/bobj-soft-transparency-blueprint.md) |
 | 🔳 | Fluid realistic model interaction | `fluidRealisticModelInteraction` | Missing with FluidForm |
 | 🔳 | Pick limb texture | `pickLimbTexture` | Missing |
@@ -506,7 +508,8 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | Clip family | Status |
 |-------------|--------|
 | Idle / Dolly / Path / Keyframe | ✅ |
-| Translate / Angle / Drag / Shake / Math / Look / Orbit / Remapper / Tracker / DollyZoom / Entity | ✅ |
+| Translate / Angle / Drag / Shake / Math / Look / Orbit / Remapper / DollyZoom / Entity | ✅ |
+| Tracker (static placement, plus the 2.2 keyframe mode: animated offset, angle, fov, target and attachment, and camera-to-offset editing) | ✅ |
 | Audio / Subtitle / Curve / Image / Video | ✅ |
 | EffectsClip (3.0) | ✅ |
 | Hotbar / HUD | ✅ (`4e94f1c`, `ee270b1`) |
@@ -593,3 +596,4 @@ This ledger restores the previously requested progress audit using commit eviden
 | ✅ | Opt-in merged Actors + Properties panel with remembered placement, live toggle and persisted divider | M0–M5 in [replay-panels-merge-blueprint.md](../architecture/replay-panels-merge-blueprint.md) | O / N |
 | ✅ | Atomic film saves and deferred (off-render-thread) writes with ordered, flushed writer | `CompressedDataStorage`, `DeferredWriter` | H / shell |
 | ✅ | Film editor fixes: no entrance fade on tab switches, dock drop onto a panel's own stack, scrub limb swing in both directions, timeline tick labels on a fixed grid, tab tooltips only when the name is cut | session fixes (2026-11) | K / N |
+| ✅ | Tracker clip keyframe mode ported from 2.2: nine animatable channels with per-component fallback to the static values, blending between targets and attachments, the shared `TrackerFrame` (forward placement and its inverse), the keyframe editor with actor and bone pickers, and flying or orbiting the camera to author the offset and angle (or keyframes at the playhead). In-game verification pending | `TrackerClip`, `TrackerClientClip`, `TrackerFrame`, `UITrackerClip`, `UITracker*KeyframeFactory` | C / K |

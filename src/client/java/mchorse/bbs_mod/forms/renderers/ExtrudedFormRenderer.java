@@ -7,9 +7,23 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
-import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -17,8 +31,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
@@ -29,6 +41,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
+import java.util.Set;
 import java.util.function.Supplier;
 
 public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
@@ -80,12 +93,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             shader = BBSShaders::getModelCapture;
         }
 
-        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.isPicking());
+        this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
     }
 
     private void renderModel(Supplier<GlProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
     {
-        ColorEffects effects = this.form.colorEffects.get();
         Link texture = this.form.texture.get();
         ModelVAO data = BBSModClient.getTextures().getExtruder().get(texture);
 
@@ -103,17 +115,76 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             float b = color.b * formColor.b;
             float a = color.a * formColor.a;
 
+            /* The colour modifiers: the opacity goes to the colour, the effects are drawn as passes of the form */
+            ColorPassPlan wholePlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form);
+            /* The body takes the effects that reach the render layer 0; the outline takes the ones that reach it (see ShellGroupPasses) */
+            ColorPassPlan formPlan = ColorElementPlans.bodyOf(wholePlan);
+            float formOpacity = a;
+
+            a = formPlan.alphaOfForm(a);
+
+            ColorBounds bounds = VanillaFormColorPass.CUBE;
+            /* The effects go through the program of the pack too (the entity one the geometry is drawn with, which the pack patched), as the model form does; the luminous paints, which the
+             * pack would light again, are queued for after the frame when the setting lets the form draw there */
+            ColorPassPlan all = VanillaFormColorPass.layerEffectsOf(formPlan, bounds);
+            ColorPassPlan plan = all;
+            Color tint = new Color().set(r, g, b, a);
+            GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
+            GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(this.form);
+            float opacity = a;
+
+            BBSModClient.getTextures().bindTexture(texture);
+
             /* The stack is copied so a soft draw, replayed later, does not see what the caller does to it. */
             PoseStack drawStack = new PoseStack();
 
             drawStack.last().pose().set(matrices.last().pose());
             drawStack.last().normal().set(matrices.last().normal());
 
-            Runnable draw = () -> this.drawModel(shader, texture, data, drawStack, r, g, b, a, light, overlay, effects, picking);
+            /* The Outline (Geometry): the silhouette of the image (not each step of the pixels), as the one of a billboard, in the middle plane of the extrusion */
+            Texture image = BBSModClient.getTextures().getTexture(texture);
+            float[] quadXY = this.imageQuad(image);
+            float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
+
+            /* The contour of an Outline (Visual): the silhouette of the image in the middle plane, as the outline (Geometry) takes it, and the shells of that outline */
+            if (!picking && image != null)
+            {
+                Color silhouette = new Color().set(1F, 1F, 1F, opacity);
+
+                ModelOutlineRenderer.get().captureLayer(() ->
+                {
+                    ShaderDrawScope.setShaderTexture(0, image.id);
+
+                    return OutlineFlatContour.quad(drawStack, quadXY, uvXY, silhouette);
+                });
+                OutlineFlatContour.captureShells(this.form, drawStack, quadXY, uvXY, image, true);
+            }
+
+            /* The shells that are faint or translucent go to a queue of their own (see FlatShellRoutes): the draw of the form leaves them out */
+            Set<FlatShellRoutes.Key> routed = FlatShellRoutes.route(this.form, wholePlan, formOpacity, opacity, shellGlint, ui, picking, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
+                (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking),
+                (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, image, true, pass.opacity(), light, ui || picking));
+
+            Runnable draw = () ->
+            {
+                ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking)));
+                if (!SoftFlatDraw.hiddenBody(tint.a, ui, picking))
+                {
+                    this.drawEffects(plan, bounds, shader, data, drawStack, tint, light, overlay);
+                    this.drawGlint(glint, opacity, data, drawStack, BBSModClient.getTextures().getTexture(texture).id, light, overlay);
+                }
+                ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.glint(pass.glint(), this.form, drawStack, quadXY, uvXY, image, true, pass.opacity(), light, ui || picking)));
+            };
 
             /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */
             if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
-                () -> this.drawModel(BBSShaders::getModel, texture, data, drawStack, r, g, b, a, light, overlay, effects, picking)))
+                () ->
+                {
+                    ShellGroupPasses.each(this.form, wholePlan, formOpacity, opacity, shellGlint, FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(this.form, pass.plan(), drawStack, quadXY, uvXY, image, true, light, pass.opacity(), ui || picking)));
+
+                    /* After the frame there is nothing of the pack to follow: the programs of the mod, with every effect */
+                    VanillaFormColorPass.forcingNativePrograms(() -> this.drawEffects(all, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay));
+                }))
             {
                 return;
             }
@@ -123,22 +194,88 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             {
                 draw.run();
             }
+            else if (BBSRendering.useIrisWorldEntityShader(true))
+            {
+            /* What is drawn after the pack composed the frame (the glint of a label) tests the depth of the scene, which a soft form did not write: the depth of the face and of its outline goes in
+             * first, so what stands behind them is hidden (the colors are not touched) */
+                SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
+                {
+                    GlStateManager._colorMask(0);
+                    GlStateManager._depthMask(true);
+
+                    try
+                    {
+                        OutlineFlatPass.drawDepth(this.form, drawStack, quadXY, uvXY, image, true, light, opacity, ui || picking);
+                        this.drawEffects(ColorPassPlan.EMPTY, bounds, BBSShaders::getModel, data, drawStack, tint, light, overlay);
+                    }
+                    finally
+                    {
+                        GlStateManager._colorMask(15);
+                        GlStateManager._depthMask(false);
+                    }
+                }));
+            }
         }
     }
 
-    private void drawModel(Supplier<GlProgram> shader, Link texture, ModelVAO data, PoseStack matrices, float r, float g, float b, float a, int light, int overlay, ColorEffects effects, boolean picking)
+    /**
+     * The corners of the image as the extrusion places them (top left, top right, bottom left, bottom right, x then y): centered, the long side one block
+     * (see {@code TextureExtruder}); the image runs from 0 at the top to 1 at the bottom, as in a billboard.
+     */
+    private float[] imageQuad(Texture image)
     {
-        GameRenderer gameRenderer = Minecraft.getInstance().gameRenderer;
+        float px = 0.5F;
+        float py = 0.5F;
 
-        BBSModClient.getTextures().bindTexture(texture);
+        if (image != null && image.width > image.height)
+        {
+            py = image.height / (float) image.width * 0.5F;
+        }
+        else if (image != null && image.height > image.width)
+        {
+            px = image.width / (float) image.height * 0.5F;
+        }
+
+        return new float[] {-px, py, px, py, -px, -py, px, -py};
+    }
+
+    /** The form once per pass of the colour effects; with none it is the one draw there always was. */
+    private void drawEffects(ColorPassPlan plan, ColorBounds bounds, Supplier<GlProgram> shader, ModelVAO data, PoseStack drawStack, Color tint, int light, int overlay)
+    {
+        VanillaFormColorPass.run(plan, bounds, drawStack, tint, light, shader, (program, shade, illumination) ->
+        {
+            GlProgram effect = VanillaFormColorPass.shaderOf(program);
+
+            this.drawModel(effect == null ? shader : () -> effect, data, drawStack, shade.r, shade.g, shade.b, shade.a, illumination, overlay);
+        });
+    }
+
+    /** The glint of the modifier over the form: the geometry drawn again with the glint program, limited by the alpha of the image. */
+    private void drawGlint(GlintTable glint, float opacity, ModelVAO data, PoseStack drawStack, int maskTexture, int light, int overlay)
+    {
+        GlintModelPass.supportingFormUv(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, maskTexture, light, (program, tint, illumination) ->
+        {
+            ModelVAORenderer.render(program.get(), GlintModelPass.isFormUv() ? data.formUv() : data, drawStack, 1F, 1F, 1F, 1F, illumination, overlay);
+        }));
+    }
+
+    private void drawModel(Supplier<GlProgram> shader, ModelVAO data, PoseStack matrices, float r, float g, float b, float a, int light, int overlay)
+    {
+        /* A redraw of an effect (a glow adds, a darkening one multiplies) brings its own blend, which this must not put the default one over */
+        boolean redrawing = ModelSurfaceColorPass.isRedrawing();
+
         GlStateManager._enableBlend();
-        GlStateManager._blendFuncSeparate(770, 771, 1, 0);
 
+        if (!redrawing)
+        {
+            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+        }
 
-        ModelSurfaceColorPass.render(effects, picking, matrices, shader, new Color(r, g, b, a), light,
-            (selected, color, illumination) -> ModelVAORenderer.render(selected.get(), data, matrices, color.r, color.g, color.b, color.a, illumination, overlay));
+        ModelVAORenderer.render(shader.get(), data, matrices, r, g, b, a, light, overlay);
 
-        GlStateManager._disableBlend();
-
+        if (!redrawing)
+        {
+            GlStateManager._disableBlend();
+        }
     }
 }

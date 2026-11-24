@@ -19,6 +19,8 @@ public final class ColorMaskUniformScope implements AutoCloseable
     private final int shape;
     private final int surfaceTint;
     private final int surfaceMode;
+    private final int surfaceFlat;
+    private final float previousFlat;
     private final int previousEnabled;
     private final float[] previousAdjustments = new float[4];
     private final float[] previousTransform = new float[16];
@@ -50,6 +52,8 @@ public final class ColorMaskUniformScope implements AutoCloseable
         this.shape = GL20.glGetUniformLocation(program, "bbsColorMaskShape");
         this.surfaceTint = GL20.glGetUniformLocation(program, "bbsSurfaceTint");
         this.surfaceMode = GL20.glGetUniformLocation(program, "bbsSurfaceMode");
+        this.surfaceFlat = GL20.glGetUniformLocation(program, "bbsSurfaceFlat");
+        this.previousFlat = this.surfaceFlat < 0 ? 0F : GL20.glGetUniformf(program, this.surfaceFlat);
         this.previousMode = this.surfaceMode < 0 ? 0 : GL20.glGetUniformi(program, this.surfaceMode);
         if (this.surfaceTint >= 0) GL20.glGetUniformfv(program, this.surfaceTint, this.previousTint);
         this.previousEnabled = this.enabled < 0 ? 0 : GL20.glGetUniformi(program, this.enabled);
@@ -74,6 +78,11 @@ public final class ColorMaskUniformScope implements AutoCloseable
                 !mask.enabled() ? 2F : valid ? 1F : 0F);
             GL20.glUniform4f(this.surfaceTint, surface.red(), surface.green(), surface.blue(), surface.intensity());
             GL20.glUniform1i(this.surfaceMode, mode);
+
+            if (this.surfaceFlat >= 0)
+            {
+                GL20.glUniform1f(this.surfaceFlat, surface.flatMix());
+            }
         }
         finally
         {
@@ -96,6 +105,11 @@ public final class ColorMaskUniformScope implements AutoCloseable
             GL20.glUniform3fv(this.shape, this.previousShape);
             GL20.glUniform4fv(this.surfaceTint, this.previousTint);
             GL20.glUniform1i(this.surfaceMode, this.previousMode);
+
+            if (this.surfaceFlat >= 0)
+            {
+                GL20.glUniform1f(this.surfaceFlat, this.previousFlat);
+            }
         }
         finally
         {

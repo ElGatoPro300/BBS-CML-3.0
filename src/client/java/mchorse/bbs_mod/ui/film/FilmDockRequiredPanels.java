@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.PanelPlacement;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
@@ -26,6 +27,8 @@ public final class FilmDockRequiredPanels
         "replayProps",
         "replayTimeline",
         "actionTimeline",
+        UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID,
+        UIFilmPanel.PANEL_VARIABLES_ID,
         UIFreeCameraPanel.ID,
         UIFilmCommitsView.ID
     );
@@ -77,6 +80,19 @@ public final class FilmDockRequiredPanels
         out = add(out, hidden, "replayProps", "replaysList", EditorLayoutNode.EDGE_TOP);
         out = add(out, hidden, "replayTimeline", "preview", EditorLayoutNode.EDGE_LEFT);
         out = add(out, hidden, "actionTimeline", "replayTimeline", -1);
+
+        /* Runtime gate: only stack the Modifiers timeline when the feature is on. */
+        if (ModifiersFeatures.isEnabled())
+        {
+            out = add(out, hidden, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, "replayTimeline", -1);
+            /* The Variables panel belongs to the same feature: the field expressions that read it live in the Modifiers timeline */
+            out = add(out, hidden, UIFilmPanel.PANEL_VARIABLES_ID, "replayTimeline", -1);
+        }
+        else
+        {
+            out = EditorLayoutNode.copyWithRemovedPanel(out, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
+            out = EditorLayoutNode.copyWithRemovedPanel(out, UIFilmPanel.PANEL_VARIABLES_ID);
+        }
 
         return out;
     }

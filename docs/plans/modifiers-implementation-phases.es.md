@@ -52,38 +52,52 @@ Auto (intento 1) → Auto (intento 2, brief más cerrado) → Media (corto) → 
 
 Se cambia **tiempo de calendario** (más PRs, más merges) por **menos API premium**. La calidad se mantiene si Fuerte/Muy fuerte solo **asientan contratos** que Auto rellena después.
 
+### 0.5 Modo CLI eco (prep → execute) en filas Media★ / Fuerte★ / Muy fuerte★
+
+Cuando el chat usa **modo CLI** y la subtarea es **Media / Fuerte / Muy fuerte**, se puede activar además **modo CLI eco** (`modo CLI eco`, `CLI + eco`, etc.):
+
+1. **Prep (Auto + `agy` Gemini barato):** despejar camino — receta de `agy`, hechos del repo, context pack, borrador del prompt premium. No rehacer todo el diseño Fuerte.
+2. **Execute (Media / Fuerte / Muy fuerte):** decidir e implementar con **mínimas** llamadas a la API premium de Cursor.
+
+Detalle canónico: [`docs/architecture/subagent-agy.md`](../architecture/subagent-agy.md) §5.1–§5.2. **No** añade filas nuevas a la tabla de fases; es protocolo de ejecución.
+
+Al **nombrar la siguiente** subtarea Media/Fuerte/Muy fuerte, el agente debe **sugerir brevemente** activar CLI eco (sin auto-arrancar sin frase de activación del usuario).
+
 ---
 
 ## 1. Modelo mental (cómo se usan los modifiers)
 
 Los modifiers son una **pila no destructiva** en el **form** (slots + valores estáticos por defecto). La animación en film de esos parámetros vive en el **replay** como keyframes dispersos. Una pasada de evaluación recorre la pila de **abajo → arriba**.
 
-**Scopes (v1):** `FORM` | `LIMB` | `BODY_PART` — nunca la pose mundial del replay.
+**Scopes (v1):** `FORM` | `LIMB` — nunca la pose mundial del replay. **Scope `BODY_PART` eliminado**; los body parts anidados se eligen bajo **Limb** (subárbol que sustituye la vista).
 
-**Selección:** un scope por instancia; en Limb/BodyPart, multi-selección con whitelist/blacklist en el mini-árbol del rig. Form + limb con params distintos → **dos** filas en el stack.
+**Selección:** un scope por instancia; en Limb, multi-selección con **checkboxes fijos a la izquierda** + path ids (sin whitelist/blacklist). Form + limb con params distintos → **dos** filas en el stack.
 
 **Superficies de UI (creación dual)**
 
 | Superficie | Qué haces |
 |------------|-----------|
 | Form editor → **Modifiers** | Añadir / quitar / reordenar; editar defaults — funciona offline |
-| Film → **Modifiers timeline** | El mismo stack: **Add modifier** por menú contextual (categorías, estilo curve-clip), reordenar/quitar, **keyframear** en el replay |
-| Animation state (más adelante) | Misma doble entrada + keys en el state |
+| Film → **Modifiers timeline** | Espeja form + `contextModifiers` del film; **Add** → solo contexto; **key** en replay |
+| Animation state | Misma lista dual; **Add** → `contextModifiers` del state; keys en el state |
 
-Añadir desde la timeline **escribe `Form.modifierStack`** (un solo ownership); no hay stack paralelo solo-de-film.
+**Ownership (4i):** Form Add → `Form.modifiers`. Timeline Add → solo
+`Replay`/`AnimationState.contextModifiers`. Timeline muestra form luego context
+con **iconos** de ownership (morph / film / pose). Eval: form-then-context.
 
 ### Ejemplo A — Shake en ambos brazos
 
 1. Form Modifiers **o** timeline del film → **Add modifier → Shake**.
-2. Scope **Limb**, whitelist `left_arm` + `right_arm`.
+2. Scope **Limb**, marcar `left_arm` + `right_arm` (multi-select).
 3. Amount/speed estáticos; sin keys → defaults del form en todas partes.
 4. Amount distinto por brazo → dos filas Shake.
 
 ### Ejemplo B — Crear + animar solo desde el film
 
-1. Timeline → Add modifier → Shake (fila en el form + track vacío).
+1. Timeline → Add modifier → Shake (fila en `contextModifiers` del film + track vacío).
 2. Inspector: scope/limbs; scrub y key de `amount`.
-3. Playback: keys `FILM_REPLAY` si hay; si no, defaults.
+3. Playback: keys `FILM_REPLAY` si hay; si no, defaults de esa instancia.
+4. El panel Modifiers del form **no** muestra esta fila.
 
 ### Ejemplo C — Orden del stack
 
@@ -121,7 +135,16 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | **4 States** | **4a** | Campo `AnimationState.modifierKeyframes` | M6 | **Auto** | |
 | | **4b** | Reutilizar widgets de timeline en state editor (Base/Modifiers) | M6 | **Media** | |
 | | **4c** | Smoke: key en state; el film ignora maps del state | M6 | **Auto** | |
-| **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | MVP solo numérico |
+| **4 UX catch-up** | **4d** | Multi-check Limb (sticky) + quitar blacklist del dominio/UI | — | **Media** | Tras 4c |
+| | **4e** | Drag handle + compact/expanded en timeline (film **y** state) | — | **Media** | |
+| | **4f** | Máscara de componentes (Shake: translate XYZ; Form+Limb) | — | **Media** → Fuerte | |
+| | **4g** | Nav subárbol Limb↔BP; filas huérfanas “no encontrado” | — | **Media** | Paths `limb/…/bp/…` |
+| | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g |
+| | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | ✅ Landed |
+| | **4j** | Transferencia ownership: promote al quitar del form + bake→form desde film | — | **Media** → Fuerte | ✅ Landed |
+| | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | ✅ Landed |
+| | **4l** | Composición secuencial (orden de stack estilo Blender para DATA) | — | **Media** → Fuerte | **4l-a** ✅; b/c/d pendientes |
+| **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4l |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
 | | **5d** | Enlazar parser a un campo fórmula stub | — | **Auto** → Media | |
@@ -157,7 +180,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 
 ### 2b — Gate + keys (Auto)
 
-- **DoD:** el gate oculta el panel; las keys resuelven (aunque sea EN placeholder).
+- **DoD:** el gate oculta el panel; keys de config/UI resuelven en **`en_us` + `es_es`** (idiomas que mantiene el equipo). Otros locales del repo los aportan contribuidores cuando quieran; no bloquean 2b.
 
 ### 2c — Lista del stack (Auto → Media)
 
@@ -169,7 +192,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 
 ### 2e — Panel Shake (Media → Fuerte)
 
-- **DoD:** whitelist Limb dos brazos; defaults editables; save/load.
+- **DoD:** UI de selección Limb + defaults editables; save/load. (Multi-check sticky / sin blacklist → **4d**; subárbol BP → **4g**.)
 
 ### 2f — Cableado (Auto)
 
@@ -206,10 +229,314 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 ### 3h — Fixes (Auto)
 
 - **DoD:** checklist del blueprint §13; solo fixes mínimos.
+- **Aterrizado:** `ModifierKeyframeMaps.removeChannelsForInstance` usa el prefijo `instances/<id>/`; el remove del form editor (`UIModifierStackPanel`) y el del timeline comparten `ModifierKeyframeUiCleanup` para limpiar canales huérfanos del replay cuando el film abierto usa la misma referencia `Form`.
 
-### 4a–4c — States (Auto / Media / Auto)
+### 4a — Campo de maps en state (Auto)
 
-- **DoD:** keys de state funcionan fuera del film; el path de film no cambia.
+- **DoD:** `AnimationState.modifierKeyframes` persiste vía Value I/O (mismo tipo/id que Replay).
+- **Aterrizado:** campo + `add` en `AnimationState` (UI en 4b; playback en 4c).
+
+### 4b — UI Base/Modifiers en state editor (Media)
+
+- **DoD:** barra de iconos (estilo categorías de replay) alterna Base vs Modifiers; keys escriben `AnimationState.modifierKeyframes`; `UIModifiersTimelineView` compartido film + state.
+- **Aterrizado:** extracción (`ModifierTimelineHost` / `UIModifiersTimelineView` / sheet builder); `UIAnimationStateCategoryBar` en `UIAnimationStateEditor` (cubre form + model-block vía `UIFormPalette`); cleanup también limpia maps de state; apply en viewport deferido a **4c**. Locales: `en_us` + `es_es` para keys nuevas.
+
+### 4c — Smoke (Auto)
+
+- **DoD:** key en state; el film ignora maps del state; apply en preview del state editor / in-world.
+- **Aterrizado:** `ModifierPosePlayback` de dominio (context + maps); `FilmModifierPlayback` = solo `FILM_REPLAY` + maps del replay; preview de `UIFormEditor` + `StatePlayer.assignValues` usan `ANIMATION_STATE` + `state.modifierKeyframes`.
+- **Follow-up (UX aterrizado):** tracks compactos titulados por tipo (no `· Cantidad`); al pick de un key se monta el mismo `UIModifierPanel` que el form editor.
+- **Fix visual Shake:** apply sobre la *copia* de pose de render con limbs asegurados (`ModelFormRenderer`); `Form.modifierPlayback` arma film/state/defaults (el `pose.transforms` vacío en el form era un no-op silencioso).
+
+### 4d — Multi-select Limb + quitar blacklist (Media) ✅
+
+- **DoD:** checkboxes sticky a la izquierda; multi-select; eliminar modo blacklist/whitelist del dominio y la UI; solo `selectedIds`.
+- **Spec:** `bbs-3.0-modifiers-and-variables.md` (rig mini-tree / target filter).
+- **Landed:** eliminado `ModifierFilterMode`; `ModifierTargetFilter` = scope + `targets` (legacy `mode=blacklist` vacía targets; `body_part` → `LIMB`); ciclo de scope FORM↔LIMB; `UIBoneTreeList.checks()` columna sticky + toggle al clic; sin toggle whitelist en `UIModifierPanel`.
+
+### 4e — Drag + compact/expanded (Media) ✅
+
+- **DoD:** icono drag + compact/expanded en timeline modifiers; film **y** state; compact = un track paquete, expanded = tracks anidados por param.
+- **Spec:** controles de cabecera de track en la doc de arquitectura.
+- **Landed:** `IModifierType.getAnimatableParams()` (+ Shake amount/speed); builder compact vs `ModifierTrackGroup` + hijos; chrome hover (`ALL_DIRECTIONS` + `LIST`/`VERTICAL_ARROW`); drag → `moveModifier` con highlight de slot; **bancos duales** (`instances/<id>/{compact|expanded}/…`) con banco activo en maps `__active_banks` (layout = espejo UI); toggle expand **S2** seed one-shot vía `ModifierKeyframeBankSeeder`.
+
+### 4f — Máscara de componentes (Media → Fuerte) ✅
+
+- **DoD:** checkboxes dinámicas Form y Limb; Shake por defecto translate X/Y/Z; el playback respeta la máscara.
+- **Spec:** sección Component selection (no solo Math).
+- **Landed:** `Modifier.componentMask` (`ValueStringKeys`); Shake = todos los ejes del transform; UI X/Y/Z corta (opt-in `getComponentMaskOptions`); FORM → root `Form.transform`; LIMB → huesos; vacío → TX/TY/TZ; idea futura “aplicar a todos los huesos” documentada.
+
+### 4g — Nav Limb↔body-part (Media) ✅
+
+- **DoD:** sin scope `BODY_PART`; [+] en limbs con BP anidados sustituye el árbol + volver; selección cruzada; huérfanos en rojo “no encontrado”; paths `limb/…/bp/…`.
+- **Fuera:** drill-down con historial de carpetas (alternativa futura).
+- **Landed:** `ModifierLimbPaths` (`limb/…`, `limb/…/bp/…` con `part.getId()`); `matchesBodyPart` + playback BP; chrome `[+]`/`..`/huérfanos en `UIBoneTreeList`; `ModifierLimbTreeFiller` root/subárbol con merge de selección; huérfanos solo en root; locale `not_found`.
+
+### 4h — Reajuste UX timeline híbrida (Media) ✅
+
+Alinear film/state con ownership híbrido
+([`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md)).
+**Sin stack paralelo.**
+
+**DoD**
+
+1. Params animables desde inspector film/state → key en playhead (no default del form).
+2. Config no animable / stack sigue en el form.
+3. Menú: **Clear keys** (maps del contexto) ≠ **Remove modifier** (slot + cleanup).
+4. Playback `FILM_REPLAY` + sync de entidad en `FilmModifierPlayback`.
+5. Locales nuevas.
+
+**Landed:** `ModifierAnimatableSink` / `ModifierTimelineAnimatableSink`; Shake
+`amount`/`speed` keyean en timeline; form editor sin sink; `getKeyframeContext()`;
+**Clear keys** + Remove; locales `clear_keys`; sync de `FilmModifierPlayback`
+conservado.
+
+### 4i — Rediseño ownership asimétrico ★ (Fuerte) — ✅ landed
+
+Objetivo: **Form → timeline** espeja slots del form; **Add en timeline** no crea
+en el form. Modifiers solo-film/state viven en ese contexto. Keys siguen
+pisando defaults (4h).
+
+Sustituye la regla “Add en timeline crece `Form.modifiers`”. El doc de producto
+debe alinearse (follow-up OK).
+
+#### Fase 0 — Impacto
+
+| Pregunta | Respuesta |
+|----------|-----------|
+| Subsistema | Domain modifiers + UI film/state + playback |
+| Archivos (est.) | `Replay`, `AnimationState`, playback, `UIModifiersTimelineView`, stack panel, docs — **>5** → significativo |
+| Reutilizar | `ModifierStack`, maps, sink 4h / Clear keys |
+| Blast radius | Preview film, state Modifiers, lista form, save/load |
+| Domain vs Adapter | Stacks nuevos = Domain; concat/badges = Adapter |
+
+#### Enfoque
+
+```text
+Form.modifiers                 → slots + defaults (Add/Remove en form editor)
+Replay.contextModifiers        → stack solo-film (Add en timeline film)
+AnimationState.contextModifiers → stack solo-state (Add en timeline state)
+Replay/State.modifierKeyframes → keys sparse por instanceId (igual)
+```
+
+UI timeline: concat `form.modifiers` + `contextModifiers` (badge Form / Film /
+State). **Evaluate v1:** form de arriba a abajo, luego context de arriba a abajo.
+
+#### Contratos (borrador)
+
+- `contextModifiers` serializado; ausente en saves viejos → vacío.
+- `instanceId` único entre ambos stacks.
+- Playback: form luego context; canal vacío → defaults de **esa** instancia.
+- Preferir evaluate-from-source (no volcar context slots en la copia del form
+  de la entidad).
+
+#### UX v1
+
+| Acción | Comportamiento |
+|--------|----------------|
+| Form Add | Solo `Form.modifiers`; aparece en timelines como Form |
+| Timeline Add | Solo stack de contexto; nunca el form |
+| Clear keys | Solo maps del contexto |
+| Remove Form | Bloqueado si hay keys (ya landed) |
+| Remove Film/State | Gate clear-keys en ese contexto; luego quitar slot context |
+| Reorder | Solo dentro del stack propietario (v1) |
+
+#### Riesgos
+
+Colisión `instanceId`; saves viejos; orden evaluate vs UI; sync a entidad;
+persistencia state.
+
+#### Fuera de 4i v1
+
+Modifiers compartidos entre replays; `mergedOrder`; migración automática de
+slots creados por timeline Add antiguos.
+
+#### Decisiones (sign-off)
+
+1. **Evaluate:** form-then-context (sin `mergedOrder` en v1). ✅
+2. **Render:** **evaluate-from-source** (no sync de context a la copia de entidad). ✅
+3. **State `contextModifiers`:** **persistir** con el animation state. ✅
+4. **Migración:** dejar slots pre-4i como **form-owned**; sin herramienta de
+   migración. ✅
+5. **Badge:** **icono** distintivo en filas de timeline (Form vs Film/State). ✅
+
+**Landed:** `contextModifiers` en Replay/AnimationState; evaluate form-then-context
+desde source; timeline concat + Add→contexto + iconos (`MORPH` / `FILM` / `POSE`);
+reorder dentro del stack propietario; gates Remove/Clear-keys.
+
+**Potencia:** Fuerte. Digest CLI (Claude) usado como crítica.
+
+### 4j — Transferencia de ownership (promote + bake→form) — ✅ landed
+
+Cierra el bucle asimétrico tras **4i**: mover instancias entre **form** y
+**contexto** sin huérfanas de keys ni bloqueo duro.
+
+#### Fase 0 — Impacto
+
+| Pregunta | Respuesta |
+|----------|-----------|
+| Subsistema | UX ownership + helpers de transferencia de stack |
+| Archivos (est.) | Remove del form, menú timeline film, bake playhead, docs — ~4–7 |
+| Reutilizar | `hasKeys*`, maps por `instanceId`, stacks duales 4i |
+| Blast radius | Form Remove, timeline Modifiers film, replays/states abiertos |
+| Domain vs Adapter | Clone/move/`instanceId` ≈ Domain; scan film + menú + playhead = UI |
+
+#### Reglas de producto (sign-off)
+
+**A — Promote al Remove del form (si hay keys)**
+
+Sustituye el bloqueo duro **KEEP_KEYS** cuando hay canales no vacíos.
+
+1. Buscar **cada** Replay / AnimationState con keys no vacías para ese
+   `instanceId` (**opción B** — todos los contextos con keys).
+2. En cada uno: asegurar en `contextModifiers` un **clon** del modifier con el
+   **mismo `instanceId`** (un objeto no puede colgar de dos stacks; el id
+   mantiene los maps).
+3. Quitar la instancia de `Form.modifiers`.
+4. En timelines, esas filas pasan a ownership de contexto (icono FILM / POSE);
+   keys intactas.
+
+Si **ningún** contexto tiene keys → quitar slot form + cleanup de canales (4h).
+
+**B — “Añadir al form base” (solo timeline film, v1)**
+
+Menú contextual en track **context-owned** del film (aún no en state):
+
+1. Samplear params animables en el **playhead** (misma prioridad que playback).
+2. Escribir esos valores en los campos estáticos de la instancia (bake).
+3. **Move** ownership: sacar de `Replay.contextModifiers`, meter en
+   `Form.modifiers` (**mismo `instanceId`** — no una segunda copia).
+4. El **track permanece**; icono FILM → MORPH. Las keys del replay siguen
+   pisando defaults (4h).
+5. Índice en el form: vecinos form-owned del concat visual (v1 form-then-context
+   → el demote suele **append** al stack del form).
+
+Nunca dejar la misma instancia lógica en ambos stacks a la vez.
+
+#### Decisiones (sign-off)
+
+1. **Fan-out del promote:** todos los contextos con keys (replays **y** states) — **B**. ✅  
+2. **Mismo `instanceId`** en clones de promote / move de demote. ✅  
+3. **Demote = move + bake playhead**; track sigue; icono form; keys con prioridad. ✅  
+4. **Menú solo en film** (tracks context) por ahora. ✅  
+5. Bug “borrar del form con keys y desaparece el track”: re-probar tras 4j. ✅  
+
+**Potencia:** Media → Fuerte (corto).
+
+**DoD**
+
+1. Form Remove con keys → instancia en cada context stack con keys; ya no en
+   panel form; icono FILM/POSE.  
+2. Form Remove sin keys → desaparece (igual que ahora).  
+3. Menú film “Añadir al form base” → aparece en form; icono MORPH; bake =
+   playhead si no hay keys.  
+4. Keys siguen pisando tras demote.  
+5. Locales del string del menú en todos los idiomas soportados.
+
+**Landed:** `ModifierOwnershipTransfer` + `ModifierOwnershipUi`; Form Remove →
+promote B; menú film **Añadir al form base** (bake playhead); locales
+`add_to_form_base` / `promoted_to_context`.
+
+### 4k — Higiene post-4j ★ (Media) — ✅ landed
+
+Cierra huecos del audit CLI de 4j y UX posterior. No reabre ownership (4i/4j).
+Un PR con cuatro slices pequeños.
+
+#### Fase 0 — Impacto
+
+| Pregunta | Respuesta |
+|----------|-----------|
+| Subsistema | Armado playback film/state + inspector timeline + demote state + nested BP |
+| Archivos (est.) | Film controller / `FilmModifierPlayback`, call sites de clear, timeline view, host state, path body-part — ~5–8 |
+| Reutilizar | `FilmModifierPlayback.apply`, `demoteContextToForm`, inspector actual, `shouldApply` |
+| Blast radius | Scrub/play al cambiar replay; timeline state; forms anidados; inspector sin keys |
+| Domain vs Adapter | Clear/arm = Adapter; demote ya Domain; inspector = Adapter |
+
+#### Ítems
+
+```text
+4k-a  Ciclo de vida del playback frame (clear)
+4k-b  Inspector de timeline sin keyframe picado
+4k-c  Demote “Añadir al form base” en timeline de animation state
+4k-d  Armar forms anidados en BodyPart para playback de film
+```
+
+##### 4k-a — `modifierPlayback.clear()` — ✅ landed
+
+**Landed:** `FilmModifierPlayback.clearTree(Form)` limpia raíz + nested.
+`BaseFilmController.startRenderFrame` hace clear-all-then-rearm (pass 1 clear
+entidad + actor/morph; pass 2 apply solo si `canUpdate` PROPERTIES).
+
+**DoD:** Pause/skip/cambio de replay sin evaluate FILM_REPLAY residual.
+Armado nested (apply) queda en 4k-d.
+
+##### 4k-b — Inspector sin keyframe — ✅ (factor); B1 label revertido
+
+**Landed:** `createModifierInspectorForInstance` + `showEditPanel`. **Entrada B1
+por click en label revertida:** el label no expande/contrae ni abre inspector;
+el icono list/arrow sigue cambiando compact↔expanded. Hitboxes drag/expand
+realineados.
+
+**Follow-up:** B2 menú Edit si hace falta el DoD sin keys.
+
+##### 4k-c — Demote en state — ✅ landed
+
+Menú “Add to form base” también con `ANIMATION_STATE` + ownership CONTEXT
+(además de film). Misma `demoteContextToForm` + locale; icono POSE→MORPH.
+
+**DoD:** Shake solo-state → demote → panel form + icono MORPH; keys del state
+siguen pisando.
+
+##### 4k-d — Armado nested BodyPart — ✅ landed
+
+**Landed:** `FilmModifierPlayback.apply` recorre nested: sync `modifiers` por
+parte (id/índice) + same maps/tick/`contextModifiers`. Call sites sin cambio.
+Clear ya recursivo (4k-a).
+
+**Riesgo residual:** Form-scope context puede acumular en nested (sign-off
+shared stack); revisar si el smoke muestra 2× amplitud.
+
+#### Decisiones (sign-off)
+
+1. **Inspector:** **B1** (click en track/label). ✅
+2. **Nested:** maps + `contextModifiers` del replay compartidos. ✅
+3. **Clear:** clear-all-then-rearm cada frame de properties. ✅
+
+**Potencia:** Media. Orden: **4k-a → 4k-d → 4k-b → 4k-c**.
+
+### 4l — Composición secuencial ★ (Media → Fuerte) — ✅ aterrizado (4l-a–d)
+
+Sign-off: compose local + quat mul + scale mul; Option **B**; form-then-context;
+UI sin flip; tooltip sí.
+
+Detalle: `docs/architecture/modifiers-sequential-composition-blueprint.md`
+
+```text
+4l-a  Helper compose + Shake apply — ✅ landed
+4l-b  Limb + reorder form↔film en timeline — ✅ landed
+4l-c  Docs producto / core — ✅ landed
+4l-d  StructuralWalk (Option B) — ✅ landed
+```
+
+**4l-a:** `ModifierTransformCompose` + apply secuencial. Residual T⊕T puro.
+
+**4l-b:** Limb/body-part usan `ModifierTransformShakeApply`. Drag concat + Move
+Up/Down → `moveVisual`; cruzar form/film transfiere propiedad (keys por
+`instanceId`); lista sigue form-then-context. `reorder_hint` actualizado.
+
+**4l-c:** Docs producto/core: compose transform vs `deltaBuffer` numérico;
+overlay no destructivo; drag form↔film documentado.
+
+**4l-d:** `applyOrdered` — un pase form-then-context despacha por scope.
+Fachadas `applyTo*` intactas. Scopes FORM | LIMB (body parts bajo LIMB).
+Base para Array/RENDER. Sin FoldCrossScope.
+
+**4l follow-up — fase Shake por índice de stack:** `phase = f(concatIndex)`
+(no `instanceId`). Drag timeline y lista del form cambian mixes translate-only;
+compose T⊕T sigue conmutando (sin fingir no-conmutatividad en `composeLocal`).
+
+**DoD (fase):** par con rotate distinto al reordenar; StructuralWalk; reorder
+translate-only visible vía fase por índice.
 
 ### 5a — Storage de variables ★ (Fuerte)
 
@@ -299,10 +626,20 @@ flowchart TB
   A1c --> B2a
   A1c --> C3a
   B2f --> C3e
-  C3h --> D4[4 Auto/Media]
-  C3h --> E5a[5a Fuerte ★]
+  C3h --> D4a[4a–4c States]
+  D4a --> D4d[4d Media]
+  D4d --> D4e[4e Media]
+  D4e --> D4f[4f Media/Fuerte]
+  D4d --> D4g[4g Media]
+  D4g --> D4h[4h Media]
+  D4h --> D4i[4i Fuerte ★]
+  D4i --> D4j[4j Media/Fuerte]
+  D4j --> D4k[4k Media]
+  D4k --> D4l[4l Media]
+  D4f --> E5a[5a Fuerte ★]
+  D4l --> E5a
   E5a --> E5c[5c Fuerte ★]
-  C3h --> F6a[6a Muy fuerte ★]
+  D4a --> F6a[6a Muy fuerte ★]
 ```
 
 Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d** + espejo **3d**.
@@ -322,26 +659,35 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 
 | ID | Potencia inicial | Estado |
 |----|------------------|--------|
-| 1a ★ | Fuerte | 🔳 |
-| 1b | Auto | 🔳 |
-| 1c | Auto | 🔳 |
-| 2a | Auto | 🔳 |
-| 2b | Auto | 🔳 |
-| 2c | Auto | 🔳 |
-| 2d | Media | 🔳 |
-| 2e | Media | 🔳 |
-| 2f | Auto | 🔳 |
-| 3a ★ | Fuerte | 🔳 |
-| 3b | Auto | 🔳 |
-| 3c | Auto | 🔳 |
-| 3d | Auto | 🔳 |
-| 3e | Media | 🔳 |
-| 3f | Auto | 🔳 |
-| 3g ★ | Media→Fuerte | 🔳 |
-| 3h | Auto | 🔳 |
-| 4a | Auto | 🔳 |
-| 4b | Media | 🔳 |
-| 4c | Auto | 🔳 |
+| 1a ★ | Fuerte | ✅ |
+| 1b | Auto | ✅ |
+| 1c | Auto | ✅ |
+| 2a | Auto | ✅ |
+| 2b | Auto | ✅ |
+| 2c | Auto | ✅ |
+| 2d | Media | ✅ |
+| 2e | Media | ✅ |
+| 2f | Auto | ✅ |
+| 3a ★ | Fuerte | ✅ |
+| 3b | Auto | ✅ |
+| 3c | Auto | ✅ |
+| 3d | Auto | ✅ |
+| 3e | Media | ✅ |
+| 3f | Auto | ✅ |
+| 3g ★ | Media→Fuerte | ✅ |
+| 3h | Auto | ✅ |
+| 4a | Auto | ✅ |
+| 4b | Media | ✅ |
+| 4c | Auto | ✅ |
+| 4d | Media | ✅ |
+| 4e | Media | ✅ |
+| 4f | Media→Fuerte | ✅ |
+| 4g | Media | ✅ |
+| 4h | Media | ✅ |
+| 4i ★ | Fuerte | ✅ |
+| 4j | Media→Fuerte | ✅ |
+| 4k | Media | ✅ |
+| 4l | Media → Fuerte | 4l-a ✅; b/c/d 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

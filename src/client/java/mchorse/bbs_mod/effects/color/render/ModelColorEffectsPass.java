@@ -26,11 +26,6 @@ public final class ModelColorEffectsPass
         render(effects, SurfaceColor.DISABLED, 0, picking, geometry);
     }
 
-    public static void renderSurface(SurfaceColor surface, int mode, Runnable geometry)
-    {
-        render(ColorEffects.DEFAULT, surface, mode, false, geometry);
-    }
-
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, boolean picking, Runnable geometry)
     {
         if (picking || (effects.isNeutral() && surface.intensity() == 0F)

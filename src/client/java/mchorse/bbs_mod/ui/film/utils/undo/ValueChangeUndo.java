@@ -4,10 +4,12 @@ import mchorse.bbs_mod.api.values.ValueEditRequest.Origin;
 import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.DataPath;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.undo.IUndo;
 
 public class ValueChangeUndo extends FilmEditorUndo
@@ -87,7 +89,7 @@ public class ValueChangeUndo extends FilmEditorUndo
     @Override
     public void undo(ValueGroup context)
     {
-        BaseValue value = FilmPathResolver.resolveValue(context, this.name);
+        BaseValue value = this.resolveTarget(context, this.oldValue);
 
         if (value != null && value.getPath().equals(this.name))
         {
@@ -98,11 +100,36 @@ public class ValueChangeUndo extends FilmEditorUndo
     @Override
     public void redo(ValueGroup context)
     {
-        BaseValue value = FilmPathResolver.resolveValue(context, this.name);
+        BaseValue value = this.resolveTarget(context, this.newValue);
 
         if (value != null && value.getPath().equals(this.name))
         {
             value.applyEditData(this.newValue, Origin.REDO);
         }
+    }
+
+    /**
+     * Prefer the live path; if missing (e.g. empty modifier keyframe channel
+     * dropped after maps reload), recreate modifier channels from the payload.
+     */
+    private BaseValue resolveTarget(ValueGroup context, BaseType payload)
+    {
+        if (context == null || this.name == null)
+        {
+            return null;
+        }
+
+        BaseValue live = FilmPathResolver.resolveValue(context, this.name);
+
+        if (live != null)
+        {
+            return live;
+        }
+
+        KeyframeChannel<?> recreated = ModifierKeyframeMaps.ensureChannelForUndo(
+            context, this.name, payload
+        );
+
+        return recreated;
     }
 }

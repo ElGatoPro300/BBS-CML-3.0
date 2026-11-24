@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -22,10 +21,12 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
+
+import java.util.function.Supplier;
 
 public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer<T>
 {
@@ -51,7 +52,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         VertexFormat format = DefaultVertexFormat.ENTITY;
 
-        this.renderModel(format, BBSShaders.modelPipeline,
+        this.renderModel(format, BBSShaders::getModel,
             stack,
             OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
             context.getTransition(), true, false
@@ -71,17 +72,24 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
 
         VertexFormat format = shading || !context.isPicking() ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
-        RenderPipeline pipeline = context.isPicking()
-            ? (shading ? BBSShaders.pickerBillboardPipeline : BBSShaders.pickerBillboardNoShadingPipeline)
-            : (shading ? BBSShaders.modelPipeline : RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE);
+        Supplier<GlProgram> shader = this.getShader(context,
+            shading ? BBSShaders.vanilla(BBSShaders.modelPipeline) : BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE),
+            shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
+        );
 
         if (context.captureAlbedo && !context.isPicking())
         {
-            pipeline = BBSShaders.getModelCapturePipeline();
+            shader = BBSShaders::getModelCapture;
         }
 
         int light = context.isPicking() ? context.getPickingIndex() : context.light;
-        this.renderModel(format, pipeline, context.stack, context.overlay, light, context.color, context.getTransition(), context.ui, context.isPicking());
+        this.renderModel(format, shader, context.stack, context.overlay, light, context.color, context.getTransition(), context.ui, context.isPicking());
+    }
+
+    /** Whether the image never changes, so the field of its silhouette for the outline is kept (a video overrides it: its frames change). */
+    protected boolean isStill()
+    {
+        return true;
     }
 
     protected Texture getTexture(float transition)
@@ -91,7 +99,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         return link == null ? null : BBSModClient.getTextures().getTexture(link);
     }
 
-    private void renderModel(VertexFormat format, RenderPipeline pipeline, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
+    private void renderModel(VertexFormat format, Supplier<GlProgram> shader, PoseStack matrices, int overlay, int light, int overlayColor, float transition, boolean ui, boolean picking)
     {
         Texture texture = this.getTexture(transition);
 
@@ -160,7 +168,6 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             uvQuad.transform(matrix);
         }
 
-        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, picking);
         Color color = this.form.color.get().copy();
 
         color.mul(overlayColor);
@@ -174,10 +181,9 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         float[] uvXY = {uvQuad.p1.x, uvQuad.p1.y, uvQuad.p2.x, uvQuad.p2.y, uvQuad.p3.x, uvQuad.p3.y, uvQuad.p4.x, uvQuad.p4.y};
 
         TexturedQuadPass.submit(new TexturedQuadPass.Spec(
-            format, texture, pipeline, matrices, color, quadXY, uvXY, overlay, light,
-            ui, picking, this.form.noshadingOpacity.get(),
-            true, this.form.linear.get(), this.form.mipmap.get(),
-            false, colors
+            this.form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light,
+            ui, picking, this.isStill(), false, this.form.linear.get(), this.form.mipmap.get(),
+            1F, false, null
         ));
     }
 }

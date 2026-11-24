@@ -1,0 +1,223 @@
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Checks the shape every built-in modifier type has to have (see "Authoring contract" in how-to-modifier.md), so a new type
+ * is held to it without anyone having to remember: the package row {@code enabled} is animatable but never a child row,
+ * every keyable id is a keyable value of the instance, and the lists that point into each other agree.
+ */
+public class ModifierTypeContractCheck
+{
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    /** The rule of the render layers (section 8 of the blueprint): an element is reached when it shares a layer with the included ones. */
+    private static void checkRenderLayerRule()
+    {
+        RenderLayerSet base = RenderLayerSet.BASE;
+        RenderLayerSet shell = RenderLayerSet.of(1);
+
+        check(RenderLayerReach.DEFAULT.reaches(base) && !RenderLayerReach.DEFAULT.reaches(shell), "render layers: the default reaches the base and not layer 1");
+        check(new RenderLayerReach(RenderLayerSet.of(0, 1)).reaches(base) && new RenderLayerReach(RenderLayerSet.of(0, 1)).reaches(shell), "render layers: {0,1} reaches both");
+        check(!new RenderLayerReach(RenderLayerSet.of(1)).reaches(base) && new RenderLayerReach(RenderLayerSet.of(1)).reaches(shell), "render layers: {1} reaches only the shell");
+        check(new RenderLayerReach(RenderLayerSet.of(1)).reaches(RenderLayerSet.of(0, 1)), "render layers: an element in {0,1} is reached through 1");
+        check(!new RenderLayerReach(RenderLayerSet.EMPTY).reaches(base), "render layers: the empty list reaches nothing");
+        check(RenderLayerSet.of(-1, 256, 5).toList().equals(List.of(5)), "render layers: numbers out of range are ignored");
+    }
+
+    /** The role of a type and the storage of the render layers: default omitted from the data, round trip, not animatable. */
+    private static void checkRenderLayers(IModifierType type, String name)
+    {
+        Modifier modifier = type.create();
+
+        check(type.getRenderLayerRole() != null, name + ": the render layer role is declared");
+        check(modifier.renderLayers.reach().isDefault(), name + ": a new instance starts with the render layers {0} and the output layer {0}");
+        check(!modifier.toData().asMap().has("render_layers"), name + ": the default render layers (included and output) are not stored");
+        check(!type.getAnimatableParams().contains("render_layers") && !type.getDopeTrackParams().contains("render_layers"), name + ": the render layers are not animatable");
+
+        modifier.renderLayers.included.set(RenderLayerSet.of(1, 2));
+        modifier.renderLayers.output.set(RenderLayerSet.of(2));
+
+        Modifier copy = type.create();
+        BaseType stored = modifier.toData().asMap().get("render_layers");
+
+        check(stored != null, name + ": non-default render layers are stored with the modifier");
+
+        copy.renderLayers.fromData(stored);
+
+        check(copy.renderLayers.output.get().equals(RenderLayerSet.of(2)), name + ": the output layer survives a round trip");
+        check(copy.renderLayers.reach().equals(modifier.renderLayers.reach()) && !copy.renderLayers.reach().isDefault(), name + ": the render layers survive a round trip");
+
+        modifier.renderLayers.included.set(RenderLayerSet.EMPTY);
+        modifier.renderLayers.output.set(RenderLayerSet.BASE);
+
+        Modifier emptied = type.create();
+
+        emptied.renderLayers.fromData(modifier.toData().asMap().get("render_layers"));
+
+        check(emptied.renderLayers.included.get().isEmpty(), name + ": an empty included list is stored and read back empty (it is not the default {0})");
+    }
+
+    public static void main(String[] args) throws IOException
+    {
+        BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+
+        check(ModifierRegistry.INSTANCE.all().size() >= 4, "the built-in types are registered");
+
+        checkRenderLayerRule();
+
+        Set<String> ids = new HashSet<>();
+        String english = Files.readString(Path.of("src/client/resources/assets/bbs/assets/strings/en_us.json"), StandardCharsets.UTF_8);
+
+        for (IModifierType type : ModifierRegistry.INSTANCE.all())
+        {
+            String name = String.valueOf(type.getId());
+            Modifier modifier = type.create();
+            List<String> animatable = type.getAnimatableParams();
+            List<String> dope = type.getDopeTrackParams();
+
+            check(ids.add(name), name + ": the id is unique");
+            check(modifier != null && type.getId().equals(modifier.getType()), name + ": create() returns an instance of the same type");
+            check(animatable.contains("enabled"), name + ": enabled is animatable (it is the package row)");
+            check(!dope.contains("enabled"), name + ": enabled is not also a child row (getDopeTrackParams must leave it out)");
+            checkRenderLayers(type, name);
+            check(new HashSet<>(animatable).containsAll(dope), name + ": every child row is animatable");
+            check(dope.containsAll(type.getPerTargetParams()), name + ": every per-target param is a child row");
+            check(new HashSet<>(animatable).size() == animatable.size() && new HashSet<>(dope).size() == dope.size(), name + ": no id is listed twice");
+
+            Set<String> grouped = new HashSet<>();
+            Set<String> groupIds = new HashSet<>();
+
+            for (mchorse.bbs_mod.modifiers.registry.DopeParamGroup group : type.getDopeParamGroups())
+            {
+                check(groupIds.add(group.id()) && !group.params().isEmpty(), name + ": the group '" + group.id() + "' has a unique id and at least one track");
+
+                for (String param : group.params())
+                {
+                    check(dope.contains(param), name + ": the track '" + param + "' of the group '" + group.id() + "' is a child row");
+                    check(grouped.add(param), name + ": the track '" + param + "' is in one group only");
+                }
+            }
+
+            for (String id : animatable)
+            {
+                check(modifier.get(id) instanceof BaseKeyframeFactoryValue<?>, name + ": animatable '" + id + "' is a keyable value of the instance");
+            }
+
+            check(animatable.contains("envelope") == type.supportsEnvelope(), name + ": envelope is animatable exactly when the type supports it (supportsEnvelope)");
+            check(!type.supportsEnvelope() || dope.contains("envelope"), name + ": a type that supports the envelope lists it as a child row");
+            for (ExposedVariable variable : type.getExposedVariables())
+            {
+                if (variable.type() != ValueType.ENUM)
+                {
+                    continue;
+                }
+
+                for (String option : variable.enumOptions())
+                {
+                    String key = "\"" + variable.nameKey() + "." + option + "\"";
+
+                    check(english.contains(key), name + ": the enum option '" + option + "' of '" + variable.id() + "' has a label " + key + " in en_us.json");
+                }
+            }
+
+            /* Variables contract: everything a rule or a formula can reach is declared, so the catalog lists it */
+            ExposedVariableRegistry variables = ExposedVariableRegistry.INSTANCE;
+
+            for (String id : animatable)
+            {
+                /* A link (an image), a text (the replay a mask follows) or the actions of an Action Overlay is keyed but no rule or formula can write it, so it is not a variable */
+                if (modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueLink
+                    || modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueString
+                    || modifier.get(id) instanceof mchorse.bbs_mod.forms.values.ValueActionsOverlay
+                    || modifier.get(id) instanceof mchorse.bbs_mod.modifiers.formula.ValueFormula)
+                {
+                    continue;
+                }
+
+                check(variables.find(type, id) != null, name + ": the parameter '" + id + "' is a declared variable");
+            }
+
+            for (String id : type.getPerTargetParams())
+            {
+                boolean inFamily = false;
+
+                for (ExposedVariableFamily family : type.getVariableFamilies())
+                {
+                    inFamily |= family.paramIds().contains(id);
+                }
+
+                check(inFamily, name + ": the per-target parameter '" + id + "' has a per-limb variable in a family");
+            }
+
+            for (String component : type.getComponentMaskOptions(type.getSupportedScopes().get(0)))
+            {
+                check(variables.find(type, "mask." + component) != null, name + ": the mask component '" + component + "' is a declared variable");
+            }
+
+            if (type.supportsScope(ModifierScope.REPLAY))
+            {
+                for (String weight : List.of("weight.form", "weight.limb", "weight.replay"))
+                {
+                    check(variables.find(type, weight) != null, name + ": the scope weight '" + weight + "' is a declared variable");
+                }
+            }
+
+            for (ExposedVariable variable : variables.variablesOf(type))
+            {
+                check(english.contains("\"" + variable.nameKey() + "\""), name + ": the name of '" + variable.id() + "' has a string " + variable.nameKey());
+                check(english.contains("\"" + variable.descriptionKey() + "\""), name + ": the description of '" + variable.id() + "' has a string " + variable.descriptionKey());
+            }
+
+            for (ExposedVariableFamily family : type.getVariableFamilies())
+            {
+                for (String key : List.of(family.titleKey(), family.nameKey(), family.descriptionKey()))
+                {
+                    check(english.contains("\"" + key + "\""), name + ": the family '" + family.id() + "' has a string " + key);
+                }
+            }
+
+            check(!type.getSupportedScopes().isEmpty(), name + ": it supports at least one scope");
+
+            for (ModifierScope scope : type.getSupportedScopes())
+            {
+                check(type.supportsScope(scope), name + ": supportsScope agrees with getSupportedScopes for " + scope);
+            }
+        }
+
+        if (failures > 0)
+        {
+            System.out.println("ModifierTypeContractCheck FAILED (" + failures + ")");
+            System.exit(1);
+        }
+
+        System.out.println("ModifierTypeContractCheck OK");
+    }
+}

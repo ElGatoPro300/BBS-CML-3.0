@@ -34,6 +34,7 @@ bin/
 run/
 run_2/
 run_server/
+logs/
 
 # java
 
@@ -65,3 +66,7 @@ translation_workspace/
 .video_*/
 *.pyc
 __pycache__/
+
+# Agy prompts
+agy-prompts/*
+!agy-prompts/agy-prompt-command-base.txt
