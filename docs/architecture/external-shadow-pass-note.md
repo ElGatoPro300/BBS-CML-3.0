@@ -8,4 +8,6 @@
 
 **Addon side (pending, other repo).** Bracket each bake with the two calls in a `try` / `finally`; the addon already has `ShadowBakeState.setBaking(...)` where it can do this. Until then 3.0 changes nothing for the addon.
 
-**Not covered.** Other forms that animate on render (vanilla particle, trail) were not checked. The symptom of many particles at once after a pause was not reproduced.
+**Vanilla particles (found in test).** `explosion_emitter` is a vanilla particle, drawn by `VanillaParticleFormRenderer`. Its `render3D` calls `emitter.synchronize(...)` with the tick of the context; a bake that draws it at another tick makes the emitter `clear()` and rebuild its history at once (the burst of explosions). It now returns early in an external shadow pass too.
+
+**Not covered.** Other forms that animate on render (trail, fluid) were not checked.
