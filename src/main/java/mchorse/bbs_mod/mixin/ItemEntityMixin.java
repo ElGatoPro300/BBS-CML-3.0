@@ -15,6 +15,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -35,6 +36,11 @@ public class ItemEntityMixin implements RecordedWorldItem
     private NbtCompound bbs$restoreData;
     @Unique
     private boolean bbs$discardOnLoad;
+    @Unique
+    private boolean bbs$simulating;
+
+    @Shadow
+    private int itemAge;
 
     @Inject(method = "initDataTracker", at = @At("TAIL"))
     private void bbs$initRecorded(DataTracker.Builder builder, CallbackInfo info)
@@ -81,11 +87,23 @@ public class ItemEntityMixin implements RecordedWorldItem
         }
         else if (this.bbs$isRecorded())
         {
-            item.prevX = item.getX();
-            item.prevY = item.getY();
-            item.prevZ = item.getZ();
-            info.cancel();
+            /* A recorded item does not despawn: its age is the one of the recording */
+            this.itemAge = Math.min(this.itemAge, 5000);
+
+            if (!this.bbs$simulating)
+            {
+                item.prevX = item.getX();
+                item.prevY = item.getY();
+                item.prevZ = item.getZ();
+                info.cancel();
+            }
         }
+    }
+
+    @Override
+    public void bbs$setSimulating(boolean value)
+    {
+        this.bbs$simulating = value;
     }
 
     @Override

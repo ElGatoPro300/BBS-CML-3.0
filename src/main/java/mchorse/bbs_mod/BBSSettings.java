@@ -219,6 +219,9 @@ public class BBSSettings {
 	public static ValueInt recordingTransformOverlays;
 	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
+	/** Whether a moving world item gets a corrective clip every N ticks; off, only its spawn and its changes are recorded. */
+	public static ValueBoolean recordingItemPositionCorrection;
+	public static ValueInt recordingItemPositionCorrectionTicks;
 
 	/** Actor natural limb swing and emoticon/BOBJ animations pause with the film timeline. */
 	public static ValueBoolean replayActorPauseAnimations;
@@ -698,6 +701,8 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		recordingItemPositionCorrection = builder.getBoolean("item_position_correction", false);
+		recordingItemPositionCorrectionTicks = builder.getInt("item_position_correction_ticks", 10, 2, 200);
 		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
 
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
