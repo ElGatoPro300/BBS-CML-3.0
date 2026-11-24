@@ -56,6 +56,7 @@ public class BBSRendering
     private static boolean sodium;
     private static boolean optifine;
     private static int framebufferContentUnlitDepth;
+    private static int externalShadowPassDepth;
 
     public static void deleteEffects()
     {
@@ -331,6 +332,26 @@ public class BBSRendering
     public static boolean isIrisShadowPass()
     {
         return iris && IrisUtils.isShadowPass();
+    }
+
+    /**
+     * An addon that bakes its own shadow maps draws forms outside the Iris shadow pass. It brackets that work
+     * with begin / end so the forms that must not animate or draw there (particle emitters) can tell.
+     * Calls nest; always end in a finally block.
+     */
+    public static void beginExternalShadowPass()
+    {
+        externalShadowPassDepth += 1;
+    }
+
+    public static void endExternalShadowPass()
+    {
+        externalShadowPassDepth = Math.max(0, externalShadowPassDepth - 1);
+    }
+
+    public static boolean isExternalShadowPass()
+    {
+        return externalShadowPassDepth > 0;
     }
 
     public static boolean shouldSkipFormInShadowPass(boolean shaderShadowEnabled)
