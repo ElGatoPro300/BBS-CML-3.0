@@ -90,6 +90,19 @@ public final class BOBJVertexAlpha
         return Math.max(0F, Math.min(1F, alpha / sum));
     }
 
+    /** @return the highest alpha among the vertices (0 for none) */
+    public static float highest(float[] vertexAlphas)
+    {
+        float highest = 0F;
+
+        for (float alpha : vertexAlphas)
+        {
+            highest = Math.max(highest, alpha);
+        }
+
+        return highest;
+    }
+
     /** @return the lowest alpha among the vertices that are not hidden (1 when none is translucent or every vertex is hidden) */
     public static float lowestVisible(float[] vertexAlphas)
     {

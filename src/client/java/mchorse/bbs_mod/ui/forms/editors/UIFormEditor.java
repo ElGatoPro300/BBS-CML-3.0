@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.FilmModifierPlayback;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
@@ -21,6 +22,11 @@ import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
+import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -87,6 +93,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         KEYFRAME
     }
 
+    private static final float NANOS_PER_TICK = 50_000_000F;
+    private static final float MAX_PREVIEW_FRAME_TICKS = 5F;
+
     private static Map<Class, Supplier<UIForm>> panels = new HashMap<>();
 
     /* Palette for picking a form for body parts */
@@ -137,10 +146,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public FormEditorGizmoController gizmo;
     public FormEditorGizmoToolbar gizmoToolbar;
     private UIFormUndoHandler undoHandler;
+    private ModifierPreviewClock previewClock = new ModifierPreviewClock();
 
     private int lastTick;
     private int cursor;
     private boolean playing;
+    private long previousPreviewNanos;
 
     static
     {
@@ -463,6 +474,15 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         return this.inspectorMode;
     }
 
+    /** Discrete undo step for the next value change batch (e.g. modifier key writes). */
+    public void markNextUndoUnmergeable()
+    {
+        if (this.undoHandler != null)
+        {
+            this.undoHandler.markNextUndoUnmergeable();
+        }
+    }
+
     void createFormContextMenu(ContextMenuManager menu)
     {
         this.bodyPartActions.createFormContextMenu(menu);
@@ -498,9 +518,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             this.keyframeEditorContainer.setVisible(isKeyframe);
         }
 
-        if (this.statesKeyframes != null && this.statesKeyframes.keyframeEditor != null)
+        if (this.statesKeyframes != null)
         {
-            this.statesKeyframes.keyframeEditor.setPropertiesVisible(isKeyframe);
+            this.statesKeyframes.setKeyframePropertiesVisible(isKeyframe);
         }
 
         if (this.formModeBtn != null)
@@ -574,6 +594,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         form = FormUtils.copy(form);
 
         this.setInspectorMode(InspectorMode.FORM);
+        this.resetPreviewClock();
 
         if (this.switchEditor(form))
         {
@@ -704,6 +725,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.editor.removeFromParent();
         this.editor = null;
         this.form = null;
+        this.resetPreviewClock();
 
         return form;
     }
@@ -792,9 +814,13 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public void preFormRender(UIContext context, Form form)
     {
         int tick = (int) this.renderer.getPreviewTick(context);
+        long now = System.nanoTime();
 
         if (this.statesEditor.isVisible())
         {
+            /* Like StatePlayer: only the root is re-armed below; without a picked state nothing stays armed. */
+            FilmModifierPlayback.clearTree(form);
+
             AnimationState state = this.statesKeyframes.getState();
 
             if (state != null)
@@ -813,11 +839,84 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
                     }
                 }
 
-                state.properties.applyProperties(form, this.cursor + (this.playing ? this.renderer.getPreviewTransition(context) : 0));
+                float stateTick = this.cursor + (this.playing ? this.renderer.getPreviewTransition(context) : 0);
+
+                StepProperties.apply(state.properties, form, form, ModifierEvaluationOrder.merge(form.modifiers, state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, state.modifierKeyframes, stateTick, 1F);
+                form.modifierPlayback.set(
+                    ModifierKeyframeContext.ANIMATION_STATE,
+                    state.modifierKeyframes,
+                    stateTick,
+                    state.contextModifiers
+                );
+                ModifierReplayOverlay.applyPropertyOverlays(
+                    form,
+                    ModifierKeyframeContext.ANIMATION_STATE,
+                    state.modifierKeyframes,
+                    stateTick,
+                    state.contextModifiers
+                );
             }
         }
+        else if (form != null)
+        {
+            /* Offline form editor: animate from form defaults on the render pose copy. */
+            float delta = this.previousPreviewNanos == 0L ? 0F : (now - this.previousPreviewNanos) / NANOS_PER_TICK;
 
+            /* A long gap means the preview was hidden (or a stall): resume without a jump. */
+            this.previewClock.advance(delta > MAX_PREVIEW_FRAME_TICKS ? 0F : delta);
+
+            this.armPreviewTree(form, this.previewClock.getTime());
+        }
+
+        this.previousPreviewNanos = now;
         this.lastTick = tick;
+    }
+
+    /**
+     * Arms the preview clock tick on the form and every nested body-part form, so
+     * child modifiers do not fall back to the world clock in the offline preview
+     * (the states editor re-arms only the root, like {@code StatePlayer}). Property overlays run
+     * once on the root, since they already walk the nested body parts.
+     */
+    private void armPreviewTree(Form form, float formTick)
+    {
+        this.armPreviewFrames(form, formTick);
+        ModifierReplayOverlay.applyPropertyOverlays(
+            form,
+            ModifierKeyframeContext.FORM_DEFAULTS,
+            null,
+            formTick,
+            null
+        );
+    }
+
+    private void armPreviewFrames(Form form, float formTick)
+    {
+        form.modifierPlayback.set(
+            ModifierKeyframeContext.FORM_DEFAULTS,
+            null,
+            formTick
+        );
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                this.armPreviewFrames(part.getForm(), formTick);
+            }
+        }
+    }
+
+    /** Session-only clock: a fresh one for every opened and closed form editor session. */
+    private void resetPreviewClock()
+    {
+        this.previewClock = new ModifierPreviewClock();
+        this.previousPreviewNanos = 0L;
+    }
+
+    public ModifierPreviewClock getPreviewClock()
+    {
+        return this.previewClock;
     }
 
     public float getPreviewTick(UIContext context)
@@ -884,7 +983,20 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         if (state != null && this.renderer.form != null)
         {
-            state.properties.applyProperties(this.renderer.form, tick);
+            StepProperties.apply(state.properties, this.renderer.form, this.renderer.form, ModifierEvaluationOrder.merge(this.renderer.form.modifiers, state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, state.modifierKeyframes, tick, 1F);
+            this.renderer.form.modifierPlayback.set(
+                ModifierKeyframeContext.ANIMATION_STATE,
+                state.modifierKeyframes,
+                tick,
+                state.contextModifiers
+            );
+            ModifierReplayOverlay.applyPropertyOverlays(
+                this.renderer.form,
+                ModifierKeyframeContext.ANIMATION_STATE,
+                state.modifierKeyframes,
+                tick,
+                state.contextModifiers
+            );
         }
     }
 

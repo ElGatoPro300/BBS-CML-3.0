@@ -14,9 +14,12 @@ import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatField;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedHulls;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -115,9 +118,12 @@ public class BBSRendering
     private static Texture texture;
 
     private static Runnable pendingExportResolutionAction;
+    private static int framebufferContentUnlitDepth;
 
     public static void deleteEffects()
     {
+        OutlineFlatField.release();
+        OutlineRecordedHulls.release();
         effectsRenderer.delete();
     }
 
@@ -668,6 +674,75 @@ public class BBSRendering
      * <p>Prefer this (and {@link #isIrisShadowPass()}) over calling Iris APIs
      * directly from feature code â€” {@code BBSRendering} is the client Iris gate.</p>
      */
+    /**
+     * True while {@link #runFramebufferContentUnlit(Runnable)} is active: the BBS model shader skips diffuse and lightmap, so a model
+     * drawn into a framebuffer form is flat albedo (the quad that shows the buffer does the lighting once).
+     */
+    public static boolean isFramebufferContentUnlit()
+    {
+        return framebufferContentUnlitDepth > 0;
+    }
+
+    /** Runs the draw with {@link #isFramebufferContentUnlit()} set. Nesting-safe. */
+    public static void runFramebufferContentUnlit(Runnable render)
+    {
+        framebufferContentUnlitDepth += 1;
+
+        try
+        {
+            render.run();
+        }
+        finally
+        {
+            framebufferContentUnlitDepth -= 1;
+        }
+    }
+
+    /**
+     * Level diffuse, lightmap and overlay as a vanilla entity layer expects them. A draw into an offscreen buffer leaves them off, so the
+     * next form would sample a dead lightmap and come out black (it shows under shader packs).
+     */
+    public static void prepareVanillaEntityLighting()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client == null || client.gameRenderer == null)
+        {
+            return;
+        }
+
+        setupMatchingWorldDiffuseLighting();
+        client.gameRenderer.getLightmapTextureManager().enable();
+        client.gameRenderer.getOverlayTexture().setupOverlayColor();
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+    }
+
+    /**
+     * What a form draw may leave wrong (depth mask, blend, depth test, polygon offset, the lightmap and the overlay) put back for the
+     * draws that follow. The lights of the level are not rewritten.
+     */
+    public static void restoreWorldRenderState()
+    {
+        RenderSystem.depthMask(true);
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        GL11.glPolygonOffset(0F, 0F);
+        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        CustomVertexConsumerProvider.clearRunnables();
+
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client != null && client.gameRenderer != null)
+        {
+            client.gameRenderer.getLightmapTextureManager().enable();
+            client.gameRenderer.getOverlayTexture().setupOverlayColor();
+        }
+    }
+
     public static boolean isIrisShadersEnabled()
     {
         if (!iris)

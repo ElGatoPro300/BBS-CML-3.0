@@ -214,6 +214,9 @@ public class ClipTimelineActions
                 MapType typeMap = type.asMap();
                 Clip clip = this.host.getFactory().fromData(typeMap);
 
+                /* fromData keeps uid; pasted clips must not share CLIP binding identity. */
+                clip.uid.set("");
+
                 min = Math.min(min, clip.tick.get());
 
                 newClips.add(clip);

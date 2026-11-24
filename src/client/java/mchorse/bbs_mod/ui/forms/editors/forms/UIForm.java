@@ -5,14 +5,17 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIGeneralFormPanel;
+import mchorse.bbs_mod.ui.forms.editors.panels.UIModifiersFormPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIPanelBase;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
@@ -186,7 +189,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     {
         Form root = FormUtils.getRoot(this.form);
         MatrixCache map = this.editor.renderer.collectMatrices(root, transition);
-        Matrix4f matrix = space.placesOnOwnFrame() ? map.get(path).matrix() : map.get(path).origin();
+        Matrix4f matrix = MobBoneFrame.gizmo(root, path, space.placesOnOwnFrame() ? map.get(path).matrix() : map.get(path).origin());
 
         return matrix == null ? Matrices.EMPTY_4F : matrix;
     }
@@ -232,6 +235,11 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         this.generalPanel = panel;
         this.general = panel.transform;
         this.general.hotkeyDrag(() -> this.editor == null ? null : this.editor.buildHotkeyDrag(this.general));
+
+        if (ModifiersFeatures.isEnabled())
+        {
+            this.registerPanel(new UIModifiersFormPanel(this), UIKeys.FORMS_EDITORS_MODIFIERS_TITLE, Icons.WRENCH);
+        }
     }
 
     public void setEditor(UIFormEditor editor)

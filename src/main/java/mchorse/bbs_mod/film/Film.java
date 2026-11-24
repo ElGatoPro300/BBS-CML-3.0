@@ -1,9 +1,17 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
+import mchorse.bbs_mod.film.variables.HostVariables;
+import mchorse.bbs_mod.film.variables.VariableTracks;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -30,6 +38,16 @@ public class Film extends ValueGroup
      * Union with {@link Replay#category} on each replay defines all categories in the UI.
      */
     public final ValueStringKeys replayCategoryNames = new ValueStringKeys("replay_categories");
+    /**
+     * Film-owned Clip-modifiers workspace stack (not on {@link Replay}). Bindings
+     * reference camera clips by id — see modifiers-clip-workspace-blueprint.
+     */
+    public final ModifierStack clipModifiers = new ModifierStack(ModifiersConstants.CLIP_STACK_ID, ModifierStackKind.CLIP);
+    public final ModifierKeyframeMaps clipModifierKeyframes = new ModifierKeyframeMaps(
+        ModifiersConstants.CLIP_KEYFRAMES_ID
+    );
+    /** Global tracks of the variables timeline ({@code bbs.global.*}); written only when there are tracks. */
+    public final VariableTracks globalVariables = new VariableTracks("global_variables");
     public final ValueCategoryColors replayCategoryColors = new ValueCategoryColors("replay_category_colors");
 
     public final Inventory inventory = new Inventory("inventory");
@@ -62,6 +80,13 @@ public class Film extends ValueGroup
         this.add(this.camera);
         this.add(this.replays);
         this.add(this.replayCategoryNames);
+        this.add(this.clipModifiers);
+        this.add(this.clipModifierKeyframes);
+        this.add(this.globalVariables);
+        this.add(this.globalVariables.groups);
+
+        /* The expressions of the modifiers of the clips read the global tracks of this film (there is no host replay) */
+        this.clipModifierKeyframes.setVariables(new HostVariables(() -> null, () -> this.globalVariables)::lookup);
         this.add(this.replayCategoryColors);
 
         this.add(this.inventory);
@@ -76,6 +101,20 @@ public class Film extends ValueGroup
         this.add(this.createdAt);
         this.add(this.timeSpentActive);
         this.add(this.contributors);
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        this.globalVariables.clearIfAbsent(data);
+
+        super.fromData(data);
+    }
+
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        return VariableTracks.persists(value) && super.canPersist(value);
     }
 
     public void addWork(String uuid, String name, long ticks)

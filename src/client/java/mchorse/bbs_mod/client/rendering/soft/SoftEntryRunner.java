@@ -6,6 +6,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
@@ -33,10 +34,15 @@ public class SoftEntryRunner
         Matrix4f savedModelView = new Matrix4f(modelViewStack.peek().getPositionMatrix());
         boolean savedDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         SoftFogSnapshot savedFog = SoftFogSnapshot.capture();
+        Vector3f savedLight0 = new Vector3f(RenderSystem.shaderLightDirections[0]);
+        Vector3f savedLight1 = new Vector3f(RenderSystem.shaderLightDirections[1]);
 
         try
         {
             RenderSystem.setProjectionMatrix(entry.projection(), VertexSorter.BY_Z);
+
+            /* The light the form was lit with when it was submitted: what is set when the queue is flushed is the one of whatever drew last (the previews of the forms list), not the world's */
+            RenderSystem.setShaderLights(entry.light0(), entry.light1());
 
             /* The matrices of the moment of the submit reproduce the live draw in both the Iris and the BBS
              * model shader. The model-view stack is only set, never pushed or popped: an unbalanced pose
@@ -63,6 +69,7 @@ public class SoftEntryRunner
         finally
         {
             this.restore(savedProjection, modelViewStack, savedModelView, savedDepthMask, savedFog);
+            RenderSystem.setShaderLights(savedLight0, savedLight1);
 
             if (savedDepthTest)
             {

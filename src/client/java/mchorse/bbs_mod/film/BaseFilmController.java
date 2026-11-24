@@ -6,12 +6,15 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.pov.PovParticlePlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -23,9 +26,11 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.ui.film.controller.ReplayGizmoRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -38,7 +43,6 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
-import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -68,6 +72,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.LightType;
 import net.minecraft.world.World;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -80,6 +85,7 @@ import io.netty.util.collection.IntObjectMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public abstract class BaseFilmController
 {
@@ -98,6 +104,24 @@ public abstract class BaseFilmController
     /* Rendering helpers */
 
     public static void renderEntity(FilmControllerContext context)
+    {
+        /* A Step Interpolation: the stepped channels are drawn without lerp and the procedural animation is held; put back after */
+        StepFilmHold.Pin pin = StepFilmHold.begin(context);
+
+        try
+        {
+            renderEntityDirect(context);
+        }
+        finally
+        {
+            if (pin != null)
+            {
+                pin.restore();
+            }
+        }
+    }
+
+    private static void renderEntityDirect(FilmControllerContext context)
     {
         IntObjectMap<IEntity> entities = context.entities;
         IEntity entity = context.entity;
@@ -164,11 +188,26 @@ public abstract class BaseFilmController
         int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(context.hurtOverlay && entity.getHurtTimer() > 0));
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.ENTITY, entity, stack, light, overlay, transition)
+            .set(FormRenderType.ENTITY, entity, stack, light, overlay, Float.isNaN(context.heldTransition) ? transition : context.heldTransition)
             .camera(camera)
-            .animationTick(context.animationTick)
+            .animationTick(Float.isNaN(context.heldAnimationTick) ? context.animationTick : context.heldAnimationTick)
             .stencilMap(context.map)
             .color(context.color);
+
+        formContext.stepGroups = context.stepGroups;
+
+        /* The masks that follow a replay find it through the replays of this film, in the copies of a Trail as in the form itself */
+        FilmReplayPlaces places = context.replay != null && context.replay.getParent() instanceof Replays replays ? new FilmReplayPlaces(replays.getList(), entities, transition) : null;
+
+        /* Trail copies go behind the original (oldest first). The gizmo pass of an actor only adds the axes: the draw of the actor has its copies */
+        if (!(context.replayGizmo && context.replay != null && context.replay.actor.get()))
+        {
+            double copyX = cx;
+            double copyY = cy;
+            double copyZ = cz;
+
+            ColorReplayView.during(places, () -> CopyFilmRenderer.renderCopies(context, form, copyX, copyY, copyZ, relative));
+        }
 
         stack.push();
 
@@ -181,7 +220,7 @@ public abstract class BaseFilmController
         MatrixStackUtils.multiply(stack, target);
         if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
         {
-            FormUtilsClient.render(form, formContext);
+            ColorReplayView.during(places, () -> FormUtilsClient.render(form, formContext));
         }
 
         if (UIBaseMenu.renderAxes)
@@ -226,7 +265,7 @@ public abstract class BaseFilmController
         Form root = FormUtils.getRoot(form);
         MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(entity, transition);
         MatrixCacheEntry entry = map.get(mapKey);
-        Matrix4f matrix = entry == null ? null : (local ? entry.matrix() : entry.origin());
+        Matrix4f matrix = entry == null ? null : MobBoneFrame.gizmo(root, mapKey, local ? entry.matrix() : entry.origin());
 
         if (matrix != null)
         {
@@ -241,7 +280,7 @@ public abstract class BaseFilmController
 
             MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
 
-            Gizmo.INSTANCE.reorientForSpace(stack, space, cameraView, Matrices.EMPTY_3F);
+            Gizmo.INSTANCE.reorientForSpace(stack, space, cameraView, new Matrix3f());
 
             if (stencilMap == null)
             {
@@ -352,6 +391,12 @@ public abstract class BaseFilmController
                 IEntity entity = new StubEntity(world);
 
                 entity.setForm(FormUtils.copy(replay.form.get()));
+
+                if (entity.getForm() != null)
+                {
+                    entity.getForm().attachFilmVariables(() -> this.film.globalVariables);
+                }
+
                 replay.keyframes.apply(0, entity);
                 entity.setPrevX(entity.getX());
                 entity.setPrevY(entity.getY());
@@ -405,6 +450,7 @@ public abstract class BaseFilmController
             {
                 int localTick = replay.getTick(ticks);
 
+                this.feedRealMotion(replay, localTick, entity);
                 this.updateEntityAndForm(entity, localTick);
                 this.applyReplay(replay, localTick, entity);
 
@@ -420,11 +466,21 @@ public abstract class BaseFilmController
 
                         if (anEntity instanceof ActorEntity actor && actor.isAlive())
                         {
-                            /* Force synchronize entity angles */
-                            actor.setYaw(replay.keyframes.yaw.interpolate(localTick).floatValue());
-                            actor.setHeadYaw(replay.keyframes.headYaw.interpolate(localTick).floatValue());
-                            actor.setBodyYaw(replay.keyframes.bodyYaw.interpolate(localTick).floatValue());
-                            actor.setPitch(replay.keyframes.pitch.interpolate(localTick).floatValue());
+                            /* Force synchronize entity angles (incl. Replay Shake overlays). */
+                            float syncTick = localTick;
+
+                            actor.setYaw(FilmModifierPlayback.overlayEntityChannel(
+                                "yaw", replay.keyframes.yaw.interpolate(syncTick).floatValue(), replay, syncTick
+                            ));
+                            actor.setHeadYaw(FilmModifierPlayback.overlayEntityChannel(
+                                "headYaw", replay.keyframes.headYaw.interpolate(syncTick).floatValue(), replay, syncTick
+                            ));
+                            actor.setBodyYaw(FilmModifierPlayback.overlayEntityChannel(
+                                "bodyYaw", replay.keyframes.bodyYaw.interpolate(syncTick).floatValue(), replay, syncTick
+                            ));
+                            actor.setPitch(FilmModifierPlayback.overlayEntityChannel(
+                                "pitch", replay.keyframes.pitch.interpolate(syncTick).floatValue(), replay, syncTick
+                            ));
                             actor.setSneaking(replay.keyframes.sneaking.interpolate(localTick) > 0);
                             actor.setSprinting(replay.keyframes.sprinting.interpolate(localTick) > 0);
 
@@ -715,6 +771,31 @@ public abstract class BaseFilmController
         }
     }
 
+    /**
+     * The update of the entity measures the swing of the limbs from the distance it moved. A Step on the movement makes that distance
+     * a jump on one tick and nothing on the others, so the swing would not be the one of the real movement and the snapshot the Step
+     * holds (and the Trail bakes) would have another amplitude and phase. The update is given the real distance instead; the stepped
+     * position is applied right after it.
+     */
+    protected void feedRealMotion(Replay replay, int tick, IEntity entity)
+    {
+        if (!ModifiersFeatures.isEnabled() || !this.replayDrivesEntity(entity) || entity.getForm() == null)
+        {
+            return;
+        }
+
+        ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, entity.getForm());
+
+        if (!movement.steps("x", tick) && !movement.steps("z", tick))
+        {
+            return;
+        }
+
+        entity.setPosition(replay.keyframes.x.interpolate(tick - 1), entity.getY(), replay.keyframes.z.interpolate(tick - 1));
+        entity.setPrevX(replay.keyframes.x.interpolate(tick - 2));
+        entity.setPrevZ(replay.keyframes.z.interpolate(tick - 2));
+    }
+
     protected void updateEntityAndForm(IEntity entity, int tick)
     {
         entity.update();
@@ -727,12 +808,28 @@ public abstract class BaseFilmController
 
     protected void applyReplay(Replay replay, int ticks, IEntity entity)
     {
-        replay.keyframes.apply(ticks, entity);
+        /* A Step Interpolation steps the movement of the entity only when the film is what moves it */
+        replay.keyframes.apply(ticks, entity, null, this.replayDrivesEntity(entity) ? FilmModifierPlayback.movementTime(replay, entity.getForm()) : ReplayKeyframes.ChannelTime.NONE);
+        FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
         replay.applyClientActions(ticks, entity, this.film);
     }
 
     public void startRenderFrame(float transition)
     {
+        Map<String, Integer> actors = this.getActors();
+
+        /* 4k-a: clear-all-then-rearm so skipped/paused replays leave no stale
+         * FILM_REPLAY frame (including nested body-part forms). */
+        for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
+        {
+            int i = entry.getKey();
+            IEntity entity = entry.getValue();
+            Replay replay = this.film.replays.getList().get(i);
+
+            FilmModifierPlayback.clearTree(entity.getForm());
+            this.clearActorOrMorphPlayback(actors, replay);
+        }
+
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
             int i = entry.getKey();
@@ -749,9 +846,16 @@ public abstract class BaseFilmController
 
             /* Apply property */
             Form form1 = entity.getForm();
-            replay.properties.applyProperties(form1, tick + delta);
+            float propertyTick = tick + delta;
 
-            Map<String, Integer> actors = this.getActors();
+            FilmModifierPlayback.applyProperties(replay, form1, propertyTick);
+            FilmModifierPlayback.apply(form1, replay, propertyTick);
+
+            /* Replay entity-channel Shake at the same fractional tick as Form/Limb, and only for the tracks it is bound to: writing the
+             * transform of every entity here froze its walking animation and overwrote the actor the player controls. */
+            Set<String> tracks = this.replayDrivesEntity(entity) ? FilmModifierPlayback.entityTransformTracks(replay) : Set.of();
+
+            FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, propertyTick, tracks);
 
             if (actors != null)
             {
@@ -764,7 +868,14 @@ public abstract class BaseFilmController
                     if (anEntity instanceof ActorEntity actor && actor.isAlive())
                     {
                         Form form = actor.getForm();
-                        replay.properties.applyProperties(form, tick + delta);
+
+                        FilmModifierPlayback.applyProperties(replay, form, propertyTick);
+                        FilmModifierPlayback.apply(form, replay, propertyTick);
+
+                        if (this.replayDrivesEntity(entity) && FilmModifierPlayback.touchesAngles(tracks))
+                        {
+                            this.syncActorAngles(actor, replay, propertyTick);
+                        }
                     }
                     else if (anEntity instanceof PlayerEntity player)
                     {
@@ -773,23 +884,97 @@ public abstract class BaseFilmController
                         if (morph != null)
                         {
                             Form form = morph.getForm();
-                            replay.properties.applyProperties(form, tick + delta);
+
+                            FilmModifierPlayback.applyProperties(replay, form, propertyTick);
+                            FilmModifierPlayback.apply(form, replay, propertyTick);
                         }
 
-                        float yawHead = replay.keyframes.headYaw.interpolate(tick + delta).floatValue();
-                        float yawBody = replay.keyframes.bodyYaw.interpolate(tick + delta).floatValue();
-                        float pitch = replay.keyframes.pitch.interpolate(tick + delta).floatValue();
-
-                        player.setYaw(yawHead);
-                        player.setHeadYaw(yawHead);
-                        player.setPitch(pitch);
-                        player.setBodyYaw(yawBody);
-                        player.prevYaw = yawHead;
-                        player.prevHeadYaw = yawHead;
-                        player.prevPitch = pitch;
-                        player.prevBodyYaw = yawBody;
+                        this.syncPlayerAngles(player, replay, propertyTick);
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Render-path angle sync: sample once at fractional {@code tick}
+     * ({@code floor + partial}) and pin prev=current so the entity render lerp
+     * does not blend a second partial-tick (Replay Shake choppiness).
+     */
+    private void syncActorAngles(ActorEntity actor, Replay replay, float tick)
+    {
+        float yaw = FilmModifierPlayback.overlayEntityChannel(
+            "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float pitch = FilmModifierPlayback.overlayEntityChannel(
+            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick
+        );
+        float headYaw = FilmModifierPlayback.overlayEntityChannel(
+            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float bodyYaw = FilmModifierPlayback.overlayEntityChannel(
+            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick
+        );
+
+        actor.setYaw(yaw);
+        actor.setPitch(pitch);
+        actor.setHeadYaw(headYaw);
+        actor.setBodyYaw(bodyYaw);
+        actor.prevYaw = yaw;
+        actor.prevPitch = pitch;
+        actor.prevHeadYaw = headYaw;
+        actor.prevBodyYaw = bodyYaw;
+    }
+
+    private void syncPlayerAngles(PlayerEntity player, Replay replay, float tick)
+    {
+        float yawHead = FilmModifierPlayback.overlayEntityChannel(
+            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float yawBody = FilmModifierPlayback.overlayEntityChannel(
+            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float pitch = FilmModifierPlayback.overlayEntityChannel(
+            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick
+        );
+
+        player.setYaw(yawHead);
+        player.setHeadYaw(yawHead);
+        player.setPitch(pitch);
+        player.setBodyYaw(yawBody);
+        player.prevYaw = yawHead;
+        player.prevHeadYaw = yawHead;
+        player.prevPitch = pitch;
+        player.prevBodyYaw = yawBody;
+    }
+
+    private void clearActorOrMorphPlayback(Map<String, Integer> actors, Replay replay)
+    {
+        if (actors == null || replay == null)
+        {
+            return;
+        }
+
+        Integer entityId = actors.get(replay.getId());
+
+        if (entityId == null || MinecraftClient.getInstance().world == null)
+        {
+            return;
+        }
+
+        Entity anEntity = MinecraftClient.getInstance().world.getEntityById(entityId);
+
+        if (anEntity instanceof ActorEntity actor && actor.isAlive())
+        {
+            FilmModifierPlayback.clearTree(actor.getForm());
+        }
+        else if (anEntity instanceof PlayerEntity player)
+        {
+            Morph morph = Morph.getMorph(player);
+
+            if (morph != null)
+            {
+                FilmModifierPlayback.clearTree(morph.getForm());
             }
         }
     }
@@ -825,11 +1010,17 @@ public abstract class BaseFilmController
             if (id != null && id == actor.getId() && replay.enabled.get() && entity != null
                 && this.canUpdate(i, replay, entity, UpdateMode.RENDER))
             {
-                return new ActorReplayPresentation.Sample(replay, entity, this.entities, this.getTransition(entity, transition));
+                return new ActorReplayPresentation.Sample(replay, entity, this.entities, this.getTransition(entity, transition), replay.getTick(this.getTick()));
             }
         }
 
         return null;
+    }
+
+    /** Whether the keyframes of the replay (and the modifiers over them) decide the transform of the entity, or the player does. */
+    protected boolean replayDrivesEntity(IEntity entity)
+    {
+        return true;
     }
 
     public boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)

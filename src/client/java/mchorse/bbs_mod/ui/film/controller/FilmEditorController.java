@@ -4,7 +4,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmControllerContext;
+import mchorse.bbs_mod.film.FilmModifierPlayback;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -119,7 +121,10 @@ public class FilmEditorController extends BaseFilmController
 
         if (entity != this.controller.getControlled() || (this.controller.isRecording() && this.controller.getRecordingCountdown() <= 0 && groups != null))
         {
-            replay.keyframes.apply(ticks, entity, entity == this.controller.getControlled() ? groups : null);
+            boolean controlled = entity == this.controller.getControlled();
+
+            replay.keyframes.apply(ticks, entity, controlled ? groups : null, controlled ? ReplayKeyframes.ChannelTime.NONE : FilmModifierPlayback.movementTime(replay, entity.getForm()));
+            FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
             replay.applyClientActions(ticks, entity, this.film);
         }
 
@@ -198,6 +203,14 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
+    protected boolean replayDrivesEntity(IEntity entity)
+    {
+        /* The same rule as the keyframes of the replay: the controlled actor follows the player, unless it is being recorded */
+        return entity != this.controller.getControlled()
+            || (this.controller.isRecording() && this.controller.getRecordingCountdown() <= 0 && this.controller.getRecordingGroups() != null);
+    }
+
+    @Override
     public boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
     {
         return super.canUpdate(i, replay, entity, updateMode)
@@ -251,6 +264,7 @@ public class FilmEditorController extends BaseFilmController
                     this.renderOnion(replay, pose.getKeyframes().indexOf(segment.b), 1, pose, onionSkin.postColor.get(), onionSkin.postFrames.get(), context, isPlaying, entity);
 
                     replay.keyframes.apply(ticks, entity);
+                    FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
                     float tick = ticks + this.getTransition(entity, context.tickDelta());
                     Form form = entity.getForm();
                     replay.properties.applyProperties(form, tick);
@@ -286,6 +300,7 @@ public class FilmEditorController extends BaseFilmController
 
             int tick1 = (int) keyframe.getTick();
             replay.keyframes.apply(tick1, entity);
+            FilmModifierPlayback.applyEntityChannels(entity, replay, tick1);
             float tick = (int) keyframe.getTick();
             Form form = entity.getForm();
             replay.properties.applyProperties(form, tick);

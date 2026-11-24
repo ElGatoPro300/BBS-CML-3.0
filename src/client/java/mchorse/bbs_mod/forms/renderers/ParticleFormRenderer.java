@@ -1,14 +1,28 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
+import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
+import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.color.render.ParticleColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
+import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.step.ParticleStepClock;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.particles.emitter.ParticleStepHold;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.joml.Vectors;
@@ -16,11 +30,14 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.world.World;
 
+import org.joml.Matrix3f;
+import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -31,7 +48,13 @@ import java.util.function.Supplier;
 
 public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements ITickable
 {
+    private static final double GLINT_PERIOD = 2048D;
+
     private ParticleEmitter emitter;
+    /** The copy a Step Interpolation keeps of the particles between steps. */
+    private final ParticleStepHold stepHold = new ParticleStepHold();
+    /** The colour modifiers of the form, run on the colour of every particle. */
+    private final ParticleColorPass colorPass = new ParticleColorPass();
     private boolean checked;
     private boolean restart;
     private long lastParticleRevision;
@@ -102,7 +125,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             this.updateTexture(context.getTransition());
             emitter.lastGlobal.set(new Vector3f(0, 0, 0));
             emitter.rotation.identity();
-            emitter.renderUI(stack, context.getTransition(), new FormColorDraw(this.form.colorEffects.get(), stack, false)::buffer);
+            emitter.renderUI(stack, context.getTransition());
 
             stack.pop();
         }
@@ -111,7 +134,6 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     @Override
     public void render3D(FormRenderingContext context)
     {
-        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), context.stack, context.isPicking());
         this.ensureEmitter(MinecraftClient.getInstance().world, context.transition);
 
         ParticleEmitter emitter = this.emitter;
@@ -143,7 +165,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             context.stack.push();
             context.stack.loadIdentity();
-            context.stack.multiplyPositionMatrix(new Matrix4f(RenderSystem.getInverseViewRotationMatrix()).invert());
+            Matrix4f particleView = new Matrix4f(InverseView.get()).invert();
+            context.stack.multiplyPositionMatrix(new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(particleView));
 
             emitter.lastGlobal.set(translation);
             emitter.rotation.set(matrix);
@@ -158,7 +181,77 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
                     : this.getShader(context, GameRenderer::getParticleProgram, BBSShaders::getPickerParticlesProgram);
 
                 emitter.setupCameraProperties(context.camera);
-                emitter.render(format, shader, context.stack, context.overlay, context.getTransition(), colors::buffer);
+
+                /* A Step holds what is drawn: the copy of the particles at the last step, until the next one */
+                float stepped = ParticleStepClock.steppedTime(this.form);
+
+                if (Float.isNaN(stepped))
+                {
+                    this.stepHold.clear();
+                }
+                else
+                {
+                    this.stepHold.update(emitter, stepped, context.getTransition());
+                    emitter.hold = this.stepHold;
+                }
+
+                /* The colour modifiers of the form change the colour of every particle on the CPU (a picking draw is left as it is) */
+                ColorPassPlan colors = context.isPicking() ? ColorPassPlan.EMPTY : ColorElementPlans.bodyOf(ColorModifierPlans.planOf(this.form));
+
+                float half = this.form.hitboxWidth.get() / 2F;
+                ColorBounds bounds = new ColorBounds(-half, 0D, -half, half, this.form.hitboxHeight.get(), half);
+
+                emitter.colorAdjust = this.colorPass.set(colors, bounds) ? this.colorPass : null;
+
+                /* A mask that asks to be read inside each particle needs a shader that reads it at the fragment: a program of ours,
+                 * only without a shader pack (the pack draws the particles with its own program, which keeps the centre mode) */
+                ShaderProgram masked = BBSShaders.getParticleMaskProgram();
+                boolean vertex = emitter.colorAdjust != null && !context.isPicking() && masked != null
+                    && this.colorPass.wantsShader() && ColorLayerUniformScope.supports(masked.getGlRef());
+                boolean gpu = vertex && !shadersEnabled;
+
+                /* Under a shader pack the pack draws the particles with the centre mode, and the draw of ours goes over them after the pack
+                 * composed the frame (the redraws too, so they are not drawn twice) */
+                boolean post = vertex && shadersEnabled && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, context.isPicking());
+
+                this.colorPass.suppressRedraws(post);
+                this.colorPass.skipVertexSteps(post);
+
+                try (ColorLayerUniformScope layers = gpu ? this.maskScope(masked, matrix, particleView, context.camera.position, bounds, this.colorPass.shaderPlan()) : null)
+                {
+                    if (gpu)
+                    {
+                        this.colorPass.useShader(masked, shader, (plan) -> this.maskScope(masked, matrix, particleView, context.camera.position, bounds, plan));
+                    }
+
+                    emitter.render(format, gpu ? () -> masked : shader, context.stack, context.overlay, context.getTransition());
+
+                    if (post)
+                    {
+                        this.deferMasked(emitter, masked, colors, bounds, matrix, particleView, context, !Float.isNaN(stepped));
+                    }
+
+                    /* The glint of the form goes over what was drawn, with the world as the space of its pattern (a picking draw has none).
+                     * Under a shader pack it is drawn after the pack composed the frame, with the own program of the glint, whose Form
+                     * mapping blends the three planes of the world and so does not change with the camera or stretch */
+                    GlintTable glint = context.isPicking() ? null : GlintModifierPlans.bodyTableOf(this.form);
+
+                    if (glint != null)
+                    {
+                        emitter.colorAdjust = null;
+
+                        if (!(shadersEnabled && this.deferGlint(emitter, glint, colors.alphaOfForm(1F), particleView, context, !Float.isNaN(stepped))))
+                        {
+                            this.drawGlint(glint, colors.alphaOfForm(1F), particleView, context);
+                        }
+                    }
+                }
+                finally
+                {
+                    emitter.hold = null;
+                    emitter.colorAdjust = null;
+                    this.colorPass.clearShader();
+                }
             }
 
             context.stack.pop();
@@ -166,6 +259,204 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             gameRenderer.getLightmapTextureManager().disable();
             gameRenderer.getOverlayTexture().teardownOverlayColor();
         }
+    }
+
+    /**
+     * The uniforms of the effects of the plan for the program of the mask. A mask in the space of the form is placed by the view of the
+     * form: the view of the particles times the offset of the form from the camera times its linear part; one in the world by where
+     * the view stands in the world (the camera plus the inverse of the view).
+     */
+    private ColorLayerUniformScope maskScope(ShaderProgram program, Matrix4f formMatrix, Matrix4f particleView, Vector3d camera, ColorBounds bounds, ColorPassPlan plan)
+    {
+        Vector3f offset = formMatrix.getTranslation(new Vector3f());
+        Matrix4f rootView = new Matrix4f(particleView).translate(offset).mul(new Matrix4f(this.emitter.rotation));
+        Matrix4d viewToWorld = new Matrix4d().translate(camera.x, camera.y, camera.z).mul(new Matrix4d(particleView).invert());
+
+        return new ColorLayerUniformScope(program.getGlRef(), plan, bounds, rootView, () -> viewToWorld);
+    }
+
+    /**
+     * Under a shader pack, queues the draw of the particles with the colour effects read inside each particle: it runs after the pack
+     * composed the frame, with the program of ours, over what the pack drew (the same shapes, with the effect where the pack had the
+     * centre mode). Everything the draw reads is copied now: it runs later, with the matrices and the fog of this moment.
+     */
+    private void deferMasked(ParticleEmitter emitter, ShaderProgram masked, ColorPassPlan colors, ColorBounds bounds, Matrix4f formMatrix, Matrix4f particleView, FormRenderingContext context, boolean held)
+    {
+        MatrixStack stack = SoftFlatDraw.copyOf(context.stack);
+        Matrix4f form = new Matrix4f(formMatrix);
+        Matrix4f view = new Matrix4f(particleView);
+        Vector3d camera = new Vector3d(context.camera.position.x, context.camera.position.y, context.camera.position.z);
+        Vector3d origin = new Vector3d(emitter.lastGlobal);
+        Matrix3f rotation = new Matrix3f(emitter.rotation);
+        float yaw = emitter.cYaw;
+        float pitch = emitter.cPitch;
+        Vector3d eye = new Vector3d(emitter.cX, emitter.cY, emitter.cZ);
+        int overlay = context.overlay;
+        float transition = context.getTransition();
+
+        SoftFlatDraw.deferPostComposite(context.ui, context.isPicking(), true, () -> origin.distanceSquared(camera), () ->
+        {
+            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+            emitter.lastGlobal.set(origin);
+            emitter.rotation.set(rotation);
+            emitter.cYaw = yaw;
+            emitter.cPitch = pitch;
+            emitter.cX = eye.x;
+            emitter.cY = eye.y;
+            emitter.cZ = eye.z;
+
+            gameRenderer.getLightmapTextureManager().enable();
+
+            /* The quads are the ones the pack drew, so the depth test is pulled toward the camera a little, or it would stipple */
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-1F, -1F);
+
+            this.colorPass.set(colors, bounds);
+            this.colorPass.suppressRedraws(false);
+            this.colorPass.skipVertexSteps(false);
+            this.colorPass.useShader(masked, GameRenderer::getParticleProgram, (plan) -> this.maskScope(masked, form, view, camera, bounds, plan));
+
+            this.colorPass.setPost(1);
+            emitter.postMode = 1;
+
+            emitter.hold = held ? this.stepHold : null;
+            emitter.colorAdjust = this.colorPass;
+
+            try (ColorLayerUniformScope layers = this.maskScope(masked, form, view, camera, bounds, this.colorPass.shaderPlan()))
+            {
+                emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, () -> masked, stack, overlay, transition);
+
+                /* A multiplication cannot light up a dark texel: what it leaves short is added in one more pass (the setting turns it off) */
+                if (BBSSettings.particleMaskAdditivePass.get() && this.colorPass.needsAdditive())
+                {
+                    this.colorPass.setPost(2);
+                    this.colorPass.suppressRedraws(true);
+                    emitter.postMode = 2;
+
+                    emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, () -> masked, stack, overlay, transition);
+                }
+            }
+            finally
+            {
+                emitter.hold = null;
+                emitter.colorAdjust = null;
+                emitter.postMode = 0;
+                this.colorPass.setPost(0);
+                this.colorPass.clearShader();
+
+                RenderSystem.polygonOffset(0F, 0F);
+                RenderSystem.disablePolygonOffset();
+                gameRenderer.getLightmapTextureManager().disable();
+            }
+        });
+    }
+
+    /**
+     * Queues the glint of the particles to run after the pack composed the frame, with the own program of the glint. Everything it reads
+     * is copied now, as in {@link #deferMasked}.
+     *
+     * @return whether it was queued (otherwise the caller draws it live)
+     */
+    private boolean deferGlint(ParticleEmitter emitter, GlintTable glint, float opacity, Matrix4f particleView, FormRenderingContext context, boolean held)
+    {
+        MatrixStack stack = SoftFlatDraw.copyOf(context.stack);
+        Vector3d camera = new Vector3d(context.camera.position.x, context.camera.position.y, context.camera.position.z);
+        Matrix4f viewToWorld = new Matrix4f()
+            .translate(wrap(camera.x), wrap(camera.y), wrap(camera.z))
+            .mul(new Matrix4f(particleView).invert());
+        Vector3d origin = new Vector3d(emitter.lastGlobal);
+        Matrix3f rotation = new Matrix3f(emitter.rotation);
+        float yaw = emitter.cYaw;
+        float pitch = emitter.cPitch;
+        Vector3d eye = new Vector3d(emitter.cX, emitter.cY, emitter.cZ);
+        int overlay = context.overlay;
+        float transition = context.getTransition();
+
+        return SoftFlatDraw.deferPostComposite(context.ui, context.isPicking(), true, () -> origin.distanceSquared(camera), () ->
+        {
+            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+            emitter.lastGlobal.set(origin);
+            emitter.rotation.set(rotation);
+            emitter.cYaw = yaw;
+            emitter.cPitch = pitch;
+            emitter.cX = eye.x;
+            emitter.cY = eye.y;
+            emitter.cZ = eye.z;
+            emitter.hold = held ? this.stepHold : null;
+            emitter.colorAdjust = null;
+            emitter.glintPass = true;
+
+            gameRenderer.getLightmapTextureManager().enable();
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-1F, -1F);
+
+            try
+            {
+                GlintModelPass.forcingOwnProgram(() -> GlintModelPass.supportingExplicitUv(() -> GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, stack, emitter.textureId(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                    (program, tint, light) -> emitter.render(program.get().getFormat(), program, stack, overlay, transition)))));
+            }
+            finally
+            {
+                emitter.glintPass = false;
+                emitter.hold = null;
+
+                RenderSystem.polygonOffset(0F, 0F);
+                RenderSystem.disablePolygonOffset();
+                gameRenderer.getLightmapTextureManager().disable();
+            }
+        });
+    }
+
+    /**
+     * The glint over the particles: each layer of the table writes the particles again into the program of the glint, limited by the
+     * alpha of the sprite. The pattern is read in the world, so one image covers the whole field of particles and a particle takes the
+     * part of it where it is (the Form mapping of the style; the UV mapping gives each sprite its own piece). The camera enters the
+     * matrix only by its remainder of a big period, which keeps the numbers small and moves the pattern a little, once, where it wraps.
+     * Under a shader pack the program of the pack reads the UV, so each sprite has its own piece.
+     */
+    private void drawGlint(GlintTable glint, float opacity, Matrix4f particleView, FormRenderingContext context)
+    {
+        ParticleEmitter emitter = this.emitter;
+        Vector3d camera = context.camera.position;
+        Matrix4f viewToWorld = new Matrix4f()
+            .translate(wrap(camera.x), wrap(camera.y), wrap(camera.z))
+            .mul(new Matrix4f(particleView).invert());
+
+        emitter.glintPass = true;
+
+        /* The glint redraws the quads the draw wrote, with another program: with the same depth function they z-fight with themselves, so
+         * the test is pulled toward the camera a little (not under a pack, whose layer tests for equal depth) */
+        boolean offset = !BBSRendering.isIrisShadersEnabled();
+
+        if (offset)
+        {
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-1F, -1F);
+        }
+
+        try
+        {
+            GlintModelPass.supportingExplicitUv(() -> GlintModelPass.withViewToForm(viewToWorld, () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, context.stack, emitter.textureId(), LightmapTextureManager.MAX_LIGHT_COORDINATE,
+                (program, tint, light) -> emitter.render(program.get().getFormat(), program, context.stack, context.overlay, context.getTransition()))));
+        }
+        finally
+        {
+            emitter.glintPass = false;
+
+            if (offset)
+            {
+                RenderSystem.polygonOffset(0F, 0F);
+                RenderSystem.disablePolygonOffset();
+            }
+        }
+    }
+
+    /** The remainder of a coordinate by the period the pattern is put back on, in blocks. */
+    private static float wrap(double coordinate)
+    {
+        return (float) (coordinate - GLINT_PERIOD * Math.floor(coordinate / GLINT_PERIOD));
     }
 
     private void updateTexture(float transition)

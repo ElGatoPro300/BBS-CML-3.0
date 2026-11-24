@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.pov.FilmPovHandEditor;
 import mchorse.bbs_mod.ui.film.pov.PovHandEditScene;
+import mchorse.bbs_mod.ui.film.replays.PoseBoneHierarchy;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -50,6 +51,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
 
+import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
 import io.netty.util.collection.IntObjectMap;
@@ -58,6 +60,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Consumer;
 
 /**
  * Stencil picking, gizmo arming, alt-pick replay, picker preview, and residual HUD chrome.
@@ -92,11 +95,29 @@ public class FilmPickingController implements GizmoViewport
     private WorldRenderContext worldRenderContext;
     private ReplayGizmoTransform replayTransform;
     private final Map<IEntity, Integer> altPickingColors = new IdentityHashMap<>();
+    /** Armed by a widget that wants a replay: the view then highlights replays as with Alt, and a click gives the one under the mouse. */
+    private Consumer<Replay> pickRequest;
     private final Map<Integer, PovHandEditScene.Target> handTargets = new HashMap<>();
 
     public FilmPickingController(Host host)
     {
         this.host = host;
+    }
+
+    /** Arms the view: the next click on a replay is given to the callback instead of selecting it; Escape or a click on nothing cancels. */
+    public void requestPick(Consumer<Replay> callback)
+    {
+        this.pickRequest = callback;
+    }
+
+    public void cancelPick()
+    {
+        this.pickRequest = null;
+    }
+
+    public boolean isPickRequested()
+    {
+        return this.pickRequest != null;
     }
 
     public Host getHost()
@@ -138,6 +159,22 @@ public class FilmPickingController implements GizmoViewport
         if (!this.getGizmoArea().isInside(context) || this.host.panel().isFlying() || this.host.actorControl().isControlling())
         {
             return false;
+        }
+
+        if (this.pickRequest != null)
+        {
+            Consumer<Replay> callback = this.pickRequest;
+            IEntity picked = this.hoveredEntity;
+            int index = picked == null ? -1 : CollectionUtils.getKey(this.host.entities(), picked);
+
+            this.pickRequest = null;
+
+            if (context.mouseButton == 0 && index >= 0)
+            {
+                callback.accept(this.host.panel().getData().replays.getList().get(index));
+            }
+
+            return true;
         }
 
         if (this.hands().active() && context.mouseButton == 0)
@@ -234,6 +271,9 @@ public class FilmPickingController implements GizmoViewport
 
             this.clearReplayTransform();
             this.replayTransform = new ReplayGizmoTransform(this.host);
+            /* Invisible so pumpIfHidden drives the drag; do not panel.add —
+             * promotePendingPick / gizmo.update run during renderPickingPreview
+             * and would ConcurrentModificationException on the film children. */
             this.replayTransform.setVisible(false);
             GizmoDrag replayDrag = new FilmGizmoDrag(this.host, this.worldRenderContext).buildReplay(this.replayTransform);
 
@@ -255,6 +295,7 @@ public class FilmPickingController implements GizmoViewport
 
     private void clearReplayTransform()
     {
+        /* Adapter is never panel-mounted; nulling is enough. */
         this.replayTransform = null;
     }
 
@@ -266,7 +307,7 @@ public class FilmPickingController implements GizmoViewport
                 && this.hands().currentTarget(this.handScene(), this.handCamera()) != null;
         }
 
-        return UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed()
+        return UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed() && this.pickRequest == null
             && !this.host.panel().isFlying() && !this.host.actorControl().isControlling()
             && this.host.getPovMode() != UIFilmController.CAMERA_MODE_FIRST_PERSON
             && !this.host.panel().recorder.isRecording() && this.host.currentEntity() != null
@@ -410,7 +451,12 @@ public class FilmPickingController implements GizmoViewport
             return false;
         }
 
-        boolean altPressed = Window.isAltPressed();
+        if (this.pickRequest != null && Window.isKeyPressed(GLFW.GLFW_KEY_ESCAPE))
+        {
+            this.pickRequest = null;
+        }
+
+        boolean altPressed = Window.isAltPressed() || this.pickRequest != null;
 
         if (!altPressed)
         {
@@ -535,7 +581,7 @@ public class FilmPickingController implements GizmoViewport
 
             if (!pair.b.isEmpty())
             {
-                label += " - " + pair.b;
+                label += " - " + PoseBoneHierarchy.shortName(pair.a, pair.b);
             }
 
             context.batcher.textCard(label, context.mouseX + 12, context.mouseY + 8);

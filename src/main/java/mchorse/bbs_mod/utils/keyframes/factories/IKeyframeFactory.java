@@ -6,6 +6,10 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.Objects;
 
+/**
+ * Keyframe create / interpolate / serialize contract.
+ * Replay overlay channels live on {@link IOverlayChannelProvider} (opt-in).
+ */
 public interface IKeyframeFactory <T>
 {
     public T fromData(BaseType data);

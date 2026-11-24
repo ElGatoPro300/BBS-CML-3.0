@@ -1,0 +1,44 @@
+{
+    "vertex": "outline_screen",
+    "fragment": "outline_seed",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [
+        {
+            "name": "Sampler0"
+        }
+    ],
+    "uniforms": [
+        {
+            "name": "Scale",
+            "type": "float",
+            "count": 2,
+            "values": [
+                1,
+                1
+            ]
+        },
+        {
+            "name": "Offset",
+            "type": "float",
+            "count": 2,
+            "values": [
+                0,
+                0
+            ]
+        },
+        {
+            "name": "Crop",
+            "type": "float",
+            "count": 4,
+            "values": [
+                0,
+                0,
+                1,
+                1
+            ]
+        }
+    ]
+}

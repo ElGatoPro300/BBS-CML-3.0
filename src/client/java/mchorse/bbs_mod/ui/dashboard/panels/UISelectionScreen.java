@@ -356,6 +356,12 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         });
     }
 
+    /** Create from outside the screen (the menu bar), with the prompt in the context that asks. */
+    public void addTyped(ContentType type, UIContext context)
+    {
+        this.crud.addTyped(type, context);
+    }
+
     /** Copy a project. See {@link #renameFolder} for why this is reachable from outside. */
     public void dupeData(ContentType type, String from, String to, Runnable done)
     {

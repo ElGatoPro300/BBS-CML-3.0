@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobBoneFrame;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
@@ -83,6 +84,7 @@ final class FilmGizmoDrag
                 () -> MatrixStackUtils.stripScale(this.sampleMatrix(true))));
             drag.setFrameAxes(this.sampleMatrix(true), this.sampleMatrix(false));
             drag.setAdditiveRotationBase(this.poseRotationBase(transform.getTransform()));
+
 
             return drag;
         }
@@ -180,7 +182,7 @@ final class FilmGizmoDrag
     {
         MatrixCacheEntry entry = this.sampleEntry();
 
-        return this.entityMatrix().mul(local ? entry.matrix() : entry.origin());
+        return this.entityMatrix().mul(MobBoneFrame.gizmo(this.form, this.bone.a, local ? entry.matrix() : entry.origin()));
     }
 
     private Vector3f poseRotationBase(Transform transform)

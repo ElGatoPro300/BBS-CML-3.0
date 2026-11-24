@@ -8,6 +8,7 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.clips.renderer.UIClipRenderers;
@@ -845,6 +846,16 @@ public class UIClips extends UIElement
 
             if (clip != null)
             {
+                /* Clip-modifier Add binding (C3): consume click for eligible pick. */
+                if (this.delegate instanceof UIClipsPanel clipsPanel
+                    && clipsPanel.filmPanel.modifierClipBindingPick != null
+                    && clipsPanel.filmPanel.modifierClipBindingPick.isSelectingClip())
+                {
+                    this.setSelected(clip);
+
+                    return clipsPanel.filmPanel.modifierClipBindingPick.trySelectClip(clip);
+                }
+
                 if (clip != original)
                 {
                     if (shift || this.selection.contains(this.clips.getIndex(clip)))
@@ -1060,6 +1071,29 @@ public class UIClips extends UIElement
         }
 
         super.render(context);
+
+        if (this.delegate instanceof UIClipsPanel clipsPanel
+            && clipsPanel.filmPanel.modifierClipBindingPick != null
+            && clipsPanel.filmPanel.modifierClipBindingPick.isActive())
+        {
+            if (clipsPanel.filmPanel.modifierClipBindingPick.isSelectingClip()
+                && !this.hasEmbeddedView())
+            {
+                ModifierTrackPickVisuals.renderHint(
+                    context,
+                    this.area,
+                    UIKeys.FORMS_EDITORS_MODIFIERS_CLIP_PICK_HINT
+                );
+            }
+            else if (this.hasEmbeddedView() && clipsPanel.filmPanel.modifierTrackPick.isActive())
+            {
+                ModifierTrackPickVisuals.renderHint(
+                    context,
+                    this.area,
+                    UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT
+                );
+            }
+        }
     }
 
     private void handleInput(int mouseX, int mouseY)

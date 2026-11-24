@@ -11,12 +11,14 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.entity.EntityType;
 import net.minecraft.registry.Registries;
@@ -32,6 +34,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
 
     public UIButton pick;
     public UIToggle slim;
+    public UIColor color;
     public UISearchList<String> mobID;
     public UITextarea<TextLine> mobNBT;
 
@@ -39,6 +42,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
     public final UIMobAnimationControls animationControls = new UIMobAnimationControls();
     public UISection mobSection;
     public UISection nbtSection;
+    public UISection colorSection;
 
     static
     {
@@ -68,6 +72,8 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         });
         this.slim.tooltip(UIKeys.FORMS_EDITOR_SLIM_TOOLTIP);
 
+        this.color = new UIColor((c) -> this.form.color.set(Color.rgba(c))).withAlpha();
+
         this.mobID = new UISearchList<>(new UIStringList((l) -> this.changeMob(l.get(0))));
         this.mobID.list.background().add(mobIDs);
         this.mobID.h(20 + 16 * 8);
@@ -79,16 +85,18 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         UIElement mobContent = UI.column(5, 0, this.pick, this.slim, this.mobID);
         this.mobSection = new UISection(UIKeys.FORMS_EDITORS_MOB_TITLE, mobContent);
         this.nbtSection = new UISection(UIKeys.FORMS_EDITORS_ITEM_PICKER_ITEM_NBT, this.mobNBT);
+        this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color);
 
         this.poseEditor = new UIModelPoseEditor();
-        this.poseEditor.color.setVisible(false);
         this.poseEditor.lighting.setVisible(false);
 
+        /* The creature, then its pose and its colours, then the rest */
         this.options.add(
             this.mobSection,
+            new UISection(UIKeys.FORMS_EDITORS_MODEL_POSE, this.poseEditor).marginTop(4),
+            this.colorSection.marginTop(4),
             this.nbtSection.marginTop(4),
-            new UISection(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, this.animationControls).marginTop(4),
-            new UISection(UIKeys.FORMS_EDITORS_MODEL_POSE, this.poseEditor).marginTop(4)
+            new UISection(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, this.animationControls).marginTop(4)
         );
     }
 
@@ -103,8 +111,8 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         this.animationControls.setForm(this.form);
         this.poseEditor.setValuePose(this.form.pose);
         this.poseEditor.setPose(this.form.pose.get(), this.form.mobID.get());
-        this.poseEditor.fillGroups(FormUtilsClient.getRenderer(this.form).getBones(), true);
-        this.poseEditor.color.setVisible(false);
+        this.poseEditor.fillGroupsTree(FormUtilsClient.getRenderer(this.form).getBones(), true);
+        /* The colour of a bone is drawn (a mob is drawn bone by bone for it); its lighting is not */
         this.poseEditor.lighting.setVisible(false);
     }
 
@@ -126,6 +134,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
 
         this.refreshPose();
         this.slim.setValue(this.form.slim.get());
+        this.color.setColor(this.form.color.get().getARGBColor());
         this.mobID.list.setCurrentScroll(this.form.mobID.get());
         this.mobNBT.setText(this.form.mobNBT.get());
     }

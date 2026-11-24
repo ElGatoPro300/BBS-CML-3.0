@@ -44,6 +44,13 @@ public class VideoFormRenderer extends BillboardFormRenderer<VideoForm>
         }
     }
 
+    /** The frames of a video change, so the field of the silhouette is made again every time. */
+    @Override
+    protected boolean isStill()
+    {
+        return false;
+    }
+
     @Override
     protected Texture getTexture(float transition)
     {

@@ -49,6 +49,8 @@ def main():
     mask_classpath = [root / "build/classes/java/main", root / "build/classes/java/client", root / "src/main/resources", *jars, *support]
     subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", os.pathsep.join(map(str, mask_classpath)),
                     "tools/checks/ColorMaskShaderCheck.java"], cwd=root, check=True)
+    subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", os.pathsep.join(map(str, mask_classpath)),
+                    "tools/checks/ColorLayersShaderCheck.java"], cwd=root, check=True)
 
 
 if __name__ == "__main__":

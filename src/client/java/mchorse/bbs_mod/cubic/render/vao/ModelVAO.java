@@ -10,6 +10,10 @@ import org.joml.Vector3f;
 
 import org.lwjgl.opengl.GL30;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.Arrays;
+
 public class ModelVAO implements IModelVAO
 {
     private int vao;
@@ -20,6 +24,22 @@ public class ModelVAO implements IModelVAO
     private int[] pieceFirst = new int[0];
     private int[] pieceCount = new int[0];
     private float[] pieceCenters = new float[0];
+    /* The geometry with its positions as UV (the Form mapping of the glint under a shader pack), made on first use for the VAOs that keep their data */
+    private ModelVAOData formUvSource;
+    private ModelVAO formUv;
+    /* The side (0 to 5) each vertex belongs to, for the shells that are colored by side; null for any other VAO */
+    private byte[] sides;
+    private int colorBuffer;
+    private ByteBuffer colorBytes;
+    private float[] colorFaces;
+    /* The positions of the vertices, for the shells whose colors depend on where a vertex is; null for any other VAO */
+    private float[] positions;
+    /** The walls of a shell (a flat bone), drawn after it with the visibility of each wall by the side it is seen from; see {@link #getPlanes()}. */
+    private ModelVAO walls;
+    private float[] planes;
+    private byte[] vertexColorKey;
+    private int uvBuffer;
+    private float[] uvKey;
 
     public ModelVAO(ModelVAOData data)
     {
@@ -32,6 +52,12 @@ public class ModelVAO implements IModelVAO
 
     public void delete()
     {
+        if (this.walls != null)
+        {
+            this.walls.delete();
+            this.walls = null;
+        }
+
         if (this.vao != 0)
         {
             GL30.glDeleteVertexArrays(this.vao);
@@ -54,6 +80,26 @@ public class ModelVAO implements IModelVAO
         }
 
         this.count = 0;
+
+        if (this.uvBuffer != 0)
+        {
+            GL30.glDeleteBuffers(this.uvBuffer);
+            this.uvBuffer = 0;
+            this.uvKey = null;
+        }
+
+        if (this.colorBuffer != 0)
+        {
+            GL30.glDeleteBuffers(this.colorBuffer);
+            this.colorBuffer = 0;
+            this.colorFaces = null;
+        }
+
+        if (this.formUv != null)
+        {
+            this.formUv.delete();
+            this.formUv = null;
+        }
     }
 
     public void upload(ModelVAOData data)
@@ -117,6 +163,259 @@ public class ModelVAO implements IModelVAO
         this.count = data.vertices().length / 3;
     }
 
+    /** Keeps the positions of the vertices (three floats each), so a color can be given to a vertex by where it is. */
+    public ModelVAO setPositions(float[] positions)
+    {
+        this.positions = positions;
+
+        return this;
+    }
+
+    /** Gives the shell its walls: a VAO of its own, made of pieces (see {@link #setPieces}), each with a plane (see {@link #setPlanes}). */
+    public ModelVAO setWalls(ModelVAO walls)
+    {
+        this.walls = walls;
+
+        return this;
+    }
+
+    /** @return the walls of the shell, or {@code null} */
+    public ModelVAO getWalls()
+    {
+        return this.walls;
+    }
+
+    /**
+     * Gives every piece of the walls the plane of the face of the flat bone it was made for, four floats each ({@code n . x = d}): a wall is seen from the side across that face (the
+     * silhouette it follows is the one of the texture on that side), so the piece is drawn only while the viewer is on that side.
+     */
+    public ModelVAO setPlanes(float[] planes)
+    {
+        this.planes = planes;
+
+        return this;
+    }
+
+    /** @return the planes of the pieces, or {@code null} */
+    public float[] getPlanes()
+    {
+        return this.planes;
+    }
+
+    /** @return the positions the VAO was made from, or {@code null} when it keeps none */
+    public float[] getPositions()
+    {
+        return this.positions;
+    }
+
+    /**
+     * Gives every vertex its own color (four bytes each, red to alpha) in place of the one color a draw sets, for a program that only
+     * reads the color of the vertices. Stays on until {@link #clearFaceColors()}. Does nothing for colors of another length.
+     */
+    public void useVertexColors(byte[] rgba)
+    {
+        if (rgba == null || rgba.length != this.count * 4 || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+
+        if (this.colorBuffer == 0)
+        {
+            this.colorBuffer = GL30.glGenBuffers();
+            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
+            this.colorFaces = null;
+            this.vertexColorKey = null;
+        }
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
+
+        /* Only what changed is sent again: the colors of a shell that does not move are the same frame after frame */
+        if (!Arrays.equals(rgba, this.vertexColorKey))
+        {
+            this.colorBytes.clear();
+            this.colorBytes.put(rgba);
+            this.colorBytes.rewind();
+            GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.colorBytes, GL30.GL_DYNAMIC_DRAW);
+            this.vertexColorKey = rgba.clone();
+            this.colorFaces = null;
+        }
+
+        GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
+        GL30.glEnableVertexAttribArray(Attributes.COLOR);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
+        GL30.glBindVertexArray(previousVao);
+    }
+
+    /** @return the side of every vertex, or {@code null} */
+    public byte[] getSides()
+    {
+        return this.sides;
+    }
+
+    /** Tells which side (0 to 5, the order of the faces of a cube) every vertex belongs to, one entry per vertex. */
+    public ModelVAO setSides(byte[] sides)
+    {
+        this.sides = sides;
+
+        return this;
+    }
+
+    /**
+     * Gives every vertex the color of its side (four floats a side, red to alpha, 0 to 1) in place of the one color a draw sets, which
+     * is what a program that only reads the color of the vertices (the vanilla ones of a shader pack) needs for a shell colored by
+     * side. Stays on until {@link #clearFaceColors()}. Does nothing for a VAO without sides.
+     */
+    public void useFaceColors(float[] faces)
+    {
+        if (this.sides == null || this.sides.length != this.count || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+
+        if (this.colorBuffer == 0)
+        {
+            this.colorBuffer = GL30.glGenBuffers();
+            this.colorBytes = ByteBuffer.allocateDirect(this.count * 4).order(ByteOrder.nativeOrder());
+            this.colorFaces = null;
+        }
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
+
+        if (!Arrays.equals(faces, this.colorFaces))
+        {
+            for (int i = 0; i < this.count; i++)
+            {
+                int side = this.sides[i] * 4;
+
+                for (int channel = 0; channel < 4; channel++)
+                {
+                    this.colorBytes.put(i * 4 + channel, (byte) Math.round(Math.max(0F, Math.min(1F, faces[side + channel])) * 255F));
+                }
+            }
+
+            this.colorBytes.rewind();
+            GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.colorBytes, GL30.GL_DYNAMIC_DRAW);
+            this.colorFaces = faces.clone();
+            this.vertexColorKey = null;
+        }
+
+        GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
+        GL30.glEnableVertexAttribArray(Attributes.COLOR);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
+        GL30.glBindVertexArray(previousVao);
+    }
+
+    /** Gives every vertex its own UV (two floats each) in place of the ones it was made with. Stays on until {@link #clearVertexUv()}. */
+    public void useVertexUv(float[] uv)
+    {
+        if (uv == null || uv.length != this.count * 2 || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+
+        if (this.uvBuffer == 0)
+        {
+            this.uvBuffer = GL30.glGenBuffers();
+            this.uvKey = null;
+        }
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.uvBuffer);
+
+        if (!Arrays.equals(uv, this.uvKey))
+        {
+            GL30.glBufferData(GL30.GL_ARRAY_BUFFER, uv, GL30.GL_DYNAMIC_DRAW);
+            this.uvKey = uv.clone();
+        }
+
+        GL30.glVertexAttribPointer(Attributes.TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
+        GL30.glBindVertexArray(previousVao);
+    }
+
+    /** Goes back to the UV the VAO was made with. */
+    public void clearVertexUv()
+    {
+        if (this.uvBuffer == 0 || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousBuffer = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[3]);
+        GL30.glVertexAttribPointer(Attributes.TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previousBuffer);
+        GL30.glBindVertexArray(previousVao);
+    }
+
+    /** Goes back to the one color a draw sets. */
+    public void clearFaceColors()
+    {
+        if (this.colorBuffer == 0 || this.vao == 0)
+        {
+            return;
+        }
+
+        int previousVao = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+
+        GL30.glBindVertexArray(this.vao);
+        GL30.glDisableVertexAttribArray(Attributes.COLOR);
+        GL30.glBindVertexArray(previousVao);
+    }
+
+    /** Replaces the positions and the normals of the VAO (the same number of vertices), for a mesh that changes every frame. */
+    public void updateGeometry(float[] vertices, float[] normals)
+    {
+        int previous = GL30.glGetInteger(GL30.GL_ARRAY_BUFFER_BINDING);
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[0]);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, vertices, GL30.GL_DYNAMIC_DRAW);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.buffers[1]);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, normals, GL30.GL_DYNAMIC_DRAW);
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, previous);
+    }
+
+    /** Keeps the data this VAO was made from, so {@link #formUv()} can make the variant with the Form mapping of the glint. */
+    public ModelVAO keepFormUvSource(ModelVAOData data)
+    {
+        this.formUvSource = data;
+
+        return this;
+    }
+
+    /** @return the VAO with the positions as UV (the Form mapping of the glint), or this one when it keeps no data */
+    public ModelVAO formUv()
+    {
+        if (this.formUvSource == null)
+        {
+            return this;
+        }
+
+        if (this.formUv == null)
+        {
+            this.formUv = new ModelVAO(this.formUvSource.withFormUv());
+        }
+
+        return this.formUv;
+    }
+
     public void setPieces(int[] first, int[] count, float[] centers)
     {
         this.pieceFirst = first;
@@ -144,8 +443,23 @@ public class ModelVAO implements IModelVAO
     /** @param piece the piece to draw, or -1 for the whole limb */
     public void render(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int piece)
     {
+        if (piece >= 0 && piece < this.pieceFirst.length)
+        {
+            this.renderRange(format, r, g, b, a, light, overlay, this.pieceFirst[piece], this.pieceCount[piece]);
+        }
+        else
+        {
+            this.renderRange(format, r, g, b, a, light, overlay, 0, this.count);
+        }
+    }
+
+    /** Draws a run of vertices, whatever the pieces are: the hull of a mesh joins the pieces that are drawn alike into one draw. */
+    public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
+    {
         boolean hasShaders = isShadersEnabled();
-        int vao = hasShaders || format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL ? this.vao : this.vao2;
+        /* A program that takes position and texture only (the glint) has its own layout, with or without a shader pack */
+        boolean positionTexture = format == VertexFormats.POSITION_TEXTURE;
+        int vao = !positionTexture && (hasShaders || format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL) ? this.vao : this.vao2;
 
         GL30.glBindVertexArray(vao);
 
@@ -161,20 +475,16 @@ public class ModelVAO implements IModelVAO
             GL30.glVertexAttrib4f(3, r, g, b, a);
         }
 
-        if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
+        /* Only the entity layout has the buffers of these two attributes */
+        boolean irisAttributes = hasShaders && vao == this.vao;
+
+        if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
         else GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
-        if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
+        if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         else GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
 
-        if (piece >= 0 && piece < this.pieceFirst.length)
-        {
-            GL30.glDrawArrays(GL30.GL_TRIANGLES, this.pieceFirst[piece], this.pieceCount[piece]);
-        }
-        else
-        {
-            GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
-        }
+        GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
 
         GL30.glBindVertexArray(0);
     }

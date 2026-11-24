@@ -1,10 +1,16 @@
 package mchorse.bbs_mod.effects.color.render.iris;
 
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
+
+import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import io.github.douira.glsl_transformer.ast.node.declaration.DeclarationMember;
@@ -22,6 +28,42 @@ public final class ColorMaskShaderTransformer
     public record Sources(String vertex, String fragment)
     {}
 
+    /**
+     * The program of the text layers of a pack: only the emission boost (it has no albedo declaration of the entity kind, and the effects that need one are not
+     * drawn with it).
+     *
+     * @return the fragment, rewritten, or the same one when no adapter recognizes it
+     */
+    public static String emissionOnly(String fragment)
+    {
+        SingleASTTransformer<?> parser = new SingleASTTransformer<>();
+        boolean[] applied = {false};
+
+        parser.setTransformation((unit, root) ->
+        {
+            if (root.identifierIndex.has("bbsEmission"))
+            {
+                return;
+            }
+
+            for (PackEmissionAdapter adapter : PackEmissionAdapter.ALL)
+            {
+                if (adapter.apply(parser, root))
+                {
+                    applied[0] = true;
+                    LoggerFactory.getLogger("BBS/ColorMask").info("Emission boost applied to the text program ({})", adapter.name());
+                    unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS, new ArrayList<>(parser.parseTranslationUnit(root, "\nuniform float bbsEmission;\n").getChildren()));
+
+                    break;
+                }
+            }
+        });
+
+        String patched = parser.transform(fragment);
+
+        return applied[0] ? patched : fragment;
+    }
+
     public static Sources transform(String vertex, String fragment) throws IOException
     {
         try
@@ -34,11 +76,32 @@ public final class ColorMaskShaderTransformer
         }
     }
 
+    /**
+     * The same patch for the program of the text layers: the effects act on the whole color of the glyphs (the sample times the color of the text), as the own program of the text
+     * does, and not on the sample alone, which is white and which a grade, a hue or a saturation cannot change.
+     */
+    public static Sources transformText(String vertex, String fragment) throws IOException
+    {
+        try
+        {
+            return transform(vertex, fragment, false, true);
+        }
+        catch (IllegalArgumentException unrecognizedColorLayout)
+        {
+            return transform(vertex, fragment, true, true);
+        }
+    }
+
     public static Sources transform(String vertex, String fragment, boolean albedoLayout) throws IOException
+    {
+        return transform(vertex, fragment, albedoLayout, false);
+    }
+
+    private static Sources transform(String vertex, String fragment, boolean albedoLayout, boolean wholeColor) throws IOException
     {
         SingleASTTransformer<?> fragmentParser = new SingleASTTransformer<>();
         String helpers = read("bbs_color_adjustments.glsl") + "\n" + read("bbs_surface_color.glsl")
-            + "\n" + read("bbs_color_mask.glsl");
+            + "\n" + ColorLimits.compiled().patch(read("bbs_color_mask.glsl"));
 
         fragmentParser.setTransformation((unit, root) ->
         {
@@ -64,8 +127,18 @@ public final class ColorMaskShaderTransformer
             FunctionCallExpression call = samples.get(0);
 
             String original = ASTPrinter.printSimple(call);
+            String whole = ASTPrinter.printSimple(initializer.getExpression());
 
-            root.replaceExpressions(fragmentParser, Stream.of(call), "bbsApplyColorMask(" + original + ")");
+            /* The effects run on the sample (before the color of the vertices, which carries the light of the form), or, while bbsFxLate is on (the outline of a form, whose color is the
+             * color of the vertices), on the whole color: the same order as the program of BBS has them, so a paint, an add or a replace on the outline gives the same color with a pack */
+            if (wholeColor || whole.equals(original) || !whole.contains(original))
+            {
+                root.replaceExpressions(fragmentParser, Stream.of(call), "bbsApplyColorMask(" + original + ")");
+            }
+            else
+            {
+                root.replaceExpressions(fragmentParser, Stream.of(initializer.getExpression()), "(bbsFxLate != 0 ? bbsApplyColorMask(" + whole + ") : " + whole.replace(original, "bbsApplyColorMask(" + original + ")") + ")");
+            }
 
             /* POM can replace albedo in GetCustomMaterials; preserve its gradient sampling. */
             List<FunctionCallExpression> parallax = root.nodeIndex.getStream(FunctionCallExpression.class)
@@ -78,11 +151,40 @@ public final class ColorMaskShaderTransformer
             {
                 root.replaceExpressions(fragmentParser, Stream.of(sample), "bbsApplyColorMask(" + ASTPrinter.printSimple(sample) + ")");
             }
+
+            /* The emission of the lighting is raised by a uniform of ours, which the draw of the outline sets: the pack blooms it */
+            String emission = "";
+
+            for (PackEmissionAdapter adapter : PackEmissionAdapter.ALL)
+            {
+                if (adapter.apply(fragmentParser, root))
+                {
+                    emission = "\nuniform float bbsEmission;\n";
+                    LoggerFactory.getLogger("BBS/ColorMask").info("Emission boost applied to an entity program ({})", adapter.name());
+
+                    break;
+                }
+            }
+
+            /* The silhouette of the body, which a draw of ours turns on (a translucent form that leaves its outline hidden where the body is): the
+             * fragments it covers are left out. Off (0) it does nothing */
+            String mask = "\nuniform sampler2D bbsBodyMask;\nuniform int bbsUseMask;\nuniform int bbsFxLate;\n";
+
             unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS,
-                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers).getChildren()));
+                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers + emission + mask).getChildren()));
+            unit.prependMainFunctionBody(fragmentParser, "if (bbsUseMask != 0 && texelFetch(bbsBodyMask, ivec2(gl_FragCoord.xy), 0).a > 0.01) { discard; }");
         });
 
         String patchedFragment = fragmentParser.transform(fragment);
+
+        if (wholeColor)
+        {
+            patchedFragment = afterVertexColor(patchedFragment);
+        }
+        else
+        {
+            patchedFragment = lateVertexColor(patchedFragment);
+        }
         SingleASTTransformer<?> vertexParser = new SingleASTTransformer<>();
 
         vertexParser.setTransformation((unit, root) ->
@@ -97,6 +199,50 @@ public final class ColorMaskShaderTransformer
         });
 
         return new Sources(vertexParser.transform(vertex), patchedFragment);
+    }
+
+    /** The declaration of the color as the (patched) sample followed by a statement that multiplies it by the color of the vertices: {@code color = fx(sample); color *= glColor;}. */
+    private static final Pattern SAMPLE_THEN_VERTEX_COLOR = Pattern.compile("\\b(color|albedo)(\\s*=\\s*)bbsApplyColorMask\\(((?:[^;]|;(?!\\s*\\1\\s*\\*=))*?)\\)(\\s*;\\s*)\\1\\s*\\*=\\s*([^;]+);");
+
+    /**
+     * For the program of the text, whose texture is white and whose color is the one of the vertices: the effects go after the multiplication, on the color of the glyphs
+     * ({@code color = sample; color = fx(color * glColor);}), and not on the sample alone, which a grade cannot change. A fragment that has no such pair keeps the effect on
+     * the sample.
+     */
+    static String afterVertexColor(String fragment)
+    {
+        Matcher matcher = SAMPLE_THEN_VERTEX_COLOR.matcher(fragment);
+
+        if (!matcher.find())
+        {
+            return fragment;
+        }
+
+        String name = matcher.group(1);
+
+        return fragment.substring(0, matcher.start()) + name + matcher.group(2) + matcher.group(3) + matcher.group(4) + name + " = bbsApplyColorMask(" + name + " * (" + matcher.group(5).trim() + "));"
+            + fragment.substring(matcher.end());
+    }
+
+    /**
+     * For the program of an entity: where the sample is followed by a statement that multiplies it by the color of the vertices ({@code color = fx(sample); color *= glColor;}), the effect also
+     * runs after that multiplication while {@code bbsFxLate} is on, and not on the sample: the outline of a form, whose color is the one of the vertices, gets the effects on its color as
+     * the program of BBS does. Off (the body of a form) it is what it was. A fragment with no such pair keeps the effect on the sample .
+     */
+    static String lateVertexColor(String fragment)
+    {
+        Matcher matcher = SAMPLE_THEN_VERTEX_COLOR.matcher(fragment);
+
+        if (!matcher.find())
+        {
+            return fragment;
+        }
+
+        String name = matcher.group(1);
+        String sample = matcher.group(3);
+
+        return fragment.substring(0, matcher.start()) + name + matcher.group(2) + "(bbsFxLate != 0 ? " + sample + " : bbsApplyColorMask(" + sample + "))" + matcher.group(4) + name + " *= " + matcher.group(5).trim() + ";"
+            + " if (bbsFxLate != 0) { " + name + " = bbsApplyColorMask(" + name + "); }" + fragment.substring(matcher.end());
     }
 
     private static boolean isAlbedoSample(FunctionCallExpression sample, boolean albedoLayout, boolean gradient)

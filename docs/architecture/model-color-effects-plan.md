@@ -6,7 +6,7 @@ rendering or editor controls. The developer confirmed global effects visually wi
 and Complementary Reimagined r5.8.1 IRLights. Mask runtime validation is described
 below; compatibility is deliberately limited, not universal.
 
-**Long-term direction:** paint, glow, grade, and spatial color masks are planned as
+**Long-term direction (designed in [`color-modifiers-blueprint.md`](color-modifiers-blueprint.md)):** paint, glow, grade, and spatial color masks are planned as
 **modifier types** on the shared modifier stack (each instance with its own color
 transform), not as permanent standalone form properties. See
 [`master_color_masks_plan.md`](master_color_masks_plan.md) §0 and

@@ -34,8 +34,11 @@ public class UIKeyframeEditor extends UIElement
     public UIKeyframeFactory editor;
 
     private UIElement target;
+    private UIElement editPanel;
     private Supplier<Integer> editPanelTopOffsetPx;
     private Runnable pickListener;
+    private Consumer<UIElement> mountListener;
+    private Function<Keyframe, UIElement> editPanelProvider;
     private boolean timelineVisible = true;
     private boolean propertiesVisible = true;
 
@@ -62,9 +65,28 @@ public class UIKeyframeEditor extends UIElement
         return this;
     }
 
+    /** Called right after a side panel is mounted and laid out, before anything is drawn (a frame can mount one mid-render). */
+    public UIKeyframeEditor mountListener(Consumer<UIElement> mountListener)
+    {
+        this.mountListener = mountListener;
+
+        return this;
+    }
+
     public UIKeyframeEditor pickListener(Runnable pickListener)
     {
         this.pickListener = pickListener;
+
+        return this;
+    }
+
+    /**
+     * When set, used instead of {@link UIKeyframeFactory#createPanel} if it
+     * returns a non-null element for the picked keyframe (e.g. modifier inspector).
+     */
+    public UIKeyframeEditor editPanelProvider(Function<Keyframe, UIElement> provider)
+    {
+        this.editPanelProvider = provider;
 
         return this;
     }
@@ -81,38 +103,109 @@ public class UIKeyframeEditor extends UIElement
         return this.editPanelTopOffsetPx != null ? this.editPanelTopOffsetPx.get() : EDIT_PANEL_TOP_OFFSET_PX;
     }
 
-    private void pickKeyframe(Keyframe keyframe)
+    /** @return the side panel mounted for the picked key (or the one shown by {@link #showEditPanel}), or {@code null} */
+    public UIElement getEditPanel()
+    {
+        return this.editPanel;
+    }
+
+    private void clearEditPanel()
     {
         UIKeyframeFactory.saveScroll(this.editor);
 
-        if (this.editor != null)
+        if (this.editPanel != null)
         {
-            this.editor.removeFromParent();
-            this.editor = null;
+            this.editPanel.removeFromParent();
+            this.editPanel = null;
         }
+
+        this.editor = null;
+    }
+
+    private void mountEditPanel(UIElement panel)
+    {
+        this.editPanel = panel;
+
+        if (this.target != null)
+        {
+            int top = this.getEditPanelTopOffsetPx();
+
+            panel.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
+            this.target.add(panel);
+            this.target.resize();
+        }
+        else
+        {
+            panel.relative(this).x(1F, -140).w(140).h(1F);
+            this.add(panel);
+        }
+
+        panel.setVisible(this.propertiesVisible);
+    }
+
+    /**
+     * Mount an edit panel without a picked {@link Keyframe} (e.g. modifier
+     * track label click with empty channels).
+     */
+    public void showEditPanel(UIElement panel)
+    {
+        this.clearEditPanel();
+
+        if (panel == null)
+        {
+            this.resize();
+
+            return;
+        }
+
+        if (panel instanceof UIKeyframeFactory factory)
+        {
+            this.editor = factory;
+            this.view.posePending.configure(this.editor);
+        }
+
+        this.mountEditPanel(panel);
+
+        if (this.pickListener != null)
+        {
+            this.pickListener.run();
+        }
+
+        this.resize();
+        this.notifyMounted();
+    }
+
+    private void notifyMounted()
+    {
+        if (this.mountListener != null && this.editPanel != null)
+        {
+            this.mountListener.accept(this.editPanel);
+        }
+    }
+
+    private void pickKeyframe(Keyframe keyframe)
+    {
+        this.clearEditPanel();
 
         if (keyframe != null)
         {
-            this.editor = UIKeyframeFactory.createPanel(keyframe, this.view);
-            this.view.posePending.configure(this.editor);
+            UIElement panel = this.editPanelProvider != null ? this.editPanelProvider.apply(keyframe) : null;
 
-            if (this.editor != null)
+            if (panel == null)
             {
-                if (this.target != null)
-                {
-                    int top = this.getEditPanelTopOffsetPx();
-                    this.editor.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
+                this.editor = UIKeyframeFactory.createPanel(keyframe, this.view);
+                this.view.posePending.configure(this.editor);
+                panel = this.editor;
+            }
+            else if (panel instanceof UIKeyframeFactory factory)
+            {
+                this.editor = factory;
+                this.view.posePending.configure(this.editor);
+            }
 
-                    this.target.add(this.editor);
-                    this.target.resize();
-                }
-                else
-                {
-                    this.editor.relative(this).x(1F, -140).w(140).h(1F);
-                    this.add(this.editor);
-                }
-
-                this.editor.setVisible(this.propertiesVisible);
+            if (panel != null)
+            {
+                this.mountEditPanel(panel);
             }
 
             if (this.pickListener != null)
@@ -121,6 +214,7 @@ public class UIKeyframeEditor extends UIElement
             }
 
             this.resize();
+            this.notifyMounted();
         }
 
         this.resize();
@@ -130,9 +224,10 @@ public class UIKeyframeEditor extends UIElement
     public void removeFromParent()
     {
         this.view.posePending.clear();
-        if (this.editor != null && this.target != null)
+
+        if (this.editPanel != null && this.target != null)
         {
-            this.editor.removeFromParent();
+            this.editPanel.removeFromParent();
         }
 
         super.removeFromParent();
@@ -143,9 +238,9 @@ public class UIKeyframeEditor extends UIElement
     {
         super.setVisible(visible);
 
-        if (this.editor != null && this.target != null)
+        if (this.editPanel != null && this.target != null)
         {
-            this.editor.setVisible(visible && this.propertiesVisible);
+            this.editPanel.setVisible(visible && this.propertiesVisible);
         }
     }
 
@@ -159,19 +254,20 @@ public class UIKeyframeEditor extends UIElement
     {
         this.propertiesVisible = visible;
 
-        if (this.editor != null)
+        if (this.editPanel != null)
         {
-            this.editor.setVisible(visible);
+            this.editPanel.setVisible(visible);
         }
     }
 
     /** Re-applies edit panel position (e.g. after layout lock toggle). */
     public void refreshEditPanelOffset()
     {
-        if (this.editor != null && this.target != null)
+        if (this.editPanel != null && this.target != null)
         {
             int top = this.getEditPanelTopOffsetPx();
-            this.editor.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
+
+            this.editPanel.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
             this.target.resize();
             this.resize();
         }

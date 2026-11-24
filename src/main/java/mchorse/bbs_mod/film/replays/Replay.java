@@ -8,17 +8,29 @@ import mchorse.bbs_mod.actions.types.item.InventoryActionClip;
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
+import mchorse.bbs_mod.film.variables.HostVariables;
+import mchorse.bbs_mod.film.variables.VariableTracks;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ColorMigration;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.OutlineMigration;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
@@ -29,13 +41,27 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class Replay extends ValueGroup
 {
     public final ValueString stableId = new ValueString("stable_id", "");
+    /**
+     * Identity other parts of the film refer to this replay by (a colour mask measured from it): unlike the index it survives
+     * reordering and deleting other replays. Empty until something refers to the replay, see {@link #ensureUid()}; the list actions
+     * reset it on a copy. Not the {@link #stableId}, which is reserved for the collaboration addons.
+     */
+    public final ValueString uid = new ValueString("uid", "");
     public final ValueForm form = new ValueForm("form");
     public final ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
     public final FormProperties properties = new FormProperties("properties");
+    public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");
+    /** Film-only modifier slots (timeline Add); does not grow {@link Form#modifiers}. */
+    public final ModifierStack contextModifiers = new ModifierStack(ModifiersConstants.CONTEXT_STACK_ID, ModifierStackKind.REPLAY);
+    /** The folders of the film modifiers (the film side of the modifiers timeline); written only when not empty. */
+    public final ModifierFolders contextFolders = new ModifierFolders(ModifiersConstants.CONTEXT_FOLDERS_ID);
+    /** Local tracks of the variables timeline ({@code bbs.local.*} of this replay); written only when there are tracks. */
+    public final VariableTracks localVariables = new VariableTracks("local_variables");
     public final ReplayPov pov = new ReplayPov("pov");
     public final Clips actions = new Clips("actions", BBSMod.getFactoryActionClips());
 
@@ -59,22 +85,58 @@ public class Replay extends ValueGroup
 
     public final ValueBoolean axesPreview = new ValueBoolean("axes_preview", false);
     public final ValueString axesPreviewBone = new ValueString("axes_preview_bone", "");
+    /** Ids of the pose tracks (a pose or a layer of overlay of a form) whose tracks list the bones the form hides, saved with the film. */
+    public final ValueStringKeys shownHiddenBones = new ValueStringKeys("shown_hidden_bones");
     private long actionRevision;
     private long indexedActions = -1L;
     private final Map<Integer, List<Clip>> pointActions = new HashMap<>();
     private final List<Clip> rangedActions = new ArrayList<>();
     private final HandBobbingTimeline handBobbing = new HandBobbingTimeline();
 
+    @Override
+    public void fromData(BaseType data)
+    {
+        this.localVariables.clearIfAbsent(data);
+        this.contextFolders.clearIfAbsent(data);
+
+        super.fromData(data);
+
+        /* Old tracks of properties that became modifiers */
+        OutlineMigration.migrateTracks(this.form.get(), this.properties, this.modifierKeyframes);
+        ColorMigration.migrateTracks(this.form.get(), this.properties, this.modifierKeyframes);
+    }
+
+    @Override
+    protected boolean canPersist(BaseValue value)
+    {
+        return VariableTracks.persists(value) && ModifierFolders.persists(value) && super.canPersist(value);
+    }
+
+    /** The global tracks of the film this replay is in, or {@code null} when it is in none. */
+    private VariableTracks globalVariables()
+    {
+        return this.getParent() instanceof Replays replays && replays.getParent() instanceof Film film ? film.globalVariables : null;
+    }
+
     public Replay(String id)
     {
         super(id);
 
         this.add(this.stableId);
+        this.add(this.uid);
         this.add(this.form);
         this.add(this.keyframes);
         this.add(this.properties);
+        this.add(this.modifierKeyframes);
+        this.add(this.contextModifiers);
+        this.add(this.contextFolders);
+        this.add(this.localVariables);
+        this.add(this.localVariables.groups);
         this.add(this.pov);
         this.add(this.actions);
+
+        /* The expressions of the modifier parameters read the local tracks of this replay and the global ones of its film */
+        this.modifierKeyframes.setVariables(new HostVariables(() -> this.localVariables, this::globalVariables)::lookup);
 
         this.add(this.enabled);
         this.add(this.category);
@@ -93,8 +155,20 @@ public class Replay extends ValueGroup
 
         this.add(this.axesPreview);
         this.add(this.axesPreviewBone);
+        this.add(this.shownHiddenBones);
         this.actions.postCallback((value, flag) -> this.actionRevision++);
         this.keyframes.postCallback((value, flag) -> this.handBobbing.clear());
+    }
+
+    /** @return the {@link #uid} of the replay, given one first when it has none */
+    public String ensureUid()
+    {
+        if (this.uid.get().isEmpty())
+        {
+            this.uid.set(UUID.randomUUID().toString());
+        }
+
+        return this.uid.get();
     }
 
     public long getActionRevision()

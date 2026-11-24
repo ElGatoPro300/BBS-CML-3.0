@@ -4,7 +4,9 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ByteType;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
-public class BooleanKeyframeFactory implements IKeyframeFactory<Boolean>
+import java.util.List;
+
+public class BooleanKeyframeFactory implements IKeyframeFactory<Boolean>, IOverlayChannelProvider
 {
     @Override
     public Boolean fromData(BaseType data)
@@ -34,5 +36,27 @@ public class BooleanKeyframeFactory implements IKeyframeFactory<Boolean>
     public Boolean interpolate(Boolean preA, Boolean a, Boolean b, Boolean postB, IInterp interpolation, float x)
     {
         return a;
+    }
+
+    @Override
+    public List<String> listOverlayChannels(Object value)
+    {
+        return ScalarKeyframeOverlay.channels();
+    }
+
+    @Override
+    public float readOverlayChannel(Object value, String channelId)
+    {
+        return ScalarKeyframeOverlay.isScalarChannel(channelId)
+            ? ScalarKeyframeOverlay.readNumber(value)
+            : 0F;
+    }
+
+    @Override
+    public Object writeOverlayChannel(Object value, String channelId, float channelValue)
+    {
+        return ScalarKeyframeOverlay.isScalarChannel(channelId)
+            ? ScalarKeyframeOverlay.writeBool(channelValue)
+            : value;
     }
 }

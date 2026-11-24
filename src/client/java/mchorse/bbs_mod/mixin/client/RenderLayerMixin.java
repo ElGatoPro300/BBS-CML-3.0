@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 
@@ -24,6 +25,10 @@ public class RenderLayerMixin
     public void onDraw(BufferBuilder buffer, VertexSorter sorter, CallbackInfo info, BufferBuilder.BuiltBuffer builtBuffer)
     {
         CustomVertexConsumerProvider.drawLayer((RenderLayer) (Object) this);
-        ModelOutlineRenderer.get().captureLayer(builtBuffer);
+        /* The glint redraws are not part of the silhouette: their layers hold the glint of the form, not its geometry */
+        if (!GlintContext.isActive())
+        {
+            ModelOutlineRenderer.get().captureLayer(builtBuffer);
+        }
     }
 }

@@ -60,6 +60,12 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         }
     }
 
+    @Override
+    public boolean drivesHeadFromYaw()
+    {
+        return true;
+    }
+
     private void prepareBiped(IEntity target, float transition)
     {
         /* Vanilla leaves some pivots untouched in individual poses. Start each

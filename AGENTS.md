@@ -41,7 +41,9 @@ Before implementing or contributing any subsystem to BBS CML 3.0, you **must** c
 
 ### Optional: Cursor + Antigravity CLI (`agy`) mode
 
-When the user explicitly asks for **CLI mode** / **CLI + Cursor** / **modo CLI** (or similar), follow [`docs/architecture/subagent-agy.md`](docs/architecture/subagent-agy.md) and attach the matching stub (`.cursor/rules/SUBAGENT-AGY.mdc` or `.agents/rules/subagent-agy.md`). Default remains Cursor-only. After `agy` work, report remaining Gemini and Claude+GPT quota percentages when readable.
+When the user explicitly asks for **CLI mode** / **CLI + Cursor** / **modo CLI** (or similar), follow [`docs/architecture/subagent-agy.md`](docs/architecture/subagent-agy.md) and attach the matching stub (`.cursor/rules/SUBAGENT-AGY.mdc` or `.agents/rules/subagent-agy.md`). Default remains Cursor-only. Obey **break-even** there: skip `agy` on Auto-sized / trivia work; prefer CLI (and **CLI eco**) for Media / Fuerte / Muy fuerte; ingest a short **Digest**, do not re-dump Gemini output into the Cursor thread. After `agy` actually runs, report remaining Gemini and Claude+GPT quota percentages when readable.
+
+For **terminal-primary** `agy` (Gemini implements one plan phase in a console, resting Cursor Auto), see [`docs/architecture/how-to-agy-terminal-phases.md`](docs/architecture/how-to-agy-terminal-phases.md).
 
 ## Build Commands
 

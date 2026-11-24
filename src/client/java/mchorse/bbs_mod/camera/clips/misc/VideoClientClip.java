@@ -34,9 +34,24 @@ public class VideoClientClip extends VideoClip
         if (this.global.get())
         {
             BBSModClient.getSounds().stopOwned(this);
+
             return;
         }
 
+        this.overlayContext = context;
+
+        try
+        {
+            this.applyClipOverlays(context, position);
+        }
+        finally
+        {
+            this.overlayContext = null;
+        }
+    }
+
+    private void applyClipOverlays(ClipContext context, Position position)
+    {
         float t = context.relativeTick + context.transition;
         Link link = this.getVideoAt(t);
 

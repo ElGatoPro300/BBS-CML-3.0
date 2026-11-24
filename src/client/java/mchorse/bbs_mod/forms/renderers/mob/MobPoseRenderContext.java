@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -126,14 +127,65 @@ public final class MobPoseRenderContext
         return !CURRENT.get().isEmpty();
     }
 
+    /**
+     * @return the bone of the mob the part draws: its own name, or for a part of a layer (wool, armor...) the bone of the mob with the
+     *         same name; {@code null} for a part that is no bone, and outside a draw of a mob
+     */
+    public static String boneOf(ModelPart part)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        if (context == null)
+        {
+            return null;
+        }
+
+        String name = context.names.get(part);
+
+        if (name != null)
+        {
+            return name;
+        }
+
+        MobSkeleton layer = context.layers.get(part);
+
+        return layer == null ? null : layer.nameOf(part);
+    }
+
     private void applyPose()
     {
         if (!this.originals.isEmpty())
         {
-            return;
+            /* A second render of the same draw (an effect pass, the depth pass, the glint) animates the model again, and the pose has to be put on it
+             * again: from the values the parts had before it, so nothing is added twice */
+            this.restoreParts();
         }
 
         this.applySkeleton(this.skeleton, true);
+    }
+
+    /** Puts the parts of the mob back as they were before the pose and forgets what was kept of them. */
+    private void restoreParts()
+    {
+        for (Map.Entry<ModelPart, Transform> entry : this.originals.entrySet())
+        {
+            ModelPart part = entry.getKey();
+            Boolean visible = this.visibility.get(part);
+
+            restore(part, entry.getValue());
+
+            if (visible != null)
+            {
+                part.visible = visible;
+            }
+        }
+
+        this.originals.clear();
+        this.visibility.clear();
+        this.transforms.clear();
+        this.names.clear();
+        this.drivers.clear();
+        this.origins.clear();
     }
 
     private void applySkeleton(MobSkeleton skeleton, boolean primary)
@@ -152,7 +204,8 @@ public final class MobPoseRenderContext
             else
             {
                 target.translate.add(value.translate);
-                target.scale.mul(value.scale);
+                /* The scale of an overlay adds what is above or below 1, as the model forms do */
+                target.scale.add(value.scale).sub(1F, 1F, 1F);
                 target.addRotation(value);
                 target.pivot.add(value.pivot);
                 target.visible &= value.visible;
@@ -189,18 +242,36 @@ public final class MobPoseRenderContext
             this.transforms.put(part, transform);
             ModelTransform rest = part.getDefaultTransform();
             float weight = 1F - transform.fix;
-            Vector3f rotation = transform.createRotation().getEulerAnglesZYX(new Vector3f());
+            Vector3f rotation = poseRotation(transform);
             part.pivotX = rest.pivotX + (part.pivotX - rest.pivotX) * weight + transform.translate.x;
             part.pivotY = rest.pivotY + (part.pivotY - rest.pivotY) * weight + transform.translate.y;
             part.pivotZ = rest.pivotZ + (part.pivotZ - rest.pivotZ) * weight + transform.translate.z;
-            part.pitch = rest.pitch + (part.pitch - rest.pitch) * weight + rotation.x;
-            part.yaw = rest.yaw + (part.yaw - rest.yaw) * weight + rotation.y;
+            /* The model of a mob has its Y axis down and the entity renderer turns it half a turn around Z: X and Y of the pose change their sign there */
+            part.pitch = rest.pitch + (part.pitch - rest.pitch) * weight - rotation.x;
+            part.yaw = rest.yaw + (part.yaw - rest.yaw) * weight - rotation.y;
             part.roll = rest.roll + (part.roll - rest.roll) * weight + rotation.z;
             part.xScale *= transform.scale.x;
             part.yScale *= transform.scale.y;
             part.zScale *= transform.scale.z;
             part.visible &= transform.visible;
         }
+    }
+
+    /**
+     * The angles the pose adds to a part. The Euler angles of the pose are used as they are: taking them back from the quaternion gives
+     * the other set of angles of the same rotation once Y passes a quarter turn, and the angles of a part are added to the ones the
+     * model already has, so that set would turn the limb over.
+     */
+    private static Vector3f poseRotation(PoseTransform transform)
+    {
+        boolean secondary = transform.rotate2.x != 0F || transform.rotate2.y != 0F || transform.rotate2.z != 0F;
+
+        if (transform.rotationMode == Transform.RotationMode.EULER && !secondary)
+        {
+            return new Vector3f(transform.rotate);
+        }
+
+        return Matrices.toCompatibleEulerZYXRadians(transform.createRotation(), transform.rotate, new Vector3f());
     }
 
     public static void beginFeatures(Iterable<MobSkeleton> models)
@@ -297,6 +368,13 @@ public final class MobPoseRenderContext
     {
         MobPoseRenderContext context = CURRENT.get().peek();
 
+        /* Collecting the matrices of the bones draws nothing: a bone the mob hides (the saddle and the bridle of a camel that has none) is shown for it
+         * so it still gets its matrix, and goes back to what it was when the scope ends */
+        if (context != null && context.matrices != null && context.names.containsKey(part))
+        {
+            part.visible = true;
+        }
+
         if (context != null && context.layers.containsKey(part))
         {
             MobSkeleton model = context.layers.get(part);
@@ -346,7 +424,7 @@ public final class MobPoseRenderContext
         if (context.matrices != null && context.names.containsKey(part))
         {
             context.matrices.put(StringUtils.combinePaths(context.prefix, context.names.get(part)),
-                new Matrix4f(stack.peek().getPositionMatrix()), context.origins.get(part), new Vector3f(part.pitch, part.yaw, part.roll));
+                new Matrix4f(stack.peek().getPositionMatrix()), context.origins.get(part), new Vector3f(-part.pitch, -part.yaw, part.roll));
         }
 
         stack.translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);

@@ -24,6 +24,8 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -495,6 +497,16 @@ public class UIReplaysEditor extends UIElement {
                 }
             });
             this.keyframeEditor.view.duration(() -> this.film.camera.calculateDuration());
+            this.keyframeEditor.view.trackPickHandler(sheet ->
+                this.filmPanel.modifierTrackPick.tryPick(sheet)
+            );
+            this.keyframeEditor.view.trackPickHighlight(sheet ->
+                this.filmPanel.modifierTrackPick.shouldHighlight(sheet)
+            );
+            this.keyframeEditor.view.trackPickActive(() ->
+                this.filmPanel.modifierTrackPick.isActive()
+            );
+            this.keyframeEditor.view.trackPickCancel(this.filmPanel.modifierTrackPick::cancel);
             this.keyframeEditor.view.context(menu -> {
                 UIKeyframeSheet clicked = this.keyframeEditor.view.getGraph().getSheet(this.getContext().mouseY);
                 if (this.category == ReplayCategory.POV_ACTIONS || this.category == ReplayCategory.POV_HUD || this.category == ReplayCategory.POV)
@@ -611,6 +623,7 @@ public class UIReplaysEditor extends UIElement {
                 Collections.emptySet()
             );
             this.keyframeEditor.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabMetas, expandedPoseIds);
+            this.keyframeEditor.view.getDopeSheet().configurePoseEye(this::hasHiddenBones, this::showsHiddenBones, this::toggleHiddenBones);
             this.keyframeEditor.view.getDopeSheet().poseTree.restore(collapsed);
 
             this.add(this.keyframeEditor);
@@ -626,6 +639,39 @@ public class UIReplaysEditor extends UIElement {
         if (this.keyframeEditor != null && lastEditor == null) {
             this.keyframeEditor.view.resetView();
         }
+    }
+
+    /** Whether the form of a pose track hides bones of its model, which is what the eye of the track is for. */
+    private boolean hasHiddenBones(UIKeyframeSheet sheet)
+    {
+        Form form = sheet.property == null ? null : FormUtils.getForm(sheet.property);
+        ModelInstance model = ModifierLimbTreeFiller.modelOf(form);
+
+        return model != null && !model.getEffectiveDisabledBones().isEmpty();
+    }
+
+    private boolean showsHiddenBones(UIKeyframeSheet sheet)
+    {
+        return this.replay != null && this.replay.shownHiddenBones.get().contains(sheet.id);
+    }
+
+    /** Lists the tracks of the hidden bones of a pose track, or stops listing them; the choice is saved with the film. */
+    private void toggleHiddenBones(UIKeyframeSheet sheet)
+    {
+        if (this.replay == null)
+        {
+            return;
+        }
+
+        Set<String> shown = new HashSet<>(this.replay.shownHiddenBones.get());
+
+        if (!shown.remove(sheet.id))
+        {
+            shown.add(sheet.id);
+        }
+
+        this.replay.shownHiddenBones.set(shown);
+        this.updateChannelsList();
     }
 
     private void savePoseTabState(Replay replay)
@@ -698,6 +744,18 @@ public class UIReplaysEditor extends UIElement {
         if (this.keyframeEditor != null)
         {
             this.keyframeEditor.setPropertiesVisible(visible);
+        }
+    }
+
+    @Override
+    public void setVisible(boolean visible)
+    {
+        super.setVisible(visible);
+
+        /* Keep the dope sheet with the timeline; editArea panel sync uses propertiesVisible. */
+        if (this.keyframeEditor != null)
+        {
+            this.keyframeEditor.setVisible(visible);
         }
     }
 
@@ -914,6 +972,18 @@ public class UIReplaysEditor extends UIElement {
         );
 
         super.render(context);
+
+        /* 2.2-style interaction hint card (bottom-left of Channels timeline). */
+        if (this.timelineVisible && this.filmPanel.modifierTrackPick.isActive())
+        {
+            Area hintArea = this.keyframeEditor != null ? this.keyframeEditor.view.area : this.area;
+
+            ModifierTrackPickVisuals.renderHint(
+                context,
+                hintArea,
+                UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT
+            );
+        }
     }
 
     @Override

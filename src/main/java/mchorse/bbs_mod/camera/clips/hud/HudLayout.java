@@ -3,9 +3,12 @@ package mchorse.bbs_mod.camera.clips.hud;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
 import mchorse.bbs_mod.camera.clips.misc.ImageUniform;
 import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
+import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -63,8 +66,22 @@ public class HudLayout extends ValueGroup
 
     public double value(KeyframeChannel<Double> channel, float tick)
     {
+        return this.value(channel, tick, null, null);
+    }
+
+    public double value(
+        KeyframeChannel<Double> channel,
+        float tick,
+        Clip clip,
+        ClipContext<?, ?> context
+    )
+    {
         ValueDouble value = (ValueDouble) this.uniform.get(channel.getId());
-        return this.useKeyframes.get() && !channel.isEmpty() ? channel.interpolate(tick, value.get()) : value.get();
+        double base = this.useKeyframes.get() && !channel.isEmpty()
+            ? channel.interpolate(clip == null || context == null ? tick : ModifierClipOverlay.trackTick(context, clip, channel.getId(), tick), value.get())
+            : value.get();
+
+        return ModifierClipOverlay.overlayDouble(context, clip, channel.getId(), base);
     }
 
     public void seed()
@@ -80,13 +97,24 @@ public class HudLayout extends ValueGroup
 
     public void evaluate(float tick, float envelope)
     {
-        this.overlay.updateLayout((float) this.value(this.x, tick), (float) this.value(this.y, tick),
-            (float) this.value(this.width, tick), (float) this.value(this.height, tick),
-            (float) this.value(this.anchorX, tick), (float) this.value(this.anchorY, tick),
-            (float) this.value(this.windowX, tick), (float) this.value(this.windowY, tick),
-            (float) Math.max(0D, Math.min(1D, this.value(this.opacity, tick))) * envelope);
-        this.overlay.rotation = (float) this.value(this.rotation, tick);
-        this.overlay.rotationX = (float) this.value(this.rotationX, tick);
-        this.overlay.rotationY = (float) this.value(this.rotationY, tick);
+        this.evaluate(tick, envelope, null, null);
+    }
+
+    public void evaluate(float tick, float envelope, Clip clip, ClipContext<?, ?> context)
+    {
+        this.overlay.updateLayout(
+            (float) this.value(this.x, tick, clip, context),
+            (float) this.value(this.y, tick, clip, context),
+            (float) this.value(this.width, tick, clip, context),
+            (float) this.value(this.height, tick, clip, context),
+            (float) this.value(this.anchorX, tick, clip, context),
+            (float) this.value(this.anchorY, tick, clip, context),
+            (float) this.value(this.windowX, tick, clip, context),
+            (float) this.value(this.windowY, tick, clip, context),
+            (float) Math.max(0D, Math.min(1D, this.value(this.opacity, tick, clip, context))) * envelope
+        );
+        this.overlay.rotation = (float) this.value(this.rotation, tick, clip, context);
+        this.overlay.rotationX = (float) this.value(this.rotationX, tick, clip, context);
+        this.overlay.rotationY = (float) this.value(this.rotationY, tick, clip, context);
     }
 }
