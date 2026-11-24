@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
-import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -14,7 +13,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
@@ -27,18 +25,12 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
-import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
-import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 import mchorse.bbs_mod.utils.pose.Pose;
-import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
@@ -325,93 +317,7 @@ public final class ModifierReplayOverlay
         ModifierStack contextModifiers
     )
     {
-        if (!ModifiersFeatures.isEnabled() || entity == null || context == null)
-        {
-            return;
-        }
-
-        double x = entity.getX();
-        double y = entity.getY();
-        double z = entity.getZ();
-        double nx = fold("x", x, context, maps, tick, formModifiers, contextModifiers);
-        double ny = fold("y", y, context, maps, tick, formModifiers, contextModifiers);
-        double nz = fold("z", z, context, maps, tick, formModifiers, contextModifiers);
-        double prevX = entity.getPrevX();
-        double prevY = entity.getPrevY();
-        double prevZ = entity.getPrevZ();
-        double nPrevX = fold("x", prevX, context, maps, tick - 1F, formModifiers, contextModifiers);
-        double nPrevY = fold("y", prevY, context, maps, tick - 1F, formModifiers, contextModifiers);
-        double nPrevZ = fold("z", prevZ, context, maps, tick - 1F, formModifiers, contextModifiers);
-
-        if (changed(x, nx) || changed(y, ny) || changed(z, nz) || changed(prevX, nPrevX) || changed(prevY, nPrevY) || changed(prevZ, nPrevZ))
-        {
-            entity.setPosition(nx, ny, nz);
-            entity.setPrevX(nPrevX);
-            entity.setPrevY(nPrevY);
-            entity.setPrevZ(nPrevZ);
-        }
-
-        double vX = entity.getVelocity().x;
-        double vY = entity.getVelocity().y;
-        double vZ = entity.getVelocity().z;
-        double nvX = fold("vX", vX, context, maps, tick, formModifiers, contextModifiers);
-        double nvY = fold("vY", vY, context, maps, tick, formModifiers, contextModifiers);
-        double nvZ = fold("vZ", vZ, context, maps, tick, formModifiers, contextModifiers);
-
-        if (changed(vX, nvX) || changed(vY, nvY) || changed(vZ, nvZ))
-        {
-            entity.setVelocity((float) nvX, (float) nvY, (float) nvZ);
-        }
-
-        overlayEntityAngle(entity, "yaw", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityAngle(entity, "pitch", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityAngle(entity, "headYaw", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityAngle(entity, "bodyYaw", context, maps, tick, formModifiers, contextModifiers);
-
-        double fall = entity.getFallDistance();
-        double nFall = fold("fall", fall, context, maps, tick, formModifiers, contextModifiers);
-
-        if (changed(fall, nFall))
-        {
-            entity.setFallDistance((float) nFall);
-        }
-
-        int hurt = entity.getHurtTimer();
-        double nHurt = fold("damage", hurt, context, maps, tick, formModifiers, contextModifiers);
-
-        if (changed(hurt, nHurt))
-        {
-            entity.setHurtTimer((int) Math.round(nHurt));
-        }
-
-        overlayEntityStick(entity, 0, "stick_lx", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityStick(entity, 1, "stick_ly", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityStick(entity, 2, "stick_rx", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityStick(entity, 3, "stick_ry", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityStick(entity, 4, "trigger_l", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityStick(entity, 5, "trigger_r", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityStick(entity, 6, "extra1_x", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityStick(entity, 7, "extra1_y", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityStick(entity, 8, "extra2_x", context, maps, tick, formModifiers, contextModifiers);
-        overlayEntityStick(entity, 9, "extra2_y", context, maps, tick, formModifiers, contextModifiers);
-    }
-
-    private static double fold(
-        String trackId,
-        double base,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick,
-        ModifierStack formModifiers,
-        ModifierStack contextModifiers
-    )
-    {
-        return resolveNumericTrackValue(trackId, base, context, maps, tick, formModifiers, contextModifiers, null, InstanceContext.ROOT);
-    }
-
-    private static boolean changed(double before, double after)
-    {
-        return Math.abs(after - before) > APPLY_EPSILON;
+        ModifierEntityChannelOverlay.apply(entity, context, maps, tick, formModifiers, contextModifiers);
     }
 
     /**
@@ -481,109 +387,13 @@ public final class ModifierReplayOverlay
         String hostPath
     )
     {
-        if (pose == null || shake == null || sample == null || pose.transforms.isEmpty())
-        {
-            return;
-        }
-
-        String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-        List<String> defaults = poseMaskDefaults(shake);
-
-        for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
-        {
-            if (binding.getKind() != ModifierReplayBindingKind.POSE_TRACK)
-            {
-                continue;
-            }
-
-            if (!matchesPoseTargetPath(binding.targetPath.get(), hostPath))
-            {
-                continue;
-            }
-
-            Set<String> bones = binding.bones.get();
-
-            if (bones == null || bones.isEmpty())
-            {
-                continue;
-            }
-
-            ToDoubleFunction<String> maskWeights = poseMaskWeights(
-                binding, context, maps, instanceId, bank, tick, defaults
-            );
-
-            String bindingId = binding.bindingId.get();
-
-            for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
-            {
-                String bone = entry.getKey();
-
-                if (!bones.contains(bone))
-                {
-                    continue;
-                }
-
-                float boneW = resolveBoneWeight(binding, context, maps, instanceId, bank, tick, bone);
-                float scale = sample.strength * boneW;
-
-                if (scale <= APPLY_EPSILON)
-                {
-                    continue;
-                }
-
-                float phaseExtra = ModifierPhaseExtras.resolvePoseBoneExtra(
-                    context, maps, instanceId, bindingId, bone, tick
-                );
-                ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
-
-                ModifierTransformShakeApply.apply(
-                    entry.getValue(),
-                    maskWeights,
-                    local.dx * scale,
-                    local.dy * scale,
-                    local.dz * scale
-                );
-            }
-        }
+        ModifierShakeReplayBindings.applyPoseBindings(pose, shake, sample, context, maps, tick, hostPath);
     }
 
     /** The Shake's part of the form-property overlay: its form-value and numeric bindings. */
     public static void applyShakeProperties(ShakeModifier shake, Form form, ModifierEnv env)
     {
-        ModifierKeyframeContext context = env.keyContext();
-        ModifierKeyframeMaps maps = env.maps();
-        float tick = env.tick();
-
-        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
-            shake, context, maps, tick
-        );
-
-        if (sample == null)
-        {
-            return;
-        }
-
-        String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
-        {
-            ModifierReplayBindingKind kind = binding.getKind();
-
-            if (kind != ModifierReplayBindingKind.NUMERIC_TRACK
-                && kind != ModifierReplayBindingKind.FORM_VALUE)
-            {
-                /* Pose bindings apply via ModifierPosePlayback. */
-                continue;
-            }
-
-            applyNumericBinding(form, binding, sample, context, maps, instanceId, bank, tick);
-        }
+        ModifierShakeReplayBindings.applyShakeProperties(shake, form, env);
     }
 
     private static void walkPropertyStack(
@@ -617,85 +427,6 @@ public final class ModifierReplayOverlay
 
                 effect.overlayFormProperties(form, own == tick ? env : env.withTick(own));
             }
-        }
-    }
-
-    @SuppressWarnings("rawtypes")
-    private static void applyNumericBinding(
-        Form form,
-        ModifierReplayBinding binding,
-        ModifierReplayShakeSample sample,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
-        float tick
-    )
-    {
-        String path = binding.targetPath.get();
-
-        if (path == null || path.isEmpty())
-        {
-            return;
-        }
-
-        BaseValueBasic property = FormPropertyPaths.getProperty(form, path);
-
-        if (property == null)
-        {
-            return;
-        }
-
-        IOverlayChannelProvider provider = KeyframeFactories.resolveOverlayProvider(property);
-
-        if (provider == null || !provider.supportsKeyframeOverlay())
-        {
-            return;
-        }
-
-        /* FORM_DEFAULTS: always overlay from stored value so runtime does not
-         * accumulate across frames. Film/state already refresh runtime via
-         * FormProperties.applyProperties before this hook. */
-        Object runtime = context == ModifierKeyframeContext.FORM_DEFAULTS
-            ? property.getOriginalValue()
-            : property.get();
-
-        if (runtime == null)
-        {
-            return;
-        }
-
-        Set<String> selected = binding.channels.get();
-
-        if (selected == null || selected.isEmpty())
-        {
-            return;
-        }
-
-        boolean allKeys = selected.contains(KeyframeOverlayChannels.SCALAR);
-        float phaseExtra = ModifierPhaseExtras.resolveBinding(
-            context, maps, instanceId, binding.bindingId.get(), tick
-        );
-        ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
-        Object next = ModifierChannelOverlay.applyShakeChannels(
-            provider,
-            runtime,
-            selected,
-            local,
-            (channelId) -> resolveChannelWeight(
-                binding,
-                context,
-                maps,
-                instanceId,
-                bank,
-                tick,
-                allKeys ? KeyframeOverlayChannels.SCALAR : channelId
-            )
-        );
-
-        if (next != null && !Objects.equals(runtime, next))
-        {
-            property.setRuntimeValue(next);
         }
     }
 
@@ -806,72 +537,7 @@ public final class ModifierReplayOverlay
     /** The Shake's contribution to a numeric replay track: its numeric-track bindings aimed at it. */
     public static double shakeTrackDelta(ShakeModifier shake, String trackId, ModifierEnv env)
     {
-        ModifierKeyframeContext context = env.keyContext();
-        ModifierKeyframeMaps maps = env.maps();
-        float tick = env.tick();
-        double total = 0D;
-
-        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
-            shake, context, maps, tick
-        );
-
-        if (sample == null)
-        {
-            return 0D;
-        }
-
-        String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
-        {
-            if (binding.getKind() != ModifierReplayBindingKind.NUMERIC_TRACK)
-            {
-                continue;
-            }
-
-            if (!trackId.equals(binding.targetPath.get()))
-            {
-                continue;
-            }
-
-            Set<String> selected = binding.channels.get();
-
-            if (selected == null || selected.isEmpty())
-            {
-                continue;
-            }
-
-            if (!selected.contains(KeyframeOverlayChannels.SCALAR) && !selected.contains(trackId))
-            {
-                continue;
-            }
-
-            String weightChannel = selected.contains(KeyframeOverlayChannels.SCALAR)
-                ? KeyframeOverlayChannels.SCALAR
-                : trackId;
-            float weight = resolveChannelWeight(
-                binding, context, maps, instanceId, bank, tick, weightChannel
-            );
-
-            if (weight <= APPLY_EPSILON)
-            {
-                continue;
-            }
-
-            float phaseExtra = ModifierPhaseExtras.resolveBinding(
-                context, maps, instanceId, binding.bindingId.get(), tick
-            );
-            ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
-
-            total += ModifierChannelOverlay.scaledDelta(
-                local.scalarWave(), local.strength, weight
-            );
-        }
-
-        return total;
+        return ModifierShakeReplayBindings.shakeTrackDelta(shake, trackId, env);
     }
 
     /* Diagnostic (BBS_DEBUG_RULES=true): prints when the offset of a track for an instance becomes zero or non-zero. */
@@ -941,92 +607,6 @@ public final class ModifierReplayOverlay
 
                 value[0] = effect.applyReplayTrack(trackId, value[0], own == tick ? env : env.withTick(own));
             }
-        }
-    }
-
-    private static void overlayEntityAngle(
-        IEntity entity,
-        String trackId,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick,
-        ModifierStack formModifiers,
-        ModifierStack contextModifiers
-    )
-    {
-        double current = angleOf(entity, trackId, false);
-        double previous = angleOf(entity, trackId, true);
-        double next = fold(trackId, current, context, maps, tick, formModifiers, contextModifiers);
-        double nextPrev = fold(trackId, previous, context, maps, tick - 1F, formModifiers, contextModifiers);
-
-        if (!changed(current, next) && !changed(previous, nextPrev))
-        {
-            return;
-        }
-
-        switch (trackId)
-        {
-            case "yaw" ->
-            {
-                entity.setYaw((float) next);
-                entity.setPrevYaw((float) nextPrev);
-            }
-            case "pitch" ->
-            {
-                entity.setPitch((float) next);
-                entity.setPrevPitch((float) nextPrev);
-            }
-            case "headYaw" ->
-            {
-                entity.setHeadYaw((float) next);
-                entity.setPrevHeadYaw((float) nextPrev);
-            }
-            case "bodyYaw" ->
-            {
-                entity.setBodyYaw((float) next);
-                entity.setPrevBodyYaw((float) nextPrev);
-            }
-            default ->
-            {
-            }
-        }
-    }
-
-    private static double angleOf(IEntity entity, String trackId, boolean previous)
-    {
-        return switch (trackId)
-        {
-            case "yaw" -> previous ? entity.getPrevYaw() : entity.getYaw();
-            case "pitch" -> previous ? entity.getPrevPitch() : entity.getPitch();
-            case "headYaw" -> previous ? entity.getPrevHeadYaw() : entity.getHeadYaw();
-            case "bodyYaw" -> previous ? entity.getPrevBodyYaw() : entity.getBodyYaw();
-            default -> 0D;
-        };
-    }
-
-    private static void overlayEntityStick(
-        IEntity entity,
-        int index,
-        String trackId,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick,
-        ModifierStack formModifiers,
-        ModifierStack contextModifiers
-    )
-    {
-        float[] sticks = entity.getExtraVariables();
-
-        if (sticks == null || index < 0 || index >= sticks.length)
-        {
-            return;
-        }
-
-        double next = fold(trackId, sticks[index], context, maps, tick, formModifiers, contextModifiers);
-
-        if (changed(sticks[index], next))
-        {
-            sticks[index] = (float) next;
         }
     }
 }

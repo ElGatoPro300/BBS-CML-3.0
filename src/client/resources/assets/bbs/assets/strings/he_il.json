@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "בחר תיקייה עם מרקמים ליישום באופן אקראי על שידורים חוזרים שנבחרו:",
     "bbs.ui.scene.replays.random_textures.error": "בחר תיקייה עם טקסטורות ‎.png וודא שלשידורים חוזרים יש מאפיין מרקם.",
     "bbs.ui.scene.replays.random_textures.title": "מרקמים אקראיים",
+    "bbs.ui.screen_panels.use_keyframes": "שימוש במסגרות מפתח",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "מופעל: שינויי מאפיינים מוסיפים מסגרות מפתח. כבוי: ערך אחד חל על כל משך הקליפ.",
     "bbs.ui.search": "חפש...",
     "bbs.ui.select_folder.title": "בחר תיקייה",
     "bbs.ui.selection.actions": "פעולות",

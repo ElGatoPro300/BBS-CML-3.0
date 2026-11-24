@@ -148,7 +148,7 @@ flowchart TB
 | 🟨 | Lighting / shadow / shake / particle / structure-light / framebuffer / texture-blend settings | `LightingSettings`, `ShadowSettings`, `ShakeSettings`, `TextureBlend`, … | Spot-check; only promote to modifiers if they fit the API |
 | 🔳 | EffectTransform procedural bone motion | `EffectTransform`, `EffectTransformMath` | Prefer as **modifier type** under **J** |
 | 🔳 | Anchor utility helpers parity | `Anchor` utils | Compare 3.0 `forms/forms/utils` |
-| 🔳 | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor*`, `UIFormOutlineControls` | **Do not port as primary UX**; optional thin adapters only if needed during migration |
+| 🔳 | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor`*, `UIFormOutlineControls` | **Do not port as primary UX**; optional thin adapters only if needed during migration |
 | 🟨 | Multiple stacked color-mask modifiers on one target | — | Goal of modifiers stack (vs single 2.2 property bundle) |
 
 ### 🔳 Block C — HUD & media timeline clips
@@ -295,7 +295,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Menus (G4) + form/film strips (G5/G7); horizontal pref `gizmo_toolbar_horizontal` |
 | ✅ | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Shared under `ui/film/controller/` (G4); form + future film reuse |
 | 🔳 | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Missing |
-| 🔳 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/*` (`TimelineToolbar`, docks, wiring, interactions) | Package **absent** in 3.0 |
+| 🔳 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/`* (`TimelineToolbar`, docks, wiring, interactions) | Package **absent** in 3.0 |
 | 🔳 | Timeline toolbar: clip placement interaction | `ClipPlacementInteractionState`, `UIClipPlacementInteraction` | Missing |
 | 🔳 | Timeline toolbar: keyframe insert / duplicate / paste | `Keyframe*InteractionState`, `UIKeyframe*Interaction` | Missing |
 | 🔳 | Timeline toolbar: select same / neighbor keyframes | `KeyframeSelect*InteractionState` | Missing |
@@ -508,7 +508,8 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | Clip family | Status |
 |-------------|--------|
 | Idle / Dolly / Path / Keyframe | ✅ |
-| Translate / Angle / Drag / Shake / Math / Look / Orbit / Remapper / Tracker / DollyZoom / Entity | ✅ |
+| Translate / Angle / Drag / Shake / Math / Look / Orbit / Remapper / DollyZoom / Entity | ✅ |
+| Tracker (static placement, plus the 2.2 keyframe mode: animated offset, angle, fov, target and attachment, and camera-to-offset editing) | ✅ |
 | Audio / Subtitle / Curve / Image / Video | ✅ |
 | EffectsClip (3.0) | ✅ |
 | Hotbar / HUD | ✅ (`4e94f1c`, `ee270b1`) |
@@ -595,3 +596,4 @@ This ledger restores the previously requested progress audit using commit eviden
 | ✅ | Opt-in merged Actors + Properties panel with remembered placement, live toggle and persisted divider | M0–M5 in [replay-panels-merge-blueprint.md](../architecture/replay-panels-merge-blueprint.md) | O / N |
 | ✅ | Atomic film saves and deferred (off-render-thread) writes with ordered, flushed writer | `CompressedDataStorage`, `DeferredWriter` | H / shell |
 | ✅ | Film editor fixes: no entrance fade on tab switches, dock drop onto a panel's own stack, scrub limb swing in both directions, timeline tick labels on a fixed grid, tab tooltips only when the name is cut | session fixes (2026-11) | K / N |
+| ✅ | Tracker clip keyframe mode ported from 2.2: nine animatable channels with per-component fallback to the static values, blending between targets and attachments, the shared `TrackerFrame` (forward placement and its inverse), the keyframe editor with actor and bone pickers, and flying or orbiting the camera to author the offset and angle (or keyframes at the playhead). In-game verification pending | `TrackerClip`, `TrackerClientClip`, `TrackerFrame`, `UITrackerClip`, `UITracker*KeyframeFactory` | C / K |

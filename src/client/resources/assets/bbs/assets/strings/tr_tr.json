@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Rastgele uygulanacak dokuların bulunduğu klasörü seçin:",
     "bbs.ui.scene.replays.random_textures.error": ".png dokuları içeren bir klasör seçin ve replaylerin doku özelliğine sahip olduğundan emin olun.",
     "bbs.ui.scene.replays.random_textures.title": "Rastgele Dokular",
+    "bbs.ui.screen_panels.use_keyframes": "Keyframe kullan",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Açık: özellik değişiklikleri keyframe ekler. Kapalı: tüm klip süresi için tek bir değer uygulanır.",
     "bbs.ui.search": "Ara...",
     "bbs.ui.select_folder.title": "Klasör Seç",
     "bbs.ui.selection.actions": "Eylemler",

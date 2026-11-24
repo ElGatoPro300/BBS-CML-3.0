@@ -281,6 +281,20 @@ public class UIKeyframeEditor extends UIElement
         this.pickKeyframe(null);
     }
 
+    /** One sheet per channel, coloured in order; the channels' own ids name the tracks. */
+    public void setChannels(KeyframeChannel[] channels)
+    {
+        this.view.removeAllSheets();
+
+        for (int i = 0; i < channels.length; i++)
+        {
+            this.view.addSheet(new UIKeyframeSheet(COLORS[i % COLORS.length], false, channels[i], null));
+        }
+
+        this.view.organizeTracks();
+        this.pickKeyframe(null);
+    }
+
     public void setClip(KeyframeClip clip)
     {
         this.view.removeAllSheets();

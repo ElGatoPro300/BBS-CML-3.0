@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "เลือกโฟลเดอร์ที่มีเท็กซ์เจอร์เพื่อสุ่มใช้งาน:",
     "bbs.ui.scene.replays.random_textures.error": "โปรดเลือกโฟลเดอร์ที่มีไฟล์ .png และตรวจดูว่ารีเพลย์มีคุณสมบัติเท็กซ์เจอร์",
     "bbs.ui.scene.replays.random_textures.title": "สุ่มเท็กซ์เจอร์",
+    "bbs.ui.screen_panels.use_keyframes": "ใช้คีย์เฟรม",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "เปิด: การเปลี่ยนแปลงคุณสมบัติแทรกคีย์เฟรม ปิด: ใช้ค่าเดียวสำหรับระยะเวลาคลิปทั้งหมด",
     "bbs.ui.search": "ค้นหา...",
     "bbs.ui.select_folder.title": "เลือกโฟลเดอร์",
     "bbs.ui.selection.actions": "การกระทำ",

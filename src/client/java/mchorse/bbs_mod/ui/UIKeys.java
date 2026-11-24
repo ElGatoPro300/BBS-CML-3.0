@@ -424,6 +424,8 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_IMAGE_WINDOW_Y = L10n.lang("bbs.ui.camera.panels.image.window_y");
     public static final IKey CAMERA_PANELS_INTERPOLATION = L10n.lang("bbs.ui.camera.panels.interpolation");
     public static final IKey CAMERA_PANELS_KEYFRAMES = L10n.lang("bbs.ui.camera.panels.keyframes");
+    public static final IKey SCREEN_PANELS_USE_KEYFRAMES = L10n.lang("bbs.ui.screen_panels.use_keyframes");
+    public static final IKey SCREEN_PANELS_USE_KEYFRAMES_TOOLTIP = L10n.lang("bbs.ui.screen_panels.use_keyframes-tooltip");
     public static final IKey CAMERA_PANELS_LAYER = L10n.lang("bbs.ui.camera.panels.layer");
     public static final IKey CAMERA_PANELS_LOOK_AT = L10n.lang("bbs.ui.camera.panels.look_at");
     public static final IKey CAMERA_PANELS_MATH = L10n.lang("bbs.ui.camera.panels.math");

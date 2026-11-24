@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -14,29 +13,23 @@ import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
-import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
-import org.joml.Matrix4f;
-
 import com.mojang.blaze3d.systems.RenderSystem;
 
-import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 
 public class ItemFormRenderer extends FormRenderer<ItemForm>
@@ -49,30 +42,15 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        context.batcher.getContext().draw();
+        ItemStack stack = this.form.stack.get();
+        ModelTransformationMode mode = this.form.modelTransform.get();
 
-        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        MatrixStack matrices = context.batcher.getContext().getMatrices();
-
-        Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
-
-        matrices.push();
-        MatrixStackUtils.multiply(matrices, uiMatrix);
-        matrices.scale(this.form.uiScale.get(), this.form.uiScale.get(), this.form.uiScale.get());
-
-        matrices.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-        matrices.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
-
-        Color set = this.form.color.get();
-
-        consumers.setSubstitute(BBSRendering.getColorConsumer(set));
-        consumers.setUI(true);
-        MinecraftClient.getInstance().getItemRenderer().renderItem(this.form.stack.get(), this.form.modelTransform.get(), LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, matrices, consumers, MinecraftClient.getInstance().world, 0);
-        consumers.draw();
-        consumers.setUI(false);
-        consumers.setSubstitute(null);
-
-        matrices.pop();
+        VanillaMeshPass.renderUI(
+            context, x1, y1, x2, y2, this.form, this.form.color.get(),
+            (matrices) -> matrices.translate(0F, 0.8F, 0F),
+            (matrices, consumers) -> MinecraftClient.getInstance().getItemRenderer()
+                .renderItem(stack, mode, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, matrices, consumers, MinecraftClient.getInstance().world, 0)
+        );
     }
 
     @Override
@@ -95,162 +73,98 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         tint.mul(this.form.color.get());
 
-        /* The colour modifiers: the opacity goes to the tint, the effects are drawn as passes of the item */
         ColorPassPlan wholePlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form);
-        /* The item takes the effects that reach the render layer 0; the outline takes the ones that reach it */
         ColorPassPlan formPlan = ColorElementPlans.bodyOf(wholePlan);
         float formOpacity = tint.a;
 
         tint.a = formPlan.alphaOfForm(tint.a);
 
-        /* With a shader pack the effects go through the layers of the pack (see PackColorPasses), the luminous paints too */
         ColorPassPlan colorPlan = VanillaFormColorPass.layerEffectsOf(formPlan, VanillaFormColorPass.ITEM);
         GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
-        GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(this.form);
         MatrixStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
 
         context.stack.push();
 
-        if (picking)
+        try
         {
-            /* The silhouette of a group of forms is being made: the hull of the item, or the cuboids it draws, go into it as they are */
-            boolean collected = false;
-
-            if (OutlineBodyMask.drawing())
+            if (picking)
             {
-                OutlineItemHulls.drawIntoMask(stack, mode, world, context.stack);
+                boolean collected = false;
 
-                if (OutlineItemHulls.usesCuboids(stack, world))
+                if (OutlineBodyMask.drawing())
                 {
-                    try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, VanillaFormColorPass.ITEM))
+                    OutlineItemHulls.drawIntoMask(stack, mode, world, context.stack);
+
+                    if (OutlineItemHulls.usesCuboids(stack, world))
                     {
-                        this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null);
+                        try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, VanillaFormColorPass.ITEM))
+                        {
+                            this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                        }
+
+                        collected = true;
                     }
-
-                    collected = true;
                 }
-            }
 
-            if (!collected)
-            {
-                this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null);
-            }
-        }
-        else
-        {
-            MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
-
-            DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack);
-
-            /* The hull of the item in the contour of a Visual outline, now: a queued draw is replayed after the scope of the outline closed */
-            OutlineItemHulls.capture(this.form, stack, mode, world, drawStack);
-
-            /* With No shading the item is drawn after the shader pack composed the frame; a soft item is drawn
-             * later, back to front, sorted by its origin, like any other soft form. */
-            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
-            {
-                context.stack.pop();
-                RenderSystem.enableDepthTest();
+                if (!collected)
+                {
+                    this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                }
 
                 return;
             }
 
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawItem(stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
+            MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
+            DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack);
+
+            OutlineItemHulls.capture(this.form, stack, mode, world, drawStack);
+
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
+                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
+            {
+                return;
+            }
+
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance,
+                () -> this.drawItem(stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
             {
                 this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
             }
         }
-
-        context.stack.pop();
-
-        RenderSystem.enableDepthTest();
-    }
-
-    /** The layers of the item drawn once, with the program an effect chose ({@code null}: the ones of vanilla). */
-    private void drawLayers(ItemStack stack, ModelTransformationMode mode, boolean leftHanded, World world, MatrixStack matrices, Color color, int illumination, int overlay, ShaderProgram effect, SoftDrawMode drawMode, Consumer<RenderLayer> pack)
-    {
-        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-
-        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+        finally
         {
-            RenderSystem.enableBlend();
-
-            if (drawMode.queued())
-            {
-                /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
-                RenderSystem.defaultBlendFunc();
-                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-                RenderSystem.depthMask(true);
-            }
-
-            if (drawMode == SoftDrawMode.NOSHADING)
-            {
-                RenderSystem.setShader(BBSShaders::getModel);
-            }
-
-            if (effect != null)
-            {
-                RenderSystem.setShader(() -> effect);
-            }
-
-            /* The effects of a pass of a shader pack go into the program the layer chose, after the state of the draw */
-            if (pack != null)
-            {
-                pack.accept(layer);
-            }
-        });
-        consumers.setSubstitute(BBSRendering.getColorConsumer(color));
-        MinecraftClient.getInstance().getItemRenderer().renderItem(null, stack, mode, leftHanded, matrices, consumers, world, illumination, overlay, 0);
-        consumers.draw();
-        consumers.setSubstitute(null);
+            context.stack.pop();
+            RenderSystem.enableDepthTest();
+        }
     }
 
-    /**
-     * @param picking the picking context, or {@code null} when it is not a picking draw
-     * @param drawMode how the draw is made: a queued replay must not leave blend, colour or depth state to the
-     *                 entry that follows it, and No shading draws with the BBS model shader
-     * @param plan the colour effects to draw, with the item measured in {@code root}
-     */
-    private void drawItem(ItemStack stack, ModelTransformationMode mode, boolean leftHanded, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode, ColorPassPlan plan, MatrixStack root, GlintTable glint)
-    {
-        this.drawItem(stack, mode, leftHanded, world, matrices, tint, light, overlay, picking, drawMode, plan, root, glint, tint.a);
-    }
-
-    /** @param formOpacity the opacity of the form before the Color Alpha modifiers, which the outline takes the alphas that reach it from (render layers) */
     private void drawItem(ItemStack stack, ModelTransformationMode mode, boolean leftHanded, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode, ColorPassPlan plan, MatrixStack root, GlintTable glint, float formOpacity)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        VanillaMeshPass.MeshDraw mesh = (ms, provider, illumination, ov) ->
+            MinecraftClient.getInstance().getItemRenderer().renderItem(null, stack, mode, leftHanded, ms, provider, world, illumination, ov, 0);
         OutlineMobShells.Scope shells = null;
 
         try
         {
             if (picking != null)
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
-                });
-                consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-                MinecraftClient.getInstance().getItemRenderer().renderItem(null, stack, mode, leftHanded, matrices, consumers, world, light, overlay, 0);
-                consumers.draw();
-                consumers.setSubstitute(null);
+                VanillaMeshPass.drawPicking(matrices, tint, light, overlay, () -> this.setupTarget(picking, BBSShaders.getPickerModelsProgram()), mesh);
 
                 return;
             }
 
-            /* An item the game draws with a built-in model (a shield, a trident, a banner): the cuboids it draws are collected as a mob's are, and their shells are drawn when it is done */
-            shells = OutlineItemHulls.usesCuboids(stack, world) ? OutlineMobShells.begin(this.form, false, formOpacity, matrices, light, VanillaFormColorPass.wholePlanOf(this.form), VanillaFormColorPass.ITEM, glint == null ? null : GlintModifierPlans.tableOf(this.form)) : null;
+            shells = OutlineItemHulls.usesCuboids(stack, world)
+                ? OutlineMobShells.begin(this.form, false, formOpacity, matrices, light, VanillaFormColorPass.wholePlanOf(this.form), VanillaFormColorPass.ITEM, glint == null ? null : GlintModifierPlans.tableOf(this.form))
+                : null;
 
-            /* An item with no opacity draws no body (its invisible fragments would still write depth and cut what is drawn after it); the cuboids of a built-in model are collected by the draw */
             if (shells != null || !SoftFlatDraw.hiddenBody(tint.a, false, false))
             {
                 PackColorPasses.run(plan, VanillaFormColorPass.ITEM, root, tint, light,
-                    (color, illumination, hook) -> this.drawLayers(stack, mode, leftHanded, world, matrices, color, illumination, overlay, null, drawMode, hook),
-                    (effect, color, illumination) -> this.drawLayers(stack, mode, leftHanded, world, matrices, color, illumination, overlay, effect, drawMode, null));
+                    (color, illumination, hook) -> VanillaMeshPass.drawLayers(matrices, color, illumination, overlay, null, drawMode, hook, mesh),
+                    (effect, color, illumination) -> VanillaMeshPass.drawLayers(matrices, color, illumination, overlay, effect, drawMode, null, mesh));
             }
 
-            /* The Outline (Geometry): the shells of the cuboids of a built-in model, or the outline of the item, after it; a queued draw leaves the depth to the queue */
             if (shells != null)
             {
                 shells.close();
@@ -258,13 +172,11 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
             OutlineItemHulls.draw(this.form, stack, mode, world, matrices, tint.a, formOpacity, light, !drawMode.queued(), false);
 
-            /* The glint of the modifier, over the item: the item drawn again as the glint layer alone. With No shading the
-             * item is drawn after the pack composed the frame, where the glint of the pack has nothing to draw on. */
             if (drawMode != SoftDrawMode.NOSHADING)
             {
                 GlintVanillaPass.render(glint, tint.a, GlintFamily.ITEM, drawMode.queued(), () ->
                 {
-                    MinecraftClient.getInstance().getItemRenderer().renderItem(null, stack, mode, leftHanded, matrices, consumers, world, light, overlay, 0);
+                    mesh.draw(matrices, consumers, light, overlay);
                     consumers.draw();
                 });
             }

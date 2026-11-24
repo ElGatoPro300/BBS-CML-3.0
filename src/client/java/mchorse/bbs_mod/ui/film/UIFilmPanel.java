@@ -6,35 +6,23 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.api.client.events.FilmEditorDocumentEvent;
 import mchorse.bbs_mod.camera.Camera;
-import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
-import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
-import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.collab.film.CollabFilmSnapshotClient;
-import mchorse.bbs_mod.collab.film.CollabRecordingSync;
-import mchorse.bbs_mod.collab.film.CollabUndoSync;
 import mchorse.bbs_mod.collab.locks.AssetLockClient;
-import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
-import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
-import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickHost;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickSession;
-import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickHost;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.settings.values.IValueListener;
-import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.ContentType;
@@ -44,7 +32,6 @@ import mchorse.bbs_mod.ui.dashboard.DashboardWindowActions;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
-import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
@@ -62,23 +49,17 @@ import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
-import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
-import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
-import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -151,9 +132,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     UIElement secretPlay;
     UIFilmFullscreenPlaybackBar fullscreenPlaybackBar;
 
-    private boolean newFilm;
     private boolean closingPanel;
     final FilmPresentationController presentation = new FilmPresentationController(this);
+    private final FilmDocumentController documentController = new FilmDocumentController(this);
 
     /* Docking: layout panels and drag-to-swap/split */
     final Map<String, UIElement> panelById = new LinkedHashMap<>();
@@ -164,7 +145,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     static final String PANEL_REPLAY_PROPS_ID = "replayProps";
     static final String PANEL_MODIFIERS_TIMELINE_ID = "modifiersTimeline";
     static final String PANEL_VARIABLES_ID = "variables";
-    private static final String TAB_CHANNELS_ALIAS = ModifierReplayBindingPickHost.TAB_CHANNELS;
     final FilmDockLayout dock;
 
     /**
@@ -188,46 +168,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.recorder = new UIFilmRecorder(this);
 
         this.main = new UIElement();
-        this.editArea = new UIElement()
-        {
-            @Override
-            public void render(UIContext context)
-            {
-                if (BBSSettings.isSurfaceBlur())
-                {
-                    UIHomeBackground.renderAuroraSurface(context, this.area);
-                }
-                else
-                {
-                    this.area.render(context.batcher, BBSSettings.surfaceLight());
-                }
-
-                super.render(context);
-
-                boolean hasVisibleChild = false;
-
-                for (IUIElement child : this.getChildren())
-                {
-                    if (child.isVisible())
-                    {
-                        hasVisibleChild = true;
-                        break;
-                    }
-                }
-
-                if (!hasVisibleChild && this.area.w >= 40 && this.area.h >= 40)
-                {
-                    FontRenderer font = context.batcher.getFont();
-                    String msg = font.limitToWidth(UIKeys.FILM_WORKSPACE_INSPECTOR_EMPTY.get(), this.area.w - 10);
-                    int tw = font.getWidth(msg);
-                    int cx = this.area.mx();
-                    int cy = this.area.my();
-
-                    context.batcher.icon(Icons.PROPERTIES, Colors.setA(Colors.WHITE, 0.18F), cx, cy - 14, 0.5F, 0.5F);
-                    context.batcher.textShadow(msg, cx - tw / 2, cy + 4, Colors.setA(Colors.WHITE, 0.35F));
-                }
-            }
-        };
+        this.editArea = FilmPanelChrome.createEditArea();
         this.preview = new UIFilmPreview(this);
         this.freeCamera = new UIFreeCameraPanel(this);
         this.commitsView = new UIFilmCommitsView(() -> this.data == null ? "" : this.data.getId());
@@ -246,8 +187,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.replayEditor = new UIReplaysEditor(this);
         this.replayEditor.setVisible(false);
-        this.modifierBindingPick = new ModifierReplayBindingPickSession(this.createBindingPickHost());
-        this.modifierClipBindingPick = new ModifierClipBindingPickSession(this.createClipBindingPickHost());
+        this.modifierBindingPick = new ModifierReplayBindingPickSession(FilmModifierBindingHosts.replayBindingHost(this));
+        this.modifierClipBindingPick = new ModifierClipBindingPickSession(FilmModifierBindingHosts.clipBindingHost(this));
         this.actionEditor = new UIClipsPanel(this, BBSMod.getFactoryActionClips()).target(this.editArea);
         this.actionEditor.setVisible(false);
 
@@ -289,26 +230,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.replayEditor.setUndoId("replay_editor");
         this.actionEditor.setUndoId("action_editor");
 
-        UIElement element = new UIElement()
-        {
-            @Override
-            protected boolean subMouseScrolled(UIContext context)
-            {
-                if (Window.isCtrlPressed() && !UIFilmPanel.this.isFlying())
-                {
-                    int magnitude = Window.isShiftPressed() ? BBSSettings.editorJump.get() : 1;
-                    int newCursor = UIFilmPanel.this.getCursor() + (int) Math.copySign(magnitude, context.mouseWheel);
-
-                    UIFilmPanel.this.setCursor(newCursor);
-
-                    return true;
-                }
-
-                return super.subMouseScrolled(context);
-            }
-        };
-
-        this.add(element);
+        this.add(FilmPanelChrome.createCursorScrollInterceptor(this));
         this.add(new UIFilmPanelUndoKeys(this).full(this));
 
         IValueListener refreshPreviewOnVideoResolution = (v, f) ->
@@ -448,36 +370,13 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public Icon getDockPanelIcon(String panelId)
     {
-        switch (panelId)
-        {
-            case PANEL_PREVIEW_ID: return Icons.VIDEO_CAMERA;
-            case UIFreeCameraPanel.ID: return Icons.CAMERA;
-            case UIFilmCommitsView.ID: return Icons.GRAPH;
-            case PANEL_EDIT_AREA_ID: return Icons.EDITOR;
-            case PANEL_REPLAYS_LIST_ID: return Icons.LIST;
-            case PANEL_REPLAY_PROPS_ID: return Icons.PROPERTIES;
-            case PANEL_MAIN_ID: return Icons.FRUSTUM;
-            case "replayTimeline": return Icons.SCENE;
-            case "actionTimeline": return Icons.ACTION;
-            case PANEL_MODIFIERS_TIMELINE_ID: return Icons.WRENCH;
-            case PANEL_VARIABLES_ID: return Icons.CURVES;
-            default: return Icons.FILE;
-        }
+        return FilmPanelChrome.getDockPanelIcon(panelId);
     }
 
     @Override
     public IKey getDockPanelLabel(String panelId)
     {
-        if ("replayTimeline".equals(panelId))
-        {
-            return () -> this.replayEditor.getCategory().name().startsWith("POV")
-                ? UIKeys.POV.get("title").get() : UIKeys.FILM_WORKSPACE_CHANNELS.get();
-        }
-        if (this.videoWindows != null && this.videoWindows.contains(panelId))
-        {
-            return this.videoWindows.label(panelId);
-        }
-        return FilmWorkspace.label(panelId);
+        return FilmPanelChrome.getDockPanelLabel(this, this.videoWindows, panelId);
     }
 
     @Override
@@ -561,184 +460,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
      * Mount/remove the Modifiers timeline panel and re-ensure the film dock when
      * {@link BBSSettings#modifiersEnabled} changes.
      */
-    private ModifierReplayBindingPickHost createBindingPickHost()
-    {
-        return new ModifierReplayBindingPickHost()
-        {
-            @Override
-            public UIContext uiContext()
-            {
-                return UIFilmPanel.this.getContext();
-            }
-
-            @Override
-            public String resolveActiveTimelineTabId()
-            {
-                if (UIFilmPanel.this.dock.isDockPanelActive(PANEL_MODIFIERS_TIMELINE_ID))
-                {
-                    return PANEL_MODIFIERS_TIMELINE_ID;
-                }
-
-                if (UIFilmPanel.this.dock.isDockPanelActive(TAB_CHANNELS_ALIAS))
-                {
-                    return TAB_CHANNELS_ALIAS;
-                }
-
-                return PANEL_MODIFIERS_TIMELINE_ID;
-            }
-
-            @Override
-            public void activateTimelineTab(String panelId)
-            {
-                String id = panelId == null || panelId.isEmpty()
-                    ? PANEL_MODIFIERS_TIMELINE_ID
-                    : panelId;
-
-                UIFilmPanel.this.dock.activateDockStackTab(PANEL_MODIFIERS_TIMELINE_ID, id);
-            }
-
-            @Override
-            public UIReplaysEditor.ReplayCategory getReplayCategory()
-            {
-                return UIFilmPanel.this.replayEditor.getCategory();
-            }
-
-            @Override
-            public void setReplayCategory(UIReplaysEditor.ReplayCategory category)
-            {
-                if (category != null)
-                {
-                    UIFilmPanel.this.replayEditor.setCategory(category);
-                }
-            }
-
-            @Override
-            public ModifierTrackPickInteraction getTrackPickInteraction()
-            {
-                return UIFilmPanel.this.modifierTrackPick;
-            }
-        };
-    }
-
-    private ModifierClipBindingPickHost createClipBindingPickHost()
-    {
-        return new ModifierClipBindingPickHost()
-        {
-            @Override
-            public UIContext uiContext()
-            {
-                return UIFilmPanel.this.getContext();
-            }
-
-            @Override
-            public Clips getCameraClips()
-            {
-                Film film = UIFilmPanel.this.getData();
-
-                return film == null ? null : film.camera;
-            }
-
-            @Override
-            public UIClipsPanel getCameraEditor()
-            {
-                return UIFilmPanel.this.cameraEditor;
-            }
-
-            @Override
-            public String resolveActiveTimelineTabId()
-            {
-                if (UIFilmPanel.this.dock.isDockPanelActive(PANEL_MODIFIERS_TIMELINE_ID))
-                {
-                    return PANEL_MODIFIERS_TIMELINE_ID;
-                }
-
-                if (UIFilmPanel.this.dock.isDockPanelActive(PANEL_MAIN_ID))
-                {
-                    return PANEL_MAIN_ID;
-                }
-
-                return PANEL_MODIFIERS_TIMELINE_ID;
-            }
-
-            @Override
-            public void focusCameraTimeline()
-            {
-                if (UIFilmPanel.this.editorModes != null)
-                {
-                    UIFilmPanel.this.editorModes.showPanel(UIFilmPanel.this.cameraEditor);
-                }
-            }
-
-            @Override
-            public void focusModifiersTimeline()
-            {
-                if (UIFilmPanel.this.editorModes != null)
-                {
-                    UIFilmPanel.this.editorModes.focusPanel(PANEL_MODIFIERS_TIMELINE_ID);
-                }
-
-                UIFilmPanel.this.dock.activateDockStackTab(
-                    PANEL_MODIFIERS_TIMELINE_ID, PANEL_MODIFIERS_TIMELINE_ID
-                );
-            }
-
-            @Override
-            public void pickCameraClip(Clip clip)
-            {
-                UIFilmPanel.this.cameraEditor.pickClip(clip);
-            }
-
-            @Override
-            public void embedKeyframeEditor(UIKeyframeEditor editor)
-            {
-                if (editor != null)
-                {
-                    UIFilmPanel.this.cameraEditor.embedView(editor);
-                }
-            }
-
-            @Override
-            public void clearEmbedView()
-            {
-                UIFilmPanel.this.cameraEditor.embedView(null);
-            }
-
-            @Override
-            public ModifierTrackPickInteraction getTrackPickInteraction()
-            {
-                return UIFilmPanel.this.modifierTrackPick;
-            }
-
-            @Override
-            public void wireEmbedTrackPick(UIKeyframeEditor editor, boolean enable)
-            {
-                if (editor == null || editor.view == null)
-                {
-                    return;
-                }
-
-                if (enable)
-                {
-                    editor.view.trackPickHandler(sheet ->
-                        UIFilmPanel.this.modifierTrackPick.tryPick(sheet)
-                    );
-                    editor.view.trackPickHighlight(sheet ->
-                        UIFilmPanel.this.modifierTrackPick.shouldHighlight(sheet)
-                    );
-                    editor.view.trackPickActive(UIFilmPanel.this.modifierTrackPick::isActive);
-                    editor.view.trackPickCancel(UIFilmPanel.this.modifierTrackPick::cancel);
-                }
-                else
-                {
-                    editor.view.trackPickHandler(null);
-                    editor.view.trackPickHighlight(null);
-                    editor.view.trackPickActive(null);
-                    editor.view.trackPickCancel(null);
-                }
-            }
-        };
-    }
-
     private void syncExperimentalModifiersFeature()
     {
         if (this.workspace != null)
@@ -925,46 +646,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void receiveActions(String filmId, int replayId, int tick, BaseType clips)
     {
-        Film film = this.data;
-
-        if (film != null && film.getId().equals(filmId) && CollectionUtils.inRange(film.replays.getList(), replayId))
-        {
-            BaseValue.edit(film.replays.getList().get(replayId), IValueListener.FLAG_UNMERGEABLE, (replay) ->
-            {
-                Clips newClips = new Clips("", BBSMod.getFactoryActionClips());
-
-                newClips.fromData(clips);
-                replay.actions.copyOver(newClips, tick);
-            });
-        }
-
-        this.save();
+        this.documentController.receiveActions(filmId, replayId, tick, clips);
     }
 
     public void applyRecordedKeyframes(Recorder recorder, Film film)
     {
-        if (film == null || (CoopSessionClient.isInSession() && (CoopSessionClient.room == null || !film.getId().equals(CoopSessionClient.room.filmId))))
-        {
-            if (CoopSessionClient.isCoopTakeActive())
-            {
-                CoopSessionClient.sendTakeDirect(recorder);
-            }
-
-            return;
-        }
-
-        FilmRecordingMerge.applyRecordedKeyframes(recorder, film);
-
-        Replay replay = recorder == null ? null : recorder.resolveTarget(film);
-
-        if (replay != null)
-        {
-            CollabRecordingSync.finishSession(film, replay);
-        }
-        else if (recorder != null && recorder.isPovClipTake())
-        {
-            CollabRecordingSync.cancelSession();
-        }
+        this.documentController.applyRecordedKeyframes(recorder, film);
     }
 
     @Override
@@ -1058,21 +745,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.fillDefaultData(data);
 
-        IdleClip clip = new IdleClip();
-        Camera camera = new Camera();
-        MinecraftClient mc = MinecraftClient.getInstance();
-
-        camera.set(mc.player, MathUtils.toRad(mc.options.getFov().getValue()));
-
-        clip.layer.set(8);
-        clip.duration.set(BBSSettings.getDefaultDuration());
-        clip.fromCamera(camera);
-        data.camera.addClip(clip);
-
-        data.stampCreationTimeNow();
-        this.presentation.initialize(data);
-
-        this.newFilm = true;
+        this.documentController.fillDefaultData(data);
     }
 
     @Override
@@ -1100,73 +773,13 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     protected void fillData(Film data)
     {
-        if (this.data != null)
-        {
-            this.lifecycle.disableContext();
-        }
-
-        if (data != null)
-        {
-            this.undoHandler = new UIFilmUndoHandler(this);
-
-            data.preCallback(this.undoHandler::handlePreValues);
-            data.resolution.postCallback((value, flags) ->
-            {
-                if (this.data == data)
-                {
-                    this.applyPreviewSizeToBBS();
-                }
-            });
-        }
-        else
-        {
-            this.undoHandler = null;
-        }
-
-        this.duplicateFilm.setEnabled(data != null);
-
-        this.actionEditor.setClips(null);
-        this.runner.setWork(data == null ? null : data.camera);
-        this.cameraEditor.setClips(data == null ? null : data.camera);
-        this.replayEditor.setFilm(data);
-        this.cameraEditor.pickClip(null);
-
-        this.fillData();
-        this.controller.createEntities();
-
-        if (this.newFilm)
-        {
-            Clip main = this.data.camera.get(0);
-
-            this.cameraEditor.clips.setSelected(main);
-            this.cameraEditor.pickClip(main);
-            this.getContext().defer(() ->
-            {
-                if (this.data == data)
-                {
-                    this.presentation.openProperties();
-                }
-            });
-        }
-
-        this.newFilm = false;
-
-        if (data != null)
-        {
-            this.filmUserActivity.onFilmOpened();
-        }
-        else
-        {
-            this.filmUserActivity.reset();
-        }
-
-        this.updateTabVisibility();
+        this.documentController.fillData(data, this.lifecycle, this.filmUserActivity);
     }
 
     @Override
     public void save()
     {
-        if (this.closingPanel && CollabFilmClientNetwork.isConnected() && MinecraftClient.getInstance().getServer() == null && !CollabEditSyncQueue.hasDirtyEdits())
+        if (this.documentController.shouldSkipCloseSave(this.closingPanel))
         {
             return;
         }
@@ -1177,26 +790,14 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void forceSave()
     {
-        if (CollabRecordingSync.shouldSuppressFullFilmSaveAfterRecording())
+        if (this.documentController.shouldSuppressForceSave())
         {
             return;
         }
 
-        CollabEditSyncQueue.flush(this);
-        this.presentation.initialize(this.data);
+        this.documentController.beforeForceSave();
         super.forceSave();
-        this.presentation.saved();
-
-        if (this.data != null && CollabFilmClientNetwork.isConnected())
-        {
-            String filmId = this.data.getId();
-
-            if (!CollabFilmSnapshotClient.consumeCloseSaveBroadcastSuppressed(filmId) && !CollabFilmCache.isCachedFilmLoad(filmId))
-            {
-                CollabEditSyncQueue.markCommitted();
-                CollabFilmClientNetwork.sendFilmSaveSync(filmId, this.data, true);
-            }
-        }
+        this.documentController.afterForceSave();
     }
 
     void persistThumbnail(Film film, String encoded)
@@ -1226,44 +827,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void undo()
     {
-        if (!BbsOpClientState.canEditPanel(this))
-        {
-            return;
-        }
-
-        if (this.data != null && this.data.getEditBinding() != null)
-        {
-            this.data.getEditBinding().requestUndo();
-
-            return;
-        }
-
-        if (this.data != null && this.undoHandler.getUndoManager().undo(this.data))
-        {
-            UIUtils.playClick();
-            CollabUndoSync.broadcast(this, false);
-        }
+        this.documentController.undo();
     }
 
     public void redo()
     {
-        if (!BbsOpClientState.canEditPanel(this))
-        {
-            return;
-        }
-
-        if (this.data != null && this.data.getEditBinding() != null)
-        {
-            this.data.getEditBinding().requestRedo();
-
-            return;
-        }
-
-        if (this.data != null && this.undoHandler.getUndoManager().redo(this.data))
-        {
-            UIUtils.playClick();
-            CollabUndoSync.broadcast(this, true);
-        }
+        this.documentController.redo();
     }
 
     public boolean isFlying()
@@ -1574,22 +1143,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.applyUndoData(data);
 
-        /* Modifiers shares the replay editor index but its own dock tab — do not
-         * force replayTimeline via showPanel or undo jumps off Modifiers. */
-        String tab = data.getString("timeline_tab");
-
-        if (PANEL_MODIFIERS_TIMELINE_ID.equals(tab) || PANEL_VARIABLES_ID.equals(tab))
-        {
-            /* Stay on the tab the author was on (it may not share a stack with the Modifiers one) */
-            this.dock.activateDockStackTab(tab, tab);
-        }
-        else
-        {
-            this.showPanel(data.getInt("panel"));
-        }
-
-        this.setCursor(data.getInt("tick"));
-        this.controller.createEntities();
+        this.documentController.applyUndoData(data);
     }
 
     @Override
@@ -1597,17 +1151,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.collectUndoData(data);
 
-        data.putInt("panel", this.getPanelIndex());
-        data.putInt("tick", this.getCursor());
-
-        if (this.dock.isDockPanelActive(PANEL_VARIABLES_ID))
-        {
-            data.putString("timeline_tab", PANEL_VARIABLES_ID);
-        }
-        else if (this.dock.isDockPanelActive(PANEL_MODIFIERS_TIMELINE_ID))
-        {
-            data.putString("timeline_tab", PANEL_MODIFIERS_TIMELINE_ID);
-        }
+        this.documentController.collectUndoData(data);
     }
 
     @Override

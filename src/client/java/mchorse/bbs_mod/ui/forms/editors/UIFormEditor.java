@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.forms.editors;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.film.FilmModifierPlayback;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
@@ -22,12 +21,7 @@ import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
-import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
-import mchorse.bbs_mod.modifiers.step.StepProperties;
-import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.ICursor;
@@ -50,7 +44,6 @@ import mchorse.bbs_mod.ui.forms.editors.forms.UIStructureForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UITrailForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIVanillaParticleForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIVideoForm;
-import mchorse.bbs_mod.ui.forms.editors.states.UIAnimationStatesOverlayPanel;
 import mchorse.bbs_mod.ui.forms.editors.states.keyframes.UIAnimationStateEditor;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIPickableFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -58,8 +51,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
@@ -92,9 +83,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         BODY_PART,
         KEYFRAME
     }
-
-    private static final float NANOS_PER_TICK = 50_000_000F;
-    private static final float MAX_PREVIEW_FRAME_TICKS = 5F;
 
     private static Map<Class, Supplier<UIForm>> panels = new HashMap<>();
 
@@ -145,13 +133,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public FormEditorBodyPartActions bodyPartActions;
     public FormEditorGizmoController gizmo;
     public FormEditorGizmoToolbar gizmoToolbar;
+    public FormEditorStatesController states;
     private UIFormUndoHandler undoHandler;
-    private ModifierPreviewClock previewClock = new ModifierPreviewClock();
-
-    private int lastTick;
-    private int cursor;
-    private boolean playing;
-    private long previousPreviewNanos;
 
     static
     {
@@ -207,6 +190,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.bodyPartActions = new FormEditorBodyPartActions(this);
         this.gizmo = new FormEditorGizmoController(this);
         this.sidebars = new UIFormEditorSidebars(this);
+        this.states = new FormEditorStatesController(this);
         this.sidebars.loadSplits();
 
         this.formModeBtn = new UIIcon(Icons.PROPERTIES, (b) -> this.setInspectorMode(InspectorMode.FORM));
@@ -264,59 +248,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.formEditor = new UIElement();
         this.formEditor.relative(this.rightSidebar).w(1F).h(1F);
 
-        this.statesEditor = new UIElement()
-        {
-            @Override
-            public void render(UIContext context)
-            {
-                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
-
-                if (BBSSettings.isSurfaceBlur())
-                {
-                    UIHomeBackground.renderAuroraSurface(context, this.area);
-                }
-                else
-                {
-                    this.area.render(context.batcher, BBSSettings.surfaceDark());
-                }
-
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, outline);
-                context.batcher.box(this.area.x + 20, this.area.y, this.area.x + 21, this.area.ey(), outline);
-
-                super.render(context);
-            }
-        };
-        this.statesEditor.setVisible(false);
-
-        this.openStates = new UIIcon(Icons.MORE, (b) ->
-        {
-            UIAnimationStatesOverlayPanel panel = new UIAnimationStatesOverlayPanel(this.form.states, this.statesKeyframes.getState(), (state) -> this.pickState(state));
-
-            panel.setUndoId("animation_states_overlay_panel");
-            UIOverlay.addOverlay(this.getContext(), panel, 280, 0.5F).eventPropagataion(EventPropagation.PASS);
-        });
-        this.openStates.relative(this.statesEditor).x(0).y(1).w(20).h(20);
-        this.openStates.tooltip(UIKeys.FORMS_EDITOR_STATES_OPEN, Direction.RIGHT);
-        this.plause = new UIIcon(() -> this.playing ? Icons.PAUSE : Icons.PLAY, (b) -> this.plause());
-        this.plause.relative(this.statesEditor).x(0).y(21).w(20).h(20);
-        this.plause.tooltip(UIKeys.CAMERA_EDITOR_KEYS_EDITOR_PLAUSE, Direction.RIGHT);
-        this.shiftDuration = new UIIcon(Icons.SHIFT_TO, (b) ->
-        {
-            AnimationState state = this.statesKeyframes.getState();
-
-            if (state != null)
-            {
-                state.duration.set(this.cursor);
-            }
-        });
-        this.shiftDuration.relative(this.statesEditor).x(0).y(41).w(20).h(20);
-        this.shiftDuration.tooltip(UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION, Direction.RIGHT);
-        this.shiftDuration.keys().register(Keys.CLIP_SHIFT, () -> this.shiftDuration.clickItself());
-
-        this.statesKeyframes = new UIAnimationStateEditor(this);
-        this.statesKeyframes.relative(this.statesEditor).x(21).y(1).w(1F, -21).h(1F, -1);
-
-        this.statesEditor.add(this.openStates, this.plause, this.shiftDuration, this.statesKeyframes);
+        this.states.mount();
 
         this.renderer = new UIPickableFormRenderer(this);
         this.renderer.updatable();
@@ -378,25 +310,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.add(new UIFormEditorUndoKeys(this).full(this));
 
         this.sidebars.applyInitialVisibility();
-
-        this.keys().register(Keys.FORMS_OPEN_STATES_EDITOR, () ->
-        {
-            if (!this.statesEditor.isVisible())
-            {
-                this.toggleStateEditor();
-            }
-
-            if (!UIOverlay.has(this.getContext()))
-            {
-                this.openStates.clickItself();
-            }
-        });
-        this.plause.keys().register(Keys.PLAUSE, () ->
-        {
-            this.plause();
-            UIUtils.playClick();
-        });
-
+        this.states.registerKeys();
         this.sidebars.updateStatesEditorLayout();
         this.setUndoId("form_editor");
     }
@@ -438,20 +352,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public void refillState()
     {
-        if (this.statesKeyframes.getState() != null)
-        {
-            this.pickState(this.statesKeyframes.getState());
-        }
+        this.states.refillState();
     }
 
     private void pickState(AnimationState state)
     {
-        this.statesKeyframes.setState(state);
-    }
-
-    private void plause()
-    {
-        this.playing = !this.playing;
+        this.states.pickState(state);
     }
 
     public void updateStatesEditorLayout()
@@ -464,9 +370,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     private void toggleStateEditor()
     {
-        this.statesEditor.toggleVisible();
-        this.updateStatesEditorLayout();
-        this.resize();
+        this.states.toggleStateEditor();
     }
 
     public InspectorMode getInspectorMode()
@@ -813,120 +717,22 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public void preFormRender(UIContext context, Form form)
     {
-        int tick = (int) this.renderer.getPreviewTick(context);
-        long now = System.nanoTime();
-
-        if (this.statesEditor.isVisible())
-        {
-            /* Like StatePlayer: only the root is re-armed below; without a picked state nothing stays armed. */
-            FilmModifierPlayback.clearTree(form);
-
-            AnimationState state = this.statesKeyframes.getState();
-
-            if (state != null)
-            {
-                if (this.playing)
-                {
-                    if (tick != this.lastTick)
-                    {
-                        this.cursor += 1;
-                    }
-
-                    if (this.cursor >= state.duration.get())
-                    {
-                        this.playing = false;
-                        this.cursor = 0;
-                    }
-                }
-
-                float stateTick = this.cursor + (this.playing ? this.renderer.getPreviewTransition(context) : 0);
-
-                StepProperties.apply(state.properties, form, form, ModifierEvaluationOrder.merge(form.modifiers, state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, state.modifierKeyframes, stateTick, 1F);
-                form.modifierPlayback.set(
-                    ModifierKeyframeContext.ANIMATION_STATE,
-                    state.modifierKeyframes,
-                    stateTick,
-                    state.contextModifiers
-                );
-                ModifierReplayOverlay.applyPropertyOverlays(
-                    form,
-                    ModifierKeyframeContext.ANIMATION_STATE,
-                    state.modifierKeyframes,
-                    stateTick,
-                    state.contextModifiers
-                );
-            }
-        }
-        else if (form != null)
-        {
-            /* Offline form editor: animate from form defaults on the render pose copy. */
-            float delta = this.previousPreviewNanos == 0L ? 0F : (now - this.previousPreviewNanos) / NANOS_PER_TICK;
-
-            /* A long gap means the preview was hidden (or a stall): resume without a jump. */
-            this.previewClock.advance(delta > MAX_PREVIEW_FRAME_TICKS ? 0F : delta);
-
-            this.armPreviewTree(form, this.previewClock.getTime());
-        }
-
-        this.previousPreviewNanos = now;
-        this.lastTick = tick;
+        this.states.preFormRender(context, form);
     }
 
-    /**
-     * Arms the preview clock tick on the form and every nested body-part form, so
-     * child modifiers do not fall back to the world clock in the offline preview
-     * (the states editor re-arms only the root, like {@code StatePlayer}). Property overlays run
-     * once on the root, since they already walk the nested body parts.
-     */
-    private void armPreviewTree(Form form, float formTick)
-    {
-        this.armPreviewFrames(form, formTick);
-        ModifierReplayOverlay.applyPropertyOverlays(
-            form,
-            ModifierKeyframeContext.FORM_DEFAULTS,
-            null,
-            formTick,
-            null
-        );
-    }
-
-    private void armPreviewFrames(Form form, float formTick)
-    {
-        form.modifierPlayback.set(
-            ModifierKeyframeContext.FORM_DEFAULTS,
-            null,
-            formTick
-        );
-
-        for (BodyPart part : form.parts.getAllTyped())
-        {
-            if (part.getForm() != null)
-            {
-                this.armPreviewFrames(part.getForm(), formTick);
-            }
-        }
-    }
-
-    /** Session-only clock: a fresh one for every opened and closed form editor session. */
     private void resetPreviewClock()
     {
-        this.previewClock = new ModifierPreviewClock();
-        this.previousPreviewNanos = 0L;
+        this.states.resetPreviewClock();
     }
 
     public ModifierPreviewClock getPreviewClock()
     {
-        return this.previewClock;
+        return this.states.getPreviewClock();
     }
 
     public float getPreviewTick(UIContext context)
     {
-        if (this.statesEditor.isVisible() && this.statesKeyframes.getState() != null)
-        {
-            return this.getCursor(this.renderer.getPreviewTransition(context));
-        }
-
-        return this.renderer.getPreviewTick(context);
+        return this.states.getPreviewTick(context);
     }
 
     @Override
@@ -962,53 +768,28 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public float getCursor(float transition)
     {
-        return this.cursor + (this.playing ? transition : 0F);
+        return this.states.getCursor(transition);
     }
 
     public float getSamplingTick()
     {
-        UIContext context = this.getContext();
-
-        return this.getCursor(context == null ? 0F : context.getTransition());
+        return this.states.getSamplingTick();
     }
 
     public void applyStateForSampling(float tick)
     {
-        if (!this.statesEditor.isVisible())
-        {
-            return;
-        }
-
-        AnimationState state = this.statesKeyframes.getState();
-
-        if (state != null && this.renderer.form != null)
-        {
-            StepProperties.apply(state.properties, this.renderer.form, this.renderer.form, ModifierEvaluationOrder.merge(this.renderer.form.modifiers, state.contextModifiers), ModifierKeyframeContext.ANIMATION_STATE, state.modifierKeyframes, tick, 1F);
-            this.renderer.form.modifierPlayback.set(
-                ModifierKeyframeContext.ANIMATION_STATE,
-                state.modifierKeyframes,
-                tick,
-                state.contextModifiers
-            );
-            ModifierReplayOverlay.applyPropertyOverlays(
-                this.renderer.form,
-                ModifierKeyframeContext.ANIMATION_STATE,
-                state.modifierKeyframes,
-                tick,
-                state.contextModifiers
-            );
-        }
+        this.states.applyStateForSampling(tick);
     }
 
     @Override
     public int getCursor()
     {
-        return this.cursor;
+        return this.states.getCursor();
     }
 
     @Override
     public void setCursor(int tick)
     {
-        this.cursor = tick;
+        this.states.setCursor(tick);
     }
 }

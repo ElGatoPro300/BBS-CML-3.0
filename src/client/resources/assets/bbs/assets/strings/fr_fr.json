@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Choisissez un dossier de textures :",
     "bbs.ui.scene.replays.random_textures.error": "Choisissez un dossier avec des textures .png.",
     "bbs.ui.scene.replays.random_textures.title": "Textures aléatoires",
+    "bbs.ui.screen_panels.use_keyframes": "Utiliser des images clés",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Activé : les modifications de propriété insèrent des images clés. Désactivé : une valeur s’applique pour toute la durée du clip.",
     "bbs.ui.search": "Rechercher...",
     "bbs.ui.select_folder.title": "Sélectionner dossier",
     "bbs.ui.selection.actions": "Actions",

@@ -7,6 +7,7 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.VertexSorter;
@@ -14,6 +15,7 @@ import com.mojang.blaze3d.systems.VertexSorter;
 public class MatrixStackUtils
 {
     private static Matrix3f normal = new Matrix3f();
+    private static Matrix3f billboardView = new Matrix3f();
 
     private static Matrix4f oldProjection = new Matrix4f();
     private static Matrix4f oldMV = new Matrix4f();
@@ -23,6 +25,25 @@ public class MatrixStackUtils
     {
         stack.peek().getPositionMatrix().scale(x, y, z);
         stack.peek().getNormalMatrix().scale(x < 0F ? -1F : 1F, y < 0F ? -1F : 1F, z < 0F ? -1F : 1F);
+    }
+
+    public static void billboard(MatrixStack stack)
+    {
+        Matrix4f position = stack.peek().getPositionMatrix();
+        Vector3f scale = Vectors.TEMP_3F;
+
+        position.getScale(scale);
+
+        RenderSystem.getModelViewMatrix().get3x3(billboardView);
+        billboardView.invert();
+
+        position.m00(billboardView.m00()).m01(billboardView.m01()).m02(billboardView.m02());
+        position.m10(billboardView.m10()).m11(billboardView.m11()).m12(billboardView.m12());
+        position.m20(billboardView.m20()).m21(billboardView.m21()).m22(billboardView.m22());
+
+        position.scale(scale);
+
+        stack.peek().getNormalMatrix().identity();
     }
 
     public static void cacheMatrices()

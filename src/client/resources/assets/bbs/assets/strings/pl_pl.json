@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Wybierz folder z teksturami:",
     "bbs.ui.scene.replays.random_textures.error": "Wybierz folder z teksturami .png.",
     "bbs.ui.scene.replays.random_textures.title": "Losowe tekstury",
+    "bbs.ui.screen_panels.use_keyframes": "Użyj klatek kluczowych",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Włączone: zmiany właściwości wstawiają klatki kluczowe. Wyłączone: jedna wartość obowiązuje przez cały czas trwania klipu.",
     "bbs.ui.search": "Szukaj...",
     "bbs.ui.select_folder.title": "Wybierz folder",
     "bbs.ui.selection.actions": "Akcje",

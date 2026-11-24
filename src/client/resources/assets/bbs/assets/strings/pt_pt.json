@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "Escolha uma pasta com texturas para aplicar aleatoriamente:",
     "bbs.ui.scene.replays.random_textures.error": "Escolha uma pasta com texturas .png e garanta que os replays tenham propriedade de textura.",
     "bbs.ui.scene.replays.random_textures.title": "Texturas aleatórias",
+    "bbs.ui.screen_panels.use_keyframes": "Usar quadros-chave",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "Ativado: alterações de propriedade inserem quadros-chave. Desativado: um valor se aplica a toda a duração do clipe.",
     "bbs.ui.search": "Procurar...",
     "bbs.ui.select_folder.title": "Selecionar pasta",
     "bbs.ui.selection.actions": "Ações",

@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "اختر مجلداً يحتوي على إكساءات للتطبيق العشوائي:",
     "bbs.ui.scene.replays.random_textures.error": "اختر مجلداً يحتوي على صور .png وتأكد من أن التسجيلات تدعم خاصية الإكساء.",
     "bbs.ui.scene.replays.random_textures.title": "إكساء عشوائي",
+    "bbs.ui.screen_panels.use_keyframes": "استخدم الإطارات الرئيسية",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "تشغيل: تقوم تغييرات الخاصية بإدراج الإطارات الرئيسية. إيقاف: تنطبق قيمة واحدة على مدة المقطع بالكامل.",
     "bbs.ui.search": "بحث...",
     "bbs.ui.select_folder.title": "اختيار مجلد",
     "bbs.ui.selection.actions": "الإجراءات",

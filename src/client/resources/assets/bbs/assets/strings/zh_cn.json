@@ -3576,6 +3576,8 @@
     "bbs.ui.scene.replays.random_textures.description": "选择包含材质的文件夹：",
     "bbs.ui.scene.replays.random_textures.error": "请选择包含 .png 材质的文件夹。",
     "bbs.ui.scene.replays.random_textures.title": "随机材质",
+    "bbs.ui.screen_panels.use_keyframes": "使用关键帧",
+    "bbs.ui.screen_panels.use_keyframes-tooltip": "打开：属性更改插入关键帧。关闭：一个值适用于整个剪辑持续时间。",
     "bbs.ui.search": "搜索...",
     "bbs.ui.select_folder.title": "选择文件夹",
     "bbs.ui.selection.actions": "动作",
