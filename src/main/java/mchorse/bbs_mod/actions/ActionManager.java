@@ -297,7 +297,7 @@ public class ActionManager
             if (recorder != null && !recorder.containsSpawn(entity))
             {
                 ProjectileActionClip clip = new ProjectileActionClip();
-                clip.capture(entity);
+                clip.captureRelative(entity, player);
                 recorder.projectile(clip);
             }
         }
