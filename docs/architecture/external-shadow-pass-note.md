@@ -1,13 +1,22 @@
-# External shadow passes and particle forms (note)
+# External shadow passes and forms that keep state (note)
 
-**Report.** With the IRLights addon active in a film, particle emitters lag (e.g. `explosion_emitter`) and spawn wrongly.
+**Report.** With the IRLights addon active in a film, particle emitters lag (e.g. `explosion_emitter`) and spawn all at once when a light reaches them.
 
-**Cause.** The addon bakes its own shadow maps and draws every caster form again through `FormRenderer.render(...)`, once per light pass. That is not the Iris shadow pass, so `ParticleFormRenderer` ran in full each time: it drew every particle again, and overwrote `emitter.lastGlobal` / `emitter.rotation` with light-relative matrices and re-ran the step hold.
+**Cause.** The addon bakes its own shadow maps and draws every caster form again through `FormRenderer.render(...)`, once per light pass. That is not the Iris shadow pass, so a renderer that only checks `BBSRendering.isIrisShadowPass()` ran in full inside each bake.
 
-**3.0 side (done).** `BBSRendering.beginExternalShadowPass()` / `endExternalShadowPass()` / `isExternalShadowPass()` (nested counter). While it is on, `ParticleFormRenderer.render3D` returns at once and `ensureEmitter` leaves `paused` alone.
+**3.0 side.** `BBSRendering.beginExternalShadowPass()` / `endExternalShadowPass()` / `isExternalShadowPass()` (nested counter). An addon that draws forms outside the Iris shadow pass brackets that work with the first two, in a `try` / `finally`. A renderer that keeps state or draws something deferred checks `isExternalShadowPass()` next to `isIrisShadowPass()`.
 
-**Addon side (pending, other repo).** Bracket each bake with the two calls in a `try` / `finally`; the addon already has `ShadowBakeState.setBaking(...)` where it can do this. Until then 3.0 changes nothing for the addon.
+**Addon side (done).** `ExternalShadowPass` in `bbs-irlights-addon-cml-port` opens the bracket around each caster draw (`CasterGeometry.emit`). It looks the two methods up by name, so an older CML without them keeps working.
 
-**Vanilla particles (found in test).** `explosion_emitter` is a vanilla particle, drawn by `VanillaParticleFormRenderer`. Its `render3D` calls `emitter.synchronize(...)` with the tick of the context; a bake that draws it at another tick makes the emitter `clear()` and rebuild its history at once (the burst of explosions). It now returns early in an external shadow pass too.
+**Renderers covered**
 
-**Not covered.** Other forms that animate on render (trail, fluid) were not checked.
+| Renderer | What a bake did | Status |
+|----------|-----------------|--------|
+| `VanillaParticleFormRenderer` | `emitter.synchronize(...)` with another tick made the emitter `clear()` and rebuild its history at once: the burst of explosions. | Found and fixed in test. |
+| `ParticleFormRenderer` | Drew every particle again, overwrote `emitter.lastGlobal` / `rotation`, re-ran the step hold. | Guarded; not seen failing (the test scene used vanilla particles). |
+| `TrailFormRenderer` | Added a sample with the bake's matrices to the record shared with the main draw, and drew the ribbon again. | Guarded from reading the code; not tested. |
+| `FluidFormRenderer` | Queued its draw in the deferred buffer with the bake's matrices. Now draws at once, as in the Iris shadow pass. | Guarded from reading the code; not tested. |
+
+**Looked at, left alone.** Video (the frame is a pure function of the tick), Mob and Model (they move in `tick`, not when drawn), Structure, Framebuffer, Billboard, Label, Item, Block, Extruded: no state kept while drawing.
+
+**Not covered.** Any new form that animates or queues work in `render3D` must check `isExternalShadowPass()` too.
