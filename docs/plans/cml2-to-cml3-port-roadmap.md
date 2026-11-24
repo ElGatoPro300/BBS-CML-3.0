@@ -11,7 +11,7 @@
 
 **Related:** [`bbs-3.0-bootstrap-plan.md`](../architecture/bbs-3.0-bootstrap-plan.md), [`code-organization.md`](../architecture/code-organization.md), [`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md), [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md), [`model-color-effects-plan.md`](../architecture/model-color-effects-plan.md).
 
-**Audit snapshot:** 2026-11-05 (rows re-checked against the code and commits since 2026-10-06; the 2026-10-06 reconstruction is kept in §10 and later progress is in §11; modifiers-first decisions preserved). Completed capabilities below do not imply full parity for an entire legacy subsystem. Re-audit when claiming a block.
+**Audit snapshot:** 2026-11-24 (Blocks J, B, D, H, K, L and O re-checked against the code; earlier: 2026-11-05; rows re-checked against the code and commits since 2026-10-06; the 2026-10-06 reconstruction is kept in §10 and later progress is in §11; modifiers-first decisions preserved). Completed capabilities below do not imply full parity for an entire legacy subsystem. Re-audit when claiming a block.
 
 ### Port decisions (product)
 
@@ -140,16 +140,16 @@ flowchart TB
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
-| 🔳 | **Paint** mask modifier type (+ render adapters) | `PaintSettings`, `PaintMaskShape`, paint shaders | Via **J**; not old form-property UI |
-| 🔳 | **Glow** modifier type (+ render adapters) | `GlowSettings`, glow shaders | Via **J** |
-| 🔳 | **Color grade / tint / transforms** modifier type(s) | color transform / BCHSS / spatial tint | Via **J**; may absorb or replace transitional `ColorEffects` |
+| ✅ | **Paint** mask modifier type (+ render adapters) | `PaintSettings`, `PaintMaskShape`, paint shaders | `ColorPaintModifierType` (+ luminous); [color-modifiers-blueprint.md](../architecture/color-modifiers-blueprint.md) C0–C10 ✅; in-game verification pending |
+| ✅ | **Glow** modifier type (+ render adapters) | `GlowSettings`, glow shaders | `ColorGlowModifierType`, same blueprint |
+| ✅ | **Color grade / tint / transforms** modifier type(s) | color transform / BCHSS / spatial tint | `ColorGrade` / `ColorTint` / `ColorAlpha` / `ColorMask` types; `color_effects` migrated (C6) |
 | 🔳 | **Illusion / afterimages** modifier type | `Illusion` | Via **J** (migrate off base-form-only track) |
-| 🔳 | **Outline** modifier type | outline tracks / `UIFormOutlineControls` | Via **J**; 3.0 `UIModelOutlineOptions` is transitional |
+| ✅ | **Outline** modifier type | outline tracks / `UIFormOutlineControls` | `OutlineModifierType` + `OutlineGeometryModifierType`; see Block **O** outline row and [outline-modifier-blueprint.md](../architecture/outline-modifier-blueprint.md) |
 | 🟨 | Lighting / shadow / shake / particle / structure-light / framebuffer / texture-blend settings | `LightingSettings`, `ShadowSettings`, `ShakeSettings`, `TextureBlend`, … | Spot-check; only promote to modifiers if they fit the API |
 | 🔳 | EffectTransform procedural bone motion | `EffectTransform`, `EffectTransformMath` | Prefer as **modifier type** under **J** |
 | 🔳 | Anchor utility helpers parity | `Anchor` utils | Compare 3.0 `forms/forms/utils` |
 | 🔳 | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor`*, `UIFormOutlineControls` | **Do not port as primary UX**; optional thin adapters only if needed during migration |
-| 🟨 | Multiple stacked color-mask modifiers on one target | — | Goal of modifiers stack (vs single 2.2 property bundle) |
+| ✅ | Multiple stacked color-mask modifiers on one target | — | Delivered by the modifiers stack plus Color Mask targeting (C2/C2c) |
 
 ### 🔳 Block C — HUD & media timeline clips
 
@@ -174,7 +174,7 @@ flowchart TB
 |--------|---------|----------|-----------|
 | ✅ | Billboard / Label / Model / Particle / Extruded / Block / Item / Anchor / Mob / VanillaParticle / Trail / Framebuffer / Structure | form registry | Present (deep options often 🟨) |
 | ✅ | VideoForm (+ `UIVideoForm` / panel) | `VideoForm` | World-space playback implemented; positional audio deferred ([plan](video-form-plan.md)) |
-| 🔳 | FluidForm + fluid sim (+ UI) | `FluidForm`, `UIFluidForm*` | Missing |
+| ✅ | FluidForm + fluid sim (+ UI) | `FluidForm`, `UIFluidForm*` | `FluidForm`, `FluidFormRenderer`, `renderers/fluid/*`, `UIFluidForm` / `UIFluidFormPanel`; in-game verification pending |
 | 🔳 | LightForm (+ UI) | `LightForm`, `UILightForm*` | Missing |
 | ❌ | ShapeForm | `ShapeForm` | Excluded |
 
@@ -234,10 +234,10 @@ flowchart TB
 | ✅ | Entity selectors overlay | `ui/selectors/*` | Present |
 | ✅ | Undo history overlay | `UIUndoHistoryOverlay` | Present |
 | ✅ | Notifications framework | `UINotifications` | Present |
-| 🔳 | World properties overlay (time / weather / mobs / gamma) | `UIWorldPropertiesOverlayPanel` | Missing |
+| 🟨 | World properties overlay (time / weather / mobs / gamma) | `UIWorldPropertiesOverlayPanel` | Time, weather and gamma live in the World menu (`UIMenuBar`, `WorldControlHelper`); no overlay, mobs control not verified |
 | ✅ | World dropdown menu (2.2 main-menu World button) | `UIWorldDropdownMenu` | Reimplemented as cascading World menu with controls adapter and state-aware entries (`ac95787`) |
 | 🔳 | Debug panel | `UIDebugPanel` | Missing (low priority) |
-| 🔳 | About overlay | `UIAboutOverlayPanel` | Missing |
+| ✅ | About overlay | `UIAboutOverlayPanel` | Online About overlay backed by CML-NEWS (`9694ab967`), opened from `UIDashboard` / menu |
 | 🟨 | Graph panel / canvas (dashboard utils) | `UIGraphPanel`, `UIGraphCanvas` | Present in 3.0 package — confirm menu entry |
 
 ### 🔳 Block I — Model suite & procedural rig
@@ -263,17 +263,17 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 
 | Status | Feature | Docs / 2.2 | 3.0 notes |
 |--------|---------|------------|-----------|
-| 🟨 | Modifier registry + descriptors (Domain + Client) | `bbs-3.0-modifiers-and-variables.md`, `modifiers-core-blueprint.md`, `how-to-modifier.md`, [`modifiers-implementation-phases.md`](modifiers-implementation-phases.md) | Through **2f**: Shake + client descriptors; more types later |
-| 🟨 | Form modifier stack (slots + static defaults) + form-editor subsection | same | Through **2f**: picker → stack → Shake inspector; film path still open |
-| 🟨 | Replay modifier keyframes timeline (film) | same | Through **3h**: mirror tracks, keying & playback (Shake); states in 4 |
-| 🔳 | Animation-state modifier keyframes (non-film path) | same | Not landed |
-| 🔳 | Variables tracks (film-global / replay-local) | same | Not landed |
+| ✅ | Modifier registry + descriptors (Domain + Client) | `bbs-3.0-modifiers-and-variables.md`, `modifiers-core-blueprint.md`, `how-to-modifier.md`, [`modifiers-implementation-phases.md`](modifiers-implementation-phases.md) | `BuiltInModifierTypes`: Shake, Variables, Trail, Array, Outline(+Geometry), Color ×6, Glint, Step, Overlay ×3, Math, Replace |
+| ✅ | Form modifier stack (slots + static defaults) + form-editor subsection | same | Phases through 4l (sequential composition) landed |
+| ✅ | Replay modifier keyframes timeline (film) | same | Replay tracks, ownership transfer and playback (phases 3h–4l) |
+| 🟨 | Animation-state modifier keyframes (non-film path) | same | State `contextModifiers` persisted and state timeline demote landed (4j/4k); not audited end to end |
+| ✅ | Variables tracks (film-global / replay-local) | [variables-timeline-blueprint.md](../architecture/variables-timeline-blueprint.md) | VT0–VT8 ✅ (incl. animation-state locals); in-game checklist pending |
 | 🟨 | Target scopes: form / body part / limb | same | Core model and limb tree landed (Shake); geometry badge deferred |
-| 🔳 | First-party types: outline, illusion | modifiers design + 2.2 tracks | Prefer over base-form-only properties |
-| 🔳 | First-party types: paint / glow / color grade-transform | `master_color_masks_plan.md` + 2.2 | Stackable color masks; see Block **B** |
+| 🟨 | First-party types: outline, illusion | modifiers design + 2.2 tracks | Outline ✅; illusion still missing |
+| ✅ | First-party types: paint / glow / color grade-transform | `master_color_masks_plan.md` + 2.2 | Delivered; see Block **B** |
 | 🟨 | EffectTransform as modifier type | 2.2 `EffectTransform*` | After core API |
 | 🟨 | Align / update color-masks plan ownership & UI sections | `master_color_masks_plan.md` | Keep pipeline order; rewrite UI/ownership for modifiers |
-| 🟨 | Decide fate of transitional `ColorEffects` / model color-effects UI | `model-color-effects-plan.md` | Fold into modifier type(s) or keep as temporary |
+| ✅ | Decide fate of transitional `ColorEffects` / model color-effects UI | `model-color-effects-plan.md` | Folded into colour modifiers (C6): old value, editor and strings removed, saved `color_effects` migrated. Some `effects/color/render` classes keep the old name but are the new pass |
 
 ---
 
@@ -286,7 +286,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | 🔳 | Configurable **viewport toolbar** (order + hide) | `ValueViewportToolbar`, `ViewportToolbarButtons` | Missing settings type |
 | 🟨 | Preview icon strip (playback, teleport, flight, control, perspective, record replay/video, onion) | Same + `UIFilmPreview` | Fixed icons in `UIFilmPreview`; not user-reorderable |
 | 🔳 | Viewport: **hide overlays** button | `HIDE_OVERLAYS` | Not on 3.0 strip |
-| 🔳 | Viewport: **toggle shaders** button | `TOGGLE_SHADERS` | Not on 3.0 strip |
+| 🟨 | Viewport: **toggle shaders** button | `TOGGLE_SHADERS` | Present on the fixed `UIFilmPreview` strip; not reorderable / hideable |
 | 🔳 | Viewport: **restore blocks** button | `RESTORE_BLOCKS` | Not on 3.0 strip |
 | 🔳 | Viewport: **render queue** button | `RENDER_QUEUE` | Not on 3.0 strip (also Block H) |
 | 🔳 | Viewport toolbar **horizontal** preference | `editorGizmoToolbarHorizontal` pattern / viewport prefs | Missing with configurable bars |
@@ -312,7 +312,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | 🔳 | Film picker overlay | `UIFilmPickerOverlayPanel` | Missing (open-asset / home partially cover pick flows) |
 | 🟨 | Film move overlay | `UIFilmMoveOverlayPanel` | Present in 3.0; parity check |
 | 🟨 | Film details / export / player-settings overlays | 3.0 `UIFilmDetails*`, `UIExportMovie*`, `UIFilmPlayerSettings*` | Present; compare 2.2 set |
-| 🔳 | Film log overlay | `UIFilmLogOverlayPanel` (2.2) | Missing |
+| 🟨 | Film log overlay | `UIFilmLogOverlayPanel` (2.2) | `UIFilmWorkLogOverlay` (work-time totals) exists; compare with the 2.2 panel |
 | 🟨 | Screenplay / audio player in film | `ui/film/screenplay/UIAudioPlayer` | Present; confirm full screenplay suite |
 | ✅ | Film recorder + video settings entry points | `UIFilmRecorder` | Present |
 | 🟨 | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Present; not the same as timeline toolbar |
@@ -329,7 +329,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Shared dock layout | 3.0 `FilmDockLayout` | Present |
 | ✅ | Document tabs bar (multi-document chrome across film / model / particles / audio / graphs) | `UIDocumentTabsBar` | 3.0 `UIDataTabs` / `DataTab` / `UIDataTabElement`, shared by every data panel (`UIDataDashboardPanel`); transient document tabs and native addon menus in `2e0b4640` |
 | ✅ | News panel + unread list + priority announcement | `UINewsPanel`, `UIUnreadNewsList`, `UIPriorityAnnouncementOverlayPanel` | On-demand home news with unread indicator and one-time priority announcements: `NewsService`, `UINewsArchive`, `UINewsReader`, `UIPriorityNotice`, `PriorityAnnouncement` (`f78df066`, `1669e532`, `0f8f9aaf`) |
-| 🔳 | Supporters panel + banner | `UISupportersPanel`, `UISupporterBanner` | Missing |
+| ✅ | Supporters panel + banner | `UISupportersPanel`, `UISupporterBanner` | Covered by the online About overlay (`UIAboutOverlayPanel`, `UIAboutBannerCard`, `NewsService`): founders, contributors, thanks, community / donate / tutorials links; opened from `UIMenuBar`. Orphan `bbs.ui.supporters.*` strings remain unused |
 | 🔳 | Title films menu | `UIBBSTitleFilmsMenu` | Missing |
 | ✅ | Addons overlay | `UIAddonsOverlayPanel` | `UIAddonsOverlayPanel` under `ui/dashboard/addons`, opened from `UIMenuBar` (`2e0b4640`) |
 | 🟨 | Welcome cinematic / slides | `UIWelcome*` | Present in 3.0; compare 2.2 slides |
@@ -419,7 +419,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Replay context options bitmask | `replayContextOptions` | Missing |
 | 🔳 | Command editor size / auto-wrap | `editorCommandWidth/Height/AutoWrap` | Missing |
 | 🔳 | Orbit restrict-to-viewport / smooth transition | `editorOrbitRestrictToViewport`, `editorOrbitSmoothTransition*` | Missing |
-| 🔳 | Orbit without flight / fisheye widen FOV | `editorOrbitWithoutFlight`, `editorFisheyeWidenFov` | Missing |
+| 🟨 | Orbit without flight / fisheye widen FOV | `editorOrbitWithoutFlight`, `editorFisheyeWidenFov` | Orbit likely covered by `orbit_movement_requires_flight` (semantics to confirm); fisheye missing |
 | ✅ | Horizontal flight | `editorHorizontalFlight` | Present |
 | ✅ | Free-look flight | `editorFlightFreeLook` | `editorFlightFreeLook` (`flight_free_look`) reimplemented (`711253408`) |
 | 🔳 | Camera preview player sync | `editorCameraPreviewPlayerSync` | Missing |
@@ -434,11 +434,11 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🟨 | UI layout preferences value | `ValueUILayoutPreferences` / `uiLayoutPreferences` | Existing `ValueEditorLayout` persists docks, splitters and all `UISection` expansion choices (`5f4b5f6`); other legacy preferences require mapping |
 | 🟨 | Dock layout persistence | `ValueEditorLayout` | Present; parity audit |
 | ✅ | Keystroke / cursor / mouse-button OSD | `enableKeystrokeRendering`, `enableCursorRendering`, `enableMouseButtonRendering` | Present (+ offset/mode) |
-| 🟨 | Chroma sky global settings | `chromaSky*` | Core present; **clouds / modelBlocks** missing |
+| 🟨 | Chroma sky global settings | `chromaSky*` | Core, terrain, clouds and billboard present; `modelBlocks` not found |
 | 🔳 | Favorite model forms + favorite form categories | `favoriteModelForms`, `favoriteFormCategoriesData` | Missing |
 | ✅ | Favorite / recent colors | `favoriteColors` (+ 3.0 `recentColors`) | `favoriteColors` (`ValueColors`) present; 3.0 added recent colors |
 | 🟨 | Model editor hover colors / alt-hover multi-color | `modelEditorHover*`, `modelEditorAltHover*` | Configurable model and gizmo highlight colors landed (`b86ce017`, `stencilHighlightColor`); the alt-hover multi-color set is not mapped |
-| 🔳 | Gizmo visual prefs unique to 2.2 (style, rings, guides, constant size, flip axes, trackball, hitbox, translate speed, default mode, …) | many `gizmo*` | 3.0 has a **different** gizmo settings set — map carefully, do not blind-port |
+| 🟨 | Gizmo visual prefs unique to 2.2 (style, rings, guides, constant size, flip axes, trackball, hitbox, translate speed, default mode, …) | many `gizmo*` | Most are in `BBSSettings` (`gizmo_style`, `gizmo_full_rotation_rings`, guides, `gizmo_keep_screen_size`, `gizmo_flip_axes`, `gizmo_trackball_scale`, `gizmo_hitbox`, `gizmo_translate_speed`, `gizmo_default_mode`); remaining gaps not mapped |
 | 🔳 | Preview equipment in editors | `previewEquipment` | Missing |
 | ✅ | Freeze models pref | `freezeModels` | Present |
 | 🔳 | Optimized morph menu | `optimizedMorphMenu` | Missing |
