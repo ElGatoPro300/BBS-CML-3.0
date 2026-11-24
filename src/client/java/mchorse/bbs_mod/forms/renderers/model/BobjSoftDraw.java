@@ -13,13 +13,14 @@ import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 
-import net.minecraft.client.gl.ShaderProgramKey;
+import net.minecraft.client.gl.ShaderProgram;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -60,14 +61,42 @@ final class BobjSoftDraw
         return false;
     }
 
-    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, ShaderProgramKey program, float alpha)
+    /**
+     * A form with no body and shells that show (see {@code ModelFormSoftDraw#submitHidden}): the same decision as {@link #submit} with the opacity of the shells, which the bones do not touch.
+     *
+     * @return {@code true} if the form was queued and the caller must not draw it
+     */
+    boolean submitShells(ModelFormSoftDraw.Request request, BOBJModel bobj)
+    {
+        SoftTransparency queues = BBSModClient.getSoftTransparency();
+        SoftDrawGate gate = queues.getGate();
+        float alpha = request.shellAlpha();
+
+        if (gate.shouldDeferPostComposite(alpha, request.formNoshading(), request.ui(), request.picking()))
+        {
+            this.defer(queues.getPostComposite(), request, bobj, request.bbsProgram(), alpha);
+
+            return true;
+        }
+
+        if (gate.shouldDefer(alpha, request.ui(), request.picking()))
+        {
+            this.defer(queues.getQueue(), request, bobj, request.program(), alpha);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<ShaderProgram> program, float alpha)
     {
         boolean soft = SoftOpacityPolicy.isSoft(alpha);
         double distance = SoftFlatDraw.eyeDistanceSq(request.stack());
 
         /* An opaque no shading form goes first (lower render depth) so the soft ones are drawn over it. */
         SoftDrawSpec spec = soft ? SoftDrawSpec.forAlpha(alpha, SoftSortKey.of(0D, distance)) : new SoftDrawSpec(new SoftSortKey(-1D, distance, 0), true);
-        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft);
+        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft).asWhole();
         ModelFormSoftDraw.MeshDraw draw = request.mesh().apply(program);
         BobjPoseSnapshot pose = BobjPoseSnapshot.capture(bobj.getArmature());
 

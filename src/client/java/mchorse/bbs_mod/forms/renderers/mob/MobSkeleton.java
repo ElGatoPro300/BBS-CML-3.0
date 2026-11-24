@@ -129,4 +129,18 @@ public final class MobSkeleton
     {
         return Collections.unmodifiableMap(this.parts);
     }
+
+    /** @return the name of the bone this part is, or {@code null} when it is none of this model's */
+    public String nameOf(ModelPart part)
+    {
+        for (Map.Entry<String, ModelPart> entry : this.parts.entrySet())
+        {
+            if (entry.getValue() == part)
+            {
+                return entry.getKey();
+            }
+        }
+
+        return null;
+    }
 }

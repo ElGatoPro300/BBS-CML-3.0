@@ -1,28 +1,45 @@
 package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.color.ColorLimits;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Defines;
 import net.minecraft.client.gl.ShaderLoader;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.ShaderProgramKey;
+import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 public class BBSShaders
 {
     public static final ShaderProgramKey SOFT_ARMOR_GLINT_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/soft_armor_glint"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey ENCHANT_GLINT_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/enchant_glint"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey MODEL_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/model"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey TEXT_MODEL_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/text_model"), VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, Defines.EMPTY);
+    public static final ShaderProgramKey TEXT_EMISSION_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/text_emission"), VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, Defines.EMPTY);
+    public static final ShaderProgramKey TEXT_GLOW_CAPTURE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/text_glow_capture"), VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, Defines.EMPTY);
     public static final ShaderProgramKey COLOR_EFFECTS_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/color_effects"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
     public static final ShaderProgramKey MULTILINK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/multilink"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey SUBTITLES_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/subtitles"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey IMAGE_OVERLAY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/image_overlay"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey OUTLINE_MASK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_mask"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_GEOMETRY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_geometry"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_GEOMETRY_CAPTURE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_geometry_capture"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_TILES_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_tiles"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_SEED_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_seed"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_FLOOD_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_flood"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_RANGE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_range"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
     public static final ShaderProgramKey OUTLINE_HORIZONTAL_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_horizontal"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
     public static final ShaderProgramKey OUTLINE_COMPOSITE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_composite"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
 
@@ -31,6 +48,7 @@ public class BBSShaders
     public static final ShaderProgramKey PICKER_BILLBOARD_NO_SHADING_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard_no_shading"), VertexFormats.POSITION_TEXTURE_LIGHT_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey PICKER_PARTICLES_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_particles"), VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, Defines.EMPTY);
     public static final ShaderProgramKey PICKER_MODELS_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_models"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey PARTICLE_MASK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/particle_mask"), VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, Defines.EMPTY);
 
     public static final ShaderProgramKey GLOW_CAPTURE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/glow_capture"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
     public static final ShaderProgramKey GLOW_VISIBILITY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/glow_visibility"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
@@ -43,6 +61,9 @@ public class BBSShaders
     private static final List<Runnable> LOADERS = new ArrayList<>();
 
     private static ShaderProgram model;
+    private static ShaderProgram textModel;
+    private static ShaderProgram textEmission;
+    private static ShaderProgram textGlowCapture;
     private static ShaderProgram colorEffects;
     private static ShaderProgram glowCapture;
     private static ShaderProgram glowVisibility;
@@ -54,9 +75,17 @@ public class BBSShaders
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
     private static ShaderProgram outlineMask;
+    private static ShaderProgram outlineGeometry;
+    private static ShaderProgram outlineGeometryCapture;
+    private static ShaderProgram outlineTiles;
+    private static ShaderProgram outlineSeed;
+    private static ShaderProgram outlineFlood;
+    private static ShaderProgram outlineRange;
     private static ShaderProgram outlineHorizontal;
     private static ShaderProgram outlineComposite;
     private static ShaderProgram softArmorGlint;
+    private static ShaderProgram enchantGlint;
+    private static ShaderProgram particleMask;
     private static ShaderProgram povHandDepth;
 
     private static ShaderProgram pickerPreview;
@@ -72,46 +101,43 @@ public class BBSShaders
 
     public static void setup()
     {
-        FormUtilsClient.resetColorShaders();
-        if (model != null) model.close();
-        if (colorEffects != null) colorEffects.close();
-        if (glowCapture != null) glowCapture.close();
-        if (glowVisibility != null) glowVisibility.close();
-        if (glowBlur != null) glowBlur.close();
-        if (glowComposite != null) glowComposite.close();
-        if (surfaceEmission != null) surfaceEmission.close();
-        if (surfaceDarkening != null) surfaceDarkening.close();
-        if (multiLink != null) multiLink.close();
-        if (subtitles != null) subtitles.close();
-        if (imageOverlay != null) imageOverlay.close();
-        if (outlineMask != null) outlineMask.close();
-        if (outlineHorizontal != null) outlineHorizontal.close();
-        if (outlineComposite != null) outlineComposite.close();
-        if (softArmorGlint != null) softArmorGlint.close();
-        if (povHandDepth != null) povHandDepth.close();
+        /* The arrays of the colour shader have the sizes of the setting, held back by the uniform space of the card; they are
+         * read here because the shaders are compiled with them */
+        int requested = BBSSettings.colorEffectLimit == null ? ColorLimits.MINIMUM : BBSSettings.colorEffectLimit.get();
+        ColorLimits limits = ColorLimits.of(requested, GL11.glGetInteger(GL20.GL_MAX_FRAGMENT_UNIFORM_COMPONENTS));
 
-        if (pickerPreview != null) pickerPreview.close();
-        if (pickerBillboard != null) pickerBillboard.close();
-        if (pickerBillboardNoShading != null) pickerBillboardNoShading.close();
-        if (pickerParticles != null) pickerParticles.close();
-        if (pickerModels != null) pickerModels.close();
+        ColorLimits.compile(limits);
 
+        Defines colorDefines = Defines.builder()
+            .define("BBS_FX_DEF", String.valueOf(limits.shaderEffects()))
+            .define("BBS_FX_MASKS_DEF", String.valueOf(limits.masksPerEffect()))
+            .build();
         ShaderLoader loader = MinecraftClient.getInstance().getShaderLoader();
 
         softArmorGlint = loader.getOrCreateProgram(SOFT_ARMOR_GLINT_KEY);
+        enchantGlint = loader.getOrCreateProgram(ENCHANT_GLINT_KEY);
         povHandDepth = loader.getOrCreateProgram(POV_HAND_DEPTH_KEY);
-        model = loader.getOrCreateProgram(MODEL_KEY);
+        model = loadColorProgram(loader, MODEL_KEY, colorDefines);
+        textModel = loadColorProgram(loader, TEXT_MODEL_KEY, colorDefines);
+        textEmission = loadColorProgram(loader, TEXT_EMISSION_KEY, colorDefines);
+        textGlowCapture = loadColorProgram(loader, TEXT_GLOW_CAPTURE_KEY, colorDefines);
         colorEffects = loader.getOrCreateProgram(COLOR_EFFECTS_KEY);
-        glowCapture = loader.getOrCreateProgram(GLOW_CAPTURE_KEY);
+        glowCapture = loadColorProgram(loader, GLOW_CAPTURE_KEY, colorDefines);
         glowVisibility = loader.getOrCreateProgram(GLOW_VISIBILITY_KEY);
         glowBlur = loader.getOrCreateProgram(GLOW_BLUR_KEY);
         glowComposite = loader.getOrCreateProgram(GLOW_COMPOSITE_KEY);
-        surfaceEmission = loader.getOrCreateProgram(SURFACE_EMISSION_KEY);
-        surfaceDarkening = loader.getOrCreateProgram(SURFACE_DARKENING_KEY);
+        surfaceEmission = loadColorProgram(loader, SURFACE_EMISSION_KEY, colorDefines);
+        surfaceDarkening = loadColorProgram(loader, SURFACE_DARKENING_KEY, colorDefines);
         multiLink = loader.getOrCreateProgram(MULTILINK_KEY);
         subtitles = loader.getOrCreateProgram(SUBTITLES_KEY);
         imageOverlay = loader.getOrCreateProgram(IMAGE_OVERLAY_KEY);
         outlineMask = loader.getOrCreateProgram(OUTLINE_MASK_KEY);
+        outlineGeometry = loadColorProgram(loader, OUTLINE_GEOMETRY_KEY, colorDefines);
+        outlineGeometryCapture = loadColorProgram(loader, OUTLINE_GEOMETRY_CAPTURE_KEY, colorDefines);
+        outlineTiles = loader.getOrCreateProgram(OUTLINE_TILES_KEY);
+        outlineSeed = loader.getOrCreateProgram(OUTLINE_SEED_KEY);
+        outlineFlood = loader.getOrCreateProgram(OUTLINE_FLOOD_KEY);
+        outlineRange = loader.getOrCreateProgram(OUTLINE_RANGE_KEY);
         outlineHorizontal = loader.getOrCreateProgram(OUTLINE_HORIZONTAL_KEY);
         outlineComposite = loader.getOrCreateProgram(OUTLINE_COMPOSITE_KEY);
 
@@ -120,6 +146,7 @@ public class BBSShaders
         pickerBillboardNoShading = loader.getOrCreateProgram(PICKER_BILLBOARD_NO_SHADING_KEY);
         pickerParticles = loader.getOrCreateProgram(PICKER_PARTICLES_KEY);
         pickerModels = loader.getOrCreateProgram(PICKER_MODELS_KEY);
+        particleMask = loadColorProgram(loader, PARTICLE_MASK_KEY, colorDefines);
 
         for (Runnable runnable : LOADERS)
         {
@@ -127,14 +154,50 @@ public class BBSShaders
         }
     }
 
+    private static ShaderProgram loadColorProgram(ShaderLoader loader, ShaderProgramKey baseKey, Defines defines)
+    {
+        return loader.getOrCreateProgram(withDefines(baseKey, defines));
+    }
+
+    private static ShaderProgramKey withDefines(ShaderProgramKey baseKey, Defines defines)
+    {
+        VertexFormat format = baseKey.vertexFormat();
+
+        return new ShaderProgramKey(baseKey.configId(), format, defines);
+    }
+
     public static void registerLoader(Runnable runnable)
     {
         LOADERS.add(runnable);
     }
 
+    /** The sizes the colour shader was compiled with: effects of the shader and masks per effect. */
+    public static ColorLimits getColorLimits()
+    {
+        return ColorLimits.compiled();
+    }
+
     public static ShaderProgram getModel()
     {
         return model;
+    }
+
+    /** The model shader for the text layers of vanilla, which have no normal or overlay. */
+    public static ShaderProgram getTextModel()
+    {
+        return textModel;
+    }
+
+    /** The emission shader (glow and luminous redraws) for the text layers of vanilla. */
+    public static ShaderProgram getTextEmission()
+    {
+        return textEmission;
+    }
+
+    /** The glow capture shader for the text layers of vanilla. */
+    public static ShaderProgram getTextGlowCapture()
+    {
+        return textGlowCapture;
     }
 
     public static ShaderProgram getPovHandDepth()
@@ -172,9 +235,62 @@ public class BBSShaders
         return darkening ? surfaceDarkening : surfaceEmission;
     }
 
+    /** The enchantment glint of the Glint modifier on a model: masked by the texture of the model, with the glow in the dark and the form mapping. */
+    public static ShaderProgram getEnchantGlint()
+    {
+        return enchantGlint;
+    }
+
+    /** The enchantment glint masked by the armor texture, for the armor of soft forms. */
     public static ShaderProgram getSoftArmorGlint()
     {
         return softArmorGlint;
+    }
+
+    /** The program of the outline that writes the radiance of a halo, as the capture of a glow does (no blending of its own). */
+    public static ShaderProgram getOutlineGeometryCapture()
+    {
+        return outlineGeometryCapture;
+    }
+
+    public static ShaderProgram getOutlineGeometry()
+    {
+        return outlineGeometry;
+    }
+
+    public static ShaderProgram getOutlineMask()
+    {
+        return outlineMask;
+    }
+
+    public static ShaderProgram getOutlineTiles()
+    {
+        return outlineTiles;
+    }
+
+    public static ShaderProgram getOutlineSeed()
+    {
+        return outlineSeed;
+    }
+
+    public static ShaderProgram getOutlineFlood()
+    {
+        return outlineFlood;
+    }
+
+    public static ShaderProgram getOutlineRange()
+    {
+        return outlineRange;
+    }
+
+    public static ShaderProgram getOutlineHorizontal()
+    {
+        return outlineHorizontal;
+    }
+
+    public static ShaderProgram getOutlineComposite()
+    {
+        return outlineComposite;
     }
 
     public static ShaderProgram getMultilinkProgram()
@@ -192,21 +308,6 @@ public class BBSShaders
         return imageOverlay;
     }
 
-    public static ShaderProgram getOutlineMask()
-    {
-        return outlineMask;
-    }
-
-    public static ShaderProgram getOutlineHorizontal()
-    {
-        return outlineHorizontal;
-    }
-
-    public static ShaderProgram getOutlineComposite()
-    {
-        return outlineComposite;
-    }
-
     public static ShaderProgram getPickerPreviewProgram()
     {
         return pickerPreview;
@@ -222,6 +323,12 @@ public class BBSShaders
         return pickerBillboardNoShading;
     }
 
+    /** The program a particle form draws with when its colour masks are read inside each particle; {@code null} if it did not compile. */
+    public static ShaderProgram getParticleMaskProgram()
+    {
+        return particleMask;
+    }
+
     public static ShaderProgram getPickerParticlesProgram()
     {
         return pickerParticles;
@@ -230,5 +337,49 @@ public class BBSShaders
     public static ShaderProgram getPickerModelsProgram()
     {
         return pickerModels;
+    }
+
+    /** Resolves a vanilla {@link ShaderProgramKey} through the 1.21.4 {@link ShaderLoader}. */
+    public static ShaderProgram program(ShaderProgramKey key)
+    {
+        return MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(key);
+    }
+
+    /** Supplier wrapper around a vanilla {@link ShaderProgramKey} for passes accepting {@code Supplier<ShaderProgram>}. */
+    public static Supplier<ShaderProgram> vanilla(ShaderProgramKey key)
+    {
+        return () -> program(key);
+    }
+
+    /** Whether {@code shader} uses {@link VertexFormats#POSITION_TEXTURE} (vanilla glint programs). */
+    public static boolean isPositionTextureProgram(ShaderProgram shader)
+    {
+        if (shader == null)
+        {
+            return false;
+        }
+
+        ShaderLoader loader = MinecraftClient.getInstance().getShaderLoader();
+
+        return shader == loader.getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_GLINT)
+            || shader == loader.getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ARMOR_ENTITY_GLINT)
+            || shader == loader.getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_GLINT_TRANSLUCENT)
+            || shader == loader.getOrCreateProgram(ShaderProgramKeys.POSITION_TEX);
+    }
+
+    /** Infers the vertex format of a program in 1.21.4 where {@link ShaderProgram} no longer exposes {@code getFormat()}. */
+    public static VertexFormat formatOf(ShaderProgram shader)
+    {
+        if (isPositionTextureProgram(shader))
+        {
+            return VertexFormats.POSITION_TEXTURE;
+        }
+
+        if (shader == program(ShaderProgramKeys.POSITION_TEX_COLOR))
+        {
+            return VertexFormats.POSITION_TEXTURE_COLOR;
+        }
+
+        return VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
     }
 }

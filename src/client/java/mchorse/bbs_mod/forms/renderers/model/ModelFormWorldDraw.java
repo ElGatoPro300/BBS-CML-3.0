@@ -3,22 +3,31 @@ package mchorse.bbs_mod.forms.renderers.model;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.cubic.BakedPose;
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
+import mchorse.bbs_mod.cubic.HeadYawCompensation;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
+import mchorse.bbs_mod.effects.color.render.ColorLimbAlpha;
+import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.gl.ShaderProgramKey;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.OverlayTexture;
@@ -27,6 +36,9 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Model form draw path for world / first-person arm rendering.
@@ -47,11 +59,38 @@ public final class ModelFormWorldDraw
 
         Pose getPose();
 
+        /** Where Trail copies read and write baked poses; {@code null} when the host has none. */
+        default TrailPoseBake getPoseBake()
+        {
+            return null;
+        }
+
+        /**
+         * Whether the draw in progress is a copy that has an animator of its own (see {@link CopyAnimatorVariants}): {@link #getAnimator}
+         * is then that animator, and the copy solves its pose instead of reading the baked one.
+         */
+        default boolean usesCopyVariant()
+        {
+            return false;
+        }
+
+        /** The pose to solve: without the modifiers after a Trail, which go on top as {@link #getResultPoseDeltas}. */
+        default Pose getSolvePose()
+        {
+            return this.getPose();
+        }
+
+        /** What the modifiers after a Trail add to the final pose, at the current tick; the same for the original and every copy. */
+        default CopyLimbDeltas getResultPoseDeltas()
+        {
+            return CopyLimbDeltas.NONE;
+        }
+
         ModelFormDrawPipeline getDrawPipeline();
 
         void renderArmParts(FormRenderingContext context, String root);
 
-        ShaderProgramKey resolveWorldShader(FormRenderingContext context, ShaderProgramKey mainShader);
+        Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader);
     }
 
     private final Host host;
@@ -59,6 +98,12 @@ public final class ModelFormWorldDraw
     public ModelFormWorldDraw(Host host)
     {
         this.host = host;
+    }
+
+    /** What the film modifiers added to the angles of the entity of this draw; none without one. */
+    public static EntityAngleOffsets angleOffsets(FormRenderingContext context)
+    {
+        return context.entity == null || context.entity.getForm() == null ? EntityAngleOffsets.NONE : context.entity.getForm().modifierPlayback.getReplayAngleOffsets();
     }
 
     public void render3D(FormRenderingContext context)
@@ -76,23 +121,89 @@ public final class ModelFormWorldDraw
             Color color = form.color.get().copy();
 
             color.mul(context.color);
+
+            /* The silhouette of a group of forms is made of the whole bodies: the opacity of the form must not thin it out (a body that has under the alpha test of the draw would leave the mask) */
+            if (context.maskPass)
+            {
+                color.a = 1F;
+            }
+
             model.model.resetPose();
 
-            animator.applyActions(context.entity, model, context.getTransition());
-            model.model.applyPose(this.host.getPose());
-            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
-            ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
+            /* A copy with a variant of its own solves its pose: no physics (its simulation belongs to the form) and no bake */
+            boolean variant = this.host.usesCopyVariant();
+            BakedPose baked = variant || context.bakedPoses == null ? null : context.bakedPoses.get(form);
+
+            if (baked != null)
+            {
+                /* A Trail copy: the solved pose of that time, read back (no new animation, IK or physics step). */
+                baked.apply(model.model.getAllGroups(), model.model.getAllBOBJBones());
+
+                if (animator.drivesHeadFromYaw())
+                {
+                    /* The head holds the angle offsets of the original at that time: turn it by what this copy has more or less */
+                    HeadYawCompensation.apply(model.model.getBone(model.getHeadBone()), model.model.isFacingFlipped(), angleOffsets(context).minus(baked.offsets()));
+                }
+            }
+            else
+            {
+                animator.applyActions(context.entity, model, context.getTransition());
+                model.model.applyPose(this.host.getSolvePose());
+                ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+
+                if (!variant)
+                {
+                    ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
+                }
+
+                TrailPoseBake bake = variant ? null : this.host.getPoseBake();
+
+                if (bake != null)
+                {
+                    bake.record(model.model.getAllGroups(), model.model.getAllBOBJBones(), angleOffsets(context));
+                }
+            }
+
+            CopyLimbDeltas limbs = context.limbDeltas == null ? null : context.limbDeltas.get(form);
+
+            if (limbs != null)
+            {
+                /* A Trail copy: per-bone changes on top of the final pose, solved or baked alike. */
+                limbs.applyTo(model.model.getAllGroups());
+                limbs.applyToBones(model.model.getAllBOBJBones());
+            }
+
+            /* The modifiers after a Trail: on top of the final pose (solved or baked), identical in the original and the copies. */
+            CopyLimbDeltas result = this.host.getResultPoseDeltas();
+
+            result.applyTo(model.model.getAllGroups());
+            result.applyToBones(model.model.getAllBOBJBones());
+
+            /* The Color Alpha modifiers: the opacity of the whole form goes to the draw colour, the one of some limbs to their pose */
+            ColorPassPlan colorPlan = ColorModifierPlans.planOf(form);
+            /* The opacity before the alphas: the shells of the outline take the alphas that reach them from it (render layers) */
+            float formOpacity = color.a;
+            Map<String, Float> poseAlphas = null;
+
+            if (!colorPlan.isEmpty() && !context.maskPass)
+            {
+                /* The body takes the alphas that reach the render layer 0 */
+                ColorPassPlan bodyPlan = ColorElementPlans.bodyOf(colorPlan);
+
+                color.a = bodyPlan.alphaOfForm(color.a);
+                poseAlphas = ColorLimbAlpha.apply(model.model, bodyPlan);
+            }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
 
             BBSModClient.getTextures().bindTexture(texture);
 
-            ShaderProgramKey mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL
-                : BBSShaders.MODEL_KEY;
-            ShaderProgramKey shader = this.host.resolveWorldShader(context, mainShader);
+            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL)
+                : BBSShaders::getModel;
+            Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
-            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, context.ui, context.stencilMap, context.getTransition());
+            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, poseAlphas, context.ui, context.stencilMap, context.getTransition());
         }
     }
 
@@ -141,9 +252,9 @@ public final class ModelFormWorldDraw
                     this.prepareArm(context.stack, hand);
                     visibility.mask();
                     BBSModClient.getTextures().bindTexture(texture);
-                    ShaderProgramKey mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                        ? ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL : BBSShaders.MODEL_KEY;
-                    ShaderProgramKey shader = this.host.resolveWorldShader(context, mainShader);
+                    Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                        ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : BBSShaders::getModel;
+                    Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
                     RenderSystem.enableDepthTest();
                     RenderSystem.enableBlend();
                     this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,

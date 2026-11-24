@@ -1,10 +1,11 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -24,7 +25,7 @@ final class GlowView implements AutoCloseable
     final GlowTargets targets = new GlowTargets(true);
     boolean populated;
 
-    void capture(SurfaceColor surface, MatrixStack root, Color color, ModelSurfaceColorPass.Draw draw)
+    void capture(SurfaceColor surface, ColorPassPlan layers, ColorBounds bounds, MatrixStack root, ColorShaders shaders, Color color, ModelSurfaceColorPass.Draw draw)
     {
         BBSRendering.renderOffscreen(() ->
         {
@@ -50,7 +51,7 @@ final class GlowView implements AutoCloseable
                 state.prepareMask(width, height);
                 RenderSystem.activeTexture(GL13.GL_TEXTURE0);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, RenderSystem.getShaderTexture(0));
-                ShaderProgram shader = BBSShaders.getGlowCapture();
+                ShaderProgram shader = shaders.capture();
                 Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
                 Color radiance = color.copy();
                 /* Compress radiance before half-float storage; high intensities remain finite. */
@@ -59,9 +60,10 @@ final class GlowView implements AutoCloseable
                 radiance.g *= strength;
                 radiance.b *= strength;
                 try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader.getGlRef(),
-                    new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2))
+                    new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2);
+                    ColorLayerUniformScope masks = layers.isEmpty() ? null : new ColorLayerUniformScope(shader.getGlRef(), layers, bounds, rootView, ColorWorldView::current))
                 {
-                    draw.render(BBSShaders.GLOW_CAPTURE_KEY, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    FlatQuadGlow.capturing(() -> draw.render(() -> shader, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE));
                 }
             }
         });

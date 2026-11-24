@@ -1,0 +1,29 @@
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def MIRROR = 'https://maven3.fabricmc.net/'
+def BLOCKED = 'https://maven.fabricmc.net'
+def EXPERIMENTAL = MIRROR + 'net/minecraft/experimental_versions.json'
+
+def rewriteRepositories = { repositories ->
+	repositories.withType(MavenArtifactRepository).configureEach { repo ->
+		String url = repo.url.toString()
+
+		if (url.startsWith(BLOCKED))
+		{
+			repo.setUrl(MIRROR)
+		}
+	}
+}
+
+gradle.beforeSettings { settings ->
+	settings.ext.loom_fabric_repository = MIRROR
+	settings.ext.loom_experimental_versions = EXPERIMENTAL
+	rewriteRepositories(settings.pluginManagement.repositories)
+}
+
+gradle.beforeProject { project ->
+	project.ext.loom_fabric_repository = MIRROR
+	project.ext.loom_experimental_versions = EXPERIMENTAL
+	rewriteRepositories(project.repositories)
+	rewriteRepositories(project.buildscript.repositories)
+}

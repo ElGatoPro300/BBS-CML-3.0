@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -54,6 +55,7 @@ public class SoftFlushScheduler
     {
         this.queue.beginFrame();
         this.postComposite.beginFrame();
+        OutlineGroupShells.beginFrame();
     }
 
     public void onWorldRenderEnd()

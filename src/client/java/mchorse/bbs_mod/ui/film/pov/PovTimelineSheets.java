@@ -126,7 +126,7 @@ public final class PovTimelineSheets
         add(sheets, replay.pov.hand.model, UIKeys.FORMS_EDITORS_MODEL_TITLE, model == null ? null : model.model);
         add(sheets, replay.pov.hand.texture, UIKeys.CAMERA_PANELS_IMAGE_TEXTURE, model == null ? null : model.texture);
         add(sheets, replay.pov.hand.color, UIKeys.CAMERA_PANELS_IMAGE_COLOR, model == null ? null : model.color);
-        add(sheets, replay.pov.hand.colorOverlay, UIKeys.MODEL_COLOR_PAINT);
+        add(sheets, replay.pov.hand.colorOverlay, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SECTION_PAINT);
         add(sheets, replay.pov.hand.cameraOffset, UIKeys.CAMERA_PANELS_OFFSET);
         add(sheets, replay.pov.hand.pose, UIKeys.FILM_GIZMO_POSE, model == null ? null : model.pose);
         properties(replay.pov.hand.poseTracks, source, sheets);

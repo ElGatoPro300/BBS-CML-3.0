@@ -5,6 +5,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.animation.Easing;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
@@ -131,17 +132,26 @@ public abstract class UIContextMenu extends UIElement
 
     protected void renderBackground(UIContext context)
     {
+        this.renderShadow(context, this.area);
+        this.renderSurface(context, this.area);
+    }
+
+    protected void renderShadow(UIContext context, Area area)
+    {
         int color = BBSSettings.surfaceColor();
 
-        context.batcher.dropShadow(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 10, Colors.A25 | color, color);
+        context.batcher.dropShadow(area.x, area.y, area.ex(), area.ey(), 10, Colors.A25 | color, color);
+    }
 
+    protected void renderSurface(UIContext context, Area area)
+    {
         if (BBSSettings.isSurfaceBlur())
         {
-            UIHomeBackground.renderAuroraSurface(context, this.area);
+            UIHomeBackground.renderAuroraSurface(context, area);
         }
         else
         {
-            this.area.render(context.batcher, BBSSettings.surfaceDark());
+            area.render(context.batcher, BBSSettings.surfaceDark());
         }
     }
 }

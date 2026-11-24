@@ -13,7 +13,12 @@ import org.lwjgl.opengl.GL30;
 /** One set per view, shared by all outlined roots and their attached geometry. */
 final class OutlineTargets implements AutoCloseable
 {
+    /** Side in pixels of a tile of the occupancy map; the same value as {@code OUTLINE_TILE} in the shaders. */
+    static final int TILE = 16;
+
     Framebuffer mask;
+    Framebuffer tiles;
+    Framebuffer tilesNear;
     Framebuffer horizontal;
     Texture sceneDepth;
     int width;
@@ -31,7 +36,7 @@ final class OutlineTargets implements AutoCloseable
         this.height = height;
         this.mask = new Framebuffer().deleteTextures();
         this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
-        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_F32, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT1);
+        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_F16, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT1);
         this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST), GL30.GL_DEPTH_ATTACHMENT);
         this.mask.attachments(2);
         OffscreenTextures.check();
@@ -39,6 +44,16 @@ final class OutlineTargets implements AutoCloseable
         this.horizontal.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
         OffscreenTextures.check();
         this.sceneDepth = OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
+
+        int tilesWidth = (width + TILE - 1) / TILE;
+        int tilesHeight = (height + TILE - 1) / TILE;
+
+        this.tiles = new Framebuffer().deleteTextures();
+        this.tiles.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_F16, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
+        OffscreenTextures.check();
+        this.tilesNear = new Framebuffer().deleteTextures();
+        this.tilesNear.attach(OffscreenTextures.create(tilesWidth, tilesHeight, TextureFormat.RGBA_F16, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
+        OffscreenTextures.check();
     }
 
     void clear()
@@ -68,12 +83,22 @@ final class OutlineTargets implements AutoCloseable
         {
             this.horizontal.delete();
         }
+        if (this.tiles != null)
+        {
+            this.tiles.delete();
+        }
+        if (this.tilesNear != null)
+        {
+            this.tilesNear.delete();
+        }
         if (this.sceneDepth != null)
         {
             this.sceneDepth.delete();
         }
         this.mask = null;
         this.horizontal = null;
+        this.tiles = null;
+        this.tilesNear = null;
         this.sceneDepth = null;
     }
 }

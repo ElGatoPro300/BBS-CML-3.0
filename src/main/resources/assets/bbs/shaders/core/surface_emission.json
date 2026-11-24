@@ -19,9 +19,11 @@
     "samplers": [
         {
             "name": "Sampler0"
-        }
+        },
+        { "name": "Sampler3" }
     ],
     "uniforms": [
+        { "name": "UseMask", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "ViewRotationMat", "type": "matrix3x3", "count": 9, "values": [ 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 ] },
         {
             "name": "ModelViewMat",

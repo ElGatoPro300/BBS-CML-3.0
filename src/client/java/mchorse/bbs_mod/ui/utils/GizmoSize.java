@@ -6,6 +6,8 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
 /**
  * Uniform gizmo distance scale (2.2 {@code Gizmo#computeScale}) plus FOV compensation.
  *
@@ -22,6 +24,8 @@ public final class GizmoSize
     private static final float FIXED_DISTANCE_FACTOR = 0.5F;
     /** 2.2 {@code dist * 0.12} keep-screen-size factor. */
     private static final float DISTANCE_FACTOR = 0.12F;
+    /** Smallest depth over distance: a gizmo at the very edge of a wide view keeps a size instead of vanishing. */
+    private static final float MIN_DEPTH_RATIO = 0.25F;
     /** {@link mchorse.bbs_mod.camera.Camera} default FOV — form preview baseline. */
     private static final float REF_HALF_FOV_TAN = (float) Math.tan(Math.toRadians(70.0) * 0.5);
 
@@ -40,7 +44,7 @@ public final class GizmoSize
             return BASE * FIXED_DISTANCE_FACTOR;
         }
 
-        float dist = distanceToCamera(modelView);
+        float dist = depthToCamera(modelView);
         float minFloor = BBSSettings.gizmoKeepScreenSizeMin == null ? 0.5F : BBSSettings.gizmoKeepScreenSizeMin.get();
         float distanceFactor = dist * DISTANCE_FACTOR;
         float scale = minFloor <= 0F
@@ -78,6 +82,32 @@ public final class GizmoSize
         }
 
         return factor;
+    }
+
+    /**
+     * Distance along the view axis to the gizmo origin, in model space. A perspective projection shrinks things by their depth, not by
+     * their distance to the eye: scaling with the distance made the gizmo grow toward the sides of the screen, by 1 / cos of the angle
+     * to the view axis. The depth is the distance times that cosine, which also keeps the units of the model space.
+     */
+    public static float depthToCamera(Matrix4fc modelView)
+    {
+        float dist = distanceToCamera(modelView);
+
+        if (modelView == null || dist <= 0F)
+        {
+            return dist;
+        }
+
+        /* The placement may or may not hold the view yet (see Gizmo#composeVisualMatrix), the depth is read from the one that does */
+        Matrix4f view = Gizmo.composeVisualMatrix(new Matrix4f(modelView), new Matrix4f(RenderSystem.getModelViewMatrix()), new Matrix4f());
+        float length = (float) Math.sqrt(view.m30() * view.m30() + view.m31() * view.m31() + view.m32() * view.m32());
+
+        if (length <= 1.0E-6F)
+        {
+            return dist;
+        }
+
+        return dist * Math.min(1F, Math.max(MIN_DEPTH_RATIO, Math.abs(view.m32()) / length));
     }
 
     /** Camera distance to the gizmo origin in model space (2.2 inverse-MV path). */

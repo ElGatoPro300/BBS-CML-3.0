@@ -2,9 +2,10 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.camera.clips.hud.BossBarContent;
 import mchorse.bbs_mod.camera.clips.hud.HudProperty;
+import mchorse.bbs_mod.camera.clips.modifiers.TrackerClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
-import mchorse.bbs_mod.effects.color.ui.UIColorEffectsKeyframeFactory;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -57,7 +58,6 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.ANCHOR, UIAnchorKeyframeFactory::new);
         register(KeyframeFactories.BOOLEAN, UIBooleanKeyframeFactory::new);
         register(KeyframeFactories.COLOR, UIColorKeyframeFactory::new);
-        register(KeyframeFactories.COLOR_EFFECTS, UIColorEffectsKeyframeFactory::new);
         register(KeyframeFactories.FLOAT, UIFloatKeyframeFactory::new);
         register(KeyframeFactories.DOUBLE, UIDoubleKeyframeFactory::new);
         register(KeyframeFactories.INTEGER, UIIntegerKeyframeFactory::new);
@@ -65,6 +65,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.POSE, UIPoseKeyframeFactory::new);
         register(KeyframeFactories.POSE_TRANSFORM, UIPoseTransformKeyframeFactory::new);
         register(KeyframeFactories.STRING, UIStringKeyframeFactory::new);
+        register(KeyframeFactories.FORMULA, UIFormulaKeyframeFactory::new);
         register(KeyframeFactories.TRANSFORM, UITransformKeyframeFactory::new);
         register(KeyframeFactories.VECTOR3F, UIVector3fKeyframeFactory::new);
         register(KeyframeFactories.VECTOR3F_SCALE, UIVector3fKeyframeFactory::new);
@@ -79,11 +80,14 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.POV_CHAT_SUGGESTIONS, UIPovChatSuggestionsKeyframeFactory::new);
         register(KeyframeFactories.POV_TEXT, UIPovTextKeyframeFactory::new);
         register(KeyframeFactories.ACTIONS_CONFIG, UIActionsConfigKeyframeFactory::new);
+        register(KeyframeFactories.ACTIONS_OVERLAY, UIActionsOverlayKeyframeFactory::new);
         register(KeyframeFactories.SHAPE_KEYS, UIShapeKeysKeyframeFactory::new);
         register(KeyframeFactories.PARTICLE_SETTINGS, UIParticleSettingsKeyframeFactory::new);
         register(KeyframeFactories.IK, UIIKKeyframeFactory::new);
         register(KeyframeFactories.PHYSICS, UIPhysicsKeyframeFactory::new);
         register(KeyframeFactories.WIND, UIWindKeyframeFactory::new);
+        register(KeyframeFactories.FRAMEBUFFER_RESOLUTION, UIFramebufferResolutionKeyframeFactory::new);
+        register(KeyframeFactories.FRAMEBUFFER_VIEW_EXTENT, UIFramebufferViewExtentKeyframeFactory::new);
 
         /* The colour track of a form carries the no shading flag. */
         registerProperty("color", UIKeyframeFactory::createFormColor);
@@ -140,8 +144,56 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         }
     }
 
+    /**
+     * The target and attachment tracks of a tracker clip pick an actor or a bone from a menu instead
+     * of taking a typed value, so they get their own editors.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static UIKeyframeFactory createTrackerPanel(Keyframe keyframe, UIKeyframes editor)
+    {
+        BaseValue parent = keyframe.getParent();
+
+        while (parent != null && !(parent instanceof TrackerClip))
+        {
+            parent = parent.getParent();
+        }
+
+        if (parent == null || editor == null || editor.getGraph() == null)
+        {
+            return null;
+        }
+
+        UIKeyframeSheet sheet = editor.getGraph().getSheet(keyframe);
+
+        if (sheet == null)
+        {
+            return null;
+        }
+
+        if (keyframe.getFactory() == KeyframeFactories.DOUBLE && "target".equals(sheet.id))
+        {
+            return new UITrackerTargetKeyframeFactory(keyframe, editor);
+        }
+
+        if (keyframe.getFactory() == KeyframeFactories.STRING && "attachment".equals(sheet.id))
+        {
+            return new UITrackerAttachmentKeyframeFactory(keyframe, editor);
+        }
+
+        return null;
+    }
+
     public static <T> UIKeyframeFactory createPanel(Keyframe<T> keyframe, UIKeyframes editor)
     {
+        UIKeyframeFactory tracker = createTrackerPanel(keyframe, editor);
+
+        if (tracker != null)
+        {
+            tracker.scroll.scroll.setScroll(SCROLLS.getOrDefault(keyframe.getFactory(), 0));
+
+            return tracker;
+        }
+
         IUIKeyframeFactoryFactory<T> factory = getPropertyFactory(keyframe, editor);
 
         if (factory == null)

@@ -1,0 +1,102 @@
+package mchorse.bbs_mod.forms.renderers.outline.geometry;
+
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.component.ComponentMap;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.item.ModelTransformationMode;
+import net.minecraft.world.World;
+
+/**
+ * The Outline (Geometry) of an item form (see {@link OutlineRecordedHulls}). Adapted to 1.21.4 where
+ * {@code ItemRenderer#getModel} was replaced by {@code ItemModelManager} / {@code ItemRenderState}.
+ */
+public final class OutlineItemHulls
+{
+    private OutlineItemHulls()
+    {}
+
+    /** What an item mesh is kept by: the item, its components, and how it is held. */
+    private record Key(Item item, ComponentMap components, ModelTransformationMode mode)
+    {}
+
+    /** @return whether the game draws this item with a special/built-in renderer whose cuboids the mob outline collects */
+    public static boolean usesCuboids(ItemStack item, World world)
+    {
+        if (item.isEmpty())
+        {
+            return false;
+        }
+
+        if (item.isOf(Items.SHIELD) || item.isOf(Items.TRIDENT) || item.getItem() == BBSMod.MODEL_BLOCK_ITEM || item.getItem() == BBSMod.GUN_ITEM)
+        {
+            return true;
+        }
+
+        return item.getItem() instanceof BlockItem blockItem && OutlineBlockHulls.usesCuboids(blockItem.getBlock().getDefaultState());
+    }
+
+    public static void draw(Form form, ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack, float opacity, float formOpacity, int light, boolean writeDepth, boolean picking)
+    {
+        if (picking || item.isEmpty() || usesCuboids(item, world))
+        {
+            return;
+        }
+
+        OutlineRecordedHulls.draw(form, new Key(item.getItem(), item.getComponents(), mode), () -> record(item, mode, world), true, VanillaFormColorPass.ITEM, stack, opacity, formOpacity, light, writeDepth, false);
+    }
+
+    public static void drawIntoMask(ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack)
+    {
+        if (item.isEmpty() || usesCuboids(item, world))
+        {
+            return;
+        }
+
+        OutlineRecordedHulls.drawIntoMask(new Key(item.getItem(), item.getComponents(), mode), () -> record(item, mode, world), true, stack);
+    }
+
+    public static void capture(Form form, ItemStack item, ModelTransformationMode mode, World world, MatrixStack stack)
+    {
+        if (item.isEmpty() || usesCuboids(item, world))
+        {
+            return;
+        }
+
+        OutlineRecordedHulls.capture(form, new Key(item.getItem(), item.getComponents(), mode), () -> record(item, mode, world), true, stack, false);
+    }
+
+    /** @return what the game draws for the item, or {@code null} when its renderer fails */
+    private static OutlineRecordedMesh record(ItemStack item, ModelTransformationMode mode, World world)
+    {
+        OutlineRecordedMesh mesh = new OutlineRecordedMesh();
+        OutlineTriangleRecorder recorder = new OutlineTriangleRecorder(mesh, true);
+
+        /* The glint writes the item again into its own layers: those are not the item */
+        VertexConsumerProvider provider = (layer) -> layer.toString().contains("glint") ? DiscardingVertexConsumer.INSTANCE : recorder;
+
+        try
+        {
+            MinecraftClient.getInstance().getItemRenderer().renderItem(item, mode, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, new MatrixStack(), provider, world, 0);
+        }
+        catch (RuntimeException e)
+        {
+            return null;
+        }
+
+        recorder.finish();
+
+        return mesh;
+    }
+}

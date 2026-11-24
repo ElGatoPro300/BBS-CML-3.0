@@ -75,6 +75,7 @@ public class ModelGroup implements IMapSerializable, RigBone
             return new Quaternionf(this.orient);
         }
 
+        /* The rotation of a group is stored in degrees (Model#applyPose, ICubicRenderer#rotateGroup) */
         return this.current.createRotationDegrees();
     }
 

@@ -3,14 +3,17 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.forms.utils.FramebufferView;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
@@ -19,14 +22,13 @@ import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.gl.ShaderProgramKey;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -38,7 +40,6 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -49,10 +50,14 @@ import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
 import java.util.Map;
+import java.util.function.Supplier;
 
 public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 {
     private IEntity entity = new StubEntity();
+
+    /** What the last draw knew of the camera, for the billboard and the camera content (and for the matrices of the gizmos). */
+    private final FramebufferLookAtState lookAt = new FramebufferLookAtState();
 
     public FramebufferFormRenderer(FramebufferForm form)
     {
@@ -63,6 +68,107 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
      * Maps a point from offscreen ortho space ({@code setOrtho(-1, 1, 1, -1, …)}) to the
      * textured quad's local XY used in {@link #renderModel} — must match gizmo origins.
      */
+    private Matrix4f createFboToQuadLocalMatrix()
+    {
+        float unitX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get());
+        float unitY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get());
+        Matrix4f matrix = new Matrix4f();
+
+        /* One unit of the buffer is one unit of the quad whatever the view extent: the extent only shows more of the canvas */
+        matrix.identity();
+        matrix.scale(unitX, unitY, 0F);
+
+        return matrix;
+    }
+
+    @Override
+    public void collectMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
+    {
+        Matrix4f mm = new Matrix4f();
+        Matrix4f oo = new Matrix4f();
+
+        stack.push();
+        this.applyTransforms(stack, true, transition);
+        oo.set(stack.peek().getPositionMatrix());
+        stack.pop();
+
+        boolean billboard = this.form.billboard.get();
+        boolean cameraContent = this.form.cameraContent.get();
+        boolean applyLookAt = (billboard || cameraContent) && this.lookAt.ensureSample(entity, transition);
+
+        stack.push();
+        this.applyTransforms(stack, false, transition);
+
+        if (applyLookAt && billboard)
+        {
+            this.lookAt.applyBillboardToGizmo(stack);
+        }
+
+        mm.set(stack.peek().getPositionMatrix());
+        matrices.put(prefix, mm, oo);
+
+        Matrix4f fboToQuad = this.createFboToQuadLocalMatrix();
+        Matrix4f composer = new Matrix4f(mm).mul(fboToQuad);
+
+        int i = 0;
+
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            Form form = part.getForm();
+
+            if (form != null)
+            {
+                MatrixCache childMatrices = new MatrixCache();
+                MatrixStack fboStack = new MatrixStack();
+
+                fboStack.push();
+
+                if (applyLookAt && cameraContent)
+                {
+                    this.lookAt.orientContent(fboStack);
+                }
+
+                MatrixStackUtils.applyTransform(fboStack, part.transform.get());
+
+                FormUtilsClient.getRenderer(form).collectMatrices(entity, fboStack, childMatrices, "", transition);
+
+                fboStack.pop();
+
+                String partPrefix = StringUtils.combinePaths(prefix, String.valueOf(i));
+
+                for (Map.Entry<String, MatrixCacheEntry> entry : childMatrices.entrySet())
+                {
+                    MatrixCacheEntry child = entry.getValue();
+                    Matrix4f childM = child.matrix();
+
+                    if (childM == null)
+                    {
+                        continue;
+                    }
+
+                    String childKey = entry.getKey();
+                    String fullPath = childKey.isEmpty() ? partPrefix : StringUtils.combinePaths(partPrefix, childKey);
+                    Matrix4f mappedM = new Matrix4f(composer).mul(childM);
+                    Matrix4f childO = child.origin();
+                    Matrix4f mappedO = childO != null ? new Matrix4f(composer).mul(childO) : mappedM;
+
+                    if (child.evaluatedRotation() != null)
+                    {
+                        matrices.put(fullPath, mappedM, mappedO, child.evaluatedRotation());
+                    }
+                    else
+                    {
+                        matrices.put(fullPath, mappedM, mappedO);
+                    }
+                }
+            }
+
+            i += 1;
+        }
+
+        stack.pop();
+    }
+
     @Override
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
@@ -99,9 +205,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     public void renderBodyParts(FormRenderingContext context)
     {
         FramebufferPool pool = BBSModClient.getFramebuffers().getFormFramebuffers();
-        Framebuffer framebuffer = pool.get(MathUtils.clamp(this.form.width.get(), 2, 4096), MathUtils.clamp(this.form.height.get(), 2, 4096));
+        Framebuffer framebuffer = pool.get(
+            FramebufferView.edge(this.form.width.get(), this.form.viewExtentX.get()),
+            FramebufferView.edge(this.form.height.get(), this.form.viewExtentY.get()));
 
-        try
+        /* The forms inside are drawn into the framebuffer: the shells they leave for the end of their group are drawn there too, not after it */
+        try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
         {
             this.renderFramebuffer(context, framebuffer);
         }
@@ -113,68 +222,136 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
-        try (OffscreenScope scope = new OffscreenScope(context, framebuffer))
-        {
-            BBSRendering.renderOffscreen(() -> ModelOutlineRenderer.get().renderTarget(() -> super.renderBodyParts(context)));
-        }
+        boolean savedCullEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
-        boolean shading = !context.isPicking();
-        VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
-        ShaderProgramKey shader = this.getShader(context,
-            shading ? ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT : ShaderProgramKeys.POSITION_TEX_COLOR,
-            shading ? BBSShaders.PICKER_BILLBOARD_KEY : BBSShaders.PICKER_BILLBOARD_NO_SHADING_KEY
-        );
+        /* Before the fill resets the matrix: where the form is and how it is turned in the world */
+        this.lookAt.capture(context, this.form.billboard.get(), this.form.cameraContent.get(), new Matrix4f(context.stack.peek().getPositionMatrix()));
 
-        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
-        boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean noshading = this.form.noshadingOpacity.get();
+        boolean irisPack = BBSRendering.isIrisShadersEnabled();
+        boolean asBodyPart = context.isBodyPart();
+        boolean bakeWorldLighting = !irisPack && !noshading && !asBodyPart;
 
         try
         {
-            if (context.ui)
+            float halfX = FramebufferView.extent(this.form.viewExtentX.get());
+            float halfY = FramebufferView.extent(this.form.viewExtentY.get());
+
+            try (OffscreenScope scope = new OffscreenScope(context, framebuffer, halfX, halfY, bakeWorldLighting, this.lookAt))
             {
-                /* The two coincident faces have opposite normals; only the visible face may shade the preview. */
-                GL11.glCullFace(GL11.GL_BACK);
-                RenderSystem.enableCull();
+                Runnable fill = () -> ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+
+                if (bakeWorldLighting)
+                {
+                    BBSRendering.renderOffscreen(fill);
+                }
+                else
+                {
+                    BBSRendering.runFramebufferContentUnlit(() -> BBSRendering.renderOffscreen(fill));
+                }
             }
 
-            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking());
+            boolean shading = !noshading && !context.isPicking() && !context.ui && (irisPack || asBodyPart);
+            VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
+            Supplier<ShaderProgram> shader = shading
+                ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)
+                : BBSShaders.vanilla(ShaderProgramKeys.POSITION_TEX_COLOR);
+            QuadLighting lighting = new QuadLighting(asBodyPart && !irisPack ? -1F : 1F, shading && asBodyPart && irisPack);
+
+            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting);
         }
         finally
         {
-            GL11.glCullFace(cullFace);
-
-            if (!culling)
+            if (savedCullEnabled)
+            {
+                RenderSystem.enableCull();
+            }
+            else
             {
                 RenderSystem.disableCull();
             }
+
+            GL11.glCullFace(savedCullFace);
         }
     }
 
-    private void renderModel(Texture texture, VertexFormat format, ShaderProgramKey shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking)
+    /**
+     * Draws the body parts one by one, putting the lighting and the state of the world back around each: an offscreen draw leaves the lightmap
+     * off, and under a pack or a loader the next part would sample a dead one and come out black.
+     */
+    private void renderIsolatedBodyParts(FormRenderingContext context, boolean bakeWorldLighting)
     {
-        float w = texture.width;
-        float h = texture.height;
-        float scale = this.form.scale.get() * 2F;
-        float ratioX = (w > h ? h / w : 1F) * scale;
-        float ratioY = (h > w ? w / h : 1F) * scale;
-        float halfX = 0.5F * ratioY;
-        float halfY = 0.5F * ratioX;
+        if (context.skipBodyParts || this.form.parts.getAllTyped().isEmpty())
+        {
+            return;
+        }
+
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            this.prepareContentLighting(bakeWorldLighting);
+
+            try
+            {
+                this.renderBodyPart(part, context);
+            }
+            finally
+            {
+                BBSRendering.restoreWorldRenderState();
+            }
+        }
+
+        this.prepareContentLighting(bakeWorldLighting);
+    }
+
+    private void prepareContentLighting(boolean bakeWorldLighting)
+    {
+        BBSRendering.prepareVanillaEntityLighting();
+
+        if (bakeWorldLighting)
+        {
+            BBSRendering.setupMatchingWorldDiffuseLighting();
+        }
+        else
+        {
+            RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
+        }
+    }
+
+    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting)
+    {
+        float sizeX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentX.get());
+        float sizeY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentY.get());
+        float halfX = 0.5F * sizeX;
+        float halfY = 0.5F * sizeY;
 
         float[] quadXY = {-halfX, halfY, halfX, halfY, -halfX, -halfY, halfX, -halfY};
         float[] uvXY = {0F, 0F, 1F, 0F, 0F, 1F, 1F, 1F};
 
-        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), matrices, picking);
+        MatrixStack drawStack = SoftFlatDraw.copyOf(matrices);
+        Matrix4f beforeFacing = new Matrix4f(drawStack.peek().getPositionMatrix());
+
+        if (this.lookAt.billboard())
+        {
+            this.lookAt.capturePre(drawStack.peek().getPositionMatrix());
+            this.lookAt.faceCamera(drawStack);
+        }
+
+        FlatGlintSpace space = FlatGlintSpace.of(beforeFacing, drawStack.peek().getPositionMatrix());
         Color color = Color.white();
 
         color.mul(overlayColor);
 
         TexturedQuadPass.submit(new TexturedQuadPass.Spec(
-            format, texture, shader, matrices, color, quadXY, uvXY, overlay, light,
-            ui, picking, this.form.noshadingOpacity.get(),
-            false, false, false,
-            true, colors
+            this.form, format, texture, shader, drawStack, color, quadXY, uvXY, overlay, light,
+            ui, picking, false, true, false, false,
+            lighting.frontNz(), lighting.cullFaces(), space
         ));
     }
+
+    /** How the quad that shows the buffer is lit: the sign of its front normal, and whether it culls its faces. */
+    private record QuadLighting(float frontNz, boolean cullFaces)
+    {}
 
     /** Lightweight GL/RenderSystem scope for rendering body parts into an offscreen FBO. */
     private static final class OffscreenScope implements AutoCloseable
@@ -196,7 +373,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         private final ProjectionType projectionType;
         private final int cullFace;
 
-        private OffscreenScope(FormRenderingContext context, Framebuffer framebuffer)
+        private OffscreenScope(FormRenderingContext context, Framebuffer framebuffer, float halfX, float halfY, boolean bakeWorldLighting, FramebufferLookAtState lookAt)
         {
             this.context = context;
             this.prevLight = context.light;
@@ -227,8 +404,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             this.cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
             GL30.glCullFace(GL30.GL_FRONT);
-            RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
-            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, 1F, -1F, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
+
+            if (bakeWorldLighting)
+            {
+                BBSRendering.setupMatchingWorldDiffuseLighting();
+            }
+            else
+            {
+                RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
+            }
+
+            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-halfX, halfX, halfY, -halfY, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix();
             RenderSystem.getModelViewStack().identity();
 
@@ -240,12 +426,25 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             context.stack.push();
             context.stack.peek().getPositionMatrix().identity();
             context.stack.peek().getNormalMatrix().identity();
-            context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+
+            if (lookAt.content())
+            {
+                lookAt.orientContent(context.stack);
+            }
+
+            if (!bakeWorldLighting)
+            {
+                context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+            }
 
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GL11.glEnable(GL11.GL_BLEND);
             RenderSystem.defaultBlendFunc();
             RenderSystem.enableBlend();
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
         }
 
         @Override
@@ -253,10 +452,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             RenderSystem.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
             this.context.light = this.prevLight;
+            BBSRendering.restoreWorldRenderState();
+            BBSRendering.prepareVanillaEntityLighting();
+
             this.context.stack.pop();
 
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.prevDraw);
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.prevRead);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.prevDraw);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.prevRead);
             RenderSystem.viewport(this.viewportX, this.viewportY, this.viewportW, this.viewportH);
 
             if (this.scissorEnabled)
@@ -273,78 +475,5 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             RenderSystem.setProjectionMatrix(this.projectionMatrix, this.projectionType);
             GL11.glCullFace(this.cullFace);
         }
-    }
-
-    @Override
-    public void collectMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
-    {
-        stack.push();
-        this.applyTransforms(stack, true, transition);
-        Matrix4f origin = new Matrix4f(stack.peek().getPositionMatrix());
-        stack.pop();
-
-        stack.push();
-        this.applyTransforms(stack, false, transition);
-        matrices.put(prefix, new Matrix4f(stack.peek().getPositionMatrix()), origin);
-
-        float width = MathUtils.clamp(this.form.width.get(), 2, 4096);
-        float height = MathUtils.clamp(this.form.height.get(), 2, 4096);
-        float scale = this.form.scale.get();
-
-        Matrix4f parent = new Matrix4f(stack.peek().getPositionMatrix());
-        MatrixStack childStack = new MatrixStack();
-        MatrixCache children = new MatrixCache();
-
-        /* The body parts live in the framebuffer's ortho box (-1..1 across the whole texture),
-         * and the quad that shows it is that box times the scale and the aspect ratio. */
-        float scaleX = scale * (height > width ? width / height : 1F);
-        float scaleY = scale * (width > height ? height / width : 1F);
-
-        for (BodyPart part : this.form.parts.getAllTyped())
-        {
-            Form form = part.getForm();
-
-            if (form != null)
-            {
-                childStack.push();
-                MatrixStackUtils.applyTransform(childStack, part.transform.get());
-
-                FormUtilsClient.getRenderer(form).collectMatrices(entity, childStack, children, StringUtils.combinePaths(prefix, part.getId()), transition);
-
-                childStack.pop();
-            }
-        }
-
-        stack.pop();
-
-        for (Map.Entry<String, MatrixCacheEntry> entry : children.entrySet())
-        {
-            MatrixCacheEntry child = entry.getValue();
-
-            if (child.matrix() == null) continue;
-            Matrix4f mapped = this.projectOrigin(parent, child.matrix(), scaleX, scaleY);
-            Matrix4f originMapped = this.projectOrigin(parent, child.origin(), scaleX, scaleY);
-            if (child.evaluatedRotation() != null)
-            {
-                matrices.put(entry.getKey(), mapped, originMapped, child.evaluatedRotation());
-            }
-            else
-            {
-                matrices.put(entry.getKey(), mapped, originMapped);
-            }
-        }
-    }
-
-    private Matrix4f projectOrigin(Matrix4f parent, Matrix4f child, float scaleX, float scaleY)
-    {
-        if (child == null)
-        {
-            return null;
-        }
-
-        /* Flatten positions only: gizmo orientation and rotation sampling need a full basis. */
-        Matrix4f projected = new Matrix4f(child).setTranslation(child.m30() * scaleX, child.m31() * scaleY, 0F);
-
-        return new Matrix4f(parent).mul(projected);
     }
 }

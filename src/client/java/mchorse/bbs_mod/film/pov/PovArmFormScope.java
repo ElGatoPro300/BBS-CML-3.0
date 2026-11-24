@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.film.pov;
 
-import mchorse.bbs_mod.effects.color.ColorEffects;
-import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
@@ -98,13 +96,13 @@ final class PovArmFormScope implements AutoCloseable
             this.apply(model.pose, tracks.pose, tick);
             if (!tracks.colorOverlay.isEmpty())
             {
-                this.remember(model.colorEffects);
-                ColorEffects effects = model.colorEffects.get();
+                /* The form has no colour effects of its own (they are colour modifiers): the overlay of the hand tints the form by its alpha */
+                this.remember(model.color);
                 Color paint = tracks.colorOverlay.interpolate(tick);
-                SurfaceColor previous = effects.paint();
-                SurfaceColor sampled = new SurfaceColor(paint.r, paint.g, paint.b, paint.a, previous.mask(), previous.radius());
-                model.colorEffects.setRuntimeValue(new ColorEffects(effects.brightness(), effects.contrast(), effects.hue(),
-                    effects.saturation(), effects.mask(), sampled, effects.glow()));
+                Color base = model.color.get();
+                float mix = Math.max(0F, Math.min(1F, paint.a));
+
+                model.color.setRuntimeValue(new Color(base.r + (paint.r - base.r) * mix, base.g + (paint.g - base.g) * mix, base.b + (paint.b - base.b) * mix, base.a));
             }
         }
 

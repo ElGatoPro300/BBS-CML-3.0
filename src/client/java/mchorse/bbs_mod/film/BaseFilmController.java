@@ -4,86 +4,47 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
-import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
-import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.pov.PovParticlePlayback;
 import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
-import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
-import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
-import mchorse.bbs_mod.forms.renderers.FormRenderType;
-import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
-import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
-import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
-import mchorse.bbs_mod.ui.film.controller.ReplayGizmoRenderer;
-import mchorse.bbs_mod.ui.framework.UIBaseMenu;
-import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
-import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.CollectionUtils;
-import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
-import mchorse.bbs_mod.utils.StringUtils;
-import mchorse.bbs_mod.utils.interps.Lerps;
-import mchorse.bbs_mod.utils.joml.Matrices;
-import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.ConsumableComponent;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.text.Text;
 import net.minecraft.util.PlayerInput;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.LightType;
 import net.minecraft.world.World;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3d;
-import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public abstract class BaseFilmController
 {
@@ -94,237 +55,29 @@ public abstract class BaseFilmController
     public boolean paused;
     public int exception = -1;
 
-    private final Map<String, Integer> lastMotionFxTicks = new HashMap<>();
-    private final Map<String, Integer> lastItemUseTicks = new HashMap<>();
-    private final Map<String, Float> stepDistances = new HashMap<>();
+    private final FilmReplayMotionFx motionFx = new FilmReplayMotionFx();
     private final PovParticlePlayback povParticles = new PovParticlePlayback();
 
     /* Rendering helpers */
 
     public static void renderEntity(FilmControllerContext context)
     {
-        IntObjectMap<IEntity> entities = context.entities;
-        IEntity entity = context.entity;
-        Camera camera = context.camera;
-        MatrixStack stack = context.stack;
-        float transition = context.transition;
-
-        Form form = entity.getForm();
-
-        if (form == null)
-        {
-            return;
-        }
-
-        Vector3d position = Vectors.TEMP_3D.set(
-            Lerps.lerp(entity.getPrevX(), entity.getX(), transition),
-            Lerps.lerp(entity.getPrevY(), entity.getY(), transition),
-            Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition)
-        );
-
-        double cx = camera.getPos().x;
-        double cy = camera.getPos().y;
-        double cz = camera.getPos().z;
-
-        boolean relative = context.replay != null && context.relative;
-
-        if (relative)
-        {
-            cx = context.replay.keyframes.x.interpolate(0F) + context.replay.relativeOffset.get().x;
-            cy = context.replay.keyframes.y.interpolate(0F) + context.replay.relativeOffset.get().y;
-            cz = context.replay.keyframes.z.interpolate(0F) + context.replay.relativeOffset.get().z;
-        }
-
-        Matrix4f target = null;
-        Matrix4f defaultMatrix = getMatrixForRenderWithRotation(entity, cx, cy, cz, transition);
-        float opacity = 1F;
-
-        if (!relative)
-        {
-            Pair<Matrix4f, Float> pair = getTotalMatrix(entities, form.anchor.get(), defaultMatrix, cx, cy, cz, transition, 0);
-
-            target = pair.a;
-            opacity = pair.b;
-        }
-
-        if (target != null)
-        {
-            Vector3f v = target.getTranslation(new Vector3f());
-            Vector3f v2 = defaultMatrix.getTranslation(new Vector3f());
-
-            position.x += v.x - v2.x;
-            position.y += v.y - v2.y;
-            position.z += v.z - v2.z;
-        }
-        else
-        {
-            target = defaultMatrix;
-        }
-
-        BlockPos pos = BlockPos.ofFloored(position.x, position.y + 0.5D, position.z);
-        int sky = entity.getWorld().getLightLevel(LightType.SKY, pos);
-        int torch = entity.getWorld().getLightLevel(LightType.BLOCK, pos);
-        int light = LightmapTextureManager.pack(torch, sky);
-        int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(context.hurtOverlay && entity.getHurtTimer() > 0));
-
-        FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.ENTITY, entity, stack, light, overlay, transition)
-            .camera(camera)
-            .animationTick(context.animationTick)
-            .stencilMap(context.map)
-            .color(context.color);
-
-        stack.push();
-
-        if (relative)
-        {
-            stack.peek().getPositionMatrix().rotate(context.camera.getRotation());
-            stack.peek().getNormalMatrix().rotate(context.camera.getRotation());
-        }
-
-        MatrixStackUtils.multiply(stack, target);
-        boolean actorPresentation = context.replayGizmo && context.replay.actor.get() && context.map == null;
-
-        if (!actorPresentation)
-        {
-            FormUtilsClient.render(form, formContext);
-        }
-
-        if (UIBaseMenu.renderAxes)
-        {
-            if (context.bone != null) renderAxes(context.bone, context.local, context.space, context.map, form, entity, transition, stack, context.view);
-            if (context.bone2 != null && context.map == null) renderAxes(context.bone2, context.local2, TransformSpace.LOCAL, context.map, form, entity, transition, stack, context.view);
-            if (context.replayGizmo)
-            {
-                ReplayGizmoRenderer.render(stack, context.map, context.view);
-            }
-        }
-
-        stack.pop();
-
-        /* Bound actors own both their form and shadow through ActorReplayPresentation. */
-        if (!actorPresentation && !relative && context.map == null && opacity > 0F && context.shadowRadius > 0F)
-        {
-            stack.push();
-            stack.translate(position.x - cx, position.y - cy, position.z - cz);
-
-            ModelBlockEntityRenderer.renderShadow(context.consumers, stack, transition, position.x, position.y, position.z, 0F, 0F, 0F, context.shadowRadius, opacity);
-
-            stack.pop();
-        }
-
-        if (!relative && !context.nameTag.isEmpty() && context.map == null)
-        {
-            stack.push();
-            stack.translate(position.x - cx, position.y - cy, position.z - cz);
-
-            renderNameTag(entity, Text.literal(StringUtils.processColoredText(context.nameTag)), stack, context.consumers, light);
-
-            stack.pop();
-        }
-
-        RenderSystem.enableDepthTest();
-    }
-
-    private static void renderAxes(String bone, boolean local, TransformSpace space, StencilMap stencilMap, Form form, IEntity entity, float transition, MatrixStack stack, Matrix4f cameraView)
-    {
-        PerLimbService.PoseBonePath poseBone = PerLimbService.parsePoseBonePath(bone);
-        String mapKey = poseBone == null ? bone : poseBone.formPath().isEmpty() ? poseBone.bone() : poseBone.formPath() + "/" + poseBone.bone();
-        Form root = FormUtils.getRoot(form);
-        MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(entity, transition);
-        MatrixCacheEntry entry = map.get(mapKey);
-        Matrix4f matrix = entry == null ? null : (local ? entry.matrix() : entry.origin());
-
-        if (matrix != null)
-        {
-            stack.push();
-
-            if (stencilMap == null)
-            {
-                /* Vanilla keeps the camera view outside this stack; Iris may already bake it.
-                 * Safe compose avoids double-MV (halves keep-screen-size distance). */
-                Gizmo.bakeModelViewForCapture(stack.peek().getPositionMatrix());
-            }
-
-            MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
-
-            Gizmo.INSTANCE.reorientForSpace(stack, space, cameraView, Matrices.EMPTY_3F);
-
-            if (stencilMap == null)
-            {
-                Gizmo.INSTANCE.captureVisual(stack);
-            }
-            else
-            {
-                Gizmo.INSTANCE.renderStencil(stack, stencilMap);
-            }
-
-            RenderSystem.enableDepthTest();
-            stack.pop();
-        }
+        FilmEntityRenderer.renderEntity(context);
     }
 
     public static Pair<Matrix4f, Float> getTotalMatrix(IntObjectMap<IEntity> entities, Anchor value, Matrix4f defaultMatrix, double cx, double cy, double cz, float transition, int i)
     {
-        AnchorResolver.Result result = AnchorResolver.resolve(new FilmAnchorResolver(entities, cx, cy, cz, transition), value, defaultMatrix);
-        Matrix4f matrix = result.shadow() == 1F && result.matrix().equals(defaultMatrix) ? null : result.matrix();
-        return new Pair<>(matrix, result.shadow());
+        return FilmEntityRenderer.getTotalMatrix(entities, value, defaultMatrix, cx, cy, cz, transition, i);
     }
 
     public static Matrix4f getEntityMatrix(IntObjectMap<IEntity> entities, double cameraX, double cameraY, double cameraZ, Anchor anchor, Matrix4f defaultMatrix, float transition, int i)
     {
-        Anchor endpoint = anchor.copy();
-        return AnchorResolver.resolve(new FilmAnchorResolver(entities, cameraX, cameraY, cameraZ, transition), endpoint, defaultMatrix).matrix();
+        return FilmEntityRenderer.getEntityMatrix(entities, cameraX, cameraY, cameraZ, anchor, defaultMatrix, transition, i);
     }
 
     public static Matrix4f getMatrixForRenderWithRotation(IEntity entity, double cameraX, double cameraY, double cameraZ, float tickDelta)
     {
-        double x = Lerps.lerp(entity.getPrevX(), entity.getX(), tickDelta) - cameraX;
-        double y = Lerps.lerp(entity.getPrevY(), entity.getY(), tickDelta) - cameraY;
-        double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), tickDelta) - cameraZ;
-
-        Matrix4f matrix = new Matrix4f();
-
-        float bodyYaw = Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), tickDelta);
-
-        matrix.translate((float) x, (float) y, (float) z);
-        matrix.rotateY(MathUtils.toRad(-bodyYaw));
-
-        return matrix;
-    }
-
-    private static void renderNameTag(IEntity entity, Text text, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
-    {
-        boolean sneaking = !entity.isSneaking();
-        float hitboxH = (float) entity.getPickingHitbox().h + 0.5F;
-
-        matrices.push();
-        matrices.translate(0F, hitboxH, 0F);
-        matrices.multiply(MinecraftClient.getInstance().getEntityRenderDispatcher().getRotation());
-        matrices.scale(0.025F, -0.025F, 0.025F);
-
-        Matrix4f matrix4f = matrices.peek().getPositionMatrix();
-        TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
-        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-
-        float opacity = MinecraftClient.getInstance().options.getTextBackgroundOpacity(0.25F);
-        int background = (int) (opacity * 255F) << 24;
-        float h = (float) (-textRenderer.getWidth(text) / 2);
-
-        RenderSystem.disableCull();
-
-        textRenderer.draw(text, h, 0, 0x20ffffff, false, matrix4f, consumers, sneaking ? TextRenderer.TextLayerType.SEE_THROUGH : TextRenderer.TextLayerType.NORMAL, background, light);
-
-        if (sneaking)
-        {
-            textRenderer.draw(text, h, 0, -1, false, matrix4f, consumers, TextRenderer.TextLayerType.NORMAL, 0, light);
-        }
-
-        consumers.draw();
-
-        RenderSystem.enableCull();
-
-        matrices.pop();
+        return FilmEntityRenderer.getMatrixForRenderWithRotation(entity, cameraX, cameraY, cameraZ, tickDelta);
     }
 
     /* Film controller */
@@ -347,9 +100,7 @@ public abstract class BaseFilmController
     public void createEntities()
     {
         this.entities.clear();
-        this.lastMotionFxTicks.clear();
-        this.lastItemUseTicks.clear();
-        this.stepDistances.clear();
+        this.motionFx.clear();
 
         if (this.film == null)
         {
@@ -366,6 +117,12 @@ public abstract class BaseFilmController
                 IEntity entity = new StubEntity(world);
 
                 entity.setForm(FormUtils.copy(replay.form.get()));
+
+                if (entity.getForm() != null)
+                {
+                    entity.getForm().attachFilmVariables(() -> this.film.globalVariables);
+                }
+
                 replay.keyframes.apply(0, entity);
                 entity.setPrevX(entity.getX());
                 entity.setPrevY(entity.getY());
@@ -419,6 +176,7 @@ public abstract class BaseFilmController
             {
                 int localTick = replay.getTick(ticks);
 
+                this.feedRealMotion(replay, localTick, entity);
                 this.updateEntityAndForm(entity, localTick);
                 this.applyReplay(replay, localTick, entity);
 
@@ -434,11 +192,21 @@ public abstract class BaseFilmController
 
                         if (anEntity instanceof ActorEntity actor && actor.isAlive())
                         {
-                            /* Force synchronize entity angles */
-                            actor.setYaw(replay.keyframes.yaw.interpolate(localTick).floatValue());
-                            actor.setHeadYaw(replay.keyframes.headYaw.interpolate(localTick).floatValue());
-                            actor.setBodyYaw(replay.keyframes.bodyYaw.interpolate(localTick).floatValue());
-                            actor.setPitch(replay.keyframes.pitch.interpolate(localTick).floatValue());
+                            /* Force synchronize entity angles (incl. Replay Shake overlays). */
+                            float syncTick = localTick;
+
+                            actor.setYaw(FilmModifierPlayback.overlayEntityChannel(
+                                "yaw", replay.keyframes.yaw.interpolate(syncTick).floatValue(), replay, syncTick
+                            ));
+                            actor.setHeadYaw(FilmModifierPlayback.overlayEntityChannel(
+                                "headYaw", replay.keyframes.headYaw.interpolate(syncTick).floatValue(), replay, syncTick
+                            ));
+                            actor.setBodyYaw(FilmModifierPlayback.overlayEntityChannel(
+                                "bodyYaw", replay.keyframes.bodyYaw.interpolate(syncTick).floatValue(), replay, syncTick
+                            ));
+                            actor.setPitch(FilmModifierPlayback.overlayEntityChannel(
+                                "pitch", replay.keyframes.pitch.interpolate(syncTick).floatValue(), replay, syncTick
+                            ));
                             actor.setSneaking(replay.keyframes.sneaking.interpolate(localTick) > 0);
                             actor.setSprinting(replay.keyframes.sprinting.interpolate(localTick) > 0);
 
@@ -463,12 +231,12 @@ public abstract class BaseFilmController
 
                 if (!this.isFirstPersonReplay(replay) && this.shouldEmitReplayMotionFx(entity))
                 {
-                    this.emitStubMotionFx(replay, localTick);
+                    this.motionFx.emitStubMotionFx(replay, localTick, this.paused);
                 }
 
                 if (this.shouldEmitReplayMotionFx(entity))
                 {
-                    this.emitItemUseParticles(replay, localTick, entity);
+                    this.motionFx.emitItemUseParticles(replay, localTick, entity, this.paused);
                 }
             }
         }
@@ -508,162 +276,6 @@ public abstract class BaseFilmController
         if (player.hurtTime > 0 && player.maxHurtTime < player.hurtTime)
         {
             player.maxHurtTime = Math.max(10, player.hurtTime);
-        }
-    }
-
-    /**
-     * Crumbs and splashes while a replay eats or drinks, like the vanilla item particles.
-     * The recorded use ticks drive them, once per film tick.
-     */
-    private void emitItemUseParticles(Replay replay, int ticks, IEntity entity)
-    {
-        if (PovParticleClip.hasRecorded(replay, ticks, "minecraft:item"))
-        {
-            return;
-        }
-        World world = MinecraftClient.getInstance().world;
-        PlayerAnimationState state = entity.getPlayerAnimationState();
-
-        if (this.paused || world == null || MinecraftClient.getInstance().player == null || !replay.enabled.get() || !state.has(PlayerAnimationState.USING_ITEM) || state.useTicks() < 7)
-        {
-            return;
-        }
-
-        UseAction action = PlayerAnimationAdapter.getUseAction(entity);
-        ItemStack stack = entity.getEquipmentStack(state.has(PlayerAnimationState.USING_OFFHAND) ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND);
-
-        if (stack.isEmpty() || (action != UseAction.EAT && action != UseAction.DRINK))
-        {
-            return;
-        }
-
-        /* Vanilla spawns the consumption effects every 4 ticks of the remaining use time,
-         * from the seventh tick of the use on */
-        int remaining = stack.getMaxUseTime(MinecraftClient.getInstance().player) - state.useTicks();
-
-        if (remaining < 0 || remaining % 4 != 0)
-        {
-            return;
-        }
-
-        String id = replay.getId();
-        Integer last = this.lastItemUseTicks.get(id);
-
-        if (last != null && last == ticks)
-        {
-            return;
-        }
-
-        this.lastItemUseTicks.put(id, ticks);
-
-        ConsumableComponent consumable = stack.get(DataComponentTypes.CONSUMABLE);
-
-        if (consumable == null)
-        {
-            return;
-        }
-
-        double soundY = entity.getY() + entity.getEyeHeight();
-
-        if (action == UseAction.DRINK)
-        {
-            world.playSound(entity.getX(), soundY, entity.getZ(), consumable.sound().value(), SoundCategory.NEUTRAL, 0.5F, world.random.nextFloat() * 0.1F + 0.9F, false);
-        }
-        else
-        {
-            world.playSound(entity.getX(), soundY, entity.getZ(), consumable.sound().value(), SoundCategory.NEUTRAL, 0.5F + 0.5F * world.random.nextInt(2), (world.random.nextFloat() - world.random.nextFloat()) * 0.2F + 1F, false);
-        }
-
-        ItemStackParticleEffect effect = new ItemStackParticleEffect(ParticleTypes.ITEM, stack.copy());
-
-        for (int i = 0; i < 5; i++)
-        {
-            /* Same local offset and velocity as LivingEntity.spawnItemParticles, rotated by the look */
-            Vec3d velocity = new Vec3d(((double) world.random.nextFloat() - 0.5D) * 0.1D, world.random.nextDouble() * 0.1D + 0.1D, 0D)
-                .rotateX(-MathUtils.toRad(entity.getPitch())).rotateY(-MathUtils.toRad(entity.getYaw()));
-            Vec3d position = new Vec3d(((double) world.random.nextFloat() - 0.5D) * 0.3D, (double) (-world.random.nextFloat()) * 0.6D - 0.3D, 0.6D)
-                .rotateX(-MathUtils.toRad(entity.getPitch())).rotateY(-MathUtils.toRad(entity.getYaw()))
-                .add(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
-
-            world.addParticle(effect, position.x, position.y, position.z, velocity.x, velocity.y + 0.05D, velocity.z);
-        }
-    }
-
-    /**
-     * Sprint dust and step sounds for non-actor replays, driven by the keyframes.
-     * Evaluated once per film tick, so a parked playhead stays silent.
-     */
-    private void emitStubMotionFx(Replay replay, int ticks)
-    {
-        /* Actor replays always get the sprint dust; the setting is for the other replays */
-        boolean sprint = replay.actor.get() || BBSSettings.replaySprintParticles.get();
-        boolean step = BBSSettings.replayStepSound.get();
-        World world = MinecraftClient.getInstance().world;
-
-        if ((!sprint && !step) || this.paused || world == null || !replay.enabled.get())
-        {
-            return;
-        }
-
-        String id = replay.getId();
-        Integer last = this.lastMotionFxTicks.get(id);
-
-        if (last != null && last == ticks)
-        {
-            return;
-        }
-
-        this.lastMotionFxTicks.put(id, ticks);
-
-        /* Step distance only accumulates while the film advances one tick at a time */
-        boolean consecutive = last != null && last == ticks - 1;
-
-        if (replay.keyframes.grounded.interpolate(ticks) <= 0D)
-        {
-            this.stepDistances.remove(id);
-
-            return;
-        }
-
-        double vX = replay.keyframes.vX.interpolate(ticks);
-        double vZ = replay.keyframes.vZ.interpolate(ticks);
-        double speed = vX * vX + vZ * vZ;
-        double xPos = replay.keyframes.x.interpolate(ticks);
-        double yPos = replay.keyframes.y.interpolate(ticks);
-        double zPos = replay.keyframes.z.interpolate(ticks);
-        BlockPos pos = BlockPos.ofFloored(xPos, yPos - 0.2D, zPos);
-
-        if (world.isAir(pos))
-        {
-            return;
-        }
-
-        if (step)
-        {
-            /* Same rule as a walking entity: a step every 1 / 0.6 blocks walked on the ground. It uses
-             * the distance between the keyframes, so it does not depend on the recorded velocity */
-            double moved = Math.hypot(xPos - replay.keyframes.x.interpolate(ticks - 1), zPos - replay.keyframes.z.interpolate(ticks - 1));
-            float walked = consecutive && moved <= 8D ? this.stepDistances.getOrDefault(id, 0F) + (float) moved * 0.6F : 0F;
-
-            if (walked >= 1F)
-            {
-                BlockSoundGroup group = world.getBlockState(pos).getSoundGroup();
-
-                walked -= 1F;
-                world.playSound(xPos, yPos, zPos, group.getStepSound(), SoundCategory.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
-            }
-
-            this.stepDistances.put(id, walked);
-        }
-
-        if (sprint && replay.keyframes.sprinting.interpolate(ticks) > 0D && speed >= 0.001D && !PovParticleClip.hasRecorded(replay, ticks, "minecraft:block"))
-        {
-            Form form = replay.form.get();
-            double width = form != null ? form.hitboxWidth.get() : 0.6D;
-            double x = xPos + (world.random.nextDouble() - 0.5D) * width;
-            double z = zPos + (world.random.nextDouble() - 0.5D) * width;
-
-            world.addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, world.getBlockState(pos)), x, yPos + 0.1D, z, 0D, 0.1D, 0D);
         }
     }
 
@@ -737,6 +349,31 @@ public abstract class BaseFilmController
         }
     }
 
+    /**
+     * The update of the entity measures the swing of the limbs from the distance it moved. A Step on the movement makes that distance
+     * a jump on one tick and nothing on the others, so the swing would not be the one of the real movement and the snapshot the Step
+     * holds (and the Trail bakes) would have another amplitude and phase. The update is given the real distance instead; the stepped
+     * position is applied right after it.
+     */
+    protected void feedRealMotion(Replay replay, int tick, IEntity entity)
+    {
+        if (!ModifiersFeatures.isEnabled() || !this.replayDrivesEntity(entity) || entity.getForm() == null)
+        {
+            return;
+        }
+
+        ReplayKeyframes.ChannelTime movement = FilmModifierPlayback.movementTime(replay, entity.getForm());
+
+        if (!movement.steps("x", tick) && !movement.steps("z", tick))
+        {
+            return;
+        }
+
+        entity.setPosition(replay.keyframes.x.interpolate(tick - 1), entity.getY(), replay.keyframes.z.interpolate(tick - 1));
+        entity.setPrevX(replay.keyframes.x.interpolate(tick - 2));
+        entity.setPrevZ(replay.keyframes.z.interpolate(tick - 2));
+    }
+
     protected void updateEntityAndForm(IEntity entity, int tick)
     {
         entity.update();
@@ -749,12 +386,28 @@ public abstract class BaseFilmController
 
     protected void applyReplay(Replay replay, int ticks, IEntity entity)
     {
-        replay.keyframes.apply(ticks, entity);
+        /* A Step Interpolation steps the movement of the entity only when the film is what moves it */
+        replay.keyframes.apply(ticks, entity, null, this.replayDrivesEntity(entity) ? FilmModifierPlayback.movementTime(replay, entity.getForm()) : ReplayKeyframes.ChannelTime.NONE);
+        FilmModifierPlayback.applyEntityChannels(entity, replay, ticks);
         replay.applyClientActions(ticks, entity, this.film);
     }
 
     public void startRenderFrame(float transition)
     {
+        Map<String, Integer> actors = this.getActors();
+
+        /* 4k-a: clear-all-then-rearm so skipped/paused replays leave no stale
+         * FILM_REPLAY frame (including nested body-part forms). */
+        for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
+        {
+            int i = entry.getKey();
+            IEntity entity = entry.getValue();
+            Replay replay = this.film.replays.getList().get(i);
+
+            FilmModifierPlayback.clearTree(entity.getForm());
+            this.clearActorOrMorphPlayback(actors, replay);
+        }
+
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
             int i = entry.getKey();
@@ -771,9 +424,16 @@ public abstract class BaseFilmController
 
             /* Apply property */
             Form form1 = entity.getForm();
-            replay.properties.applyProperties(form1, tick + delta);
+            float propertyTick = tick + delta;
 
-            Map<String, Integer> actors = this.getActors();
+            FilmModifierPlayback.applyProperties(replay, form1, propertyTick);
+            FilmModifierPlayback.apply(form1, replay, propertyTick);
+
+            /* Replay entity-channel Shake at the same fractional tick as Form/Limb, and only for the tracks it is bound to: writing the
+             * transform of every entity here froze its walking animation and overwrote the actor the player controls. */
+            Set<String> tracks = this.replayDrivesEntity(entity) ? FilmModifierPlayback.entityTransformTracks(replay) : Set.of();
+
+            FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, propertyTick, tracks);
 
             if (actors != null)
             {
@@ -786,7 +446,14 @@ public abstract class BaseFilmController
                     if (anEntity instanceof ActorEntity actor && actor.isAlive())
                     {
                         Form form = actor.getForm();
-                        replay.properties.applyProperties(form, tick + delta);
+
+                        FilmModifierPlayback.applyProperties(replay, form, propertyTick);
+                        FilmModifierPlayback.apply(form, replay, propertyTick);
+
+                        if (this.replayDrivesEntity(entity) && FilmModifierPlayback.touchesAngles(tracks))
+                        {
+                            this.syncActorAngles(actor, replay, propertyTick);
+                        }
                     }
                     else if (anEntity instanceof PlayerEntity player)
                     {
@@ -795,23 +462,97 @@ public abstract class BaseFilmController
                         if (morph != null)
                         {
                             Form form = morph.getForm();
-                            replay.properties.applyProperties(form, tick + delta);
+
+                            FilmModifierPlayback.applyProperties(replay, form, propertyTick);
+                            FilmModifierPlayback.apply(form, replay, propertyTick);
                         }
 
-                        float yawHead = replay.keyframes.headYaw.interpolate(tick + delta).floatValue();
-                        float yawBody = replay.keyframes.bodyYaw.interpolate(tick + delta).floatValue();
-                        float pitch = replay.keyframes.pitch.interpolate(tick + delta).floatValue();
-
-                        player.setYaw(yawHead);
-                        player.setHeadYaw(yawHead);
-                        player.setPitch(pitch);
-                        player.setBodyYaw(yawBody);
-                        player.prevYaw = yawHead;
-                        player.prevHeadYaw = yawHead;
-                        player.prevPitch = pitch;
-                        player.prevBodyYaw = yawBody;
+                        this.syncPlayerAngles(player, replay, propertyTick);
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Render-path angle sync: sample once at fractional {@code tick}
+     * ({@code floor + partial}) and pin prev=current so the entity render lerp
+     * does not blend a second partial-tick (Replay Shake choppiness).
+     */
+    private void syncActorAngles(ActorEntity actor, Replay replay, float tick)
+    {
+        float yaw = FilmModifierPlayback.overlayEntityChannel(
+            "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float pitch = FilmModifierPlayback.overlayEntityChannel(
+            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick
+        );
+        float headYaw = FilmModifierPlayback.overlayEntityChannel(
+            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float bodyYaw = FilmModifierPlayback.overlayEntityChannel(
+            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick
+        );
+
+        actor.setYaw(yaw);
+        actor.setPitch(pitch);
+        actor.setHeadYaw(headYaw);
+        actor.setBodyYaw(bodyYaw);
+        actor.prevYaw = yaw;
+        actor.prevPitch = pitch;
+        actor.prevHeadYaw = headYaw;
+        actor.prevBodyYaw = bodyYaw;
+    }
+
+    private void syncPlayerAngles(PlayerEntity player, Replay replay, float tick)
+    {
+        float yawHead = FilmModifierPlayback.overlayEntityChannel(
+            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float yawBody = FilmModifierPlayback.overlayEntityChannel(
+            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float pitch = FilmModifierPlayback.overlayEntityChannel(
+            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick
+        );
+
+        player.setYaw(yawHead);
+        player.setHeadYaw(yawHead);
+        player.setPitch(pitch);
+        player.setBodyYaw(yawBody);
+        player.prevYaw = yawHead;
+        player.prevHeadYaw = yawHead;
+        player.prevPitch = pitch;
+        player.prevBodyYaw = yawBody;
+    }
+
+    private void clearActorOrMorphPlayback(Map<String, Integer> actors, Replay replay)
+    {
+        if (actors == null || replay == null)
+        {
+            return;
+        }
+
+        Integer entityId = actors.get(replay.getId());
+
+        if (entityId == null || MinecraftClient.getInstance().world == null)
+        {
+            return;
+        }
+
+        Entity anEntity = MinecraftClient.getInstance().world.getEntityById(entityId);
+
+        if (anEntity instanceof ActorEntity actor && actor.isAlive())
+        {
+            FilmModifierPlayback.clearTree(actor.getForm());
+        }
+        else if (anEntity instanceof PlayerEntity player)
+        {
+            Morph morph = Morph.getMorph(player);
+
+            if (morph != null)
+            {
+                FilmModifierPlayback.clearTree(morph.getForm());
             }
         }
     }
@@ -847,11 +588,17 @@ public abstract class BaseFilmController
             if (id != null && id == actor.getId() && replay.enabled.get() && entity != null
                 && this.canUpdate(i, replay, entity, UpdateMode.RENDER))
             {
-                return new ActorReplayPresentation.Sample(replay, entity, this.entities, this.getTransition(entity, transition));
+                return new ActorReplayPresentation.Sample(replay, entity, this.entities, this.getTransition(entity, transition), replay.getTick(this.getTick()));
             }
         }
 
         return null;
+    }
+
+    /** Whether the keyframes of the replay (and the modifiers over them) decide the transform of the entity, or the player does. */
+    protected boolean replayDrivesEntity(IEntity entity)
+    {
+        return true;
     }
 
     public boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)

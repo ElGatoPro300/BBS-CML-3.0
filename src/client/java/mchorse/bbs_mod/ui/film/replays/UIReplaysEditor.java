@@ -1,37 +1,22 @@
 package mchorse.bbs_mod.ui.film.replays;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.audio.SoundBuffer;
-import mchorse.bbs_mod.audio.Waveform;
-import mchorse.bbs_mod.camera.Camera;
-import mchorse.bbs_mod.camera.CameraUtils;
-import mchorse.bbs_mod.camera.clips.ClipFactoryData;
-import mchorse.bbs_mod.camera.clips.misc.AudioClip;
-import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.film.UIClipsPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.pov.PovOverlayMenus;
-import mchorse.bbs_mod.ui.film.replays.overlays.UIAnimationToPoseOverlayPanel;
-import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -40,34 +25,16 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
-import mchorse.bbs_mod.ui.utils.Scale;
-import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.Pair;
-import mchorse.bbs_mod.utils.PlayerUtils;
-import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.StringUtils;
-import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
-import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
-
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.world.World;
-
-import org.joml.Vector3d;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -202,59 +169,13 @@ public class UIReplaysEditor extends UIElement {
     }
 
     public static boolean renderBackground(
-            UIContext context,
-            UIKeyframes keyframes,
-            Clips camera,
-            int clipOffset
-    ) {
-        if (!BBSSettings.audioWaveformVisibleInKeyframes.get()) {
-            return false;
-        }
-
-        Scale scale = keyframes.getXAxis();
-        boolean renderedOnce = false;
-
-        for (Clip clip : camera.get()) {
-            if (clip instanceof AudioClip audioClip) {
-                Link link = audioClip.audio.get();
-
-                if (link == null) {
-                    continue;
-                }
-
-                SoundBuffer buffer = BBSModClient.getSounds().get(link, true);
-
-                if (buffer == null || buffer.getWaveform() == null) {
-                    continue;
-                }
-
-                Waveform wave = buffer.getWaveform();
-
-                if (wave != null) {
-                    int audioOffset = audioClip.offset.get();
-                    float offset = audioClip.tick.get() - clipOffset;
-                    int duration = Math.min((int) (wave.getDuration() * 20), clip.duration.get());
-
-                    int x1 = (int) scale.to(offset);
-                    int x2 = (int) scale.to(offset + duration);
-
-                    wave.render(
-                            context.batcher,
-                            Colors.WHITE,
-                            x1,
-                            keyframes.area.y + 15,
-                            x2 - x1,
-                            20,
-                            TimeUtils.toSeconds(audioOffset),
-                            TimeUtils.toSeconds(audioOffset + duration)
-                    );
-
-                    renderedOnce = true;
-                }
-            }
-        }
-
-        return renderedOnce;
+        UIContext context,
+        UIKeyframes keyframes,
+        Clips camera,
+        int clipOffset
+    )
+    {
+        return ReplayKeyframeContextAndBg.renderBackground(context, keyframes, camera, clipOffset);
     }
 
     public UIReplaysEditor(UIFilmPanel filmPanel) {
@@ -468,123 +389,22 @@ public class UIReplaysEditor extends UIElement {
                 UIKeyframes view = this.keyframeEditor.view;
 
                 renderBackground(context, view, this.film.camera, 0);
-
-                UIClipsPanel cameraEditor = this.filmPanel.cameraEditor;
-                Clip clip = cameraEditor.getClip();
-
-                if (clip != null && BBSSettings.editorClipPreview.get())
-                {
-                    Scale scale = view.getXAxis();
-                    float offset = clip.tick.get();
-                    int duration = clip.duration.get();
-                    int x1 = (int) scale.to(offset);
-                    int x2 = (int) scale.to(offset + duration);
-
-                    ClipFactoryData data = cameraEditor.clips.getFactory().getData(clip);
-                    int color = data == null ? BBSSettings.primaryColor.get() : (Colors.A100 | data.color);
-                    int topColor = Colors.setA(color, 0.25F);
-                    int bottomColor = Colors.setA(color, 0.03F);
-                    int lineColor = Colors.setA(color, 0.40F);
-
-                    int y = view.area.y;
-                    int ey = view.area.ey();
-
-                    context.batcher.gradientVBox(x1, y, x2, ey, topColor, bottomColor);
-                    context.batcher.box(x1, y, x1 + 1, ey, lineColor);
-                    context.batcher.box(x2 - 1, y, x2, ey, lineColor);
-                }
+                ReplayKeyframeContextAndBg.renderClipPreviewOverlay(context, view, this.filmPanel.cameraEditor);
             });
             this.keyframeEditor.view.duration(() -> this.film.camera.calculateDuration());
-            this.keyframeEditor.view.context(menu -> {
-                UIKeyframeSheet clicked = this.keyframeEditor.view.getGraph().getSheet(this.getContext().mouseY);
-                if (this.category == ReplayCategory.POV_ACTIONS || this.category == ReplayCategory.POV_HUD || this.category == ReplayCategory.POV)
-                {
-                    PovOverlayMenus.add(menu, this.getContext(), this.replay,
-                        this.replay == null ? 0 : this.replay.getTick(this.filmPanel.getCursor()), clicked, this::updateChannelsList);
-                }
-                PoseTrackMenus.add(menu, this.keyframeEditor.view.getDopeSheet(), clicked, this::updateChannelsList);
-                Form sheetForm = clicked != null && clicked.property != null ? FormUtils.getForm(clicked.property) : null;
-                if (sheetForm instanceof ModelForm modelForm) {
-                    UIKeyframeSheet sheet = clicked;
-
-                    if (sheet != null
-                            && sheet.channel.getFactory() == KeyframeFactories.POSE
-                            && StringUtils.fileName(sheet.id).equals("pose")) {
-                        menu.action(Icons.POSE, UIKeys.FILM_REPLAY_CONTEXT_ANIMATION_TO_KEYFRAMES, () -> {
-                            ModelInstance model = ModelFormRenderer.getModel(modelForm);
-
-                            if (model != null) {
-                                UIOverlay.addOverlay(
-                                        this.getContext(),
-                                        new UIAnimationToPoseOverlayPanel(
-                                                (animationKey, onlyKeyframes, length, step) -> {
-                                                    int current = this.filmPanel.getCursor();
-                                                    IEntity entity = this.filmPanel.getController().getCurrentEntity();
-
-                                                    UIReplaysEditorUtils.animationToPoseKeyframes(
-                                                            this.keyframeEditor,
-                                                            sheet,
-                                                            modelForm,
-                                                            entity,
-                                                            current,
-                                                            animationKey,
-                                                            onlyKeyframes,
-                                                            length,
-                                                            step
-                                                    );
-                                                },
-                                                modelForm,
-                                                sheet
-                                        ),
-                                        200,
-                                        197
-                                );
-                            }
-                        });
-                    }
-
-                    boolean isPoseTrack
-                            = sheet != null
-                            && sheet.channel.getFactory() == KeyframeFactories.POSE
-                            && PerLimbService.isPoseName(StringUtils.fileName(sheet.id));
-
-                    boolean limbTracksOn = sheetForm instanceof ModelForm m && m.boneTracks.get();
-
-                    if (!this.category.isPov() && isPoseTrack && sheet.selection.hasAny() && limbTracksOn) {
-                        ModelForm poseModelForm = sheetForm instanceof ModelForm m ? m : modelForm;
-                        menu.action(Icons.LIMB, UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS, () -> {
-                            UIReplaysEditorUtils.posesToLimbTracks(this.replay, sheet, poseModelForm);
-
-                            sheet.selection.removeSelected();
-                            this.updateChannelsList();
-                        });
-                    }
-                }
-
-                if (this.keyframeEditor.view.getGraph() instanceof UIKeyframeDopeSheet) {
-                    menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () -> {
-                        Set<String> disabledSet = ReplayChannelSheetBuilder.normalizeDisabledFilters(BBSSettings.disabledSheets.get());
-                        Map<String, Integer> keyToColor = new HashMap<>();
-                        for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets()) {
-                            String k = ReplayChannelSheetBuilder.filterKey(sheet);
-                            keyToColor.put(k, sheet.color);
-                        }
-                        UIKeyframeSheetFilterOverlayPanel panel = new UIKeyframeSheetFilterOverlayPanel(
-                                disabledSet,
-                                this.keys,
-                                keyToColor,
-                                this.filterLabels
-                        );
-
-                        UIOverlay.addOverlay(this.getContext(), panel, 240, 0.9F);
-
-                        panel.onClose(e -> {
-                            BBSSettings.disabledSheets.set(disabledSet);
-                            this.updateChannelsList();
-                        });
-                    });
-                }
-            });
+            this.keyframeEditor.view.trackPickHandler(sheet ->
+                this.filmPanel.modifierTrackPick.tryPick(sheet)
+            );
+            this.keyframeEditor.view.trackPickHighlight(sheet ->
+                this.filmPanel.modifierTrackPick.shouldHighlight(sheet)
+            );
+            this.keyframeEditor.view.trackPickActive(() ->
+                this.filmPanel.modifierTrackPick.isActive()
+            );
+            this.keyframeEditor.view.trackPickCancel(this.filmPanel.modifierTrackPick::cancel);
+            this.keyframeEditor.view.context(menu ->
+                ReplayKeyframeContextAndBg.populateContextMenu(this, this.filmPanel, menu, this.keys, this.filterLabels)
+            );
 
             Map<String, Boolean> collapsed = this.collapsedTrackGroupsByReplay.getOrDefault(
                 this.trackGroupStateKey(this.replay, this.category.isPov()), Collections.emptyMap());
@@ -611,6 +431,7 @@ public class UIReplaysEditor extends UIElement {
                 Collections.emptySet()
             );
             this.keyframeEditor.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabMetas, expandedPoseIds);
+            this.keyframeEditor.view.getDopeSheet().configurePoseEye(this::hasHiddenBones, this::showsHiddenBones, this::toggleHiddenBones);
             this.keyframeEditor.view.getDopeSheet().poseTree.restore(collapsed);
 
             this.add(this.keyframeEditor);
@@ -626,6 +447,39 @@ public class UIReplaysEditor extends UIElement {
         if (this.keyframeEditor != null && lastEditor == null) {
             this.keyframeEditor.view.resetView();
         }
+    }
+
+    /** Whether the form of a pose track hides bones of its model, which is what the eye of the track is for. */
+    private boolean hasHiddenBones(UIKeyframeSheet sheet)
+    {
+        Form form = sheet.property == null ? null : FormUtils.getForm(sheet.property);
+        ModelInstance model = ModifierLimbTreeFiller.modelOf(form);
+
+        return model != null && !model.getEffectiveDisabledBones().isEmpty();
+    }
+
+    private boolean showsHiddenBones(UIKeyframeSheet sheet)
+    {
+        return this.replay != null && this.replay.shownHiddenBones.get().contains(sheet.id);
+    }
+
+    /** Lists the tracks of the hidden bones of a pose track, or stops listing them; the choice is saved with the film. */
+    private void toggleHiddenBones(UIKeyframeSheet sheet)
+    {
+        if (this.replay == null)
+        {
+            return;
+        }
+
+        Set<String> shown = new HashSet<>(this.replay.shownHiddenBones.get());
+
+        if (!shown.remove(sheet.id))
+        {
+            shown.add(sheet.id);
+        }
+
+        this.replay.shownHiddenBones.set(shown);
+        this.updateChannelsList();
     }
 
     private void savePoseTabState(Replay replay)
@@ -701,177 +555,31 @@ public class UIReplaysEditor extends UIElement {
         }
     }
 
+    @Override
+    public void setVisible(boolean visible)
+    {
+        super.setVisible(visible);
+
+        /* Keep the dope sheet with the timeline; editArea panel sync uses propertiesVisible. */
+        if (this.keyframeEditor != null)
+        {
+            this.keyframeEditor.setVisible(visible);
+        }
+    }
+
     public void pickForm(Form form, String bone) {
         UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.filmPanel, form, bone);
     }
 
-    public boolean clickViewport(UIContext context, Area area) {
-        if (this.filmPanel.isFlying() && area.isInside(context)) {
-            if (context.mouseButton == 0 && this.filmPanel.getController().orbit.enabled) {
-                this.filmPanel.getController().orbit.start(context);
-
-                return true;
-            }
-            if (context.mouseButton == 2) {
-                if (Window.isKeyPressed(Keys.FLIGHT_ORBIT.getMainKey())
-                        && this.filmPanel.getController().orbit.enabled) {
-                    this.filmPanel.getController().orbit.start(context);
-                } else {
-                    this.filmPanel.dashboard.orbit.start(2, context.mouseX, context.mouseY);
-                }
-
-                return true;
-            }
-        }
-
-        if (this.filmPanel.isFlying()) {
-            return false;
-        }
-
-        if (this.filmPanel.getController().picking.mouseClicked(context))
-        {
-            return true;
-        }
-
-        if (this.category.isPov())
-        {
-            return false;
-        }
-
-        StencilFormFramebuffer stencil = this.filmPanel.getController().getStencil();
-
-        if (stencil.hasPicked()) {
-            Pair<Form, String> pair = stencil.getPicked();
-
-            if (pair != null && context.mouseButton < 2) {
-                if (!this.isVisible()) {
-                    this.filmPanel.showPanel(this);
-                }
-
-                if (context.mouseButton == 0) {
-                    if (Window.isCtrlPressed()) {
-                        UIReplaysEditorUtils.offerAdjacent(
-                                this.getContext(),
-                                pair.a,
-                                pair.b,
-                                bone -> this.pickForm(pair.a, bone)
-                        ); 
-                    }else if (Window.isShiftPressed()) {
-                        UIReplaysEditorUtils.offerHierarchy(
-                                this.getContext(),
-                                pair.a,
-                                pair.b,
-                                bone -> this.pickForm(pair.a, bone)
-                        ); 
-                    }else {
-                        this.pickForm(pair.a, pair.b);
-                    }
-
-                    return true;
-                } else if (context.mouseButton == 1) {
-                    if (Window.isCtrlPressed()) {
-                        UIReplaysEditorUtils.offerAdjacent(this.getContext(), pair.a, pair.b, bone
-                                -> UIReplaysEditorUtils.pickForm(
-                                        this.keyframeEditor,
-                                        this.filmPanel,
-                                        pair.a,
-                                        bone,
-                                        true
-                                )
-                        );
-
-                        return true;
-                    } else if (Window.isShiftPressed()) {
-                        UIReplaysEditorUtils.offerHierarchy(this.getContext(), pair.a, pair.b, bone
-                                -> UIReplaysEditorUtils.pickForm(
-                                        this.keyframeEditor,
-                                        this.filmPanel,
-                                        pair.a,
-                                        bone,
-                                        true
-                                )
-                        );
-
-                        return true;
-                    } else {
-                        UIReplaysEditorUtils.pickForm(
-                                this.keyframeEditor,
-                                this.filmPanel,
-                                pair.a,
-                                pair.b,
-                                true
-                        );
-
-                        return true;
-                    }
-                }
-            }
-        } else if (context.mouseButton == 1 && this.isVisible()) {
-            World world = MinecraftClient.getInstance().world;
-            Camera camera = this.filmPanel.getCamera();
-
-            BlockHitResult blockHitResult = RayTracing.rayTrace(
-                    world,
-                    RayTracing.fromVector3d(camera.position),
-                    RayTracing.fromVector3f(
-                            CameraUtils.getMouseDirection(
-                                    camera.projection,
-                                    camera.view,
-                                    context.mouseX,
-                                    context.mouseY,
-                                    area.x,
-                                    area.y,
-                                    area.w,
-                                    area.h
-                            )
-                    ),
-                    256F
-            );
-
-            if (blockHitResult.getType() != HitResult.Type.MISS) {
-                Vector3d vec = new Vector3d(
-                        blockHitResult.getPos().x,
-                        blockHitResult.getPos().y,
-                        blockHitResult.getPos().z
-                );
-
-                if (Window.isShiftPressed()) {
-                    vec = new Vector3d(
-                            Math.floor(vec.x) + 0.5D,
-                            Math.round(vec.y),
-                            Math.floor(vec.z) + 0.5D
-                    );
-                }
-
-                final Vector3d finalVec = vec;
-
-                context.replaceContextMenu(menu -> {
-                    float pitch = 0F;
-                    float yaw = MathUtils.toDeg(camera.rotation.y);
-
-                    menu.action(Icons.ADD, UIKeys.FILM_REPLAY_CONTEXT_ADD, ()
-                            -> this.replaysList.replays.addReplay(finalVec, pitch, yaw)
-                    );
-                    menu.action(Icons.POINTER, UIKeys.FILM_REPLAY_CONTEXT_MOVE_HERE, ()
-                            -> this.moveReplay(finalVec.x, finalVec.y, finalVec.z)
-                    );
-                });
-
-                return true;
-            }
-        }
-
-        if (area.isInside(context) && this.filmPanel.getController().orbit.enabled) {
-            this.filmPanel.getController().orbit.start(context);
-
-            return true;
-        }
-
-        return false;
+    public boolean clickViewport(UIContext context, Area area)
+    {
+        return ReplayViewportInput.clickViewport(this, this.filmPanel, context, area);
     }
 
-    public void close() {
-        if (this.film != null) {
+    public void close()
+    {
+        if (this.film != null)
+        {
             lastFilm = this.film.getId();
             Replay r = this.getReplay();
 
@@ -879,30 +587,9 @@ public class UIReplaysEditor extends UIElement {
         }
     }
 
-    public void teleport() {
-        if (this.filmPanel.getData() == null) {
-            return;
-        }
-
-        Replay replay = this.getReplay();
-
-        if (replay != null) {
-            int tick = this.filmPanel.getCursor();
-            double x = replay.keyframes.x.interpolate(tick);
-            double y = replay.keyframes.y.interpolate(tick);
-            double z = replay.keyframes.z.interpolate(tick);
-            float yaw = replay.keyframes.yaw.interpolate(tick).floatValue();
-            float headYaw = replay.keyframes.headYaw.interpolate(tick).floatValue();
-            float bodyYaw = replay.keyframes.bodyYaw.interpolate(tick).floatValue();
-            float pitch = replay.keyframes.pitch.interpolate(tick).floatValue();
-            ClientPlayerEntity player = MinecraftClient.getInstance().player;
-
-            PlayerUtils.teleport(x, y, z, headYaw, pitch);
-            player.setYaw(yaw);
-            player.setHeadYaw(headYaw);
-            player.setBodyYaw(bodyYaw);
-            player.setPitch(pitch);
-        }
+    public void teleport()
+    {
+        ReplayViewportInput.teleport(this.filmPanel, this.getReplay());
     }
 
     @Override
@@ -914,6 +601,18 @@ public class UIReplaysEditor extends UIElement {
         );
 
         super.render(context);
+
+        /* 2.2-style interaction hint card (bottom-left of Channels timeline). */
+        if (this.timelineVisible && this.filmPanel.modifierTrackPick.isActive())
+        {
+            Area hintArea = this.keyframeEditor != null ? this.keyframeEditor.view.area : this.area;
+
+            ModifierTrackPickVisuals.renderHint(
+                context,
+                hintArea,
+                UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT
+            );
+        }
     }
 
     @Override

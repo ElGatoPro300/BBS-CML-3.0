@@ -19,6 +19,14 @@
                 0,
                 0
             ]
+        },
+        {
+            "name": "Fade",
+            "type": "float",
+            "count": 1,
+            "values": [
+                1
+            ]
         }
     ],
     "blend": {

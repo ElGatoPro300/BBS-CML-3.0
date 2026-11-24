@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.controller.ControllerProfile;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
@@ -25,6 +26,8 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
@@ -37,7 +40,6 @@ import mchorse.bbs_mod.utils.resources.LinkUtils;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
@@ -96,6 +98,9 @@ public class ModelInstance implements IModelInstance
     public ArmorSlot fpOffhand;
 
     private Map<ModelGroup, ModelVAO> vaos = new HashMap<>();
+    /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
+    private final OutlineShellSet outlineShells = new OutlineShellSet();
+    private OutlineBobjHull bobjHull;
 
     public ModelInstance(String id, IModel model, Animations animations, Link texture)
     {
@@ -145,6 +150,22 @@ public class ModelInstance implements IModelInstance
     public ControllerProfile getAnimationController()
     {
         return this.animationController;
+    }
+
+    /** @return the hull of the outline (Geometry) of a BOBJ model, made on the first request; render thread only */
+    public OutlineBobjHull getBobjHull(BOBJModel bobj)
+    {
+        if (this.bobjHull == null)
+        {
+            this.bobjHull = new OutlineBobjHull(bobj);
+        }
+
+        return this.bobjHull;
+    }
+
+    public OutlineShellSet getOutlineShells()
+    {
+        return this.outlineShells;
     }
 
     public Map<ModelGroup, ModelVAO> getVaos()
@@ -347,6 +368,13 @@ public class ModelInstance implements IModelInstance
         }
 
         this.vaos.clear();
+        this.outlineShells.delete();
+
+        if (this.bobjHull != null)
+        {
+            this.bobjHull.delete();
+            this.bobjHull = null;
+        }
     }
 
     /* Rendering */
@@ -436,14 +464,31 @@ public class ModelInstance implements IModelInstance
         }
     }
 
-    public void render(MatrixStack stack, ShaderProgramKey programKey, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
+    /**
+     * The format the mesh is built in for a program: the one of the entity programs, or position and texture only for a
+     * program that takes nothing else (the glint of vanilla). The renderers write every element of the entity format; a
+     * builder ignores the ones its format does not have.
+     */
+    private static VertexFormat formatOf(Supplier<ShaderProgram> program)
     {
-        this.render(stack, programKey, color, light, overlay, stencilMap, keys, Map.of(), true);
+        ShaderProgram shader = program.get();
+
+        if (BBSShaders.isPositionTextureProgram(shader))
+        {
+            return VertexFormats.POSITION_TEXTURE;
+        }
+
+        return VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
     }
 
-    public void render(MatrixStack stack, ShaderProgramKey programKey, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    public void render(MatrixStack stack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
     {
-        this.render(stack, () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(programKey), color, light, overlay, stencilMap, keys, textures, originalMaterials, MaterialDrawSettings.defaults());
+        this.render(stack, program, color, light, overlay, stencilMap, keys, Map.of(), true);
+    }
+
+    public void render(MatrixStack stack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    {
+        this.render(stack, program, color, light, overlay, stencilMap, keys, textures, originalMaterials, MaterialDrawSettings.defaults());
     }
 
     public void render(MatrixStack stack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
@@ -480,7 +525,7 @@ public class ModelInstance implements IModelInstance
             {
                 RenderSystem.setShader(program.get());
 
-                BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+                BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, formatOf(program));
                 CubicRenderer.processRenderModel(renderProcessor, builder, stack, model);
                 BuiltBuffer built = builder.endNullable();
 

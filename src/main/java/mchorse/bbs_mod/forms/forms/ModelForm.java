@@ -51,12 +51,6 @@ public class ModelForm extends Form implements IPosedForm
     public final ValueIKControls ik = new ValueIKControls("ik", new IKControls());
     public final ValuePhysicsControls physics = new ValuePhysicsControls("physics", new PhysicsControls());
     public final ValueWindControl wind = new ValueWindControl("wind", new WindControl());
-    public final ValueBoolean outline = new ValueBoolean("outline", false);
-    public final ValueColor outlineColor = new ValueColor("outline_color", Color.white());
-    public final ValueFloat outlineThickness = new ValueFloat("outline_thickness", 2F, 0F, 16F);
-    public final ValueBoolean outlineRainbow = new ValueBoolean("outline_rainbow", false);
-    public final ValueFloat outlineRainbowSpeed = new ValueFloat("outline_rainbow_speed", 1F, 0F, 10F);
-    public final ValueFloat outlineRainbowScale = new ValueFloat("outline_rainbow_scale", 1F, 0.1F, 10F);
 
     public final List<ValuePose> additionalOverlays = new ArrayList<>();
 
@@ -98,12 +92,6 @@ public class ModelForm extends Form implements IPosedForm
         this.add(this.ik);
         this.add(this.physics);
         this.add(this.wind);
-        this.add(this.outline);
-        this.add(this.outlineColor);
-        this.add(this.outlineThickness);
-        this.add(this.outlineRainbow);
-        this.add(this.outlineRainbowSpeed);
-        this.add(this.outlineRainbowScale);
     }
 
     @Override

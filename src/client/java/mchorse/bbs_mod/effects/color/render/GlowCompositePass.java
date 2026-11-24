@@ -20,9 +20,23 @@ import org.lwjgl.opengl.GL30;
 /** Shared scratch targets filter occluded sources before a separable, half-resolution blur. */
 final class GlowCompositePass implements AutoCloseable
 {
+    /** The radius, in viewport pixels, from which the halo has its full strength. */
+    private static final float FADE_RADIUS = 8F;
+
     private final GlowTargets visible = new GlowTargets(false);
     private final GlowTargets horizontal = new GlowTargets(false);
     private Texture sceneDepth;
+
+    /**
+     * The strength of the halo by its radius. A normalised blur of a tiny radius leaves the silhouette at full radiance on top of the
+     * form, so the halo grows from nothing over the first pixels instead of appearing at once.
+     */
+    static float fade(float radius)
+    {
+        float t = Math.max(0F, Math.min(1F, radius / FADE_RADIUS));
+
+        return t * t * (3F - 2F * t);
+    }
 
     void render(GlowView view, float radius, boolean jittered)
     {
@@ -74,10 +88,13 @@ final class GlowCompositePass implements AutoCloseable
                 state.restoreViewport();
                 RenderSystem.enableBlend();
                 GL14.glBlendEquation(GL14.GL_FUNC_ADD);
+                /* The program writes the light in rgb and 0 in alpha, to be added; the blend of its json is not applied by the
+                 * game, and the default one would multiply the light by that alpha and add nothing. */
                 RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
                 ShaderProgram composite = BBSShaders.getGlowComposite();
                 RenderSystem.setShaderTexture(0, this.horizontal.buffer.getMainTexture().id);
                 composite.getUniform("Direction").set(0F, radius / height);
+                composite.getUniform("Fade").set(fade(radius));
                 FullscreenPass.draw(composite);
             }
         });

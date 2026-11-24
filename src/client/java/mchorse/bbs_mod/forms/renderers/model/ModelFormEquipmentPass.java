@@ -1,0 +1,399 @@
+package mchorse.bbs_mod.forms.renderers.model;
+
+import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
+import mchorse.bbs_mod.client.renderer.item.HeldItemTint;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.IAnimator;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.ArmorSlot;
+import mchorse.bbs_mod.cubic.model.ArmorType;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.render.vanilla.ElytraRenderer;
+import mchorse.bbs_mod.cubic.render.vanilla.SoftArmorDebug;
+import mchorse.bbs_mod.effects.glint.render.GlintContext;
+import mchorse.bbs_mod.effects.glint.render.GlintElementViews;
+import mchorse.bbs_mod.effects.glint.render.GlintEquipmentPass;
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.item.ModelTransformationMode;
+import net.minecraft.util.math.RotationAxis;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+
+/**
+ * Renders held items, worn armor/elytra, and head slot equipment anchored to a model's captured bone matrices.
+ */
+final class ModelFormEquipmentPass
+{
+    private final ModelForm form;
+    private final MatrixCache bones;
+    private final Supplier<IAnimator> animator;
+    private final ModelFormSoftDraw softDraw;
+    private final ElytraRenderer elytra = new ElytraRenderer();
+    private final HeadSlotRenderer headSlot;
+    private final ControllerItemRuntime controllerItems = new ControllerItemRuntime();
+    private PlayerAnimationEntity itemEntity;
+
+    ModelFormEquipmentPass(ModelForm form, MatrixCache bones, Supplier<IAnimator> animator, ModelFormSoftDraw softDraw)
+    {
+        this.form = form;
+        this.bones = bones;
+        this.animator = animator;
+        this.softDraw = softDraw;
+        this.headSlot = new HeadSlotRenderer(bones);
+    }
+
+    void render(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, Color color, int light, boolean ui, float transition, GlintTable glintTable)
+    {
+        boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
+        Runnable held = () ->
+        {
+            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ModelTransformationMode.THIRD_PERSON_LEFT_HAND : ModelTransformationMode.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, ui, OverlayTexture.DEFAULT_UV, light, transition);
+            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ModelTransformationMode.THIRD_PERSON_RIGHT_HAND : ModelTransformationMode.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, ui, OverlayTexture.DEFAULT_UV, light, transition);
+        };
+        Runnable worn = () ->
+        {
+            if (model.model instanceof BOBJModel bobj && bobj.getArmor() != null)
+            {
+                bobj.getArmor().render(target, stack, program, color, this.form.armorOpacity.get() ? color.a : 1F, light, OverlayTexture.DEFAULT_UV);
+            }
+            else
+            {
+                for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+                {
+                    this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, OverlayTexture.DEFAULT_UV, light, transition, ui);
+                }
+            }
+        };
+        Runnable head = () ->
+        {
+            if (GlintContext.acceptsHost(model.getHeadBone()))
+            {
+                this.headSlot.render(target, model, stack, color, ui, OverlayTexture.DEFAULT_UV, light);
+            }
+        };
+
+        held.run();
+
+        if (SoftArmorDebug.ON)
+        {
+            this.logAnchors(model);
+        }
+
+        worn.run();
+        head.run();
+
+        /* The glint over what the limbs without geometry carry, when a Glint modifier asks for it */
+        GlintEquipmentPass.render(GlintElementViews.baseOf(glintTable), color.a, (bone) -> !this.hasGeometry(model, bone), held, worn, head);
+    }
+
+    /** The bone each armor slot is attached to, its ancestors and the nearest one with geometry: the limb the armor dresses. */
+    private void logAnchors(ModelInstance model)
+    {
+        if (!(model.model instanceof Model cubic))
+        {
+            return;
+        }
+
+        for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+        {
+            ModelGroup anchor = null;
+
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (group.id.equals(entry.getValue().group))
+                {
+                    anchor = group;
+                }
+            }
+
+            StringBuilder chain = new StringBuilder();
+            String limb = "none";
+
+            for (ModelGroup group = anchor; group != null; group = group.parent)
+            {
+                boolean geometry = !group.cubes.isEmpty() || !group.meshes.isEmpty();
+
+                chain.append(group.id).append(geometry ? "(geometry)" : "").append(" < ");
+
+                if (geometry && limb.equals("none"))
+                {
+                    limb = group.id;
+                }
+            }
+
+            SoftArmorDebug.log("anchor type={} group={} found={} chain={} nearest limb with geometry={}", entry.getKey(), entry.getValue().group, anchor != null, chain, limb);
+        }
+    }
+
+    /**
+     * The opacity of the armor of a slot: it follows the opacity of the form only when the form, the anchor of the slot or
+     * a group between it and the limb it is anchored to (its nearest ancestor with geometry, the limb included) asks for it,
+     * and it takes the color alpha of that limb.
+     */
+    private float armorAlpha(ModelInstance model, ArmorSlot slot, float formAlpha)
+    {
+        boolean limbApplies = false;
+        float limbAlpha = 1F;
+
+        if (model.model instanceof Model cubic)
+        {
+            ModelGroup limb = null;
+
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (group.id.equals(slot.group))
+                {
+                    limb = group;
+                }
+            }
+
+            /* The flag counts on the anchor of the slot itself and on every group up to the limb with geometry, so two
+             * slots that hang from the same limb (the chest and the leggings) can also be told apart by their anchors. */
+            ModelGroup geometry = null;
+
+            for (ModelGroup group = limb; group != null && geometry == null; group = group.parent)
+            {
+                limbApplies |= group.armorOpacity;
+
+                if (!group.cubes.isEmpty() || !group.meshes.isEmpty())
+                {
+                    geometry = group;
+                }
+            }
+
+            if (geometry != null)
+            {
+                limb = geometry;
+            }
+
+            if (limb != null)
+            {
+                limbAlpha = limb.color.a;
+            }
+        }
+        else if (model.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone bone : bobj.getAllBOBJBones())
+            {
+                if (bone.name.equals(slot.group))
+                {
+                    BOBJBone geometry = null;
+
+                    for (BOBJBone parent = bone; parent != null; parent = parent.parentBone)
+                    {
+                        limbApplies |= parent.armorOpacity;
+
+                        if (geometry == null && bobj.boneDeformsMesh(parent.index))
+                        {
+                            geometry = parent;
+                        }
+                    }
+
+                    /* The limb is the nearest bone that deforms the mesh, as the nearest group with geometry is for a cubic model. */
+                    if (geometry != null)
+                    {
+                        limbAlpha = geometry.alpha;
+                    }
+                }
+            }
+        }
+
+        return SoftArmorPolicy.armorAlpha(this.form.armorOpacity.get(), limbApplies, formAlpha, limbAlpha);
+    }
+
+    /** Whether a bone of the model has geometry of its own: cubes or meshes, or for a BOBJ model, weights on the mesh. */
+    private boolean hasGeometry(ModelInstance model, String bone)
+    {
+        if (model.model instanceof Model cubic)
+        {
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (group.id.equals(bone))
+                {
+                    return !group.cubes.isEmpty() || !group.meshes.isEmpty();
+                }
+            }
+        }
+        else if (model.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone candidate : bobj.getAllBOBJBones())
+            {
+                if (candidate.name.equals(bone))
+                {
+                    return bobj.boneDeformsMesh(candidate.index);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void renderArmor(IEntity target, ModelInstance model, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
+    {
+        /* A glint redraw for some bones only: the armor anchored elsewhere is not part of it */
+        if (!GlintContext.acceptsHost(armorSlot.group))
+        {
+            return;
+        }
+
+        List<SoftArmorPolicy.LimbPoint> limbs = this.softDraw.limbsOf(armorSlot.group);
+        float armorAlpha = this.armorAlpha(model, armorSlot, color.a);
+
+        /* A soft armor is drawn by the soft queues, which a glint-only redraw does not reach */
+        if (GlintContext.isActive() && SoftArmorPolicy.isSoft(armorAlpha))
+        {
+            return;
+        }
+
+        Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
+
+        if (matrix != null)
+        {
+            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+            stack.push();
+            MatrixStackUtils.multiply(stack, matrix);
+            MatrixStackUtils.applyTransform(stack, armorSlot.transform);
+            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
+
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
+
+            try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, target.getEquipmentStack(type.slot)))
+            {
+                if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA))
+                {
+                    this.elytra.render(stack, consumers, target, light, transition, armorAlpha, ui, limbs);
+                }
+                else
+                {
+                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, armorAlpha, ui, limbs);
+                }
+
+                consumers.draw();
+            }
+            finally
+            {
+                /* The armor tints its vertices with a RecolorVertexConsumer, which leaves its color as the active one. */
+                RecolorVertexConsumer.clearActiveColor();
+                CustomVertexConsumerProvider.clearRunnables();
+            }
+
+            stack.pop();
+
+            RenderSystem.enableBlend();
+            RenderSystem.enableDepthTest();
+        }
+    }
+
+    private void renderItems(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ModelTransformationMode mode, List<ArmorSlot> items, Color color, boolean ui, int overlay, int light, float partial)
+    {
+        ItemStack itemStack = target.getEquipmentStack(slot);
+
+        if (itemStack != null && itemStack.isEmpty())
+        {
+            return;
+        }
+
+        if (GlintContext.acceptsHost(model.getHeadBone()) && this.headSlot.renderSpyglass(target, model, stack, slot, itemStack, color, ui, overlay, light))
+        {
+            return;
+        }
+
+        if (target.getWorld() != null)
+        {
+            if (this.itemEntity == null || this.itemEntity.getWorld() != target.getWorld())
+            {
+                this.itemEntity = new PlayerAnimationEntity(target);
+            }
+
+            this.itemEntity.prepare(target);
+        }
+
+        for (ArmorSlot armorSlot : items)
+        {
+            if (!GlintContext.acceptsHost(armorSlot.group))
+            {
+                continue;
+            }
+
+            Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
+
+            if (matrix != null)
+            {
+                CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+                stack.push();
+                MatrixStackUtils.multiply(stack, matrix);
+                stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90F));
+                stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+                stack.translate(0F, 0.125F, 0F);
+                this.controllerItems.apply(stack, model, this.animator.get(), target, slot, itemStack, ui || target.isRenderingInUI(), partial);
+                MatrixStackUtils.applyTransform(stack, armorSlot.transform);
+
+                SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
+                {
+                    CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
+
+                    long heldTint = HeldItemTint.begin(color);
+
+                    try
+                    {
+                        consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+
+                        /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
+                        if (model.model instanceof BOBJModel)
+                        {
+                            placed.push();
+                            placed.scale(0F, 0F, 0F);
+                            MinecraftClient.getInstance().getItemRenderer().renderItem(null, new ItemStack(Items.OAK_BUTTON), mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, placed, consumers, target.getWorld(), light, overlay, 0);
+                            consumers.draw();
+                            placed.pop();
+                        }
+
+                        MinecraftClient.getInstance().getItemRenderer().renderItem(this.itemEntity, itemStack, mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, placed, consumers, target.getWorld(), light, overlay, 0);
+                        consumers.draw();
+                        consumers.setSubstitute(null);
+                    }
+                    finally
+                    {
+                        HeldItemTint.end(heldTint);
+                        CustomVertexConsumerProvider.clearRunnables();
+                    }
+                });
+
+                stack.pop();
+
+                RenderSystem.enableDepthTest();
+            }
+        }
+    }
+}

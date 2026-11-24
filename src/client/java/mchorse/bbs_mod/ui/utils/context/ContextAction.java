@@ -19,6 +19,12 @@ public class ContextAction
     public IKey keyCategory;
     public int[] keys;
     public int order = -1;
+    public boolean enabled = true;
+    public boolean ellipsize;
+    /** A row with no icon: the label starts near the left edge instead of after the room of the icon. */
+    public boolean noIcon;
+    public IKey tooltip;
+    public int tooltipColor = Colors.WHITE;
     private final UIAnimation highlight = new UIAnimation(UIAnimations.DURATION, Easing.EASE_OUT_CUBIC);
 
     public ContextAction(Icon icon, IKey label, Runnable runnable)
@@ -26,6 +32,47 @@ public class ContextAction
         this.icon = icon;
         this.label = label;
         this.runnable = runnable;
+    }
+
+    public ContextAction enabled(boolean enabled)
+    {
+        this.enabled = enabled;
+
+        return this;
+    }
+
+    public boolean isEnabled()
+    {
+        return this.enabled;
+    }
+
+    public ContextAction withoutIcon()
+    {
+        this.noIcon = true;
+
+        return this;
+    }
+
+    public ContextAction ellipsize()
+    {
+        this.ellipsize = true;
+
+        return this;
+    }
+
+    public ContextAction tooltip(IKey tooltip)
+    {
+        this.tooltip = tooltip;
+
+        return this;
+    }
+
+    public ContextAction tooltip(IKey tooltip, int color)
+    {
+        this.tooltip = tooltip;
+        this.tooltipColor = color;
+
+        return this;
     }
 
     public ContextAction key(IKey keyCategory, int... keys)
@@ -61,15 +108,25 @@ public class ContextAction
 
     public int getWidth(FontRenderer font)
     {
-        return 28 + font.getWidth(this.label.get());
+        return (this.noIcon ? 16 : 28) + font.getWidth(this.label.get());
     }
 
     public void render(UIContext context, FontRenderer font, int x, int y, int w, int h, boolean hover, boolean selected)
     {
-        this.renderBackground(context, x, y, w, h, hover, selected);
+        this.renderBackground(context, x, y, w, h, hover && this.enabled, selected);
 
-        context.batcher.icon(this.icon, x + 2, y + h / 2, 0, 0.5F);
-        context.batcher.text(this.label.get(), x + 22, y + (h - font.getHeight()) / 2 + 1, Colors.WHITE, false);
+        int iconColor = this.enabled ? Colors.WHITE : 0x80ffffff;
+        int textColor = this.enabled ? Colors.WHITE : 0x80ffffff;
+
+        int textX = this.noIcon ? x + 8 : x + 22;
+        String label = this.ellipsize ? font.limitToWidth(this.label.get(), w - (textX - x)) : this.label.get();
+
+        if (!this.noIcon)
+        {
+            context.batcher.icon(this.icon, iconColor, x + 2, y + h / 2, 0, 0.5F);
+        }
+
+        context.batcher.text(label, textX, y + (h - font.getHeight()) / 2 + 1, textColor, false);
     }
 
     protected float updateHighlight(boolean hover)

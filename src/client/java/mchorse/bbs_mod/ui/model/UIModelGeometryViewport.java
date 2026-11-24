@@ -209,7 +209,7 @@ final class UIModelGeometryViewport implements GizmoViewport
         stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
         try
         {
-            this.instance.render(stack, BBSShaders.MODEL_KEY, new Color().set(1F, 1F, 1F), LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, null, null);
+            this.instance.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F), LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, null, null);
         }
         finally
         {

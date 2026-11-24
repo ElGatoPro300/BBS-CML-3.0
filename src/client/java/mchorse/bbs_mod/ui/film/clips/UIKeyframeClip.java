@@ -158,4 +158,10 @@ public class UIKeyframeClip extends UIClip<KeyframeClip>
             data.putString("embed", "keyframe");
         }
     }
+
+    @Override
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return this.keyframes;
+    }
 }

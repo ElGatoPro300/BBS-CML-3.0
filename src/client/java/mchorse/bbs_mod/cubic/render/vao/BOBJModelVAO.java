@@ -7,7 +7,10 @@ import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.rendering.soft.SoftInside;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
@@ -47,6 +50,8 @@ public class BOBJModelVAO
     public int texCoordBuffer;
     public int tangentBuffer;
     private int colorBuffer;
+    /* The rest-pose positions as UV (the Form mapping of the glint under a shader pack), uploaded on first use */
+    private int formUvBuffer;
 
     private float[] tmpVertices;
     private float[] tmpNormals;
@@ -65,6 +70,10 @@ public class BOBJModelVAO
     private float lowestAlpha = 1F;
     private float lowestVisibleAlpha = 1F;
     private boolean vertexAlphaActive;
+    /** Whether every vertex has no opacity (the alphas of the bones that deform them), as of the last update. */
+    private boolean everyVertexHidden;
+    /** Whether the next draws ignore the alpha of the bones (the silhouette of a body that is hidden). */
+    private boolean solidAlpha;
     private ByteBuffer colorBytes;
     private final float[] lastColor = new float[4];
     private boolean colorValid;
@@ -142,8 +151,30 @@ public class BOBJModelVAO
     /**
      * Clean up resources which were used by this  
      */
+    /**
+     * The rest-pose positions of the mesh, projected on the plane of the dominant axis of their normals, as UV: all the limbs share
+     * the space of the armature, so the pattern is one mask over them, attached to the mesh (it does not follow the pose).
+     */
+    private int formUvBuffer()
+    {
+        if (this.formUvBuffer == 0)
+        {
+            this.formUvBuffer = GL30.glGenBuffers();
+
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.formUvBuffer);
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, ModelVAOData.formUv(this.data.posData, this.data.normData, true), GL15.GL_STATIC_DRAW);
+        }
+
+        return this.formUvBuffer;
+    }
+
     public void delete()
     {
+        if (this.formUvBuffer != 0)
+        {
+            GL15.glDeleteBuffers(this.formUvBuffer);
+        }
+
         if (this.gpuSkinning != null)
         {
             this.gpuSkinning.delete();
@@ -244,6 +275,7 @@ public class BOBJModelVAO
         if (BOBJVertexAlpha.isNeutral(this.boneAlphas))
         {
             this.vertexAlphaActive = false;
+            this.everyVertexHidden = false;
 
             return 1F;
         }
@@ -257,6 +289,7 @@ public class BOBJModelVAO
 
             this.lowestAlpha = BOBJVertexAlpha.fill(this.data.weightData, this.data.boneIndexData, this.boneAlphas, this.vertexAlphas);
             this.lowestVisibleAlpha = BOBJVertexAlpha.lowestVisible(this.vertexAlphas);
+            this.everyVertexHidden = this.vertexAlphas.length > 0 && BOBJVertexAlpha.highest(this.vertexAlphas) <= SoftOpacityPolicy.MIN_VISIBLE;
             this.lastBoneAlphas = this.boneAlphas.clone();
             this.colorValid = false;
         }
@@ -264,6 +297,23 @@ public class BOBJModelVAO
         this.vertexAlphaActive = true;
 
         return BOBJVertexAlpha.gateAlpha(this.lowestAlpha, this.lowestVisibleAlpha);
+    }
+
+    /** @return whether every vertex of the mesh has no opacity by the alphas of the bones, as of the last {@link #updateVertexAlpha} */
+    public boolean isEveryVertexHidden()
+    {
+        return this.everyVertexHidden;
+    }
+
+    /** Makes the next draws ignore the alpha of the bones (or stops doing it): a body that is hidden still has its silhouette. */
+    public void setSolidAlpha(boolean solid)
+    {
+        this.solidAlpha = solid;
+    }
+
+    public boolean[] getBoneFilter()
+    {
+        return this.boneFilter;
     }
 
     /** Restricts the next draws to the vertices of these bones (indexed by bone); {@code null} draws everything. */
@@ -499,7 +549,10 @@ public class BOBJModelVAO
         /* Picking derives IDs from UV2, while vertex alpha still masks hidden geometry. */
         this.updateVertexAlpha();
 
-        boolean perVertexColor = this.vertexAlphaActive;
+        /* A program that takes position and texture only (the glint) reads the texture at the slot of the color */
+        boolean positionTexture = BBSShaders.isPositionTextureProgram(shader);
+        /* Picking keeps the per-vertex alpha (it masks hidden geometry); only the glint program has no color slot */
+        boolean perVertexColor = this.vertexAlphaActive && !this.solidAlpha && !positionTexture;
 
         if (perVertexColor)
         {
@@ -524,6 +577,15 @@ public class BOBJModelVAO
 
         GL30.glBindVertexArray(this.vao);
 
+        int previousArrayBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+
+        if (positionTexture)
+        {
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, GlintModelPass.isFormUv() ? this.formUvBuffer() : this.texCoordBuffer);
+            GL30.glVertexAttribPointer(Attributes.COLOR, 2, GL30.GL_FLOAT, false, 0, 0);
+            GL30.glEnableVertexAttribArray(Attributes.COLOR);
+        }
+
         GL30.glEnableVertexAttribArray(Attributes.POSITION);
         GL30.glEnableVertexAttribArray(Attributes.TEXTURE_UV);
         GL30.glEnableVertexAttribArray(Attributes.NORMAL);
@@ -540,7 +602,15 @@ public class BOBJModelVAO
         GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
         GL30.glDisableVertexAttribArray(Attributes.NORMAL);
 
-        if (perVertexColor) GL30.glDisableVertexAttribArray(Attributes.COLOR);
+        if (perVertexColor || positionTexture) GL30.glDisableVertexAttribArray(Attributes.COLOR);
+
+        if (positionTexture)
+        {
+            /* Put the slot of the color back to its own buffer */
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.colorBuffer);
+            GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
+        }
 
         if (bonePicking) GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
         if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);

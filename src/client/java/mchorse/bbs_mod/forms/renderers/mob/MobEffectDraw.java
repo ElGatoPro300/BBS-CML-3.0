@@ -1,0 +1,859 @@
+package mchorse.bbs_mod.forms.renderers.mob;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.RenderStateGuard;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
+import mchorse.bbs_mod.effects.color.render.ColorShaders;
+import mchorse.bbs_mod.effects.color.render.MobColorLimbs;
+import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.effects.glint.render.GlintAtlasPass;
+import mchorse.bbs_mod.effects.glint.render.GlintContext;
+import mchorse.bbs_mod.effects.glint.render.GlintFormUvConsumer;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.colors.Color;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.RotationAxis;
+
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
+
+/**
+ * Executes mob rendering passes: color effects, shader-pack passes, BBS no-shading replay,
+ * glint passes, soft piece deferral, and outline silhouette capture.
+ */
+public final class MobEffectDraw
+{
+    private final Host host;
+    private MobPackColorPass packColors;
+    private boolean bbsProgram;
+    private float shaderGain = 1F;
+
+    public MobEffectDraw(Host host)
+    {
+        this.host = host;
+    }
+
+    public void replay(MobDrawSpec draw)
+    {
+        try (RenderStateGuard guard = new RenderStateGuard())
+        {
+            if (!draw.ui())
+            {
+                BBSRendering.setupMatchingWorldDiffuseLighting();
+            }
+
+            if (draw.capture() != null || draw.ui())
+            {
+                this.drawMob(draw);
+
+                return;
+            }
+
+            MobForm form = this.host.form();
+
+            try (OutlineMobShells.Scope shells = OutlineMobShells.begin(
+                form, false,
+                draw.tint() == null ? 1F : ShellGroupPasses.formOpacityOf(VanillaFormColorPass.wholePlanOf(form), draw.tint().a),
+                draw.stack(), draw.light(), VanillaFormColorPass.wholePlanOf(form), draw.bounds(),
+                draw.glint() == null ? null : GlintModifierPlans.tableOf(form)))
+            {
+                this.drawMob(draw);
+            }
+        }
+    }
+
+    public void replayWithBbsProgram(MobDrawSpec draw)
+    {
+        this.bbsProgram = true;
+
+        try
+        {
+            VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> this.replay(draw)));
+        }
+        finally
+        {
+            this.bbsProgram = false;
+        }
+    }
+
+    public void drawWithoutBody(MobDrawSpec draw)
+    {
+        try (RenderStateGuard guard = new RenderStateGuard())
+        {
+            RenderSystem.colorMask(false, false, false, false);
+            RenderSystem.depthMask(false);
+
+            ModelOutlineRenderer.get().opacity(1F, () -> this.drawMob(draw));
+        }
+    }
+
+    public void captureOutline(MobDrawSpec draw, float opacity)
+    {
+        ModelOutlineRenderer outline = ModelOutlineRenderer.get();
+
+        if (!outline.isActive() || opacity <= 0F)
+        {
+            return;
+        }
+
+        MobDrawSpec silhouette = new MobDrawSpec(
+            SoftFlatDraw.copyOf(draw.stack()), draw.light(), draw.overlay(), draw.target(), null, draw.baked(), draw.delta(),
+            null, false, draw.ui(), draw.values(), draw.pose().copy(), draw.poseOverlay().copy(), draw.texture(),
+            draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion()
+        );
+
+        try (RenderStateGuard guard = new RenderStateGuard())
+        {
+            RenderSystem.colorMask(false, false, false, false);
+            RenderSystem.depthMask(false);
+
+            outline.opacity(opacity, () -> this.drawMob(silhouette));
+        }
+    }
+
+    public boolean deferPieces(MobDrawSpec draw)
+    {
+        boolean pieces = BBSSettings.mobPieceSorting == null || BBSSettings.mobPieceSorting.get();
+        boolean sorted = BBSSettings.mobFaceSorting == null || BBSSettings.mobFaceSorting.get();
+
+        if (!pieces || !sorted || draw.tint() == null || draw.tint().a >= 1F)
+        {
+            return false;
+        }
+
+        MobCapture capture = new MobCapture();
+
+        try (MobCapture ignored = capture.open())
+        {
+            Runnable record = () -> this.withEntityState(draw, () ->
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.host.entity(), 0D, 0D, 0D, draw.delta(), draw.stack(), capture.provider(), draw.light()));
+
+            if (draw.limbs() == null)
+            {
+                record.run();
+            }
+            else
+            {
+                MobLimbFilter.during(draw.limbs(), record);
+            }
+        }
+
+        if (capture.cuboidCount() == 0)
+        {
+            capture.recycle();
+
+            return false;
+        }
+
+        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
+        boolean rest = capture.has(-1);
+        double[] distances = new double[capture.cuboidCount()];
+        int entries = rest ? 1 : 0;
+
+        for (int i = 0; i < distances.length; i++)
+        {
+            distances[i] = capture.distanceSq(i, modelView);
+            entries += distances[i] >= 0D ? 1 : 0;
+        }
+
+        capture.retain(entries);
+
+        double farthest = 0D;
+
+        for (int i = 0; i < distances.length; i++)
+        {
+            if (distances[i] >= 0D)
+            {
+                double distance = distances[i];
+
+                farthest = Math.max(farthest, distance);
+                this.deferPiece(draw, capture, i, () -> distance);
+            }
+        }
+
+        if (rest)
+        {
+            farthest = Math.max(farthest, SoftFlatDraw.eyeDistanceSq(draw.stack()));
+            this.deferPiece(draw, capture, -1, () -> SoftFlatDraw.eyeDistanceSq(draw.stack()));
+        }
+
+        OutlineMobShells.noteQueued(farthest);
+
+        return true;
+    }
+
+    private void deferPiece(MobDrawSpec draw, MobCapture capture, int piece, DoubleSupplier distance)
+    {
+        MobDrawSpec entry = draw.withPiece(capture, piece, MobColorLimbs.planOfBone(draw.colors(), draw.bounds(), capture.boneOf(piece)));
+        boolean queued = SoftFlatDraw.tryDefer(draw.tint().a, draw.ui(), false, true, distance, () ->
+        {
+            try
+            {
+                this.replay(entry);
+            }
+            finally
+            {
+                capture.release();
+            }
+        });
+
+        if (!queued)
+        {
+            capture.release();
+        }
+    }
+
+    public void drawMob(MobDrawSpec draw)
+    {
+        if (draw.limbs() == null)
+        {
+            this.drawMobBones(draw);
+        }
+        else
+        {
+            MobLimbFilter.during(draw.limbs(), () -> this.drawMobBones(draw));
+        }
+    }
+
+    private void drawMobBones(MobDrawSpec draw)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        boolean[] bound = {false};
+        boolean translucent = draw.tint() != null && draw.tint().a < 1F && !BBSRendering.isIrisShadowPass();
+        FormRenderingContext picking = draw.picking();
+        boolean sorted = BBSSettings.mobFaceSorting == null || BBSSettings.mobFaceSorting.get();
+        boolean[] depthOnly = {false};
+        ShaderProgram[] effect = new ShaderProgram[1];
+
+        this.setupLayerHijack(draw, picking, translucent, bound, depthOnly, effect);
+
+        try
+        {
+            if (draw.tint() != null)
+            {
+                consumers.setSubstitute(BBSRendering.getColorConsumer(draw.tint()));
+            }
+
+            this.withEntityState(draw, () -> this.executeBodyAndGlint(draw, consumers, picking, translucent, sorted, bound, depthOnly, effect));
+            consumers.draw();
+        }
+        finally
+        {
+            if (draw.tint() != null)
+            {
+                consumers.setSubstitute(null);
+            }
+
+            if (translucent)
+            {
+                RenderSystem.colorMask(true, true, true, true);
+            }
+
+            if (translucent && !draw.depthWrite())
+            {
+                RenderSystem.depthMask(true);
+            }
+
+            CustomVertexConsumerProvider.clearRunnables();
+        }
+
+        RenderSystem.enableDepthTest();
+    }
+
+    private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, ShaderProgram[] effect)
+    {
+        if (picking != null)
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            {
+                if (!bound[0])
+                {
+                    bindTexture(draw.texture());
+                    bound[0] = true;
+                }
+
+                this.host.setupPicker(picking);
+                RenderSystem.setShader(BBSShaders.getPickerModelsProgram());
+            });
+
+            return;
+        }
+
+        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+        {
+            if (!bound[0])
+            {
+                bindTexture(draw.texture());
+                bound[0] = true;
+            }
+
+            if (this.packColors != null)
+            {
+                this.packColors.layer(layer);
+            }
+
+            MobPackColorPass.applyGain(this.shaderGain);
+
+            if (effect[0] != null)
+            {
+                RenderSystem.enableBlend();
+                RenderSystem.setShader(effect[0]);
+            }
+
+            if (translucent)
+            {
+                RenderSystem.enableBlend();
+
+                if (effect[0] == null && (this.packColors == null || !this.packColors.isRedraw()))
+                {
+                    RenderSystem.defaultBlendFunc();
+                }
+
+                if (depthOnly[0])
+                {
+                    RenderSystem.colorMask(false, false, false, false);
+                    RenderSystem.depthMask(true);
+                }
+                else if (!draw.depthWrite())
+                {
+                    RenderSystem.depthMask(false);
+                }
+            }
+        });
+    }
+
+    private void executeBodyAndGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, FormRenderingContext picking, boolean translucent, boolean sorted, boolean[] bound, boolean[] depthOnly, ShaderProgram[] effect)
+    {
+        if (translucent && picking == null && sorted)
+        {
+            if (this.isPlain(draw))
+            {
+                try (MobQuadSorter sorter = MobQuadSorter.begin())
+                {
+                    this.renderEntity(draw, consumers, draw.light());
+                    sorter.flush();
+                }
+            }
+            else
+            {
+                this.renderEffects(draw, consumers, bound, effect, true);
+            }
+        }
+        else if (translucent && picking == null)
+        {
+            depthOnly[0] = true;
+            this.renderEntity(draw, consumers, draw.light());
+            consumers.draw();
+
+            depthOnly[0] = false;
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            bound[0] = false;
+
+            if (this.isPlain(draw))
+            {
+                this.renderEntity(draw, consumers, draw.light());
+            }
+            else
+            {
+                this.renderEffects(draw, consumers, bound, effect, false);
+            }
+        }
+        else if (picking == null && !this.isPlain(draw))
+        {
+            this.renderEffects(draw, consumers, bound, effect, false);
+        }
+        else
+        {
+            this.renderEntity(draw, consumers, draw.light());
+        }
+
+        if (draw.glint() != null)
+        {
+            this.drawGlint(draw, consumers, bound);
+        }
+    }
+
+    private void withEntityState(MobDrawSpec draw, Runnable body)
+    {
+        if (draw.capture() != null)
+        {
+            draw.stack().push();
+
+            try
+            {
+                if (draw.dragon())
+                {
+                    draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+                }
+
+                body.run();
+            }
+            finally
+            {
+                draw.stack().pop();
+            }
+
+            return;
+        }
+
+        Entity entity = this.host.entity();
+        LivingEntity mob = entity instanceof LivingEntity living ? living : null;
+        FormRenderingContext picking = draw.picking();
+        Runnable restoreState = null;
+
+        draw.stack().push();
+
+        try
+        {
+            if (mob != null && draw.baked() != null)
+            {
+                restoreState = MobAnimationCapture.apply(mob, draw.baked());
+            }
+            else if (mob != null && draw.target() != null)
+            {
+                restoreState = MobMotionSync.syncHeldMotion(mob, draw.target());
+            }
+
+            if (mob != null && draw.baked() == null && draw.motion() != null)
+            {
+                Runnable held = restoreState;
+                Runnable motion = MobMotionSync.applyMotion(mob, draw.motion());
+
+                restoreState = held == null ? motion : () ->
+                {
+                    motion.run();
+                    held.run();
+                };
+            }
+
+            if (draw.dragon())
+            {
+                draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            }
+
+            if (mob != null)
+            {
+                int v = draw.overlay() >> 16 & 0xFFFF;
+
+                mob.hurtTime = v != 10 ? 100 : 0;
+            }
+
+            if (picking != null)
+            {
+                MobPoseRenderContext.enterPicking(this.host.skeleton(), draw.pose(), draw.poseOverlay(), picking.stencilMap);
+            }
+            else
+            {
+                MobPoseRenderContext.enter(this.host.skeleton(), draw.pose(), draw.poseOverlay());
+            }
+
+            if (entity instanceof PlayerAnimationEntity player)
+            {
+                player.prepare(draw.target());
+            }
+
+            try (MobAnimationRenderScope animation = new MobAnimationRenderScope(entity, draw.values(), draw.delta()))
+            {
+                body.run();
+            }
+            finally
+            {
+                if (entity instanceof PlayerAnimationEntity player)
+                {
+                    player.clearAnimationTarget();
+                }
+
+                MobPoseRenderContext.exit();
+            }
+        }
+        finally
+        {
+            draw.stack().pop();
+
+            if (restoreState != null)
+            {
+                restoreState.run();
+            }
+        }
+    }
+
+    private void renderEntity(MobDrawSpec draw, CustomVertexConsumerProvider consumers, int light)
+    {
+        if (draw.capture() != null)
+        {
+            draw.capture().replay(consumers, draw.piece(), draw.light(), light, true);
+
+            return;
+        }
+
+        MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.host.entity(), 0D, 0D, 0D, draw.delta(), draw.stack(), consumers, light);
+    }
+
+    private boolean isPlain(MobDrawSpec draw)
+    {
+        return !this.bbsProgram && draw.colors().isEmpty() && (draw.capture() != null || ModelOutlineRenderer.get().namedLimbs().isEmpty());
+    }
+
+    private void renderEffects(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted)
+    {
+        if (draw.capture() != null)
+        {
+            this.renderEffectPasses(draw, draw.colors(), consumers, bound, program, sorted);
+
+            return;
+        }
+
+        ModelOutlineRenderer outline = ModelOutlineRenderer.get();
+
+        MobColorLimbs.run(draw.colors(), draw.bounds(), outline.namedLimbs(), outline::reachSignature, (plan, filter, limb) ->
+        {
+            if (filter == null)
+            {
+                this.renderEffectPasses(draw, plan, consumers, bound, program, sorted);
+            }
+            else
+            {
+                MobLimbFilter.during(filter, () -> outline.route(limb, () -> this.renderEffectPasses(draw, plan, consumers, bound, program, sorted)));
+            }
+        });
+    }
+
+    private void renderEffectPasses(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted)
+    {
+        if (this.bbsProgram && plan.isEmpty())
+        {
+            this.drawBbsProgram(draw, consumers, bound, program, sorted);
+
+            return;
+        }
+
+        if (MobPackColorPass.isActive())
+        {
+            this.renderPackPass(draw, plan, consumers, bound, program, sorted);
+
+            return;
+        }
+
+        Color base = draw.tint() == null ? Color.white() : draw.tint();
+
+        VanillaFormColorPass.run(plan, draw.bounds(), draw.stack(), base, draw.light(),
+            (selected, shade, illumination) -> this.drawShaded(draw, consumers, bound, program, sorted, selected, shade, illumination));
+    }
+
+    private void drawBbsProgram(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted)
+    {
+        ShaderProgram model = BBSShaders.getModel();
+
+        if (model.getUniform("NormalMat") != null)
+        {
+            model.getUniform("NormalMat").set(new Matrix3f());
+        }
+
+        this.drawShaded(draw, consumers, bound, program, sorted, () -> model, draw.tint() == null ? Color.white() : draw.tint(), draw.light());
+    }
+
+    private void renderPackPass(MobDrawSpec draw, ColorPassPlan plan, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted)
+    {
+        Color base = draw.tint() == null ? Color.white() : draw.tint();
+
+        this.drawPackPass(draw, consumers, bound, sorted, MobPackColorPass.shaderSteps(plan.shaderSteps(), draw.bounds(), draw.stack()), null, draw.light());
+
+        for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.GLOW))
+        {
+            SurfaceColor glow = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED, step.e(), step.flatMix());
+
+            if (glow.intensity() == 0F)
+            {
+                continue;
+            }
+
+            ColorPassPlan layers = ColorPassPlan.of(step);
+
+            ModelGlowRenderer.get().capture(glow, layers, draw.bounds(), draw.stack(), ColorShaders.ENTITY, base,
+                (selected, shade, illumination) -> this.drawShaded(draw, consumers, bound, program, sorted, selected, shade, illumination));
+
+            Color emission = base.copy();
+            float magnitude = Math.min(65504F, Math.max(1F, Math.abs(glow.intensity())));
+
+            emission.r *= magnitude;
+            emission.g *= magnitude;
+            emission.b *= magnitude;
+
+            float gain = MobPackColorPass.gainOf(emission);
+
+            this.drawPackRedraw(draw, consumers, bound, sorted, MobPackColorPass.redraw(
+                glow, 2, layers, draw.bounds(), draw.stack(),
+                glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
+                glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA, gain
+            ), MobPackColorPass.unitOf(emission, gain));
+        }
+
+        for (ColorPassPlan.Step step : plan.passes(ColorPassPlan.Kind.LUMINOUS))
+        {
+            SurfaceColor paint = new SurfaceColor(step.a(), step.b(), step.c(), step.d(), SpatialColorMask.DISABLED);
+
+            this.drawPackRedraw(draw, consumers, bound, sorted, MobPackColorPass.redraw(
+                paint, 3, ColorPassPlan.of(step), draw.bounds(), draw.stack(),
+                GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1F
+            ).emitting(1F), new Color().set(1F, 1F, 1F, base.a));
+        }
+    }
+
+    private void drawPackRedraw(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, boolean sorted, MobPackColorPass pass, Color color)
+    {
+        try (RenderPassState state = new RenderPassState())
+        {
+            this.drawPackPass(draw, consumers, bound, sorted, pass, color, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+        }
+    }
+
+    private void drawPackPass(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, boolean sorted, MobPackColorPass pass, Color shade, int light)
+    {
+        try (pass)
+        {
+            this.packColors = pass;
+            bound[0] = false;
+
+            if (shade != null)
+            {
+                consumers.setSubstitute(BBSRendering.getColorConsumer(shade));
+            }
+
+            this.renderEntityMaybeSorted(draw, consumers, light, sorted);
+            consumers.draw();
+        }
+        finally
+        {
+            this.packColors = null;
+
+            if (shade != null)
+            {
+                consumers.setSubstitute(draw.tint() == null ? null : BBSRendering.getColorConsumer(draw.tint()));
+            }
+        }
+    }
+
+    private void drawShaded(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound, ShaderProgram[] program, boolean sorted, Supplier<ShaderProgram> selected, Color shade, int illumination)
+    {
+        program[0] = VanillaFormColorPass.shaderOf(selected);
+        bound[0] = false;
+
+        float gain = program[0] == null ? 1F : MobPackColorPass.gainOf(shade);
+
+        this.shaderGain = gain;
+
+        if (program[0] != null || draw.tint() != null)
+        {
+            consumers.setSubstitute(BBSRendering.getColorConsumer(gain == 1F ? shade : MobPackColorPass.unitOf(shade, gain)));
+        }
+
+        try
+        {
+            this.renderEntityMaybeSorted(draw, consumers, illumination, sorted);
+            consumers.draw();
+        }
+        finally
+        {
+            program[0] = null;
+            this.shaderGain = 1F;
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            consumers.setSubstitute(null);
+        }
+    }
+
+    private void renderEntityMaybeSorted(MobDrawSpec draw, CustomVertexConsumerProvider consumers, int light, boolean sorted)
+    {
+        if (sorted)
+        {
+            try (MobQuadSorter sorter = MobQuadSorter.begin())
+            {
+                this.renderEntity(draw, consumers, light);
+                sorter.flush();
+            }
+        }
+        else
+        {
+            this.renderEntity(draw, consumers, light);
+        }
+    }
+
+    private void drawGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound)
+    {
+        consumers.draw();
+
+        if (this.drawOwnGlint(draw, consumers, bound))
+        {
+            return;
+        }
+
+        Matrix4f toForm = new Matrix4f(draw.stack().peek().getPositionMatrix());
+        Matrix3f normalToForm = new Matrix3f(draw.stack().peek().getNormalMatrix());
+        boolean invertible = Math.abs(toForm.determinant()) > 1.0E-8F && Math.abs(normalToForm.determinant()) > 1.0E-8F;
+
+        if (invertible)
+        {
+            toForm.invert();
+            normalToForm.invert();
+        }
+
+        GlintLayers.withMasks(() -> GlintVanillaPass.render(
+            glintOf(draw), draw.tint() == null ? 1F : draw.tint().a, GlintFamily.ENTITY, true,
+            (layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer),
+            MobEffectDraw::limited,
+            () ->
+            {
+                boolean form = invertible && GlintContext.isFormMapping();
+                boolean shader = form && GlintAlphaMask.supports(GlintAlphaMask.programOf(GlintFamily.ENTITY));
+
+                if (form && !shader)
+                {
+                    consumers.setSubstitute((buffer) -> new GlintFormUvConsumer(buffer, toForm, normalToForm));
+                }
+
+                try
+                {
+                    GlintAlphaMask.withFormMatrix(shader ? toForm : null, () ->
+                    {
+                        this.renderEntity(draw, consumers, draw.light());
+                        consumers.draw();
+                    });
+                }
+                finally
+                {
+                    if (form && !shader)
+                    {
+                        consumers.setSubstitute(null);
+                    }
+                }
+            }
+        ));
+    }
+
+    private boolean drawOwnGlint(MobDrawSpec draw, CustomVertexConsumerProvider consumers, boolean[] bound)
+    {
+        Consumer<RenderLayer> base = CustomVertexConsumerProvider.getHijack();
+        float opacity = draw.tint() == null ? 1F : draw.tint().a;
+
+        try
+        {
+            return GlintAtlasPass.renderOwn(glintOf(draw), opacity, draw.stack(), draw.light(), MobEffectDraw::limited, (program, style, glint, mask) ->
+            {
+                bound[0] = false;
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    if (base != null)
+                    {
+                        base.accept(layer);
+                    }
+
+                    GlintAtlasPass.setup(program, style, glint, RenderSystem.getShaderTexture(0));
+                });
+                consumers.setLayerSubstitute((layer) -> GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer) ? null : layer);
+
+                try
+                {
+                    this.renderEntity(draw, consumers, draw.light());
+                    consumers.draw();
+                }
+                finally
+                {
+                    consumers.setLayerSubstitute(null);
+                }
+            });
+        }
+        finally
+        {
+            GlintAtlasPass.finish();
+
+            if (base != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat(base);
+            }
+        }
+    }
+
+    private static GlintTable glintOf(MobDrawSpec draw)
+    {
+        if (draw.capture() == null || draw.glint() == null)
+        {
+            return draw.glint();
+        }
+
+        String bone = draw.capture().boneOf(draw.piece());
+
+        return draw.glint().forLimb(bone == null ? null : LimbTarget.boneId(bone));
+    }
+
+    private static void limited(Set<String> limbs, Runnable draw)
+    {
+        Set<String> bones = new HashSet<>();
+
+        for (String limb : limbs)
+        {
+            bones.add(limb.startsWith(LimbTarget.LIMB_SEGMENT + "/") ? limb.substring(LimbTarget.LIMB_SEGMENT.length() + 1) : limb);
+        }
+
+        MobLimbFilter.during(MobLimbFilter.only(bones), draw);
+    }
+
+    private static void bindTexture(Link link)
+    {
+        if (link != null)
+        {
+            BBSModClient.getTextures().bindTexture(link);
+        }
+    }
+
+    public interface Host
+    {
+        MobForm form();
+
+        Entity entity();
+
+        MobSkeleton skeleton();
+
+        void setupPicker(FormRenderingContext picking);
+    }
+}

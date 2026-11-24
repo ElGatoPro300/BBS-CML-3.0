@@ -61,6 +61,12 @@ final class SoftFaceReplay
         cull(mode == SoftFaceMode.TWO_SIDED, true, flipWinding, draw);
     }
 
+    /** One pass of the faces: the ones that point away from the camera, or the ones that point toward it. */
+    static void single(boolean back, boolean flipWinding, Runnable draw)
+    {
+        cull(back, !back, flipWinding, draw);
+    }
+
     /** Only the faces that point away from the camera: what a camera inside a piece sees of it. */
     static void runBack(boolean flipWinding, Runnable draw)
     {

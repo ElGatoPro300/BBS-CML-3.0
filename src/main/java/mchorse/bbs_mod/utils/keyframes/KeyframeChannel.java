@@ -168,22 +168,63 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
     public void removeAll()
     {
-        this.preNotify();
+        this.removeAll(true);
+    }
+
+    /**
+     * @param notify when false, mutates without Value pre/post notify (for
+     *               batching inside {@code cacheKeyframes}/{@code submitKeyframes}).
+     */
+    public void removeAll(boolean notify)
+    {
+        if (this.list.isEmpty())
+        {
+            return;
+        }
+
+        if (notify)
+        {
+            this.preNotify();
+        }
+
         this.list.clear();
-        this.postNotify();
+        this.sync();
+
+        if (notify)
+        {
+            this.postNotify();
+        }
     }
 
     public void remove(int index)
+    {
+        this.remove(index, true);
+    }
+
+    /**
+     * @param notify when false, mutates without Value pre/post notify (for
+     *               batching inside {@code cacheKeyframes}/{@code submitKeyframes}
+     *               so mid-coalesce removes cannot poison undo oldValue).
+     */
+    public void remove(int index, boolean notify)
     {
         if (index < 0 || index > this.list.size() - 1)
         {
             return;
         }
 
-        this.preNotify();
+        if (notify)
+        {
+            this.preNotify();
+        }
+
         this.list.remove(index);
         this.sync();
-        this.postNotify();
+
+        if (notify)
+        {
+            this.postNotify();
+        }
     }
 
     /**
@@ -244,9 +285,21 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
      */
     public int insert(float tick, T value)
     {
+        return this.insert(tick, value, true);
+    }
+
+    /**
+     * Same as {@link #insert(float, Object)} but optionally skips Value
+     * notifications (for UI batching via cache/submit).
+     */
+    public int insert(float tick, T value, boolean notify)
+    {
         value = this.sanitizeInsertedValue(tick, value);
 
-        this.preNotify();
+        if (notify)
+        {
+            this.preNotify();
+        }
 
         Keyframe<T> prev;
 
@@ -259,7 +312,10 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
                 this.add(0, new Keyframe<>("", this.factory, tick, value));
                 this.sort();
 
-                this.postNotify();
+                if (notify)
+                {
+                    this.postNotify();
+                }
 
                 return 0;
             }
@@ -273,7 +329,11 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
             if (frame.getTick() == tick)
             {
                 frame.setValue(value);
-                this.postNotify();
+
+                if (notify)
+                {
+                    this.postNotify();
+                }
 
                 return index;
             }
@@ -289,7 +349,11 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
         this.add(index, new Keyframe<T>("", this.factory, tick, value));
         this.sort();
-        this.postNotify();
+
+        if (notify)
+        {
+            this.postNotify();
+        }
 
         return index;
     }

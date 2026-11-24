@@ -43,6 +43,7 @@ public class UIGeneralFormPanel extends UIFormPanel
     public UITrackpad stepHeight;
 
     public UISection displaySection;
+    private UIElement displayContent;
     public UISection transformSection;
     public UISection hitboxSection;
     public UISection statsSection;
@@ -98,7 +99,7 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.filmInvulnerable = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_FILM_INVULNERABLE, (b) -> this.form.filmInvulnerable.set(b.getValue()));
         this.filmInvulnerable.tooltip(UIKeys.FORMS_EDITORS_GENERAL_FILM_INVULNERABLE_TOOLTIP);
 
-        UIElement displayContent = UI.column(5, 0,
+        this.displayContent = UI.column(5, 0,
             UI.label(UIKeys.FORMS_EDITORS_GENERAL_DISPLAY),
             this.name,
             this.hotkey,
@@ -112,7 +113,7 @@ public class UIGeneralFormPanel extends UIFormPanel
             this.shaderShadow,
             this.noShading
         );
-        this.displaySection = new UISection(UIKeys.FORMS_EDITORS_GENERAL, displayContent);
+        this.displaySection = new UISection(UIKeys.FORMS_EDITORS_GENERAL, this.displayContent);
 
         this.transformSection = new UISection(UIKeys.FORMS_EDITORS_TRANSFORMS, this.transform);
 
@@ -154,15 +155,7 @@ public class UIGeneralFormPanel extends UIFormPanel
 
         this.visible.setValue(form.visible.get());
         this.animatable.setValue(form.animatable.get());
-        if (form instanceof ModelForm m)
-        {
-            this.boneTracks.setValue(m.boneTracks.get());
-            this.boneTracks.setVisible(true);
-        }
-        else
-        {
-            this.boneTracks.setVisible(false);
-        }
+        this.syncBoneTracks(form);
         this.trackName.setText(form.trackName.get());
         this.lighting.setValue(form.lighting.get() > 0F);
         this.shaderShadow.setValue(form.shaderShadow.get());
@@ -181,5 +174,37 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.speed.setValue(form.speed.get());
         this.stepHeight.setValue(form.stepHeight.get());
         this.filmInvulnerable.setValue(form.filmInvulnerable.get());
+    }
+
+    /**
+     * The toggle only exists for a model form. It is taken out of the column (and put back before the track name) instead of hidden, since a hidden
+     * element keeps its row and leaves an empty gap that the section does not recalculate.
+     */
+    private void syncBoneTracks(Form form)
+    {
+        boolean model = form instanceof ModelForm;
+        boolean present = this.boneTracks.getParent() != null;
+
+        if (model)
+        {
+            this.boneTracks.setValue(((ModelForm) form).boneTracks.get());
+            this.boneTracks.setVisible(true);
+
+            if (!present)
+            {
+                this.displayContent.addBefore(this.trackName, this.boneTracks);
+            }
+        }
+        else if (present)
+        {
+            this.boneTracks.removeFromParent();
+        }
+
+        if (model != present)
+        {
+            this.displayContent.resize();
+            this.displaySection.resize();
+            this.options.resize();
+        }
     }
 }

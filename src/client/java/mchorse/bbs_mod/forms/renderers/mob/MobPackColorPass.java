@@ -1,0 +1,206 @@
+package mchorse.bbs_mod.forms.renderers.mob;
+
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.effects.color.render.ColorLayerUniformScope;
+import mchorse.bbs_mod.effects.color.render.ColorMaskUniformScope;
+import mchorse.bbs_mod.effects.color.render.ColorWorldView;
+import mchorse.bbs_mod.effects.color.render.PackEmission;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.utils.colors.Color;
+
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The effects of the colour modifiers over a mob drawn with a shader pack. The pack draws each layer of the mob with a program of its own
+ * (the entity programs, patched to take the colour layers), which is only known when the layer starts to draw: {@link #layer} puts the
+ * layers of the plan in that program, once per program, and {@link #close()} puts them back.
+ */
+public final class MobPackColorPass implements AutoCloseable
+{
+    private final ColorPassPlan plan;
+    private final ColorBounds bounds;
+    private final Matrix4f rootView;
+    private final ColorEffects effects;
+    private final SurfaceColor surface;
+    private final int mode;
+    private final int blendSource;
+    private final int blendDestination;
+    private final boolean redraw;
+    private final float gain;
+    private final Set<Integer> programs = new HashSet<>();
+    private final List<ColorMaskUniformScope> masks = new ArrayList<>();
+    private final List<ColorLayerUniformScope> layers = new ArrayList<>();
+    private final List<PackEmission> boosts = new ArrayList<>();
+    private float emission;
+
+    /** @return the brightness of a colour above 1, which the colour of a vertex (a byte a channel) cannot hold; the program multiplies it back */
+    public static float gainOf(Color color)
+    {
+        return Math.max(1F, Math.max(color.r, Math.max(color.g, color.b)));
+    }
+
+    /** @return the colour with the brightness of {@link #gainOf} taken out, as a vertex can hold it */
+    public static Color unitOf(Color color, float gain)
+    {
+        return new Color().set(color.r / gain, color.g / gain, color.b / gain, color.a);
+    }
+
+    /** @return whether the mob is drawn into the world with a shader pack, whose programs take the effects instead of the ones of BBS */
+    public static boolean isActive()
+    {
+        return VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass();
+    }
+
+    private MobPackColorPass(ColorPassPlan plan, ColorBounds bounds, MatrixStack root, ColorEffects effects, SurfaceColor surface, int mode, boolean redraw, int blendSource, int blendDestination, float gain)
+    {
+        this.plan = plan;
+        this.bounds = bounds;
+        this.rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
+        this.effects = effects;
+        this.surface = surface;
+        this.mode = mode;
+        this.redraw = redraw;
+        this.blendSource = blendSource;
+        this.blendDestination = blendDestination;
+        this.gain = gain;
+    }
+
+    /**
+     * The pass of the effects the shader runs before lighting (tint, paint, grade); with an empty plan the layers keep the program as it is.
+     *
+     * @param root the stack of the form, where the bounds of the plan are measured
+     */
+    public static MobPackColorPass shaderSteps(ColorPassPlan plan, ColorBounds bounds, MatrixStack root)
+    {
+        return new MobPackColorPass(plan, bounds, root, ColorEffects.DEFAULT, SurfaceColor.DISABLED, 0, false, 0, 0, 1F);
+    }
+
+    /**
+     * A redraw over the mob for a glow (mode 2) or a luminous paint (mode 3): the surface in the program of each layer, drawn over what is
+     * there with the blend given and no depth written.
+     *
+     * @param layers the effect alone, with the masks that restrict it
+     * @param gain   the brightness the colour of the layers is multiplied by, which the colour of a vertex cannot hold (see {@link #gainOf})
+     */
+    public static MobPackColorPass redraw(SurfaceColor surface, int mode, ColorPassPlan layers, ColorBounds bounds, MatrixStack root, int blendSource, int blendDestination, float gain)
+    {
+        return new MobPackColorPass(layers, bounds, root, new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, true, blendSource, blendDestination, gain);
+    }
+
+    /**
+     * Gives the layers of the pass the emission boost of the pack, so what they draw is not shaded again (a luminous paint): the programs that take it get it once, and it is taken off when the
+     * pass closes.
+     */
+    public MobPackColorPass emitting(float value)
+    {
+        this.emission = value;
+
+        return this;
+    }
+
+    /** Called when a layer of the mob starts to draw, with its program already set. */
+    public void layer(RenderLayer layer)
+    {
+        ShaderProgram shader = RenderSystem.getShader();
+
+        if (shader == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
+        {
+            return;
+        }
+
+        applyGain(this.gain);
+
+        if (this.redraw)
+        {
+            /* The layer set its own state when it started: the redraw is added over the mob, not drawn into it */
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(this.blendSource, this.blendDestination);
+            RenderSystem.depthMask(false);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        }
+
+        if (this.plan.isEmpty() && !this.redraw)
+        {
+            return;
+        }
+
+        int program = shader.getGlRef();
+
+        if (!this.programs.add(program) || !ColorMaskUniformScope.supports(program)
+            || (!this.plan.isEmpty() && !ColorLayerUniformScope.supports(program))
+            || (this.mode != 0 && GL20.glGetUniformLocation(program, "bbsSurfaceMode") < 0))
+        {
+            return;
+        }
+
+        this.masks.add(new ColorMaskUniformScope(program, this.effects, this.rootView, this.surface, this.mode));
+
+        if (this.emission > 0F && PackEmission.supports(shader))
+        {
+            this.boosts.add(new PackEmission(shader, this.emission));
+        }
+
+        if (!this.plan.isEmpty())
+        {
+            this.layers.add(new ColorLayerUniformScope(program, this.plan, this.bounds, this.rootView, ColorWorldView::current));
+        }
+    }
+
+    /** @return whether the pass is a redraw over the mob, which brings its own blend */
+    public boolean isRedraw()
+    {
+        return this.redraw;
+    }
+
+    /** Puts the brightness in the colour the programs multiply by; the layer of the pack does not reset it. */
+    public static void applyGain(float gain)
+    {
+        if (gain != 1F)
+        {
+            RenderSystem.setShaderColor(gain, gain, gain, 1F);
+        }
+    }
+
+    @Override
+    public void close()
+    {
+        if (this.gain != 1F)
+        {
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        }
+
+        for (int i = this.boosts.size() - 1; i >= 0; i--)
+        {
+            this.boosts.get(i).close();
+        }
+
+        for (int i = this.layers.size() - 1; i >= 0; i--)
+        {
+            this.layers.get(i).close();
+        }
+
+        for (int i = this.masks.size() - 1; i >= 0; i--)
+        {
+            this.masks.get(i).close();
+        }
+    }
+}
