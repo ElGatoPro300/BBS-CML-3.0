@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
-import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.collab.locks.AssetLockClient;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
@@ -15,18 +14,14 @@ import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.ReadOnlyOverlay;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
-import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.forms.UINestedEdit;
 import mchorse.bbs_mod.ui.forms.UIToggleEditorEvent;
@@ -41,26 +36,20 @@ import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
 import mchorse.bbs_mod.ui.model_blocks.camera.ImmersiveModelBlockCameraController;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.Gizmo;
-import mchorse.bbs_mod.ui.utils.GizmoDrag;
-import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -70,20 +59,13 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import org.joml.Vector3d;
-import org.joml.Vector3f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -123,36 +105,27 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     public UIElement icons;
 
     private ModelBlockEntity modelBlock;
-    private ModelBlockEntity hovered;
-    private Vector3f mouseDirection = new Vector3f();
-
     private Set<ModelBlockEntity> toSave = new HashSet<>();
 
     private ImmersiveModelBlockCameraController cameraController;
     private UIElement keyDude;
 
-    private final StencilFormFramebuffer stencil = new StencilFormFramebuffer();
-    private final StencilMap stencilMap = new StencilMap();
-    private final GizmoInteraction gizmo = new GizmoInteraction(this);
-    private final Matrix4f lastProjection = new Matrix4f();
-    private final Matrix4f lastView = new Matrix4f();
-    /** Camera-relative block placement (no unreliable world stack); composed at UI draw. */
-    private final Matrix4f gizmoPlacement = new Matrix4f();
-    private final Matrix4f gizmoComposed = new Matrix4f();
-    private boolean hasGizmoPlacement;
-    private final ModelBlockUndoHandler undoHandler = new ModelBlockUndoHandler(new ModelBlockUndoHost());
-    private WorldRenderContext worldRenderContext;
+    private final ModelBlockWorldOverlay worldOverlay;
+    private final ModelBlockUndoHandler undoHandler;
 
     public UIModelBlockPanel(UIDashboard dashboard)
     {
         super(dashboard);
+
+        this.worldOverlay = new ModelBlockWorldOverlay(this);
+        this.undoHandler = new ModelBlockUndoHandler(ModelBlockSidebarChrome.createUndoHost(this));
 
         this.keyDude = new UIElement().noCulling();
         this.keyDude.keys().register(Keys.MODEL_BLOCKS_MOVE_TO, () ->
         {
             MinecraftClient mc = MinecraftClient.getInstance();
             Camera camera = mc.gameRenderer.getCamera();
-            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.world, camera.getPos(), RayTracing.fromVector3f(this.mouseDirection), 512F);
+            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.world, camera.getPos(), RayTracing.fromVector3f(this.worldOverlay.getMouseDirection()), 512F);
 
             if (blockHitResult.getType() != HitResult.Type.MISS)
             {
@@ -180,30 +153,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.teleport.tooltip(UIKeys.MODEL_BLOCKS_KEYS_TELEPORT, Direction.BOTTOM);
         this.teleport.setEnabled(false);
 
-        this.outlinerHeader = new UIElement()
-        {
-            @Override
-            public void render(UIContext context)
-            {
-                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
-
-                if (BBSSettings.isSurfaceBlur())
-                {
-                    UIHomeBackground.renderAuroraSurface(context, this.area);
-                }
-                else
-                {
-                    this.area.render(context.batcher, BBSSettings.surfaceDark());
-                }
-
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, outline);
-                context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), outline);
-                super.render(context);
-            }
-        };
+        this.outlinerHeader = ModelBlockSidebarChrome.createOutlinerHeader();
         this.outlinerHeader.relative(this.outliner).w(1F).h(20);
 
         UILabel title = UI.label(UIKeys.MODEL_BLOCKS_TITLE).color(Colors.GRAY);
+
         title.relative(this.outlinerHeader).x(6).y(6);
         this.teleport.relative(this.outlinerHeader).x(1F).y(0).w(20).h(20).anchorX(1F);
         this.outlinerHeader.add(title, this.teleport);
@@ -211,7 +165,10 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.modelBlocks = new UIModelBlockEntityList((l) -> this.fill(l.get(0), false));
         this.modelBlocks.context((menu) ->
         {
-            if (this.modelBlock != null) menu.action(UIKeys.MODEL_BLOCKS_KEYS_TELEPORT, this::teleport);
+            if (this.modelBlock != null)
+            {
+                menu.action(UIKeys.MODEL_BLOCKS_KEYS_TELEPORT, this::teleport);
+            }
         });
         this.modelBlocks.relative(this.outliner).y(20).w(1F).h(1F, -20);
         this.outliner.add(this.outlinerHeader, this.modelBlocks);
@@ -235,62 +192,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.outlinerSplitter.hoverOnly().relative(this.rightSidebar).y(this.outlinerSplitRatio).w(1F).h(6).anchor(0F, 0.5F);
 
         /* Inspector zone (Bottom) */
-        this.pickEdit = new UINestedEdit((editing) ->
-        {
-            UIFormPalette palette = UIFormPalette.open(this, editing, this.modelBlock.getProperties().getForm(), (f) ->
-            {
-                this.undoHandler.beginCapture();
-                this.pickEdit.setForm(f);
-                this.modelBlock.getProperties().setForm(f);
-
-                /* While the nested form editor is open, keep the live form and defer network
-                 * sync (round-trip fromData would replace the instance the editor mutates). */
-                if (this.isEditing(this.modelBlock))
-                {
-                    this.toSave.add(this.modelBlock);
-                }
-
-                /* Always finish so a later gizmo drag cannot keep the pre-form snapshot and
-                 * merge form+transform into one undo step (2.2). */
-                this.undoHandler.endCapture();
-            });
-
-            palette.immersive();
-            palette.editor.keys().register(Keys.MODEL_BLOCKS_TOGGLE_RENDERING, () -> toggleRendering = !toggleRendering);
-            palette.editor.renderer.full(dashboard.getRoot());
-            palette.editor.renderer.setTarget(this.modelBlock.getEntity());
-            ModelBlockEntity previewBlock = this.modelBlock;
-            palette.editor.renderer.setPreviewLight(() -> BBSRendering.resolveModelBlockLight(previewBlock));
-            /* 2.2: F7 shows the world mesh via the entity renderer; keep gizmos/picking when
-             * gizmos_world_rendering is on, but hide the preview form mesh so it does not cover the world. */
-            palette.editor.renderer.setRenderForm(() ->
-                !toggleRendering || BBSSettings.gizmosWorldRendering.get());
-            palette.editor.renderer.setRenderFormMesh(() -> !toggleRendering);
-            palette.getEvents().register(UIToggleEditorEvent.class, (e) ->
-            {
-                if (e.editing)
-                {
-                    this.addCameraController(palette);
-                }
-                else
-                {
-                    this.removeCameraController();
-                }
-            });
-            palette.getEvents().register(UIRemovedEvent.class, (e) ->
-            {
-                this.rightSidebar.setVisible(true);
-            });
-
-            palette.resize();
-
-            if (editing)
-            {
-                this.addCameraController(palette);
-            }
-
-            this.rightSidebar.setVisible(false);
-        });
+        this.pickEdit = new UINestedEdit((editing) -> this.openFormPalette(dashboard, editing));
         this.pickEdit.keybinds();
 
         this.enabled = new UIToggle(UIKeys.CAMERA_PANELS_ENABLED, (b) ->
@@ -350,27 +252,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.scrollView.scroll.cancelScrolling();
         this.scrollView.relative(this.rightSidebar).y(this.outlinerSplitRatio).w(1F).h(1F - this.outlinerSplitRatio);
 
-        UIRenderable background = new UIRenderable((context) ->
-        {
-            if (this.rightSidebar.isVisible())
-            {
-                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
-
-                if (BBSSettings.isSurfaceBlur())
-                {
-                    UIHomeBackground.renderAuroraSurface(context, this.rightSidebar.area);
-                }
-                else
-                {
-                    this.rightSidebar.area.render(context.batcher, BBSSettings.surfaceDark());
-                }
-
-                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.ex(), this.rightSidebar.area.y + 1, outline);
-                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.x + 1, this.rightSidebar.area.ey(), outline);
-                int sy = this.outliner.area.ey();
-                context.batcher.box(this.rightSidebar.area.x, sy, this.rightSidebar.area.ex(), sy + 1, outline);
-            }
-        });
+        UIRenderable background = ModelBlockSidebarChrome.createSidebarBackground(this.rightSidebar, this.outliner);
 
         UIDraggable draggable = new UIDraggable((context) ->
         {
@@ -392,26 +274,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         });
         this.toggleSidebar.tooltip(UIKeys.FORMS_EDITOR_TOGGLE_TREE, Direction.RIGHT);
 
-        this.icons = new UIElement()
-        {
-            @Override
-            public void render(UIContext context)
-            {
-                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
-
-                if (BBSSettings.isSurfaceBlur())
-                {
-                    UIHomeBackground.renderAuroraSurface(context, this.area);
-                }
-                else
-                {
-                    this.area.render(context.batcher, BBSSettings.surfaceDark());
-                }
-
-                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
-                super.render(context);
-            }
-        };
+        this.icons = ModelBlockSidebarChrome.createIconsBar();
         this.icons.column(0).vertical().stretch().height(20);
         this.icons.add(this.toggleSidebar);
         this.icons.relative(this).x(8).y(1F, -8).w(20).h(20).anchorY(1F);
@@ -425,7 +288,54 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.keys().register(Keys.MODEL_BLOCKS_TELEPORT, this::teleport);
     }
 
-    /** A labelled slot of the equipment grid, a third of the row wide. */
+    private void openFormPalette(UIDashboard dashboard, boolean editing)
+    {
+        UIFormPalette palette = UIFormPalette.open(this, editing, this.modelBlock.getProperties().getForm(), (f) ->
+        {
+            this.undoHandler.beginCapture();
+            this.pickEdit.setForm(f);
+            this.modelBlock.getProperties().setForm(f);
+
+            if (this.isEditing(this.modelBlock))
+            {
+                this.toSave.add(this.modelBlock);
+            }
+
+            this.undoHandler.endCapture();
+        });
+
+        palette.immersive();
+        palette.editor.keys().register(Keys.MODEL_BLOCKS_TOGGLE_RENDERING, () -> toggleRendering = !toggleRendering);
+        palette.editor.renderer.full(dashboard.getRoot());
+        palette.editor.renderer.setTarget(this.modelBlock.getEntity());
+
+        ModelBlockEntity previewBlock = this.modelBlock;
+
+        palette.editor.renderer.setPreviewLight(() -> BBSRendering.resolveModelBlockLight(previewBlock));
+        palette.editor.renderer.setRenderForm(() -> !toggleRendering || BBSSettings.gizmosWorldRendering.get());
+        palette.editor.renderer.setRenderFormMesh(() -> !toggleRendering);
+        palette.getEvents().register(UIToggleEditorEvent.class, (e) ->
+        {
+            if (e.editing)
+            {
+                this.addCameraController(palette);
+            }
+            else
+            {
+                this.removeCameraController();
+            }
+        });
+        palette.getEvents().register(UIRemovedEvent.class, (e) -> this.rightSidebar.setVisible(true));
+        palette.resize();
+
+        if (editing)
+        {
+            this.addCameraController(palette);
+        }
+
+        this.rightSidebar.setVisible(false);
+    }
+
     private UIElement equipmentColumn(EquipmentSlot slot, IKey label)
     {
         UIElement column = UI.column(2, UI.label(label), this.equipment.get(slot));
@@ -451,10 +361,6 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }
     }
 
-    /**
-     * Transform keys on {@link #transform} only register while the pointer is over the
-     * sidebar; these mirror G/S/R for 3D viewport gizmo edits ({@link #canUseGizmo()}).
-     */
     private void registerViewportGizmoHotkeys()
     {
         IKey category = UIKeys.TRANSFORMS_KEYS_CATEGORY;
@@ -636,6 +542,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         this.lockSection.refresh();
         this.scrollView.setVisible(modelBlock != null);
+
         if (this.teleport != null)
         {
             this.teleport.setEnabled(modelBlock != null);
@@ -647,7 +554,29 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }
     }
 
-    private void fillData()
+    void selectModelBlockWithoutUndoReset(ModelBlockEntity entity)
+    {
+        this.modelBlock = entity;
+        this.scrollView.setVisible(entity != null);
+
+        if (this.teleport != null)
+        {
+            this.teleport.setEnabled(entity != null);
+        }
+
+        if (entity != null)
+        {
+            this.fillData();
+            this.modelBlocks.setCurrentScroll(entity);
+        }
+    }
+
+    void markDirty(ModelBlockEntity entity)
+    {
+        this.toSave.add(entity);
+    }
+
+    void fillData()
     {
         ModelProperties properties = this.modelBlock.getProperties();
 
@@ -678,7 +607,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }
     }
 
-    private void saveIfNotEditing(ModelBlockEntity modelBlock)
+    void saveIfNotEditing(ModelBlockEntity modelBlock)
     {
         if (modelBlock != null && !this.isEditing(modelBlock)
             && BbsOpClientState.canEdit(BbsOpDomain.MODEL_BLOCKS)
@@ -699,20 +628,15 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     @Override
     public StencilFormFramebuffer getGizmoStencil()
     {
-        return this.stencil;
+        return this.worldOverlay.getStencil();
     }
 
     @Override
     public Matrix4f getGizmoProjection()
     {
-        return this.lastProjection;
+        return this.worldOverlay.getLastProjection();
     }
 
-    /**
-     * Full menu viewport — the block gizmo is drawn on the full-screen world view.
-     * Using {@link #area} (panel under the dashboard menu bar) desyncs capture vs draw
-     * and makes the gizmo jump when the cursor enters the top chrome (2.2 contract).
-     */
     @Override
     public Area getGizmoArea()
     {
@@ -728,24 +652,17 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     @Override
     public boolean startGizmo(UIContext context, int stencilIndex)
     {
-        if (this.modelBlock == null || !this.canUseGizmo())
-        {
-            return false;
-        }
-
-        GizmoDrag drag = new ModelBlockGizmoDrag(this).build(this.transform);
-
-        return drag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, this.transform, drag);
+        return this.worldOverlay.startGizmo(context, stencilIndex);
     }
 
     public Matrix4f getLastProjection()
     {
-        return this.lastProjection;
+        return this.worldOverlay.getLastProjection();
     }
 
     public Matrix4f getLastView()
     {
-        return this.lastView;
+        return this.worldOverlay.getLastView();
     }
 
     @Override
@@ -756,28 +673,13 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             return true;
         }
 
-        if (this.canUseGizmo() && (this.gizmo.mouseClickedHandle(context)
-            || (!Window.isCtrlPressed() && !Window.isShiftPressed() && this.gizmo.mouseClickedSphere(context))))
-        {
-            return true;
-        }
-
-        if (this.hovered != null && context.mouseButton == 0 && BBSSettings.clickModelBlocks.get())
-        {
-            this.fill(this.hovered, true);
-        }
-
-        return false;
+        return this.worldOverlay.mouseClicked(context);
     }
 
     @Override
     protected boolean subMouseReleased(UIContext context)
     {
-        if (context.mouseButton == 0)
-        {
-            this.gizmo.mouseReleased(context);
-            this.gizmo.stop();
-        }
+        this.worldOverlay.mouseReleased(context);
 
         return super.subMouseReleased(context);
     }
@@ -799,7 +701,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         context.batcher.textCard(label, x, y, Colors.WHITE, Colors.A50);
 
-        this.renderPickingPreview(context);
+        this.worldOverlay.renderPickingPreview(context);
 
         this.lockSection.refresh();
 
@@ -811,236 +713,12 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         );
     }
 
-    private void renderPickingPreview(UIContext context)
-    {
-        if (this.worldRenderContext == null)
-        {
-            this.stencil.clearPicking();
-            this.gizmo.stop();
-
-            return;
-        }
-
-        if (this.canUseGizmo() && this.hasGizmoPlacement)
-        {
-            /* Drawing and picking use the same main-pass view and camera-relative placement. */
-            this.applyGizmoPlacementToSingleton();
-
-            this.renderStencil(context);
-
-            this.gizmo.renderGizmo(context);
-            this.gizmo.update(context);
-            this.gizmo.renderSphereHighlight(context);
-
-            if (this.stencil.hasPicked())
-            {
-                this.stencil.renderPreview(context, this.getGizmoArea());
-            }
-
-            this.gizmo.renderReadout(context);
-        }
-        else
-        {
-            this.stencil.clearPicking();
-            this.gizmo.stop();
-            Gizmo.INSTANCE.setSphereHovered(false);
-        }
-    }
-
-    private void renderStencil(UIContext context)
-    {
-        Area viewport = this.getGizmoArea();
-
-        if (!viewport.isInside(context) || this.modelBlock == null || !this.hasGizmoPlacement)
-        {
-            this.stencil.clearPicking();
-
-            return;
-        }
-
-        this.ensureStencilFramebuffer();
-
-        Texture mainTexture = this.stencil.getFramebuffer().getMainTexture();
-
-        this.stencilMap.setup();
-        this.stencilMap.setIncrement(false);
-        this.stencil.apply();
-
-        MatrixStackUtils.cacheMatrices();
-        RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorter.BY_Z);
-
-        MatrixStack stack = new MatrixStack();
-
-        Gizmo.INSTANCE.setViewportHeight(viewport.h);
-        MatrixStackUtils.multiply(stack, this.gizmoComposed);
-        Gizmo.INSTANCE.reorientForSpace(stack, this.transform.getSpace(), this.lastView, new Matrix3f());
-        Gizmo.INSTANCE.renderStencil(stack);
-
-        MatrixStackUtils.restoreMatrices();
-
-        int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);
-        int y = (int) ((1F - (context.mouseY - viewport.y) / (float) viewport.h) * mainTexture.height);
-        int radius = Math.round(BBSSettings.gizmoHoverTolerance.get() * mainTexture.width / (float) viewport.w);
-
-        this.stencil.pick(x, y, radius, Gizmo.STENCIL_MAX);
-        this.stencil.unbind(this.stencilMap);
-
-        MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
-    }
-
-    private void ensureStencilFramebuffer()
-    {
-        this.stencil.setup(Link.bbs("stencil_model_block"));
-
-        Texture mainTexture = this.stencil.getFramebuffer().getMainTexture();
-        int w = BBSRendering.getVideoWidth();
-        int h = BBSRendering.getVideoHeight();
-
-        if (mainTexture.width != w || mainTexture.height != h)
-        {
-            this.stencil.resize(w, h);
-        }
-    }
-
     @Override
     public void renderInWorld(WorldRenderContext context)
     {
         super.renderInWorld(context);
 
-        /* Shadow / secondary passes must not clear the main-view placement (Iris). */
-        if (BBSRendering.isIrisShadowPass())
-        {
-            return;
-        }
-
-        this.worldRenderContext = context;
-        this.lastProjection.set(RenderSystem.getProjectionMatrix());
-        this.lastView.set(BBSRendering.camera);
-
-        Camera camera = context.camera();
-        Vec3d pos = camera.getPos();
-
-        MinecraftClient mc = MinecraftClient.getInstance();
-        double x = mc.mouse.getX();
-        double y = mc.mouse.getY();
-
-        this.mouseDirection.set(CameraUtils.getMouseDirection(
-            this.lastProjection,
-            this.lastView,
-            (int) x, (int) y, 0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight()
-        ));
-        this.hovered = this.getClosestObject(new Vector3d(pos.x, pos.y, pos.z), this.mouseDirection);
-
-        RenderSystem.enableDepthTest();
-
-        for (ModelBlockEntity entity : this.modelBlocks.getList())
-        {
-            BlockPos blockPos = entity.getPos();
-
-            if (!this.isEditing(entity))
-            {
-                context.matrixStack().push();
-                context.matrixStack().translate(blockPos.getX() - pos.x, blockPos.getY() - pos.y, blockPos.getZ() - pos.z);
-
-                if (this.hovered == entity || entity == this.modelBlock)
-                {
-                    Draw.renderBox(context.matrixStack(), 0D, 0D, 0D, 1D, 1D, 1D, 0, 0.5F, 1F);
-                }
-                else
-                {
-                    Draw.renderBox(context.matrixStack(), 0D, 0D, 0D, 1D, 1D, 1D);
-                }
-
-                context.matrixStack().pop();
-            }
-        }
-
-        if (this.canUseGizmo())
-        {
-            this.captureGizmoPlacement(pos);
-            this.applyGizmoPlacementToSingleton();
-        }
-        else
-        {
-            this.hasGizmoPlacement = false;
-            Gizmo.INSTANCE.forgetPlacement();
-        }
-
-        RenderSystem.disableDepthTest();
-    }
-
-    /**
-     * Store a camera-relative placement independently of renderer-owned view stacks.
-     */
-    private void captureGizmoPlacement(Vec3d cameraPos)
-    {
-        BlockPos blockPos = this.modelBlock.getPos();
-        Transform transform = this.modelBlock.getProperties().getTransform();
-        double px = blockPos.getX() + 0.5D + transform.translate.x;
-        double py = blockPos.getY() + transform.translate.y;
-        double pz = blockPos.getZ() + 0.5D + transform.translate.z;
-
-        MatrixStack gizmoStack = new MatrixStack();
-
-        gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
-        gizmoStack.multiply(transform.createRotation());
-        this.gizmoPlacement.set(gizmoStack.peek().getPositionMatrix());
-
-        this.hasGizmoPlacement = true;
-    }
-
-    private void applyGizmoPlacementToSingleton()
-    {
-        if (!this.hasGizmoPlacement)
-        {
-            Gizmo.INSTANCE.forgetPlacement();
-
-            return;
-        }
-
-        this.gizmoComposed.set(this.lastView).mul(this.gizmoPlacement);
-
-        MatrixStack stack = new MatrixStack();
-
-        MatrixStackUtils.multiply(stack, this.gizmoComposed);
-        Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
-        Gizmo.INSTANCE.reorientForSpace(stack, this.transform.getSpace(), this.lastView, new Matrix3f());
-        Gizmo.INSTANCE.captureVisual(stack);
-    }
-
-    private ModelBlockEntity getClosestObject(Vector3d finalPosition, Vector3f mouseDirection)
-    {
-        ModelBlockEntity closest = null;
-
-        for (ModelBlockEntity object : this.modelBlocks.getList())
-        {
-            AABB aabb = this.getHitbox(object);
-
-            if (aabb.intersectsRay(finalPosition, mouseDirection))
-            {
-                if (closest == null)
-                {
-                    closest = object;
-                }
-                else
-                {
-                    AABB aabb2 = this.getHitbox(closest);
-
-                    if (finalPosition.distanceSquared(aabb.x, aabb.y, aabb.z) < finalPosition.distanceSquared(aabb2.x, aabb2.y, aabb2.z))
-                    {
-                        closest = object;
-                    }
-                }
-            }
-        }
-        return closest;
-    }
-
-    private AABB getHitbox(ModelBlockEntity closest)
-    {
-        BlockPos pos = closest.getPos();
-
-        return new AABB(pos.getX(), pos.getY(), pos.getZ(), 1D, 1D, 1D);
+        this.worldOverlay.renderInWorld(context);
     }
 
     public boolean isEditing(ModelBlockEntity entity)
@@ -1056,60 +734,5 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }
 
         return false;
-    }
-
-    private class ModelBlockUndoHost implements ModelBlockUndoHandler.Host
-    {
-        @Override
-        public ModelBlockEntity getModelBlock()
-        {
-            return UIModelBlockPanel.this.modelBlock;
-        }
-
-        @Override
-        public Iterable<ModelBlockEntity> listModelBlocks()
-        {
-            return UIModelBlockPanel.this.modelBlocks.getList();
-        }
-
-        @Override
-        public void selectModelBlock(ModelBlockEntity entity)
-        {
-            /* Do not go through fill() — that resets the undo stack. */
-            UIModelBlockPanel.this.modelBlock = entity;
-            UIModelBlockPanel.this.scrollView.setVisible(entity != null);
-
-            if (UIModelBlockPanel.this.teleport != null)
-            {
-                UIModelBlockPanel.this.teleport.setEnabled(entity != null);
-            }
-
-            if (entity != null)
-            {
-                UIModelBlockPanel.this.fillData();
-                UIModelBlockPanel.this.modelBlocks.setCurrentScroll(entity);
-            }
-        }
-
-        @Override
-        public void refillInspector()
-        {
-            if (UIModelBlockPanel.this.modelBlock != null)
-            {
-                UIModelBlockPanel.this.fillData();
-            }
-        }
-
-        @Override
-        public void markDirty(ModelBlockEntity entity)
-        {
-            UIModelBlockPanel.this.toSave.add(entity);
-        }
-
-        @Override
-        public void saveIfNotEditing(ModelBlockEntity entity)
-        {
-            UIModelBlockPanel.this.saveIfNotEditing(entity);
-        }
     }
 }
