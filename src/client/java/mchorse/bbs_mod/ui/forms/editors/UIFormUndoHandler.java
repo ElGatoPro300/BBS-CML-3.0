@@ -109,7 +109,16 @@ public class UIFormUndoHandler
 
             this.uiElement.getRoot().applyAllUndoData(change.getUIData(redo));
         }
+
+        this.undoApplied(undo, redo);
     }
+
+    /**
+     * Called once an undo or a redo has changed the values. It does not pass through the value listeners, so whoever has to tell somebody else about
+     * the change (the server, a collaborator) does it here.
+     */
+    protected void undoApplied(IUndo<ValueGroup> undo, boolean redo)
+    {}
 
     public void handlePreValues(BaseValue baseValue, int flag)
     {
