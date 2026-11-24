@@ -51,6 +51,8 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     private Runnable endCallback;
 
     private final Transform filled = new Transform();
+    /* The transform the fields were last filled from: another bone with equal values still has to refill them */
+    private Transform filledSource;
     private boolean hasFilled;
 
     private boolean model;
@@ -483,12 +485,13 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
             return;
         }
 
-        if (this.hasFilled && this.filled.equals(transform))
+        if (this.hasFilled && this.filledSource == transform && this.filled.equals(transform))
         {
             return;
         }
 
         this.hasFilled = true;
+        this.filledSource = transform;
         this.filled.copy(transform);
 
         if (!this.gesture.isEditing() && !this.isScaleFieldDragging())
