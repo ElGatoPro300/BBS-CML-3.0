@@ -285,7 +285,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
 | 🔳 | Configurable **viewport toolbar** (order + hide) | `ValueViewportToolbar`, `ViewportToolbarButtons` | Missing settings type |
-| 🟨 | Preview icon strip (playback, teleport, flight, control, perspective, record replay/video, onion) | Same + `UIFilmPreview` | Fixed icons in `UIFilmPreview`; not user-reorderable |
+| 🟨 | Preview icon strip (playback, teleport, flight, control, perspective, record replay/video, onion) | Same + `UIFilmPreview` | Fixed icons in `UIFilmPreview` (onion, play/pause, teleport, flight, control, perspective, record replay / video, plus toggle shaders when Iris is present); not user-reorderable or hideable |
 | 🔳 | Viewport: **hide overlays** button | `HIDE_OVERLAYS` | Not on 3.0 strip |
 | 🟨 | Viewport: **toggle shaders** button | `TOGGLE_SHADERS` | Present on the fixed `UIFilmPreview` strip; not reorderable / hideable |
 | 🔳 | Viewport: **restore blocks** button | `RESTORE_BLOCKS` | Not on 3.0 strip |
@@ -297,23 +297,23 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Shared under `ui/film/controller/` (G4); form + future film reuse |
 | 🔳 | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Missing |
 | 🔳 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/`* (`TimelineToolbar`, docks, wiring, interactions) | Package **absent** in 3.0 |
-| 🔳 | Timeline toolbar: clip placement interaction | `ClipPlacementInteractionState`, `UIClipPlacementInteraction` | Missing |
-| 🔳 | Timeline toolbar: keyframe insert / duplicate / paste | `Keyframe*InteractionState`, `UIKeyframe*Interaction` | Missing |
-| 🔳 | Timeline toolbar: select same / neighbor keyframes | `KeyframeSelect*InteractionState` | Missing |
-| 🔳 | Timeline toolbar: loop marker mode | `LoopMarkerInteractionState`, `UILoopMarkerInteraction` | Missing |
+| 🟨 | Timeline toolbar: clip placement interaction | `ClipPlacementInteractionState`, `UIClipPlacementInteraction` | No toolbar mode, but the capability exists in `ClipTimelineActions`: add at cursor / at tick / on top, and clips from a player recording |
+| 🟨 | Timeline toolbar: keyframe insert / duplicate / paste | `Keyframe*InteractionState`, `UIKeyframe*Interaction` | No toolbar mode; shared `UIKeyframes` has copy / paste (`UICopyPasteController`, paste at cursor), stack keyframes, spread, scale time and context-menu actions |
+| 🟨 | Timeline toolbar: select same / neighbor keyframes | `KeyframeSelect*InteractionState` | No toolbar mode; `KeyframesContextAndKeys` has select same, left / right, previous / next, whole track and track left / right as keys and context actions |
+| 🟨 | Timeline toolbar: loop marker mode | `LoopMarkerInteractionState`, `UILoopMarkerInteraction` | No toolbar mode; loop min / max set by keybinds (`LOOPING_SET_MIN` / `MAX`) and the region is drawn on the timeline (`ClipTimelineRenderer`) |
 | 🔳 | Timeline toolbar: viewport interaction mode overlay | `UIInteractionModeOverlay`, `UIViewportInteraction` | Missing |
 | 🔳 | Timeline toolbar docks persistence | `ValueTimelineToolbarDocks`, `TimelineToolbarDock*` | Missing |
 | ✅ | Form-editor gizmo toolbar value | `ValueFormEditorGizmoToolbar` | Landed (G4); form strip mount Block M / G5 — see below |
 | ✅ | Fullscreen playback bar | `UIFilmFullscreenPlaybackBar` | Present |
 | ✅ | Placement gizmo 2D (image/subtitle overlays) | 2.2 placeables / 3.0 `ui/film/gizmo/*` | Present (3.0 peel) |
-| 🟨 | Onion skin UI | `UIOnionSkinContextMenu` | Present; parity vs 2.2 toolbar entry |
+| ✅ | Onion skin UI | `UIOnionSkinContextMenu` | Same menu as 2.2 (enable, previous / next frames and colours, all, group), opened from the preview strip icon, highlighted while active; the configurable-toolbar entry is tracked in the toolbar rows |
 | 🔳 | Film status / HUD chrome | `UIFilmStatusIcons` (2.2) | Missing |
 | 🔳 | World films browser panel | `UIWorldFilmsBrowserPanel` | Missing (also Block H) |
 | 🔳 | Film mosaic grid | `UIFilmMosaicGrid` | Missing (3.0 home mosaic is different) |
 | 🔳 | Film picker overlay | `UIFilmPickerOverlayPanel` | Missing (open-asset / home partially cover pick flows) |
 | 🟨 | Film move overlay | `UIFilmMoveOverlayPanel` | Present in 3.0; parity check |
 | 🟨 | Film details / export / player-settings overlays | 3.0 `UIFilmDetails*`, `UIExportMovie*`, `UIFilmPlayerSettings*` | Present; compare 2.2 set |
-| 🟨 | Film log overlay | `UIFilmLogOverlayPanel` (2.2) | `UIFilmWorkLogOverlay` (work-time totals) exists; compare with the 2.2 panel |
+| ✅ | Film log overlay | `UIFilmLogOverlayPanel` (2.2) | `UIFilmWorkLogOverlay` (time-spent log of the film), opened from `UIMenuBar` |
 | 🟨 | Screenplay / audio player in film | `ui/film/screenplay/UIAudioPlayer` | Present; confirm full screenplay suite |
 | ✅ | Film recorder + video settings entry points | `UIFilmRecorder` | Present |
 | 🟨 | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Present; not the same as timeline toolbar |
