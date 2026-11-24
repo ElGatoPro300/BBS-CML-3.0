@@ -146,7 +146,7 @@ flowchart TB
 | 🔳 | **Illusion / afterimages** modifier type | `Illusion` | Via **J** (migrate off base-form-only track) |
 | ✅ | **Outline** modifier type | outline tracks / `UIFormOutlineControls` | `OutlineModifierType` + `OutlineGeometryModifierType`; see Block **O** outline row and [outline-modifier-blueprint.md](../architecture/outline-modifier-blueprint.md) |
 | 🟨 | Lighting / shadow / shake / particle / structure-light / framebuffer / texture-blend settings | `LightingSettings`, `ShadowSettings`, `ShakeSettings`, `TextureBlend`, … | Spot-check; only promote to modifiers if they fit the API |
-| 🔳 | EffectTransform procedural bone motion | `EffectTransform`, `EffectTransformMath` | Prefer as **modifier type** under **J** |
+| ✅ | EffectTransform (spatial mask volume: offset / scale / rotate / pivot / shape) | `EffectTransform`, `EffectTransformMath` | In 2.2 it is the local transform of paint / colour / glow masks, not bone motion (the gap study mislabelled it). Covered by `ColorMaskModifierType` (box / ellipsoid / triangle / texture, FORM / MODEL / WORLD spaces); see [color-modifiers-blueprint.md](../architecture/color-modifiers-blueprint.md) |
 | 🔳 | Anchor utility helpers parity | `Anchor` utils | Compare 3.0 `forms/forms/utils` |
 | 🔳 | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor`*, `UIFormOutlineControls` | **Do not port as primary UX**; optional thin adapters only if needed during migration |
 | ✅ | Multiple stacked color-mask modifiers on one target | — | Delivered by the modifiers stack plus Color Mask targeting (C2/C2c) |
@@ -266,13 +266,14 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Modifier registry + descriptors (Domain + Client) | `bbs-3.0-modifiers-and-variables.md`, `modifiers-core-blueprint.md`, `how-to-modifier.md`, [`modifiers-implementation-phases.md`](modifiers-implementation-phases.md) | `BuiltInModifierTypes`: Shake, Variables, Trail, Array, Outline(+Geometry), Color ×6, Glint, Step, Overlay ×3, Math, Replace |
 | ✅ | Form modifier stack (slots + static defaults) + form-editor subsection | same | Phases through 4l (sequential composition) landed |
 | ✅ | Replay modifier keyframes timeline (film) | same | Replay tracks, ownership transfer and playback (phases 3h–4l) |
-| 🟨 | Animation-state modifier keyframes (non-film path) | same | State `contextModifiers` persisted and state timeline demote landed (4j/4k); not audited end to end |
+| ✅ | Animation-state modifier keyframes (non-film path) | same | `AnimationState` persists `modifierKeyframes` + `contextModifiers`; `StatePlayer` and `FormEditorStatesController` apply them at runtime (`ModifierKeyframeContext.ANIMATION_STATE`); state timeline in `UIAnimationStateEditor`, promote / demote in `ModifierOwnershipUi`; in-game check pending |
 | ✅ | Variables tracks (film-global / replay-local) | [variables-timeline-blueprint.md](../architecture/variables-timeline-blueprint.md) | VT0–VT8 ✅ (incl. animation-state locals); in-game checklist pending |
-| 🟨 | Target scopes: form / body part / limb | same | Core model and limb tree landed (Shake); geometry badge deferred |
-| 🟨 | First-party types: outline, illusion | modifiers design + 2.2 tracks | Outline ✅; illusion still missing |
+| ✅ | Target scopes: form / body part / limb | same | `ModifierScope` / `LimbTarget`, form tree + limb selector (Ph0–Ph5 ✅), nested body-part tracks. Only the cosmetic geometry-editor badge is deferred (no code) |
+| ✅ | First-party type: outline | modifiers design + 2.2 tracks | `OutlineModifierType` + `OutlineGeometryModifierType`, form and limb scope, migrated (see Block **O** outline row) |
+| 🔳 | First-party type: illusion / afterimages | modifiers design + 2.2 `Illusion` | No modifier type or code yet; see Block **B** |
 | ✅ | First-party types: paint / glow / color grade-transform | `master_color_masks_plan.md` + 2.2 | Delivered; see Block **B** |
-| 🟨 | EffectTransform as modifier type | 2.2 `EffectTransform*` | After core API |
-| 🟨 | Align / update color-masks plan ownership & UI sections | `master_color_masks_plan.md` | Keep pipeline order; rewrite UI/ownership for modifiers |
+| ✅ | EffectTransform as modifier type | 2.2 `EffectTransform*` | The mask-volume transform is the Color Mask modifier (`ColorMaskModifier`); there is no separate EffectTransform class by design |
+| ✅ | Align / update color-masks plan ownership & UI sections | `master_color_masks_plan.md` | §0 and the pipeline preface already move ownership and UI to modifiers and point to the colour blueprint; pipeline order kept |
 | ✅ | Decide fate of transitional `ColorEffects` / model color-effects UI | `model-color-effects-plan.md` | Folded into colour modifiers (C6): old value, editor and strings removed, saved `color_effects` migrated. Some `effects/color/render` classes keep the old name but are the new pass |
 
 ---
