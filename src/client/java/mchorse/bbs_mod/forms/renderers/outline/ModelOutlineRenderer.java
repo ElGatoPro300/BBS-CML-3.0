@@ -1,35 +1,19 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
-import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.cubic.data.model.Model;
-import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
-import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
-import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
-import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
-import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
-import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
-import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
-import mchorse.bbs_mod.modifiers.outline.OutlinePart;
-import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
-import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
-import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
-import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -43,7 +27,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -66,7 +49,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     private final Deque<OutlineView> previews = new ArrayDeque<>();
     private final OutlineLayerCapture layers = new OutlineLayerCapture();
     private final long epoch = System.nanoTime();
-    private Group active;
+    private OutlineCaptureGroup active;
     private boolean worldFrame;
     private boolean capturing;
     /** How much of the opacity of the styles the draw that is running shows: a translucent bone of a mob (1 for the rest) */
@@ -81,6 +64,15 @@ public final class ModelOutlineRenderer implements AutoCloseable
     public static ModelOutlineRenderer get()
     {
         return ((Host) MinecraftClient.getInstance().gameRenderer).bbs$getModelOutlines();
+    }
+
+    /**
+     * @param own the opacity of the element that is captured
+     * @return the opacity of the contour: the one of the element it belongs to by its output layer; with the default output (the layer 0, the body) it is the opacity of what is captured, as always
+     */
+    private static float contourOpacity(OutlineCaptureGroup group, OutlineCaptureGroup.Entry entry, float own)
+    {
+        return entry.output.equals(RenderLayerSet.BASE) ? own : group.elements.of(entry.output);
     }
 
     public void beginWorld()
@@ -113,7 +105,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** @param opacity the opacity the form is drawn with (a fading Trail copy): the outline fades with it and a hidden form has none */
     public Scope begin(Form form, boolean ui, boolean picking, float opacity)
     {
-        Group previous = this.active;
+        OutlineCaptureGroup previous = this.active;
         boolean offscreen = BBSRendering.isRenderingOffscreen();
 
         if (picking || BBSRendering.isIrisShadowPass())
@@ -135,7 +127,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         this.active = null;
 
         /* The opacity of each element is applied when it is captured (see Group#elements): here only a form that is not drawn at all has no outline */
-        List<Entry> entries = table != null && opacity > 0F ? entriesOf(table, 1F) : List.of();
+        List<OutlineCaptureGroup.Entry> entries = table != null && opacity > 0F ? OutlineCaptureGroup.entriesOf(table, 1F) : List.of();
 
         if (entries.isEmpty())
         {
@@ -147,13 +139,13 @@ public final class ModelOutlineRenderer implements AutoCloseable
         /* The views of the layers: a form inside an outlined root adds its layers to the views of the root */
         List<OutlineView> views = nested ? previous.views : inWorld ? this.worldViews : new ArrayList<>();
 
-        for (Entry entry : entries)
+        for (OutlineCaptureGroup.Entry entry : entries)
         {
             entry.view = this.viewAt(views, entry.layer);
 
             /* A body part that the modifier of its owner reaches is outlined with the entry of the owner (same id, same view): the contour is drawn between different ids, and the base
              * and its part are one silhouette. A part that has a modifier of its own keeps an entry of its own */
-            Entry shared = nested && entry.source != null && !entry.source.isEmpty() ? previous.entryOf(entry.source) : null;
+            OutlineCaptureGroup.Entry shared = nested && entry.source != null && !entry.source.isEmpty() ? previous.entryOf(entry.source) : null;
 
             if (shared != null)
             {
@@ -164,7 +156,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         ModelInstance owner = form instanceof ModelForm model ? ModelFormRenderer.getModel(model) : null;
 
-        this.active = new Group(views, owner, offscreen, inWorld, entries, elementOpacities(form, opacity));
+        this.active = new OutlineCaptureGroup(views, owner, offscreen, inWorld, entries, OutlineCaptureGroup.elementOpacities(form, opacity));
 
         /* The scope that made the views of a preview composites and returns them; the world finishes its own */
         return new Scope(previous, nested || inWorld ? null : views);
@@ -183,69 +175,10 @@ public final class ModelOutlineRenderer implements AutoCloseable
         return views.get(layer);
     }
 
-    /**
-     * The opacity each element of the form is drawn with: the one the form has (the context, the color of the form) after the Color Alpha modifiers that reach the element by render
-     * layer. The contour of an outline follows the opacity of the elements it reaches, as everything else does, and a hidden element has none.
-     */
-    private static ElementOpacities elementOpacities(Form form, float contextOpacity)
-    {
-        ColorPassPlan plan = ColorModifierPlans.planOf(form);
-        float formOpacity = contextOpacity * formAlpha(form);
-        Map<RenderLayerSet, Float> shells = new HashMap<>();
-        OutlineGeometryTable table = OutlineGeometryModifiers.wholeTableOf(form);
-
-        if (table != null)
-        {
-            for (RenderLayerSet membership : table.memberships())
-            {
-                shells.put(membership, plan.forElement(membership).alphaOfForm(formOpacity));
-            }
-        }
-
-        return new ElementOpacities(ColorElementPlans.bodyOf(plan).alphaOfForm(formOpacity), shells, plan, formOpacity);
-    }
-
-    /** @return the alpha of the color of a form that has one (a model, a billboard, a block...), 1 for the rest */
-    private static float formAlpha(Form form)
-    {
-        return form.get("color") instanceof ValueColor color ? color.get().a : 1F;
-    }
-
-    /**
-     * @param plan    the effects of the color modifiers of the form, to ask the opacity of any set of render layers
-     * @param opacity the opacity of the form before those effects
-     */
-    private record ElementOpacities(float body, Map<RenderLayerSet, Float> shells, ColorPassPlan plan, float opacity)
-    {
-        /** @return the opacity of the element that is in the render layers of a contour: the body for the layer 0 alone, else what the Color Alpha modifiers that reach those layers leave */
-        private float of(RenderLayerSet output)
-        {
-            return output.equals(RenderLayerSet.BASE) ? this.body : this.plan.forElement(output).alphaOfForm(this.opacity);
-        }
-    }
-
-    private static List<Entry> entriesOf(OutlineTable table, float opacity)
-    {
-        List<Entry> entries = new ArrayList<>();
-        int layer = 0;
-
-        for (List<OutlinePart> parts : table.layers(opacity))
-        {
-            for (OutlinePart part : parts)
-            {
-                entries.add(new Entry(layer, part.style(), part.only(), part.except(), part.covers(), part.reach(), part.output(), part.source()));
-            }
-
-            layer += 1;
-        }
-
-        return entries;
-    }
-
     /** Captures nested forms in their own target, before its texture returns to the parent view. */
     public void renderTarget(Runnable render)
     {
-        Group previous = this.active;
+        OutlineCaptureGroup previous = this.active;
 
         this.active = null;
         this.targetDepth++;
@@ -273,7 +206,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials)
     {
-        Group group = this.active;
+        OutlineCaptureGroup group = this.active;
 
         if (group == null)
         {
@@ -296,7 +229,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         boolean owner = model == group.owner;
         float[] frame = null;
 
-        for (Entry entry : group.entries)
+        for (OutlineCaptureGroup.Entry entry : group.entries)
         {
             /* A gradient lies on the box of the model of the form (not on its body parts, nor the whole screen): where that box is on the screen */
             if (owner && entry.gradient.active())
@@ -313,7 +246,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
             if (owner)
             {
-                this.capture(group, entry, () -> this.restricted(model, entry, full));
+                this.capture(group, entry, () -> OutlineCaptureGroup.restricted(model, entry, full));
             }
             else if (entry.layers)
             {
@@ -329,20 +262,18 @@ public final class ModelOutlineRenderer implements AutoCloseable
      */
     public void captureShells(ModelInstance model, MatrixStack stack, OutlineGeometryTable shells, Link texture, int light, IntSupplier bodyMask)
     {
-        Group group = this.active;
+        OutlineCaptureGroup group = this.active;
 
         if (group == null || shells == null || model != group.owner)
         {
             return;
         }
 
-        /* The walls of the inverted boxes of the shells stand in front of the body along the edges of every cube (the limbs of a form touch each other): the color of the outline paints the body
-         * over them, but the mask has no body drawn over, so they came out as lines inside the form. The silhouette of the body leaves them out, as it does for a translucent body */
         boolean reached = false;
 
         for (RenderLayerSet membership : shells.memberships())
         {
-            for (Entry entry : group.entries)
+            for (OutlineCaptureGroup.Entry entry : group.entries)
             {
                 reached |= entry.reach.reaches(membership);
             }
@@ -360,11 +291,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
             Predicate<OutlineGeometryStyle> only = shells.stylesOf(membership);
             Runnable draw = () -> this.withBodyMask(hidden, () -> OutlineGeometryRenderer.redraw(model, stack, shells, BBSShaders::getOutlineMask, new Color().set(1F, 1F, 1F, 1F), light, texture, OutlineGeometryRenderer.Redraw.PLAIN, only, 0));
 
-            for (Entry entry : group.entries)
+            for (OutlineCaptureGroup.Entry entry : group.entries)
             {
                 if (entry.reach.reaches(membership))
                 {
-                    this.capture(group, entry, entry.idOf(membership, group), group.elements.shells().getOrDefault(membership, 1F), () -> this.restricted(model, entry, draw));
+                    this.capture(group, entry, entry.idOf(membership, group), group.elements.shells().getOrDefault(membership, 1F), () -> OutlineCaptureGroup.restricted(model, entry, draw));
                 }
             }
         }
@@ -412,7 +343,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
      */
     public void captureShellDraws(OutlineGeometryTable shells, Function<RenderLayerSet, Runnable> draw)
     {
-        Group group = this.active;
+        OutlineCaptureGroup group = this.active;
 
         if (group == null || shells == null)
         {
@@ -438,14 +369,14 @@ public final class ModelOutlineRenderer implements AutoCloseable
      */
     public void captureShellGroup(RenderLayerSet membership, Runnable draw)
     {
-        Group group = this.active;
+        OutlineCaptureGroup group = this.active;
 
         if (group == null)
         {
             return;
         }
 
-        for (Entry entry : group.entries)
+        for (OutlineCaptureGroup.Entry entry : group.entries)
         {
             if (entry.layers && entry.reach.reaches(membership))
             {
@@ -492,48 +423,6 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
-    /** Draws the mask of the model restricted to the limbs the entry reaches: the groups of a cubic model, the bones of a BOBJ one. */
-    private void restricted(ModelInstance model, Entry entry, Runnable full)
-    {
-        if (entry.only == null && entry.except == null)
-        {
-            full.run();
-        }
-        else if (model.model instanceof Model cubic)
-        {
-            ModelPoseSnapshot.capture(cubic.getAllGroups()).restrictVisible((group) -> entry.reaches(LimbTarget.boneId(group.id))).during(full);
-        }
-        else if (model.model instanceof BOBJModel bobj && bobj.getVao() != null)
-        {
-            BOBJModelVAO vao = bobj.getVao();
-            boolean[] filter = new boolean[bobj.getArmature().orderedBones.size()];
-
-            for (BOBJBone bone : bobj.getArmature().orderedBones)
-            {
-                if (bone.index >= 0 && bone.index < filter.length)
-                {
-                    filter[bone.index] = entry.reaches(LimbTarget.boneId(bone.name));
-                }
-            }
-
-            vao.setBoneFilter(filter);
-
-            try
-            {
-                full.run();
-            }
-            finally
-            {
-                vao.setBoneFilter(null);
-            }
-        }
-        else if (entry.only == null)
-        {
-            /* A model with no limbs to tell apart: only the entry that covers the form draws it */
-            full.run();
-        }
-    }
-
     /**
      * Runs a draw whose layers of the game are the shells of an Outline (Geometry) of these render layers (the outline of a text is the text drawn again): what the layers hold goes to the
      * silhouette of the Visual outlines that reach them, under the id of that group, and not to the one of the body.
@@ -556,7 +445,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public void captureLayer(BuiltBuffer buffer)
     {
-        Group group = this.active;
+        OutlineCaptureGroup group = this.active;
 
         if (group == null)
         {
@@ -567,7 +456,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         if (scope != null)
         {
-            for (Entry entry : group.entries)
+            for (OutlineCaptureGroup.Entry entry : group.entries)
             {
                 if (entry.layers && entry.reach.reaches(scope))
                 {
@@ -578,7 +467,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return;
         }
 
-        for (Entry entry : group.entries)
+        for (OutlineCaptureGroup.Entry entry : group.entries)
         {
             /* A mob drawn bone by bone sends the layer to every style that reaches the bones of the group */
             if (entry.reach.reaches(RenderLayerSet.BASE) && (this.routed ? entry.reaches(this.routedLimb) : entry.layers))
@@ -626,7 +515,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         if (this.active != null)
         {
-            for (Entry entry : this.active.entries)
+            for (OutlineCaptureGroup.Entry entry : this.active.entries)
             {
                 if (entry.only != null)
                 {
@@ -687,7 +576,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
     /** The same, with the geometry built only when the capture runs (a draw that is deferred or skipped never builds it). */
     public void captureLayer(Supplier<BuiltBuffer> geometry)
     {
-        Group group = this.active;
+        OutlineCaptureGroup group = this.active;
 
         if (group == null)
         {
@@ -700,7 +589,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         try
         {
-            for (Entry entry : group.entries)
+            for (OutlineCaptureGroup.Entry entry : group.entries)
             {
                 if (entry.layers && entry.reach.reaches(RenderLayerSet.BASE))
                 {
@@ -745,25 +634,16 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
-    private void capture(Group group, Entry entry, Runnable draw)
+    private void capture(OutlineCaptureGroup group, OutlineCaptureGroup.Entry entry, Runnable draw)
     {
         this.capture(group, entry, entry.id, group.elements.body(), draw);
     }
 
     /**
-     * @param own the opacity of the element that is captured
-     * @return the opacity of the contour: the one of the element it belongs to by its output layer; with the default output (the layer 0, the body) it is the opacity of what is captured, as always
-     */
-    private static float contourOpacity(Group group, Entry entry, float own)
-    {
-        return entry.output.equals(RenderLayerSet.BASE) ? own : group.elements.of(entry.output);
-    }
-
-    /**
-     * @param id      the id of the silhouette in the mask: what has another id is outlined apart from it (see {@link Entry#idOf})
+     * @param id      the id of the silhouette in the mask: what has another id is outlined apart from it (see {@link OutlineCaptureGroup.Entry#idOf})
      * @param factor  the opacity of the element that is captured: its contour fades with it, and one that is not drawn has none
      */
-    private void capture(Group group, Entry entry, int id, float factor, Runnable draw)
+    private void capture(OutlineCaptureGroup group, OutlineCaptureGroup.Entry entry, int id, float factor, Runnable draw)
     {
         factor = contourOpacity(group, entry, factor);
 
@@ -812,11 +692,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public final class Scope implements AutoCloseable
     {
-        private final Group previous;
+        private final OutlineCaptureGroup previous;
         /** The views this scope made, in the order of the layers, or {@code null} when it made none. */
         private final List<OutlineView> locals;
 
-        private Scope(Group previous, List<OutlineView> locals)
+        private Scope(OutlineCaptureGroup previous, List<OutlineView> locals)
         {
             this.previous = previous;
             this.locals = locals;
@@ -839,163 +719,6 @@ public final class ModelOutlineRenderer implements AutoCloseable
                     {
                         ModelOutlineRenderer.this.previews.addFirst(local);
                     }
-                }
-            }
-        }
-    }
-
-    /** One style of an outline and what it draws: only some limbs, or everything except some limbs (and the vanilla layers). */
-    private static final class Entry
-    {
-        /** The speed a style with a custom gradient sends: below the -1 of a plain color, so the composition tells them apart. */
-        private static final float GRADIENT_SPEED = -2F;
-
-        private final Color color;
-        private final float thickness;
-        private final float speed;
-        private final float scale;
-        /** The custom gradient of the style ({@link OutlineScreenGradient#NONE} when it has none). */
-        private final OutlineScreenGradient gradient;
-        /** The clock of the rainbow in seconds (the tick of the modifier over 20), or NaN without a rainbow. */
-        private final float seconds;
-        private final boolean deterministic;
-        private final Set<String> only;
-        private final Set<String> except;
-        private final boolean layers;
-        /** The layer of the outline it belongs to: the pass whose mask view it is captured in. */
-        private final int layer;
-        private OutlineView view;
-        private int id;
-        /** The modifier that made the entry when it covers the whole form, or {@code null}: the entry of a body part that the same modifier reaches shares the id of the owner's. */
-        private final String source;
-
-        /** The render layers the modifier is included in and excludes: the elements in its silhouette. */
-        private final RenderLayerReach reach;
-        /** The render layers its contour belongs to: the contour has the opacity of the element that is in them (the body for the layer 0 alone). */
-        private final RenderLayerSet output;
-
-        private Entry(int layer, OutlineStyle style, Set<String> only, Set<String> except, boolean layers, RenderLayerReach reach, RenderLayerSet output, String source)
-        {
-            this.source = source;
-            this.reach = reach;
-            this.output = output;
-            this.layer = layer;
-            /* A gradient has its own alpha in every color, so the color of the entry only carries the opacity of the draw */
-            this.color = new Color().set(style.gradient().active() ? 0xFFFFFFFF : style.color());
-            this.gradient = style.gradient();
-            this.thickness = style.thickness();
-            /* The speed says what colors the outline: a rainbow, a gradient (-2) or the color (-1) */
-            this.speed = style.gradient().active() ? GRADIENT_SPEED : style.rainbow() ? style.rainbowSpeed() : -1F;
-            this.scale = style.rainbowScale();
-            this.deterministic = style.deterministic();
-            /* The clock of the frame, or the wall clock the way the glint reads it */
-            this.seconds = !style.rainbow() ? Float.NaN : style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F;
-            this.only = only;
-            this.except = except;
-            this.layers = layers;
-        }
-
-        /** @param limb a limb target id, or {@code null} for the part of the form no limb names */
-        private boolean reaches(String limb)
-        {
-            if (this.only != null)
-            {
-                return limb != null && this.only.contains(limb);
-            }
-
-            return this.except == null || limb == null || !this.except.contains(limb);
-        }
-
-        /** The id of the silhouette of each group of shells that is not in the same render layers as the body, made when it is first captured. */
-        private final Map<RenderLayerSet, Integer> shellIds = new HashMap<>();
-
-        /**
-         * @return the id the elements of a render layer set have in the mask: the one of the body for the layer 0 alone, so what belongs to the same layers is one silhouette
-         *         (one contour around all of it), and another id for each other set, so it has a contour of its own, apart from the body's
-         */
-        private int idOf(RenderLayerSet membership, Group group)
-        {
-            if (membership.equals(RenderLayerSet.BASE))
-            {
-                return this.id;
-            }
-
-            return this.shellIds.computeIfAbsent(membership, (key) ->
-            {
-                int shell = this.view.addGroup(this.thickness, group.depthSampleRadius > 0F, this.gradient);
-
-                this.view.copyGradientFrame(this.id, shell);
-
-                return shell;
-            });
-        }
-
-        private void uniforms(ShaderProgram shader, float depthSampleRadius, float opacity)
-        {
-            this.uniforms(shader, depthSampleRadius, opacity, this.id);
-        }
-
-        private void uniforms(ShaderProgram shader, float depthSampleRadius, float opacity, int id)
-        {
-            shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a * opacity);
-            shader.getUniform("OutlineStyle").set((float) id, this.thickness, this.speed, this.scale);
-            shader.getUniform("DepthSampleRadius").set(depthSampleRadius);
-
-            /* A contour with an opacity of its own is made from the whole silhouette: the alpha of what is captured (an invisible body) does not cut it */
-            GlUniform solid = shader.getUniform("SolidAlpha");
-
-            if (solid != null)
-            {
-                solid.set(this.output.equals(RenderLayerSet.BASE) ? 0F : 1F);
-            }
-        }
-    }
-
-    private static final class Group
-    {
-        /** The mask view of each layer, shared with the forms nested in this one. */
-        private final List<OutlineView> views;
-        private final ModelInstance owner;
-        private final boolean offscreen;
-        private final List<Entry> entries;
-        private final float depthSampleRadius;
-        /** The opacity of the body and of each group of shells of the form that owns the group. */
-        private final ElementOpacities elements;
-
-        /** @return the entry that a modifier made for the form of this group, or {@code null} */
-        private Entry entryOf(String source)
-        {
-            for (Entry entry : this.entries)
-            {
-                if (source.equals(entry.source))
-                {
-                    return entry;
-                }
-            }
-
-            return null;
-        }
-
-        private Group(List<OutlineView> views, ModelInstance owner, boolean offscreen, boolean inWorld, List<Entry> entries, ElementOpacities elements)
-        {
-            this.elements = elements;
-            this.views = views;
-            this.owner = owner;
-            this.offscreen = offscreen;
-            this.entries = entries;
-            this.depthSampleRadius = inWorld && BBSRendering.isIrisShadersEnabled() ? 0.5F : 0F;
-
-            for (Entry entry : entries)
-            {
-                /* An entry that shares the id of the owner's was counted with it */
-                if (entry.id == 0)
-                {
-                    entry.id = entry.view.addGroup(entry.thickness, this.depthSampleRadius > 0F, entry.gradient);
-                }
-
-                if (!Float.isNaN(entry.seconds))
-                {
-                    entry.view.useRainbowTime(entry.seconds, entry.deterministic);
                 }
             }
         }
