@@ -339,6 +339,12 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         this.withKnownNames(type, () -> this.crud.addTyped(type, folder));
     }
 
+    /** The same, with the prompt in a context the caller gives: this home may not be in the interface, and then it has none. */
+    public void addTyped(ContentType type, DataPath folder, UIContext context)
+    {
+        this.withKnownNames(type, () -> this.crud.addTyped(type, folder, context));
+    }
+
     private void withKnownNames(ContentType type, Runnable action)
     {
         if (this.catalogReady)
