@@ -2,8 +2,6 @@ package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.film.replays.pov.actions.PovText;
 
-import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.text.MutableText;
@@ -11,6 +9,10 @@ import net.minecraft.text.OrderedText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 import net.minecraft.text.TextCodecs;
+
+import com.mojang.serialization.JsonOps;
+
+import com.google.gson.JsonParser;
 
 import java.util.Optional;
 import java.util.stream.Stream;

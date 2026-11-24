@@ -7,8 +7,8 @@ import mchorse.bbs_mod.collab.permissions.BbsOpStore;
 import mchorse.bbs_mod.data.types.MapType;
 
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.PlayerConfigEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.UserCache;
 import net.minecraft.util.WorldSavePath;
 
 import com.mojang.authlib.GameProfile;
@@ -153,7 +153,7 @@ public final class BehaviorLogManager
 
     public static boolean isOperator(MinecraftServer server, ServerPlayerEntity player)
     {
-        return server != null && player != null && server.getPlayerManager().isOperator(new net.minecraft.server.PlayerConfigEntry(player.getGameProfile()));
+        return server != null && player != null && server.getPlayerManager().isOperator(new PlayerConfigEntry(player.getGameProfile()));
     }
 
     public static boolean isOperator(MinecraftServer server, UUID playerId)
@@ -167,13 +167,13 @@ public final class BehaviorLogManager
 
         if (online != null)
         {
-            return server.getPlayerManager().isOperator(new net.minecraft.server.PlayerConfigEntry(online.getGameProfile()));
+            return server.getPlayerManager().isOperator(new PlayerConfigEntry(online.getGameProfile()));
         }
 
         String name = STORE.findPlayerName(playerId);
         GameProfile profile = findProfile(server, name);
 
-        return profile != null && server.getPlayerManager().isOperator(new net.minecraft.server.PlayerConfigEntry(profile));
+        return profile != null && server.getPlayerManager().isOperator(new PlayerConfigEntry(profile));
     }
 
     public static boolean isManager(MinecraftServer server, ServerPlayerEntity player)
@@ -196,7 +196,7 @@ public final class BehaviorLogManager
             return false;
         }
 
-        net.minecraft.server.PlayerConfigEntry entry = new net.minecraft.server.PlayerConfigEntry(profile);
+        PlayerConfigEntry entry = new PlayerConfigEntry(profile);
         boolean current = server.getPlayerManager().isOperator(entry);
 
         if (current != op)

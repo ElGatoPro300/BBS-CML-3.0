@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.windows;
 
+import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.window.WindowUiRenderer;
 import mchorse.bbs_mod.utils.window.WindowViewport;
@@ -7,6 +8,9 @@ import mchorse.bbs_mod.utils.window.WindowViewport;
 import net.minecraft.client.gl.SimpleFramebuffer;
 
 import org.joml.Matrix4f;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 /**
  * Render BBS on the main context; only framebuffer presentation uses the window's context.
@@ -70,8 +74,8 @@ public final class DetachedWindowRenderer implements AutoCloseable
             RenderBackend.setShaderColor(1F, 1F, 1F, 1F);
 
             WindowUiRenderer.render(this.window.getMenu(), viewport, this.framebuffer);
-            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(this.framebuffer);
-            int fbo = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            Framebuffer.bindMinecraft(this.framebuffer);
+            int fbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             this.presenter.publish(fbo, viewport.pixelWidth(), viewport.pixelHeight());
         }
 

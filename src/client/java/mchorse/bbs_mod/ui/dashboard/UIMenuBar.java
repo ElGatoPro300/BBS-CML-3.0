@@ -338,6 +338,9 @@ public class UIMenuBar extends UIElement
             return;
         }
 
+        /* The home screen may not be in the interface (another editor is open), so the window goes in the context of the menu bar */
+        UIContext context = this.getContext();
+
         for (ContentType type : film.selectionPanel.getTypes())
         {
             if (!type.canCreate())
@@ -345,7 +348,7 @@ public class UIMenuBar extends UIElement
                 continue;
             }
             this.row(menu, film.selectionPanel.getTypeIcon(type), film.selectionPanel.getTypeLabel(type),
-                () -> film.selectionPanel.addTyped(type));
+                () -> film.selectionPanel.addTyped(type, context));
         }
     }
 

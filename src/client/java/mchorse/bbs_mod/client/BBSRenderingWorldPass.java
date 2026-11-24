@@ -1,0 +1,368 @@
+package mchorse.bbs_mod.client;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.camera.controller.PlayCameraController;
+import mchorse.bbs_mod.client.hud.HotbarRenderer;
+import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
+import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.RenderBackend;
+import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.WorldRenderScope;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
+import mchorse.bbs_mod.ui.film.views.FilmSceneAdapter;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
+import mchorse.bbs_mod.ui.framework.UIBaseMenu;
+import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.TimeUtilsClient;
+import mchorse.bbs_mod.utils.VideoRecorder;
+import mchorse.bbs_mod.utils.clips.ClipContext;
+import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.impl.client.rendering.world.WorldRenderContextImpl;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.DiffuseLighting;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.dimension.DimensionType;
+
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
+
+import org.lwjgl.opengl.GL11;
+
+/**
+ * Orchestrates world-render hooks, HUD overlays, entity lighting helpers,
+ * and render-state restoration for {@link BBSRendering}.
+ */
+final class BBSRenderingWorldPass
+{
+    private static final Vector3f WORLD_LEVEL_LIGHT_0 = new Vector3f(0.2F, 1.0F, -0.7F).normalize();
+    private static final Vector3f WORLD_LEVEL_LIGHT_1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
+
+    private BBSRenderingWorldPass()
+    {}
+
+    static void onWorldRenderBegin(BBSRenderingFramebuffer fb)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        BBSModClient.getFilms().startRenderFrame(mc.getRenderTickCounter().getTickProgress(false));
+
+        UIBaseMenu menu = UIScreen.getCurrentMenu();
+
+        if (menu != null)
+        {
+            menu.startRenderFrame(mc.getRenderTickCounter().getTickProgress(false));
+        }
+
+        BBSModClient.getSoftTransparency().getScheduler().onWorldRenderBegin();
+
+        BBSRendering.renderingWorld = true;
+
+        if (!fb.isCustomSize())
+        {
+            return;
+        }
+
+        fb.toggleFramebuffer(true);
+    }
+
+    static void onWorldRenderEnd(BBSRenderingFramebuffer fb, UIEffectsRenderer effectsRenderer)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        BBSModClient.getSoftTransparency().getScheduler().onWorldRenderEnd();
+
+        if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
+        {
+            MatrixStack stack = new MatrixStack();
+            Batcher2D batcher = new Batcher2D(null);
+
+            try (RenderPassState state = new RenderPassState())
+            {
+                Framebuffer.bindMinecraft(mc.getFramebuffer());
+                effectsRenderer.renderEffects(stack, batcher, controller.getContext());
+                ScreenOverlayRenderer.render(stack, batcher, controller.getContext(), HotbarRenderer.resolveFilm(controller.getContext()));
+            }
+        }
+
+        if (!fb.isCustomSize())
+        {
+            BBSRendering.renderingWorld = false;
+
+            return;
+        }
+
+        UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
+
+        if (currentMenu instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
+        {
+            try (RenderPassState state = new RenderPassState())
+            {
+                Framebuffer.bindMinecraft(mc.getFramebuffer());
+                effectsRenderer.renderEffects(new MatrixStack(), currentMenu.context.batcher, panel.getRunner().getContext());
+                ScreenOverlayRenderer.render(new MatrixStack(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
+            }
+        }
+
+        BBSRendering.renderingWorld = false;
+    }
+
+    static ClipContext resolveActiveEffectsContext()
+    {
+        if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
+        {
+            return controller.getContext();
+        }
+
+        UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
+
+        if (currentMenu instanceof UIDashboard dashboard && dashboard.getPanels().panel instanceof UIFilmPanel panel)
+        {
+            return panel.getRunner().getContext();
+        }
+
+        return null;
+    }
+
+    static void onWorldGeometryComplete(UIEffectsRenderer effectsRenderer)
+    {
+        effectsRenderer.captureSceneDepth(resolveActiveEffectsContext());
+        try (RenderPassState state = new RenderPassState())
+        {
+            Framebuffer.bindMinecraft(MinecraftClient.getInstance().getFramebuffer());
+            ModelGlowRenderer.get().finishWorld();
+            ModelOutlineRenderer.get().finishWorld();
+        }
+    }
+
+    static void onRenderChunkLayer(Matrix4f positionMatrix, UIEffectsRenderer effectsRenderer)
+    {
+        WorldRenderContextImpl worldRenderContext = new WorldRenderContextImpl();
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        worldRenderContext.prepare(
+            mc.gameRenderer, mc.worldRenderer, null, null, null, mc.getBufferBuilders().getEntityVertexConsumers()
+        );
+
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            renderCoolStuff(worldRenderContext, effectsRenderer);
+        }
+    }
+
+    static void renderHud(DrawContext drawContext, float tickDelta)
+    {
+        Batcher2D batcher2D = new Batcher2D(drawContext);
+        VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
+
+        BBSModClient.getFilms().renderHud(batcher2D, tickDelta);
+        CoopSessionClient.pollPopupKeys();
+        CoopSessionClient.update();
+
+        if (UIScreen.getCurrentMenu() == null && CoopSessionClient.pendingInvite != null)
+        {
+            CoopSessionClient.renderPopup(batcher2D, drawContext.getScaledWindowWidth(), drawContext.getScaledWindowHeight());
+        }
+
+        if (BBSSettings.recordingOverlays.get() && UIScreen.getCurrentMenu() == null)
+        {
+            if (BBSModClient.isVideoExportDelayPending())
+            {
+                int countdown = Math.max(0, (int) Math.ceil(BBSModClient.getVideoExportDelayRemainingMs() / 50D));
+
+                renderRecordingTimerOverlay(batcher2D, TimeUtilsClient.formatTime(countdown), 5, 5);
+            }
+            else if (videoRecorder.isRecording())
+            {
+                int count = videoRecorder.getCounter();
+                String label = UIKeys.FILM_VIDEO_RECORDING.format(
+                    TimeUtilsClient.formatTime(count * 20D / BBSRendering.getVideoFrameRate()),
+                    BBSModClient.getKeyRecordVideo().getBoundKeyLocalizedText().getString()
+                ).get();
+
+                renderRecordingTimerOverlay(batcher2D, label, 5, 5);
+            }
+        }
+    }
+
+    static void renderRecordingTimerOverlay(Batcher2D batcher2D, String label, int x, int y)
+    {
+        int iconX = x + 16;
+
+        batcher2D.icon(Icons.SPHERE, Colors.RED | Colors.A100, iconX, y, 1F, 0F);
+        batcher2D.textCard(label, iconX + 3, y + 4, Colors.WHITE, Colors.A50);
+    }
+
+    static void renderCoolStuff(WorldRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
+    {
+        if (BBSRendering.isIrisShadowPass())
+        {
+            renderCoolStuffBody(worldRenderContext, effectsRenderer);
+
+            return;
+        }
+
+        try (WorldRenderScope state = new WorldRenderScope();
+            FluidDrawQueue.Scope fluidScope = BBSModClient.getFluidDraws().open())
+        {
+            renderCoolStuffBody(worldRenderContext, effectsRenderer);
+            fluidScope.flush();
+        }
+    }
+
+    static void prepareVanillaEntityLighting()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client == null || client.gameRenderer == null)
+        {
+            return;
+        }
+
+        setupMatchingWorldDiffuseLighting();
+        ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
+    }
+
+    static void restoreWorldRenderState()
+    {
+        GlStateManager._depthMask(true);
+        GlStateManager._colorMask(true, true, true, true);
+        GlStateManager._enableBlend();
+        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
+        GlStateManager._enableDepthTest();
+        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        GL11.glPolygonOffset(0F, 0F);
+        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        CustomVertexConsumerProvider.clearRunnables();
+    }
+
+    static void setupWorldLevelDiffuseLighting()
+    {
+        FormLighting.get().world();
+    }
+
+    static void setupMatchingWorldDiffuseLighting()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client != null && client.world != null && client.world.getDimension().cardinalLightType() == DimensionType.CardinalLightType.NETHER)
+        {
+            client.gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.LEVEL);
+
+            return;
+        }
+
+        setupWorldLevelDiffuseLighting();
+    }
+
+    static int resolveEntityBlockLight(IEntity entity, int fallback)
+    {
+        if (entity == null || entity.getWorld() == null)
+        {
+            return fallback;
+        }
+
+        BlockPos pos = BlockPos.ofFloored(entity.getX(), entity.getY(), entity.getZ());
+
+        return WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
+    }
+
+    static int resolveModelBlockLight(ModelBlockEntity entity)
+    {
+        if (entity == null || entity.getWorld() == null)
+        {
+            return LightmapTextureManager.MAX_LIGHT_COORDINATE;
+        }
+
+        Transform transform = entity.getProperties().getTransform();
+        BlockPos pos = entity.getPos().add((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z);
+
+        return WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
+    }
+
+    private static void renderCoolStuffBody(WorldRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
+    {
+        InverseView.set(new Matrix3f().rotation(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation()));
+
+        if (SecondarySceneRenderer.get().isRendering())
+        {
+            if (!BBSRendering.isIrisShadersEnabled())
+            {
+                RenderBackend.bindFramebuffer(SecondarySceneRenderer.get().getActiveTarget());
+            }
+
+            SecondarySceneRenderer.get().renderScene(FilmSceneAdapter.wrap(worldRenderContext));
+
+            return;
+        }
+
+        if (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isIrisShadowPass())
+        {
+            effectsRenderer.captureTerrainDepth(resolveActiveEffectsContext());
+        }
+
+        PovHandDepth depth = PovHandDepth.of(MinecraftClient.getInstance().gameRenderer);
+        boolean captureDepth = depth.isActive() && !BBSRendering.isIrisShadowPass() && !BBSRendering.isRenderingOffscreen();
+
+        if (captureDepth)
+        {
+            if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate)
+            {
+                immediate.draw();
+            }
+
+            depth.captureWorld();
+        }
+
+        try
+        {
+            if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
+            {
+                screen.renderInWorld(worldRenderContext);
+            }
+
+            BBSModClient.getFilms().render(worldRenderContext);
+        }
+        finally
+        {
+            if (captureDepth)
+            {
+                if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate)
+                {
+                    immediate.draw();
+                }
+
+                depth.captureReplays();
+            }
+        }
+    }
+}

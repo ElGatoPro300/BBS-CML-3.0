@@ -1,12 +1,20 @@
 package mchorse.bbs_mod.client.render;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueueImpl;
+import net.minecraft.client.render.command.RenderDispatcher;
 import net.minecraft.client.render.entity.EntityRenderManager;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.render.state.CameraRenderState;
+import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
+
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
 public class EntityPreviewRenderHelper
 {
@@ -26,6 +34,49 @@ public class EntityPreviewRenderHelper
             EntityRenderState state = renderer.getAndUpdateRenderState(entity, tickDelta);
             state.light = light;
             FormRenderCommands.get().render(queue -> renderer.render(state, matrices, queue, new CameraRenderState()));
+        }
+    }
+
+    public static void renderEntityTo(Entity entity, MatrixStack matrices, float tickDelta, int light, VertexConsumerProvider target)
+    {
+        if (entity == null || target == null)
+        {
+            return;
+        }
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        EntityRenderManager manager = mc.getEntityRenderDispatcher();
+        EntityRenderer renderer = manager.getRenderer(entity);
+
+        if (renderer == null)
+        {
+            return;
+        }
+
+        EntityRenderState state = renderer.getAndUpdateRenderState(entity, tickDelta);
+
+        state.light = light;
+
+        VertexConsumerProvider.Immediate immediate = new VertexConsumerProvider.Immediate(new BufferAllocator(256), new Object2ObjectLinkedOpenHashMap<>())
+        {
+            @Override
+            public VertexConsumer getBuffer(RenderLayer layer)
+            {
+                return target.getBuffer(layer);
+            }
+
+            @Override
+            public void draw()
+            {}
+        };
+
+        try (RenderDispatcher dispatcher = new RenderDispatcher(new OrderedRenderCommandQueueImpl(),
+            mc.getBlockRenderManager(), immediate, mc.getAtlasManager(),
+            mc.getBufferBuilders().getOutlineVertexConsumers(), mc.getBufferBuilders().getEffectVertexConsumers(), mc.textRenderer))
+        {
+            renderer.render(state, matrices, dispatcher.getQueue(), new CameraRenderState());
+            dispatcher.render();
+            dispatcher.endLayeredCustoms();
         }
     }
 }

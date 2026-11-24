@@ -7,6 +7,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
@@ -44,7 +45,7 @@ public final class PovInventoryRenderer
     {
         float tick = frame.tick();
         PovHudTracks hud = frame.replay().pov.hud;
-        context.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("textures/gui/container/inventory.png"), 0, 0, 0F, 76F, 176, 90, 256, 256);
         for (int i = 0; i < hud.inventory.size(); i++)
         {
             item(context, hud.inventory.get(i).interpolate(tick, ""), 8 + i % 9 * 18, 8 + i / 9 * 18);

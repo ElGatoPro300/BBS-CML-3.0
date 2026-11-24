@@ -29,6 +29,8 @@
 
 ## 0. Integración con el sistema de Modifiers (decisión 3.0)
 
+> **Diseño concreto (octubre 2026)**: [`color-modifiers-blueprint.md`](color-modifiers-blueprint.md) fija los seis modificadores (Grade, Tint, Paint, Glow, Alpha y Mask), el modelo de máscaras, la migración de `ColorEffects` y las fases. Lo que sigue en esta sección es la decisión original.
+>
 > **Estado**: decisión de producto acordada; **detalle de implementación pendiente** hasta que el núcleo de modificadores esté en marcha. No reescribir las fases 1–10 de abajo como “port UI 2.2”; usarlas como guía de **pipeline de render** y paridad visual.
 
 ### Qué cambia respecto a 2.2

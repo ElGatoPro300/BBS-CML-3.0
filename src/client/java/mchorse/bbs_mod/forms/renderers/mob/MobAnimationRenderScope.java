@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.mixin.client.CreeperAnimationAccessor;
+import mchorse.bbs_mod.mixin.client.EntityWaterAccessor;
 import mchorse.bbs_mod.mixin.client.SheepAnimationAccessor;
 
 import net.minecraft.client.MinecraftClient;
@@ -12,10 +13,13 @@ import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.mob.WaterCreatureEntity;
 import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.entity.passive.AxolotlEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.passive.SheepEntity;
 import net.minecraft.entity.passive.TameableEntity;
+import net.minecraft.entity.passive.TurtleEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +41,7 @@ public final class MobAnimationRenderScope implements AutoCloseable
             case "mob_sitting" -> entity instanceof TameableEntity;
             case "mob_sheared", "mob_eating_progress" -> entity instanceof SheepEntity;
             case "mob_swelling" -> entity instanceof CreeperEntity;
+            case "mob_in_water" -> entity instanceof WaterCreatureEntity || entity instanceof AxolotlEntity || entity instanceof TurtleEntity;
             default -> false;
         };
     }
@@ -48,7 +53,22 @@ public final class MobAnimationRenderScope implements AutoCloseable
 
     public MobAnimationRenderScope(Entity entity, MobForm form, float transition)
     {
-        if (!form.mobAnimationEnabled.get() || !(entity instanceof LivingEntity living))
+        this(entity, MobAnimationValues.of(form), transition);
+    }
+
+    public MobAnimationRenderScope(Entity entity, MobAnimationValues values, float transition)
+    {
+        /* Where the mob is does not wait for the manual animation: a fish is drawn in the water unless the form says it is out of it */
+        if (supports(entity, "mob_in_water"))
+        {
+            EntityWaterAccessor water = (EntityWaterAccessor) entity;
+            boolean touching = water.bbs$isTouchingWater();
+
+            this.restore.add(() -> water.bbs$setTouchingWater(touching));
+            water.bbs$setTouchingWater(values.inWater());
+        }
+
+        if (!values.animationEnabled() || !(entity instanceof LivingEntity living))
         {
             return;
         }
@@ -67,30 +87,30 @@ public final class MobAnimationRenderScope implements AutoCloseable
             living.handSwingProgress = attack;
             living.lastHandSwingProgress = lastAttack;
         });
-        limbs.setSpeed(form.mobWalkStrength.get());
-        limbs.setPrevSpeed(form.mobWalkStrength.get());
-        limbs.setPos(form.mobWalkPosition.get() + form.mobWalkStrength.get() * (1F - transition));
-        living.handSwingProgress = form.mobAttackProgress.get();
-        living.lastHandSwingProgress = form.mobAttackProgress.get();
+        limbs.setSpeed(values.walkStrength());
+        limbs.setPrevSpeed(values.walkStrength());
+        limbs.setPos(values.walkPosition() + values.walkStrength() * (1F - transition));
+        living.handSwingProgress = values.attackProgress();
+        living.lastHandSwingProgress = values.attackProgress();
 
         if (entity instanceof PassiveEntity passive)
         {
             int age = passive.getBreedingAge();
             this.restore.add(() -> passive.setBreedingAge(age));
-            passive.setBaby(form.mobBaby.get());
+            passive.setBaby(values.baby());
         }
         else if (entity instanceof ZombieEntity zombie)
         {
             boolean baby = zombie.isBaby();
             this.restore.add(() -> zombie.setBaby(baby));
-            zombie.setBaby(form.mobBaby.get());
+            zombie.setBaby(values.baby());
         }
 
         if (entity instanceof TameableEntity tameable)
         {
             boolean sitting = tameable.isInSittingPose();
             this.restore.add(() -> tameable.setInSittingPose(sitting));
-            tameable.setInSittingPose(form.mobSitting.get());
+            tameable.setInSittingPose(values.sitting());
         }
 
         if (entity instanceof SheepEntity sheep)
@@ -103,8 +123,8 @@ public final class MobAnimationRenderScope implements AutoCloseable
                 sheep.setSheared(sheared);
                 animation.bbs$setEatingTimer(timer);
             });
-            sheep.setSheared(form.mobSheared.get());
-            float progress = form.mobEatingProgress.get();
+            sheep.setSheared(values.sheared());
+            float progress = values.eatingProgress();
             animation.bbs$setEatingTimer(progress <= 0F || progress >= 1F ? 0 : Math.round(40F * (1F - progress)));
         }
 
@@ -118,7 +138,7 @@ public final class MobAnimationRenderScope implements AutoCloseable
                 animation.bbs$setLastFuseTime(last);
                 animation.bbs$setCurrentFuseTime(current);
             });
-            int time = Math.round(form.mobSwelling.get() * Math.max(1, animation.bbs$getFuseTime() - 2));
+            int time = Math.round(values.swelling() * Math.max(1, animation.bbs$getFuseTime() - 2));
             animation.bbs$setLastFuseTime(time);
             animation.bbs$setCurrentFuseTime(time);
         }

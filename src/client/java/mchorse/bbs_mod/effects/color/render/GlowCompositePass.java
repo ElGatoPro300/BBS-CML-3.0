@@ -20,9 +20,23 @@ import org.lwjgl.opengl.GL30;
 /** Shared scratch targets filter occluded sources before a separable, half-resolution blur. */
 final class GlowCompositePass implements AutoCloseable
 {
+    /** The radius, in viewport pixels, from which the halo has its full strength. */
+    private static final float FADE_RADIUS = 8F;
+
     private final GlowTargets visible = new GlowTargets(false);
     private final GlowTargets horizontal = new GlowTargets(false);
     private Texture sceneDepth;
+
+    /**
+     * The strength of the halo by its radius. A normalised blur of a tiny radius leaves the silhouette at full radiance on top of the
+     * form, so the halo grows from nothing over the first pixels instead of appearing at once.
+     */
+    static float fade(float radius)
+    {
+        float t = Math.max(0F, Math.min(1F, radius / FADE_RADIUS));
+
+        return t * t * (3F - 2F * t);
+    }
 
     void render(GlowView view, float radius, boolean jittered)
     {
@@ -83,6 +97,7 @@ final class GlowCompositePass implements AutoCloseable
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 0);
                 GlStateManager._bindTexture(this.horizontal.buffer.getMainTexture().id);
                 BBSShaders.uniform(composite, "Direction", 0F, radius / height);
+                BBSShaders.uniform(composite, "Fade", fade(radius));
                 FullscreenPass.draw(BBSShaders.glowCompositePipeline, composite);
             }
         });

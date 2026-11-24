@@ -64,6 +64,11 @@ public abstract class UIList <T> extends UIElement
 
     protected int dragging = -1;
     protected long dragTime;
+    /* A press is a click until the mouse has moved this far from where it went down */
+    private static final int DRAG_THRESHOLD = 4;
+    private int dragStartX;
+    private int dragStartY;
+    private boolean dragMoved;
 
     public UIList(Consumer<List<T>> callback)
     {
@@ -528,7 +533,7 @@ public abstract class UIList <T> extends UIElement
 
     public boolean isDragging()
     {
-        return this.exists(this.dragging) && System.currentTimeMillis() - this.dragTime > 100;
+        return this.exists(this.dragging) && this.dragMoved && System.currentTimeMillis() - this.dragTime > 100;
     }
 
     public int getDraggingIndex()
@@ -571,6 +576,9 @@ public abstract class UIList <T> extends UIElement
                 {
                     this.dragging = index;
                     this.dragTime = System.currentTimeMillis();
+                    this.dragStartX = context.mouseX;
+                    this.dragStartY = context.mouseY;
+                    this.dragMoved = false;
                 }
 
                 List<T> current = this.getCurrent();
@@ -624,6 +632,8 @@ public abstract class UIList <T> extends UIElement
     {
         if (this.sorting && !this.isFiltering())
         {
+            this.updateDragMoved(context);
+
             if (this.isDragging())
             {
                 int index = this.scroll.getIndex(context.mouseX, context.mouseY);
@@ -647,6 +657,14 @@ public abstract class UIList <T> extends UIElement
         return super.subMouseReleased(context);
     }
 
+    private void updateDragMoved(UIContext context)
+    {
+        if (!this.dragMoved && Math.max(Math.abs(context.mouseX - this.dragStartX), Math.abs(context.mouseY - this.dragStartY)) >= DRAG_THRESHOLD)
+        {
+            this.dragMoved = true;
+        }
+    }
+
     protected void handleSwap(int from, int to)
     {
         T value = this.list.remove(this.dragging);
@@ -659,6 +677,7 @@ public abstract class UIList <T> extends UIElement
     public void render(UIContext context)
     {
         this.scroll.drag(context);
+        this.updateDragMoved(context);
 
         if (Colors.getA(this.background) > 0)
         {

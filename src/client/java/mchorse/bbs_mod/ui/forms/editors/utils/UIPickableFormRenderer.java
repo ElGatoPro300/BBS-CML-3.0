@@ -7,9 +7,11 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.FramebufferLookAtState;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.trail.CopyPreviewRenderer;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -285,9 +287,27 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         {
             formContext.matchWorldLookAt();
         }
+        else
+        {
+            /* The gizmos resolve the look-at of a framebuffer form with the camera of the editor before a world draw has sampled it */
+            FramebufferLookAtState.bindPreviewCamera(this.camera);
+        }
 
+        try
+        {
+            this.renderPickablePreview(context, formContext);
+        }
+        finally
+        {
+            FramebufferLookAtState.unbindPreviewCamera();
+        }
+    }
+
+    private void renderPickablePreview(UIContext context, FormRenderingContext formContext)
+    {
         if (this.shouldRenderFormMesh())
         {
+            CopyPreviewRenderer.renderCopies(this.form, formContext);
             this.drawPreview(formContext);
 
             if (this.form.hitbox.get())

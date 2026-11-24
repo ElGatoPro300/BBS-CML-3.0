@@ -81,7 +81,7 @@ public final class BbsOpCommand
             return true;
         }
 
-        if (net.minecraft.server.command.CommandManager.requirePermissionLevel(net.minecraft.server.command.CommandManager.GAMEMASTERS_CHECK).test(source))
+        if (CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK).test(source))
         {
             return true;
         }

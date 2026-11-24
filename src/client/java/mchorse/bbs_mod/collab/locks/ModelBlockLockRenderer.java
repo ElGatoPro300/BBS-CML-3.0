@@ -3,23 +3,24 @@ package mchorse.bbs_mod.collab.locks;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -74,10 +75,10 @@ public final class ModelBlockLockRenderer
             Matrix4f matrix = matrices.peek().getPositionMatrix();
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
 
-            com.mojang.blaze3d.opengl.GlStateManager._enableBlend();
-            com.mojang.blaze3d.opengl.GlStateManager._blendFuncSeparate(770, 771, 1, 0);
-            com.mojang.blaze3d.opengl.GlStateManager._disableCull();
-            com.mojang.blaze3d.opengl.GlStateManager._disableDepthTest();
+            GlStateManager._enableBlend();
+            GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+            GlStateManager._disableCull();
+            GlStateManager._disableDepthTest();
             BBSModClient.getTextures().bindTexture(texture);
 
             builder.vertex(matrix, -QUAD_HALF_SIZE, -QUAD_HALF_SIZE, 0F).texture(u0, v1).color(1F, 1F, 1F, 1F);
@@ -85,7 +86,7 @@ public final class ModelBlockLockRenderer
             builder.vertex(matrix, QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).texture(u1, v0).color(1F, 1F, 1F, 1F);
             builder.vertex(matrix, -QUAD_HALF_SIZE, QUAD_HALF_SIZE, 0F).texture(u0, v0).color(1F, 1F, 1F, 1F);
 
-            mchorse.bbs_mod.graphics.ImmediateDraw.draw(builder.end(), net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED);
+            ImmediateDraw.draw(builder.end(), RenderPipelines.GUI_TEXTURED);
         }
         finally
         {

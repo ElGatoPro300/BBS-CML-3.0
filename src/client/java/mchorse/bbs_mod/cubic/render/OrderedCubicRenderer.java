@@ -10,7 +10,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
 
 /** Evaluates the rig in tree order and draws its geometry in material layer order. */
 final class OrderedCubicRenderer
@@ -63,7 +63,7 @@ final class OrderedCubicRenderer
                 {
                     float savedAlpha = group.color.a;
 
-                    com.mojang.blaze3d.opengl.GlStateManager._colorMask(false, false, false, false);
+                    GlStateManager._colorMask(false, false, false, false);
                     group.color.a = 1F;
 
                     try
@@ -76,7 +76,7 @@ final class OrderedCubicRenderer
                     finally
                     {
                         group.color.a = savedAlpha;
-                        com.mojang.blaze3d.opengl.GlStateManager._colorMask(true, true, true, true);
+                        GlStateManager._colorMask(true, true, true, true);
                     }
 
                     continue;

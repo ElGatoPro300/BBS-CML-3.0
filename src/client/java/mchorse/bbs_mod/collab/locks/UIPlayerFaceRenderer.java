@@ -7,6 +7,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.GlTexture;
 import net.minecraft.client.util.DefaultSkinHelper;
 import net.minecraft.util.Identifier;
 
@@ -97,7 +98,7 @@ public final class UIPlayerFaceRenderer
     {
         AbstractTexture texture = MinecraftClient.getInstance().getTextureManager().getTexture(id);
 
-        return texture == null || texture.getGlTexture() == null ? -1 : ((net.minecraft.client.texture.GlTexture) texture.getGlTexture()).getGlId();
+        return texture == null || texture.getGlTexture() == null ? -1 : ((GlTexture) texture.getGlTexture()).getGlId();
     }
 
     private static void drawFace(Batcher2D batcher, int glId, int x, int y, int size)

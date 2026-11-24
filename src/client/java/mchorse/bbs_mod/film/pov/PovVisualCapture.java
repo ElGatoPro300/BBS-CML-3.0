@@ -23,7 +23,9 @@ import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.particle.ParticleEffect;
-import net.minecraft.text.Text;
+import net.minecraft.text.TextCodecs;
+
+import com.mojang.serialization.JsonOps;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -130,7 +132,7 @@ public final class PovVisualCapture
         for (ChatHudLine message : messages)
         {
             String encoded = this.richText.computeIfAbsent(message,
-                line -> net.minecraft.text.TextCodecs.CODEC.encodeStart(client.world.getRegistryManager().getOps(com.mojang.serialization.JsonOps.INSTANCE), line.content()).result().map(Object::toString).orElse(""));
+                line -> TextCodecs.CODEC.encodeStart(client.world.getRegistryManager().getOps(JsonOps.INSTANCE), line.content()).result().map(Object::toString).orElse(""));
             lines.add(new PovChatHistory.Line(encoded, message.content().getString(), local - (now - message.creationTick()),
                 message.indicator() == null ? -1 : message.indicator().indicatorColor()));
         }

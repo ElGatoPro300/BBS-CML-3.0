@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.replays.pov.PovHudTracks;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 
@@ -42,7 +43,7 @@ public final class PovHudRenderer
         {
             hud.crosshairSurface.evaluate(tick, 1F);
             HudSurfaceRenderer.render(stack, batcher, Link.bbs("pov_crosshair_surface"), hud.crosshairSurface,
-                context -> context.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("hud/crosshair"), 0, 0, 15, 15));
+                context -> context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("hud/crosshair"), 0, 0, 15, 15));
         }
         if (frame.hud())
         {

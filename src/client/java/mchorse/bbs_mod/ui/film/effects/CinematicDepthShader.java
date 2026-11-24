@@ -7,7 +7,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -120,14 +119,14 @@ public class CinematicDepthShader
 
         GlStateManager._glUseProgram(this.program);
 
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         screenTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
 
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id);
         GL20.glUniform1i(this.uDepthSampler, 1);
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
         GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
@@ -148,9 +147,9 @@ public class CinematicDepthShader
 
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
 
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
         return true;
     }

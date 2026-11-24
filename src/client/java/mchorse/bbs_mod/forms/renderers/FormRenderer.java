@@ -4,19 +4,28 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
-import mchorse.bbs_mod.effects.color.ColorEffects;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.LiveModifierClock;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.step.StepLiveHold;
+import mchorse.bbs_mod.modifiers.trail.CopyPhases;
+import mchorse.bbs_mod.modifiers.trail.TrailLiveState;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.keys.KeyCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -42,10 +51,17 @@ import org.lwjgl.opengl.GL20;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 public abstract class FormRenderer <T extends Form>
 {
     protected T form;
+    /** Trail history of a live entity wearing this form (see CopyLiveRenderer). */
+    public final TrailLiveState trailLive = new TrailLiveState();
+    /** What a Step Interpolation holds of a live entity wearing this form (see StepLiveHold). */
+    public final StepLiveHold.State stepLive = new StepLiveHold.State();
 
     public FormRenderer(T form)
     {
@@ -57,26 +73,37 @@ public abstract class FormRenderer <T extends Form>
         return this.form;
     }
 
-    public boolean supportsColorEffects()
-    {
-        return true;
-    }
-
     public List<String> getBones()
     {
         return Collections.emptyList();
     }
 
+    /** Only the preview of the form: without the cards of its name and its hotkey, for small thumbnails that sit next to the name. */
+    public final void renderUIPlain(UIContext context, int x1, int y1, int x2, int y2)
+    {
+        try
+        {
+            if (this.requires3DUIPass())
+            {
+                this.render3DInUI(context, x1, y1, x2, y2);
+            }
+            else
+            {
+                this.renderInUI(context, x1, y1, x2, y2);
+            }
+        }
+        finally
+        {
+            BBSRendering.restoreGuiRenderState();
+        }
+
+        context.batcher.flush();
+        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+    }
+
     public final void renderUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        if (this.requires3DUIPass())
-        {
-            this.render3DInUI(context, x1, y1, x2, y2);
-        }
-        else
-        {
-            this.renderInUI(context, x1, y1, x2, y2);
-        }
+        this.renderUIPlain(context, x1, y1, x2, y2);
 
         FontRenderer font = context.batcher.getFont();
         String name = this.form.name.get();
@@ -165,11 +192,30 @@ public abstract class FormRenderer <T extends Form>
         }
 
         boolean isPicking = context.stencilMap != null;
+
+        /* The silhouette of the whole group: the tree of a form with body parts drawn once more with the picking pass, flat, into a mask of its own, which the outlines of its forms are cut by */
+        Runnable preBody = null;
+
+        if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty())
+        {
+            FormRenderingContext mask = context.maskCopy();
+            StencilMap map = new StencilMap();
+
+            mask.stencilMap = map;
+            preBody = () ->
+            {
+                map.setup();
+                this.render(mask);
+            };
+        }
+
         ShadowCasters shadowCasters = BBSModClient.getShadowCasters();
         boolean shadowCaster = BBSRendering.isIrisShadowPass();
 
         context.stack.push();
+        context.world.push();
         this.applyTransforms(context.stack, false, context.getTransition());
+        this.applyTransforms(context.world, false, context.getTransition());
 
         float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
         int u = context.light & '\uffff';
@@ -184,10 +230,22 @@ public abstract class FormRenderer <T extends Form>
             shadowCasters.enter();
         }
 
-        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking))
+        boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
+
+        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
+            OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
         {
-            ColorEffects effects = this.form instanceof ModelForm ? ColorEffects.DEFAULT : this.form.colorEffects.get();
-            new FormColorDraw(effects, context.stack, isPicking).run(() -> this.render3D(context));
+            if (preBody != null)
+            {
+                OutlineGroupShells.premask();
+            }
+
+            if (!isPicking && !shadowCaster)
+            {
+                OutlineGroupShells.note(this.form);
+            }
+
+            this.render3D(context);
 
             if (isPicking)
             {
@@ -205,6 +263,7 @@ public abstract class FormRenderer <T extends Form>
         }
 
         context.stack.pop();
+        context.world.pop();
 
         context.light = light;
 
@@ -247,15 +306,92 @@ public abstract class FormRenderer <T extends Form>
             this.applyTransform(transform, t.get());
         }
 
+        this.applyModifiersToFormTransform(transform);
+
         return transform;
+    }
+
+    /**
+     * Ephemeral Form-scope Shake (and future DATA modifiers) on the root
+     * transform copy — never mutates persisted {@link Form#transform}. While a
+     * Trail copy is drawn, the modifiers below the Trail are left out: they
+     * act on the group ({@link #applyGroupPose}).
+     */
+    private void applyModifiersToFormTransform(Transform transform)
+    {
+        Set<Modifier> resultSide = this.form.modifierPlayback.getResultSide();
+
+        this.applyModifiers(transform, resultSide == null ? null : CopyPhases.sourceOnly(resultSide));
+    }
+
+    /**
+     * The transform of the modifiers below a Trail, in the frame of the group:
+     * multiplied onto the stack before the local transform of the copy, so it
+     * wraps the rotation and scale of the copy instead of turning with them.
+     */
+    public void applyGroupPose(MatrixStack stack)
+    {
+        Set<Modifier> resultSide = this.form.modifierPlayback.getResultSide();
+
+        if (resultSide == null)
+        {
+            return;
+        }
+
+        Transform transform = new Transform();
+
+        this.applyModifiers(transform, CopyPhases.resultOnly(resultSide));
+        MatrixStackUtils.applyTransform(stack, transform);
+    }
+
+    private void applyModifiers(Transform transform, Predicate<Modifier> accept)
+    {
+        if (!ModifiersFeatures.isEnabled())
+        {
+            return;
+        }
+
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!frame.shouldApply(this.form))
+        {
+            return;
+        }
+
+        if (frame.isExplicit())
+        {
+            ModifierPosePlayback.applyToFormTransform(
+                transform,
+                this.form,
+                frame.getContext(),
+                frame.getMaps(),
+                frame.getTick(),
+                frame.getContextModifiers(),
+                accept
+            );
+        }
+        else
+        {
+            ModifierPosePlayback.applyToFormTransform(
+                transform,
+                this.form,
+                ModifierKeyframeContext.FORM_DEFAULTS,
+                null,
+                this.clientTick(),
+                null,
+                accept
+            );
+        }
+    }
+
+    protected float clientTick()
+    {
+        return LiveModifierClock.now();
     }
 
     private void applyTransform(Transform transform, Transform overlay)
     {
-        transform.translate.add(overlay.translate);
-        transform.scale.add(overlay.scale).sub(1, 1, 1);
-        transform.addRotation(overlay);
-        transform.pivot.add(overlay.pivot);
+        OverlayMath.add(transform, overlay);
     }
 
     protected RenderPipeline getPipeline(FormRenderingContext context, RenderPipeline normal, RenderPipeline picking, ShaderProgram pickingProgram)
@@ -265,6 +401,23 @@ public abstract class FormRenderer <T extends Form>
             if (pickingProgram != null)
             {
                 this.setupTarget(context, pickingProgram);
+            }
+
+            return picking;
+        }
+
+        return normal;
+    }
+
+    protected Supplier<ShaderProgram> getShader(FormRenderingContext context, Supplier<ShaderProgram> normal, Supplier<ShaderProgram> picking)
+    {
+        if (context.isPicking())
+        {
+            ShaderProgram program = picking.get();
+
+            if (program != null)
+            {
+                this.setupTarget(context, program);
             }
 
             return picking;
@@ -299,10 +452,63 @@ public abstract class FormRenderer <T extends Form>
 
     public void renderBodyParts(FormRenderingContext context)
     {
+        if (context.skipBodyParts)
+        {
+            return;
+        }
+
         for (BodyPart part : this.form.parts.getAllTyped())
         {
             this.renderBodyPart(part, context);
         }
+    }
+
+    /**
+     * Copy of {@link BodyPart#transform} with Limb-scoped modifier Shake applied.
+     */
+    private Transform bodyPartTransform(BodyPart part)
+    {
+        Transform transform = new Transform();
+
+        transform.copy(part.transform.get());
+
+        if (!ModifiersFeatures.isEnabled())
+        {
+            return transform;
+        }
+
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!frame.shouldApply(this.form))
+        {
+            return transform;
+        }
+
+        if (frame.isExplicit())
+        {
+            ModifierPosePlayback.applyToBodyPartTransform(
+                transform,
+                this.form,
+                part,
+                frame.getContext(),
+                frame.getMaps(),
+                frame.getTick(),
+                frame.getContextModifiers()
+            );
+        }
+        else
+        {
+            ModifierPosePlayback.applyToBodyPartTransform(
+                transform,
+                this.form,
+                part,
+                ModifierKeyframeContext.FORM_DEFAULTS,
+                null,
+                this.clientTick()
+            );
+        }
+
+        return transform;
     }
 
     public void renderBodyPart(BodyPart part, FormRenderingContext context)
@@ -312,17 +518,27 @@ public abstract class FormRenderer <T extends Form>
         try
         {
             context.entity = part.useTarget.get() ? oldEntity : part.getEntity();
+
             if (part.getForm() != null)
             {
+                Transform transform = this.bodyPartTransform(part);
+
                 context.stack.push();
+                context.world.push();
+                MatrixStackUtils.applyTransform(context.stack, transform);
+                MatrixStackUtils.applyTransform(context.world, transform);
+
+                context.bodyPartNesting += 1;
+
                 try
                 {
-                    MatrixStackUtils.applyTransform(context.stack, part.transform.get());
                     FormUtilsClient.render(part.getForm(), context);
                 }
                 finally
                 {
+                    context.bodyPartNesting -= 1;
                     context.stack.pop();
+                    context.world.pop();
                 }
             }
         }
@@ -367,7 +583,7 @@ public abstract class FormRenderer <T extends Form>
             if (form != null)
             {
                 stack.push();
-                MatrixStackUtils.applyTransform(stack, part.transform.get());
+                MatrixStackUtils.applyTransform(stack, this.bodyPartTransform(part));
 
                 FormUtilsClient.getRenderer(form).collectMatrices(entity, stack, matrices, StringUtils.combinePaths(prefix, String.valueOf(i)), transition);
 

@@ -1,12 +1,24 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
+import mchorse.bbs_mod.modifiers.effects.ICopyDrawEffect;
+import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
+import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 public class FormRenderingContext
 {
@@ -29,6 +41,38 @@ public class FormRenderingContext
      * content (Framebuffer camera-content, etc.) must match the live world ENTITY draw.
      */
     public boolean matchWorldLookAt;
+    /**
+     * Trail copies: baked bone poses to draw instead of solving (animation, IK, physics)
+     * again, by form; {@code null} for an ordinary draw.
+     */
+    public Map<Form, BakedPose> bakedPoses;
+    /** Trail copies: the animation state of each mob form at the time of the copy (walk cycle, swing, head); {@code null} for an ordinary draw. */
+    public Map<Form, MobAnimationState> mobStates;
+    /** A mob whose Step holds some bones at another time: those bones and the values they are animated from; {@code null} for none. */
+    public List<MobStepGroup> stepGroups;
+    /** Trail copies in the Limb scope: the bones of a mob form that the copy shows; {@code null} for all of them or for any other form. */
+    public Set<String> limbBones;
+    /** Trail copies without propagation: the root form is drawn without its body parts. */
+    public boolean skipBodyParts;
+    /** The draw is the silhouette of a group of forms (see OutlineGroupShells): a mob collects its cuboids and draws their faces flat, whatever its picking draw does with the program of a shader pack. */
+    public boolean maskPass;
+    /** Trail copies: per-bone transform changes to apply to the final pose, by model form. */
+    public Map<Form, CopyLimbDeltas> limbDeltas;
+    /** Trail copies: extra draw steps modifiers asked for (a renderer that knows them runs them); {@code null} for none. */
+    public List<ICopyDrawEffect> drawEffects;
+
+    /**
+     * Depth while a form is drawn as another form's body part. A framebuffer form uses it to switch to a lit quad over a flat buffer, so the
+     * diffuse light follows the bone that carries it (the pitch of a head, say).
+     */
+    public int bodyPartNesting;
+
+    /**
+     * The form in the world, with no camera: the position and the body yaw of its entity (for an entity or a model block), then the transform of
+     * every form on the way down. A framebuffer form reads it to know where it is and how it is turned (the stack of the draw is relative to the
+     * camera and may carry its view).
+     */
+    public MatrixStack world = new MatrixStack();
 
     public FormRenderingContext()
     {}
@@ -49,6 +93,82 @@ public class FormRenderingContext
         this.color = 0xffffffff;
         this.modelRenderer = false;
         this.matchWorldLookAt = false;
+        this.bakedPoses = null;
+        this.mobStates = null;
+        this.skipBodyParts = false;
+        this.limbBones = null;
+        this.stepGroups = null;
+        this.limbDeltas = null;
+        this.drawEffects = null;
+        this.bodyPartNesting = 0;
+        this.maskPass = false;
+        this.world = new MatrixStack();
+
+        if (entity != null && (this.type == FormRenderType.ENTITY || this.type == FormRenderType.MODEL_BLOCK))
+        {
+            double x = Lerps.lerp(entity.getPrevX(), entity.getX(), transition);
+            double y = Lerps.lerp(entity.getPrevY(), entity.getY(), transition);
+            double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition);
+            float bodyYaw = Lerps.lerp(entity.getPrevBodyYaw(), entity.getBodyYaw(), transition);
+
+            this.world.translate(x, y, z);
+            this.world.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+        }
+
+        return this;
+    }
+
+    /** A copy of the context with stacks of its own, to draw the same form again with another purpose (the silhouette of a group). */
+    public FormRenderingContext maskCopy()
+    {
+        FormRenderingContext copy = new FormRenderingContext();
+
+        copy.type = this.type;
+        copy.entity = this.entity;
+        copy.stack = copyOf(this.stack);
+        copy.world = copyOf(this.world);
+        copy.light = this.light;
+        copy.overlay = this.overlay;
+        copy.transition = this.transition;
+        copy.animationTick = this.animationTick;
+        copy.previewTick = this.previewTick;
+        copy.camera.copy(this.camera);
+        copy.ui = this.ui;
+        copy.color = this.color;
+        copy.modelRenderer = this.modelRenderer;
+        copy.matchWorldLookAt = this.matchWorldLookAt;
+        copy.bakedPoses = this.bakedPoses;
+        copy.mobStates = this.mobStates;
+        copy.stepGroups = this.stepGroups;
+        copy.limbBones = this.limbBones;
+        copy.skipBodyParts = this.skipBodyParts;
+        copy.limbDeltas = this.limbDeltas;
+        copy.drawEffects = this.drawEffects;
+        copy.bodyPartNesting = this.bodyPartNesting;
+        copy.maskPass = true;
+
+        return copy;
+    }
+
+    private static MatrixStack copyOf(MatrixStack stack)
+    {
+        MatrixStack copy = new MatrixStack();
+
+        copy.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
+        copy.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+
+        return copy;
+    }
+
+    /** @return whether the form is drawn as the body part of another form */
+    public boolean isBodyPart()
+    {
+        return this.bodyPartNesting > 0;
+    }
+
+    public FormRenderingContext stepGroups(List<MobStepGroup> groups)
+    {
+        this.stepGroups = groups == null || groups.isEmpty() ? null : groups;
 
         return this;
     }

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.film.replays.pov.actions.PovToastClip;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.toast.TutorialToast;
 import net.minecraft.item.ItemStack;
@@ -53,7 +54,7 @@ public final class PovToastRenderer
         try
         {
             context.getMatrices().translate(card.width() * (1F - slide), 0F);
-            context.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("toast/" + type), 0, 0, card.width(), card.height());
+            context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("toast/" + type), 0, 0, card.width(), card.height());
             boolean dark = type.equals("recipe") || type.equals("tutorial");
             int color = clip.headingColor.interpolate(tick, Color.rgba(dark ? 0xFF500050 : 0xFFFFFF00)).getARGBColor();
             int y = 7;

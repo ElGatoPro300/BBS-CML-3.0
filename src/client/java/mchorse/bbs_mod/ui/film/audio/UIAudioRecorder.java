@@ -26,7 +26,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix3x2fStack;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -324,7 +325,7 @@ public class UIAudioRecorder extends UIElement
 
         String timer = formatElapsed(this.recorder.getTime());
         float timerScale = 1.5F;
-        org.joml.Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
+        Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
 
         matrices.pushMatrix();
         matrices.translate(ex - CARD_PAD, y + 13F);

@@ -4,24 +4,51 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
+import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
+import mchorse.bbs_mod.forms.renderers.mob.MobDrawSpec;
+import mchorse.bbs_mod.forms.renderers.mob.MobEffectDraw;
+import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
+import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
+import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
+import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.FormLighting;
-import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
+import mchorse.bbs_mod.modifiers.trail.MobStateBake;
+import mchorse.bbs_mod.rendering.soft.SoftClass;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
+import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -29,7 +56,6 @@ import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.nbt.NbtCompound;
@@ -38,7 +64,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.storage.NbtReadView;
 import net.minecraft.storage.ReadView;
 import net.minecraft.util.ErrorReporter;
-import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
@@ -50,30 +75,67 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
+/**
+ * FormRenderer orchestrator for {@link MobForm}: owns entity lifecycle, skeleton/picking,
+ * UI preview, and delegates effect/soft/glint passes and motion sync to {@link MobEffectDraw}
+ * and {@link MobMotionSync}.
+ */
 public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
     public static final GameProfile WIDE = new GameProfile(UUID.fromString("b99a2400-28a8-4288-92dc-924beafbf756"), "McHorseYT");
     public static final GameProfile SLIM = new GameProfile(UUID.fromString("5477bd28-e672-4f87-a209-c03cf75f3606"), "osmiq");
 
-    private Entity entity;
+    /** Animation states for Trail copies (memory only, see MobStateBake). */
+    public final MobStateBake stateBake = new MobStateBake();
 
+    private Entity entity;
     private String lastId = "";
     private String lastNBT = "";
     private boolean lastSlim;
 
-    private float prevHandSwing;
-    private float prevYawHead;
-    private float prevPitch;
-
     private EntityModel<?> skeletonModel;
     private MobSkeleton skeleton;
+
+    private final MobMotionSync motionSync = new MobMotionSync();
+    private final MobEffectDraw effectDraw;
 
     public MobFormRenderer(MobForm form)
     {
         super(form);
+
+        this.effectDraw = new MobEffectDraw(new MobEffectDraw.Host()
+        {
+            @Override
+            public MobForm form()
+            {
+                return MobFormRenderer.this.form;
+            }
+
+            @Override
+            public Entity entity()
+            {
+                return MobFormRenderer.this.entity;
+            }
+
+            @Override
+            public MobSkeleton skeleton()
+            {
+                return MobFormRenderer.this.getSkeleton();
+            }
+
+            @Override
+            public void setupPicker(FormRenderingContext picking)
+            {
+                MobFormRenderer.this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
+            }
+        });
     }
 
     public MobSkeleton getSkeleton()
@@ -102,6 +164,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     public boolean supportsAnimation(String property)
     {
         this.ensureEntity();
+
         return MobAnimationRenderScope.supports(this.entity, property);
     }
 
@@ -117,6 +180,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     public void collectMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
     {
         super.collectMatrices(entity, stack, matrices, prefix, transition);
+
         MobSkeleton skeleton = this.getSkeleton();
 
         if (skeleton == null || !(this.entity instanceof LivingEntity living))
@@ -162,35 +226,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 context.stencilMap.addPicking(this.form, bone);
             }
         }
-    }
-
-    private void bindTexture()
-    {
-        Link link = this.form.texture.get();
-
-        if (link != null)
-        {
-            BBSModClient.getTextures().bindTexture(link);
-        }
-    }
-
-    private void hijackTextureBinding(FormRenderingContext picking)
-    {
-        boolean[] bound = {false};
-
-        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-        {
-            if (!bound[0])
-            {
-                this.bindTexture();
-                bound[0] = true;
-            }
-
-            if (picking != null)
-            {
-                this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
-            }
-        });
     }
 
     private void ensureEntity()
@@ -241,161 +276,111 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
         context.batcher.flush();
-
         this.ensureEntity();
 
-        if (this.entity != null)
+        if (this.entity == null)
         {
-            MatrixStack stack = new MatrixStack();
+            return;
+        }
 
-            stack.push();
+        MatrixStack stack = new MatrixStack();
 
-            Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
-            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-            float scale = this.form.uiScale.get();
-            float width = this.entity.getWidth();
-            float height = this.entity.getHeight();
+        stack.push();
 
-            scale = scale * Math.min(1.8F / Math.max(width, height), 1F);
+        Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        float scale = this.form.uiScale.get() * Math.min(1.8F / Math.max(this.entity.getWidth(), this.entity.getHeight()), 1F);
 
-            this.applyTransforms(uiMatrix, context.getTransition());
-            MatrixStackUtils.multiply(stack, uiMatrix);
-            stack.scale(scale, scale, scale);
+        this.applyTransforms(uiMatrix, context.getTransition());
+        MatrixStackUtils.multiply(stack, uiMatrix);
+        stack.scale(scale, scale, scale);
 
-            if (!this.form.mobID.get().equals("minecraft:ender_dragon"))
+        if (!this.form.mobID.get().equals("minecraft:ender_dragon"))
+        {
+            stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+        }
+
+        stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
+        stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+
+        boolean[] bound = {false};
+
+        CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+        {
+            if (!bound[0])
             {
-                stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+                Link link = this.form.texture.get();
+
+                if (link != null)
+                {
+                    BBSModClient.getTextures().bindTexture(link);
+                }
+
+                bound[0] = true;
             }
+        });
 
-            stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-            stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
-
-            this.hijackTextureBinding(null);
-
+        try
+        {
             FormLighting.get().entity();
-
             GlStateManager._enableDepthTest();
             GlStateManager._depthMask(true);
             GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            consumers.setUI(true);
+            MobPoseRenderContext.enter(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get());
 
-            try
+            try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
             {
-                consumers.setUI(true);
-                MobPoseRenderContext.enter(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get());
-                try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
-                {
-                    new FormColorDraw(this.form.colorEffects.get(), stack, false).run(() ->
-                    {
-                        EntityPreviewRenderHelper.renderEntity(this.entity, stack, context.getTransition(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
-                        consumers.draw();
-                    });
-                }
-                finally
-                {
-                    MobPoseRenderContext.exit();
-                    consumers.setUI(false);
-                }
+                EntityPreviewRenderHelper.renderEntity(this.entity, stack, context.getTransition(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                consumers.draw();
             }
             finally
             {
-                CustomVertexConsumerProvider.clearRunnables();
+                MobPoseRenderContext.exit();
+                consumers.setUI(false);
             }
 
             BBSRendering.restoreGuiRenderState();
-            BBSRendering.clearTextureUnit0();
-
-            stack.pop();
-
-            /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
         }
+        finally
+        {
+            CustomVertexConsumerProvider.clearRunnables();
+            BBSRendering.clearTextureUnit0();
+            stack.pop();
+        }
+
+        /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
+        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        GlStateManager._depthFunc(GL11.GL_ALWAYS);
     }
 
     @Override
     protected void render3D(FormRenderingContext context)
     {
-        this.ensureEntity();
-
-        if (this.entity != null)
+        if (context.maskPass)
         {
-            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-            boolean picking = context.isPicking();
-            int light = picking ? 0 : context.light;
-
-            this.hijackTextureBinding(picking ? context : null);
-
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
-
-            if (!context.isPicking())
+            try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, context.light, this.mobBounds()))
             {
-                BBSRendering.prepareVanillaEntityLighting();
+                this.renderMob(context);
             }
 
-            try
-            {
-                context.stack.push();
+            return;
+        }
 
-                if (this.form.mobID.get().equals("minecraft:ender_dragon"))
-                {
-                    context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-                }
+        ColorPassPlan outlinePlan = context.isPicking() ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form);
+        Color outlineTint = new Color().set(context.color);
 
-                if (this.entity instanceof LivingEntity entity)
-                {
-                    int u = context.overlay & '\uffff';
-                    int v = context.overlay >> 16 & '\uffff';
+        outlineTint.mul(this.form.color.get());
 
-                    entity.hurtTime = v != 10 ? 100 : 0;
-                }
-
-                if (context.isPicking())
-                {
-                    MobPoseRenderContext.enterPicking(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get(), context.stencilMap);
-                }
-                else
-                {
-                    MobPoseRenderContext.enter(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get());
-                }
-
-                if (this.entity instanceof PlayerAnimationEntity player)
-                {
-                    player.prepare(context.entity);
-                    MobPoseRenderContext.animation(context.entity, context.getTransition());
-                }
-
-                try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
-                {
-                    EntityPreviewRenderHelper.renderEntity(this.entity, context.stack, context.getTransition(), context.light);
-                }
-                finally
-                {
-                    if (this.entity instanceof PlayerAnimationEntity player)
-                    {
-                        player.clearAnimationTarget();
-                    }
-
-                    MobPoseRenderContext.exit();
-                }
-
-                consumers.draw();
-
-                context.stack.pop();
-            }
-            finally
-            {
-                CustomVertexConsumerProvider.clearRunnables();
-                BBSRendering.clearTextureUnit0();
-            }
-
-            GlStateManager._enableDepthTest();
+        try (OutlineMobShells.Scope shells = OutlineMobShells.begin(
+            this.form, context.isPicking(), outlineTint.a, context.stack, context.light,
+            outlinePlan, this.mobBounds(), context.isPicking() ? null : GlintModifierPlans.tableOf(this.form)))
+        {
+            this.renderMob(context);
         }
     }
 
-    @Override
-    public void tick(IEntity entity)
+    private void renderMob(FormRenderingContext context)
     {
         this.ensureEntity();
 
@@ -404,79 +389,294 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        this.entity.tick();
-        this.entity.lastPitch = this.prevPitch;
-        this.entity.lastYaw = 0F;
+        LivingEntity mob = this.entity instanceof LivingEntity living ? living : null;
+        boolean picking = context.isPicking();
+        float delta = context.getTransition();
+        MobAnimationState baked = context.mobStates == null ? null : context.mobStates.get(this.form);
+        EntityAngleOffsets offsets = ModelFormWorldDraw.angleOffsets(context);
 
-        if (this.entity instanceof LivingEntity livingEntity)
+        if (mob != null && baked == null && this.stateBake.isArmed())
         {
-            this.syncLivingAnimation(livingEntity, entity);
+            this.stateBake.record(MobAnimationCapture.capture(mob, delta, offsets));
         }
 
-        this.syncTransformAndPose(entity);
-
-        if (this.entity instanceof LivingEntity living)
+        if (baked != null)
         {
-            this.syncEquipment(living, entity);
+            baked = baked.withOffsets(offsets);
         }
 
-        this.entity.age = entity.getAge();
-        this.entity.noClip = true;
+        Color tint = new Color().set(context.color);
 
-        this.prevYawHead = entity.getHeadYaw() - entity.getBodyYaw();
-        this.prevPitch = entity.getPitch();
+        tint.mul(this.form.color.get());
+
+        ColorPassPlan formPlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.planOf(this.form);
+        float formOpacity = tint.a;
+
+        tint.a = formPlan.alphaOfForm(tint.a);
+
+        ColorBounds bounds = this.mobBounds();
+        ColorPassPlan colors = VanillaFormColorPass.limbEffectsOf(formPlan);
+        Pose pose = MobMotionSync.posedByModifiers(this.form, this.form.pose.get(), this.getBones(), this.clientTick());
+        List<MobMotionSync.TintGroup> alphaGroups = picking ? List.of() : MobMotionSync.tintGroups(formPlan, tint, pose, this.form.poseOverlay.get());
+
+        if (!picking)
+        {
+            Pose overlayPose = this.form.poseOverlay.get();
+
+            OutlineMobShells.limbOpacity((bone, shellPlan) ->
+            {
+                PoseTransform own = pose.transforms.get(bone);
+                PoseTransform over = overlayPose.transforms.get(bone);
+
+                return shellPlan.alphaOfLimb(LimbTarget.boneId(bone), shellPlan.alphaOfForm(formOpacity) * (own == null ? 1F : own.color.a) * (over == null ? 1F : over.color.a));
+            });
+        }
+
+        boolean shellsShow = !picking && !context.ui && this.shellsShow(formOpacity, tint.a);
+
+        if (alphaGroups.isEmpty() && !picking && !context.ui && SoftOpacityPolicy.classify(tint.a) == SoftClass.HIDDEN && !shellsShow)
+        {
+            return;
+        }
+
+        float drawDelta = baked == null ? delta : baked.delta();
+        Predicate<String> limbs = context.limbBones == null ? null : MobLimbFilter.only(context.limbBones);
+        Set<String> noshadingBones = picking || this.form.noshadingOpacity.get() || !BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false)
+            ? Set.of() : MobMotionSync.noshadingBones(pose, this.form.poseOverlay.get());
+
+        this.dispatchStepGroups(context, picking, baked, offsets, drawDelta, tint, colors, bounds, pose, alphaGroups, noshadingBones, shellsShow, limbs);
     }
 
-    private void syncLivingAnimation(LivingEntity livingEntity, IEntity entity)
+    private void dispatchStepGroups(
+        FormRenderingContext context,
+        boolean picking,
+        MobAnimationState bakedState,
+        EntityAngleOffsets offsets,
+        float drawDelta,
+        Color tint,
+        ColorPassPlan colors,
+        ColorBounds bounds,
+        Pose pose,
+        List<MobMotionSync.TintGroup> alphaGroups,
+        Set<String> noshadingBones,
+        boolean shellsShow,
+        Predicate<String> limbs
+    )
     {
-        livingEntity.lastHeadYaw = this.prevYawHead;
-        livingEntity.lastBodyYaw = 0F;
+        boolean[] noshadingDraw = {false};
 
-        /* Limb swing is so ugly */
-        if (livingEntity.limbAnimator instanceof LimbAnimatorAccessor a && entity.getLimbAnimator() instanceof LimbAnimatorAccessor b)
+        AlphaEmit emitAt = (limbFilter, group, boneTint) ->
+            this.emitGroup(context, picking, bakedState, offsets, drawDelta, boneTint, colors, bounds, pose, shellsShow, noshadingDraw[0], limbFilter, group);
+
+        AlphaEmit emitShaded = (limbFilter, group, boneTint) ->
         {
-            a.setPrevSpeed(b.getPrevSpeed());
-            a.setSpeed(b.getSpeed());
-            a.setPos(b.getPos());
+            if (noshadingBones.isEmpty())
+            {
+                emitAt.emit(limbFilter, group, boneTint);
+
+                return;
+            }
+
+            emitAt.emit(MobMotionSync.narrow(limbFilter, MobLimbFilter.except(noshadingBones)), group, boneTint);
+            noshadingDraw[0] = true;
+
+            try
+            {
+                emitAt.emit(MobMotionSync.narrow(limbFilter, MobLimbFilter.only(noshadingBones)), group, boneTint);
+            }
+            finally
+            {
+                noshadingDraw[0] = false;
+            }
+        };
+
+        BiConsumer<Predicate<String>, MobStepGroup> emit = (limbFilter, group) ->
+        {
+            if (alphaGroups.isEmpty())
+            {
+                emitShaded.emit(limbFilter, group, tint);
+
+                return;
+            }
+
+            Set<String> named = new HashSet<>();
+
+            for (MobMotionSync.TintGroup bonesTint : alphaGroups)
+            {
+                named.addAll(bonesTint.bones());
+            }
+
+            emitShaded.emit(MobMotionSync.narrow(limbFilter, MobLimbFilter.except(named)), group, tint);
+
+            for (MobMotionSync.TintGroup bonesTint : alphaGroups)
+            {
+                emitShaded.emit(MobMotionSync.narrow(limbFilter, MobLimbFilter.only(bonesTint.bones())), group, bonesTint.color());
+            }
+        };
+
+        List<MobStepGroup> groups = picking || context.stepGroups == null ? List.of() : context.stepGroups;
+
+        if (groups.isEmpty())
+        {
+            emit.accept(limbs, null);
+
+            return;
         }
 
-        /* Arm swing */
-        float handSwingProgress = entity.getHandSwingProgress(0F);
+        Set<String> named = new HashSet<>();
 
-        if (handSwingProgress < this.prevHandSwing)
+        for (MobStepGroup group : groups)
         {
-            this.prevHandSwing = 0F;
+            named.addAll(group.bones());
         }
 
-        if (handSwingProgress > 0F && this.prevHandSwing == 0F)
-        {
-            livingEntity.swingHand(Hand.MAIN_HAND);
-        }
+        emit.accept(MobMotionSync.narrow(limbs, MobLimbFilter.except(named)), null);
 
-        this.prevHandSwing = handSwingProgress;
+        for (MobStepGroup group : groups)
+        {
+            emit.accept(MobMotionSync.narrow(limbs, MobLimbFilter.only(group.bones())), group);
+        }
     }
 
-    private void syncTransformAndPose(IEntity entity)
+    private void emitGroup(
+        FormRenderingContext context,
+        boolean picking,
+        MobAnimationState bakedState,
+        EntityAngleOffsets offsets,
+        float drawDelta,
+        Color groupTint,
+        ColorPassPlan colors,
+        ColorBounds bounds,
+        Pose pose,
+        boolean shellsShow,
+        boolean noshadingBoneDraw,
+        Predicate<String> limbFilter,
+        MobStepGroup group
+    )
     {
-        this.entity.setYaw(0F);
-        this.entity.setHeadYaw(entity.getHeadYaw() - entity.getBodyYaw());
-        this.entity.setPitch(entity.getPitch());
-        this.entity.setBodyYaw(0F);
+        boolean groupTinted = !picking && (groupTint.a < 1F || groupTint.r < 1F || groupTint.g < 1F || groupTint.b < 1F);
+        boolean invisible = !picking && !context.ui && SoftOpacityPolicy.classify(groupTint.a) == SoftClass.HIDDEN;
 
-        this.entity.setPos(entity.getX(), entity.getY(), entity.getZ());
-        this.entity.setOnGround(entity.isOnGround());
-        this.entity.setSneaking(entity.isSneaking());
-        this.entity.setSprinting(entity.isSprinting());
-        this.entity.setPose(entity.getEntityPose());
+        if (invisible && !shellsShow)
+        {
+            return;
+        }
+
+        MobMotion motion = group == null ? null : group.motion();
+        MobAnimationState groupBaked = group == null || group.baked() == null ? bakedState : group.baked().withOffsets(offsets);
+        float stepDelta = group != null && group.baked() != null ? groupBaked.delta()
+            : motion == null || Float.isNaN(motion.delta()) ? drawDelta : motion.delta();
+        float contextOpacity = (context.color >>> 24) / 255F;
+        float outlineFactor = contextOpacity <= 0F ? 0F : groupTint.a / contextOpacity;
+        boolean dragon = this.form.mobID.get().equals("minecraft:ender_dragon");
+
+        if (invisible)
+        {
+            this.effectDraw.drawWithoutBody(new MobDrawSpec(
+                context.stack, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, null, false, context.ui,
+                MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), dragon,
+                null, ColorPassPlan.EMPTY, bounds, null, -1, limbFilter, motion
+            ));
+
+            return;
+        }
+
+        if (!picking && (this.form.noshadingOpacity.get() || noshadingBoneDraw) && BBSModClient.getSoftTransparency().getGate().canDeferPostComposite(context.ui, false))
+        {
+            MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
+            MobDrawSpec draw = new MobDrawSpec(
+                queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, false, context.ui,
+                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), dragon,
+                GlintModifierPlans.bodyTableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion
+            );
+
+            this.effectDraw.captureOutline(draw, outlineFactor);
+
+            if (SoftFlatDraw.tryDeferPostComposite(groupTint.a, true, context.ui, false, true, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.effectDraw.replayWithBbsProgram(draw)))
+            {
+                return;
+            }
+        }
+
+        if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(groupTint.a, context.ui, false))
+        {
+            MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
+            MobDrawSpec draw = new MobDrawSpec(
+                queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, SoftOpacityPolicy.writesDepth(groupTint.a), context.ui,
+                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), dragon,
+                GlintModifierPlans.bodyTableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion
+            );
+
+            this.effectDraw.captureOutline(draw, outlineFactor);
+
+            if (this.effectDraw.deferPieces(draw))
+            {
+                return;
+            }
+
+            if (SoftFlatDraw.tryDefer(groupTint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.effectDraw.replay(draw)))
+            {
+                return;
+            }
+        }
+
+        MobDrawSpec live = new MobDrawSpec(
+            context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, groupBaked, stepDelta,
+            groupTinted ? groupTint : null, false, context.ui, MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(),
+            this.form.texture.get(), dragon, picking ? null : GlintModifierPlans.bodyTableOf(this.form),
+            SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion
+        );
+
+        ModelOutlineRenderer.get().opacity(outlineFactor, () -> this.effectDraw.drawMob(live));
     }
 
-    private void syncEquipment(LivingEntity living, IEntity entity)
+    private boolean shellsShow(float formOpacity, float bodyOpacity)
     {
-        living.equipStack(EquipmentSlot.MAINHAND, entity.getEquipmentStack(EquipmentSlot.MAINHAND));
-        living.equipStack(EquipmentSlot.OFFHAND, entity.getEquipmentStack(EquipmentSlot.OFFHAND));
-        living.equipStack(EquipmentSlot.HEAD, entity.getEquipmentStack(EquipmentSlot.HEAD));
-        living.equipStack(EquipmentSlot.CHEST, entity.getEquipmentStack(EquipmentSlot.CHEST));
-        living.equipStack(EquipmentSlot.LEGS, entity.getEquipmentStack(EquipmentSlot.LEGS));
-        living.equipStack(EquipmentSlot.FEET, entity.getEquipmentStack(EquipmentSlot.FEET));
+        OutlineGeometryTable shells = OutlineGeometryModifiers.wholeTableOf(this.form);
+
+        if (shells == null || shells.isEmpty())
+        {
+            return false;
+        }
+
+        for (ColorElementPlans.Group group : ColorElementPlans.of(VanillaFormColorPass.wholePlanOf(this.form), null, shells, formOpacity, bodyOpacity, null).groups())
+        {
+            if (SoftOpacityPolicy.classify(group.opacity()) != SoftClass.HIDDEN)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private ColorBounds mobBounds()
+    {
+        double half = this.entity == null ? 0.5D : this.entity.getWidth() / 2D;
+        double height = this.entity == null ? 1D : this.entity.getHeight();
+
+        return new ColorBounds(-half, 0D, -half, half, height, half);
+    }
+
+    @Override
+    public void tick(IEntity entity)
+    {
+        if (MinecraftClient.getInstance().world == null)
+        {
+            return;
+        }
+
+        this.ensureEntity();
+
+        if (this.entity != null)
+        {
+            this.motionSync.tickEntity(this.entity, entity);
+        }
+    }
+
+    @FunctionalInterface
+    private interface AlphaEmit
+    {
+        void emit(Predicate<String> limbFilter, MobStepGroup group, Color tint);
     }
 }

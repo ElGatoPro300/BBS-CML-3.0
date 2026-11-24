@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.client.events.FormRenderEvents;
-import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.collab.sync.OversizedRowPainter;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
@@ -79,14 +78,6 @@ public class FormUtilsClient
         register(TrailForm.class, TrailFormRenderer::new);
         register(FramebufferForm.class, FramebufferFormRenderer::new);
         register(FluidForm.class, FluidFormRenderer::new);
-    }
-
-    public static void resetColorShaders()
-    {
-        if (customVertexConsumerProvider != null)
-        {
-            customVertexConsumerProvider.getColorShaders().close();
-        }
     }
 
     public static CustomVertexConsumerProvider getProvider()
@@ -197,6 +188,23 @@ public class FormUtilsClient
 
         OversizedRowPainter.paintFormCell(form, context, x1, y1, x2, y2);
         AssetLockUi.renderFormCellOverlay(form, context, x1, y1, x2, y2);
+    }
+
+    /** The preview of a form with no cards of its name or its hotkey on top. */
+    public static void renderUIPlain(Form form, UIContext context, int x1, int y1, int x2, int y2)
+    {
+        FormRenderer renderer = getRenderer(form);
+
+        if (renderer != null)
+        {
+            renderer.renderUIPlain(context, x1, y1, x2, y2);
+        }
+    }
+
+    /** How many forms are being drawn one inside the other right now: 1 for a form on its own, more for its body parts, held models and so on. */
+    public static int renderDepth()
+    {
+        return currentForm.size();
     }
 
     public static void render(Form form, FormRenderingContext context)

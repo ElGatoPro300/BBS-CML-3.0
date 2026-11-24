@@ -9,7 +9,6 @@ import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import net.minecraft.client.MinecraftClient;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -115,14 +114,14 @@ public class BloomShader
 
     private void drawQuad(int tex0, int tex1, int mode, float strength, float threshold, float radius)
     {
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex0);
         GL20.glUniform1i(this.uSampler0, 0);
 
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex1 > 0 ? tex1 : tex0);
         GL20.glUniform1i(this.uSampler1, 1);
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
         GL20.glUniform1i(this.uMode, mode);
         GL20.glUniform3f(this.uParams, strength, threshold, radius);
@@ -164,11 +163,11 @@ public class BloomShader
         this.ensureMips(fbW, fbH);
         Texture screenTex = screenCapture.get();
 
-        com.mojang.blaze3d.opengl.GlStateManager._disableScissorTest();
-        com.mojang.blaze3d.opengl.GlStateManager._depthMask(false);
-        com.mojang.blaze3d.opengl.GlStateManager._disableDepthTest();
-        com.mojang.blaze3d.opengl.GlStateManager._disableCull();
-        com.mojang.blaze3d.opengl.GlStateManager._disableBlend();
+        GlStateManager._disableScissorTest();
+        GlStateManager._depthMask(false);
+        GlStateManager._disableDepthTest();
+        GlStateManager._disableCull();
+        GlStateManager._disableBlend();
         GlStateManager._glUseProgram(this.program);
 
         /* 1. Downsample chain (mip 0 uses Karis prefilter, mips 1..4 use 13-tap downsample) */
@@ -192,15 +191,15 @@ public class BloomShader
         }
 
         /* 3. Final composite onto main framebuffer */
-        mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(fb);
+        Framebuffer.bindMinecraft(fb);
         this.drawQuad(screenTex.id, currentUp, 3, strength, threshold, radius);
 
         GlStateManager._glUseProgram(0);
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
-        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         screenTex.unbind();
-        com.mojang.blaze3d.opengl.GlStateManager._enableBlend();
+        GlStateManager._enableBlend();
 
         return true;
     }

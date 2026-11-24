@@ -128,7 +128,8 @@ public class FontRenderer
             i -= 1;
         }
 
-        str = str.substring(0, i);
+        /* The characters up to i stay (their width is the one left in w), so the cut is right after i */
+        str = str.substring(0, i + 1);
 
         return str.isEmpty() ? str : str + suffix;
     }

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.PermissionUtils;
 
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.PlayerConfigEntry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.WorldSavePath;
 
@@ -53,7 +54,7 @@ public final class BbsOpManager
 
         UUID uuid = player.getUuid();
 
-        if (!STORE.hasExplicitEntry(uuid) && server.isHost(new net.minecraft.server.PlayerConfigEntry(player.getGameProfile())))
+        if (!STORE.hasExplicitEntry(uuid) && server.isHost(new PlayerConfigEntry(player.getGameProfile())))
         {
             STORE.setLevel(uuid, BbsOpStore.LEVEL_ADMIN);
         }

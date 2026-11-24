@@ -7,7 +7,9 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.BezierUtils;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-public class FloatKeyframeFactory implements IKeyframeFactory<Float>
+import java.util.List;
+
+public class FloatKeyframeFactory implements IKeyframeFactory<Float>, IOverlayChannelProvider
 {
     @Override
     public Float fromData(BaseType data)
@@ -66,5 +68,27 @@ public class FloatKeyframeFactory implements IKeyframeFactory<Float>
     public Object yToValue(double y)
     {
         return (float) y;
+    }
+
+    @Override
+    public List<String> listOverlayChannels(Object value)
+    {
+        return ScalarKeyframeOverlay.channels();
+    }
+
+    @Override
+    public float readOverlayChannel(Object value, String channelId)
+    {
+        return ScalarKeyframeOverlay.isScalarChannel(channelId)
+            ? ScalarKeyframeOverlay.readNumber(value)
+            : 0F;
+    }
+
+    @Override
+    public Object writeOverlayChannel(Object value, String channelId, float channelValue)
+    {
+        return ScalarKeyframeOverlay.isScalarChannel(channelId)
+            ? ScalarKeyframeOverlay.writeFloat(channelValue)
+            : value;
     }
 }

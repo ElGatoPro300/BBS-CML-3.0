@@ -30,7 +30,7 @@ public final class CollabModelCommands
 
     public static boolean canRestore(ServerCommandSource source)
     {
-        return !source.isExecutedByPlayer() || net.minecraft.server.command.CommandManager.requirePermissionLevel(net.minecraft.server.command.CommandManager.GAMEMASTERS_CHECK).test(source)
+        return !source.isExecutedByPlayer() || CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK).test(source)
             || BbsOpManager.getLevel(source.getPlayer()) >= BbsOpStore.LEVEL_ADMIN;
     }
 

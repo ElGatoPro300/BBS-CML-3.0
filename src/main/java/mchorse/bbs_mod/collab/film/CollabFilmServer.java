@@ -17,6 +17,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.MinecraftServer;
@@ -576,10 +577,10 @@ public final class CollabFilmServer
 
             stacks.add(player.getMainHandStack().copy());
             stacks.add(player.getOffHandStack().copy());
-            stacks.add(player.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD).copy());
-            stacks.add(player.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST).copy());
-            stacks.add(player.getEquippedStack(net.minecraft.entity.EquipmentSlot.LEGS).copy());
-            stacks.add(player.getEquippedStack(net.minecraft.entity.EquipmentSlot.FEET).copy());
+            stacks.add(player.getEquippedStack(EquipmentSlot.HEAD).copy());
+            stacks.add(player.getEquippedStack(EquipmentSlot.CHEST).copy());
+            stacks.add(player.getEquippedStack(EquipmentSlot.LEGS).copy());
+            stacks.add(player.getEquippedStack(EquipmentSlot.FEET).copy());
 
             film.inventory.setStacks(stacks);
 

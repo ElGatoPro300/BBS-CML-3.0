@@ -1,22 +1,38 @@
 package mchorse.bbs_mod.forms.renderers.utils;
 
-import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
+import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.color.render.PackEmission;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
-import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexFormats;
@@ -26,44 +42,234 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL30;
+
+import java.util.Set;
+import java.util.function.Supplier;
 
 /**
- * Shared double-sided textured quad draw pass with soft transparency deferral,
- * Iris post-composite support, color effects, and optional outline capture.
+ * Shared double-sided textured quad draw pass for flat forms (billboard, video, framebuffer):
+ * handles color modifiers, glow/pack emission, glint, outline shells/contours, and soft deferral.
  */
 public final class TexturedQuadPass
 {
     /* Pulls the sort key of a face toward the camera so a soft mesh nearly coplanar with it is drawn before it. */
     private static final double SOFT_FACE_NEAR_BIAS = 0.05D;
+    private static final int[] FRONT = {4, 2, 0, 4, 6, 2};
+    private static final int[] BACK = {0, 2, 4, 2, 6, 4};
 
     public static void submit(Spec spec)
     {
         MatrixStack drawStack = SoftFlatDraw.copyOf(spec.matrices());
+        Form form = spec.form();
+        Texture texture = spec.texture();
+        float[] quadXY = spec.quadXY();
+        float[] uvXY = spec.uvXY();
+        Color color = spec.color();
+        boolean ui = spec.ui();
+        boolean picking = spec.picking();
+        boolean still = spec.still();
+        int light = spec.light();
+        FlatGlintSpace space = spec.glintSpace();
+
+        if (picking && OutlineBodyMask.drawing())
+        {
+            OutlineFlatPass.drawIntoMask(drawStack, quadXY, uvXY, texture);
+        }
+
+        ColorPassPlan wholePlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(form);
+        ColorPassPlan formPlan = ColorElementPlans.bodyOf(wholePlan);
+        float formOpacity = color.a;
+
+        color.a = formPlan.alphaOfForm(color.a);
+
+        ColorBounds bounds = VanillaFormColorPass.quadBounds(quadXY);
+        ColorPassPlan plan = VanillaFormColorPass.addedEffectsOf(formPlan, bounds);
+        GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(form);
+        GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(form);
+
+        captureOutline(spec, drawStack, color);
+
+        Set<FlatShellRoutes.Key> routed = FlatShellRoutes.route(
+            form, wholePlan, formOpacity, color.a, shellGlint, ui, picking, () -> faceDistanceSq(drawStack, quadXY),
+            (pass) -> OutlineFlatPass.draw(form, pass.plan(), drawStack, quadXY, uvXY, texture, still, light, pass.opacity(), ui || picking),
+            (pass) -> drawShellGlint(pass, form, drawStack, quadXY, uvXY, texture, still, light, ui || picking, space)
+        );
 
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
          * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
         if (SoftFlatDraw.tryDeferPostComposite(
-            spec.color().a, spec.noshadingOpacity(), spec.ui(), spec.picking(), false, false,
-            () -> faceDistanceSq(drawStack, spec.quadXY()),
-            () -> drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders.modelPipeline, drawStack, spec)))
+            color.a, form.noshadingOpacity.get(), ui, picking, false, false, () -> faceDistanceSq(drawStack, quadXY),
+            () ->
+            {
+                ShellGroupPasses.each(form, wholePlan, formOpacity, color.a, shellGlint,
+                    FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(form, pass.plan(), drawStack, quadXY, uvXY, texture, still, light, pass.opacity(), ui || picking)));
+
+                VanillaFormColorPass.forcingNativePrograms(() -> drawEffects(
+                    formPlan.forLimb(null).visibleIn(bounds), bounds,
+                    VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, drawStack, color, spec
+                ));
+            }))
         {
             return;
         }
 
-        Runnable draw = () -> drawQuad(spec.format(), spec.pipeline(), drawStack, spec);
+        Runnable draw = () ->
+        {
+            ShellGroupPasses.each(form, wholePlan, formOpacity, color.a, shellGlint,
+                FlatShellRoutes.unrouted(routed, (pass) -> OutlineFlatPass.draw(form, pass.plan(), drawStack, quadXY, uvXY, texture, still, light, pass.opacity(), ui || picking)));
 
-        /* A soft quad is drawn later, back to front, sorted by where the camera looks at its face; it does not write depth. */
-        if (!SoftFlatDraw.tryDefer(spec.color().a, spec.ui(), spec.picking(), false, () -> faceDistanceSq(drawStack, spec.quadXY()), draw))
+            if (!SoftFlatDraw.hiddenBody(color.a, ui, picking))
+            {
+                drawEffects(plan, bounds, spec.format(), spec.shader(), drawStack, color, spec);
+                drawGlint(glint, color.a, texture, drawStack, space, quadXY, uvXY, spec.overlay(), light);
+            }
+
+            ShellGroupPasses.each(form, wholePlan, formOpacity, color.a, shellGlint,
+                FlatShellRoutes.unrouted(routed, (pass) -> drawShellGlint(pass, form, drawStack, quadXY, uvXY, texture, still, light, ui || picking, space)));
+        };
+
+        if (!SoftFlatDraw.tryDefer(color.a, ui, picking, false, () -> faceDistanceSq(drawStack, quadXY), draw))
         {
             draw.run();
         }
+        else if (BBSRendering.useIrisWorldEntityShader(true))
+        {
+            /* Depth stamp before post-composite draws (e.g. label glint) so a soft quad still occludes what is behind it. */
+            SoftFlatDraw.deferPostComposite(ui, picking, true, () -> 1.0E30D, () -> VanillaFormColorPass.forcingNativePrograms(() ->
+            {
+                GlStateManager._colorMask(false, false, false, false);
+                GlStateManager._depthMask(true);
+
+                try
+                {
+                    OutlineFlatPass.drawDepth(form, drawStack, quadXY, uvXY, texture, still, light, color.a, ui || picking);
+                    drawEffects(ColorPassPlan.EMPTY, bounds, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, BBSShaders::getModel, drawStack, color, spec);
+                }
+                finally
+                {
+                    GlStateManager._colorMask(true, true, true, true);
+                    GlStateManager._depthMask(false);
+                }
+            }));
+        }
     }
 
-    /** Sort key of the face: the point the look ray reaches, in eye space, pulled slightly toward the camera. */
+    private static void captureOutline(Spec spec, MatrixStack drawStack, Color color)
+    {
+        if (spec.framebufferMode())
+        {
+            ModelOutlineRenderer.get().captureLayer(() ->
+            {
+                ShaderDrawScope.setShaderTexture(0, spec.texture().id);
+
+                return buildQuad(spec.format(), drawStack, color, spec.quadXY(), spec.uvXY(), spec.overlay(), spec.light(), spec.frontNz());
+            });
+            OutlineFlatContour.captureShells(spec.form(), drawStack, spec.quadXY(), spec.uvXY(), spec.texture(), false);
+        }
+        else if (!spec.picking())
+        {
+            ModelOutlineRenderer.get().captureLayer(() ->
+            {
+                ShaderDrawScope.setShaderTexture(0, spec.texture().id);
+
+                return OutlineFlatContour.quad(drawStack, spec.quadXY(), spec.uvXY(), color);
+            });
+            OutlineFlatContour.captureShells(spec.form(), drawStack, spec.quadXY(), spec.uvXY(), spec.texture(), spec.still());
+        }
+    }
+
+    private static void drawShellGlint(
+        ShellGroupPasses.Pass pass, Form form, MatrixStack drawStack, float[] quadXY, float[] uvXY,
+        Texture texture, boolean still, int light, boolean immediate, FlatGlintSpace space
+    )
+    {
+        if (space != null)
+        {
+            OutlineFlatPass.glint(pass.glint(), form, drawStack, quadXY, uvXY, texture, still, pass.opacity(), light, immediate, space);
+        }
+        else
+        {
+            OutlineFlatPass.glint(pass.glint(), form, drawStack, quadXY, uvXY, texture, still, pass.opacity(), light, immediate);
+        }
+    }
+
+    private static void drawEffects(ColorPassPlan plan, ColorBounds bounds, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack drawStack, Color color, Spec spec)
+    {
+        ModelSurfaceColorPass.Draw callback = (program, shade, illumination) ->
+        {
+            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+
+            if (effect == null)
+            {
+                drawQuad(format, shader, drawStack, shade, illumination, spec);
+            }
+            else
+            {
+                drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, () -> effect, drawStack, shade, illumination, spec);
+            }
+        };
+
+        VanillaFormColorPass.run(plan, bounds, drawStack, color, spec.light(), shader, callback);
+    }
+
+    private static void drawGlint(GlintTable glint, float opacity, Texture texture, MatrixStack drawStack, FlatGlintSpace space, float[] quadXY, float[] uvXY, int overlay, int light)
+    {
+        if (space != null)
+        {
+            GlintModelPass.withDerivedNormals(() -> GlintModelPass.supportingFormUv(() -> GlintModelPass.withHullToForm(space.toForm(),
+                () -> GlintModelPass.withViewToForm(space.viewToForm(),
+                    () -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, texture.id, light,
+                        (program, tint, illumination) -> drawGlintQuad(program, drawStack, space, quadXY, uvXY, overlay, illumination))))));
+        }
+        else
+        {
+            GlintModelPass.supportingFormUv(() -> GlintModelPass.render(glint, opacity, GlintFamily.ENTITY, null, drawStack, texture.id, light,
+                (program, tint, illumination) -> drawGlintQuad(program, drawStack, null, quadXY, uvXY, overlay, illumination)));
+        }
+    }
+
+    private static void drawGlintQuad(Supplier<ShaderProgram> program, MatrixStack matrices, FlatGlintSpace space, float[] quadXY, float[] uvXY, int overlay, int light)
+    {
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+        MatrixStack.Entry entry;
+
+        if (space != null)
+        {
+            MatrixStack normals = new MatrixStack();
+
+            normals.peek().getPositionMatrix().set(matrix);
+            normals.peek().getNormalMatrix().set(space.fromLocal());
+            entry = normals.peek();
+        }
+        else
+        {
+            entry = matrices.peek();
+        }
+
+        Color color = Color.white();
+        ShaderProgram shader = program.get();
+        VertexFormat format = BBSShaders.formatOf(shader);
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+        boolean formUv = GlintModelPass.isFormUv();
+
+        for (int i : FRONT)
+        {
+            fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, formUv ? quadXY[i] * 2F : uvXY[i], formUv ? quadXY[i + 1] * 2F : uvXY[i + 1], overlay, light, entry, 1F);
+        }
+
+        for (int i : BACK)
+        {
+            fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, formUv ? quadXY[i] * 2F : uvXY[i], formUv ? quadXY[i + 1] * 2F : uvXY[i + 1], overlay, light, entry, -1F);
+        }
+
+        ImmediateDraw.draw(builder.end(), BBSShaders.pipelineOf(shader), shader, false);
+    }
+
     private static double faceDistanceSq(MatrixStack drawStack, float[] quadXY)
     {
         Matrix4f eye = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(drawStack.peek().getPositionMatrix());
@@ -81,7 +287,7 @@ public final class TexturedQuadPass
         );
     }
 
-    private static void drawQuad(VertexFormat format, RenderPipeline pipeline, MatrixStack matrices, Spec spec)
+    private static void drawQuad(VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, Color color, int light, Spec spec)
     {
         Texture texture = spec.texture();
 
@@ -89,64 +295,118 @@ public final class TexturedQuadPass
         GlStateManager._bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
 
-        if (spec.applyFilter())
+        if (spec.framebufferMode())
+        {
+            texture.setFilter(GL11.GL_NEAREST);
+            texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
+        }
+        else
         {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(texture.id);
             texture.setFilterMipmap(spec.linear(), spec.mipmap());
         }
 
-        if (spec.captureOutline())
-        {
-            ModelOutlineRenderer.get().captureLayer(() -> buildQuad(format, matrices, spec.color(), spec.quadXY(), spec.uvXY(), spec.overlay(), spec.light()));
-            spec.colors().run(() -> ImmediateDraw.draw(buildQuad(format, matrices, spec.color(), spec.quadXY(), spec.uvXY(), spec.overlay(), spec.light()), pipeline));
-        }
-        else
-        {
-            BufferBuilder builder = buildQuadBuilder(format, matrices, spec.color(), spec.quadXY(), spec.uvXY(), spec.overlay(), spec.light());
-            RenderLayer layer = RenderLayer.of(BBSMod.MOD_ID + "_billboard", RenderSetup.builder(pipeline).translucent().build());
+        boolean glow = FlatQuadGlow.ownsBlend();
+        boolean capture = FlatQuadGlow.isCapturing();
+        float factor = glow ? FlatQuadGlow.factor(color) : 1F;
+        int passes = glow && !capture ? FlatQuadGlow.passes(factor) : 1;
 
-            spec.colors().run(() -> Draw.flush(builder, layer));
+        ShaderProgram boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
+        boolean boosted = boostProgram != null && PackEmission.supports(boostProgram);
+
+        if (boosted)
+        {
+            passes = 1;
         }
 
-        if (spec.applyFilter())
+        float modulator = glow ? FlatQuadGlow.modulator(capture, boosted, factor) : 1F;
+
+        if (modulator > 1F)
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            texture.setFilterMipmap(false, false);
+            ShaderDrawScope.setColor(modulator, modulator, modulator, 1F);
+        }
+
+        boolean manageCull = spec.framebufferMode();
+        boolean previousCull = manageCull && GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        if (manageCull)
+        {
+            if (spec.cullFaces() || glow || color.a < SoftOpacityPolicy.LIVE_DEPTH_WRITE)
+            {
+                GlStateManager._enableCull();
+            }
+            else
+            {
+                GlStateManager._disableCull();
+            }
+        }
+
+        ShaderProgram program = shader.get();
+
+        try (PackEmission boost = boosted ? new PackEmission(boostProgram, factor) : null)
+        {
+            for (int pass = 0; pass < passes; pass++)
+            {
+                Color shade = capture || boosted ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color;
+
+                if (!glow)
+                {
+                    GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                }
+
+                if (!capture)
+                {
+                    GlStateManager._enableBlend();
+                }
+
+                ImmediateDraw.draw(buildQuad(format, matrices, shade, spec.quadXY(), spec.uvXY(), spec.overlay(), light, spec.frontNz()), BBSShaders.pipelineOf(program), program, glow || capture);
+            }
+        }
+        finally
+        {
+            if (modulator > 1F)
+            {
+                ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
+            }
+
+            if (manageCull)
+            {
+                if (previousCull)
+                {
+                    GlStateManager._enableCull();
+                }
+                else
+                {
+                    GlStateManager._disableCull();
+                }
+            }
+            else
+            {
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                texture.setFilterMipmap(false, false);
+            }
         }
     }
 
-    private static BuiltBuffer buildQuad(VertexFormat format, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
+    private static BuiltBuffer buildQuad(VertexFormat format, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light, float frontNz)
     {
-        return buildQuadBuilder(format, matrices, color, quadXY, uvXY, overlay, light).end();
-    }
-
-    private static BufferBuilder buildQuadBuilder(VertexFormat format, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light)
-    {
+        float backNz = -frontNz;
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         MatrixStack.Entry entry = matrices.peek();
-
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
-        /* Front */
-        fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, 1F);
-        fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, 1F);
-        fill(format, builder, matrix, quadXY[0], quadXY[1], color, uvXY[0], uvXY[1], overlay, light, entry, 1F);
+        for (int i : FRONT)
+        {
+            fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, frontNz);
+        }
 
-        fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, 1F);
-        fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, 1F);
-        fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, 1F);
+        for (int i : BACK)
+        {
+            fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, backNz);
+        }
 
-        /* Back */
-        fill(format, builder, matrix, quadXY[0], quadXY[1], color, uvXY[0], uvXY[1], overlay, light, entry, -1F);
-        fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, -1F);
-        fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
-
-        fill(format, builder, matrix, quadXY[2], quadXY[3], color, uvXY[2], uvXY[3], overlay, light, entry, -1F);
-        fill(format, builder, matrix, quadXY[6], quadXY[7], color, uvXY[6], uvXY[7], overlay, light, entry, -1F);
-        fill(format, builder, matrix, quadXY[4], quadXY[5], color, uvXY[4], uvXY[5], overlay, light, entry, -1F);
-
-        return builder;
+        return builder.end();
     }
 
     private static VertexConsumer fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float x, float y, Color color, float u, float v, int overlay, int light, MatrixStack.Entry entry, float nz)
@@ -168,9 +428,10 @@ public final class TexturedQuadPass
     {}
 
     public record Spec(
+        Form form,
         VertexFormat format,
         Texture texture,
-        RenderPipeline pipeline,
+        Supplier<ShaderProgram> shader,
         MatrixStack matrices,
         Color color,
         float[] quadXY,
@@ -179,12 +440,13 @@ public final class TexturedQuadPass
         int light,
         boolean ui,
         boolean picking,
-        boolean noshadingOpacity,
-        boolean applyFilter,
+        boolean still,
+        boolean framebufferMode,
         boolean linear,
         boolean mipmap,
-        boolean captureOutline,
-        FormColorDraw colors
+        float frontNz,
+        boolean cullFaces,
+        FlatGlintSpace glintSpace
     )
     {}
 }

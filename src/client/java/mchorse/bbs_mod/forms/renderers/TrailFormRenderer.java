@@ -5,7 +5,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.TrailForm;
@@ -45,10 +44,10 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     private static final RenderPipeline TRAIL_PIPELINE = RenderPipelines.register(
         RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
             .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/trail"))
-            .withVertexShader(Identifier.of("minecraft", "core/position_tex"))
-            .withFragmentShader(Identifier.of("minecraft", "core/position_tex"))
+            .withVertexShader(Identifier.of("minecraft", "core/position_tex_color"))
+            .withFragmentShader(Identifier.of("minecraft", "core/position_tex_color"))
             .withSampler("Sampler0")
-            .withVertexFormat(VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS)
+            .withVertexFormat(VertexFormats.POSITION_TEXTURE_COLOR, VertexFormat.DrawMode.QUADS)
             .withBlend(BlendFunction.TRANSLUCENT)
             .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
             .withDepthWrite(true)
@@ -139,8 +138,6 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             return;
         }
 
-        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), stack, context.isPicking());
-
         BBSModClient.getTextures().bindTexture(this.form.texture.get());
 
         stack.push();
@@ -150,7 +147,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         m.set(RenderSystem.getModelViewMatrix()).invert();
         m.mul(new Matrix4f(camInverse).invert());
 
-        colors.run(() -> this.drawRibbon(m, trails, baseX, baseY, baseZ, current, length, this.form.loop.get()));
+        this.drawRibbon(m, trails, baseX, baseY, baseZ, current, length, this.form.loop.get());
 
         stack.pop();
     }

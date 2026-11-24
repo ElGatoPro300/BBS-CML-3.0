@@ -21,7 +21,7 @@ public class KeyboardMixin
     public void onOnKey(long window, int action, KeyInput input, CallbackInfo info)
     {
         BBSRendering.lastAction = action;
-        if (action == GLFW.GLFW_PRESS && BBSModClient.stopPovClipTake(window, input))
+        if (action == GLFW.GLFW_PRESS && BBSModClient.stopPovClipTake(window, input.key(), input.scancode()))
         {
             info.cancel();
             return;

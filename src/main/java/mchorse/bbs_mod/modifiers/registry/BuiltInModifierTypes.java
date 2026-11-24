@@ -1,0 +1,56 @@
+package mchorse.bbs_mod.modifiers.registry;
+
+import mchorse.bbs_mod.modifiers.array.ArrayModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorAlphaModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorGlowModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorGradeModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorPaintModifierType;
+import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
+import mchorse.bbs_mod.modifiers.formula.MathModifierType;
+import mchorse.bbs_mod.modifiers.formula.ReplaceModifierType;
+import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
+import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
+import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifierType;
+import mchorse.bbs_mod.modifiers.overlay.OverlayPoseModifierType;
+import mchorse.bbs_mod.modifiers.overlay.OverlayTransformModifierType;
+import mchorse.bbs_mod.modifiers.step.StepModifierType;
+import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
+import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierType;
+
+/**
+ * The modifier types that ship with the mod. Registering them in one place lets the contract check walk exactly
+ * the types the game has, so a new built-in type is covered by adding it here and nowhere else.
+ */
+public final class BuiltInModifierTypes
+{
+    private BuiltInModifierTypes()
+    {
+    }
+
+    public static void register(ModifierRegistry registry)
+    {
+        registry.register(new ShakeModifierType());
+        registry.register(new VariablesModifierType());
+        registry.register(new TrailModifierType());
+        registry.register(new ArrayModifierType());
+        /* Registered before the Visual outline so the picker lists it first */
+        registry.register(new OutlineGeometryModifierType());
+        registry.register(new OutlineModifierType());
+        registry.register(new ColorGradeModifierType());
+        registry.register(new ColorTintModifierType());
+        registry.register(new ColorPaintModifierType());
+        registry.register(new ColorGlowModifierType());
+        registry.register(new ColorAlphaModifierType());
+        registry.register(new ColorMaskModifierType());
+        registry.register(new GlintModifierType());
+        registry.register(new StepModifierType());
+        registry.register(new OverlayTransformModifierType());
+        registry.register(new OverlayPoseModifierType());
+        registry.register(new OverlayActionsModifierType());
+        registry.register(new MathModifierType());
+        registry.register(new ReplaceModifierType());
+    }
+}

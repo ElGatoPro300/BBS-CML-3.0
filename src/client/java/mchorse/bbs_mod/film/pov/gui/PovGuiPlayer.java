@@ -5,6 +5,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.recipebook.ClientRecipeBook;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.stat.StatHandler;
+import net.minecraft.util.PlayerInput;
 
 import java.util.List;
 
@@ -16,7 +17,7 @@ public final class PovGuiPlayer extends ClientPlayerEntity
 
     public PovGuiPlayer(MinecraftClient client)
     {
-        super(client, client.world, client.getNetworkHandler(), new StatHandler(), new ClientRecipeBook(), net.minecraft.util.PlayerInput.DEFAULT, false);
+        super(client, client.world, client.getNetworkHandler(), new StatHandler(), new ClientRecipeBook(), PlayerInput.DEFAULT, false);
         this.setSilent(true);
     }
 
