@@ -343,9 +343,12 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
             return;
         }
 
+        /* The first segment is the id (index) of the picked clip; other selected clips have their own id. */
+        DataPath local = path.getFrom(1);
+
         for (Clip clip : this.clips.getClipsFromSelection())
         {
-            BaseValue value = clip.getRecursively(path);
+            BaseValue value = clip.getRecursively(local);
 
             if (value != null && value.getClass() == property.getClass())
             {
