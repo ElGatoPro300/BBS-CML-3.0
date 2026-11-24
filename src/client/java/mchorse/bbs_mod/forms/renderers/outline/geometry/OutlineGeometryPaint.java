@@ -1,0 +1,372 @@
+package mchorse.bbs_mod.forms.renderers.outline.geometry;
+
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.RenderClock;
+import mchorse.bbs_mod.effects.color.render.PackBodyMask;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+
+import net.minecraft.resources.Identifier;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+
+import java.util.function.Supplier;
+
+/** Sets the uniforms of the shell program for the style of a layer, and tells the color the vertices of that layer carry. */
+final class OutlineGeometryPaint
+{
+    /** A texture that is white everywhere: the vanilla program multiplies it by the color of the vertices. */
+    static final Identifier WHITE = Identifier.withDefaultNamespace("textures/misc/white.png");
+
+    private OutlineGeometryPaint()
+    {}
+
+    /**
+     * The color of the vertices when the shell is drawn with a vanilla program, as under a shader pack: that program has none
+     * of the uniforms of the own one, so every mode is reduced to one color. The Rainbow is one color that changes with the clock
+     * (no gradient), and the Faces mode shows the first side that has some color.
+     *
+     * @return the color (red, green, blue, alpha) of the vertices, or {@code null} when the layer draws nothing
+     */
+    static float[] flat(OutlineGeometryStyle style, float opacity)
+    {
+        int argb = style.baseColor();
+
+        if (style.mode() == OutlineGeometryColorMode.FACES)
+        {
+            argb = 0;
+
+            for (OutlineFace face : OutlineFace.values())
+            {
+                if ((style.faces().get(face) >>> 24) > 0)
+                {
+                    argb = style.faces().get(face);
+
+                    break;
+                }
+            }
+        }
+
+        float alpha = (argb >>> 24) / 255F * opacity;
+
+        if (alpha <= 0F)
+        {
+            return null;
+        }
+
+        if (style.mode() == OutlineGeometryColorMode.RAINBOW)
+        {
+            float seconds = style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F;
+            float hue = (float) (style.rainbowPhase() - Math.floor(style.rainbowPhase())) - seconds * style.rainbowSpeed() * 0.25F;
+
+            return new float[] {rainbow(hue, 0F), rainbow(hue, 2F / 3F), rainbow(hue, 1F / 3F), alpha};
+        }
+
+        return new float[] {(argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, alpha};
+    }
+
+    /**
+     * The same for the vanilla program of a shader pack with the outline textured: the program multiplies the texture by the color
+     * of the vertices, so the Texture mode asks for a white color (the texture only) and the modes the program cannot do are
+     * the Multiply one.
+     */
+    static float[] flat(OutlineGeometryStyle style, float opacity, boolean textured)
+    {
+        float[] color = flat(style, opacity);
+
+        if (color != null && textured && style.textureMode() == OutlineTextureMode.TEXTURE)
+        {
+            color[0] = 1F;
+            color[1] = 1F;
+            color[2] = 1F;
+        }
+
+        return color;
+    }
+
+    /**
+     * The colors of the six sides for a program that reads the color of the vertices (a shader pack, an effect, the hull of a mesh): the
+     * color of each side with the opacity multiplied into its alpha, and white where the image alone is shown.
+     *
+     * @return four floats a side, or {@code null} when no side is visible
+     */
+    static float[] sides(OutlineGeometryStyle style, float opacity, boolean textured)
+    {
+        float[] faces = new float[OutlineFace.values().length * 4];
+        boolean visible = false;
+        boolean imageOnly = textured && style.textureMode() == OutlineTextureMode.TEXTURE;
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            int argb = style.faces().get(face);
+            float alpha = (argb >>> 24) / 255F * opacity;
+            int at = face.ordinal() * 4;
+
+            faces[at] = imageOnly ? 1F : (argb >> 16 & 255) / 255F;
+            faces[at + 1] = imageOnly ? 1F : (argb >> 8 & 255) / 255F;
+            faces[at + 2] = imageOnly ? 1F : (argb & 255) / 255F;
+            faces[at + 3] = alpha;
+            visible |= alpha > 0F;
+        }
+
+        return visible ? faces : null;
+    }
+
+    /** The clock of the rainbow, in seconds: the frame of the modifier, or the real clock. */
+    static float clock(OutlineGeometryStyle style)
+    {
+        return style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F;
+    }
+
+    /** One channel of the rainbow: the same function as the shader. */
+    private static float rainbow(float hue, float shift)
+    {
+        float x = hue + shift;
+        float fraction = x - (float) Math.floor(x);
+
+        return Math.max(0F, Math.min(1F, Math.abs(fraction * 6F - 3F) - 1F));
+    }
+
+    /** The program draws the color of its vertices: the depth pass. */
+    static void plain(GlProgram program)
+    {
+        setInt(program, "Mode", 0);
+    }
+
+    /**
+     * @return whether the color of a layer varies over the model in a way only the own program can draw (a gradient, the rainbow over the
+     *         model, the sides of cubes), so the capture of its halo is made with that program
+     */
+    static boolean varies(OutlineGeometryStyle style, boolean meshed)
+    {
+        return style.mode() == OutlineGeometryColorMode.GRADIENT
+            || style.mode() == OutlineGeometryColorMode.RAINBOW && style.rainbowGradient()
+            || style.mode() == OutlineGeometryColorMode.FACES && !meshed;
+    }
+
+    /** Tells the own program to write the radiance of a halo instead of the color of the outline. */
+    static void capture(GlProgram program, boolean on)
+    {
+        setInt(program, "Capture", on ? 1 : 0);
+    }
+
+    /** Tells the own program whether the outline is lit like the model. */
+    static void lit(GlProgram program, boolean lit)
+    {
+        setInt(program, "Lit", lit ? 1 : 0);
+    }
+
+    /** Tells the own program whether to discard what the mask of the silhouette of the body covers. */
+    static void mask(GlProgram program, boolean on)
+    {
+        setInt(program, "UseMask", on ? 1 : 0);
+    }
+
+    /** The mask of the program of a shader pack that is hiding the shell being drawn (see {@link #groupMask}), or {@code null}. */
+    private static PackBodyMask packMask;
+
+    /**
+     * Hides what the silhouette of the group of forms the draw belongs to covers (see {@link OutlineGroupShells}): the shell of a flat form discards its fragments where any body
+     * of the group is. The own program of the outline reads it as it reads the silhouette of a mob; the program of a shader pack reads it where it was patched for it (see
+     * {@link PackBodyMask}), and where it was not the shell is hidden by the depth only.
+     *
+     * @return whether the mask was set, to be taken off with {@link #groupMaskOff} after the draw
+     */
+    static boolean groupMask(GlProgram program)
+    {
+        int mask = OutlineGroupShells.premask();
+
+        if (mask == 0)
+        {
+            return false;
+        }
+
+        if (BBSShaders.hasUniform(program, "UseMask"))
+        {
+            ShaderDrawScope.setShaderTexture(3, mask);
+            mask(program, true);
+            packMask = null;
+
+            return true;
+        }
+
+        if (PackBodyMask.supports(program))
+        {
+            packMask = new PackBodyMask(program, mask);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    static void groupMaskOff(GlProgram program)
+    {
+        if (packMask != null)
+        {
+            packMask.close();
+            packMask = null;
+
+            return;
+        }
+
+        ShaderDrawScope.setShaderTexture(3, 0);
+        mask(program, false);
+    }
+
+    /** The program reads no texture at all (a mob, whose shell is not textured yet). */
+    static void noTexture(GlProgram program)
+    {
+        mask(program, false);
+        setInt(program, "TextureMode", 0);
+        setInt(program, "TextureAlpha", 0);
+    }
+
+    /** The program leaves out the transparent texels of the texture (and combines nothing). */
+    static void clip(GlProgram program)
+    {
+        setInt(program, "TextureMode", 0);
+        setInt(program, "TextureAlpha", 1);
+    }
+
+    /** The program reads the texture only to leave out its transparent texels: the silhouette of a flat form, grown by the width. */
+    static void silhouette(GlProgram program)
+    {
+        mask(program, false);
+        setInt(program, "TextureMode", 0);
+        setInt(program, "TextureAlpha", 1);
+    }
+
+    /**
+     * The same for a textured outline: the texture carries the color of the image past its edge, and the program combines it with the color as the style
+     * says (the transparent texels are left out in every mode).
+     */
+    static void silhouette(GlProgram program, OutlineGeometryStyle style)
+    {
+        mask(program, false);
+        setInt(program, "TextureMode", style.textureMode().ordinal());
+        setFloat(program, "TextureMix", style.textureMix());
+        setInt(program, "TextureAlpha", 1);
+    }
+
+    /**
+     * Tells the own program how to read the texture that is bound.
+     *
+     * @param available whether a texture is bound (the style names one, or the form has one)
+     * @param depth     the depth pass only needs to leave out the transparent texels, it never combines colors
+     */
+    static void texture(GlProgram program, OutlineGeometryStyle style, boolean available, boolean depth)
+    {
+        boolean combine = available && !depth && style.textureMode() != OutlineTextureMode.REPLACE;
+
+        setInt(program, "TextureMode", combine ? style.textureMode().ordinal() : 0);
+        setFloat(program, "TextureMix", style.textureMix());
+        setInt(program, "TextureAlpha", available && style.alphaMask() ? 1 : 0);
+    }
+
+    /**
+     * @param opacity       the opacity of the form, which the alpha of the style is multiplied by
+     * @param groupToModel  the matrix that takes a position of the geometry to the space of the form, read only with the
+     *                      gradient of the rainbow; {@code null} when the geometry has no such space (a mob), and then the
+     *                      rainbow has no gradient; the Gradient mode needs it too
+     * @param bounds        the box of the form, which the coordinate of the gradient is measured in; {@code null} like the matrix
+     * @return the color (red, green, blue, alpha) the vertices of the layer carry, or {@code null} when the layer draws nothing
+     */
+    static float[] apply(GlProgram program, OutlineGeometryStyle style, float opacity, Supplier<Matrix4f> groupToModel, ColorBounds bounds)
+    {
+        boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
+        boolean rainbow = style.mode() == OutlineGeometryColorMode.RAINBOW;
+        /* A geometry with no space of the form (a mob) has no gradient: it takes the first color */
+        OutlineGradient spread = groupToModel != null && bounds != null ? style.asGradient(clock(style)) : null;
+        boolean colored = spread != null;
+
+        setInt(program, "Mode", faces ? 1 : colored ? 3 : rainbow ? 2 : 0);
+
+        if (colored)
+        {
+            /* The colors are the gradient's, with their alphas; the opacity of the form is the alpha of the draw */
+            if (!spread.isVisible() || opacity <= 0F)
+            {
+                return null;
+            }
+
+            OutlineGradientPaint.upload(program, spread, bounds, groupToModel.get());
+
+            return new float[] {1F, 1F, 1F, opacity};
+        }
+
+        if (rainbow)
+        {
+            /* The rainbow has the color of the shader; the alpha of the main color and the opacity of the form are the draw's */
+            float alpha = (style.color() >>> 24) / 255F * opacity;
+
+            if (alpha <= 0F)
+            {
+                return null;
+            }
+
+            boolean gradient = style.rainbowGradient() && groupToModel != null;
+
+            /* The frame of the modifier (it stops when the timeline does and an export is the same every time), or the real clock */
+            setFloat(program, "Seconds", style.deterministic() ? style.tick() / 20F : RenderClock.measuringTimeMs() / 1000F);
+            setQuad(program, "Rainbow", style.rainbowSpeed(), style.rainbowScale(), gradient ? 1F : 0F, (float) (style.rainbowPhase() - Math.floor(style.rainbowPhase())));
+
+            if (gradient)
+            {
+                setMatrix(program, "GroupToModel", groupToModel.get());
+            }
+
+            return new float[] {1F, 1F, 1F, alpha};
+        }
+
+        if (faces)
+        {
+            /* The sides carry their own colors; the opacity of the form is the alpha of the draw */
+            for (OutlineFace face : OutlineFace.values())
+            {
+                int argb = style.faces().get(face);
+
+                setColor(program, "FaceColor" + face.ordinal(), (argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);
+            }
+
+            return new float[] {1F, 1F, 1F, opacity};
+        }
+
+        int argb = style.baseColor();
+        float alpha = (argb >>> 24) / 255F * opacity;
+
+        return alpha <= 0F ? null : new float[] {(argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, alpha};
+    }
+
+    private static void setInt(GlProgram program, String name, int value)
+    {
+        BBSShaders.uniformInt(program, name, value);
+    }
+
+    private static void setFloat(GlProgram program, String name, float value)
+    {
+        BBSShaders.uniform(program, name, value);
+    }
+
+    private static void setQuad(GlProgram program, String name, float x, float y, float z, float w)
+    {
+        BBSShaders.uniform(program, name, x, y, z, w);
+    }
+
+    private static void setMatrix(GlProgram program, String name, Matrix4f matrix)
+    {
+        BBSShaders.uniformMatrix4(program, name, matrix);
+    }
+
+    private static void setColor(GlProgram program, String name, float r, float g, float b, float a)
+    {
+        BBSShaders.uniform(program, name, r, g, b, a);
+    }
+}

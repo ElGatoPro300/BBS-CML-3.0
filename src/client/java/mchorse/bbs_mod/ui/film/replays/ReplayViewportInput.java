@@ -1,0 +1,259 @@
+package mchorse.bbs_mod.ui.film.replays;
+
+import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.camera.CameraUtils;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.ui.Keys;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.PlayerUtils;
+import mchorse.bbs_mod.utils.RayTracing;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+
+import org.joml.Vector3d;
+
+/**
+ * Package-private viewport picking, raytracing context menu, and player
+ * teleportation collaborator for {@link UIReplaysEditor}.
+ */
+final class ReplayViewportInput
+{
+    private ReplayViewportInput()
+    {}
+
+    static boolean clickViewport(UIReplaysEditor editor, UIFilmPanel filmPanel, UIContext context, Area area)
+    {
+        if (filmPanel.isFlying() && area.isInside(context))
+        {
+            if (context.mouseButton == 0 && filmPanel.getController().orbit.enabled)
+            {
+                filmPanel.getController().orbit.start(context);
+
+                return true;
+            }
+
+            if (context.mouseButton == 2)
+            {
+                if (Window.isKeyPressed(Keys.FLIGHT_ORBIT.getMainKey())
+                    && filmPanel.getController().orbit.enabled)
+                {
+                    filmPanel.getController().orbit.start(context);
+                }
+                else
+                {
+                    filmPanel.dashboard.orbit.start(2, context.mouseX, context.mouseY);
+                }
+
+                return true;
+            }
+        }
+
+        if (filmPanel.isFlying())
+        {
+            return false;
+        }
+
+        if (filmPanel.getController().picking.mouseClicked(context))
+        {
+            return true;
+        }
+
+        if (editor.getCategory().isPov())
+        {
+            return false;
+        }
+
+        StencilFormFramebuffer stencil = filmPanel.getController().getStencil();
+
+        if (stencil.hasPicked())
+        {
+            if (handleStencilPick(editor, filmPanel, context, stencil.getPicked()))
+            {
+                return true;
+            }
+        }
+        else if (context.mouseButton == 1 && editor.isVisible())
+        {
+            if (handleWorldRightClick(editor, filmPanel, context, area))
+            {
+                return true;
+            }
+        }
+
+        if (area.isInside(context) && filmPanel.getController().orbit.enabled)
+        {
+            filmPanel.getController().orbit.start(context);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    static void teleport(UIFilmPanel filmPanel, Replay replay)
+    {
+        if (filmPanel.getData() == null || replay == null)
+        {
+            return;
+        }
+
+        int tick = filmPanel.getCursor();
+        double x = replay.keyframes.x.interpolate(tick);
+        double y = replay.keyframes.y.interpolate(tick);
+        double z = replay.keyframes.z.interpolate(tick);
+        float yaw = replay.keyframes.yaw.interpolate(tick).floatValue();
+        float headYaw = replay.keyframes.headYaw.interpolate(tick).floatValue();
+        float bodyYaw = replay.keyframes.bodyYaw.interpolate(tick).floatValue();
+        float pitch = replay.keyframes.pitch.interpolate(tick).floatValue();
+        LocalPlayer player = Minecraft.getInstance().player;
+
+        PlayerUtils.teleport(x, y, z, headYaw, pitch);
+        player.setYRot(yaw);
+        player.setYHeadRot(headYaw);
+        player.setYBodyRot(bodyYaw);
+        player.setXRot(pitch);
+    }
+
+    private static boolean handleStencilPick(UIReplaysEditor editor, UIFilmPanel filmPanel, UIContext context, Pair<Form, String> pair)
+    {
+        if (pair == null || context.mouseButton >= 2)
+        {
+            return false;
+        }
+
+        if (!editor.isVisible())
+        {
+            filmPanel.showPanel(editor);
+        }
+
+        if (context.mouseButton == 0)
+        {
+            if (Window.isCtrlPressed())
+            {
+                UIReplaysEditorUtils.offerAdjacent(
+                    editor.getContext(),
+                    pair.a,
+                    pair.b,
+                    bone -> editor.pickForm(pair.a, bone)
+                );
+            }
+            else if (Window.isShiftPressed())
+            {
+                UIReplaysEditorUtils.offerHierarchy(
+                    editor.getContext(),
+                    pair.a,
+                    pair.b,
+                    bone -> editor.pickForm(pair.a, bone)
+                );
+            }
+            else
+            {
+                editor.pickForm(pair.a, pair.b);
+            }
+
+            return true;
+        }
+
+        if (context.mouseButton == 1)
+        {
+            if (Window.isCtrlPressed())
+            {
+                UIReplaysEditorUtils.offerAdjacent(editor.getContext(), pair.a, pair.b, bone
+                    -> UIReplaysEditorUtils.pickForm(editor.keyframeEditor, filmPanel, pair.a, bone, true)
+                );
+
+                return true;
+            }
+            else if (Window.isShiftPressed())
+            {
+                UIReplaysEditorUtils.offerHierarchy(editor.getContext(), pair.a, pair.b, bone
+                    -> UIReplaysEditorUtils.pickForm(editor.keyframeEditor, filmPanel, pair.a, bone, true)
+                );
+
+                return true;
+            }
+            else
+            {
+                UIReplaysEditorUtils.pickForm(editor.keyframeEditor, filmPanel, pair.a, pair.b, true);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static boolean handleWorldRightClick(UIReplaysEditor editor, UIFilmPanel filmPanel, UIContext context, Area area)
+    {
+        Level world = Minecraft.getInstance().level;
+        Camera camera = filmPanel.getCamera();
+
+        BlockHitResult blockHitResult = RayTracing.rayTrace(
+            world,
+            RayTracing.fromVector3d(camera.position),
+            RayTracing.fromVector3f(
+                CameraUtils.getMouseDirection(
+                    camera.projection,
+                    camera.view,
+                    context.mouseX,
+                    context.mouseY,
+                    area.x,
+                    area.y,
+                    area.w,
+                    area.h
+                )
+            ),
+            256F
+        );
+
+        if (blockHitResult.getType() == HitResult.Type.MISS)
+        {
+            return false;
+        }
+
+        Vector3d vec = new Vector3d(
+            blockHitResult.getLocation().x,
+            blockHitResult.getLocation().y,
+            blockHitResult.getLocation().z
+        );
+
+        if (Window.isShiftPressed())
+        {
+            vec = new Vector3d(
+                Math.floor(vec.x) + 0.5D,
+                Math.round(vec.y),
+                Math.floor(vec.z) + 0.5D
+            );
+        }
+
+        final Vector3d finalVec = vec;
+
+        context.replaceContextMenu(menu ->
+        {
+            float pitch = 0F;
+            float yaw = MathUtils.toDeg(camera.rotation.y);
+
+            menu.action(Icons.ADD, UIKeys.FILM_REPLAY_CONTEXT_ADD, ()
+                -> editor.replaysList.replays.addReplay(finalVec, pitch, yaw)
+            );
+            menu.action(Icons.POINTER, UIKeys.FILM_REPLAY_CONTEXT_MOVE_HERE, ()
+                -> editor.moveReplay(finalVec.x, finalVec.y, finalVec.z)
+            );
+        });
+
+        return true;
+    }
+}

@@ -44,6 +44,12 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         this.yAxis = new Scale(this.keyframes.area, ScrollDirection.VERTICAL).inverse();
     }
 
+    @Override
+    public UIKeyframes getKeyframesView()
+    {
+        return this.keyframes;
+    }
+
     protected double valueY(Object value)
     {
         return this.sheet.channel.getFactory().getY(value);
@@ -240,6 +246,74 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         }
 
         return sheet != null;
+    }
+
+    @Override
+    public void afterKeyframeInserted(UIKeyframeSheet sheet, Keyframe keyframe)
+    {
+        if (this.keyframes != null && keyframe != null)
+        {
+            this.keyframes.notifyKeyframeInserted(sheet, keyframe.getTick());
+        }
+    }
+
+    @Override
+    public void notifySelectedTickMoves(float diff)
+    {
+        if (this.keyframes == null || Math.abs(diff) <= 1.0E-4F)
+        {
+            return;
+        }
+
+        for (UIKeyframeSheet sheet : this.getSheets())
+        {
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                float fromTick = keyframe.getTick();
+
+                this.keyframes.notifyKeyframeMoved(sheet, fromTick, fromTick + diff);
+            }
+        }
+    }
+
+    @Override
+    public void notifySelectedTickMovesCommitted(float diff, boolean dirty)
+    {
+        if (this.keyframes == null || Math.abs(diff) <= 1.0E-4F)
+        {
+            return;
+        }
+
+        for (UIKeyframeSheet sheet : this.getSheets())
+        {
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                float toTick = keyframe.getTick();
+
+                this.keyframes.notifyKeyframeMovedCommitted(sheet, toTick - diff, toTick, dirty);
+            }
+        }
+    }
+
+    @Override
+    public void notifySelectedTickRemoves(List<UIKeyframeSheet> sheets, List<Keyframe> keyframes)
+    {
+        if (this.keyframes == null || sheets == null || keyframes == null)
+        {
+            return;
+        }
+
+        int n = Math.min(sheets.size(), keyframes.size());
+
+        for (int i = 0; i < n; i++)
+        {
+            Keyframe keyframe = keyframes.get(i);
+
+            if (keyframe != null)
+            {
+                this.keyframes.notifyKeyframeRemoved(sheets.get(i), keyframe.getTick());
+            }
+        }
     }
 
     @Override

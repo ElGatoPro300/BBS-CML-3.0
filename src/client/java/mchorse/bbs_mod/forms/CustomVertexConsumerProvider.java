@@ -2,13 +2,15 @@ package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.MultiBufferSource;
-import mchorse.bbs_mod.effects.color.ColorEffects;
-import mchorse.bbs_mod.effects.color.render.FormColorBufferPass;
-import mchorse.bbs_mod.effects.color.render.FormColorShaders;
+import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.glint.render.GlintContext;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobPickingDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.PipelineVariants;
@@ -21,7 +23,6 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.lwjgl.opengl.GL11;
@@ -40,8 +41,10 @@ import java.util.function.Function;
 public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 {
     private static final ThreadLocal<Consumer<RenderType>> RUNNABLES = new ThreadLocal<>();
+    private static RenderType lastLayer;
 
     private Function<VertexConsumer, VertexConsumer> substitute;
+    private Function<RenderType, RenderType> layerSubstitute;
     private boolean ui;
     private boolean doubleSided;
     private RenderPassState drawState;
@@ -50,8 +53,6 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     private Boolean depthTestOverride;
     private Boolean colorWriteOverride;
     private boolean blendOverride;
-    private ColorScope colorScope;
-    private final FormColorShaders colorShaders = new FormColorShaders();
 
     public final class LayerScope implements AutoCloseable
     {
@@ -144,11 +145,25 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         }
 
         StencilFormFramebuffer.rebindActive();
+        /* The texture the layer draws with now (the hook may have bound the one of the form): the outline of a mob reads it for the cuboids put in this layer */
+        OutlineMobShells.noteTexture(layer, ModelVAORenderer.getTexture());
+    }
+
+    /** @return the layer the last buffer was asked for, which the cuboid that is about to be drawn goes into */
+    public static RenderType lastLayer()
+    {
+        return lastLayer;
     }
 
     public static void hijackVertexFormat(Consumer<RenderType> runnable)
     {
         RUNNABLES.set(runnable);
+    }
+
+    /** @return the hook that is set for the draw in progress, or {@code null} (to compose another one with it) */
+    public static Consumer<RenderType> getHijack()
+    {
+        return RUNNABLES.get();
     }
 
     public static void clearRunnables()
@@ -161,63 +176,9 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         super(allocator, layers);
     }
 
-    public FormColorShaders getColorShaders()
-    {
-        return this.colorShaders;
-    }
-
-    public ColorScope colorEffects(ColorEffects effects, PoseStack root, boolean picking)
-    {
-        this.endBatch();
-
-        return new ColorScope(effects, root, picking);
-    }
-
     public boolean drawColorLayer(RenderType layer, MeshData buffer)
     {
-        ColorScope scope = this.colorScope;
-
-        if (scope == null || scope.picking || scope.effects.isNeutral())
-        {
-            return false;
-        }
-
-        drawLayer(layer);
-        ModelOutlineRenderer.get().captureLayer(buffer);
-        FormColorBufferPass.render(buffer, scope.effects, scope.root, scope.picking);
-
-        return true;
-    }
-
-    public final class ColorScope implements AutoCloseable
-    {
-        private final ColorEffects effects;
-        private final PoseStack root = new PoseStack();
-        private final boolean picking;
-        private final ColorScope previous;
-
-        private ColorScope(ColorEffects effects, PoseStack root, boolean picking)
-        {
-            this.effects = effects;
-            this.root.last().pose().set(root.last().pose());
-            this.root.last().normal().set(root.last().normal());
-            this.picking = picking;
-            this.previous = CustomVertexConsumerProvider.this.colorScope;
-            CustomVertexConsumerProvider.this.colorScope = this;
-        }
-
-        @Override
-        public void close()
-        {
-            try
-            {
-                CustomVertexConsumerProvider.this.endBatch();
-            }
-            finally
-            {
-                CustomVertexConsumerProvider.this.colorScope = this.previous;
-            }
-        }
+        return false;
     }
 
     public void setSubstitute(Function<VertexConsumer, VertexConsumer> substitute)
@@ -228,6 +189,15 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         {
             RecolorVertexConsumer.clearActiveColor();
         }
+    }
+
+    /**
+     * Draws every layer that is asked for as another one: the function returns the layer to use, or {@code null} to leave
+     * that layer's vertices out (a glint-only redraw of an item drops the vanilla glint it already drew).
+     */
+    public void setLayerSubstitute(Function<RenderType, RenderType> layerSubstitute)
+    {
+        this.layerSubstitute = layerSubstitute;
     }
 
     public void setUI(boolean ui)
@@ -268,6 +238,22 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             return DiscardingVertexConsumer.INSTANCE;
         }
 
+        /* Asking for another layer closes (draws) the buffer of the previous one: what a translucent mob has recorded for it must be written first. */
+        MobQuadSorter.flushActive();
+
+        if (this.layerSubstitute != null)
+        {
+            RenderType mapped = this.layerSubstitute.apply(renderLayer);
+
+            if (mapped == null)
+            {
+                return DiscardingVertexConsumer.INSTANCE;
+            }
+
+            renderLayer = mapped;
+        }
+
+        lastLayer = renderLayer;
         VertexConsumer buffer = super.getBuffer(renderLayer);
 
         if (this.substitute != null)
@@ -297,12 +283,27 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             else
             {
                 /* 26.2 removed RenderType.draw, so per-layer hooks run here instead of a mixin. */
-                drawLayer(layer);
-                ModelOutlineRenderer.get().captureLayer(buffer);
-                this.restoreDrawTarget();
-                RenderPipeline pipeline = this.resolvePipeline(layer.pipeline());
-                GlStateManager._colorMask(pipeline.getColorTargetState().writeMask());
-                ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided(), pipeline);
+                GlintLayers.beginDraw(layer);
+
+                try
+                {
+                    drawLayer(layer);
+
+                    /* The glint redraws are not part of the silhouette: their layers hold the glint of the form, not its geometry */
+                    if (!GlintContext.isActive())
+                    {
+                        ModelOutlineRenderer.get().captureLayer(buffer);
+                    }
+
+                    this.restoreDrawTarget();
+                    RenderPipeline pipeline = this.resolvePipeline(layer.pipeline());
+                    GlStateManager._colorMask(pipeline.getColorTargetState().writeMask());
+                    ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided(), pipeline);
+                }
+                finally
+                {
+                    GlintLayers.endDraw(layer);
+                }
             }
         }
         finally

@@ -90,14 +90,6 @@ public class FormUtilsClient
         register(FluidForm.class, FluidFormRenderer::new);
     }
 
-    public static void resetColorShaders()
-    {
-        if (customVertexConsumerProvider != null)
-        {
-            customVertexConsumerProvider.getColorShaders().close();
-        }
-    }
-
     public static CustomVertexConsumerProvider getProvider()
     {
         if (customVertexConsumerProvider == null)
@@ -206,6 +198,23 @@ public class FormUtilsClient
 
         OversizedRowPainter.paintFormCell(form, context, x1, y1, x2, y2);
         AssetLockUi.renderFormCellOverlay(form, context, x1, y1, x2, y2);
+    }
+
+    /** The preview of a form with no cards of its name or its hotkey on top. */
+    public static void renderUIPlain(Form form, UIContext context, int x1, int y1, int x2, int y2)
+    {
+        FormRenderer renderer = getRenderer(form);
+
+        if (renderer != null)
+        {
+            renderer.renderUIPlain(context, x1, y1, x2, y2);
+        }
+    }
+
+    /** How many forms are being drawn one inside the other right now: 1 for a form on its own, more for its body parts, held models and so on. */
+    public static int renderDepth()
+    {
+        return currentForm.size();
     }
 
     public static void render(Form form, FormRenderingContext context)

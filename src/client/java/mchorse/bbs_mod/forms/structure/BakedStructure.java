@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.structure;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedMesh;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.client.Minecraft;
@@ -100,6 +101,60 @@ public class BakedStructure
     public static void invalidateAll()
     {
         globalGeneration += 1;
+    }
+
+    /** @return the number of quads of the layers that are made of quads: the faces of the surface of the structure (the faces between two blocks are not baked) */
+    public int quadCount()
+    {
+        int quads = 0;
+
+        for (BakedLayer baked : this.layers)
+        {
+            quads += baked.vertexCount() / 4;
+        }
+
+        return quads;
+    }
+
+    /** @return the faces of the surface as the triangles the hull of the outline is made from, in the space of the structure */
+    public OutlineRecordedMesh surface()
+    {
+        OutlineRecordedMesh mesh = new OutlineRecordedMesh();
+        float[] corners = new float[OutlineRecordedMesh.CORNER * 4];
+
+        for (BakedLayer baked : this.layers)
+        {
+            /* Leaves and glass let the background be seen */
+            if (baked.layer() != ChunkSectionLayer.SOLID && baked.vertexCount() > 0)
+            {
+                mesh.seeThrough(true);
+            }
+
+            ByteBuffer buf = baked.data();
+
+            for (int quad = 0; quad < baked.vertexCount() / 4; quad++)
+            {
+                for (int v = 0; v < 4; v++)
+                {
+                    int base = (quad * 4 + v) * BakedBuffer.STRIDE;
+                    int at = v * OutlineRecordedMesh.CORNER;
+
+                    corners[at] = buf.getFloat(base);
+                    corners[at + 1] = buf.getFloat(base + 4);
+                    corners[at + 2] = buf.getFloat(base + 8);
+                    corners[at + 3] = buf.get(base + 28) / 127F;
+                    corners[at + 4] = buf.get(base + 29) / 127F;
+                    corners[at + 5] = buf.get(base + 30) / 127F;
+                    corners[at + 6] = buf.getFloat(base + 16);
+                    corners[at + 7] = buf.getFloat(base + 20);
+                }
+
+                mesh.quad(corners);
+            }
+        }
+
+        /* The faces that two blocks share (a leaf against a leaf, a trunk against a leaf) are not on the surface of the whole: the outline has no lines there */
+        return mesh.withoutSharedFaces();
     }
 
     public boolean isValidFor(StructureRenderWorld world)
@@ -266,13 +321,19 @@ public class BakedStructure
 
     public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking)
     {
+        this.render(entry, consumers, contextLight, tint, picking, false);
+    }
+
+    /** @param entityLayers whether the entity layers are used even without a shader pack, which the BBS model shader of the colour effects takes */
+    public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking, boolean entityLayers)
+    {
         SodiumSpriteHook.markActive(this.sprites);
 
         Matrix4f pose = entry.pose();
         Matrix3f normalMatrix = entry.normal();
         int contextBlock = contextLight & 0xFFFF;
         int contextSky = (contextLight >> 16) & 0xFFFF;
-        boolean shaders = usesEntityLayers();
+        boolean shaders = usesEntityLayers() || entityLayers;
 
         for (BakedLayer baked : this.layers)
         {
@@ -385,6 +446,12 @@ public class BakedStructure
      */
     public void renderSoft(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp)
     {
+        this.renderSoft(entry, consumers, contextLight, tint, view, stamp, false);
+    }
+
+    /** @param entityLayers whether the entity layers are used even without a shader pack (see {@link #render}) */
+    public void renderSoft(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp, boolean entityLayers)
+    {
         SodiumSpriteHook.markActive(this.sprites);
 
         Matrix4f pose = entry.pose();
@@ -417,7 +484,7 @@ public class BakedStructure
 
         for (BlockGroup group : ordered)
         {
-            RenderType target = softTarget(this.layers.get(group.layer()).layer());
+            RenderType target = softTarget(this.layers.get(group.layer()).layer(), entityLayers);
 
             /* The sorted order crosses layers, so a buffer is drawn before the next layer starts. */
             if (target != current)
@@ -447,9 +514,18 @@ public class BakedStructure
      *     <li>Translucent blocks (glass) use the entity translucent layer, as the opaque structure does.</li>
      * </ul>
      */
-    private static RenderType softTarget(ChunkSectionLayer blockLayer)
+    private static RenderType softTarget(ChunkSectionLayer blockLayer, boolean entityLayers)
     {
-        /* Baked block colors already include diffuse lighting; the block-atlas entity layer only blends them. */
+        if (blockLayer == ChunkSectionLayer.TRANSLUCENT)
+        {
+            return Sheets.translucentItemSheet();
+        }
+
+        if (usesEntityLayers() || entityLayers)
+        {
+            return Sheets.cutoutBlockItemSheet();
+        }
+
         return Sheets.translucentItemSheet();
     }
 

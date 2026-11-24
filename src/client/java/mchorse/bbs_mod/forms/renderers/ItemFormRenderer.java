@@ -3,16 +3,35 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ItemForm;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.utils.VanillaMeshPass;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import java.util.function.DoubleSupplier;
 
 public class ItemFormRenderer extends FormRenderer<ItemForm>
 {
@@ -45,17 +64,134 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     /** Draws item geometry in an explicitly placed hand scene, including native mesh picking. */
     public void renderHeldItem(FormRenderingContext context, boolean leftHanded)
     {
-        ItemStack itemStack = this.form.stack.get();
+        boolean picking = context.isPicking();
+        Color tint = new Color().set(context.color);
+        ItemStack stack = this.form.stack.get();
         ItemDisplayContext mode = this.form.modelTransform.get();
         Level world = context.entity.getWorld();
-
+        int light = picking ? 0 : context.light;
         /* An item is never tinted by the hurt overlay of the entity carrying it */
-        VanillaMeshPass.submit3D(
-            context, this.form, this.form.color.get(),
-            null,
-            (drawStack) -> () -> SoftFlatDraw.eyeDistanceSq(drawStack),
-            () -> this.setupTarget(context, BBSShaders.getPickerModelsProgram()),
-            (matrices, consumers, light, overlay) -> ItemRenderHelper.renderItem(itemStack, mode, matrices, light, overlay, world, null, true)
-        );
+        int overlay = OverlayTexture.NO_OVERLAY;
+
+        tint.mul(this.form.color.get());
+
+        ColorPassPlan wholePlan = picking ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(this.form);
+        ColorPassPlan formPlan = ColorElementPlans.bodyOf(wholePlan);
+        float formOpacity = tint.a;
+
+        tint.a = formPlan.alphaOfForm(tint.a);
+
+        ColorPassPlan colorPlan = VanillaFormColorPass.layerEffectsOf(formPlan, VanillaFormColorPass.ITEM);
+        GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(this.form);
+        PoseStack rootStack = colorPlan.isEmpty() ? null : SoftFlatDraw.copyOf(context.stack);
+
+        context.stack.pushPose();
+
+        try
+        {
+            if (picking)
+            {
+                boolean collected = false;
+
+                if (OutlineBodyMask.drawing())
+                {
+                    OutlineItemHulls.drawIntoMask(stack, mode, world, context.stack);
+
+                    if (OutlineItemHulls.usesCuboids(stack, world))
+                    {
+                        try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, VanillaFormColorPass.ITEM))
+                        {
+                            this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                        }
+
+                        collected = true;
+                    }
+                }
+
+                if (!collected)
+                {
+                    this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                }
+
+                return;
+            }
+
+            PoseStack drawStack = SoftFlatDraw.copyOf(context.stack);
+            DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack);
+
+            OutlineItemHulls.capture(this.form, stack, mode, world, drawStack);
+
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
+                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
+            {
+                return;
+            }
+
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance,
+                () -> this.drawItem(stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
+            {
+                this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
+            }
+        }
+        finally
+        {
+            context.stack.popPose();
+            GlStateManager._enableDepthTest();
+        }
+    }
+
+    private void drawItem(ItemStack stack, ItemDisplayContext mode, boolean leftHanded, Level world, PoseStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode, ColorPassPlan plan, PoseStack root, GlintTable glint, float formOpacity)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        VanillaMeshPass.MeshDraw mesh = (ms, provider, illumination, ov) ->
+            ItemRenderHelper.renderItem(stack, mode, ms, illumination, ov, world, null, true);
+        OutlineMobShells.Scope shells = null;
+
+        try
+        {
+            if (picking != null)
+            {
+                VanillaMeshPass.drawPicking(matrices, tint, light, overlay, () -> this.setupTarget(picking, BBSShaders.getPickerModelsProgram()), mesh);
+
+                return;
+            }
+
+            shells = OutlineItemHulls.usesCuboids(stack, world)
+                ? OutlineMobShells.begin(this.form, false, formOpacity, matrices, light, VanillaFormColorPass.wholePlanOf(this.form), VanillaFormColorPass.ITEM, glint == null ? null : GlintModifierPlans.tableOf(this.form))
+                : null;
+
+            if (shells != null || !SoftFlatDraw.hiddenBody(tint.a, false, false))
+            {
+                PackColorPasses.run(plan, VanillaFormColorPass.ITEM, root, tint, light,
+                    (color, illumination, hook) -> VanillaMeshPass.drawLayers(matrices, color, illumination, overlay, null, drawMode, hook, mesh),
+                    (effect, color, illumination) -> VanillaMeshPass.drawLayers(matrices, color, illumination, overlay, effect, drawMode, null, mesh));
+            }
+
+            if (shells != null)
+            {
+                shells.close();
+            }
+
+            OutlineItemHulls.draw(this.form, stack, mode, world, matrices, tint.a, formOpacity, light, !drawMode.queued(), false);
+
+            if (drawMode != SoftDrawMode.NOSHADING)
+            {
+                GlintVanillaPass.render(glint, tint.a, GlintFamily.ITEM, drawMode.queued(), () ->
+                {
+                    mesh.draw(matrices, consumers, light, overlay);
+                    consumers.endBatch();
+                });
+            }
+        }
+        finally
+        {
+            if (shells != null)
+            {
+                shells.close();
+            }
+
+            consumers.setSubstitute(null);
+            CustomVertexConsumerProvider.clearRunnables();
+        }
     }
 }

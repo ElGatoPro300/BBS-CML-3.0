@@ -1,0 +1,238 @@
+package mchorse.bbs_mod.modifiers.runtime;
+
+import mchorse.bbs_mod.cubic.EntityAngleOffsets;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Ephemeral per-form evaluation request for the current render/update frame.
+ * Not a {@code Value} — never serialized. Callers set film/state context before
+ * draw; the model renderer applies onto a pose <em>copy</em>.
+ *
+ * <p>Context-only modifiers are evaluated from {@link #getContextModifiers()}
+ * (source stack) and are never written onto the entity form copy.
+ */
+public final class ModifierPlaybackFrame
+{
+    private ModifierKeyframeContext context = ModifierKeyframeContext.FORM_DEFAULTS;
+    private ModifierKeyframeMaps maps;
+    private ModifierStack contextModifiers;
+    private float tick;
+    private boolean explicit;
+    /* The tick of the original when the frame is the one of a Trail copy (NaN otherwise): what a clock that is the wall one is put back from */
+    private float realTick = Float.NaN;
+    /* Trail copies: modifiers that run at a tick other than {@link #tick}; reset by set / clear. */
+    private Map<Modifier, Float> modifierTicks;
+    /* Trail copies: the modifiers below the Trail, applied in the frame of the group instead of inside the form; reset by set / clear. */
+    private Set<Modifier> resultSide;
+    /* The modifiers after the Trail, for the pose path: kept out of the solved pose and applied on top of it, in the original and in every copy; reset by set / clear. */
+    private Set<Modifier> poseResultSide;
+    /* What the Replay modifiers added to the angles of the entity this frame: a bake records it, a copy corrects its head by the difference. */
+    private EntityAngleOffsets replayAngleOffsets = EntityAngleOffsets.NONE;
+    /* Trail copies: the instance whose rules apply to the modifiers; ROOT otherwise. */
+    private InstanceContext instance = InstanceContext.ROOT;
+    /* The fade of the animation state that armed the frame (1 otherwise): the Overlay modifiers scale their intensity by it; reset by set / clear. */
+    private float blend = 1F;
+    /* A Trail copy is drawn with the frame it was given: the animation states do not arm it again while it is held. */
+    private boolean held;
+    /* Cached between calls; revalidated against the tree shape, never serialized. */
+    private ModifierHostChain hostChain;
+
+    public void set(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        this.set(context, maps, tick, null);
+    }
+
+    public void set(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers
+    )
+    {
+        this.context = context == null ? ModifierKeyframeContext.FORM_DEFAULTS : context;
+        this.maps = maps;
+        this.tick = tick;
+        this.contextModifiers = contextModifiers;
+        this.explicit = true;
+        this.blend = 1F;
+        this.realTick = Float.NaN;
+        this.modifierTicks = null;
+        this.resultSide = null;
+        this.poseResultSide = null;
+        this.instance = InstanceContext.ROOT;
+    }
+
+    public void clear()
+    {
+        this.context = ModifierKeyframeContext.FORM_DEFAULTS;
+        this.maps = null;
+        this.contextModifiers = null;
+        this.tick = 0F;
+        this.explicit = false;
+        this.blend = 1F;
+        this.realTick = Float.NaN;
+        this.modifierTicks = null;
+        this.resultSide = null;
+        this.poseResultSide = null;
+        this.instance = InstanceContext.ROOT;
+    }
+
+    /** The fade of the animation state that armed the frame, 0 to 1; call it after {@link #set}. */
+    public void setBlend(float blend)
+    {
+        this.blend = blend;
+    }
+
+    public float getBlend()
+    {
+        return this.blend;
+    }
+
+    /** While held, an animation state leaves the frame as it is (a Trail copy is drawn at a time of its own). Not reset by set / clear. */
+    public void hold(boolean held)
+    {
+        this.held = held;
+    }
+
+    public boolean isHeld()
+    {
+        return this.held;
+    }
+
+    /** Per-modifier ticks for the draw of a Trail copy (identity keys); {@code null} for none. */
+    public void setModifierTicks(Map<Modifier, Float> modifierTicks)
+    {
+        this.modifierTicks = modifierTicks == null || modifierTicks.isEmpty() ? null : modifierTicks;
+    }
+
+    /** The modifiers below the Trail of the copy being drawn (identity keys); {@code null} for none. */
+    public void setResultSide(Set<Modifier> resultSide)
+    {
+        this.resultSide = resultSide == null || resultSide.isEmpty() ? null : resultSide;
+    }
+
+    public Set<Modifier> getResultSide()
+    {
+        return this.resultSide;
+    }
+
+    /** The modifiers after the Trail as the pose path reads them (the original included); {@code null} for none. */
+    public void setPoseResultSide(Set<Modifier> poseResultSide)
+    {
+        this.poseResultSide = poseResultSide == null || poseResultSide.isEmpty() ? null : poseResultSide;
+    }
+
+    public Set<Modifier> getPoseResultSide()
+    {
+        return this.poseResultSide;
+    }
+
+    /** What the Replay modifiers added to the angles of the entity this frame. Not reset by {@link #set}: the original's survives the re-arming that follows the copies. */
+    public void setReplayAngleOffsets(EntityAngleOffsets offsets)
+    {
+        this.replayAngleOffsets = offsets == null ? EntityAngleOffsets.NONE : offsets;
+    }
+
+    public EntityAngleOffsets getReplayAngleOffsets()
+    {
+        return this.replayAngleOffsets;
+    }
+
+    public void setInstance(InstanceContext instance)
+    {
+        this.instance = instance == null ? InstanceContext.ROOT : instance;
+    }
+
+    /** Instance the Variables rules are evaluated for. */
+    public InstanceContext getInstance()
+    {
+        return this.instance;
+    }
+
+    public Map<Modifier, Float> getModifierTicks()
+    {
+        return this.modifierTicks;
+    }
+
+    /**
+     * Ancestor chain of {@code host}, reused while the tree keeps its shape.
+     */
+    public ModifierHostChain hostChain(Form host)
+    {
+        ModifierHostChain chain = this.hostChain;
+
+        if (chain == null || !chain.matches(host))
+        {
+            chain = ModifierHostChain.of(host);
+            this.hostChain = chain;
+        }
+
+        return chain;
+    }
+
+    public void setRealTick(float realTick)
+    {
+        this.realTick = realTick;
+    }
+
+    public float getRealTick()
+    {
+        return this.realTick;
+    }
+
+    public boolean isExplicit()
+    {
+        return this.explicit;
+    }
+
+    public ModifierKeyframeContext getContext()
+    {
+        return this.context;
+    }
+
+    public ModifierKeyframeMaps getMaps()
+    {
+        return this.maps;
+    }
+
+    public ModifierStack getContextModifiers()
+    {
+        return this.contextModifiers;
+    }
+
+    public float getTick()
+    {
+        return this.tick;
+    }
+
+    /**
+     * Whether render paths should run modifier apply (form stack, an ancestor's
+     * stack and/or armed context stack). Context-only film/state modifiers must not be skipped
+     * when {@code form.modifiers} is empty after a promote.
+     */
+    public boolean shouldApply(Form form)
+    {
+        if (form != null && form.modifiers.size() > 0)
+        {
+            return true;
+        }
+
+        /* A nested form is also moved by Limb targets of its ancestors' modifiers. */
+        if (ModifierHostChain.anyAncestorHasModifiers(form))
+        {
+            return true;
+        }
+
+        return this.explicit
+            && this.contextModifiers != null
+            && this.contextModifiers.size() > 0;
+    }
+}

@@ -19,6 +19,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.Map;
+
 public class MCEntity implements IEntity
 {
     private Entity mcEntity;
@@ -26,6 +28,7 @@ public class MCEntity implements IEntity
     private PlayerAnimationState recordedAnimation;
     private PlayerAnimationState previousAnimation;
     private int recordedHurtTimer;
+    private Map<EquipmentSlot, ItemStack> equipmentOverride;
 
     private float prevPrevBodyYaw;
     private Vec3 lastVelocity = Vec3.ZERO;
@@ -95,6 +98,22 @@ public class MCEntity implements IEntity
         this.recordedAnimation = state;
     }
 
+    /**
+     * Makes the entity report other stacks than the ones it wears, for the draw of a Trail copy that shows what was held in the past. The real
+     * entity is never touched; {@code null} puts the real ones back.
+     */
+    public void setEquipmentOverride(Map<EquipmentSlot, ItemStack> stacks)
+    {
+        this.equipmentOverride = stacks;
+    }
+
+    /** Puts back the recorded animation states exactly (without shifting the previous one, as {@link #setPlayerAnimationState} does). */
+    public void restorePlayerAnimation(PlayerAnimationState recorded, PlayerAnimationState previous)
+    {
+        this.recordedAnimation = recorded;
+        this.previousAnimation = previous;
+    }
+
     public PlayerAnimationState getRecordedPlayerAnimationState()
     {
         return this.recordedAnimation;
@@ -142,6 +161,11 @@ public class MCEntity implements IEntity
     @Override
     public ItemStack getEquipmentStack(EquipmentSlot slot)
     {
+        if (this.equipmentOverride != null && this.equipmentOverride.containsKey(slot))
+        {
+            return this.equipmentOverride.get(slot);
+        }
+
         if (this.mcEntity instanceof LivingEntity living)
         {
             return living.getItemBySlot(slot);

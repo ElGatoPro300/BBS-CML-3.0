@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.color.render.ColorReplayView;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
@@ -45,7 +47,8 @@ public class SoftDrawQueue
             RenderSystem.getProjectionType(),
             new Matrix4f(RenderSystem.getModelViewMatrixCopy()),
             SoftFogSnapshot.capture(),
-            draw
+            RenderSystem.getShaderLights(),
+            ColorReplayView.keeping(OutlineGroupShells.bind(SoftTransparencyBrightness.keeping(draw)))
         ));
     }
 

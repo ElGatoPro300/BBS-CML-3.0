@@ -19,14 +19,31 @@ public final class UIPoseTrackTree
     private final Set<UIKeyframeSheet> bones = new HashSet<>();
     private final Set<UIKeyframeSheet> animated = new HashSet<>();
     private final Set<String> collapsed = new HashSet<>();
+    /** The tracks the filter of the animated ones does not hide: the bones of a Pose Overlay are not the bone tracks of a replay */
+    private final Set<UIKeyframeSheet> exempt = new HashSet<>();
+    /** The parents of the tracks that are not bone tracks of a replay (a Pose Overlay) already met: they start folded the first time */
+    private final Set<String> met = new HashSet<>();
 
     public void configure(Map<UIKeyframeSheet, List<UIKeyframeSheet>> tabs, Map<UIKeyframeSheet, TreeGuides.Meta> metas)
     {
+        this.configure(tabs, metas, false);
+    }
+
+    /** @param exempt whether the filter of the animated bones leaves these tracks alone */
+    public void configure(Map<UIKeyframeSheet, List<UIKeyframeSheet>> tabs, Map<UIKeyframeSheet, TreeGuides.Meta> metas, boolean exempt)
+    {
         this.parents.clear();
         this.bones.clear();
+        this.exempt.clear();
         for (List<UIKeyframeSheet> bones : tabs.values())
         {
             this.bones.addAll(bones);
+
+            if (exempt)
+            {
+                this.exempt.addAll(bones);
+            }
+
             List<UIKeyframeSheet> stack = new ArrayList<>();
             for (UIKeyframeSheet bone : bones)
             {
@@ -42,6 +59,19 @@ public final class UIPoseTrackTree
                 stack.add(bone);
             }
         }
+
+        if (exempt)
+        {
+            for (UIKeyframeSheet parent : this.parents.values())
+            {
+                /* Only the root of a tree starts folded: once unfolded, its bones show their own branches open */
+                if (metas.getOrDefault(parent, TreeGuides.Meta.ROOT).depth() == 0 && this.met.add(parent.id))
+                {
+                    this.collapsed.add(parent.id);
+                }
+            }
+        }
+
         this.updateAnimated();
     }
 
@@ -142,7 +172,8 @@ public final class UIPoseTrackTree
             }
             parent = this.parents.get(parent);
         }
-        return !sheet.isBoneTrack || !BBSSettings.disabledSheets.get().contains(ANIMATED_ONLY)
+        /* Only the bone tracks of a replay (the ones this tree was configured with): the tracks of an Pose Overlay are bone tracks too */
+        return !this.bones.contains(sheet) || this.exempt.contains(sheet) || !BBSSettings.disabledSheets.get().contains(ANIMATED_ONLY)
             || this.animated.contains(sheet);
     }
 }

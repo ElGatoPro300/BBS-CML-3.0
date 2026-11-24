@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.bones.MobBoneTree;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UIDataContextMenu;
 import mchorse.bbs_mod.utils.Axis;
@@ -33,6 +34,7 @@ import org.joml.Quaternionf;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -47,6 +49,11 @@ public class UIPoseEditor extends UIElement
     public UITrackpad fix;
     public UIColor color;
     public UIToggle lighting;
+    private UIElement appearanceRow;
+    /** The eye of the list of bones: shows the bones the model hides, as the tree of the modifiers does */
+    public UIIcon hiddenToggle;
+    private Collection<String> disabledBones;
+    private boolean showHidden;
     public UIBoneTexture texture;
     public UIToggle noShading;
     public UIToggle armorOpacity;
@@ -134,11 +141,16 @@ public class UIPoseEditor extends UIElement
         this.transform.setModel();
         this.boneFilter = new UIPoseBoneFilter(this.groups, marks, onlyMarked);
         this.groupsSearch = this.boneFilter.search;
+        this.hiddenToggle = new UIIcon(() -> this.showHidden ? Icons.VISIBLE : Icons.INVISIBLE, (b) -> this.toggleHidden());
+        this.hiddenToggle.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SHOW_HIDDEN);
+        this.hiddenToggle.relative(this.groupsSearch).x(1F, -40).y(0).wh(20, 20);
+        this.groupsSearch.add(this.hiddenToggle);
 
         this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_FIX, this::toggleFix).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
 
         this.column().vertical().stretch();
-        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.texture, this.noShading, this.armorOpacity, this.transform.marginTop(4));
+        this.appearanceRow = UI.row(this.color, this.lighting);
+        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, this.appearanceRow, this.texture, this.noShading.marginTop(4), this.armorOpacity.marginTop(4), this.transform.marginTop(4));
     }
 
     private void applyChildren(Consumer<PoseTransform> consumer)
@@ -211,8 +223,22 @@ public class UIPoseEditor extends UIElement
     {
         this.model = null;
         this.flippedParts = null;
+        this.disabledBones = null;
 
         this.groups.fillFlat(groups);
+        this.updateGroupsState(reset);
+    }
+
+    /** The bones of a mob as a tree (see {@link MobBoneTree}), instead of a flat list. */
+    public void fillGroupsTree(Collection<String> bones, boolean reset)
+    {
+        this.model = null;
+        this.flippedParts = null;
+        this.disabledBones = null;
+
+        this.groups.beginCustomFill();
+        MobBoneTree.fill(this.groups, bones, (bone) -> bone, new HashSet<>());
+        this.groups.finishCustomFill();
         this.updateGroupsState(reset);
     }
 
@@ -225,6 +251,7 @@ public class UIPoseEditor extends UIElement
     {
         this.model = model;
         this.flippedParts = flippedParts;
+        this.disabledBones = disabledBones == null || disabledBones.isEmpty() ? null : new ArrayList<>(disabledBones);
 
         if (model == null)
         {
@@ -233,8 +260,21 @@ public class UIPoseEditor extends UIElement
             return;
         }
 
-        this.groups.fillBones(model, disabledBones);
+        this.groups.fillBones(model, this.showHidden ? null : disabledBones);
         this.updateGroupsState(reset);
+    }
+
+    /** Lists the bones the model hides, or leaves them out again; the selection stays. */
+    private void toggleHidden()
+    {
+        this.showHidden = !this.showHidden;
+        this.hiddenToggle.tooltip(this.showHidden ? UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_HIDE_HIDDEN : UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SHOW_HIDDEN);
+
+        if (this.model != null)
+        {
+            this.groups.fillBones(this.model, this.showHidden ? null : this.disabledBones);
+            this.updateGroupsState(false);
+        }
     }
 
     private void updateGroupsState(boolean reset)
@@ -243,13 +283,36 @@ public class UIPoseEditor extends UIElement
         String preferred = lastLimb;
         this.boneFilter.bind(this.group);
 
+        /* The eye only means something for a model that hides bones */
+        boolean hidesBones = this.disabledBones != null;
+
+        this.hiddenToggle.setVisible(hidesBones);
+        /* Only the width is set: the next layout of the column applies it (resizing the search alone moved it out of the column) */
+        this.groupsSearch.search.w(1F, hidesBones ? -40 : -20);
+
         this.fix.setVisible(hasBones);
         this.color.setVisible(hasBones);
         this.lighting.setVisible(hasBones);
         this.noShading.setVisible(hasBones);
         this.armorOpacity.setVisible(hasBones);
         this.transform.setVisible(hasBones);
-        this.texture.setVisible(hasBones && this.model != null);
+        /* A hidden control still takes its place in the column: the one that is not shown (the texture of a bone, for a mob) is taken out of it */
+        boolean showTexture = hasBones && this.model != null;
+
+        this.texture.setVisible(showTexture);
+
+        if (!showTexture && this.texture.getParent() == this)
+        {
+            this.texture.removeFromParent();
+            this.resize();
+        }
+        else if (showTexture && this.texture.getParent() == null)
+        {
+            /* Only a texture that is in no layout is put in this column: an owner that arranges the controls itself (the key editor of a
+             * pose) keeps it where it placed it, and resizing the editor alone there pushed it below its own place */
+            this.addAfter(this.appearanceRow, this.texture);
+            this.resize();
+        }
 
         List<String> list = this.groups.getVisibleList();
         int i = Math.max(reset ? 0 : list.indexOf(preferred), 0);

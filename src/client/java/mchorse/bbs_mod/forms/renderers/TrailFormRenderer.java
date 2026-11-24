@@ -6,7 +6,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
-import mchorse.bbs_mod.effects.color.render.FormColorDraw;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.TrailForm;
@@ -49,10 +48,10 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     private static final RenderPipeline TRAIL_PIPELINE = RenderPipelines.register(
         RenderPipeline.builder(PipelineSnippets.MATRICES_PROJECTION)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/trail"))
-            .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/position_tex"))
-            .withFragmentShader(Identifier.fromNamespaceAndPath("minecraft", "core/position_tex"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/position_tex_color"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("minecraft", "core/position_tex_color"))
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX).withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR).withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withCull(false)
@@ -142,8 +141,6 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             return;
         }
 
-        FormColorDraw colors = new FormColorDraw(this.form.colorEffects.get(), stack, context.isPicking());
-
         BBSModClient.getTextures().bindTexture(this.form.texture.get());
 
         stack.pushPose();
@@ -153,7 +150,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         m.set(RenderSystem.getModelViewMatrixCopy()).invert();
         m.mul(new Matrix4f(camInverse).invert());
 
-        colors.run(() -> this.drawRibbon(m, trails, baseX, baseY, baseZ, current, length, this.form.loop.get()));
+        this.drawRibbon(m, trails, baseX, baseY, baseZ, current, length, this.form.loop.get());
 
         stack.popPose();
     }
@@ -226,7 +223,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
     private void drawRibbon(Matrix4f m, ArrayDeque<Trail> trails, double baseX, double baseY, double baseZ, float current, float length, boolean loop)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         Trail last = null;
 
         for (Trail trail : trails)
@@ -266,16 +263,16 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         float z3 = (float) (last.bottom.z - baseZ);
         float z4 = (float) (last.top.z - baseZ);
 
-        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F);
-        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F);
-        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F);
-        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F);
+        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(-1);
+        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(-1);
+        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(-1);
+        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(-1);
 
         /* Other side */
-        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F);
-        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F);
-        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F);
-        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F);
+        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(-1);
+        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(-1);
+        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(-1);
+        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(-1);
     }
 
     @Override

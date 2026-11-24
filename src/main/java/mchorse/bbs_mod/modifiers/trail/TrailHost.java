@@ -1,0 +1,28 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+/**
+ * What the planner needs from the host that evaluates the Trail: what every generator needs
+ * ({@link CopyHost}) and the keyed freeze switch.
+ */
+public interface TrailHost extends CopyHost
+{
+    /** Whether freeze mode is on at an instant (keyed, held between keys). */
+    boolean freezeAt(double time);
+
+    /** The axis copies are spaced on; plain time unless the host tabulates a warped time or a path. */
+    default TrailAxis axis()
+    {
+        return TrailAxis.IDENTITY;
+    }
+
+    /**
+     * The path length the form has travelled, for the minimum-travel threshold
+     * (independent of the axis the copies are spaced on); {@code null} when
+     * there is no path (the threshold is then ignored).
+     */
+    default TrailAxis pathAxis()
+    {
+        return null;
+    }
+
+}

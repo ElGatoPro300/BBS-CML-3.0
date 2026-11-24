@@ -14,7 +14,6 @@ import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
 import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.animation.UIAppearance;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -22,10 +21,6 @@ import mchorse.bbs_mod.ui.utils.keys.KeybindManager;
 import mchorse.bbs_mod.ui.utils.resizers.Flex;
 import mchorse.bbs_mod.ui.utils.resizers.IResizer;
 import mchorse.bbs_mod.ui.utils.resizers.Margin;
-import mchorse.bbs_mod.ui.utils.resizers.constraint.BoundsResizer;
-import mchorse.bbs_mod.ui.utils.resizers.layout.ColumnResizer;
-import mchorse.bbs_mod.ui.utils.resizers.layout.GridResizer;
-import mchorse.bbs_mod.ui.utils.resizers.layout.RowResizer;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.undo.IUndoElement;
@@ -34,16 +29,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-public class UIElement implements IUIElement, IUndoElement
+public class UIElement implements IUIElement, IUndoElement, IUIFlexLayout
 {
     private String undoId = "";
     private final UIAppearance appearance = new UIAppearance();
 
     /**
-     * Area of this element (i.e. position and size) 
+     * Area of this element (i.e. position and size)
      */
     public Area area = new Area();
 
@@ -113,12 +109,12 @@ public class UIElement implements IUIElement, IUndoElement
     private List<IUIElement> children = new ArrayList<>();
 
     /**
-     * Whether this element is enabled (can handle any input) 
+     * Whether this element is enabled (can handle any input)
      */
     protected boolean enabled = true;
 
     /**
-     * Whether this element is visible 
+     * Whether this element is visible
      */
     protected boolean visible = true;
 
@@ -138,14 +134,7 @@ public class UIElement implements IUIElement, IUndoElement
 
     public UIBaseMenu.UIRootElement getRoot()
     {
-        UIElement element = this;
-
-        while (element.getParent() != null)
-        {
-            element = element.getParent();
-        }
-
-        return element instanceof UIBaseMenu.UIRootElement ? (UIBaseMenu.UIRootElement) element : null;
+        return UIElementTree.getRoot(this);
     }
 
     public UIContext getContext()
@@ -169,15 +158,7 @@ public class UIElement implements IUIElement, IUndoElement
 
     public <T extends UIElement> T getParent(Class<T> clazz)
     {
-        for (UIElement element = this.getParent(); element != null; element = element.getParent())
-        {
-            if (clazz.isInstance(element))
-            {
-                return clazz.cast(element);
-            }
-        }
-
-        return null;
+        return UIElementTree.getParent(this, clazz);
     }
 
     public boolean hasParent()
@@ -187,22 +168,7 @@ public class UIElement implements IUIElement, IUndoElement
 
     public boolean isDescendant(UIElement element)
     {
-        if (this == element)
-        {
-            return false;
-        }
-
-        while (element != null)
-        {
-            if (element.parent == this)
-            {
-                return true;
-            }
-
-            element = element.parent;
-        }
-
-        return false;
+        return UIElementTree.isDescendant(this, element);
     }
 
     public List<IUIElement> getChildren()
@@ -222,51 +188,12 @@ public class UIElement implements IUIElement, IUndoElement
 
     public <T> List<T> getChildren(Class<T> clazz, List<T> list, boolean includeItself)
     {
-        if (includeItself && clazz.isAssignableFrom(this.getClass()))
-        {
-            list.add(clazz.cast(this));
-        }
-
-        for (IUIElement element : this.getChildren())
-        {
-            if (clazz.isAssignableFrom(element.getClass()))
-            {
-                list.add(clazz.cast(element));
-            }
-
-            if (element instanceof UIElement)
-            {
-                ((UIElement) element).getChildren(clazz, list, includeItself);
-            }
-        }
-
-        return list;
+        return UIElementTree.getChildren(this, clazz, list, includeItself);
     }
 
     public <T> void visitChildren(Class<T> clazz, boolean includeItself, Consumer<T> consumer)
     {
-        if (consumer == null)
-        {
-            return;
-        }
-
-        if (includeItself && clazz.isAssignableFrom(this.getClass()))
-        {
-            consumer.accept(clazz.cast(this));
-        }
-
-        for (IUIElement element : this.getChildren())
-        {
-            if (clazz.isAssignableFrom(element.getClass()))
-            {
-                consumer.accept(clazz.cast(element));
-            }
-
-            if (element instanceof UIElement)
-            {
-                ((UIElement) element).visitChildren(clazz, includeItself, consumer);
-            }
-        }
+        UIElementTree.visitChildren(this, clazz, includeItself, consumer);
     }
 
     public void prepend(IUIElement element)
@@ -556,12 +483,6 @@ public class UIElement implements IUIElement, IUndoElement
         return this;
     }
 
-    /**
-     * Create a context menu instance
-     *
-     * Some subclasses of UIElement might want to override this method in order to create their
-     * own context menus.
-     */
     public UIContextMenu createContextMenu(UIContext context)
     {
         if (ReadOnlyOverlay.isInsideShield(this))
@@ -591,9 +512,22 @@ public class UIElement implements IUIElement, IUndoElement
 
     /* Resizer methods */
 
+    @Override
     public Flex getFlex()
     {
         return this.flex;
+    }
+
+    @Override
+    public Margin getMargin()
+    {
+        return this.margin;
+    }
+
+    @Override
+    public UIElement asUIElement()
+    {
+        return this;
     }
 
     public IResizer resizer()
@@ -604,400 +538,6 @@ public class UIElement implements IUIElement, IUndoElement
     public UIElement resizer(IResizer resizer)
     {
         this.resizer = resizer;
-
-        return this;
-    }
-
-    public UIElement resetFlex()
-    {
-        this.flex.x.reset();
-        this.flex.y.reset();
-        this.flex.w.reset();
-        this.flex.h.reset();
-
-        this.flex.relative = this.flex.post = null;
-
-        return this;
-    }
-
-    public UIElement set(int x, int y, int w, int h)
-    {
-        this.flex.x.set(0, x);
-        this.flex.y.set(0, y);
-        this.flex.w.set(0, w);
-        this.flex.h.set(0, h);
-
-        return this;
-    }
-
-    /* X */
-
-    public UIElement x(int offset)
-    {
-        this.flex.x.set(0, offset);
-
-        return this;
-    }
-
-    public UIElement x(float value)
-    {
-        this.flex.x.set(value, 0);
-
-        return this;
-    }
-
-    public UIElement x(float value, int offset)
-    {
-        this.flex.x.set(value, offset);
-
-        return this;
-    }
-
-    /* Y */
-
-    public UIElement y(int offset)
-    {
-        this.flex.y.set(0, offset);
-
-        return this;
-    }
-
-    public UIElement y(float value)
-    {
-        this.flex.y.set(value, 0);
-
-        return this;
-    }
-
-    public UIElement y(float value, int offset)
-    {
-        this.flex.y.set(value, offset);
-
-        return this;
-    }
-
-    /* Width */
-
-    public UIElement w(int offset)
-    {
-        this.flex.w.set(0, offset);
-
-        return this;
-    }
-
-    public UIElement w(float value)
-    {
-        this.flex.w.set(value, 0);
-
-        return this;
-    }
-
-    public UIElement w(float value, int offset)
-    {
-        this.flex.w.set(value, offset);
-
-        return this;
-    }
-
-    public UIElement wTo(IResizer flex)
-    {
-        this.flex.w.target = flex;
-
-        return this;
-    }
-
-    public UIElement wTo(IResizer flex, int offset)
-    {
-        this.flex.w.target = flex;
-        this.flex.w.offset = offset;
-
-        return this;
-    }
-
-    public UIElement wTo(IResizer flex, float anchor)
-    {
-        this.flex.w.target = flex;
-        this.flex.w.targetAnchor = anchor;
-
-        return this;
-    }
-
-    public UIElement wTo(IResizer flex, float anchor, int offset)
-    {
-        this.flex.w.target = flex;
-        this.flex.w.targetAnchor = anchor;
-        this.flex.w.offset = offset;
-
-        return this;
-    }
-
-    /* Height */
-
-    public UIElement h(int offset)
-    {
-        this.flex.h.set(0, offset);
-
-        return this;
-    }
-
-    public UIElement h(float value)
-    {
-        this.flex.h.set(value, 0);
-
-        return this;
-    }
-
-    public UIElement h(float value, int offset)
-    {
-        this.flex.h.set(value, offset);
-
-        return this;
-    }
-
-    public UIElement hTo(IResizer target)
-    {
-        return this.hTo(target, 0);
-    }
-
-    public UIElement hTo(IResizer target, int offset)
-    {
-        return this.hTo(target, 0F, offset);
-    }
-
-    public UIElement hTo(IResizer target, float anchor)
-    {
-        return this.hTo(target, anchor, 0);
-    }
-
-    public UIElement hTo(IResizer target, float anchor, int offset)
-    {
-        this.flex.h.target = target;
-        this.flex.h.targetAnchor = anchor;
-        this.flex.h.offset = offset;
-
-        return this;
-    }
-
-    /* Other variations */
-
-    public UIElement xy(int x, int y)
-    {
-        this.flex.x.set(0, x);
-        this.flex.y.set(0, y);
-
-        return this;
-    }
-
-    public UIElement xy(float x, float y)
-    {
-        this.flex.x.set(x);
-        this.flex.y.set(y);
-
-        return this;
-    }
-
-    public UIElement wh(int w, int h)
-    {
-        this.flex.w.set(0, w);
-        this.flex.h.set(0, h);
-
-        return this;
-    }
-
-    public UIElement full(IResizer relative)
-    {
-        return this.relative(relative).wh(1F, 1F);
-    }
-
-    public UIElement full(UIElement relative)
-    {
-        return this.relative(relative).wh(1F, 1F);
-    }
-
-    public UIElement wh(float w, float h)
-    {
-        this.flex.w.set(w);
-        this.flex.h.set(h);
-
-        return this;
-    }
-
-    public UIElement minW(int max)
-    {
-        this.flex.w.min = max;
-
-        return this;
-    }
-
-    public UIElement minH(int max)
-    {
-        this.flex.h.min = max;
-
-        return this;
-    }
-
-    public UIElement maxW(int max)
-    {
-        this.flex.w.max = max;
-
-        return this;
-    }
-
-    public UIElement maxH(int max)
-    {
-        this.flex.h.max = max;
-
-        return this;
-    }
-
-    public UIElement anchor(float x)
-    {
-        return this.anchor(x, x);
-    }
-
-    public UIElement anchor(float x, float y)
-    {
-        this.flex.x.anchor = x;
-        this.flex.y.anchor = y;
-
-        return this;
-    }
-
-    public UIElement anchorX(float x)
-    {
-        this.flex.x.anchor = x;
-
-        return this;
-    }
-
-    public UIElement anchorY(float y)
-    {
-        this.flex.y.anchor = y;
-
-        return this;
-    }
-
-    /* Post resizers convenience methods */
-
-    public RowResizer row()
-    {
-        return this.row(UIConstants.MARGIN);
-    }
-
-    public RowResizer row(int margin)
-    {
-        if (this.flex.post instanceof RowResizer)
-        {
-            return (RowResizer) this.flex.post;
-        }
-
-        return RowResizer.apply(this, margin);
-    }
-
-    public ColumnResizer column()
-    {
-        return this.column(UIConstants.MARGIN);
-    }
-
-    public ColumnResizer column(int margin)
-    {
-        if (this.flex.post instanceof ColumnResizer)
-        {
-            return (ColumnResizer) this.flex.post;
-        }
-
-        return ColumnResizer.apply(this, margin);
-    }
-
-    public GridResizer grid(int margin)
-    {
-        if (this.flex.post instanceof GridResizer)
-        {
-            return (GridResizer) this.flex.post;
-        }
-
-        return GridResizer.apply(this, margin);
-    }
-
-    public BoundsResizer bounds(UIElement target, int padding)
-    {
-        if (this.flex.post instanceof BoundsResizer boundsResizer)
-        {
-            boundsResizer.target = target;
-            boundsResizer.padding = padding;
-
-            return boundsResizer;
-        }
-
-        return BoundsResizer.apply(this, target, padding);
-    }
-
-    /* Hierarchy */
-
-    public UIElement relative(UIElement element)
-    {
-        this.flex.relative = element.area;
-
-        return this;
-    }
-
-    public UIElement relative(IResizer relative)
-    {
-        this.flex.relative = relative;
-
-        return this;
-    }
-
-    public UIElement post(IResizer post)
-    {
-        this.flex.post = post;
-
-        return this;
-    }
-
-    /* Margin */
-
-    public UIElement margin(int all)
-    {
-        return this.margin(all, all);
-    }
-
-    public UIElement margin(int horizontal, int vertical)
-    {
-        return this.margin(horizontal, vertical, horizontal, vertical);
-    }
-
-    public UIElement margin(int left, int top, int right, int bottom)
-    {
-        this.margin.all(left, top, right, bottom);
-
-        return this;
-    }
-
-    public UIElement marginLeft(int left)
-    {
-        this.margin.left(left);
-
-        return this;
-    }
-
-    public UIElement marginTop(int top)
-    {
-        this.margin.top(top);
-
-        return this;
-    }
-
-    public UIElement marginRight(int right)
-    {
-        this.margin.right(right);
-
-        return this;
-    }
-
-    public UIElement marginBottom(int bottom)
-    {
-        this.margin.bottom(bottom);
 
         return this;
     }
@@ -1031,40 +571,10 @@ public class UIElement implements IUIElement, IUndoElement
         this.setVisible(!this.visible);
     }
 
-    /**
-     * Whether element can be seen on the screen
-     */
     public boolean canBeSeen()
     {
-        if (!this.hasParent() || !this.isVisible())
-        {
-            return false;
-        }
-
-        UIElement element = this;
-
-        while (true)
-        {
-            if (!element.isVisible())
-            {
-                return false;
-            }
-
-            UIElement parent = element.getParent();
-
-            if (parent == null)
-            {
-                break;
-            }
-
-            element = parent;
-        }
-
-        return element instanceof UIBaseMenu.UIRootElement;
+        return UIElementTree.canBeSeen(this);
     }
-
-    /* Overriding those methods so it would be much easier to 
-     * override only needed methods in subclasses */
 
     @Override
     public void resize()
@@ -1199,7 +709,7 @@ public class UIElement implements IUIElement, IUndoElement
 
     /* Handling children input events */
 
-    protected IUIElement childrenMouseClicked(UIContext context)
+    private IUIElement dispatchToChildren(UIContext context, BiFunction<IUIElement, UIContext, IUIElement> dispatcher)
     {
         for (int i = this.children.size() - 1; i >= 0; i--)
         {
@@ -1207,96 +717,41 @@ public class UIElement implements IUIElement, IUndoElement
 
             if (element.isEnabled())
             {
-                IUIElement anElement = element.mouseClicked(context);
+                IUIElement handled = dispatcher.apply(element, context);
 
-                if (anElement != null)
+                if (handled != null)
                 {
-                    return anElement;
+                    return handled;
                 }
             }
         }
 
         return null;
+    }
+
+    protected IUIElement childrenMouseClicked(UIContext context)
+    {
+        return this.dispatchToChildren(context, IUIElement::mouseClicked);
     }
 
     protected IUIElement childrenMouseScrolled(UIContext context)
     {
-        for (int i = this.children.size() - 1; i >= 0; i--)
-        {
-            IUIElement element = this.children.get(i);
-
-            if (element.isEnabled())
-            {
-                IUIElement anElement = element.mouseScrolled(context);
-
-                if (anElement != null)
-                {
-                    return anElement;
-                }
-            }
-        }
-
-        return null;
+        return this.dispatchToChildren(context, IUIElement::mouseScrolled);
     }
 
     protected IUIElement childrenMouseReleased(UIContext context)
     {
-        for (int i = this.children.size() - 1; i >= 0; i--)
-        {
-            IUIElement element = this.children.get(i);
-
-            if (element.isEnabled())
-            {
-                IUIElement anElement = element.mouseReleased(context);
-
-                if (anElement != null)
-                {
-                    return anElement;
-                }
-            }
-        }
-
-        return null;
+        return this.dispatchToChildren(context, IUIElement::mouseReleased);
     }
 
     protected IUIElement childrenKeyPressed(UIContext context)
     {
-        for (int i = this.children.size() - 1; i >= 0; i--)
-        {
-            IUIElement element = this.children.get(i);
-
-            if (element.isEnabled())
-            {
-                IUIElement anElement = element.keyPressed(context);
-
-                if (anElement != null)
-                {
-                    return anElement;
-                }
-            }
-        }
-
-        return null;
+        return this.dispatchToChildren(context, IUIElement::keyPressed);
     }
 
     protected IUIElement childrenTextInput(UIContext context)
     {
-        for (int i = this.children.size() - 1; i >= 0; i--)
-        {
-            IUIElement element = this.children.get(i);
-
-            if (element.isEnabled())
-            {
-                IUIElement anElement = element.textInput(context);
-
-                if (anElement != null)
-                {
-                    return anElement;
-                }
-            }
-        }
-
-        return null;
+        return this.dispatchToChildren(context, IUIElement::textInput);
     }
 
     /* Subclasses' input event handling */
@@ -1328,10 +783,6 @@ public class UIElement implements IUIElement, IUndoElement
 
     /* Misc. input event handling */
 
-    /**
-     * Handle creating a context menu (when right clicked in the area, a context
-     * menu may appear, if configured)
-     */
     protected boolean mouseClickedContextMenu(UIContext context)
     {
         if (this.area.isInside(context) && context.mouseButton == 1 && !context.hasContextMenu())
@@ -1349,30 +800,21 @@ public class UIElement implements IUIElement, IUndoElement
         return false;
     }
 
-    /**
-     * Handle keybind manager's keybinds
-     */
     protected boolean keybindsMouseClicked(UIContext context)
     {
         return this.keybinds != null && this.keybinds.checkMouse(context, this.area.isInside(context));
     }
 
-    /**
-     * Handle keybind manager's keybinds
-     */
     protected boolean keybindsKeyPressed(UIContext context)
     {
         return this.keybinds != null && this.keybinds.check(context, this.area.isInside(context));
     }
 
-    /**
-     * Checks whether an input event can be propagated
-     */
     protected boolean cantPropagate(EventPropagation propagation, UIContext context)
     {
         if (propagation == EventPropagation.BLOCK)
         {
-             return true;
+            return true;
         }
 
         return propagation == EventPropagation.BLOCK_INSIDE && this.area.isInside(context);
@@ -1434,9 +876,6 @@ public class UIElement implements IUIElement, IUndoElement
         context.tooltip.render(this.tooltip, context);
     }
 
-    /**
-     * Generic method for rendering locked (disabled) state of an input field
-     */
     public void renderLockedArea(UIContext context)
     {
         if (!this.isEnabled())
@@ -1466,15 +905,7 @@ public class UIElement implements IUIElement, IUndoElement
 
     public void applyAllUndoData(MapType data)
     {
-        this.visitChildren(IUndoElement.class, true, (child) ->
-        {
-            String id = child.getUndoId();
-
-            if (!id.isEmpty() && data.has(id))
-            {
-                child.applyUndoData(data.getMap(id));
-            }
-        });
+        UIElementTree.applyAllUndoData(this, data);
     }
 
     @Override
@@ -1483,21 +914,6 @@ public class UIElement implements IUIElement, IUndoElement
 
     public MapType collectAllUndoData()
     {
-        MapType uiData = new MapType();
-
-        this.visitChildren(IUndoElement.class, true, (child) ->
-        {
-            String id = child.getUndoId();
-
-            if (!id.isEmpty())
-            {
-                MapType data = new MapType();
-
-                child.collectUndoData(data);
-                uiData.put(id, data);
-            }
-        });
-
-        return uiData;
+        return UIElementTree.collectAllUndoData(this);
     }
 }

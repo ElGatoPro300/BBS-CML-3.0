@@ -1,4 +1,4 @@
-package mchorse.bbs_mod.client.world;
+package mchorse.bbs_mod.client.level;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;

@@ -17,6 +17,18 @@ import java.util.List;
  */
 public class FilmEditorModeController
 {
+    /**
+     * Which replay-family timeline owns the shared {@code editArea} inspector.
+     * Needed because {@code modifiersTimeline} and {@code replayTimeline} both
+     * map to {@link UIReplaysEditor} as the main editor panel.
+     */
+    private enum ReplayEditOwner
+    {
+        REPLAY,
+        MODIFIERS,
+        VARIABLES
+    }
+
     public interface Host
     {
         UIClipsPanel cameraEditor();
@@ -31,6 +43,12 @@ public class FilmEditorModeController
 
         boolean isEditAreaPanelActive();
 
+        /** Inspector ownership for the Modifiers timeline (shared {@code editArea}). */
+        void setModifiersKeyframePropertiesVisible(boolean visible);
+
+        /** Inspector ownership for the Variables timeline (shared {@code editArea}). */
+        void setVariablesKeyframePropertiesVisible(boolean visible);
+
         /** Preview sizing + flight side-effects after a mode switch. */
         void afterEditorModeChanged();
     }
@@ -39,6 +57,7 @@ public class FilmEditorModeController
     private final List<UIElement> panels = new ArrayList<>();
 
     private UIElement selectedMainEditorPanel;
+    private ReplayEditOwner replayEditOwner = ReplayEditOwner.REPLAY;
 
     public FilmEditorModeController(Host host)
     {
@@ -80,16 +99,28 @@ public class FilmEditorModeController
         boolean cameraTimeline = hasFilm && this.host.dock().isDockPanelActive("main");
         boolean replayTimeline = hasFilm && this.host.dock().isDockPanelActive("replayTimeline");
         boolean actionTimeline = hasFilm && this.host.dock().isDockPanelActive("actionTimeline");
+        boolean modifiersTimeline = hasFilm && this.host.dock().isDockPanelActive(UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
+        /* Last click wins when both timelines are dock-active (custom split layouts). */
+        boolean modifiersOwnInspector = selected == replayEditor
+            && this.replayEditOwner == ReplayEditOwner.MODIFIERS
+            && modifiersTimeline;
+        boolean variablesTimeline = hasFilm && this.host.dock().isDockPanelActive(UIFilmPanel.PANEL_VARIABLES_ID);
+        boolean variablesOwnInspector = selected == replayEditor
+            && this.replayEditOwner == ReplayEditOwner.VARIABLES
+            && variablesTimeline;
+        boolean otherOwnInspector = modifiersOwnInspector || variablesOwnInspector;
 
         cameraEditor.setVisible(cameraTimeline || (editAreaActive && selected == cameraEditor));
-        replayEditor.setVisible(replayTimeline || (editAreaActive && selected == replayEditor));
+        replayEditor.setVisible(replayTimeline || (editAreaActive && selected == replayEditor && !otherOwnInspector));
         actionEditor.setVisible(actionTimeline || (editAreaActive && selected == actionEditor));
         cameraEditor.setTimelineVisible(cameraTimeline);
         replayEditor.setTimelineVisible(replayTimeline);
         actionEditor.setTimelineVisible(actionTimeline);
         cameraEditor.setPropertiesVisible(editAreaActive && selected == cameraEditor);
-        replayEditor.setPropertiesVisible(editAreaActive && selected == replayEditor);
+        replayEditor.setPropertiesVisible(editAreaActive && selected == replayEditor && !otherOwnInspector);
         actionEditor.setPropertiesVisible(editAreaActive && selected == actionEditor);
+        this.host.setModifiersKeyframePropertiesVisible(editAreaActive && modifiersOwnInspector);
+        this.host.setVariablesKeyframePropertiesVisible(editAreaActive && variablesOwnInspector);
     }
 
     public int getPanelIndex()
@@ -102,17 +133,59 @@ public class FilmEditorModeController
         UIElement selected = switch (panelId)
         {
             case "main" -> this.host.cameraEditor();
-            case "replayTimeline", "replaysList", "replayProps" -> this.host.replayEditor();
+            case "replayTimeline", "replaysList", "replayProps", UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, UIFilmPanel.PANEL_VARIABLES_ID -> this.host.replayEditor();
             case "actionTimeline" -> this.host.actionEditor();
             default -> null;
         };
 
-        if (selected != null && selected != this.selectedMainEditorPanel)
+        if (selected == null)
+        {
+            return;
+        }
+
+        boolean ownerChanged = this.applyReplayEditOwner(panelId);
+
+        if (selected != this.selectedMainEditorPanel || ownerChanged)
         {
             this.selectedMainEditorPanel = selected;
             this.updateMainEditorVisibility(this.host.hasFilmInCurrentTab());
             this.host.afterEditorModeChanged();
         }
+    }
+
+    /**
+     * @return true when the replay/modifiers inspector owner changed
+     */
+    private boolean applyReplayEditOwner(String panelId)
+    {
+        if (UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID.equals(panelId))
+        {
+            boolean changed = this.replayEditOwner != ReplayEditOwner.MODIFIERS;
+
+            this.replayEditOwner = ReplayEditOwner.MODIFIERS;
+
+            return changed;
+        }
+
+        if (UIFilmPanel.PANEL_VARIABLES_ID.equals(panelId))
+        {
+            boolean changed = this.replayEditOwner != ReplayEditOwner.VARIABLES;
+
+            this.replayEditOwner = ReplayEditOwner.VARIABLES;
+
+            return changed;
+        }
+
+        if ("replayTimeline".equals(panelId) || "replaysList".equals(panelId) || "replayProps".equals(panelId))
+        {
+            boolean changed = this.replayEditOwner != ReplayEditOwner.REPLAY;
+
+            this.replayEditOwner = ReplayEditOwner.REPLAY;
+
+            return changed;
+        }
+
+        return false;
     }
 
     public void showPanel(int index)
@@ -130,6 +203,12 @@ public class FilmEditorModeController
         this.selectedMainEditorPanel = element;
         String id = element == this.host.cameraEditor() ? "main"
             : element == this.host.replayEditor() ? "replayTimeline" : "actionTimeline";
+
+        if (element == this.host.replayEditor())
+        {
+            this.replayEditOwner = ReplayEditOwner.REPLAY;
+        }
+
         this.host.dock().activateDockStackTab(id, id);
         this.updateMainEditorVisibility(this.host.hasFilmInCurrentTab());
         this.host.afterEditorModeChanged();

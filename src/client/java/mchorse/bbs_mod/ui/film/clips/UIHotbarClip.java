@@ -260,4 +260,10 @@ public final class UIHotbarClip extends UIClip<HotbarClip>
             data.putString("embed", "hotbar_keyframes");
         }
     }
+
+    @Override
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return this.keyframes;
+    }
 }

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
@@ -95,6 +96,39 @@ public final class SoftFlatDraw
         soft.getPostComposite().submit(spec, () -> replay(textures, cull, draw));
 
         return true;
+    }
+
+    /**
+     * A draw that goes to the post-composite queue whenever there is a shader pack, whatever its alpha: the pack drew the form with its
+     * own program, and this one draws it again after the pack composed the frame, with a program of ours (the colour effects the pack
+     * program cannot take). It writes no depth.
+     *
+     * @param depthTest whether it is tested against the depth of the scene
+     */
+    public static boolean deferPostComposite(boolean ui, boolean picking, boolean depthTest, DoubleSupplier distanceSq, Runnable draw)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        if (!soft.getGate().canDeferPostComposite(ui, picking))
+        {
+            return false;
+        }
+
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        soft.getPostComposite().submit(new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), false, depthTest), () -> replay(textures, cull, draw));
+
+        return true;
+    }
+
+    /**
+     * Whether a live draw of a body has nothing to show: a form with no opacity is not queued, and drawn now its invisible fragments would still write depth and cut what is drawn after it
+     * (the entities and forms behind it). A preview and picking keep the draw.
+     */
+    public static boolean hiddenBody(float alpha, boolean ui, boolean picking)
+    {
+        return !ui && !picking && SoftOpacityPolicy.classify(alpha) == SoftClass.HIDDEN;
     }
 
     /** Squared distance from the camera to the draw root, in eye space (valid for both shader paths). */

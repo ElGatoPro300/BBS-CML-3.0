@@ -8,12 +8,14 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelinePanel;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
+import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -310,6 +312,28 @@ final class FilmPanelHostWiring
         public boolean isEditAreaPanelActive()
         {
             return this.panel.tabVisibility.isEditAreaPanelActive();
+        }
+
+        @Override
+        public void setModifiersKeyframePropertiesVisible(boolean visible)
+        {
+            UIElement element = this.panel.panelById.get(UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
+
+            if (element instanceof UIModifiersTimelinePanel modifiers)
+            {
+                modifiers.setPropertiesVisible(visible);
+            }
+        }
+
+        @Override
+        public void setVariablesKeyframePropertiesVisible(boolean visible)
+        {
+            UIElement element = this.panel.panelById.get(UIFilmPanel.PANEL_VARIABLES_ID);
+
+            if (element instanceof UIVariablesTimelinePanel variables)
+            {
+                variables.setPropertiesVisible(visible);
+            }
         }
 
         @Override

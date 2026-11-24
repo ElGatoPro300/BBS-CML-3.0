@@ -7,6 +7,9 @@ uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
 uniform sampler2D Sampler3;
 uniform sampler2D Sampler4;
+uniform sampler2D Sampler5;
+/* The custom gradients, one row per style id: the axis (cos, sin), the cycles and the offset; the count; the colors; the positions (in the red) */
+uniform sampler2D Sampler6;
 uniform int Radius;
 uniform float Seconds;
 in vec2 uv;
@@ -18,6 +21,61 @@ vec3 rainbow(float hue)
     return clamp(channels - 1.0, 0.0, 1.0);
 }
 
+/* The color of the custom gradient of a style at a pixel, as OutlineGradient#colorAt: the coordinate repeats, and past the last color it blends back into the first.
+   The coordinate is the position along the axis (an angle of the screen, 0 from left to right and 90 from bottom to top), 0 to 1 across the whole screen along
+   that axis, times the cycles, plus the offset. */
+vec4 gradientColor(int row, vec2 coord, float aspect)
+{
+    vec4 axis = texelFetch(Sampler6, ivec2(0, row), 0);
+    int count = clamp(int(texelFetch(Sampler6, ivec2(1, row), 0).x + 0.5), 2, 16);
+    float extent = max(aspect * abs(axis.x) + abs(axis.y), 1.0e-4);
+    float along = ((coord.x - 0.5) * aspect * axis.x + (coord.y - 0.5) * axis.y) / extent + 0.5;
+
+    /* With a frame (the bottom and the top of the box of the model of the form on the screen), the coordinate runs from the bottom to the top of the form
+       along the axis, and the colors repeat beyond; without one, across the whole screen */
+    if (texelFetch(Sampler6, ivec2(34, row), 0).x > 0.5)
+    {
+        vec2 bottom = texelFetch(Sampler6, ivec2(35, row), 0).xy;
+        vec2 top = texelFetch(Sampler6, ivec2(36, row), 0).xy;
+        float low = ((bottom.x - 0.5) * aspect * axis.x + (bottom.y - 0.5) * axis.y) / extent + 0.5;
+        float high = ((top.x - 0.5) * aspect * axis.x + (top.y - 0.5) * axis.y) / extent + 0.5;
+        float span = high - low;
+
+        along = (along - low) / (abs(span) > 1.0e-4 ? span : 1.0e-4);
+    }
+
+    float t = fract(along * axis.z + axis.w);
+
+    vec4 firstColor = texelFetch(Sampler6, ivec2(2, row), 0);
+    float firstPos = texelFetch(Sampler6, ivec2(18, row), 0).x;
+    vec4 lastColor = texelFetch(Sampler6, ivec2(2 + count - 1, row), 0);
+    float lastPos = texelFetch(Sampler6, ivec2(18 + count - 1, row), 0).x;
+
+    if (t <= firstPos)
+    {
+        return mix(lastColor, firstColor, clamp((t - (lastPos - 1.0)) / max(firstPos - (lastPos - 1.0), 1.0e-6), 0.0, 1.0));
+    }
+
+    if (t >= lastPos)
+    {
+        return mix(lastColor, firstColor, clamp((t - lastPos) / max(firstPos + 1.0 - lastPos, 1.0e-6), 0.0, 1.0));
+    }
+
+    for (int i = 1; i < count; i++)
+    {
+        float nextPos = texelFetch(Sampler6, ivec2(18 + i, row), 0).x;
+
+        if (t <= nextPos)
+        {
+            float previousPos = texelFetch(Sampler6, ivec2(18 + i - 1, row), 0).x;
+
+            return mix(texelFetch(Sampler6, ivec2(2 + i - 1, row), 0), texelFetch(Sampler6, ivec2(2 + i, row), 0), clamp((t - previousPos) / max(nextPos - previousPos, 1.0e-6), 0.0, 1.0));
+        }
+    }
+
+    return lastColor;
+}
+
 float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId, float sceneDepth, out vec4 style, out float depth)
 {
     style = vec4(0.0);
@@ -27,11 +85,13 @@ float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId
 
     style = texelFetch(Sampler1, samplePixel, 0);
     if (style.x == 0.0 || style.x == selfId) return 0.0;
-    vec4 support = texelFetch(Sampler4, samplePixel, 0);
-    if (support.b < 0.5 || support.a < 0.5) return 0.0;
 
+    /* The coverage costs no fetch, so it goes first: the corners of the square outside the circle read nothing else */
     float coverage = clamp(style.y + 0.5 - length(vec2(samplePixel - pixel)), 0.0, 1.0);
     if (coverage <= 0.0) return 0.0;
+
+    vec4 support = texelFetch(Sampler4, samplePixel, 0);
+    if (support.b < 0.5 || support.a < 0.5) return 0.0;
 
     depth = texelFetch(Sampler2, samplePixel, 0).r;
 
@@ -41,14 +101,31 @@ float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId
     return coverage;
 }
 
+/* Whether the row of this pixel holds a visible root within its horizontal reach (the first channel of the horizontal pass).
+   When it does not, none of the candidates of the row can contribute, so the row is skipped without reading them. */
+bool outlineRowOccupied(ivec2 samplePixel, ivec2 size)
+{
+    return outlineInside(samplePixel, size) && texelFetch(Sampler4, samplePixel, 0).r > 0.5;
+}
+
 void main()
 {
     ivec2 size = textureSize(Sampler1, 0);
     ivec2 pixel = ivec2(uv * vec2(size));
+
+    /* Far from every root, nothing to draw: skip the searches below */
+    float tile = outlineTile(Sampler5, pixel);
+
+    if (tile < 0.5) discard;
+
+    /* The reach of the widest style around this pixel, not of the widest one of the frame */
+    int radius = outlineTileRadius(tile, Radius);
+
     float selfId = texelFetch(Sampler1, pixel, 0).x;
     bool nearSilhouette = false;
 
-    for (int y = -Radius; y <= Radius; y++)
+    /* Cheap separable rejection keeps the exact circular search off empty screen regions. */
+    for (int y = -radius; y <= radius; y++)
     {
         ivec2 samplePixel = pixel + ivec2(0, y);
 
@@ -67,12 +144,17 @@ void main()
     float sceneDepth = texelFetch(Sampler3, pixel, 0).r;
     float bestDepth = DEPTH_BEYOND_FARTHEST;
     float coverage = 0.0;
+    float coverageAny = 0.0;
+    float firstRoot = 0.0;
+    bool severalRoots = false;
     vec4 selectedColor = vec4(0.0);
     vec4 selectedStyle = vec4(0.0);
 
-    for (int y = -Radius; y <= Radius; y++)
+    for (int y = -radius; y <= radius; y++)
     {
-        for (int x = -Radius; x <= Radius; x++)
+        if (!outlineRowOccupied(pixel + ivec2(0, y), size)) continue;
+
+        for (int x = -radius; x <= radius; x++)
         {
             ivec2 samplePixel = pixel + ivec2(x, y);
             vec4 candidate;
@@ -80,6 +162,13 @@ void main()
             float edge = candidateCoverage(samplePixel, pixel, size, selfId, sceneDepth, candidate, depth);
             if (edge <= 0.0) continue;
 
+            /* The best coverage over all the roots, and whether there is more than one root to tell apart */
+            coverageAny = max(coverageAny, edge);
+
+            if (firstRoot == 0.0) firstRoot = candidate.x;
+            else if (candidate.x != firstRoot) severalRoots = true;
+
+            /* Select the frontmost root independently of its edge's antialiasing coverage. */
             if (depthCloser(depth, bestDepth) || (depth == bestDepth && candidate.x < selectedStyle.x))
             {
                 bestDepth = depth;
@@ -91,24 +180,42 @@ void main()
 
     if (selectedStyle.x == 0.0) discard;
 
-    for (int y = -Radius; y <= Radius; y++)
+    /* Union all visible contributions from that root; a sloping surface must not punch holes. With one root in reach
+       every contribution is already its own, and the search is not repeated. */
+    if (!severalRoots)
     {
-        for (int x = -Radius; x <= Radius; x++)
+        coverage = coverageAny;
+    }
+    else
+    {
+        for (int y = -radius; y <= radius; y++)
         {
-            vec4 candidate;
-            float depth;
-            float edge = candidateCoverage(pixel + ivec2(x, y), pixel, size, selfId, sceneDepth, candidate, depth);
+            if (!outlineRowOccupied(pixel + ivec2(0, y), size)) continue;
 
-            if (candidate.x == selectedStyle.x)
+            for (int x = -radius; x <= radius; x++)
             {
-                coverage = max(coverage, edge);
+                vec4 candidate;
+                float depth;
+                float edge = candidateCoverage(pixel + ivec2(x, y), pixel, size, selfId, sceneDepth, candidate, depth);
+
+                if (candidate.x == selectedStyle.x)
+                {
+                    coverage = max(coverage, edge);
+                }
             }
         }
     }
 
     if (coverage <= 0.0) discard;
 
-    if (selectedStyle.z >= 0.0)
+    if (selectedStyle.z < -1.5)
+    {
+        /* A custom gradient: its own alpha in every color, times the opacity of the draw (the alpha of the mask color) */
+        vec4 gradient = gradientColor(int(selectedStyle.x + 0.5) - 1, uv, float(size.x) / float(size.y));
+
+        selectedColor = vec4(gradient.rgb, gradient.a * selectedColor.a);
+    }
+    else if (selectedStyle.z >= 0.0)
     {
         float aspect = float(size.x) / float(size.y);
         float hue = (uv.x * aspect + uv.y) * selectedStyle.w - Seconds * selectedStyle.z * 0.25;

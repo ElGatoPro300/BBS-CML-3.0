@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.camera.clips.misc;
 
+import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -319,32 +321,47 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
 
     public double valueDouble(KeyframeChannel<Double> channel, ValueDouble uniform, float t, double fallback)
     {
+        double base;
+
         if (!this.useKeyframes.get())
         {
-            return uniform.get();
+            base = uniform.get();
         }
-
-        if (channel.isEmpty())
+        else if (channel.isEmpty())
         {
-            return this.uniformSeeded.get() ? uniform.get() : fallback;
+            base = this.uniformSeeded.get() ? uniform.get() : fallback;
+        }
+        else
+        {
+            base = channel.interpolate(ModifierClipOverlay.trackTick(this.overlayContext, this, channel.getId(), t));
         }
 
-        return this.interp(channel, t, fallback);
+        /* Overlay on uniform or keyed base; out-of-range → 0 via ModifierClipOverlay. */
+        return ModifierClipOverlay.overlayDouble(
+            this.overlayContext, this, channel.getId(), base
+        );
     }
 
     public boolean valueBoolean(KeyframeChannel<Boolean> channel, ValueBoolean uniform, float t, boolean fallback)
     {
+        boolean base;
+
         if (!this.useKeyframes.get())
         {
-            return uniform.get();
+            base = uniform.get();
         }
-
-        if (channel.isEmpty())
+        else if (channel.isEmpty())
         {
-            return this.uniformSeeded.get() ? uniform.get() : fallback;
+            base = this.uniformSeeded.get() ? uniform.get() : fallback;
+        }
+        else
+        {
+            base = channel.interpolate(ModifierClipOverlay.trackTick(this.overlayContext, this, channel.getId(), t), fallback);
         }
 
-        return this.interpBoolean(channel, t, fallback);
+        return ModifierClipOverlay.overlayBoolean(
+            this.overlayContext, this, channel.getId(), base
+        );
     }
 
     public Color valueColor(KeyframeChannel<Color> channel, ValueColor uniform, float t, Color fallback)
@@ -362,6 +379,10 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
         return this.interpColor(channel, t, fallback);
     }
 
+    /** Active only while a client apply path sets it for Clip-modifier overlays. */
+    protected transient ClipContext<?, ?> overlayContext;
+
+    /** Pure interpolate for uniform seeding — never bakes CLIP overlays into uniforms. */
     public double interp(KeyframeChannel<Double> channel, float t, double fallback)
     {
         if (channel.isEmpty())

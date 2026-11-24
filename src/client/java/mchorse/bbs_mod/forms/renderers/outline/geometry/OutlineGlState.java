@@ -1,0 +1,53 @@
+package mchorse.bbs_mod.forms.renderers.outline.geometry;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
+
+import org.lwjgl.opengl.GL11;
+
+/** The state that the shell passes change, to put back when they are done. */
+record OutlineGlState(boolean cull, boolean blend, boolean depthTest, int depthFunc, boolean depthMask)
+{
+    static OutlineGlState capture()
+    {
+        return new OutlineGlState(
+            GL11.glIsEnabled(GL11.GL_CULL_FACE),
+            GL11.glIsEnabled(GL11.GL_BLEND),
+            GL11.glIsEnabled(GL11.GL_DEPTH_TEST),
+            GL11.glGetInteger(GL11.GL_DEPTH_FUNC),
+            GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK)
+        );
+    }
+
+    void restore()
+    {
+        if (this.cull)
+        {
+            GlStateManager._enableCull();
+        }
+        else
+        {
+            GlStateManager._disableCull();
+        }
+
+        if (this.blend)
+        {
+            GlStateManager._enableBlend(0);
+        }
+        else
+        {
+            GlStateManager._disableBlend(0);
+        }
+
+        if (this.depthTest)
+        {
+            GlStateManager._enableDepthTest();
+        }
+        else
+        {
+            GlStateManager._disableDepthTest();
+        }
+
+        GlStateManager._depthFunc(this.depthFunc);
+        GlStateManager._depthMask(this.depthMask);
+    }
+}

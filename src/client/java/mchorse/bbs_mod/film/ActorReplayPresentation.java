@@ -24,7 +24,7 @@ import io.netty.util.collection.IntObjectMap;
 /** Loaded films use their normal replay sample; unbound actors retain vanilla network rendering. */
 public final class ActorReplayPresentation
 {
-    public record Sample(Replay replay, IEntity entity, IntObjectMap<IEntity> entities, float transition)
+    public record Sample(Replay replay, IEntity entity, IntObjectMap<IEntity> entities, float transition, float tick)
     {}
 
     private ActorReplayPresentation()
@@ -118,6 +118,7 @@ public final class ActorReplayPresentation
 
                 BaseFilmController.renderEntity(FilmControllerContext.instance
                     .setup(sample.entities(), sample.entity(), sample.replay(), camera, stack, consumers, sample.transition())
+                    .stepTick(sample.tick())
                     .relative(sample.replay().isCameraRelative())
                     .hurtOverlay(!liveOnly || flash)
                     .shadow(sample.replay().shadow.get(), sample.replay().shadowSize.get())

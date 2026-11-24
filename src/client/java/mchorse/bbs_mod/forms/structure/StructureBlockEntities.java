@@ -1,19 +1,35 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.renderers.PackColorPasses;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
@@ -22,10 +38,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Lazily instantiates, caches, and renders block entities belonging to a {@link StructureRenderData},
- * isolating broken block entities and guarding against nested structure recursion.
+ * handling outline shell collection, color modifier passes, error isolation, and recursion guards.
  */
 public class StructureBlockEntities
 {
@@ -43,7 +60,17 @@ public class StructureBlockEntities
         this.errored.clear();
     }
 
-    public void render(StructureRenderData data, PoseStack matrices, CustomVertexConsumerProvider consumers, boolean applyTint, Color tint)
+    public void render(
+        StructureForm form,
+        StructureRenderData data,
+        PoseStack matrices,
+        CustomVertexConsumerProvider consumers,
+        int light,
+        Color tint,
+        float formOpacity,
+        boolean inert,
+        StructureColor effects
+    )
     {
         int depth = RENDER_DEPTH.get();
 
@@ -56,7 +83,7 @@ public class StructureBlockEntities
 
         try
         {
-            this.renderInternal(data, matrices, consumers, applyTint, tint);
+            this.renderInternal(form, data, matrices, consumers, light, tint, formOpacity, inert, effects);
         }
         finally
         {
@@ -64,7 +91,17 @@ public class StructureBlockEntities
         }
     }
 
-    private void renderInternal(StructureRenderData data, PoseStack matrices, CustomVertexConsumerProvider consumers, boolean applyTint, Color tint)
+    private void renderInternal(
+        StructureForm form,
+        StructureRenderData data,
+        PoseStack matrices,
+        CustomVertexConsumerProvider consumers,
+        int light,
+        Color tint,
+        float formOpacity,
+        boolean inert,
+        StructureColor effects
+    )
     {
         if (!this.ensureInitialized(data))
         {
@@ -73,12 +110,112 @@ public class StructureBlockEntities
 
         Level targetWorld = this.structureWorld != null ? this.structureWorld : Minecraft.getInstance().level;
         BlockEntityRenderDispatcher dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
-        boolean tinted = applyTint && tint != null;
+        Vec3i size = data.size;
+        ColorBounds structureBox = new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ());
 
-        if (tinted)
+        OutlineMobShells.Scope shells = inert && OutlineBodyMask.drawing()
+            ? OutlineMobShells.beginMask(form, matrices, light, structureBox)
+            : OutlineMobShells.begin(
+                form, inert, tint == null ? 1F : formOpacity, matrices, light,
+                inert ? ColorPassPlan.EMPTY : VanillaFormColorPass.wholePlanOf(form),
+                structureBox, inert ? null : GlintModifierPlans.tableOf(form)
+            );
+
+        int max = BBSSettings.outlineStructureBlockEntities.get();
+        int[] drawn = {0};
+        boolean tinted = form.tintBlockEntities.get() && tint != null;
+        Color base = tint == null ? Color.white() : tint;
+
+        BlockEntityPass pass = (shade, effect, hook) ->
         {
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
+            boolean own = shade != base && (shade.r != base.r || shade.g != base.g || shade.b != base.b || shade.a != base.a);
+
+            if (tinted || own)
+            {
+                consumers.setSubstitute(BBSRendering.getColorConsumer(shade));
+            }
+
+            if (effect != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    if (layer.format() == DefaultVertexFormat.ENTITY)
+                    {
+                        GlStateManager._enableBlend(0);
+                    }
+                });
+            }
+            else if (hook != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat(hook);
+            }
+
+            try (CustomVertexConsumerProvider.LayerScope scope = effect == null ? null : consumers.withLayerState(BBSShaders.pipelineOf(effect), null, null, true))
+            {
+                drawn[0] = this.drawBlockEntities(form, matrices, consumers, targetWorld, dispatcher, shells, max, light);
+                if (effect != null || hook != null)
+                {
+                    consumers.endBatch();
+                }
+            }
+            finally
+            {
+                if (effect != null || hook != null)
+                {
+                    CustomVertexConsumerProvider.clearRunnables();
+                }
+
+                if (tinted || own)
+                {
+                    consumers.setSubstitute(null);
+                }
+            }
+        };
+
+        try
+        {
+            if (effects != null && effects.active() && !inert)
+            {
+                PackColorPasses.run(
+                    effects.plan(), effects.bounds(), effects.root(), base, light,
+                    (shade, illumination, hook) -> pass.run(shade, null, hook),
+                    (effect, shade, illumination) -> pass.run(shade, effect, null)
+                );
+            }
+            else
+            {
+                pass.run(base, null, null);
+            }
+
+            if (shells.hasLayers())
+            {
+                OutlineStructureNotices.blockEntitiesOver(form, drawn[0] > max ? max : -1);
+            }
+
+            if (shells.hasCuboids())
+            {
+                consumers.endBatch();
+            }
         }
+        finally
+        {
+            shells.close();
+        }
+    }
+
+    private int drawBlockEntities(
+        StructureForm form,
+        PoseStack matrices,
+        CustomVertexConsumerProvider consumers,
+        Level targetWorld,
+        BlockEntityRenderDispatcher dispatcher,
+        OutlineMobShells.Scope shells,
+        int max,
+        int light
+    )
+    {
+        int[] index = {0};
+        OutlineMobShells.Scope[] skipped = {null};
 
         try
         {
@@ -92,6 +229,13 @@ public class StructureBlockEntities
                     {
                         continue;
                     }
+
+                    if (index[0] == max && shells.hasLayers())
+                    {
+                        skipped[0] = OutlineMobShells.begin(form, true, 1F, matrices, light, ColorPassPlan.EMPTY, ColorBounds.UNIT, null);
+                    }
+
+                    index[0] += 1;
 
                     if (targetWorld != null)
                     {
@@ -123,11 +267,13 @@ public class StructureBlockEntities
         }
         finally
         {
-            if (tinted)
+            if (skipped[0] != null)
             {
-                consumers.setSubstitute(null);
+                skipped[0].close();
             }
         }
+
+        return index[0];
     }
 
     private boolean ensureInitialized(StructureRenderData data)
@@ -175,5 +321,11 @@ public class StructureBlockEntities
         this.structureWorld = StructureWorld.create(data, byPos);
 
         return true;
+    }
+
+    @FunctionalInterface
+    private interface BlockEntityPass
+    {
+        void run(Color shade, GlProgram effect, Consumer<RenderType> hook);
     }
 }

@@ -1,0 +1,255 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderer;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.step.StepLiveHold;
+import mchorse.bbs_mod.modifiers.step.StepTimeline;
+import mchorse.bbs_mod.utils.interps.Lerps;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import net.minecraft.world.entity.LivingEntity;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Trail copies on live entities (a morphed player, selector entities). There is
+ * nothing to re-evaluate, so the entity's position and body yaw are recorded
+ * every game tick ({@link TrailLiveState}) and a copy is drawn where the entity
+ * was {@code delay} ticks ago; copies that reach back before the recording
+ * began stay hidden and fade in. The form's modifiers are evaluated at the
+ * copy's time (a Shake before the Trail trails behind itself). The form's own
+ * properties and animation are not delayed: a copy has the present pose at the
+ * past place. Freeze snapshots work the same way (the place where the snapshot
+ * was taken). Copies are drawn oldest first, before the original.
+ */
+public final class CopyLiveRenderer
+{
+    private CopyLiveRenderer()
+    {
+    }
+
+    /**
+     * Records the entity's pose and draws the copies. Call it with the matrix
+     * stack at the entity's origin (before the body rotation of the original).
+     *
+     * @param base context of the original draw (copied for each copy)
+     */
+    public static void renderCopies(Form form, FormRenderingContext base, LivingEntity living, PoseStack stack, float partial, StepLiveHold.Plan hold)
+    {
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+        if (form == null || renderer == null || base.isPicking() || !ModifiersFeatures.isEnabled())
+        {
+            return;
+        }
+
+        TrailLiveState state = renderer.trailLive;
+        List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, null);
+        float clock = living.tickCount + partial;
+        List<CopyGenerator> trails = CopyAdapters.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+
+        if (trails.isEmpty())
+        {
+            state.reset();
+            CopyAdapters.clearBake(form);
+
+            return;
+        }
+
+        /* The position the original is drawn at is the interpolation up to tick age - 1 + partial. */
+        float now = living.tickCount - 1F + partial;
+        CopyGenerator generator = trails.get(0);
+        TrailAxisProvider axes = (t, distance) -> distance ? state.pathAxis() : constantDensity(t);
+        CopyEnvironment environment = new CopyEnvironment(axes, CopyAdapters.formSize(form), null);
+        List<CopyNesting.Level> levels = CopyAdapters.levels(
+            trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment
+        );
+        double window = CopyNesting.window(levels);
+
+        /* The copies start from the stepped time, which can be behind now by a step: the history has to reach back that much more */
+        if (hold != null)
+        {
+            window += hold.lag(clock, null);
+        }
+        Transform offset = form.transform.get();
+
+        state.record(living.tickCount, living.getX(), living.getY(), living.getZ(), living.yBodyRot, (int) Math.ceil(window));
+
+        if (base.entity != null)
+        {
+            state.recordHeld(living.tickCount, base.entity);
+        }
+
+        state.recordPath(
+            living.tickCount, living.getX() + offset.translate.x, living.getY() + offset.translate.y,
+            living.getZ() + offset.translate.z, breakDistance(generator)
+        );
+
+        /* The first age may have moved with the record: plan with the final one. */
+        levels = CopyAdapters.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, environment);
+        CopyAdapters.disarmBake(form);
+
+        TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
+        /* With a Step Interpolation the copies are generated at the stepped time of the body: they all change when it steps */
+        /* The Steps after the Trail count too: the fade of the copies (by distance, entry, transition) is planned at that time, so it changes
+         * with the body at each step instead of following the real clock */
+        float lead = hold == null ? now : hold.time(now, null);
+        List<CopyInstance> plan = CopyNesting.plan(levels, lead);
+        /* Where the copies are follows the movement: when it is not held (Movement off) it is read at the real time, only the pose steps */
+        float shift = hold == null ? 0F : hold.positionShift(now, null);
+        /* The baked pose of a copy is read at the real clock minus its delay plus this: the stepped time of the pose minus the real now */
+        float poseShift = hold == null ? 0F : hold.poseShift(now, null) + (lead - now);
+        double curX = Lerps.lerp(living.xo, living.getX(), partial);
+        double curY = Lerps.lerp(living.yo, living.getY(), partial);
+        double curZ = Lerps.lerp(living.zo, living.getZ(), partial);
+        double curYaw = Lerps.lerp(living.yBodyRotO, living.yBodyRot, partial);
+        Map<String, Float> weights = CopyLimbFilter.weights(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+
+        /* With a Step Interpolation the body is drawn at its held position and angle: the copies that travel with the form go there.
+         * The other copies stay at the absolute positions of the past (the stack is at the real position of the entity). */
+        double heldX = hold == null ? curX : hold.x(curX);
+        double heldY = hold == null ? curY : hold.y(curY);
+        double heldZ = hold == null ? curZ : hold.z(curZ);
+        double heldYaw = hold == null ? curYaw : hold.bodyYaw(curYaw);
+
+        for (int i = plan.size() - 1; i >= 1; i--)
+        {
+            CopyInstance instance = plan.get(i);
+
+            if (!instance.visible() || instance.alpha() <= 0.001D)
+            {
+                continue;
+            }
+
+            TrailSampler.Sample<double[]> sample = sampler.sample(instance.time() + shift, state.firstAge());
+
+            if (sample.kind() == TrailSampler.Kind.HIDDEN)
+            {
+                continue;
+            }
+
+            double[] pose = sample.state();
+            boolean frozen = instance.frozen();
+            TrailAnchor anchor = instance.getAnchor();
+            double x = frozen && anchor.followsPosition() ? heldX : pose[0];
+            double y = frozen && anchor.followsPosition() ? heldY : pose[1];
+            double z = frozen && anchor.followsPosition() ? heldZ : pose[2];
+            double yaw = frozen && anchor.followsRotation() ? heldYaw : pose[3];
+
+            draw(form, base, state.held(), generator, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw, hold, poseShift);
+        }
+
+        CopyAdapters.armBake(form, clock, window);
+        CopyAdapters.armPoseResultSide(form, generator, ordered);
+    }
+
+    /** The jump in the path that is a cut, not travel: the one of the Trail (a default for any other generator). */
+    private static float breakDistance(CopyGenerator generator)
+    {
+        return generator.modifier() instanceof TrailModifier trail ? trail.breakDistance.get() : 8F;
+    }
+
+    private static TrailAxis constantDensity(TrailModifier trail)
+    {
+        return trail.timeDensity.get() == 1F ? null : TrailAxis.scaled(trail.timeDensity.get());
+    }
+
+    private static void draw(
+        Form form,
+        FormRenderingContext base,
+        TrailHistory<TrailLiveState.Held> heldHistory,
+        CopyGenerator generator,
+        CopyInstance instance,
+        Map<String, Float> weights,
+        List<Modifier> ordered,
+        List<CopyGenerator> trails,
+        PoseStack stack,
+        float clock,
+        double dx,
+        double dy,
+        double dz,
+        double yaw,
+        StepLiveHold.Plan hold,
+        float poseShift
+    )
+    {
+        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, clock, ModifierKeyframeContext.FORM_DEFAULTS, null);
+        CopyAdapters.ShiftedFrames frames = CopyAdapters.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock, ticks, instance.context());
+        CopyAdapters.setModifierTicks(form, ticks, instance.context());
+        CopyAdapters.setResultSide(form, generator, ordered);
+        CopyLimbFilter limbs = CopyLimbFilter.apply(generator, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        InstanceDrawState state = CopyRenderer.stateOf(generator, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        FormRenderingContext copy = CopyAdapters.copyOf(base);
+
+        /* The baked pose is read at the time of the Pose group, which is not always the one the copy was generated at; a copy that keeps
+         * only its position reads the pose of the present, like the form (the place of the copy is sampled by the caller at its time) */
+        boolean live = instance.livePose();
+        double at = (live ? clock - instance.poseLag() : clock - instance.context().getTimeOffset()) + poseShift;
+
+        CopyRenderer.configure(copy, base.color, form, state, CopyAdapters.bakedAt(form, at, weights, live), weights);
+        copy.mobStates = CopyAdapters.mobStatesAt(form, at, live);
+
+        /* The bones of a mob that a Step in the Limb scope shows at another time: the copy replays the animation of that time for them */
+        if (form instanceof MobForm && hold != null)
+        {
+            StepTimeline.ProceduralSplit split = hold.split(FormUtilsClient.getBones(form), clock + 1F);
+            List<MobStepGroup> groups = new ArrayList<>();
+
+            for (Map.Entry<Float, Set<String>> entry : split.bones().entrySet())
+            {
+                MobAnimationState animation = CopyAdapters.mobStateAt(form, at + (entry.getKey() - split.formTime()), live);
+
+                if (animation != null)
+                {
+                    groups.add(new MobStepGroup(entry.getValue(), null, animation));
+                }
+            }
+
+            copy.stepGroups(groups);
+        }
+
+        /* The items the copy holds and how they animate are the ones the entity had at the time of its pose, not the present ones */
+        TrailLiveState.Held held = live ? null : heldHistory.sample(Math.floor(at), TrailLiveState.HELD_BLEND);
+        HeldScope scope = HeldScope.open(base.entity, held);
+
+        stack.pushPose();
+        stack.translate(dx + state.translateX(), dy + state.translateY(), dz + state.translateZ());
+        stack.mulPose(Axis.YP.rotationDegrees((float) -yaw));
+
+        CopyRenderer.applyGroupPose(stack, form);
+        CopyRenderer.applyLocalTransform(stack, state);
+
+        /* The animated items it holds are as far behind as its pose */
+        float itemShift = ItemTimeShift.begin(live ? 0F : (float) (clock - at));
+        long itemFreeze = instance.frozen() && !live ? ItemTimeShift.beginFrozen(instance.time()) : ItemTimeShift.frozenKey();
+
+        try
+        {
+            FormUtilsClient.render(form, copy);
+        }
+        finally
+        {
+            ItemTimeShift.end(itemShift);
+            ItemTimeShift.endFrozen(itemFreeze);
+            stack.popPose();
+            scope.close();
+            limbs.restore();
+            frames.restore();
+        }
+    }
+}

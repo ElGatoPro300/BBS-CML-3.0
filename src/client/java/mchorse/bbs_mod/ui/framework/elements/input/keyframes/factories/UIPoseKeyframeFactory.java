@@ -68,10 +68,9 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
 
                 this.poseEditor.setPose(keyframe.getValue(), mobForm.mobID.get());
-                this.poseEditor.fillGroups(bones, false);
-                this.poseEditor.color.setVisible(false);
+                this.poseEditor.fillGroupsTree(bones, false);
+                /* The colour of a bone is drawn (a mob is drawn bone by bone for it); its lighting is not */
                 this.poseEditor.lighting.setVisible(false);
-                this.poseEditor.texture.setVisible(false);
                 filled = true;
             }
         }
@@ -89,11 +88,54 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         this.scroll.add(this.poseEditor);
     }
 
+    /** The colour and lighting row; the lighting a mob lacks leaves the colour alone in it. */
+    private UIElement poseColorRow()
+    {
+        return this.poseEditor.lighting.isVisible() ? UI.row(this.poseEditor.color, this.poseEditor.lighting) : UI.row(this.poseEditor.color);
+    }
+
+    /** The controls of the selected bone; the texture a mob lacks leaves no empty place in the column. */
+    private UIElement[] poseControls()
+    {
+        List<UIElement> controls = new ArrayList<>();
+
+        controls.add(this.poseEditor.transform);
+        controls.add(UI.label(UIKeys.POSE_CONTEXT_FIX));
+        controls.add(this.poseEditor.fix);
+        controls.add(this.poseColorRow());
+
+        if (this.poseEditor.texture.isVisible())
+        {
+            controls.add(this.poseEditor.texture);
+        }
+
+
+        if (this.poseEditor.noShading.isVisible())
+        {
+            controls.add(this.poseEditor.noShading.marginTop(4));
+        }
+
+        controls.add(this.poseEditor.armorOpacity.marginTop(4));
+
+        return controls.toArray(new UIElement[0]);
+    }
+
+    /** The widgets of the editor of the pose: the ones of the selected bone, with the search of the groups first when they are shown. */
     protected UIElement[] poseWidgets(boolean groups)
     {
-        return groups
-            ? new UIElement[] {this.poseEditor.transform, this.poseEditor.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture}
-            : new UIElement[] {this.poseEditor.transform, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture};
+        UIElement[] controls = this.poseControls();
+
+        if (!groups)
+        {
+            return controls;
+        }
+
+        UIElement[] all = new UIElement[controls.length + 1];
+
+        all[0] = this.poseEditor.groupsSearch;
+        System.arraycopy(controls, 0, all, 1, controls.length);
+
+        return all;
     }
 
     @Override
@@ -142,6 +184,8 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 return;
             }
 
+            boolean edited = false;
+
             for (UIKeyframeSheet sheet : editor.getGraph().getSheets())
             {
                 if (sheet.channel.getFactory() != keyframe.getFactory()) continue;
@@ -150,11 +194,20 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 {
                     if (kf.getValue() instanceof Pose pose)
                     {
+                        edited |= kf == keyframe;
                         kf.preNotify();
                         consumer.accept(pose);
                         kf.postNotify();
                     }
                 }
+            }
+
+            /* The keyframe the controls show is always edited, even when the selection holds others: the setters work on its values */
+            if (!edited && keyframe.getValue() instanceof Pose pose)
+            {
+                keyframe.preNotify();
+                consumer.accept(pose);
+                keyframe.postNotify();
             }
         }
 

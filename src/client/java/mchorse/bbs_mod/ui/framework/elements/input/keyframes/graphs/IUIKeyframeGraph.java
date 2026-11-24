@@ -12,6 +12,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.interps.Interpolation;
@@ -23,6 +24,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public interface IUIKeyframeGraph
@@ -127,6 +129,21 @@ public interface IUIKeyframeGraph
 
     public default Keyframe addKeyframe(UIKeyframeSheet sheet, float tick, Object value)
     {
+        if (sheet == null)
+        {
+            return null;
+        }
+
+        UIKeyframes view = this.getKeyframesView();
+        boolean batch = view != null;
+
+        if (batch)
+        {
+            view.cacheKeyframes();
+            view.ensureCachedSheet(sheet);
+            view.expandCacheAroundSheet(sheet);
+        }
+
         KeyframeSegment segment = sheet.channel.find(tick);
         Keyframe extra = value == null ? PerLimbService.findExtraSource(sheet.channel, tick) : null;
         BaseValueBasic property = sheet.property;
@@ -186,7 +203,7 @@ public interface IUIKeyframeGraph
             }
         }
 
-        int index = sheet.channel.insert(tick, value);
+        int index = sheet.channel.insert(tick, value, !batch);
         Keyframe keyframe = sheet.channel.get(index);
 
         if (!hadKeyframe && keyframe != null && BBSSettings.shouldApplyDefaultKeyframeInterpolation())
@@ -199,30 +216,88 @@ public interface IUIKeyframeGraph
             keyframe.copyOverExtra(extra);
         }
 
+        /* Notify before pickKeyframe so hosts can pin companions before the
+         * side panel fill() reads mid-fade scope weights. Column seed/repair
+         * runs here (silent) inside the open cache/submit window. */
+        this.afterKeyframeInserted(sheet, keyframe);
         this.clearSelection();
         this.pickKeyframe(keyframe);
         sheet.selection.add(index);
 
+        if (batch)
+        {
+            view.submitKeyframes();
+        }
+
         return keyframe;
     }
 
+    /**
+     * Hook after a key is inserted but <em>before</em> {@link #pickKeyframe}
+     * (ctrl+click / graph create). Default no-op; dope sheet notifies the
+     * parent {@code UIKeyframes}.
+     */
+    public default void afterKeyframeInserted(UIKeyframeSheet sheet, Keyframe keyframe)
+    {
+    }
+
+    /**
+     * Ctrl+click remove of a single key. Must notify the same remove hook as
+     * {@link #removeSelected} so hosts (e.g. modifier column sync) can drop
+     * children / companions at that tick.
+     */
     public default void removeKeyframe(Keyframe keyframe)
     {
         UIKeyframeSheet sheet = this.getSheet(keyframe);
 
+        if (sheet == null || keyframe == null)
+        {
+            return;
+        }
+
+        List<UIKeyframeSheet> removedSheets = new ArrayList<>();
+        List<Keyframe> removed = new ArrayList<>();
+
+        removedSheets.add(sheet);
+        removed.add(keyframe);
+
         sheet.remove(keyframe);
         this.clearSelection();
         this.pickKeyframe(null);
+        this.notifySelectedTickRemoves(removedSheets, removed);
     }
 
     public default void removeSelected()
     {
-        for (UIKeyframeSheet sheet : this.getSheets())
+        List<UIKeyframeSheet> sheets = this.getSheets();
+        List<Keyframe> removed = new ArrayList<>();
+        List<UIKeyframeSheet> removedSheets = new ArrayList<>();
+
+        for (UIKeyframeSheet sheet : sheets)
+        {
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                removedSheets.add(sheet);
+                removed.add(keyframe);
+            }
+        }
+
+        for (UIKeyframeSheet sheet : sheets)
         {
             sheet.selection.removeSelected();
         }
 
         this.pickKeyframe(null);
+        this.notifySelectedTickRemoves(removedSheets, removed);
+    }
+
+    /**
+     * Hook after {@link #removeSelected} / {@link #removeKeyframe}: hosts can
+     * drop hidden companion channels when no dope key remains at that tick.
+     * Default is a no-op.
+     */
+    public default void notifySelectedTickRemoves(List<UIKeyframeSheet> sheets, List<Keyframe> keyframes)
+    {
     }
 
     public Pair<Keyframe, KeyframeType> findKeyframe(int mouseX, int mouseY);
@@ -242,21 +317,75 @@ public interface IUIKeyframeGraph
     public default void setTick(float tick, boolean dirty)
     {
         Keyframe selected = this.getSelected();
-        float diff = tick - selected.getTick();
+
+        if (selected == null)
+        {
+            return;
+        }
+
+        this.moveSelectedBy(tick - selected.getTick(), dirty);
+    }
+
+    /**
+     * Parent {@link UIKeyframes} for undo cache/submit. Default null (no batch).
+     */
+    public default UIKeyframes getKeyframesView()
+    {
+        return null;
+    }
+
+    /**
+     * Move all selected keyframes on all sheets by the given tick delta.
+     * {@code dirty == true} (alt-scroll nudge, etc.) wraps
+     * cache → silent move → committed hooks (column coalesce) → submit.
+     * {@code dirty == false} is live drag / trackpad (outer cache/submit).
+     */
+    public default void moveSelectedBy(float diff, boolean dirty)
+    {
+        if (Math.abs(diff) <= 1.0E-4F)
+        {
+            return;
+        }
+
+        UIKeyframes view = this.getKeyframesView();
+        boolean batch = dirty && view != null;
+
+        if (batch)
+        {
+            view.cacheKeyframes();
+        }
+
+        this.notifySelectedTickMoves(diff);
 
         for (UIKeyframeSheet sheet : this.getSheets())
         {
-            sheet.setTickBy(diff, dirty);
+            /* Silent: undo owned by cache/submit (batch or outer drag). */
+            sheet.setTickBy(diff, false);
+        }
+
+        this.notifySelectedTickMovesCommitted(diff, dirty);
+
+        if (batch)
+        {
+            view.submitKeyframes();
         }
     }
 
-    /** Move all selected keyframes on all sheets by the given tick delta. */
-    public default void moveSelectedBy(float diff, boolean dirty)
+    /**
+     * Hook before {@link #moveSelectedBy}: hosts can relocate hidden companion
+     * channels that share the selected keys' ticks. Default is a no-op.
+     */
+    public default void notifySelectedTickMoves(float diff)
     {
-        for (UIKeyframeSheet sheet : this.getSheets())
-        {
-            sheet.setTickBy(diff, dirty);
-        }
+    }
+
+    /**
+     * Hook after selected keys have actually moved ({@code setTickBy} done).
+     * {@code dirty} is false during live drag / trackpad scrub (defer merges
+     * until submit); true for discrete nudges that commit immediately.
+     */
+    public default void notifySelectedTickMovesCommitted(float diff, boolean dirty)
+    {
     }
 
     public default void setDuration(float duration)

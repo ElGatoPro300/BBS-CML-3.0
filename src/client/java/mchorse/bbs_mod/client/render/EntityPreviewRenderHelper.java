@@ -29,4 +29,26 @@ public class EntityPreviewRenderHelper
             FormRenderCommands.get().render(queue -> renderer.submit(state, matrices, queue, new CameraRenderState()));
         }
     }
+
+    public static void renderEntityTo(Entity entity, PoseStack matrices, float tickDelta, int light, MultiBufferSource target)
+    {
+        if (entity == null || target == null)
+        {
+            return;
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        EntityRenderDispatcher manager = mc.getEntityRenderDispatcher();
+        EntityRenderer renderer = manager.getRenderer(entity);
+
+        if (renderer == null)
+        {
+            return;
+        }
+
+        EntityRenderState state = renderer.createRenderState(entity, tickDelta);
+
+        state.lightCoords = light;
+        FormRenderCommands.get().renderTo(target, queue -> renderer.submit(state, matrices, queue, new CameraRenderState()));
+    }
 }

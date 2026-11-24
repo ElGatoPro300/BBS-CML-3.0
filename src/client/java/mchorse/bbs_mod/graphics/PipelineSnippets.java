@@ -32,8 +32,26 @@ public final class PipelineSnippets
         .withBindGroupLayout(BindGroupLayouts.LIGHTING)
         .buildSnippet();
 
+    public static final BindGroupLayout SAMPLER0_SAMPLER2 = BindGroupLayout.builder()
+        .withSampler("Sampler0")
+        .withSampler("Sampler2")
+        .build();
+
     public static final BindGroupLayout SAMPLER0_SAMPLER3 = BindGroupLayout.builder()
         .withSampler("Sampler0")
+        .withSampler("Sampler3")
+        .build();
+
+    public static final BindGroupLayout SAMPLER0_SAMPLER2_SAMPLER3 = BindGroupLayout.builder()
+        .withSampler("Sampler0")
+        .withSampler("Sampler2")
+        .withSampler("Sampler3")
+        .build();
+
+    public static final BindGroupLayout SAMPLER0_TO_SAMPLER3 = BindGroupLayout.builder()
+        .withSampler("Sampler0")
+        .withSampler("Sampler1")
+        .withSampler("Sampler2")
         .withSampler("Sampler3")
         .build();
 
@@ -43,6 +61,16 @@ public final class PipelineSnippets
         .withSampler("Sampler2")
         .withSampler("Sampler3")
         .withSampler("Sampler4")
+        .build();
+
+    public static final BindGroupLayout SAMPLER0_TO_SAMPLER6 = BindGroupLayout.builder()
+        .withSampler("Sampler0")
+        .withSampler("Sampler1")
+        .withSampler("Sampler2")
+        .withSampler("Sampler3")
+        .withSampler("Sampler4")
+        .withSampler("Sampler5")
+        .withSampler("Sampler6")
         .build();
 
     public static final BindGroupLayout SUBTITLE_PARAMETERS = BindGroupLayout.builder()

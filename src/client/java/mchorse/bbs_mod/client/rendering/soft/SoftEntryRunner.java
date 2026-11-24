@@ -13,6 +13,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -40,10 +41,17 @@ public class SoftEntryRunner
         Matrix4f savedModelView = new Matrix4f(modelViewStack);
         boolean savedDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         SoftFogSnapshot savedFog = SoftFogSnapshot.capture();
+        GpuBufferSlice savedLights = RenderSystem.getShaderLights();
 
         try (CustomVertexConsumerProvider.LayerScope layers = FormUtilsClient.getProvider().withLayerState(null, spec.depthWrite(), true, true, depthTest && spec.depthTest()))
         {
             BBSRendering.setProjectionMatrix(entry.projection(), entry.projectionType());
+
+            /* The light the form was lit with when it was submitted: what is set when the queue is flushed is the one of whatever drew last (the previews of the forms list), not the world's */
+            if (entry.shaderLights() != null)
+            {
+                RenderSystem.setShaderLights(entry.shaderLights());
+            }
 
             /* The matrices of the moment of the submit reproduce the live draw in both the Iris and the BBS
              * model shader. The model-view stack is only set, never pushed or popped: an unbalanced pose
@@ -69,6 +77,10 @@ public class SoftEntryRunner
         finally
         {
             this.restore(savedProjection, savedProjectionType, modelViewStack, savedModelView, savedDepthMask, savedFog);
+            if (savedLights != null)
+            {
+                RenderSystem.setShaderLights(savedLights);
+            }
 
             if (savedDepthTest)
             {

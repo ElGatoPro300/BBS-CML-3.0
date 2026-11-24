@@ -13,7 +13,7 @@ import java.util.WeakHashMap;
  */
 public final class UniformLocations
 {
-    public static final int SAMPLERS = 5;
+    public static final int SAMPLERS = 7;
 
     /* Keyed by program identity; entries are dropped once reloaded programs are collected. */
     private static final Map<GlProgram, UniformLocations> CACHE = new WeakHashMap<>();

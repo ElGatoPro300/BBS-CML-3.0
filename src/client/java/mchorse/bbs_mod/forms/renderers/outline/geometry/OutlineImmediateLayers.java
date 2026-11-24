@@ -1,0 +1,231 @@
+package mchorse.bbs_mod.forms.renderers.outline.geometry;
+
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.opengl.GlStateManager;
+
+import org.lwjgl.opengl.GL11;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * The part that the forms with no model to cache a shell of share: the mob, whose cuboids are collected while it is drawn, and the flat forms,
+ * whose shell is a box made from the rectangle. For the layers of the Form scope of a form, outermost first, it sets up the program (the vanilla one of
+ * the pack with a white texture under a pack, the own one otherwise), the state and the color of each layer, and leaves the geometry of one layer to
+ * the caller. Everything it changes is put back. Render thread only.
+ */
+public final class OutlineImmediateLayers
+{
+    /** Draws the shell of one layer: the program is set up and the color is final. */
+    @FunctionalInterface
+    public interface Geometry
+    {
+        /**
+         * @param grow  how far the shell stands from the form, in blocks (the inflate of the layer over 16)
+         * @param color the color of the layer as the program takes it, with the opacity applied
+         * @param layer the layer, for what the geometry needs of its style (whether it is luminous)
+         */
+        void draw(GlProgram program, float grow, float[] color, OutlineGeometryLayer layer);
+    }
+
+    /**
+     * The space of the form that the gradient and the hue of the rainbow are measured in, for a geometry that has one (a flat form; a mob has none and its
+     * rainbow is one color).
+     */
+    public interface Space
+    {
+        /** @return the matrix that takes a position of the geometry as it is drawn to the space of the form */
+        Matrix4f toForm();
+
+        /** @return the box of the form grown by the width of a layer, so the coordinate of the gradient covers the whole outline */
+        ColorBounds bounds(float grow);
+    }
+
+    /** Draws one layer with its own painting (see {@link OutlineLayerPaint}): the program is set up, the color is not. */
+    @FunctionalInterface
+    public interface Painted
+    {
+        /**
+         * @param pack whether the program is the vanilla one of a shader pack, which only reads the color of the vertices
+         */
+        void draw(GlProgram program, boolean pack, OutlineGeometryLayer layer);
+    }
+
+    private OutlineImmediateLayers()
+    {}
+
+    /** @return the table of the outline of the form, or {@code null} while the draw is inert (picking, the shadow map) or there is none */
+    public static OutlineGeometryTable tableOf(Form form, boolean picking)
+    {
+        if (picking || BBSRendering.isIrisShadowPass() || BBSShaders.getOutlineGeometry() == null)
+        {
+            return null;
+        }
+
+        return OutlineGeometryModifiers.tableOf(form);
+    }
+
+    /** @return the layers of the Form scope of the form from the outermost to the innermost, or none while the draw is inert (picking, the shadow map) */
+    public static List<OutlineGeometryLayer> layersOf(Form form, boolean picking)
+    {
+        if (picking || BBSRendering.isIrisShadowPass() || BBSShaders.getOutlineGeometry() == null)
+        {
+            return List.of();
+        }
+
+        OutlineGeometryTable table = OutlineGeometryModifiers.tableOf(form);
+        List<OutlineGeometryLayer> layers = table == null ? List.of() : table.formLayers();
+
+        /* The order they are drawn in: the outermost first */
+        Collections.reverse(layers);
+
+        return layers;
+    }
+
+    /**
+     * @param opacity    the opacity the form is drawn with, which the alpha of every style is multiplied by
+     * @param writeDepth whether the shell writes depth (a draw that is replayed from a queue leaves it alone: the depth waits for the order of the queue)
+     */
+    public static void run(List<OutlineGeometryLayer> layers, float opacity, boolean writeDepth, Geometry geometry)
+    {
+        run(layers, opacity, writeDepth, null, geometry);
+    }
+
+    /** @param space where the gradient is measured, or {@code null} for a geometry with no space of the form */
+    public static void run(List<OutlineGeometryLayer> layers, float opacity, boolean writeDepth, Space space, Geometry geometry)
+    {
+        if (layers.isEmpty())
+        {
+            return;
+        }
+
+        /* Under a shader pack: the vanilla program of the pack, with a white texture (see OutlineGeometryRenderer) */
+        boolean pack = OutlineAfterComposite.usesPackProgram();
+        GlProgram program = pack ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+
+        if (program == null)
+        {
+            return;
+        }
+
+        int bound = ShaderDrawScope.getShaderTexture(0);
+
+        OutlineGlState saved = OutlineGlState.capture();
+
+        GlStateManager._enableBlend(0);
+        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager._enableDepthTest();
+        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlStateManager._depthMask(writeDepth);
+        GlStateManager._enableCull();
+
+        if (pack)
+        {
+            ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
+        }
+
+        try
+        {
+            if (!pack)
+            {
+                BBSShaders.uniformMatrix3(program, "ViewRotationMat", InverseView.get());
+                /* These shells are not textured yet */
+                OutlineGeometryPaint.noTexture(program);
+                OutlineGeometryPaint.lit(program, false);
+            }
+
+            for (OutlineGeometryLayer layer : layers)
+            {
+                float[] color = pack ? OutlineGeometryPaint.flat(layer.style(), opacity) : OutlineGeometryPaint.apply(program, layer.style(), opacity, space == null ? null : space::toForm, space == null ? null : space.bounds(layer.inflate() / 16F));
+
+                if (color != null)
+                {
+                    geometry.draw(program, layer.inflate() / 16F, color, layer);
+                }
+            }
+        }
+        finally
+        {
+            /* The first texture is put back with a pack or without one: the layers of a flat form bind the silhouette of its image (a hollow one, transparent inside the image), and left bound it
+             * was the texture of what is drawn next (the body of an extruded form, which vanished) */
+            ShaderDrawScope.setShaderTexture(0, bound);
+
+            saved.restore();
+        }
+    }
+
+    /**
+     * The same state and program as {@link #run}, for a geometry that paints its layers itself ({@link OutlineLayerPaint}): the color, the image, the gradient and the glow of each layer
+     * are the painter's, and the first texture and the flags of the own program are put back when it is done.
+     *
+     * @param writeDepth whether the shell writes depth (a draw that is replayed from a queue leaves it alone: the depth waits for the order of the queue)
+     */
+    public static void runPainted(List<OutlineGeometryLayer> layers, boolean writeDepth, Painted painted)
+    {
+        if (layers.isEmpty())
+        {
+            return;
+        }
+
+        boolean pack = OutlineAfterComposite.usesPackProgram();
+        GlProgram program = pack ? BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
+
+        if (program == null)
+        {
+            return;
+        }
+
+        int bound = ShaderDrawScope.getShaderTexture(0);
+        OutlineGlState saved = OutlineGlState.capture();
+
+        GlStateManager._enableBlend(0);
+        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        GlStateManager._enableDepthTest();
+        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        GlStateManager._depthMask(writeDepth);
+        GlStateManager._enableCull();
+
+        try
+        {
+            if (!pack)
+            {
+                BBSShaders.uniformMatrix3(program, "ViewRotationMat", InverseView.get());
+            }
+
+            for (OutlineGeometryLayer layer : layers)
+            {
+                painted.draw(program, pack, layer);
+            }
+        }
+        finally
+        {
+            if (!pack)
+            {
+                OutlineGeometryPaint.noTexture(program);
+                OutlineGeometryPaint.lit(program, false);
+                OutlineGeometryPaint.mask(program, false);
+            }
+
+            ShaderDrawScope.setShaderTexture(0, bound);
+            saved.restore();
+        }
+    }
+
+    /** The overlay and light every vertex of these shells carries: the program lights nothing. */
+    public static final int OVERLAY = OverlayTexture.NO_OVERLAY;
+}

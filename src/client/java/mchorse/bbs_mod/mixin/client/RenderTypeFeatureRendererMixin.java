@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.renderer.feature.FeatureFrameContext;
@@ -33,7 +34,9 @@ public abstract class RenderTypeFeatureRendererMixin
     {
         if (FormRenderCommands.get().isRenderingFeatures())
         {
-            info.setReturnValue(FormUtilsClient.getProvider().getBuffer(renderType));
+            MultiBufferSource target = FormRenderCommands.get().getTargetOverride();
+
+            info.setReturnValue((target != null ? target : FormUtilsClient.getProvider()).getBuffer(renderType));
         }
     }
 

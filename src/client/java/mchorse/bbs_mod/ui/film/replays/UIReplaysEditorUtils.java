@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.AnimationPart;
@@ -9,13 +8,10 @@ import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
-import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -28,6 +24,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UITransformKeyframeFactory;
@@ -36,7 +33,6 @@ import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.StringUtils;
-import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
@@ -45,11 +41,9 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,8 +52,6 @@ import java.util.function.Function;
 
 public class UIReplaysEditorUtils
 {
-    private static final int BONE_TRACK_HUE_COUNT = 12;
-
     public static void insertPoseKeyframesAtTick(Replay replay, float tick)
     {
         if (replay == null)
@@ -110,55 +102,29 @@ public class UIReplaysEditorUtils
     public static void addBoneTrackSheets(Form modelForm, FormProperties properties, List<UIKeyframeSheet> out,
         Map<String, TreeGuides.Meta> metaBySheetId, String pose)
     {
+        addBoneTrackSheets(modelForm, properties, out, metaBySheetId, pose, false);
+    }
+
+    /**
+     * @param showHidden whether the tracks of the bones the form hides in its configuration are listed too
+     */
+    public static void addBoneTrackSheets(Form modelForm, FormProperties properties, List<UIKeyframeSheet> out,
+        Map<String, TreeGuides.Meta> metaBySheetId, String pose, boolean showHidden)
+    {
         if (!(modelForm instanceof IPosedForm posedForm) || !posedForm.hasBoneTracks())
         {
             return;
         }
 
-        List<BoneNode> rootNodes;
-        Function<String, String> parentOf;
+        PoseBoneHierarchy.Tree tree = PoseBoneHierarchy.of(modelForm, showHidden);
 
-        if (modelForm instanceof ModelForm cubicForm)
-        {
-            ModelInstance model = ModelFormRenderer.getModel(cubicForm);
-
-            if (model == null)
-            {
-                return;
-            }
-
-            rootNodes = buildBoneNodes(model.model, model.model.getRootGroupKeys(), model.getEffectiveDisabledBones());
-            parentOf = model.model::getParentGroupKey;
-        }
-        else if (modelForm instanceof MobForm mobForm)
-        {
-            Map<String, BoneNode> nodes = new LinkedHashMap<>();
-            rootNodes = new ArrayList<>();
-            parentOf = bone -> bone.contains(".") ? bone.substring(0, bone.lastIndexOf('.')) : nodes.containsKey("root") && !bone.equals("root") ? "root" : null;
-
-            for (String bone : ((MobFormRenderer) FormUtilsClient.getRenderer(mobForm)).getBones())
-            {
-                nodes.put(bone, new BoneNode(bone));
-            }
-
-            for (BoneNode node : nodes.values())
-            {
-                BoneNode parent = nodes.get(parentOf.apply(node.id));
-
-                if (parent == null)
-                {
-                    rootNodes.add(node);
-                }
-                else
-                {
-                    parent.children.add(node);
-                }
-            }
-        }
-        else
+        if (tree == null)
         {
             return;
         }
+
+        List<PoseBoneHierarchy.Node> rootNodes = tree.roots();
+        Function<String, String> parentOf = tree.parentOf();
 
         Map<String, Integer> parentToColor = new HashMap<>();
         int[] hueIndex = {0};
@@ -166,32 +132,8 @@ public class UIReplaysEditorUtils
         emitBoneSheets(rootNodes, 1, 0, modelForm, pose, parentOf, properties, parentToColor, hueIndex, out, metaBySheetId);
     }
 
-    private static List<BoneNode> buildBoneNodes(IModel model, Collection<String> bones, Collection<String> disabledBones)
-    {
-        List<BoneNode> nodes = new ArrayList<>();
-
-        for (String bone : bones)
-        {
-            List<BoneNode> children = buildBoneNodes(model, model.getDirectChildrenKeys(bone), disabledBones);
-
-            if (disabledBones == null || !disabledBones.contains(bone))
-            {
-                BoneNode node = new BoneNode(bone);
-
-                node.children.addAll(children);
-                nodes.add(node);
-            }
-            else
-            {
-                nodes.addAll(children);
-            }
-        }
-
-        return nodes;
-    }
-
     private static void emitBoneSheets(
-        List<BoneNode> nodes,
+        List<PoseBoneHierarchy.Node> nodes,
         int depth,
         int lines,
         Form modelForm,
@@ -206,14 +148,12 @@ public class UIReplaysEditorUtils
     {
         for (int i = 0; i < nodes.size(); i++)
         {
-            BoneNode node = nodes.get(i);
+            PoseBoneHierarchy.Node node = nodes.get(i);
             boolean last = i == nodes.size() - 1;
             String bone = node.id;
 
             String parent = parentOf.apply(bone);
-            int color = parentToColor.computeIfAbsent(parent, (p) ->
-                Colors.HSVtoRGB((hueIndex[0]++ % BONE_TRACK_HUE_COUNT) / (float) BONE_TRACK_HUE_COUNT, 0.7F, 0.7F).getRGBColor()
-            );
+            int color = parentToColor.computeIfAbsent(parent, (p) -> PoseBoneHierarchy.trackColor(hueIndex[0]++));
 
             String path = FormUtils.getPath(modelForm);
             String boneKey = PerLimbService.toPoseBoneKey(path, pose, bone);
@@ -245,17 +185,6 @@ public class UIReplaysEditorUtils
                 out,
                 metaBySheetId
             );
-        }
-    }
-
-    private static class BoneNode
-    {
-        public final String id;
-        public final List<BoneNode> children = new ArrayList<>();
-
-        public BoneNode(String id)
-        {
-            this.id = id;
         }
     }
 
@@ -814,5 +743,28 @@ public class UIReplaysEditorUtils
         }
 
         return true;
+    }
+
+    /** Runs the consumer for every selected keyframe of the sheets that share the factory of the keyframe. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static <T> void forEachSelectedKeyframe(UIKeyframes editor, Keyframe<?> keyframe, Consumer<Keyframe<T>> consumer)
+    {
+        if (editor == null || keyframe == null)
+        {
+            return;
+        }
+
+        for (UIKeyframeSheet sheet : editor.getGraph().getSheets())
+        {
+            if (sheet.channel.getFactory() != keyframe.getFactory())
+            {
+                continue;
+            }
+
+            for (Keyframe selected : sheet.selection.getSelected())
+            {
+                consumer.accept((Keyframe<T>) selected);
+            }
+        }
     }
 }

@@ -46,6 +46,7 @@ public final class FormRenderCommands implements AutoCloseable
     private int depth;
     private int featureDepth;
     private int offscreenDepth;
+    private MultiBufferSource targetOverride;
 
     public static FormRenderCommands get()
     {
@@ -140,6 +141,27 @@ public final class FormRenderCommands implements AutoCloseable
         return this.featureDepth > 0;
     }
 
+    /** Optional vertex target override for capture passes (outline hulls, mob recording). */
+    public MultiBufferSource getTargetOverride()
+    {
+        return this.targetOverride;
+    }
+
+    public void renderTo(MultiBufferSource target, Consumer<SubmitNodeStorage> submit)
+    {
+        MultiBufferSource previous = this.targetOverride;
+        this.targetOverride = target;
+
+        try
+        {
+            this.render(submit);
+        }
+        finally
+        {
+            this.targetOverride = previous;
+        }
+    }
+
     public boolean isOffscreen()
     {
         return this.offscreenDepth > 0;
@@ -202,7 +224,10 @@ public final class FormRenderCommands implements AutoCloseable
             {
                 this.featureDepth--;
             }
-            FormUtilsClient.getProvider().endBatch();
+            if (this.targetOverride == null)
+            {
+                FormUtilsClient.getProvider().endBatch();
+            }
             renderBuffers.endFrame();
         }
         finally

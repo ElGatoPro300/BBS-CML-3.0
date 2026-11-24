@@ -18,6 +18,12 @@ public class BodyPart extends ValueGroup
     public final ValueTransform transform = new ValueTransform("transform", new Transform());
     public final ValueString bone = new ValueString("bone", "");
     public final ValueBoolean useTarget = new ValueBoolean("useTarget", false);
+    /**
+     * Persistent id, unique among the parts of one {@link BodyPartManager}. Unlike
+     * {@link #getId()} (the list position) it survives removing or moving other
+     * parts. Empty only until the manager assigns one.
+     */
+    public final ValueString uid = new ValueString("uid", "");
 
     private IEntity entity = new StubEntity();
 
@@ -28,6 +34,12 @@ public class BodyPart extends ValueGroup
         this.add(this.transform);
         this.add(this.bone);
         this.add(this.useTarget);
+        this.add(this.uid);
+    }
+
+    public String getUid()
+    {
+        return this.uid.get();
     }
 
     public Form getForm()

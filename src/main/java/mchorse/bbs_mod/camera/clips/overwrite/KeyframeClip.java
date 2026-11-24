@@ -3,6 +3,7 @@ package mchorse.bbs_mod.camera.clips.overwrite;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.CameraClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -69,27 +70,88 @@ public class KeyframeClip extends CameraClip
 
         if (this.additive.get())
         {
-            if (!this.x.isEmpty()) position.point.x += this.x.interpolate(0F) - this.x.interpolate(t);
-            if (!this.y.isEmpty()) position.point.y += this.y.interpolate(0F) - this.y.interpolate(t);
-            if (!this.z.isEmpty()) position.point.z += this.z.interpolate(0F) - this.z.interpolate(t);
-            if (!this.yaw.isEmpty()) position.angle.yaw     += this.yaw.interpolate(0F).floatValue()   - this.yaw.interpolate(t).floatValue();
-            if (!this.pitch.isEmpty()) position.angle.pitch += this.pitch.interpolate(0F).floatValue() - this.pitch.interpolate(t).floatValue();
-            if (!this.roll.isEmpty()) position.angle.roll   += this.roll.interpolate(0F).floatValue()  - this.roll.interpolate(t).floatValue();
-            if (!this.fov.isEmpty()) position.angle.fov     += this.fov.interpolate(0F).floatValue()   - this.fov.interpolate(t).floatValue();
+            if (!this.x.isEmpty())
+            {
+                position.point.x += this.x.interpolate(0F)
+                    - ModifierClipOverlay.sampleDouble(context, this, this.x, t);
+            }
+
+            if (!this.y.isEmpty())
+            {
+                position.point.y += this.y.interpolate(0F)
+                    - ModifierClipOverlay.sampleDouble(context, this, this.y, t);
+            }
+
+            if (!this.z.isEmpty())
+            {
+                position.point.z += this.z.interpolate(0F)
+                    - ModifierClipOverlay.sampleDouble(context, this, this.z, t);
+            }
+
+            if (!this.yaw.isEmpty())
+            {
+                position.angle.yaw += this.yaw.interpolate(0F).floatValue()
+                    - ModifierClipOverlay.sampleFloat(context, this, this.yaw, t);
+            }
+
+            if (!this.pitch.isEmpty())
+            {
+                position.angle.pitch += this.pitch.interpolate(0F).floatValue()
+                    - ModifierClipOverlay.sampleFloat(context, this, this.pitch, t);
+            }
+
+            if (!this.roll.isEmpty())
+            {
+                position.angle.roll += this.roll.interpolate(0F).floatValue()
+                    - ModifierClipOverlay.sampleFloat(context, this, this.roll, t);
+            }
+
+            if (!this.fov.isEmpty())
+            {
+                position.angle.fov += this.fov.interpolate(0F).floatValue()
+                    - ModifierClipOverlay.sampleFloat(context, this, this.fov, t);
+            }
         }
         else
         {
-            if (!this.x.isEmpty()) position.point.x = this.x.interpolate(t);
-            if (!this.y.isEmpty()) position.point.y = this.y.interpolate(t);
-            if (!this.z.isEmpty()) position.point.z = this.z.interpolate(t);
-            if (!this.yaw.isEmpty()) position.angle.yaw = this.yaw.interpolate(t).floatValue();
-            if (!this.pitch.isEmpty()) position.angle.pitch = this.pitch.interpolate(t).floatValue();
-            if (!this.roll.isEmpty()) position.angle.roll = this.roll.interpolate(t).floatValue();
-            if (!this.fov.isEmpty()) position.angle.fov = this.fov.interpolate(t).floatValue();
+            if (!this.x.isEmpty())
+            {
+                position.point.x = ModifierClipOverlay.sampleDouble(context, this, this.x, t);
+            }
+
+            if (!this.y.isEmpty())
+            {
+                position.point.y = ModifierClipOverlay.sampleDouble(context, this, this.y, t);
+            }
+
+            if (!this.z.isEmpty())
+            {
+                position.point.z = ModifierClipOverlay.sampleDouble(context, this, this.z, t);
+            }
+
+            if (!this.yaw.isEmpty())
+            {
+                position.angle.yaw = ModifierClipOverlay.sampleFloat(context, this, this.yaw, t);
+            }
+
+            if (!this.pitch.isEmpty())
+            {
+                position.angle.pitch = ModifierClipOverlay.sampleFloat(context, this, this.pitch, t);
+            }
+
+            if (!this.roll.isEmpty())
+            {
+                position.angle.roll = ModifierClipOverlay.sampleFloat(context, this, this.roll, t);
+            }
+
+            if (!this.fov.isEmpty())
+            {
+                position.angle.fov = ModifierClipOverlay.sampleFloat(context, this, this.fov, t);
+            }
 
             if (!this.distance.isEmpty())
             {
-                double distance = this.distance.interpolate(t);
+                double distance = ModifierClipOverlay.sampleDouble(context, this, this.distance, t);
 
                 if (distance != 0D)
                 {

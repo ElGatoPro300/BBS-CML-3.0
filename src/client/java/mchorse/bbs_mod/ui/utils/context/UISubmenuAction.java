@@ -84,5 +84,11 @@ public class UISubmenuAction extends ContextAction
         {
             context.defer(this::open);
         }
+        else if (this.submenu != null && this.submenu.hasParent() && !this.submenu.isInsideChain(context))
+        {
+            /* The mouse left the row and is not in the submenu either: it closes, as a cascade does */
+            this.submenu.removeFromParent();
+            this.submenu = null;
+        }
     }
 }

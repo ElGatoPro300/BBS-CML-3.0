@@ -1,18 +1,169 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.array.ArrayModifier;
+import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
+import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.replays.UIReplayPicker;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
 {
     protected UITextbox string;
+    private UIButton replay;
+    private UIMemberSelector selector;
+    private UIReplayPicker picker;
+
+    private void chooseReplay(String uid)
+    {
+        this.setValue(uid);
+        this.showReplay();
+    }
+
+    /** Shows the replay of the key in the picker; it cannot be the replay that holds the modifier. */
+    private void showReplay()
+    {
+        UIFilmPanel panel = ReplayChoice.panelOf(this.picker.getContext());
+
+        this.picker.set(panel == null ? null : panel.getData(), this.keyframe.getValue(), panel == null ? null : panel.replayEditor.getReplay());
+    }
+    private Form memberForm;
+
+    /** The path typed: the key follows it, and so does the row chosen in the tree. */
+    private void typeMember(String path)
+    {
+        this.setValue(path);
+        this.selector.set(this.memberForm, path);
+    }
+
+    private void chooseMember(String path)
+    {
+        this.setValue(path);
+        this.string.setText(path);
+    }
+
+    /** Shows the tree of the form of the replay the Array points to at this key (the key of the replay track, or the stored one). */
+    private void showMember()
+    {
+        UIFilmPanel panel = ReplayChoice.panelOf(this.selector.getContext());
+        Form form = null;
+
+        if (panel != null && this.keyframe.getParent() instanceof KeyframeChannel<?> channel)
+        {
+            Replay carrier = panel.replayEditor.getReplay();
+            String id = channel.getId();
+            String[] segments = id.split("/");
+            String stored = "";
+
+            if (carrier != null && carrier.form.get() != null && segments.length > 1)
+            {
+                for (Modifier modifier : ModifierEvaluationOrder.merge(carrier.form.get().modifiers, carrier.contextModifiers))
+                {
+                    if (modifier instanceof ArrayModifier array && array.instanceId.get().equals(segments[1]))
+                    {
+                        stored = array.objectReplay.get();
+                    }
+                }
+            }
+
+            String uid = channel.getParent() instanceof ModifierKeyframeMaps maps
+                ? ModifierKeyframeResolver.resolveString(
+                    ModifierKeyframeContext.FILM_REPLAY, maps, id.substring(0, id.lastIndexOf('/')) + "/object_replay", this.keyframe.getTick(), stored
+                )
+                : stored;
+            Replay target = ReplayChoice.find(panel.getData(), uid);
+
+            form = target == null ? null : target.form.get();
+        }
+
+        this.memberForm = form;
+        this.selector.set(form, this.keyframe.getValue());
+    }
 
     public UIStringKeyframeFactory(Keyframe<String> keyframe, UIKeyframes editor)
     {
         super(keyframe, editor);
 
-        this.string = new UITextbox(1000, this::setValue);
+        /* The track of the replay a colour mask follows holds a uid: it is chosen from the replays of the film, not typed */
+        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && channel.getId().endsWith("/" + ColorMaskModifier.REPLAY))
+        {
+            this.replay = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) ->
+                ReplayChoice.open(b.getContext(), ReplayChoice.filmOf(b.getContext()), (uid) ->
+                {
+                    this.setValue(uid);
+                    b.label = ReplayChoice.label(ReplayChoice.filmOf(b.getContext()), uid);
+                }));
+
+            this.scroll.add(this.replay);
+
+            return;
+        }
+
+        /* The track of the replay an Array takes as its offset object holds a uid too: the same picker as the panel, so a uid cannot be mistyped.
+         * The editor is not in the tree yet while this is built, so the film is found the first time the picker is drawn. */
+        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && channel.getId().endsWith("/object_replay"))
+        {
+            this.picker = new UIReplayPicker(this::chooseReplay, this.scroll::resize)
+            {
+                private boolean ready;
+
+                @Override
+                public void render(UIContext context)
+                {
+                    if (!this.ready)
+                    {
+                        this.ready = true;
+                        UIStringKeyframeFactory.this.showReplay();
+                    }
+
+                    super.render(context);
+                }
+            };
+
+            this.scroll.add(this.picker);
+
+            return;
+        }
+
+        /* The track of the limb an Array takes as its offset object: the tree of forms and bones of the replay it points to, as in the panel,
+         * and under it the path as text, which keeps telling which limb was chosen when the form it belongs to is not the one shown */
+        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && channel.getId().endsWith("/object_member"))
+        {
+            this.selector = new UIMemberSelector(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER, this::chooseMember)
+            {
+                private boolean ready;
+
+                @Override
+                public void render(UIContext context)
+                {
+                    if (!this.ready)
+                    {
+                        this.ready = true;
+                        UIStringKeyframeFactory.this.showMember();
+                    }
+
+                    super.render(context);
+                }
+            };
+
+            this.scroll.add(this.selector);
+        }
+
+        this.string = new UITextbox(1000, this.selector == null ? this::setValue : this::typeMember);
         this.string.setText(keyframe.getValue());
 
         this.scroll.add(this.string);

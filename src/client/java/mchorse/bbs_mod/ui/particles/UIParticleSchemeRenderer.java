@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.ui.particles;
 
-import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.renderers.ParticleFormRenderer;
 import mchorse.bbs_mod.graphics.Draw;
@@ -14,7 +14,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.utils.PreviewTickClock;
 
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix3x2fc;
@@ -26,7 +25,6 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class UIParticleSchemeRenderer extends UIModelRenderer
 {
@@ -83,10 +81,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         GlStateManager._enableBlend(0);
         GlStateManager._enableDepthTest();
-        boolean shadersEnabled = BBSRendering.isIrisShadersEnabled();
-        VertexFormat format = shadersEnabled ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.PARTICLE;
-        RenderType layer = ParticleFormRenderer.getParticleLayer(shadersEnabled, false);
-        this.emitter.render(format, layer, stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
+        this.emitter.render(DefaultVertexFormat.PARTICLE, BBSShaders.vanilla(ParticleFormRenderer.PARTICLE_PIPELINE), stack, OverlayTexture.NO_OVERLAY, this.clock.getTransition());
         GlStateManager._disableDepthTest();
         GlStateManager._disableBlend(0);
 
