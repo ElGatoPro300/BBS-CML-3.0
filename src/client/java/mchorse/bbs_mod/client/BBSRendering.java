@@ -146,6 +146,12 @@ public class BBSRendering
         return framebufferController.isCustomSize();
     }
 
+    /** @return how many pixels of a target of this size fit in the length of one pixel of the axis the film preview does not squeeze, on x and on y */
+    public static float[] getPreviewStretch(int targetWidth, int targetHeight)
+    {
+        return framebufferController.previewStretch(targetWidth, targetHeight);
+    }
+
     public static void setCustomSize(boolean customSize)
     {
         setCustomSize(customSize, 0, 0);
