@@ -208,8 +208,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             FramebufferView.edge(this.form.width.get(), this.form.viewExtentX.get()),
             FramebufferView.edge(this.form.height.get(), this.form.viewExtentY.get()));
 
-        /* The forms inside are drawn into the framebuffer: the shells they leave for the end of their group are drawn there too, not after it */
-        try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
+        try
         {
             this.renderFramebuffer(context, framebuffer);
         }
@@ -239,7 +238,15 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             try (OffscreenScope scope = new OffscreenScope(context, framebuffer, halfX, halfY, bakeWorldLighting, this.lookAt))
             {
-                Runnable fill = () -> ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                /* The forms inside are drawn into the framebuffer, apart from the group of the form that holds this one: their silhouette is not on its screen. The quad is not inside: it is a part of that group and its
+                 * outline is cut by the silhouette of the whole group like the one of any other form */
+                Runnable fill = () ->
+                {
+                    try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
+                    {
+                        ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                    }
+                };
 
                 if (bakeWorldLighting)
                 {
