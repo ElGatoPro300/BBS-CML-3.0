@@ -263,6 +263,13 @@ public final class OutlineFlatPass
         /* A part of a mob measures the gradient and the Rainbow over the whole mob, not over its own rectangle */
         OutlineImmediateLayers.Space measured = formSpace != null ? formSpace : space;
 
+        /* The silhouette of the group is made now, before the program of the shells is set up: making it draws other forms with the same program, which leave it with no texture and no cut by the alpha of
+         * the image (the shell would then be the whole rectangle) */
+        if (OutlineGroupShells.usesPremask())
+        {
+            OutlineGroupShells.premask();
+        }
+
         /* The outline is in the plane of the image: the depth test pushes it behind the image (it is not moved), so it starts where the image does */
         RenderSystem.enablePolygonOffset();
         RenderSystem.polygonOffset(PUSH_SLOPE, PUSH_UNITS);
@@ -577,6 +584,9 @@ public final class OutlineFlatPass
         }
 
         boolean hidden = OutlineGeometryPaint.groupMask(program);
+
+        /* A mask that is made just now draws with other programs: the one of the shell is set again */
+        RenderSystem.setShader(() -> program);
 
         try
         {

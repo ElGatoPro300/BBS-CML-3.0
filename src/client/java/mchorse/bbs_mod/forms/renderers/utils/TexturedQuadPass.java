@@ -104,9 +104,10 @@ public final class TexturedQuadPass
 
         /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader (no light of the pack, no bloom).
          * A flat quad has no depth test there: it does not match the pack depth and would show stippled. The picture of a framebuffer form is
-         * the exception: nothing else of it is in the scene depth, and without the test it shows through walls. */
+         * the exception: nothing else of it is in the scene depth, and without the test it shows through walls. It is tested against the opaque depth of the pack, so it stays seen behind the soft
+         * forms (which write depth when they are nearly opaque) and is hidden by what is opaque. */
         if (SoftFlatDraw.tryDeferPostComposite(
-            color.a, form.noshadingOpacity.get(), ui, picking, false, spec.framebufferMode(), () -> faceDistanceSq(drawStack, quadXY),
+            color.a, form.noshadingOpacity.get(), ui, picking, false, spec.framebufferMode(), spec.framebufferMode(), () -> faceDistanceSq(drawStack, quadXY),
             () ->
             {
                 ShellGroupPasses.each(form, wholePlan, formOpacity, color.a, shellGlint,
