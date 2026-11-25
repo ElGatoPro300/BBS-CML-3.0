@@ -212,6 +212,7 @@ public class BBSSettings {
 	public static ValueFloat editorPreviewResolutionScale;
 	public static ValueBoolean editorClipAutoName;
 	public static ValueBoolean editorShowBlueCamera;
+	public static ValueString editorCml2Migration;
 
 	public static ValueFloat recordingCountdown;
 	public static ValueBoolean recordingSwipeDamage;
@@ -693,6 +694,7 @@ public class BBSSettings {
 		editorPreviewResolutionScale = builder.getFloat("preview_resolution_scale", 2F, 1F, 3F);
 		editorShowBlueCamera = builder.getBoolean("show_blue_camera", false);
 		editorShowBlueCamera.invisible();
+		editorCml2Migration = builder.getString("cml2_migration", "");
 
 		builder.category("recording");
 		recordingCountdown = builder.getFloat("countdown", 1.5F, 0F, 30F);
