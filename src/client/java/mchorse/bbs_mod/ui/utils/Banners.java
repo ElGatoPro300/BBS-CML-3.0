@@ -64,6 +64,7 @@ public class Banners
         Thread thread = new Thread(Banners::load, "BBS banner panel");
 
         thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY + 1);
         thread.start();
     }
 
@@ -148,6 +149,8 @@ public class Banners
                 if (!file.isFile())
                 {
                     download(banner.url, file);
+                    Thread.yield();
+                    Thread.sleep(35L);
                 }
 
                 if (file.isFile())

@@ -60,6 +60,11 @@ public class UIKeys
     public static final IKey NEWS_PRIORITY_VIEW = L10n.lang("bbs.ui.news.priority.view");
     public static final IKey NEWS_READ = L10n.lang("bbs.ui.news.read");
     public static final IKey NEWS_ALL = L10n.lang("bbs.ui.news.all");
+    public static final IKey NEWS_DOWNLOADING_BANNERS = L10n.lang("bbs.ui.news.downloading_banners");
+    public static final IKey NEWS_DOWNLOADING_BANNERS_SHORT = L10n.lang("bbs.ui.news.downloading_banners_short");
+    public static final IKey NEWS_LOADING_BANNERS = L10n.lang("bbs.ui.news.loading_banners");
+    public static final IKey NEWS_STATUS_DOWNLOADING = L10n.lang("bbs.ui.news.status_downloading");
+    public static final IKey NEWS_STATUS_LOADING = L10n.lang("bbs.ui.news.status_loading");
     public static final IKey TRANSFORMS_ROTATE2 = L10n.lang("bbs.ui.transforms.rotate2");
     public static final IKey TRANSFORMS_CONTEXT_RESET_ROTATION2 = L10n.lang("bbs.ui.transforms.context.reset_rotation2");
     public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");

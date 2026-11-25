@@ -15,14 +15,11 @@ import net.minecraft.client.MinecraftClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -35,8 +32,7 @@ public final class NewsService
         BBSMod.getAssetsFolder().toPath().resolve(FOLDER));
     private final int majorVersion = Integer.parseInt(FabricLoader.getInstance().getModContainer(BBSMod.MOD_ID)
         .orElseThrow().getMetadata().getVersion().getFriendlyString().split("\\.")[0]);
-    private final Map<String, Link> images = new HashMap<>();
-    private final Map<String, Long> attemptedImages = new HashMap<>();
+    private final GradualImageDownloader imageLoader = new GradualImageDownloader(this.source, FOLDER, LOGGER);
     private List<NewsArticle> entries = List.of();
     private PriorityAnnouncement priority;
     private AboutManifest about = AboutManifest.empty();
@@ -260,7 +256,7 @@ public final class NewsService
 
         if (force)
         {
-            this.attemptedImages.clear();
+            this.imageLoader.resetRetries();
         }
 
         this.aboutRefreshAt = now + 300_000L;
@@ -357,32 +353,25 @@ public final class NewsService
         }
     }
 
-    /** Requests only images actually rendered by a card or reader, with retry backoff. */
+    /** Requests only images actually rendered by a card or reader, drained gradually. */
     public Link image(String url)
     {
-        Link image = this.images.get(url);
+        return this.image(url, "");
+    }
 
-        if (image != null || System.currentTimeMillis() < this.attemptedImages.getOrDefault(url, 0L))
-        {
-            return image;
-        }
+    public Link image(String url, String label)
+    {
+        return this.imageLoader.request(url, label);
+    }
 
-        this.attemptedImages.put(url, System.currentTimeMillis() + 300_000L);
-        CompletableFuture.runAsync(() ->
-        {
-            try
-            {
-                Path path = this.source.image(url);
-                Link link = Link.assets(FOLDER + "/" + path.getFileName());
-                MinecraftClient.getInstance().execute(() -> this.images.put(url, link));
-            }
-            catch (Exception exception)
-            {
-                LOGGER.debug("Unable to load news image {}", url, exception);
-            }
-        });
+    public boolean isImageDownloading(String url)
+    {
+        return this.imageLoader.isDownloading(url);
+    }
 
-        return null;
+    public GradualImageDownloader.Status imageStatus()
+    {
+        return this.imageLoader.getStatus();
     }
 
     private record Snapshot(List<NewsArticle> articles, PriorityAnnouncement priority)
