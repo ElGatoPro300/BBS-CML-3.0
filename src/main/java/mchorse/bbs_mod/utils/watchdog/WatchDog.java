@@ -218,7 +218,9 @@ public class WatchDog implements Runnable
 
         return normalized.startsWith("textures/banners/news/")
             || normalized.equals("textures/banners/news")
-            || normalized.startsWith("textures/banners/online/")
-            || normalized.equals("textures/banners/online");
+            || normalized.startsWith("textures/banners/about/")
+            || normalized.equals("textures/banners/about")
+            || normalized.startsWith("textures/banners/home/")
+            || normalized.equals("textures/banners/home");
     }
 }

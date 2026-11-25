@@ -40,7 +40,7 @@ public class Banners
 {
     private static final String MANIFEST = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/Banners_Panel/banners.json";
     /** The texture picker skips anything under textures/banners, which is what we want. */
-    private static final String FOLDER = "textures/banners/online";
+    private static final String FOLDER = "textures/banners/home";
     private static final String CACHE = "banners.json";
     private static final int TIMEOUT = 5000;
     private static final long ROTATE_MS = 8000L;

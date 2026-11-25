@@ -142,7 +142,7 @@ public final class UIAboutBannerCard extends UIClickable<UIAboutBannerCard>
 
         if (this.entry.hasBanner())
         {
-            link = this.service.image(this.entry.banner(), this.entry.name());
+            link = this.service.aboutImage(this.entry.banner(), this.entry.name());
 
             if (link != null)
             {
@@ -195,7 +195,7 @@ public final class UIAboutBannerCard extends UIClickable<UIAboutBannerCard>
             context.batcher.icon(watermark, Colors.setA(Colors.WHITE, 0.25F),
                 bx + bw / 2F, by + BANNER_H / 2F, 0.5F, 0.5F);
 
-            boolean downloading = this.entry.hasBanner() && this.service.isImageDownloading(this.entry.banner());
+            boolean downloading = this.entry.hasBanner() && this.service.isAboutImageDownloading(this.entry.banner());
             boolean loadingGpu = link != null && BBSModClient.getTextures().isTextureLoading(link);
 
             if ((downloading || loadingGpu) && bw > 36)

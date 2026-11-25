@@ -5,6 +5,7 @@ import mchorse.bbs_mod.resources.Link;
 
 import org.slf4j.Logger;
 
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -55,40 +56,39 @@ public final class GradualImageDownloader
         }
     }
 
-    private record Request(String url, String label)
+    private record Request(String key, String url, String label, String folder, Path targetDir)
     {}
 
     private final NewsSource source;
-    private final String folder;
     private final Logger logger;
 
     private final Object lock = new Object();
     private final Map<String, Link> images = new ConcurrentHashMap<>();
     private final Map<String, Long> attemptedUntil = new ConcurrentHashMap<>();
     private final Deque<Request> queue = new ArrayDeque<>();
-    private final Set<String> queuedUrls = new HashSet<>();
+    private final Set<String> queuedKeys = new HashSet<>();
 
-    private String activeUrl;
+    private String activeKey;
     private String activeLabel = "";
     private boolean workerRunning;
     private int batchCompleted;
     private int batchTotal;
 
-    GradualImageDownloader(NewsSource source, String folder, Logger logger)
+    GradualImageDownloader(NewsSource source, Logger logger)
     {
         this.source = source;
-        this.folder = folder;
         this.logger = logger;
     }
 
-    public Link request(String url, String label)
+    public Link request(String url, String label, String folder, Path targetDir)
     {
         if (url == null || url.isBlank())
         {
             return null;
         }
 
-        Link cached = this.images.get(url);
+        String key = keyFor(folder, url);
+        Link cached = this.images.get(key);
 
         if (cached != null)
         {
@@ -97,7 +97,7 @@ public final class GradualImageDownloader
 
         long now = System.currentTimeMillis();
 
-        if (now < this.attemptedUntil.getOrDefault(url, 0L))
+        if (now < this.attemptedUntil.getOrDefault(key, 0L))
         {
             return null;
         }
@@ -106,7 +106,7 @@ public final class GradualImageDownloader
 
         synchronized (this.lock)
         {
-            if (url.equals(this.activeUrl) || !this.queuedUrls.add(url))
+            if (key.equals(this.activeKey) || !this.queuedKeys.add(key))
             {
                 return null;
             }
@@ -117,8 +117,8 @@ public final class GradualImageDownloader
                 this.batchTotal = 0;
             }
 
-            this.attemptedUntil.put(url, now + RETRY_COOLDOWN_MS);
-            this.queue.addLast(new Request(url, displayLabel));
+            this.attemptedUntil.put(key, now + RETRY_COOLDOWN_MS);
+            this.queue.addLast(new Request(key, url, displayLabel, folder, targetDir));
             this.batchTotal++;
 
             if (!this.workerRunning)
@@ -131,16 +131,18 @@ public final class GradualImageDownloader
         return null;
     }
 
-    public boolean isDownloading(String url)
+    public boolean isDownloading(String url, String folder)
     {
         if (url == null || url.isBlank())
         {
             return false;
         }
 
+        String key = keyFor(folder, url);
+
         synchronized (this.lock)
         {
-            return url.equals(this.activeUrl) || this.queuedUrls.contains(url);
+            return key.equals(this.activeKey) || this.queuedKeys.contains(key);
         }
     }
 
@@ -196,15 +198,15 @@ public final class GradualImageDownloader
 
                 if (next == null)
                 {
-                    this.activeUrl = null;
+                    this.activeKey = null;
                     this.activeLabel = "";
                     this.workerRunning = false;
 
                     return;
                 }
 
-                this.queuedUrls.remove(next.url());
-                this.activeUrl = next.url();
+                this.queuedKeys.remove(next.key());
+                this.activeKey = next.key();
                 this.activeLabel = next.label();
             }
 
@@ -212,11 +214,11 @@ public final class GradualImageDownloader
 
             try
             {
-                NewsSource.ImageFetch result = this.source.fetchImage(next.url());
+                NewsSource.ImageFetch result = this.source.fetchImage(next.url(), next.targetDir());
                 downloadedFromNetwork = result.downloaded();
-                Link link = Link.assets(this.folder + "/" + result.file().getFileName());
+                Link link = Link.assets(next.folder() + "/" + result.file().getFileName());
 
-                this.images.put(next.url(), link);
+                this.images.put(next.key(), link);
             }
             catch (Exception exception)
             {
@@ -227,7 +229,7 @@ public final class GradualImageDownloader
                 synchronized (this.lock)
                 {
                     this.batchCompleted++;
-                    this.activeUrl = null;
+                    this.activeKey = null;
                 }
             }
 
@@ -245,7 +247,7 @@ public final class GradualImageDownloader
 
                     synchronized (this.lock)
                     {
-                        this.activeUrl = null;
+                        this.activeKey = null;
                         this.activeLabel = "";
                         this.workerRunning = false;
                     }
@@ -254,6 +256,11 @@ public final class GradualImageDownloader
                 }
             }
         }
+    }
+
+    private static String keyFor(String folder, String url)
+    {
+        return folder + "|" + url;
     }
 
     private static String sanitizeLabel(String url, String label)

@@ -15,6 +15,7 @@ import net.minecraft.client.MinecraftClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -27,12 +28,14 @@ import java.util.concurrent.CompletableFuture;
 public final class NewsService
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(NewsService.class);
-    private static final String FOLDER = "textures/banners/news";
-    private final NewsSource source = new NewsSource(BBSMod.getLocalPath("cache/news").toPath(),
-        BBSMod.getAssetsFolder().toPath().resolve(FOLDER));
+    private static final String NEWS_FOLDER = "textures/banners/news";
+    private static final String ABOUT_FOLDER = "textures/banners/about";
+    private final Path newsAssets = BBSMod.getAssetsFolder().toPath().resolve(NEWS_FOLDER);
+    private final Path aboutAssets = BBSMod.getAssetsFolder().toPath().resolve(ABOUT_FOLDER);
+    private final NewsSource source = new NewsSource(BBSMod.getLocalPath("cache/news").toPath(), this.newsAssets);
     private final int majorVersion = Integer.parseInt(FabricLoader.getInstance().getModContainer(BBSMod.MOD_ID)
         .orElseThrow().getMetadata().getVersion().getFriendlyString().split("\\.")[0]);
-    private final GradualImageDownloader imageLoader = new GradualImageDownloader(this.source, FOLDER, LOGGER);
+    private final GradualImageDownloader imageLoader = new GradualImageDownloader(this.source, LOGGER);
     private List<NewsArticle> entries = List.of();
     private PriorityAnnouncement priority;
     private AboutManifest about = AboutManifest.empty();
@@ -361,12 +364,22 @@ public final class NewsService
 
     public Link image(String url, String label)
     {
-        return this.imageLoader.request(url, label);
+        return this.imageLoader.request(url, label, NEWS_FOLDER, this.newsAssets);
+    }
+
+    public Link aboutImage(String url, String label)
+    {
+        return this.imageLoader.request(url, label, ABOUT_FOLDER, this.aboutAssets);
     }
 
     public boolean isImageDownloading(String url)
     {
-        return this.imageLoader.isDownloading(url);
+        return this.imageLoader.isDownloading(url, NEWS_FOLDER);
+    }
+
+    public boolean isAboutImageDownloading(String url)
+    {
+        return this.imageLoader.isDownloading(url, ABOUT_FOLDER);
     }
 
     public GradualImageDownloader.Status imageStatus()

@@ -175,14 +175,14 @@ final class NewsSource
 
     Path image(String url) throws Exception
     {
-        return this.fetchImage(url).file();
+        return this.fetchImage(url, this.assets).file();
     }
 
-    ImageFetch fetchImage(String url) throws Exception
+    ImageFetch fetchImage(String url, Path targetFolder) throws Exception
     {
         String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
             .digest(url.getBytes(StandardCharsets.UTF_8)));
-        Path file = this.assets.resolve(hash + ".png");
+        Path file = targetFolder.resolve(hash + ".png");
 
         if (Files.isRegularFile(file))
         {
