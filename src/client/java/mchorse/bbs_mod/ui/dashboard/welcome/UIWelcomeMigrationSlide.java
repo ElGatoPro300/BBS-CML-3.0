@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIProgressBarRenderer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -24,7 +25,6 @@ public class UIWelcomeMigrationSlide extends UIElement
     private static final int COLOR_WARN = 0xFFFFBB44;
     private static final int COLOR_ERROR = 0xFFFF5555;
     private static final int COLOR_HINT = 0xFF888899;
-    private static final int COLOR_PROGRESS = 0xFF44AAFF;
 
     private final UILabel title;
     private final UILabel subtitle;
@@ -81,33 +81,6 @@ public class UIWelcomeMigrationSlide extends UIElement
         }
     }
 
-    private void renderProgressBar(UIContext context, int cx, int barY, float progress)
-    {
-        int barW = 240;
-        int barH = 5;
-        int barX = cx - barW / 2;
-
-        context.batcher.box(barX, barY, barX + barW, barY + barH, 0x44FFFFFF);
-
-        if (progress >= 0F)
-        {
-            int fillW = Math.round(barW * progress);
-
-            if (fillW > 0)
-            {
-                context.batcher.box(barX, barY, barX + fillW, barY + barH, COLOR_PROGRESS);
-            }
-        }
-        else
-        {
-            int sweepW = 60;
-            float phase = (System.currentTimeMillis() % 1200L) / 1200F;
-            int offset = Math.round((barW - sweepW) * phase);
-
-            context.batcher.box(barX + offset, barY, barX + offset + sweepW, barY + barH, COLOR_PROGRESS);
-        }
-    }
-
     @Override
     public void render(UIContext context)
     {
@@ -122,14 +95,14 @@ public class UIWelcomeMigrationSlide extends UIElement
             String text = font.limitToWidth(UIKeys.CML2_MIGRATION_SCANNING.get(), maxWidth);
 
             context.batcher.text(text, cx - font.getWidth(text) / 2, statusY, Colors.WHITE, true);
-            this.renderProgressBar(context, cx, statusY + 18, -1F);
+            UIProgressBarRenderer.renderCentered(context, cx, statusY + 18, 240, -1F);
         }
         else if (snap.state() == GradualFilmConverter.State.RUNNING)
         {
             String text = font.limitToWidth(UIKeys.CML2_MIGRATION_PROGRESS.format(snap.processed(), snap.total()).get(), maxWidth);
 
             context.batcher.text(text, cx - font.getWidth(text) / 2, statusY, Colors.WHITE, true);
-            this.renderProgressBar(context, cx, statusY + 18, snap.progress());
+            UIProgressBarRenderer.renderCentered(context, cx, statusY + 18, 240, snap.progress());
 
             if (!snap.currentFilm().isEmpty())
             {

@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIProgressBarRenderer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -26,7 +27,6 @@ public class UICml2MigrationOverlay extends UIOverlayPanel
     private static final int COLOR_WARN = 0xFFFFBB44;
     private static final int COLOR_ERROR = 0xFFFF5555;
     private static final int COLOR_HINT = 0xFF99A3B5;
-    private static final int COLOR_PROGRESS = 0xFF44AAFF;
 
     private final UIText warningText;
     private final UIToggle includeAmbiguous;
@@ -174,7 +174,7 @@ public class UICml2MigrationOverlay extends UIOverlayPanel
         if (state == GradualFilmConverter.State.SCANNING)
         {
             context.batcher.text(font.limitToWidth(UIKeys.CML2_MIGRATION_SCANNING.get(), width), left, y, Colors.WHITE, true);
-            this.renderBar(context, left, y + 14, width, -1F);
+            UIProgressBarRenderer.render(context, left, y + 14, width, -1F);
 
             return;
         }
@@ -211,7 +211,7 @@ public class UICml2MigrationOverlay extends UIOverlayPanel
             String label = UIKeys.CML2_MIGRATION_PROGRESS.format(snap.processed(), snap.total()).get();
 
             context.batcher.text(font.limitToWidth(label, width), left, y, Colors.WHITE, true);
-            this.renderBar(context, left, y + 14, width, snap.progress());
+            UIProgressBarRenderer.render(context, left, y + 14, width, snap.progress());
 
             if (!snap.currentFilm().isEmpty())
             {
@@ -228,7 +228,7 @@ public class UICml2MigrationOverlay extends UIOverlayPanel
             String done = "\u2714 " + UIKeys.CML2_MIGRATION_DONE.format(snap.converted(), snap.warnings(), snap.failed()).get();
 
             context.batcher.text(font.limitToWidth(done, width), left, y, COLOR_SUCCESS, true);
-            this.renderBar(context, left, y + 14, width, 1F);
+            UIProgressBarRenderer.render(context, left, y + 14, width, 1F);
 
             return;
         }
@@ -247,31 +247,6 @@ public class UICml2MigrationOverlay extends UIOverlayPanel
             String failed = "\u2716 " + UIKeys.CML2_MIGRATION_FAILED.format(snap.error()).get();
 
             context.batcher.text(font.limitToWidth(failed, width), left, y, COLOR_ERROR, true);
-        }
-    }
-
-    private void renderBar(UIContext context, int x, int y, int width, float progress)
-    {
-        int height = 5;
-
-        context.batcher.box(x, y, x + width, y + height, 0x44FFFFFF);
-
-        if (progress >= 0F)
-        {
-            int fill = Math.round(width * progress);
-
-            if (fill > 0)
-            {
-                context.batcher.box(x, y, x + fill, y + height, COLOR_PROGRESS);
-            }
-        }
-        else
-        {
-            int sweep = Math.min(60, width / 3);
-            float phase = (System.currentTimeMillis() % 1200L) / 1200F;
-            int offset = Math.round((width - sweep) * phase);
-
-            context.batcher.box(x + offset, y, x + offset + sweep, y + height, COLOR_PROGRESS);
         }
     }
 }
