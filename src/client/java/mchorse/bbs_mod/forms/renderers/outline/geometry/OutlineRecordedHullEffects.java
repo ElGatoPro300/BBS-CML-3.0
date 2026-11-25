@@ -91,7 +91,7 @@ final class OutlineRecordedHullEffects
             return;
         }
 
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
 
         for (ColorPassPlan.Step step : plan.steps())
         {
@@ -114,7 +114,7 @@ final class OutlineRecordedHullEffects
      */
     private static void pass(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, Predicate<OutlineGeometryStyle> only, boolean effect, ColorBounds bounds, MatrixStack stack, float opacity, int mask, Matrix4f base, int atlas)
     {
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
         Supplier<ShaderProgram> programs = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
 
         ModelSurfaceColorPass.renderAddedPasses(plan, bounds, stack, programs, new Color().set(1F, 1F, 1F, opacity), (selected, shade, lit) ->

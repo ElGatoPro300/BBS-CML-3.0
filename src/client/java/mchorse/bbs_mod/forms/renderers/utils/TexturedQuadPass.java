@@ -40,6 +40,7 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -313,6 +314,20 @@ public final class TexturedQuadPass
         }
 
         RenderSystem.setShader(shader);
+
+        /* The vertices of the quad carry the normal already turned by the matrix of its stack: the program of BBS (the post-composite draw of No shading) must not turn it again with the NormalMat of
+         * the last model it drew (a preview of the UI turned by the cursor), nor read the Unlit of the last framebuffer it filled */
+        ShaderProgram drawn = RenderSystem.getShader();
+
+        if (drawn != null && drawn.getUniform("NormalMat") != null)
+        {
+            drawn.getUniform("NormalMat").set(new Matrix3f());
+        }
+
+        if (drawn != null && drawn.getUniform("Unlit") != null)
+        {
+            drawn.getUniform("Unlit").set(0F);
+        }
 
         if (!spec.framebufferMode())
         {

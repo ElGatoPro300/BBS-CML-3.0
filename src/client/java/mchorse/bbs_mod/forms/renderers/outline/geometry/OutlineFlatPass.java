@@ -240,7 +240,7 @@ public final class OutlineFlatPass
         /* A draw replayed from a queue leaves depth to the order of the queue */
         boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
 
         /* The space the gradient and the hue of the rainbow are measured in: the rectangle of the form, in its own units (the geometry is drawn in the space of
          * the stack, so the way back to the form is the inverse of its matrix) */
@@ -664,7 +664,7 @@ public final class OutlineFlatPass
             return;
         }
 
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
         Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
 
