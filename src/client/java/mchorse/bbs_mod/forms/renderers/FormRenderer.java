@@ -181,11 +181,6 @@ public abstract class FormRenderer <T extends Form>
         try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
             OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
         {
-            if (preBody != null)
-            {
-                OutlineGroupShells.premask();
-            }
-
             if (!isPicking && !shadowCaster)
             {
                 OutlineGroupShells.note(this.form);

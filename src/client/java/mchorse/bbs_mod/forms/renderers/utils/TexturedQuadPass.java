@@ -101,10 +101,11 @@ public final class TexturedQuadPass
             (pass) -> drawShellGlint(pass, form, drawStack, quadXY, uvXY, texture, still, light, ui || picking, space)
         );
 
-        /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
-         * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
+        /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader (no light of the pack, no bloom).
+         * A flat quad has no depth test there: it does not match the pack depth and would show stippled. The picture of a framebuffer form is
+         * the exception: nothing else of it is in the scene depth, and without the test it shows through walls. */
         if (SoftFlatDraw.tryDeferPostComposite(
-            color.a, form.noshadingOpacity.get(), ui, picking, false, false, () -> faceDistanceSq(drawStack, quadXY),
+            color.a, form.noshadingOpacity.get(), ui, picking, false, spec.framebufferMode(), () -> faceDistanceSq(drawStack, quadXY),
             () ->
             {
                 ShellGroupPasses.each(form, wholePlan, formOpacity, color.a, shellGlint,

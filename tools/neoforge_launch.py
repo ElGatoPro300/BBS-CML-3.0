@@ -135,7 +135,8 @@ def main():
 
     jvm = expand(data["arguments"]["jvm"], variables)
     game = expand(data["arguments"]["game"], variables)
-    command = [args.java or find_java(), "-Xmx4G", "-Dbbs.debug.render=true"] + jvm + [data["mainClass"]] + game
+    extra = os.environ.get("BBS_NEOFORGE_JVM_ARGS", "").split()
+    command = [args.java or find_java(), "-Xmx4G"] + extra + jvm + [data["mainClass"]] + game
 
     print("Launching " + args.profile + " (" + args.version + ")")
 
