@@ -152,8 +152,18 @@ public abstract class FormRenderer <T extends Form>
             mask.stencilMap = map;
             preBody = () ->
             {
-                map.setup();
-                this.render(mask);
+                /* The silhouette is made in the middle of the draw of this form, and it draws the form and its parts again: what those draws leave in the state they share (the pose of a model that a part uses too) is put back */
+                Runnable keep = this.keepDrawState();
+
+                try
+                {
+                    map.setup();
+                    this.render(mask);
+                }
+                finally
+                {
+                    keep.run();
+                }
             };
         }
 
@@ -211,6 +221,17 @@ public abstract class FormRenderer <T extends Form>
         context.light = light;
 
         this.form.unapplyStates();
+    }
+
+    /**
+     * Notes the state that a draw of this form leaves in things that other forms share (a model is one for every form that uses it), so a draw of the form or its parts that runs in the middle of its own
+     * (the silhouette of its group) does not change what the rest of its draw sees.
+     *
+     * @return what puts that state back
+     */
+    protected Runnable keepDrawState()
+    {
+        return () -> {};
     }
 
     protected void applyTransforms(MatrixStack stack, boolean origin, float transition)
