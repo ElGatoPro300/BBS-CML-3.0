@@ -12,7 +12,6 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
@@ -28,7 +27,6 @@ import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -301,44 +299,6 @@ public final class TexturedQuadPass
             new double[] {0D, 0D, -1D},
             SOFT_FACE_NEAR_BIAS
         );
-    }
-
-    /**
-     * The emission pass of a framebuffer form for a flat image (a billboard): the quad is drawn with the program of the model in its emission mode, which writes the color of the image and the
-     * emission of its {@code _s} as alpha. Nothing is drawn when the image has no {@code _s}.
-     *
-     * @param link    the link of the image, whose {@code _s} is looked for
-     * @param opacity the opacity of the form
-     */
-    public static void drawEmissionSource(Link link, Texture albedo, MatrixStack matrices, float[] quadXY, float[] uvXY, float opacity)
-    {
-        if (opacity <= 0F || !FramebufferEmission.bind(link))
-        {
-            return;
-        }
-
-        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
-
-        gameRenderer.getLightmapTextureManager().enable();
-        gameRenderer.getOverlayTexture().setupOverlayColor();
-
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        RenderSystem.setShaderTexture(0, albedo.id);
-        RenderSystem.setShader(BBSShaders::getModel);
-        RenderSystem.disableBlend();
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.disableCull();
-
-        try
-        {
-            BufferRenderer.drawWithGlobalProgram(buildQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, matrices, new Color().set(1F, 1F, 1F, 1F), quadXY, uvXY, OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, 1F));
-        }
-        finally
-        {
-            gameRenderer.getLightmapTextureManager().disable();
-            gameRenderer.getOverlayTexture().teardownOverlayColor();
-        }
     }
 
     /**

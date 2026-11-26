@@ -1,6 +1,6 @@
 # Framebuffer form: PBR for what is drawn inside (emission first) — blueprint
 
-> **Status:** **Blueprint, nothing implemented.** FP0 ✅, FP1 ✅ (compiled, not tested in game), FP2 🔶 (billboard and extruded done, compiled, not tested; the rest pending, section 11), FP3 ⬜, FP4 ⬜, FP5 ⬜. One phase per request; each phase is marked ✅ here when it lands.
+> **Status:** **Blueprint, nothing implemented.** FP0 ✅, FP1 ✅ (compiled, not tested in game), FP2 ⬜, FP3 ⬜, FP4 ⬜, FP5 ⬜. One phase per request; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (the framebuffer under a pack, sections 14 to 227), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the emission boost, `PackEmission`).
 
 ## 1. Problem
@@ -40,7 +40,7 @@ A mask picks zones but carries no value per pixel. Emission, roughness, metalnes
 
 **FP1 ✅ (compiled; not tested in game; section 10) — Emission, the additive redraw.** The material pass writes an **emission buffer**: the model parts are redrawn into a second pooled buffer with the color of each texel multiplied by its emission (the `_s` of the part: the alpha in LabPBR, the blue in SEUS), coverage from the albedo (P-FP3). The quad is then drawn again over the first draw with that buffer as texture, additive blend and `PackEmission` (`bbsEmission`) as the luminous paint does (`TexturedQuadPass#drawQuad`, `FlatQuadGlow`), so each emissive texel blooms in its own color. The skip rules (P-FP2), the setting (P-FP4) and its strings in all the languages. The shader flag in `model.fsh` / `model.json`. Result: the emissive texels of a model inside a framebuffer bloom.
 
-**FP2 🔶 (section 11) — The rest of the contents for emission.** What is not a model form writes its emission too: luminous outline and luminous paint inside the buffer (emission 1, as outside), the glow of the color modifiers, labels, billboards, items and blocks with their own `_s`.
+**FP2 — The rest of the contents for emission.** What is not a model form writes its emission too: luminous outline and luminous paint inside the buffer (emission 1, as outside), the glow of the color modifiers, labels, billboards, items and blocks with their own `_s`.
 
 **FP3 — The holder: roughness and metalness.** `FramebufferPbrTexture` (the wrapper of the color buffer whose specular texture is a second buffer, red and green of the `_s` of each part), registered in `IrisUtils#setup`, tracked when the buffer is created; the lifetime with the pool (Iris already drops the holder when the GL texture is deleted, `MixinGlStateManager`). The pass writes red (smoothness) and green (reflectance); **alpha and blue stay at 0** so the pack does not also read an emission from them. The intensities of the materials of the form apply (P-FP6).
 
@@ -111,18 +111,3 @@ Run on Complementary Reimagined (r5.9.3 and r5.8.1 are in `run/shaderpacks`), wi
 6. **Not verified:** the GLSL is read by the game when it loads (a compile error shows in the log as a failed program); the look under Complementary and other packs; the cost with several framebuffer forms.
 
 **To test in game (shader pack with LabPBR, a model with an `_s` whose alpha has emission):** the model inside a framebuffer form (as a body part and on its own) blooms where the `_s` says, in its own color; the same model outside the framebuffer looks alike; the setting off: no bloom and no extra cost; a model with no `_s`: nothing changes; two framebuffer forms of the same size; a framebuffer inside a framebuffer; the form at 50 % opacity; no shader pack: nothing changes.
-
-## 11. FP2 notes: flat images in the emission pass (compiled; not tested in game)
-
-**Done.** The billboard (and the video, which extends it) and the extruded image write their emission in the pass, like the model form: both bind the image by its link, so `TextureManager#bindTexture(Link)` puts its `_s` in the slot 4, and they draw with the program of the model in its emission mode.
-- `BillboardFormRenderer#renderModel`: while the pass runs it calls `TexturedQuadPass#drawEmissionSource` (the quad of the image, no blending, depth on) instead of the usual `submit`; `drawsEmission()` is true.
-- `ExtrudedFormRenderer#renderModel`: the same early branch (`renderEmission`: the geometry of the image through `ModelVAORenderer` with the model program).
-- `FramebufferEmission#bind` returns whether the texture has an `_s`; an image with none draws nothing in the pass.
-
-**Not done (left for FP2b, in this order of value):**
-1. **Luminous paint, luminous outline and glow of what is inside the buffer** (emission 1, in their own color). They are drawn by passes of their own (`ModelSurfaceColorPass`, `OutlineGeometryRenderer`, `GlowRenderer`) that the emission pass cuts off; each needs a flat emission draw with the color and the intensity of the effect.
-2. **Labels** (text has no `_s`; only its glow and outline matter, same as 1).
-3. **Items, blocks and structures** (their textures are atlas sprites, whose PBR companions live in the atlas, not in a link of BBS): needs a way to find the `_s` of a sprite.
-4. **The video** has no link (its frames are a texture of the player), so it never has an `_s`.
-
-**To test in game (shader pack with LabPBR, a billboard or an extruded image with a `_s` that has emission):** inside a framebuffer form, the emissive texels of the image bloom; an image with no `_s` does nothing; the setting off: no bloom.

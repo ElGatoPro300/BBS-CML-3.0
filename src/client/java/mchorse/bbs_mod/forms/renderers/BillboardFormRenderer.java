@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -78,12 +77,6 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         );
 
         this.renderModel(format, shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
-    }
-
-    @Override
-    protected boolean drawsEmission()
-    {
-        return true;
     }
 
     /** Whether the image never changes, so the field of its silhouette for the outline is kept (a video overrides it: its frames change). */
@@ -179,17 +172,6 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         float[] quadXY = {TLx, TLy, BRx, TLy, TLx, BRy, BRx, BRy};
         float[] uvXY = {uvQuad.p1.x, uvQuad.p1.y, uvQuad.p2.x, uvQuad.p2.y, uvQuad.p3.x, uvQuad.p3.y, uvQuad.p4.x, uvQuad.p4.y};
-
-        /* The emission pass of a framebuffer form draws only the emission of the image */
-        if (FramebufferEmission.active())
-        {
-            if (!ui && !picking)
-            {
-                TexturedQuadPass.drawEmissionSource(this.form.texture.get(), texture, matrices, quadXY, uvXY, color.a);
-            }
-
-            return;
-        }
 
         TexturedQuadPass.submit(new TexturedQuadPass.Spec(
             this.form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light,

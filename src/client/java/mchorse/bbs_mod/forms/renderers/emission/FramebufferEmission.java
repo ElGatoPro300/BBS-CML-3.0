@@ -95,12 +95,8 @@ public final class FramebufferEmission
         }
     }
 
-    /**
-     * Called when a texture is bound by its link to the first slot during the pass: the {@code _s} of it goes to the slot of the emission (nothing when it has none).
-     *
-     * @return whether the texture has an {@code _s}
-     */
-    public static boolean bind(Link link)
+    /** Called when a texture is bound by its link to the first slot during the pass: the {@code _s} of it goes to the slot of the emission (nothing when it has none). */
+    public static void bind(Link link)
     {
         Texture specular = specularOf(link);
 
@@ -110,8 +106,6 @@ public final class FramebufferEmission
         }
 
         RenderSystem.setShaderTexture(SLOT, specular == null ? 0 : specular.id);
-
-        return specular != null;
     }
 
     private static Texture specularOf(Link link)
