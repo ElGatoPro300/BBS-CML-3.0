@@ -45,6 +45,7 @@ import java.util.Set;
 public class IrisUtils
 {
     private static Set<Texture> textureSet = new HashSet<>();
+    private static final Map<Integer, FramebufferSpecularTexture> FRAMEBUFFER_SPECULARS = new HashMap<>();
     private static ShaderProperties properties;
     private static int offscreenDepth;
 
@@ -146,6 +147,27 @@ public class IrisUtils
     public static void setup()
     {
         PBRTextureLoaderRegistry.INSTANCE.register(IrisTextureWrapper.class, new IrisTextureWrapperLoader());
+        PBRTextureLoaderRegistry.INSTANCE.register(FramebufferSpecularTexture.class, new FramebufferSpecularTexture.Loader());
+    }
+
+    /** Tells Iris that the color texture of a framebuffer form has a specular companion: the third attachment of its buffer. Once per buffer (the ids do not change). */
+    public static void trackFramebufferSpecular(int colorId, int specularId)
+    {
+        FramebufferSpecularTexture texture = new FramebufferSpecularTexture(colorId, specularId);
+
+        FRAMEBUFFER_SPECULARS.put(colorId, texture);
+        TextureTracker.INSTANCE.trackTexture(colorId, texture);
+    }
+
+    /** Says whether the specular attachment of the buffer holds what the last fill wrote (otherwise the pack gets the default specular texture). */
+    public static void presentFramebufferSpecular(int colorId, boolean valid)
+    {
+        FramebufferSpecularTexture texture = FRAMEBUFFER_SPECULARS.get(colorId);
+
+        if (texture != null)
+        {
+            texture.valid = valid;
+        }
     }
 
     public static void trackTexture(Texture texture)

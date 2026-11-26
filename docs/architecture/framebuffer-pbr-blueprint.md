@@ -1,6 +1,6 @@
 # Framebuffer form: PBR for what is drawn inside (emission first) — blueprint
 
-> **Status:** **Blueprint; the design changed after the spike of section 11.** FP0 ✅ (closed). FP1 (the second-pass emission, section 10) is committed but **superseded**: it is replaced by FP1m to FP3m below, which fill the buffer once with a second attachment. FP2 and FP2b (other forms, luminous effects in the second-pass design) were implemented and **reverted** (commits `6f5e62f52`, `f037dc90c` and their reverts). FP1m ✅ (compiled, not tested in game), FP2m ✅ (tested in game with a generated _s, section 13), FP3m ✅ (compiled, not tested in game; section 14), FP4 ⬜ (holder: roughness, metalness), FP5 ⬜ (normals), FP6 ⬜; the families other than the model form are only proposed (FP7 to FP9, section 5b). One phase per request; each phase is marked ✅ here when it lands.
+> **Status:** **Blueprint; the design changed after the spike of section 11.** FP0 ✅ (closed). FP1 (the second-pass emission, section 10) is committed but **superseded**: it is replaced by FP1m to FP3m below, which fill the buffer once with a second attachment. FP2 and FP2b (other forms, luminous effects in the second-pass design) were implemented and **reverted** (commits `6f5e62f52`, `f037dc90c` and their reverts). FP1m ✅ (compiled, not tested in game), FP2m ✅ (tested in game with a generated _s, section 13), FP3m ✅ (tested in game; section 14), FP4 ✅ (compiled; test in game pending, section 15) (holder: roughness, metalness), FP5 ⬜ (normals), FP6 ⬜; the families other than the model form are only proposed (FP7 to FP9, section 5b). One phase per request; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (the framebuffer under a pack, sections 14 to 227), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the emission boost, `PackEmission`).
 
 ## 1. Problem
@@ -46,9 +46,9 @@ A mask picks zones but carries no value per pixel. Emission, roughness, metalnes
 
 **FP2m ✅ (tested in game; section 13) — The `_s` in the program of the model.** The `_s` of the texture being bound goes to a sampler of the model program (the hook of `TextureManager#bindTexture(Link)`; a texture with no `_s` binds nothing); the alpha of the `_s` (LabPBR, 255 meaning none) is the strength written in the second attachment, the color being the albedo. A model with no `_s` writes 0, so it does not bloom and the buffer can be skipped when nothing in the form has an `_s` (the skip rules of P-FP2). Needs textures with an `_s` to test.
 
-**FP3m ✅ (compiled; section 14) — The luminous effects.** Luminous paint and glow derived from the uniforms the model program already receives for its color effects, written in the second attachment so they bloom inside the buffer without an `_s`. The luminous outline (Geometry) uses its own program and is a later step.
+**FP3m ✅ (tested in game; section 14) — The luminous effects.** Luminous paint and glow derived from the uniforms the model program already receives for its color effects, written in the second attachment so they bloom inside the buffer without an `_s`. The luminous outline (Geometry) uses its own program and is a later step.
 
-**FP4 — The holder: roughness and metalness.** `FramebufferPbrTexture` (the wrapper of the color buffer whose specular texture is a third attachment, the red and green of the `_s` of each part), registered in `IrisUtils#setup`; Iris drops the holder when the GL texture is deleted. Alpha and blue stay 0 so the pack does not also read an emission from them. The intensities of the materials of the form apply (P-FP6).
+**FP4 ✅ (compiled; section 15) — The holder: roughness and metalness.** `FramebufferPbrTexture` (the wrapper of the color buffer whose specular texture is a third attachment, the red and green of the `_s` of each part), registered in `IrisUtils#setup`; Iris drops the holder when the GL texture is deleted. Alpha and blue stay 0 so the pack does not also read an emission from them. The intensities of the materials of the form apply (P-FP6).
 
 **FP5 — Normals.** A further attachment with the normal map, through the same holder. The view of the buffer is orthographic and fixed, so its view space is the local space of the quad; the normal of each pixel is written in it and encoded as LabPBR expects. Needs the tangent frame of each face in the shader.
 
@@ -189,7 +189,7 @@ Two mistakes of the spike that the real version must not repeat:
 
 **To test without PBR textures:** a generated specular texture was written next to the skin of the steve model, `run/config/bbs/assets/models/player/steve/El_Redstoniano skin 2025_s.png` (git-ignored): emission 200 on the head (base layer), none elsewhere. A model form that uses that skin, inside a framebuffer form, with a shader pack: only the head blooms. A model with another skin: nothing blooms. Without a shader pack or with the setting off: nothing changes. **Result in game (Complementary):** only the head of a model with that skin blooms inside a framebuffer form; models with another skin do not; the UIs are right. The generated file is **kept** as the test texture for the next phases (it is in `run/`, which is git-ignored).
 
-## 14. FP3m notes: luminous paint and glow (compiled; not tested in game)
+## 14. FP3m notes: luminous paint and glow (tested in game)
 
 **Finding.** The color effects do not go through the model program: a glow and a luminous paint are redraws of the form with the program `surface_emission`, whose fragment already computes what the effect adds (`bbsApplyColorMask(albedo) * vertexColor`, masks and fog included). So no uniform has to be re-derived: the same value is written in the second attachment.
 
@@ -205,3 +205,23 @@ Two mistakes of the spike that the real version must not repeat:
 4. Only effects drawn with the program `surface_emission` through the VAO path (`ModelVAORenderer`, `BOBJModelVAO`) are covered.
 
 **To test in game (shader pack, no PBR needed):** a model form inside a framebuffer form with a luminous Paint, then with a Glow: it blooms in the color of the effect; with a mask (e.g. a region) only inside it; on the steve model with the generated `_s`, paint plus `_s`: the head blooms and the paint blooms over it; without the effect nothing changes; the UIs and the buffer without shaders as always.
+
+**Result in game (Complementary):** paint luminoso, glow, masks and the composition with the `_s` work. A **negative glow made the model transparent** inside the framebuffer: a color effect must change the color of the form and never its coverage, and the alpha of the buffer is the transparency of the quad; the factors a pass sets on the way to its program lowered it. Fixed: while a framebuffer form is filled (`FramebufferEmission#enterFill` / `#exitFill`), a draw with the program of the effects or of the darkening closes the alpha channel of the first attachment (`glColorMaski(0, ...)`) and `afterDraw` opens it again, whether or not the second attachment is used.
+
+## 15. FP4 notes: roughness and metalness through the holder (compiled; not tested in game)
+
+**What was built.**
+- A **third attachment** of the pooled buffer, written by the model program: `model.fsh` writes `specularColor = (specular.r, specular.g, 0, 0)` from the same `Sampler4` of FP2m, so the smoothness and the reflectance of the `_s` reach the buffer while the **blue (porosity) and the alpha (emission) stay 0**: the pack must not read an emission from here (the emission goes by the second attachment). Only the model program opens its mask (`glColorMaski(2, ...)`) and its blend is off (`glDisablei`): the channels are data, the nearest surface replaces what is there.
+- `FramebufferSpecularTexture` (`utils/iris`), registered in `IrisUtils#setup` with its loader: a texture with no file whose **specular texture is the third attachment** while `valid`, and the default specular texture of Iris when it is not. `IrisUtils#trackFramebufferSpecular` tracks it by the GL id of the color texture when the attachments are created (once per pooled buffer); Iris drops the holder when that texture is deleted.
+- `FramebufferEmission#publish`, called from `FramebufferFormRenderer` after each fill: `valid` is true only when the fill had the attachments and met some `_s`; a fill that left them out (a form with no PBR between probes) gives the pack the default specular texture, not an old picture. The normal texture of the holder is the default one (FP5).
+- The quad needs nothing else: the pack binds the specular of the color texture when it draws the quad in the world (FP0 showed that Iris binds it and the pack reads it).
+
+**Limits.**
+1. **The intensities of the materials of the form** (`MaterialDrawSettings`, P-FP6) are not applied to this specular (they only exist in the programs of the pack).
+2. The third attachment is **one more texture per pooled buffer** (memory, counted by `FramebufferPool`), created with the second one.
+3. The soft or after-the-frame draws of the quad replay later, when `valid` may have changed (the flag is per buffer, not per draw).
+4. A pack that reads the specular differently from Complementary may show other results; only Complementary was seen.
+
+**Test texture.** The generated `_s` of the steve skin now also has the **torso (base layer) at smoothness 255 and reflectance 255** (a mirror-like metal), the head keeping its emission 200.
+
+**To test in game (shader pack with LabPBR, the steve model with that skin inside a framebuffer form):** the torso looks metallic and reflective (as it did with the constant of the spike of FP0), the head still blooms, the rest as always; a model with another skin looks the same as before; the UIs and the buffer without shaders unchanged.

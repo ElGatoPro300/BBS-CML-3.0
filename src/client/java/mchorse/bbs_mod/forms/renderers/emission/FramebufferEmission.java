@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 
 import net.minecraft.client.gl.GlUniform;
@@ -138,24 +139,31 @@ public final class FramebufferEmission
     {
         Texture main = framebuffer.getMainTexture();
 
-        if (framebuffer.textures.size() < 2)
+        if (framebuffer.textures.size() < 3)
         {
-            Texture texture = new Texture();
-
-            texture.setSize(main.width, main.height);
-            texture.setFilter(GL11.GL_NEAREST);
-            texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-            texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-
             int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
-            framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT1);
+            while (framebuffer.textures.size() < 3)
+            {
+                Texture texture = new Texture();
+
+                texture.setSize(main.width, main.height);
+                texture.setFilter(GL11.GL_NEAREST);
+                texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+                texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
+
+                framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0 + framebuffer.textures.size());
+            }
+
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+
+            /* The pack reads the roughness and the reflectance of the quad from the third attachment (see FramebufferSpecularTexture) */
+            IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id);
         }
 
-        setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_COLOR_ATTACHMENT1);
+        setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_COLOR_ATTACHMENT1, GL30.GL_COLOR_ATTACHMENT2);
         setStrength(1F);
         BY_ALBEDO.clear();
         RenderSystem.setShaderTexture(SLOT, 0);
@@ -171,6 +179,7 @@ public final class FramebufferEmission
 
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0);
         GL30.glColorMaski(1, true, true, true, true);
+        GL30.glColorMaski(2, true, true, true, true);
         setStrength(0F);
         RenderSystem.setShaderTexture(SLOT, 0);
     }
@@ -203,6 +212,13 @@ public final class FramebufferEmission
             RenderSystem.setShaderTexture(SLOT, specular == null ? 0 : specular);
 
             GL30.glColorMaski(1, writes, writes, writes, writes);
+            GL30.glColorMaski(2, body, body, body, body);
+
+            if (body)
+            {
+                /* The specular channels are data: the body replaces what is there, with no blend */
+                GL30.glDisablei(GL11.GL_BLEND, 2);
+            }
 
             if (writes)
             {
@@ -250,6 +266,16 @@ public final class FramebufferEmission
         if (active)
         {
             GL30.glColorMaski(1, false, false, false, false);
+            GL30.glColorMaski(2, false, false, false, false);
+        }
+    }
+
+    /** Says whether the specular attachment of the buffer holds what the fill just wrote, for the pack to read it (or the default specular texture when it does not). */
+    public static void publish(Framebuffer framebuffer, boolean valid)
+    {
+        if (framebuffer.textures.size() > 0)
+        {
+            IrisUtils.presentFramebufferSpecular(framebuffer.getMainTexture().id, valid);
         }
     }
 

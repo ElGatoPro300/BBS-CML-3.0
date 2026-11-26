@@ -292,6 +292,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && asBodyPart);
             Texture emission = null;
 
+            /* The roughness and the reflectance of what was just written reach the pack through the holder of the buffer; a fill with no second attachment leaves them out */
+            if (irisPack)
+            {
+                FramebufferEmission.publish(framebuffer, emissive && FramebufferEmission.found());
+            }
+
             if (emissive)
             {
                 if (FramebufferEmission.found())
