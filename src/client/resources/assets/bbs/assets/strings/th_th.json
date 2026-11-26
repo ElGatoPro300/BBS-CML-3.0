@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "ราก",
     "bbs.ui.models.geometry.unsupported": "การแก้ไขเรขาคณิตต้องใช้โมเดลรูปแบบ .bbs.json ดั้งเดิม",
     "bbs.ui.models.head_limit": "ขีดจำกัดการหมุนศีรษะ",
+    "bbs.ui.models.inherit_base": "สืบทอดการตั้งค่าพื้นฐาน",
+    "bbs.ui.models.inherit_base_tooltip": "คงค่าที่การตั้งค่านี้ไม่ได้เขียนไว้จากการตั้งค่าด้านล่าง (ของม็อด) แทนที่จะแทนที่ทั้งหมด",
     "bbs.ui.models.items.main": "มือหลัก",
     "bbs.ui.models.items.off": "มือรอง",
     "bbs.ui.models.items.title": "สิ่งของที่ถือ",

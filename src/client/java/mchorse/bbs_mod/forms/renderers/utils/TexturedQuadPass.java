@@ -40,6 +40,7 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -101,10 +102,12 @@ public final class TexturedQuadPass
             (pass) -> drawShellGlint(pass, form, drawStack, quadXY, uvXY, texture, still, light, ui || picking, space)
         );
 
-        /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
-         * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
+        /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader (no light of the pack, no bloom).
+         * A flat quad has no depth test there: it does not match the pack depth and would show stippled. The picture of a framebuffer form is
+         * the exception: nothing else of it is in the scene depth, and without the test it shows through walls. It is tested against the opaque depth of the pack, so it stays seen behind the soft
+         * forms (which write depth when they are nearly opaque) and is hidden by what is opaque. */
         if (SoftFlatDraw.tryDeferPostComposite(
-            color.a, form.noshadingOpacity.get(), ui, picking, false, false, () -> faceDistanceSq(drawStack, quadXY),
+            color.a, form.noshadingOpacity.get(), ui, picking, false, spec.framebufferMode(), spec.framebufferMode(), () -> faceDistanceSq(drawStack, quadXY),
             () ->
             {
                 ShellGroupPasses.each(form, wholePlan, formOpacity, color.a, shellGlint,
@@ -312,6 +315,20 @@ public final class TexturedQuadPass
         }
 
         RenderSystem.setShader(shader);
+
+        /* The vertices of the quad carry the normal already turned by the matrix of its stack: the program of BBS (the post-composite draw of No shading) must not turn it again with the NormalMat of
+         * the last model it drew (a preview of the UI turned by the cursor), nor read the Unlit of the last framebuffer it filled */
+        ShaderProgram drawn = RenderSystem.getShader();
+
+        if (drawn != null && drawn.getUniform("NormalMat") != null)
+        {
+            drawn.getUniform("NormalMat").set(new Matrix3f());
+        }
+
+        if (drawn != null && drawn.getUniform("Unlit") != null)
+        {
+            drawn.getUniform("Unlit").set(0F);
+        }
 
         if (!spec.framebufferMode())
         {

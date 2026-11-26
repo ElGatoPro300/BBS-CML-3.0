@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "Gốc",
     "bbs.ui.models.geometry.unsupported": "Chỉnh sửa hình học yêu cầu mô hình gốc .bbs.json.",
     "bbs.ui.models.head_limit": "Giới hạn xoay đầu",
+    "bbs.ui.models.inherit_base": "Kế thừa cấu hình gốc",
+    "bbs.ui.models.inherit_base_tooltip": "Giữ lại các giá trị mà cấu hình này không ghi từ cấu hình bên dưới (của mod), thay vì thay thế toàn bộ.",
     "bbs.ui.models.items.main": "Tay chính",
     "bbs.ui.models.items.off": "Tay phụ",
     "bbs.ui.models.items.title": "Vật phẩm cầm tay",

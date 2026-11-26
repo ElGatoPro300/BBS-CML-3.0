@@ -232,7 +232,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         {
             ModelSettings cached = this.documents.get(id);
             if (cached != null && cached.toData().equals(this.saved.get(id))
-                && !BBSModClient.getModels().readConfig(id).equals(this.saved.get(id)))
+                && !BBSModClient.getModels().readOwnConfig(id).equals(this.saved.get(id)))
             {
                 this.documents.remove(id);
             }
@@ -355,7 +355,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         boolean changed = !state.equals(this.saved.get(this.data.getId()));
         try
         {
-            if (changed && !BBSModClient.getModels().readConfig(this.data.getId()).equals(this.saved.get(this.data.getId())))
+            if (changed && !BBSModClient.getModels().readOwnConfig(this.data.getId()).equals(this.saved.get(this.data.getId())))
             {
                 throw new IllegalStateException("Model config changed outside this document: " + this.data.getId());
             }

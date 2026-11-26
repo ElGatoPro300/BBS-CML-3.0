@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "الجذر",
     "bbs.ui.models.geometry.unsupported": "يتطلب تحرير الهندسة نموذجًا أصليًا بتنسيق .bbs.json.",
     "bbs.ui.models.head_limit": "حد دوران الرأس",
+    "bbs.ui.models.inherit_base": "وراثة الإعدادات الأساسية",
+    "bbs.ui.models.inherit_base_tooltip": "يحتفظ بالقيم التي لا يكتبها هذا الإعداد من الإعداد الأدنى (إعداد المود) بدلاً من استبداله بالكامل.",
     "bbs.ui.models.items.main": "اليد الرئيسية",
     "bbs.ui.models.items.off": "اليد الأخرى",
     "bbs.ui.models.items.title": "العناصر المحمولة",

@@ -48,6 +48,7 @@ public class BBSRendering
 
     public static boolean canRender;
     public static boolean renderingWorld;
+
     public static int lastAction;
 
     public static final Matrix4f camera = new Matrix4f();
@@ -506,13 +507,25 @@ public class BBSRendering
 
     public static void renderOffscreen(Runnable render)
     {
-        if (iris)
+        boolean world = renderingWorld;
+
+        /* What is drawn into an offscreen buffer is not a world draw: the world-only paths (the deferred queues, the pack program of the world, the world view of the colour effects) stay off, or a draw is replayed after the buffer is closed, in the main framebuffer with the matrices of the buffer */
+        try
         {
-            IrisUtils.renderOffscreen(render);
+            renderingWorld = false;
+
+            if (iris)
+            {
+                IrisUtils.renderOffscreen(render);
+            }
+            else
+            {
+                render.run();
+            }
         }
-        else
+        finally
         {
-            render.run();
+            renderingWorld = world;
         }
     }
 

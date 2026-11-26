@@ -42,6 +42,6 @@ public final class OutlineAfterComposite
     /** @return whether the layers of the outline use the vanilla program of the pack (a world draw with a pack that the pack still draws) */
     public static boolean usesPackProgram()
     {
-        return BBSRendering.useIrisWorldEntityShader(true) && !active;
+        return BBSRendering.useIrisWorldEntityShader(true) && !active && OutlineGroupShells.packReadsMask();
     }
 }

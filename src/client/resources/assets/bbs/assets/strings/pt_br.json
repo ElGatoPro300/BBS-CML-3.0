@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "Raiz",
     "bbs.ui.models.geometry.unsupported": "A edição de geometria requer um modelo nativo .bbs.json.",
     "bbs.ui.models.head_limit": "Limite de rotação da cabeça",
+    "bbs.ui.models.inherit_base": "Herdar a configuração base",
+    "bbs.ui.models.inherit_base_tooltip": "Mantém os valores que esta configuração não define a partir da configuração abaixo (a do mod), em vez de substituí-la por completo.",
     "bbs.ui.models.items.main": "Mão principal",
     "bbs.ui.models.items.off": "Mão secundária",
     "bbs.ui.models.items.title": "Itens nas mãos",

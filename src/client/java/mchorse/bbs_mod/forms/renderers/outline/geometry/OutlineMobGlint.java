@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintLayer;
@@ -111,7 +112,13 @@ final class OutlineMobGlint
         /* A draw replayed from a queue wrote no depth of the shells to be equal to: it tests less or equal */
         Runnable behind = scope.replaying ? () -> GlintModelPass.beforeBody(glint) : glint;
 
-        GlintModelPass.withBodyMask(scope.bodyMask, () -> GlintModelPass.mirroringFormUv(behind));
+        Runnable mirrored = () -> GlintModelPass.mirroringFormUv(behind);
+
+        /* Drawn into a framebuffer (the forms inside a framebuffer form) the plane of the Form mapping is taken from the face and not from the normals of the vertices: under NeoForge the pattern came out stretched on the
+         * walls of the shells with them */
+        Runnable planes = BBSRendering.isRenderingOffscreen() ? () -> GlintModelPass.withDerivedNormals(mirrored) : mirrored;
+
+        GlintModelPass.withBodyMask(scope.bodyMask, planes);
     }
 
     private static void shells(OutlineMobShells.Scope scope, ShaderProgram program, float r, float g, float b, int light, String bone, boolean restricted)

@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "根節點",
     "bbs.ui.models.geometry.unsupported": "編輯幾何體需要原生 .bbs.json 模型。",
     "bbs.ui.models.head_limit": "頭部旋轉限制",
+    "bbs.ui.models.inherit_base": "繼承基礎設定",
+    "bbs.ui.models.inherit_base_tooltip": "保留此設定未寫入的值，沿用下層設定（模組內建的設定）中的對應值，而不是整個取代。",
     "bbs.ui.models.items.main": "主手",
     "bbs.ui.models.items.off": "副手",
     "bbs.ui.models.items.title": "手持物品",

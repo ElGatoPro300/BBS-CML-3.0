@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -142,7 +143,8 @@ public abstract class FormRenderer <T extends Form>
         /* The silhouette of the whole group: the tree of a form with body parts drawn once more with the picking pass, flat, into a mask of its own, which the outlines of its forms are cut by */
         Runnable preBody = null;
 
-        if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty())
+        if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty()
+            && ModifiersFeatures.isEnabled() && BBSShaders.getOutlineGeometry() != null)
         {
             FormRenderingContext mask = context.maskCopy();
             StencilMap map = new StencilMap();
@@ -181,11 +183,6 @@ public abstract class FormRenderer <T extends Form>
         try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
             OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
         {
-            if (preBody != null)
-            {
-                OutlineGroupShells.premask();
-            }
-
             if (!isPicking && !shadowCaster)
             {
                 OutlineGroupShells.note(this.form);

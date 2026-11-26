@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "Korzeń",
     "bbs.ui.models.geometry.unsupported": "Edycja geometrii wymaga modelu w natywnym formacie .bbs.json.",
     "bbs.ui.models.head_limit": "Limit obrotu głowy",
+    "bbs.ui.models.inherit_base": "Dziedzicz konfigurację bazową",
+    "bbs.ui.models.inherit_base_tooltip": "Zachowuje wartości, których ta konfiguracja nie określa, z konfiguracji poniżej (tej z moda), zamiast zastępować ją w całości.",
     "bbs.ui.models.items.main": "Główna ręka",
     "bbs.ui.models.items.off": "Druga ręka",
     "bbs.ui.models.items.title": "Trzymane przedmioty",

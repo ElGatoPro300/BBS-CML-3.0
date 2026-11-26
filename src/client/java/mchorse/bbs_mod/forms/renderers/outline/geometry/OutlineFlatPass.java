@@ -240,7 +240,7 @@ public final class OutlineFlatPass
         /* A draw replayed from a queue leaves depth to the order of the queue */
         boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
 
         /* The space the gradient and the hue of the rainbow are measured in: the rectangle of the form, in its own units (the geometry is drawn in the space of
          * the stack, so the way back to the form is the inverse of its matrix) */
@@ -262,6 +262,13 @@ public final class OutlineFlatPass
 
         /* A part of a mob measures the gradient and the Rainbow over the whole mob, not over its own rectangle */
         OutlineImmediateLayers.Space measured = formSpace != null ? formSpace : space;
+
+        /* The silhouette of the group is made now, before the program of the shells is set up: making it draws other forms with the same program, which leave it with no texture and no cut by the alpha of
+         * the image (the shell would then be the whole rectangle) */
+        if (OutlineGroupShells.usesPremask())
+        {
+            OutlineGroupShells.premask();
+        }
 
         /* The outline is in the plane of the image: the depth test pushes it behind the image (it is not moved), so it starts where the image does */
         RenderSystem.enablePolygonOffset();
@@ -578,6 +585,9 @@ public final class OutlineFlatPass
 
         boolean hidden = OutlineGeometryPaint.groupMask(program);
 
+        /* A mask that is made just now draws with other programs: the one of the shell is set again */
+        RenderSystem.setShader(() -> program);
+
         try
         {
             BufferRenderer.drawWithGlobalProgram(built);
@@ -664,7 +674,7 @@ public final class OutlineFlatPass
             return;
         }
 
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true);
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
         Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
 

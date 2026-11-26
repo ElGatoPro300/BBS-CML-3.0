@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "Racine",
     "bbs.ui.models.geometry.unsupported": "La modification de géométrie nécessite un modèle natif .bbs.json.",
     "bbs.ui.models.head_limit": "Limite de rotation de la tête",
+    "bbs.ui.models.inherit_base": "Hériter de la configuration de base",
+    "bbs.ui.models.inherit_base_tooltip": "Conserve les valeurs que cette configuration n'écrit pas depuis la configuration inférieure (celle du mod), au lieu de la remplacer entièrement.",
     "bbs.ui.models.items.main": "Main principale",
     "bbs.ui.models.items.off": "Main secondaire",
     "bbs.ui.models.items.title": "Objets tenus",

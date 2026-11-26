@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "Kök",
     "bbs.ui.models.geometry.unsupported": "Geometri düzenleme için yerel bir .bbs.json modeli gerekir.",
     "bbs.ui.models.head_limit": "Baş dönüş sınırı",
+    "bbs.ui.models.inherit_base": "Temel yapılandırmayı devral",
+    "bbs.ui.models.inherit_base_tooltip": "Bu yapılandırmanın yazmadığı değerleri, tamamen değiştirmek yerine alttaki yapılandırmadan (modun yapılandırması) korur.",
     "bbs.ui.models.items.main": "Ana El",
     "bbs.ui.models.items.off": "İkinci El",
     "bbs.ui.models.items.title": "Elde tutulan eşyalar",

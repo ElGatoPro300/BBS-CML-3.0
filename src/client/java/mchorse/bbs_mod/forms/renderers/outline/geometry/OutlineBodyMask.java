@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
+
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 
@@ -25,6 +27,9 @@ public final class OutlineBodyMask
      * another one draws its mask again.
      */
     public static final int SLOTS = 8;
+
+    /** The texture units of the game's shaders that the mask puts back (the texture, the overlay, the lightmap and the ones after them). */
+    private static final int SHADER_TEXTURES = 12;
 
     private static final int[] framebuffer = new int[SLOTS];
     private static final int[] texture = new int[SLOTS];
@@ -94,6 +99,15 @@ public final class OutlineBodyMask
         float fogStart = RenderSystem.getShaderFogStart();
         float fogEnd = RenderSystem.getShaderFogEnd();
         OutlineGlState saved = OutlineGlState.capture();
+        int[] shaderTextures = new int[SHADER_TEXTURES];
+        float[] shaderColor = RenderSystem.getShaderColor().clone();
+
+        /* The mask is made when a draw reads it, in the middle of the draw of a body: the textures the game hands the program, its color, and the lightmap and the overlay that the forms drawn into the mask leave off, are put back for it */
+        for (int i = 0; i < shaderTextures.length; i++)
+        {
+            shaderTextures[i] = RenderSystem.getShaderTexture(i);
+        }
+
 
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
 
@@ -120,7 +134,9 @@ public final class OutlineBodyMask
 
             try
             {
-                body.run();
+                /* Drawn as an offscreen draw: under a shader pack the draws of the mask that use a program of the game (the picture of a framebuffer form) would otherwise be taken by the pack, which binds its own
+                 * framebuffer, as soon as a framebuffer form inside it gives the pack back the main target; the picking colours then landed on the screen and not in the mask */
+                BBSRendering.renderOffscreen(body);
             }
             finally
             {
@@ -140,6 +156,15 @@ public final class OutlineBodyMask
             }
 
             saved.restore();
+
+            for (int i = 0; i < shaderTextures.length; i++)
+            {
+                RenderSystem.setShaderTexture(i, shaderTextures[i]);
+            }
+
+            RenderSystem.setShaderColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
+            MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
+            MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
         }
 
         return texture[slot];

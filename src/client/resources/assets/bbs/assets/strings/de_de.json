@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "Wurzel",
     "bbs.ui.models.geometry.unsupported": "Die Geometriebearbeitung erfordert ein natives .bbs.json-Modell.",
     "bbs.ui.models.head_limit": "Kopfdrehungsgrenze",
+    "bbs.ui.models.inherit_base": "Basiskonfiguration erben",
+    "bbs.ui.models.inherit_base_tooltip": "Übernimmt die Werte, die diese Konfiguration nicht festlegt, aus der darunterliegenden Konfiguration (der des Mods), anstatt sie komplett zu ersetzen.",
     "bbs.ui.models.items.main": "Haupthand",
     "bbs.ui.models.items.off": "Zweithand",
     "bbs.ui.models.items.title": "Gehaltene Gegenstände",

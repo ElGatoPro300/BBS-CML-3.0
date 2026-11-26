@@ -3375,6 +3375,8 @@
     "bbs.ui.models.geometry.root": "جڑ",
     "bbs.ui.models.geometry.unsupported": "جیومیٹری میں ترمیم کے لیے اصل .bbs.json ماڈل درکار ہے۔",
     "bbs.ui.models.head_limit": "سر کی گردش کی حد",
+    "bbs.ui.models.inherit_base": "بنیادی کنفیگریشن وراثت میں لیں",
+    "bbs.ui.models.inherit_base_tooltip": "جو قدریں یہ کنفیگریشن نہیں لکھتی، انہیں نیچے والی کنفیگریشن (ماڈ کی کنفیگریشن) سے برقرار رکھتا ہے، بجائے اس کے کہ اسے مکمل طور پر بدل دے۔",
     "bbs.ui.models.items.main": "اہم ہاتھ",
     "bbs.ui.models.items.off": "دوسرا ہاتھ",
     "bbs.ui.models.items.title": "ہاتھوں میں موجود اشیا",
