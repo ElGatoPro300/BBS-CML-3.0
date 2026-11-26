@@ -39,6 +39,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * The bar of menus along the top of the dashboard.
@@ -95,7 +96,7 @@ public class UIMenuBar extends UIElement
 
         this.items.add(
             new UIMenuBrand(UIKeys.MENU_BBS),
-            this.item(UIKeys.MENU_FILE, this::fileMenu),
+            this.item(UIKeys.MENU_FILE, this::fileMenu).badge(this::hasUnsavedChanges),
             this.item(UIKeys.MENU_EDIT, this::editMenu),
             this.item(UIKeys.MENU_TOOLS, this::toolsMenu),
             this.item(UIKeys.MENU_WINDOW, this::windowMenu),
@@ -116,6 +117,21 @@ public class UIMenuBar extends UIElement
         item.visibility = visible;
         this.items.add(item);
         this.resize();
+    }
+
+    /** @return whether the panel that is open has data with changes that are not saved */
+    private boolean hasUnsavedChanges()
+    {
+        return this.dashboard.getPanels().panel instanceof UIDataDashboardPanel<?> panel && panel.getData() != null && panel.hasUnsavedChanges();
+    }
+
+    /** A small red dot, round, centered on the point: the mark of something that is pending. */
+    private static void dot(UIContext context, int cx, int cy)
+    {
+        int color = Colors.RED;
+
+        context.batcher.box(cx - 1, cy - 2, cx + 2, cy + 3, color);
+        context.batcher.box(cx - 2, cy - 1, cx + 3, cy + 2, color);
     }
 
     private UIMenuItem item(IKey label, Consumer<ContextMenuManager> builder)
@@ -278,7 +294,7 @@ public class UIMenuBar extends UIElement
 
         if (this.dashboard.getPanels().panel instanceof UIDataDashboardPanel<?> panel && panel.getData() != null)
         {
-            this.row(menu, Icons.SAVED, UIKeys.GENERAL_SAVE, panel::save);
+            this.saveRow(menu, panel);
         }
 
         menu.action(new UISubmenu(Icons.TIME, UIKeys.MENU_RECENT, this::recentMenu));
@@ -306,6 +322,20 @@ public class UIMenuBar extends UIElement
     private void checkRow(ContextMenuManager menu, boolean active, IKey label, Runnable runnable)
     {
         this.row(menu, Icons.CHECKMARK, !active, label, runnable);
+    }
+
+    /** The row that saves the panel that is open: with the icon that already has the red dot of something pending while it has changes that are not saved. */
+    private void saveRow(ContextMenuManager menu, UIDataDashboardPanel<?> panel)
+    {
+        UIMenuAction row = new UIMenuAction(panel.hasUnsavedChanges() ? Icons.SAVE : Icons.SAVED, false, UIKeys.GENERAL_SAVE, () ->
+        {
+            this.closeMenus();
+            panel.save();
+        });
+
+        row.live = () -> panel.hasUnsavedChanges() ? Icons.SAVE : Icons.SAVED;
+        row.tooltip(UIKeys.GENERAL_SAVE_SHORTCUT);
+        menu.action(row);
     }
 
     private void row(ContextMenuManager menu, Icon icon, boolean dimmed, IKey label, Runnable runnable)
@@ -621,6 +651,8 @@ public class UIMenuBar extends UIElement
         /** Whether pointing at this row drives the submenu, see {@link #hoverRow}. */
         private final boolean hovers;
         private final boolean dimmed;
+        /** The icon read every frame, for a row of a menu that stays open while what it shows changes (the save row, with a Ctrl+S): {@code null} for the fixed icon. */
+        private Supplier<Icon> live;
 
         public UIMenuAction(Icon icon, IKey label, Runnable runnable)
         {
@@ -651,17 +683,19 @@ public class UIMenuBar extends UIElement
 
             this.renderBackground(context, x, y, w, h, hover, selected);
 
-            if (this.icon != null && this.icon != Icons.NONE && this.icon.texture != null)
+            Icon icon = this.live == null ? this.icon : this.live.get();
+
+            if (icon != null && icon != Icons.NONE && icon.texture != null)
             {
-                Texture texture = BBSModClient.getTextures().getTexture(this.icon.texture);
+                Texture texture = BBSModClient.getTextures().getTexture(icon.texture);
 
                 if (texture != null && texture != BBSModClient.getTextures().getError())
                 {
                     int iconColor = this.dimmed ? Colors.setA(Colors.WHITE, 0.25F) : Colors.WHITE;
 
                     context.batcher.texturedBox(texture, iconColor, x + ICON_X, y + (h - ICON) / 2, ICON, ICON,
-                        this.icon.x, this.icon.y, this.icon.x + this.icon.w, this.icon.y + this.icon.h,
-                        this.icon.textureW, this.icon.textureH);
+                        icon.x, icon.y, icon.x + icon.w, icon.y + icon.h,
+                        icon.textureW, icon.textureH);
                 }
             }
 
@@ -769,6 +803,8 @@ public class UIMenuBar extends UIElement
     private class UIMenuItem extends UIElement
     {
         private BooleanSupplier visibility = () -> true;
+        /** Whether the item shows the mark of something pending. */
+        private BooleanSupplier badge = () -> false;
         private final IKey label;
         private final Consumer<ContextMenuManager> builder;
 
@@ -783,6 +819,13 @@ public class UIMenuBar extends UIElement
 
             this.updateWidth();
             this.h(HEIGHT);
+        }
+
+        public UIMenuItem badge(BooleanSupplier badge)
+        {
+            this.badge = badge;
+
+            return this;
         }
 
         public void updateWidth()
@@ -832,6 +875,11 @@ public class UIMenuBar extends UIElement
 
             context.batcher.text(text, this.area.mx(font.getWidth(text)), this.area.my(font.getHeight()),
                 hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F));
+
+            if (this.badge.getAsBoolean())
+            {
+                dot(context, this.area.mx() + font.getWidth(text) / 2 + 5, this.area.my() - font.getHeight() / 2 + 1);
+            }
 
             super.render(context);
         }

@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "이름 변경",
     "bbs.ui.right_click": "여기를 오른쪽 클릭하세요...",
     "bbs.ui.save": "저장",
+    "bbs.ui.save_shortcut": "저장 (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "새 카테고리 이름을 입력하세요:",
     "bbs.ui.scene.replays.add_category.placeholder": "카테고리 이름...",
     "bbs.ui.scene.replays.add_category.title": "새 카테고리",

@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "إعادة تسمية",
     "bbs.ui.right_click": "انقر بزر الماوس الأيمن هنا...",
     "bbs.ui.save": "حفظ",
+    "bbs.ui.save_shortcut": "حفظ (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "أدخل اسماً للفئة الجديدة:",
     "bbs.ui.scene.replays.add_category.placeholder": "اسم الفئة...",
     "bbs.ui.scene.replays.add_category.title": "فئة جديدة",

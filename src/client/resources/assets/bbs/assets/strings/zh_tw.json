@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "重命名",
     "bbs.ui.right_click": "右鍵單擊此處...",
     "bbs.ui.save": "保存",
+    "bbs.ui.save_shortcut": "保存 (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "输入新分类名称：",
     "bbs.ui.scene.replays.add_category.placeholder": "分类名称...",
     "bbs.ui.scene.replays.add_category.title": "新分类",

@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "Переименовать",
     "bbs.ui.right_click": "ПКМ здесь...",
     "bbs.ui.save": "Сохранить",
+    "bbs.ui.save_shortcut": "Сохранить (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "Введите имя категории (пустые категории сохраняются в фильме).",
     "bbs.ui.scene.replays.add_category.placeholder": "Имя категории…",
     "bbs.ui.scene.replays.add_category.title": "Новая категория",

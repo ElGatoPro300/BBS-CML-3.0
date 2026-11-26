@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "שנה שם",
     "bbs.ui.right_click": "לחץ לחיצה ימנית כאן...",
     "bbs.ui.save": "שמור",
+    "bbs.ui.save_shortcut": "שמור (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "הזינו שם לקטגוריה החדשה (קטגוריות ריקות נשמרות בסרט).",
     "bbs.ui.scene.replays.add_category.placeholder": "שם הקטגוריה...",
     "bbs.ui.scene.replays.add_category.title": "קטגוריה חדשה",

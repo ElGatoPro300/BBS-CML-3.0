@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "Umbenennen",
     "bbs.ui.right_click": "Rechtsklick hier...",
     "bbs.ui.save": "Speichern",
+    "bbs.ui.save_shortcut": "Speichern (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "Geben Sie einen Namen für die neue Kategorie ein:",
     "bbs.ui.scene.replays.add_category.placeholder": "Kategoriename...",
     "bbs.ui.scene.replays.add_category.title": "Neue Kategorie",

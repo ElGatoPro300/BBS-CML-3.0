@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "Yeniden adlandır",
     "bbs.ui.right_click": "Buraya sağ tıkla...",
     "bbs.ui.save": "Kaydet",
+    "bbs.ui.save_shortcut": "Kaydet (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "Yeni kategori için bir ad girin:",
     "bbs.ui.scene.replays.add_category.placeholder": "Kategori adı...",
     "bbs.ui.scene.replays.add_category.title": "Yeni kategori",

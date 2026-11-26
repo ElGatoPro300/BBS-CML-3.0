@@ -1529,6 +1529,7 @@ public class UIKeys
     public static final IKey GENERAL_RENAME = L10n.lang("bbs.ui.rename");
     public static final IKey GENERAL_RIGHT_CLICK = L10n.lang("bbs.ui.right_click");
     public static final IKey GENERAL_SAVE = L10n.lang("bbs.ui.save");
+    public static final IKey GENERAL_SAVE_SHORTCUT = L10n.lang("bbs.ui.save_shortcut");
     public static final IKey BANNER_CREDIT = L10n.lang("bbs.ui.banner.credit");
     public static final IKey GENERAL_SEARCH = L10n.lang("bbs.ui.search");
     public static final IKey SELECTION_ACTIONS = L10n.lang("bbs.ui.selection.actions");

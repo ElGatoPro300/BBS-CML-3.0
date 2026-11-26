@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "Перейменувати",
     "bbs.ui.right_click": "Натисніть ПКМ тут...",
     "bbs.ui.save": "Зберегти",
+    "bbs.ui.save_shortcut": "Зберегти (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "Введіть назву для нової категорії:",
     "bbs.ui.scene.replays.add_category.placeholder": "Назва категорії...",
     "bbs.ui.scene.replays.add_category.title": "Нова категорія",

@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "Yenidən adlandır",
     "bbs.ui.right_click": "Buraya sağ kliklə...",
     "bbs.ui.save": "Yadda saxla",
+    "bbs.ui.save_shortcut": "Yadda saxla (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "Yeni kateqoriya üçün ad daxil edin (filmdə boş kateqoriyalar saxlanılır).",
     "bbs.ui.scene.replays.add_category.placeholder": "Kateqoriya adı…",
     "bbs.ui.scene.replays.add_category.title": "Yeni kateqoriya",

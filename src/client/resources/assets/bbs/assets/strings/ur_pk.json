@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "نام بدلیں",
     "bbs.ui.right_click": "یہاں رائٹ کلک کریں...",
     "bbs.ui.save": "محفوظ کریں",
+    "bbs.ui.save_shortcut": "محفوظ کریں (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "نئی کیٹیگری کا نام درج کریں:",
     "bbs.ui.scene.replays.add_category.placeholder": "کیٹیگری کا نام...",
     "bbs.ui.scene.replays.add_category.title": "نئی کیٹیگری",

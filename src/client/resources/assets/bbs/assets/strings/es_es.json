@@ -3532,6 +3532,7 @@
     "bbs.ui.rename": "Renombrar",
     "bbs.ui.right_click": "Clic derecho aquí...",
     "bbs.ui.save": "Guardar",
+    "bbs.ui.save_shortcut": "Guardar (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "Introduce un nombre para la nueva categoría (las categorías vacías se guardan en la película).",
     "bbs.ui.scene.replays.add_category.placeholder": "Nombre de categoría...",
     "bbs.ui.scene.replays.add_category.title": "Nueva categoría",

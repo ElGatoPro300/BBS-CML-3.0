@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "تغییر نام",
     "bbs.ui.right_click": "اینجا راست کلیک کنید...",
     "bbs.ui.save": "ذخیره",
+    "bbs.ui.save_shortcut": "ذخیره (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "یک نام برای دسته جدید وارد کنید (دسته های خالی در فیلم حفظ می شوند).",
     "bbs.ui.scene.replays.add_category.placeholder": "نام دسته…",
     "bbs.ui.scene.replays.add_category.title": "دسته بندی جدید",

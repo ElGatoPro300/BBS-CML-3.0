@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "Ganti nama",
     "bbs.ui.right_click": "Klik kanan di sini...",
     "bbs.ui.save": "Simpan",
+    "bbs.ui.save_shortcut": "Simpan (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "Masukkan nama untuk kategori baru:",
     "bbs.ui.scene.replays.add_category.placeholder": "Nama kategori...",
     "bbs.ui.scene.replays.add_category.title": "Kategori baru",

@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "Đổi tên",
     "bbs.ui.right_click": "Nhấp chuột phải vào đây...",
     "bbs.ui.save": "Lưu",
+    "bbs.ui.save_shortcut": "Lưu (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "Nhập tên cho danh mục mới:",
     "bbs.ui.scene.replays.add_category.placeholder": "Tên danh mục...",
     "bbs.ui.scene.replays.add_category.title": "Danh mục mới",

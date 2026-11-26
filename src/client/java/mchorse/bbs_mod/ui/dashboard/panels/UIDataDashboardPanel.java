@@ -776,6 +776,12 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         UIDataUtils.requestNames(this.getType(), this::fillNames);
     }
 
+    /** @return whether the data that is open has changes that are not saved yet (the menu bar marks it); the panels that can tell say so */
+    public boolean hasUnsavedChanges()
+    {
+        return false;
+    }
+
     public void save()
     {
         if (!this.update && this.data != null && this.editor.isEnabled())

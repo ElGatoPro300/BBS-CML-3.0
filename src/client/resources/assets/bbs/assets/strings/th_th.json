@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "เปลี่ยนชื่อ",
     "bbs.ui.right_click": "คลิกขวาที่นี่...",
     "bbs.ui.save": "บันทึก",
+    "bbs.ui.save_shortcut": "บันทึก (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "ป้อนชื่อสำหรับหมวดหมู่ใหม่:",
     "bbs.ui.scene.replays.add_category.placeholder": "ชื่อหมวดหมู่...",
     "bbs.ui.scene.replays.add_category.title": "หมวดหมู่ใหม่",

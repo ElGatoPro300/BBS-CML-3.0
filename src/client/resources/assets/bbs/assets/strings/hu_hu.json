@@ -3528,6 +3528,7 @@
     "bbs.ui.rename": "Átnevezés",
     "bbs.ui.right_click": "Kattints ide jobb egérgombbal...",
     "bbs.ui.save": "Mentés",
+    "bbs.ui.save_shortcut": "Mentés (Ctrl+S)",
     "bbs.ui.scene.replays.add_category.description": "Adja meg az új kategória nevét:",
     "bbs.ui.scene.replays.add_category.placeholder": "Kategória neve...",
     "bbs.ui.scene.replays.add_category.title": "Új kategória",
