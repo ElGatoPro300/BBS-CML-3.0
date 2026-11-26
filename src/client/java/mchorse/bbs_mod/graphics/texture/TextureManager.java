@@ -3,7 +3,6 @@ package mchorse.bbs_mod.graphics.texture;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.thumbnails.FilmThumbnailLibrary;
-import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.model.ModelPreviewCache;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.resources.AssetProvider;
@@ -111,12 +110,6 @@ public class TextureManager implements IWatchDogListener
     public void bindTexture(Link texture, int unit)
     {
         this.bindTexture(this.getTexture(texture), unit);
-
-        /* The emission pass of a framebuffer form reads the specular texture of what it draws */
-        if (unit == 0 && FramebufferEmission.active())
-        {
-            FramebufferEmission.bind(texture);
-        }
     }
 
     public void bindTexture(Texture texture)

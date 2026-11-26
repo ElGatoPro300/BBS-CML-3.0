@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
-import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -12,7 +11,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.utils.FramebufferView;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
-import mchorse.bbs_mod.forms.renderers.emission.MrtEmissionSpike;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
@@ -57,9 +55,6 @@ import java.util.function.Supplier;
 public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 {
     private IEntity entity = new StubEntity();
-
-    /** When the emission pass is tried again after one that found no emission in what the form holds (see FramebufferEmission). */
-    private long emissionRetryAt;
 
     /** What the last draw knew of the camera, for the billboard and the camera content (and for the matrices of the gizmos). */
     private final FramebufferLookAtState lookAt = new FramebufferLookAtState();
@@ -209,12 +204,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     @Override
     public void renderBodyParts(FormRenderingContext context)
     {
-        /* A framebuffer form inside the emission pass of another one draws no emission of its own */
-        if (FramebufferEmission.active())
-        {
-            return;
-        }
-
         FramebufferPool pool = BBSModClient.getFramebuffers().getFormFramebuffers();
         Framebuffer framebuffer = pool.get(
             FramebufferView.edge(this.form.width.get(), this.form.viewExtentX.get()),
@@ -242,17 +231,18 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         boolean irisPack = BBSRendering.isIrisShadersEnabled();
         boolean asBodyPart = context.isBodyPart();
         boolean bakeWorldLighting = !irisPack && !noshading && !asBodyPart;
-
-        boolean mrt = irisPack && MrtEmissionSpike.enabled();
+        boolean shading = !noshading && !context.isPicking() && !context.ui && (irisPack || asBodyPart);
+        /* The emission of what is inside: the buffer is filled with a second attachment, written by the program of the model (see FramebufferEmission) */
+        boolean emissive = shading && irisPack && FramebufferEmission.wants(context);
 
         try
         {
             float halfX = FramebufferView.extent(this.form.viewExtentX.get());
             float halfY = FramebufferView.extent(this.form.viewExtentY.get());
 
-            if (mrt)
+            if (emissive)
             {
-                MrtEmissionSpike.begin(framebuffer);
+                FramebufferEmission.begin(framebuffer);
             }
 
             try (OffscreenScope scope = new OffscreenScope(context, framebuffer, halfX, halfY, bakeWorldLighting, this.lookAt))
@@ -262,7 +252,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 Runnable fill = () ->
                 {
                     /* The second attachment was cleared by the scope: from here only the program of the model may write it */
-                    MrtEmissionSpike.afterDraw();
+                    FramebufferEmission.afterDraw();
 
                     try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
                     {
@@ -281,33 +271,20 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
             finally
             {
-                if (mrt)
+                if (emissive)
                 {
-                    MrtEmissionSpike.end(framebuffer);
+                    FramebufferEmission.end(framebuffer);
                 }
             }
 
-            boolean shading = !noshading && !context.isPicking() && !context.ui && (irisPack || asBodyPart);
             VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
             Supplier<ShaderProgram> shader = shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexColorProgram;
             /* The sign of the front normal is the one of the program that lights the quad: the entity program of the pack (shading under a pack) takes 1, and a program of BBS takes -1 for a body part. With
              * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
             boolean packLit = shading && irisPack;
             QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && asBodyPart);
-            Framebuffer emission = shading && !mrt && this.wantsEmission(context) ? this.fillEmission(context, framebuffer) : null;
-            Texture mrtTexture = shading && mrt ? MrtEmissionSpike.texture(framebuffer) : null;
 
-            try
-            {
-                this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, mrtTexture != null ? mrtTexture : emission == null ? null : emission.getMainTexture());
-            }
-            finally
-            {
-                if (emission != null)
-                {
-                    BBSModClient.getFramebuffers().getMaterialFramebuffers().release(emission);
-                }
-            }
+            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emissive ? FramebufferEmission.texture(framebuffer) : null);
         }
         finally
         {
@@ -322,48 +299,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             GL11.glCullFace(savedCullFace);
         }
-    }
-
-    /** @return whether the emission pass is worth a try: a shader pack draws the world, the setting is on, and the last try found emission in what the form holds (or is due again) */
-    private boolean wantsEmission(FormRenderingContext context)
-    {
-        return FramebufferEmission.enabled() && !context.isPicking() && !context.ui && VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass()
-            && !context.skipBodyParts && System.currentTimeMillis() >= this.emissionRetryAt;
-    }
-
-    /**
-     * The emission pass: the parts are drawn again, into a buffer of the same size, writing the emission of their {@code _s} textures (see {@link FramebufferEmission}).
-     *
-     * @return the buffer, which the caller releases, or {@code null} when nothing in the form has emission (then the form is not tried again for a while)
-     */
-    private Framebuffer fillEmission(FormRenderingContext context, Framebuffer color)
-    {
-        FramebufferPool pool = BBSModClient.getFramebuffers().getMaterialFramebuffers();
-        Framebuffer emission = pool.get(color.getMainTexture().width, color.getMainTexture().height);
-        boolean found = false;
-
-        try
-        {
-            float halfX = FramebufferView.extent(this.form.viewExtentX.get());
-            float halfY = FramebufferView.extent(this.form.viewExtentY.get());
-
-            try (OffscreenScope scope = new OffscreenScope(context, emission, halfX, halfY, false, this.lookAt))
-            {
-                FramebufferEmission.run(() -> BBSRendering.runFramebufferContentUnlit(() -> BBSRendering.renderOffscreen(() -> this.renderIsolatedBodyParts(context, false))));
-            }
-
-            found = FramebufferEmission.found();
-        }
-        finally
-        {
-            if (!found)
-            {
-                this.emissionRetryAt = FramebufferEmission.nextProbe();
-                pool.release(emission);
-            }
-        }
-
-        return found ? emission : null;
     }
 
     /**
@@ -438,7 +373,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             lighting.frontNz(), lighting.cullFaces(), space
         ));
 
-        /* What the parts emit is added over the quad with the emission boost of the pack, so only those texels bloom */
+        /* What the model forms inside wrote in the second attachment is added over the quad with the emission boost of the pack, so only that blooms */
         if (emission != null)
         {
             TexturedQuadPass.drawEmission(emission, drawStack, quadXY, uvXY, lighting.frontNz(), color.a);
