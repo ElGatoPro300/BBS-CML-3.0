@@ -60,6 +60,11 @@ public class UIKeys
     public static final IKey NEWS_PRIORITY_VIEW = L10n.lang("bbs.ui.news.priority.view");
     public static final IKey NEWS_READ = L10n.lang("bbs.ui.news.read");
     public static final IKey NEWS_ALL = L10n.lang("bbs.ui.news.all");
+    public static final IKey NEWS_DOWNLOADING_BANNERS = L10n.lang("bbs.ui.news.downloading_banners");
+    public static final IKey NEWS_DOWNLOADING_BANNERS_SHORT = L10n.lang("bbs.ui.news.downloading_banners_short");
+    public static final IKey NEWS_LOADING_BANNERS = L10n.lang("bbs.ui.news.loading_banners");
+    public static final IKey NEWS_STATUS_DOWNLOADING = L10n.lang("bbs.ui.news.status_downloading");
+    public static final IKey NEWS_STATUS_LOADING = L10n.lang("bbs.ui.news.status_loading");
     public static final IKey TRANSFORMS_ROTATE2 = L10n.lang("bbs.ui.transforms.rotate2");
     public static final IKey TRANSFORMS_CONTEXT_RESET_ROTATION2 = L10n.lang("bbs.ui.transforms.context.reset_rotation2");
     public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");
@@ -2325,8 +2330,30 @@ public class UIKeys
     public static final IKey WELCOME_SUBTITLE_FFMPEG = L10n.lang("bbs.ui.welcome.subtitle_ffmpeg");
     public static final IKey WELCOME_SUBTITLE_LANGUAGE = L10n.lang("bbs.ui.welcome.subtitle_language");
     public static final IKey WELCOME_SUBTITLE_LOOK = L10n.lang("bbs.ui.welcome.subtitle_look");
+    public static final IKey WELCOME_SUBTITLE_MIGRATION = L10n.lang("bbs.ui.welcome.subtitle_migration");
+    public static final IKey WELCOME_MIGRATION_CONVERT = L10n.lang("bbs.ui.welcome.migration_convert");
+    public static final IKey WELCOME_MIGRATION_PROMPT = L10n.lang("bbs.ui.welcome.migration_prompt");
+    public static final IKey WELCOME_MIGRATION_SETTINGS_HINT = L10n.lang("bbs.ui.welcome.migration_settings_hint");
+    public static final IKey WELCOME_MIGRATION_SKIP = L10n.lang("bbs.ui.welcome.migration_skip");
     public static final IKey WELCOME_TITLE = L10n.lang("bbs.ui.welcome.title");
     public static final IKey WELCOME_TUTORIALS = L10n.lang("bbs.ui.welcome.tutorials");
+
+    /* CML 2.0 to CML 3.0 film migration */
+    public static final IKey CML2_MIGRATION_BACKUP_HINT = L10n.lang("bbs.ui.cml2_migration.backup_hint");
+    public static final IKey CML2_MIGRATION_CANCELLED = L10n.lang("bbs.ui.cml2_migration.cancelled");
+    public static final IKey CML2_MIGRATION_DONE = L10n.lang("bbs.ui.cml2_migration.done");
+    public static final IKey CML2_MIGRATION_FAILED = L10n.lang("bbs.ui.cml2_migration.failed");
+    public static final IKey CML2_MIGRATION_FOUND = L10n.lang("bbs.ui.cml2_migration.found");
+    public static final IKey CML2_MIGRATION_INCLUDE_AMBIGUOUS = L10n.lang("bbs.ui.cml2_migration.include_ambiguous");
+    public static final IKey CML2_MIGRATION_NONE_FOUND = L10n.lang("bbs.ui.cml2_migration.none_found");
+    public static final IKey CML2_MIGRATION_OPEN = L10n.lang("bbs.ui.cml2_migration.open");
+    public static final IKey CML2_MIGRATION_PROCEED = L10n.lang("bbs.ui.cml2_migration.proceed");
+    public static final IKey CML2_MIGRATION_PROGRESS = L10n.lang("bbs.ui.cml2_migration.progress");
+    public static final IKey CML2_MIGRATION_RESCAN = L10n.lang("bbs.ui.cml2_migration.rescan");
+    public static final IKey CML2_MIGRATION_SCANNING = L10n.lang("bbs.ui.cml2_migration.scanning");
+    public static final IKey CML2_MIGRATION_TITLE = L10n.lang("bbs.ui.cml2_migration.title");
+    public static final IKey CML2_MIGRATION_UNIFY_ROTATIONS = L10n.lang("bbs.ui.cml2_migration.unify_rotations");
+    public static final IKey CML2_MIGRATION_WARNING = L10n.lang("bbs.ui.cml2_migration.warning");
     public static final IKey WELCOME_WIKI = L10n.lang("bbs.ui.welcome.wiki");
     public static final IKey WORLD_KEYS_CYCLE_PANELS = L10n.lang("bbs.ui.world.keys.cycle_panels");
 

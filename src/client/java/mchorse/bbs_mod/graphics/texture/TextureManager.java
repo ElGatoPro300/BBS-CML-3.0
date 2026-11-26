@@ -37,6 +37,7 @@ public class TextureManager implements IWatchDogListener
     private int tickOffset;
     private final FilmThumbnailLibrary filmThumbnails = new FilmThumbnailLibrary();
     private final ModelPreviewCache modelPreviews = new ModelPreviewCache();
+    private final AsyncTextureQueue asyncQueue = new AsyncTextureQueue();
 
     public ModelPreviewCache getModelPreviews()
     {
@@ -148,6 +149,8 @@ public class TextureManager implements IWatchDogListener
             texture.delete();
         }
 
+        this.asyncQueue.invalidate(link);
+
         AnimatedTexture animatedTexture = this.animatedTextures.remove(link);
 
         if (animatedTexture != null)
@@ -198,6 +201,47 @@ public class TextureManager implements IWatchDogListener
         }
 
         return pixels;
+    }
+
+    public Texture getTextureAsync(Link link)
+    {
+        return this.getTextureAsync(link, GL11.GL_NEAREST);
+    }
+
+    /**
+     * Non-blocking texture lookup for UI banners and remote images.
+     * Returns {@code null} while decoding off-thread or waiting for a frame upload slot.
+     */
+    public Texture getTextureAsync(Link link, int filter)
+    {
+        if (link == null)
+        {
+            return null;
+        }
+
+        Texture texture = this.get(link);
+
+        if (texture != null)
+        {
+            return texture == this.error ? null : texture;
+        }
+
+        if (TextureTweenManager.isRuntimeLink(link))
+        {
+            return null;
+        }
+
+        return this.asyncQueue.pollOrRequest(link, filter, this);
+    }
+
+    public boolean isTextureLoading(Link link)
+    {
+        return link != null && this.asyncQueue.isPending(link);
+    }
+
+    public int getAsyncLoadingCount()
+    {
+        return this.asyncQueue.getPendingCount();
     }
 
     public Texture getTexture(Link link)
@@ -292,6 +336,7 @@ public class TextureManager implements IWatchDogListener
 
         this.modelPreviews.clear();
         this.filmThumbnails.clear();
+        this.asyncQueue.clear();
         for (Texture texture : this.textures.values())
         {
             texture.delete();
@@ -351,6 +396,8 @@ public class TextureManager implements IWatchDogListener
             BBSRendering.untrackTexture(texture);
             texture.delete();
         }
+
+        this.asyncQueue.invalidate(link);
 
         AnimatedTexture remove = this.animatedTextures.remove(link);
 

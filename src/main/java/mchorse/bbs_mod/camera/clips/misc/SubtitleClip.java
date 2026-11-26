@@ -5,6 +5,10 @@ import mchorse.bbs_mod.camera.clips.hud.HudLayout;
 import mchorse.bbs_mod.camera.clips.hud.HudOverlayClip;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.converter.domain.clips.SubtitleClipMigrator;
+import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
+import mchorse.bbs_mod.film.converter.domain.replays.InterpolationMigration;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -111,18 +115,40 @@ public class SubtitleClip extends HudOverlayClip
         this.layout.overlay.renderOrder = target.order;
         if (this.legacyLayout.get())
         {
-            target.x = this.x.get();
-            target.y = this.y.get();
-            target.anchorX = this.anchorX.get();
-            target.anchorY = this.anchorY.get();
-            target.windowX = this.windowX.get();
-            target.windowY = this.windowY.get();
+            if (this.layout.useKeyframes.get())
+            {
+                target.x = (int) this.layout.value(this.layout.x, target.tick);
+                target.y = (int) this.layout.value(this.layout.y, target.tick);
+                target.anchorX = (float) this.layout.value(this.layout.anchorX, target.tick);
+                target.anchorY = (float) this.layout.value(this.layout.anchorY, target.tick);
+                target.windowX = (float) this.layout.value(this.layout.windowX, target.tick);
+                target.windowY = (float) this.layout.value(this.layout.windowY, target.tick);
+            }
+            else
+            {
+                target.x = this.x.get();
+                target.y = this.y.get();
+                target.anchorX = this.anchorX.get();
+                target.anchorY = this.anchorY.get();
+                target.windowX = this.windowX.get();
+                target.windowY = this.windowY.get();
+            }
         }
     }
 
     @Override
     public void fromData(BaseType data)
     {
+        if (data instanceof MapType source && !source.has("content") && !source.has("layout")
+            && (source.has("size") || source.has("text") || source.has("uniform")))
+        {
+            MapType copy = source.copy().asMap();
+            MigrationContext context = new MigrationContext();
+
+            InterpolationMigration.visit(copy, "$", context);
+            data = SubtitleClipMigrator.migrate(copy, context);
+        }
+
         super.fromData(data);
         if (data.isMap() && data.asMap().has("size") && !data.asMap().has("content") && !data.asMap().has("layout"))
         {
@@ -168,6 +194,11 @@ public class SubtitleClip extends HudOverlayClip
     {
         if (this.legacyLayout.get())
         {
+            if (this.layout.useKeyframes.get())
+            {
+                return this.layout.value(channel, tick);
+            }
+
             return switch (channel.getId())
             {
                 case "x" -> this.x.get();
