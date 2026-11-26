@@ -36,7 +36,10 @@ final class UIModelSettingsGeneral
         procedural.setValue(settings.procedural.get());
         UIToggle culling = new UIToggle(UIKeys.MODELS_CULLING, b -> this.panel.change(() -> settings.culling.set(b.getValue())));
         culling.setValue(settings.culling.get());
-        this.view.add(procedural, culling);
+        UIToggle inherit = new UIToggle(UIKeys.MODELS_INHERIT_BASE, b -> this.panel.change(() -> settings.inheritBase.set(b.getValue())));
+        inherit.setValue(settings.inheritBase.get());
+        inherit.tooltip(UIKeys.MODELS_INHERIT_BASE_TOOLTIP);
+        this.view.add(procedural, culling, inherit);
         UIToggle cpu = new UIToggle(UIKeys.MODELS_ON_CPU, b -> this.panel.change(() -> settings.onCpu.set(b.getValue())));
         cpu.setValue(settings.onCpu.get());
         UIToggle walking = new UIToggle(UIKeys.MODELS_PREVIEW_WALKING, b -> this.panel.preview.setWalking(b.getValue()));

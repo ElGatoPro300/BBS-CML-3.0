@@ -3362,6 +3362,8 @@
     "bbs.ui.models.geometry.root": "Root",
     "bbs.ui.models.geometry.unsupported": "Geometry editing requires a native .bbs.json model.",
     "bbs.ui.models.head_limit": "Head rotation limit",
+    "bbs.ui.models.inherit_base": "Inherit the base config",
+    "bbs.ui.models.inherit_base_tooltip": "Keeps the values this config does not write from the config below it (the one of the mod), instead of replacing it whole.",
     "bbs.ui.models.items.main": "Main hand",
     "bbs.ui.models.items.off": "Off hand",
     "bbs.ui.models.items.title": "Held items",

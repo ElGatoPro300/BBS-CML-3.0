@@ -38,7 +38,11 @@ public class ModelSettingsRepository implements IRepository<ModelSettings>
     public void load(String id, Consumer<ModelSettings> callback)
     {
         ModelSettings settings = new ModelSettings(id);
-        settings.setBase(BBSModClient.getModels().readBaseConfig(id));
+        boolean fromMod = !this.config(id).exists();
+
+        /* With no file of the folder the config read is the one of the mod: it is the base a file that inherits would have */
+        settings.setOwnIsBase(fromMod);
+        settings.setBase(fromMod ? BBSModClient.getModels().readConfig(id) : BBSModClient.getModels().readBaseConfig(id));
         settings.fromData(BBSModClient.getModels().readOwnConfig(id));
         callback.accept(settings);
     }

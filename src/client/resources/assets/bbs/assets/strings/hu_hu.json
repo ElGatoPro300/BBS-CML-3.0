@@ -3358,6 +3358,8 @@
     "bbs.ui.models.geometry.root": "Gyökér",
     "bbs.ui.models.geometry.unsupported": "A geometria szerkesztéséhez natív .bbs.json modell szükséges.",
     "bbs.ui.models.head_limit": "Fejfordítási korlát",
+    "bbs.ui.models.inherit_base": "Alapkonfiguráció öröklése",
+    "bbs.ui.models.inherit_base_tooltip": "Megtartja azokat az értékeket, amelyeket ez a konfiguráció nem ír meg, az alatta lévő konfigurációból (a modéból), ahelyett hogy teljesen lecserélné.",
     "bbs.ui.models.items.main": "Fő kéz",
     "bbs.ui.models.items.off": "Másik kéz",
     "bbs.ui.models.items.title": "Kézben tartott tárgyak",

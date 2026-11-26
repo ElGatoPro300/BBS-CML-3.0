@@ -3358,6 +3358,8 @@
     "bbs.ui.models.geometry.root": "루트",
     "bbs.ui.models.geometry.unsupported": "지오메트리를 편집하려면 기본 .bbs.json 모델이 필요합니다.",
     "bbs.ui.models.head_limit": "머리 회전 제한",
+    "bbs.ui.models.inherit_base": "기본 설정 상속",
+    "bbs.ui.models.inherit_base_tooltip": "이 설정에 적히지 않은 값은 전체를 교체하는 대신 아래 설정(모드의 설정)에서 그대로 가져옵니다.",
     "bbs.ui.models.items.main": "주무기 손",
     "bbs.ui.models.items.off": "보조무기 손",
     "bbs.ui.models.items.title": "손에 든 아이템",

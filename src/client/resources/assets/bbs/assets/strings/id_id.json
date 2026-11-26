@@ -3358,6 +3358,8 @@
     "bbs.ui.models.geometry.root": "Akar",
     "bbs.ui.models.geometry.unsupported": "Penyuntingan geometri memerlukan model asli .bbs.json.",
     "bbs.ui.models.head_limit": "Batas putaran kepala",
+    "bbs.ui.models.inherit_base": "Warisi konfigurasi dasar",
+    "bbs.ui.models.inherit_base_tooltip": "Mempertahankan nilai yang tidak ditulis konfigurasi ini dari konfigurasi di bawahnya (milik mod), alih-alih menggantinya seluruhnya.",
     "bbs.ui.models.items.main": "Tangan Utama",
     "bbs.ui.models.items.off": "Tangan Lain",
     "bbs.ui.models.items.title": "Barang yang dipegang",

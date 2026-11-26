@@ -3358,6 +3358,8 @@
     "bbs.ui.models.geometry.root": "Kök",
     "bbs.ui.models.geometry.unsupported": "Həndəsənin redaktəsi üçün yerli .bbs.json modeli tələb olunur.",
     "bbs.ui.models.head_limit": "Başın dönmə həddi",
+    "bbs.ui.models.inherit_base": "Baza konfiqurasiyanı miras al",
+    "bbs.ui.models.inherit_base_tooltip": "Bu konfiqurasiyanın yazmadığı dəyərləri tam əvəz etmək əvəzinə, altındakı konfiqurasiyadan (modun konfiqurasiyası) saxlayır.",
     "bbs.ui.models.items.main": "Əsas Əl",
     "bbs.ui.models.items.off": "İkinci Əl",
     "bbs.ui.models.items.title": "Əldə tutulan əşyalar",

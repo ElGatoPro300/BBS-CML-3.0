@@ -3358,6 +3358,8 @@
     "bbs.ui.models.geometry.root": "Корінь",
     "bbs.ui.models.geometry.unsupported": "Для редагування геометрії потрібна модель у рідному форматі .bbs.json.",
     "bbs.ui.models.head_limit": "Межа повороту голови",
+    "bbs.ui.models.inherit_base": "Успадковувати базову конфігурацію",
+    "bbs.ui.models.inherit_base_tooltip": "Зберігає значення, яких ця конфігурація не задає, з нижчої конфігурації (конфігурації мода), замість повної заміни.",
     "bbs.ui.models.items.main": "Головна рука",
     "bbs.ui.models.items.off": "Друга рука",
     "bbs.ui.models.items.title": "Предмети в руках",

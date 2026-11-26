@@ -3358,6 +3358,8 @@
     "bbs.ui.models.geometry.root": "根节点",
     "bbs.ui.models.geometry.unsupported": "编辑几何体需要原生 .bbs.json 模型。",
     "bbs.ui.models.head_limit": "头部旋转限制",
+    "bbs.ui.models.inherit_base": "继承基础配置",
+    "bbs.ui.models.inherit_base_tooltip": "保留此配置未写入的值，使用下层配置（模组自带的配置）中的对应值，而不是整体替换。",
     "bbs.ui.models.items.main": "主手",
     "bbs.ui.models.items.off": "副手",
     "bbs.ui.models.items.title": "手持物品",

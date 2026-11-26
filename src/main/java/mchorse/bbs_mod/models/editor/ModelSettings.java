@@ -40,6 +40,8 @@ public class ModelSettings extends ValueGroup
     public final ModelAttachment fpOff = new ModelAttachment("fp_offhand");
     public final ValuePose sneakingPose = new ValuePose("sneaking_pose", new Pose());
     public final ValueStringKeys disabledBones = new ValueStringKeys("disabledBones");
+    /** Whether the config keeps the keys it does not write from the config below it (see {@link ModelConfigInheritance}). */
+    public final ValueBoolean inheritBase = new ValueBoolean(ModelConfigInheritance.KEY, false);
     public final ValueGroup lookAt = new ValueGroup("look_at");
     public final ValueString head = new ValueString("head", "head");
     public final ValueBoolean pitch = new ValueBoolean("pitch", true);
@@ -48,6 +50,8 @@ public class ModelSettings extends ValueGroup
     /** What the config inherits from the ones below it ({@code inherit_base}), and the config as the form shows it: the base with the keys of the source over it. */
     private MapType base = new MapType();
     private MapType effective = new MapType();
+    /** Whether the config that was read is the one of the mod and there is no file of the folder yet: the file is then made from the edits alone when it inherits, and from the whole config when it does not. */
+    private boolean ownIsBase;
     private MapType baseline;
     private final MapType defaults;
 
@@ -84,6 +88,7 @@ public class ModelSettings extends ValueGroup
         this.add(this.fpOff);
         this.add(this.sneakingPose);
         this.add(this.disabledBones);
+        this.add(this.inheritBase);
         this.lookAt.add(this.head);
         this.lookAt.add(this.pitch);
         this.lookAt.add(this.headLimit);
@@ -112,6 +117,11 @@ public class ModelSettings extends ValueGroup
         this.baseline = super.toData().asMap();
     }
 
+    public void setOwnIsBase(boolean ownIsBase)
+    {
+        this.ownIsBase = ownIsBase;
+    }
+
     /** Sets what the config that is read next inherits (the config below it, merged); it takes effect with the next {@link #fromData}. */
     public void setBase(MapType base)
     {
@@ -124,9 +134,10 @@ public class ModelSettings extends ValueGroup
      */
     private MapType originOf(MapType edited)
     {
-        MapType origin = this.source.copy().asMap();
+        boolean makesInherit = this.ownIsBase && ModelConfigInheritance.inherits(edited);
+        MapType origin = makesInherit ? new MapType() : this.source.copy().asMap();
 
-        if (!ModelConfigInheritance.inherits(this.source))
+        if (!makesInherit && !ModelConfigInheritance.inherits(this.source))
         {
             return origin;
         }

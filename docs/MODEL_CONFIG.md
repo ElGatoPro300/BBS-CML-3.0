@@ -24,7 +24,7 @@ A config that sets `"inherit_base": true` keeps the keys it does not write from 
 
 ## The model editor
 
-The editor of the models shows the values of the whole (the base with the config over it), and when it saves it writes **only what was edited** over the config of the folder, so what is inherited stays out of the file. `inherit_base` is kept when the file is saved, but there is no option for it in the editor: it is written by hand in the JSON.
+The editor of the models shows the values of the whole (the base with the config over it), and when it saves it writes **only what was edited** over the config of the folder, so what is inherited stays out of the file. The tab General has a toggle, "Inherit the base config", that writes `inherit_base`. Turn it on for a model that has no config of its own in the folder and the editor saves the whole config it shows plus the flag, so it is better to start from a config that only has the keys you want to change.
 
 ## Notes
 

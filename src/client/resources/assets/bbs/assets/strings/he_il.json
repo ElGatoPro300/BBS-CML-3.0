@@ -3358,6 +3358,8 @@
     "bbs.ui.models.geometry.root": "שורש",
     "bbs.ui.models.geometry.unsupported": "עריכת גאומטריה דורשת מודל מקורי בתבנית .bbs.json.",
     "bbs.ui.models.head_limit": "מגבלת סיבוב הראש",
+    "bbs.ui.models.inherit_base": "ירושת ההגדרות הבסיסיות",
+    "bbs.ui.models.inherit_base_tooltip": "שומר את הערכים שהגדרה זו אינה כוללת מההגדרה שמתחתיה (של המוד), במקום להחליף אותה כולה.",
     "bbs.ui.models.items.main": "יד ראשית",
     "bbs.ui.models.items.off": "יד משנית",
     "bbs.ui.models.items.title": "פריטים מוחזקים",
