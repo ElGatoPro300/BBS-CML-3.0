@@ -71,7 +71,7 @@ final class ReplayViewportInput
             return true;
         }
 
-        if (editor.getCategory().isPov())
+        if (editor.getCategory().isPov() || filmPanel.getController().handEditor.active())
         {
             return false;
         }

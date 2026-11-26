@@ -484,6 +484,11 @@ public final class CollabFilmSyncClient
         if (isCurrentReplayPath(film, path, currentReplay) && shouldUpdateChannels(path) && panel.replayEditor != null)
         {
             panel.replayEditor.updateChannelsList();
+
+            if (panel.povEditor != null)
+            {
+                panel.povEditor.updateChannelsList();
+            }
         }
 
         if (isReplayPath(path) && currentReplay != null && panel.replayEditor != null)

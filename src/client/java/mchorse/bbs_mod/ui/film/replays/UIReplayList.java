@@ -720,6 +720,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
     {
         this.panel.getController().createEntities();
         this.panel.replayEditor.updateChannelsList();
+
+        if (this.panel.povEditor != null)
+        {
+            this.panel.povEditor.updateChannelsList();
+        }
     }
 
     public void dupeReplay()
