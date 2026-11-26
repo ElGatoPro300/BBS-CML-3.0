@@ -38,7 +38,8 @@ public class ModelSettingsRepository implements IRepository<ModelSettings>
     public void load(String id, Consumer<ModelSettings> callback)
     {
         ModelSettings settings = new ModelSettings(id);
-        settings.fromData(BBSModClient.getModels().readConfig(id));
+        settings.setBase(BBSModClient.getModels().readBaseConfig(id));
+        settings.fromData(BBSModClient.getModels().readOwnConfig(id));
         callback.accept(settings);
     }
 

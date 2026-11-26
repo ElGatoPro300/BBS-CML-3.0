@@ -159,6 +159,27 @@ public class ModelManager implements IWatchDogListener
         return config == null ? new MapType() : config;
     }
 
+    /** The config that wins as it is written, with nothing of the ones below it (what the editor of the settings writes its edits over). */
+    public MapType readOwnConfig(String id)
+    {
+        List<MapType> layers = this.loadConfigLayers(this.configLink(id));
+
+        return layers.isEmpty() ? new MapType() : layers.get(0);
+    }
+
+    /** What the config that wins inherits ({@code inherit_base}): the ones below it merged, or nothing when it inherits none. */
+    public MapType readBaseConfig(String id)
+    {
+        List<MapType> layers = this.loadConfigLayers(this.configLink(id));
+
+        return layers.size() < 2 ? new MapType() : this.mergeLayers(layers.subList(1, layers.size()));
+    }
+
+    private Link configLink(String id)
+    {
+        return id.contains(":") ? Link.create(id) : Link.assets(MODELS_PREFIX + id);
+    }
+
     public ModelInstance loadModel(Link modelLink)
     {
         return this.loadModel(modelLink.toString(), modelLink);
@@ -204,6 +225,14 @@ public class ModelManager implements IWatchDogListener
      */
     private MapType loadConfig(Link modelLink)
     {
+        List<MapType> layers = this.loadConfigLayers(modelLink);
+
+        return layers.isEmpty() ? null : this.mergeLayers(layers);
+    }
+
+    /** @return the configs the model reads, the one that wins first: it stops at the first one that does not inherit the next */
+    private List<MapType> loadConfigLayers(Link modelLink)
+    {
         Link link = modelLink.combine("config.json");
         List<ISourcePack> packs = this.provider.getPacksWithAsset(link);
         List<MapType> layers = new ArrayList<>();
@@ -225,11 +254,12 @@ public class ModelManager implements IWatchDogListener
             }
         }
 
-        if (layers.isEmpty())
-        {
-            return null;
-        }
+        return layers;
+    }
 
+    /** @return the layers (the one that wins first) put over each other, the last one at the bottom */
+    private MapType mergeLayers(List<MapType> layers)
+    {
         MapType config = layers.get(layers.size() - 1);
 
         for (int i = layers.size() - 2; i >= 0; i--)
