@@ -12,7 +12,6 @@ import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Supplier;
 
@@ -35,7 +34,7 @@ public final class UIGizmoToolbar extends UIElement
             }
         };
         button.tooltip(label, Direction.RIGHT);
-        button.activeBackground(Colors.A50 | Colors.BLUE);
+        button.activePrimary();
         return button;
     }
 
