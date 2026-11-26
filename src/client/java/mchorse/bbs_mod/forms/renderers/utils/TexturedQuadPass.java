@@ -302,7 +302,7 @@ public final class TexturedQuadPass
     }
 
     /**
-     * Draws the emission buffer of a framebuffer form over its quad: added (the alpha of each texel is its emission), with the entity program of the pack and its emission boost, so what emits
+     * Draws the emission buffer of a framebuffer form over its quad: added (the color of each texel is already multiplied by its emission), with the entity program of the pack and its emission boost, so what emits
      * blooms in its own color. It writes no depth and is pulled a little toward the camera so it shows over the first draw of the quad.
      *
      * @param opacity the opacity of the form
@@ -331,7 +331,7 @@ public final class TexturedQuadPass
         try (RenderPassState state = new RenderPassState(); PackEmission boost = boosted ? new PackEmission(program, 1F) : null)
         {
             RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.depthMask(false);

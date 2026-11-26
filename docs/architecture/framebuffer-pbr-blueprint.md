@@ -1,6 +1,6 @@
 # Framebuffer form: PBR for what is drawn inside (emission first) — blueprint
 
-> **Status:** **Blueprint; the design changed after the spike of section 11.** FP0 ✅ (closed). FP1 (the second-pass emission, section 10) is committed but **superseded**: it is replaced by FP1m to FP3m below, which fill the buffer once with a second attachment. FP2 and FP2b (other forms, luminous effects in the second-pass design) were implemented and **reverted** (commits `6f5e62f52`, `f037dc90c` and their reverts). FP1m ✅ (compiled, not tested in game), FP2m ✅ (tested in game with a generated _s, section 13), FP3m ⬜, FP4 ⬜ (holder: roughness, metalness), FP5 ⬜ (normals), FP6 ⬜; the families other than the model form are only proposed (FP7 to FP9, section 5b). One phase per request; each phase is marked ✅ here when it lands.
+> **Status:** **Blueprint; the design changed after the spike of section 11.** FP0 ✅ (closed). FP1 (the second-pass emission, section 10) is committed but **superseded**: it is replaced by FP1m to FP3m below, which fill the buffer once with a second attachment. FP2 and FP2b (other forms, luminous effects in the second-pass design) were implemented and **reverted** (commits `6f5e62f52`, `f037dc90c` and their reverts). FP1m ✅ (compiled, not tested in game), FP2m ✅ (tested in game with a generated _s, section 13), FP3m ✅ (compiled, not tested in game; section 14), FP4 ⬜ (holder: roughness, metalness), FP5 ⬜ (normals), FP6 ⬜; the families other than the model form are only proposed (FP7 to FP9, section 5b). One phase per request; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (the framebuffer under a pack, sections 14 to 227), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the emission boost, `PackEmission`).
 
 ## 1. Problem
@@ -46,7 +46,7 @@ A mask picks zones but carries no value per pixel. Emission, roughness, metalnes
 
 **FP2m ✅ (tested in game; section 13) — The `_s` in the program of the model.** The `_s` of the texture being bound goes to a sampler of the model program (the hook of `TextureManager#bindTexture(Link)`; a texture with no `_s` binds nothing); the alpha of the `_s` (LabPBR, 255 meaning none) is the strength written in the second attachment, the color being the albedo. A model with no `_s` writes 0, so it does not bloom and the buffer can be skipped when nothing in the form has an `_s` (the skip rules of P-FP2). Needs textures with an `_s` to test.
 
-**FP3m — The luminous effects.** Luminous paint and glow derived from the uniforms the model program already receives for its color effects, written in the second attachment so they bloom inside the buffer without an `_s`. The luminous outline (Geometry) uses its own program and is a later step.
+**FP3m ✅ (compiled; section 14) — The luminous effects.** Luminous paint and glow derived from the uniforms the model program already receives for its color effects, written in the second attachment so they bloom inside the buffer without an `_s`. The luminous outline (Geometry) uses its own program and is a later step.
 
 **FP4 — The holder: roughness and metalness.** `FramebufferPbrTexture` (the wrapper of the color buffer whose specular texture is a third attachment, the red and green of the `_s` of each part), registered in `IrisUtils#setup`; Iris drops the holder when the GL texture is deleted. Alpha and blue stay 0 so the pack does not also read an emission from them. The intensities of the materials of the form apply (P-FP6).
 
@@ -188,3 +188,20 @@ Two mistakes of the spike that the real version must not repeat:
 4. The emission is the alpha of the blend; the boost of the pack is fixed at 1.
 
 **To test without PBR textures:** a generated specular texture was written next to the skin of the steve model, `run/config/bbs/assets/models/player/steve/El_Redstoniano skin 2025_s.png` (git-ignored): emission 200 on the head (base layer), none elsewhere. A model form that uses that skin, inside a framebuffer form, with a shader pack: only the head blooms. A model with another skin: nothing blooms. Without a shader pack or with the setting off: nothing changes. **Result in game (Complementary):** only the head of a model with that skin blooms inside a framebuffer form; models with another skin do not; the UIs are right. The generated file is **kept** as the test texture for the next phases (it is in `run/`, which is git-ignored).
+
+## 14. FP3m notes: luminous paint and glow (compiled; not tested in game)
+
+**Finding.** The color effects do not go through the model program: a glow and a luminous paint are redraws of the form with the program `surface_emission`, whose fragment already computes what the effect adds (`bbsApplyColorMask(albedo) * vertexColor`, masks and fog included). So no uniform has to be re-derived: the same value is written in the second attachment.
+
+**What was built.**
+- `surface_emission.fsh`: the output `emissionColor` (`layout(location = 1)`) with that value clamped, premultiplied by its alpha. The darkening variant shares the fragment but its program is never opened for the second attachment.
+- `model.fsh`: the second attachment now holds the color **premultiplied** by the emission (`color.rgb * e`, `e`), and the overlay blends with `ONE, ONE` (the same result as the straight color with `SRC_ALPHA, ONE` that FP1m to FP2m used, up to the gamma of the pack at low emission).
+- `FramebufferEmission#onProgram`: the mask of the second attachment is open for the model program **and** for `getSurfaceEmission(false)`; right before each draw the blend of that attachment alone is set (`glDisablei` for the body, which replaces: the depth keeps the nearest; `glEnablei` with the over operator `ONE, ONE_MINUS_SRC_ALPHA` for an effect), so a luminous paint or a glow composes over the emission of the `_s`. A draw with the effect program also marks the fill as having something to show, so a form with a luminous paint and no `_s` blooms.
+
+**Limits.**
+1. The per-attachment blend needs **OpenGL 4.0** (`glBlendFuncSeparatei`); without it the global blend of the pass applies to the second attachment too, which is less exact (a translucent paint over a bright `_s` mixes the colors). R10.
+2. The strength is the alpha of the effect (its intensity times its mask, clamped to 1): an intensity above 1 of a glow does not bloom more than 1.
+3. A negative glow (darkening) writes nothing. The luminous outline (Geometry) has its own program and is not covered (a later step).
+4. Only effects drawn with the program `surface_emission` through the VAO path (`ModelVAORenderer`, `BOBJModelVAO`) are covered.
+
+**To test in game (shader pack, no PBR needed):** a model form inside a framebuffer form with a luminous Paint, then with a Glow: it blooms in the color of the effect; with a mask (e.g. a region) only inside it; on the steve model with the generated `_s`, paint plus `_s`: the head blooms and the paint blooms over it; without the effect nothing changes; the UIs and the buffer without shaders as always.

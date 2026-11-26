@@ -243,6 +243,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             float halfX = FramebufferView.extent(this.form.viewExtentX.get());
             float halfY = FramebufferView.extent(this.form.viewExtentY.get());
 
+            FramebufferEmission.enterFill();
+
             if (emissive)
             {
                 FramebufferEmission.begin(framebuffer);
@@ -274,6 +276,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
             finally
             {
+                FramebufferEmission.exitFill();
+
                 if (emissive)
                 {
                     FramebufferEmission.end(framebuffer);
