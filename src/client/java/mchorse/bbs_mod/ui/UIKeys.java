@@ -1541,6 +1541,9 @@ public class UIKeys
     public static final IKey GENERAL_SUCCESS = L10n.lang("bbs.ui.success");
     public static final IKey GENERAL_UPLOAD = L10n.lang("bbs.ui.upload");
     public static final IKey GENERAL_WARNING = L10n.lang("bbs.ui.warning");
+    public static final IKey WINDOW_CLOSE_CONFIRM_TITLE = L10n.lang("bbs.ui.window_close.title");
+    public static final IKey WINDOW_CLOSE_CONFIRM_MESSAGE = L10n.lang("bbs.ui.window_close.message");
+    public static final IKey WINDOW_CLOSE_CONFIRM_ACTION = L10n.lang("bbs.ui.window_close.confirm");
     public static final IKey GENERAL_X = IKey.constant("X");
     public static final IKey GENERAL_Y = IKey.constant("Y");
     public static final IKey GENERAL_Z = IKey.constant("Z");
