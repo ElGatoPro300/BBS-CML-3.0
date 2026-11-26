@@ -1,6 +1,6 @@
 # Framebuffer form: PBR for what is drawn inside (emission first) — blueprint
 
-> **Status:** **Blueprint, nothing implemented.** FP0 ✅, FP1 ✅ (compiled, not tested in game), FP2 🔶 (billboard, extruded and, for model forms, luminous paint, glow and luminous outline done, compiled, not tested; the rest pending, sections 11 and 12), FP3 ⬜, FP4 ⬜, FP5 ⬜. One phase per request; each phase is marked ✅ here when it lands.
+> **Status:** **Blueprint, nothing implemented.** FP0 ✅, FP1 ✅ (compiled, not tested in game), FP2 🔶 (billboard and extruded done, compiled, not tested; the rest pending, section 11), FP3 ⬜, FP4 ⬜, FP5 ⬜. One phase per request; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (the framebuffer under a pack, sections 14 to 227), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the emission boost, `PackEmission`).
 
 ## 1. Problem
@@ -126,21 +126,3 @@ Run on Complementary Reimagined (r5.9.3 and r5.8.1 are in `run/shaderpacks`), wi
 4. **The video** has no link (its frames are a texture of the player), so it never has an `_s`.
 
 **To test in game (shader pack with LabPBR, a billboard or an extruded image with a `_s` that has emission):** inside a framebuffer form, the emissive texels of the image bloom; an image with no `_s` does nothing; the setting off: no bloom.
-
-## 12. FP2b notes: luminous paint, glow and luminous outline of model forms (compiled; not tested in game)
-
-**What was built.** After the body is written (the emission of its `_s`), `ModelFormDrawPipeline#renderEffectEmission` draws over it what the effects of the form emit, so a luminous effect blooms inside a framebuffer without any `_s`:
-- **Luminous paint** (`Kind.LUMINOUS`): the body again in a flat color, `EmissionMode` 2 (`model.fsh`: the color of the vertices, which are not lit while a framebuffer form is filled), the alpha being the intensity of the paint.
-- **Glow** (`Kind.GLOW`, positive only): the body again as the albedo times the tint of the glow, `EmissionMode` 3, the alpha being the intensity (capped at 1).
-- **Luminous outline (Geometry):** the layers that are luminous or have a glow are redrawn with `OutlineGeometryRenderer#redraw` (`Redraw.PAINT`) with the model program in mode 2, as the outline goes through the effects without a pack; the alpha of each layer is its strength.
-- `FramebufferEmission#mode(int)` switches the mode between the draws and `markFound()` tells the form that the pass has something to show (otherwise a form with no `_s` would drop its buffer).
-
-**Limits.**
-1. Only **model forms**. A luminous outline or glow on a billboard, an extruded image, a label, an item or a block inside the buffer is not written (it needs the same flat draw in the code of each family).
-2. Only effects that **no mask and no limb restricts**; the ones with a mask are skipped (the emission pass has no spatial masks yet).
-3. The strength is the **alpha of the blend** and the boost of the pack is fixed at 1, so the intensity above 1 of a glow (and the positive glow of an outline layer as a boost) does not make it brighter than 1.
-4. The outline redraw may **blend** over what is already in the buffer (its own passes set the blend), so where an outline layer is translucent the color and the strength mix with the body emission under it instead of replacing it.
-5. A **negative glow** (darkening) is ignored.
-6. **Not verified in game**, in particular how the shells of the outline behave with the model program in mode 2.
-
-**To test in game (shader pack, no PBR needed):** a model form inside a framebuffer form with a luminous Paint (no mask), a Glow, and a luminous Outline (Geometry), each alone: it blooms under the pack as it does outside the buffer, in its own color; with the setting off nothing blooms; a plain model with none of those: no extra pass after the first probe.

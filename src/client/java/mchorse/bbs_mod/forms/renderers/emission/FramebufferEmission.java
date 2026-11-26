@@ -64,24 +64,6 @@ public final class FramebufferEmission
         return System.currentTimeMillis() + PROBE_MS;
     }
 
-    /** Notes that the pass drew emission that does not come from a {@code _s} (a luminous paint, a glow, a luminous outline), so its buffer is worth drawing. */
-    public static void markFound()
-    {
-        found = true;
-    }
-
-    /** The way the program of the model writes while the pass runs: 1 the emission of the {@code _s}, 2 a flat color (luminous paint and outline), 3 the albedo times a tint (glow). */
-    public static void mode(int mode)
-    {
-        ShaderProgram model = BBSShaders.getModel();
-        GlUniform uniform = model == null ? null : model.getUniform("EmissionMode");
-
-        if (uniform != null)
-        {
-            uniform.set(mode);
-        }
-    }
-
     /** Runs a draw as the emission pass: the program of the model writes the emission of its texture instead of its color. */
     public static void run(Runnable draw)
     {
