@@ -90,7 +90,9 @@ public final class TexturedQuadPass
         color.a = formPlan.alphaOfForm(color.a);
 
         ColorBounds bounds = VanillaFormColorPass.quadBounds(quadXY);
-        ColorPassPlan plan = VanillaFormColorPass.addedEffectsOf(formPlan, bounds);
+        /* The whole plan, with a shader pack too: the entity program the quad is drawn with is the one the pack patched (tint, grade and the non luminous paint run in it), and a program that cannot
+         * take the layers still gets the unmasked ones; leaving them out dropped them for good under a pack */
+        ColorPassPlan plan = VanillaFormColorPass.layerEffectsOf(formPlan, bounds);
         GlintTable glint = picking ? null : GlintModifierPlans.bodyTableOf(form);
         GlintTable shellGlint = picking ? null : GlintModifierPlans.tableOf(form);
 
