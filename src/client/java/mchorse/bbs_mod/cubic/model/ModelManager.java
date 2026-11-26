@@ -14,8 +14,10 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.molang.MolangParser;
+import mchorse.bbs_mod.models.ModelConfigInheritance;
 import mchorse.bbs_mod.models.ModelFormats;
 import mchorse.bbs_mod.resources.AssetProvider;
+import mchorse.bbs_mod.resources.ISourcePack;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -195,9 +197,52 @@ public class ModelManager implements IWatchDogListener
         return model;
     }
 
+    /**
+     * The config of a model: the one that wins, or, when it says {@code inherit_base}, merged over the ones below it (see {@link ModelConfigInheritance}).
+     *
+     * @return the config, or {@code null} when the model has none
+     */
     private MapType loadConfig(Link modelLink)
     {
-        try (InputStream asset = this.provider.getAsset(modelLink.combine("config.json")))
+        Link link = modelLink.combine("config.json");
+        List<ISourcePack> packs = this.provider.getPacksWithAsset(link);
+        List<MapType> layers = new ArrayList<>();
+
+        for (int i = 0; i < packs.size(); i++)
+        {
+            MapType layer = this.readConfig(packs.get(i), link, modelLink);
+
+            if (layer == null)
+            {
+                break;
+            }
+
+            layers.add(layer);
+
+            if (!ModelConfigInheritance.inherits(layer))
+            {
+                break;
+            }
+        }
+
+        if (layers.isEmpty())
+        {
+            return null;
+        }
+
+        MapType config = layers.get(layers.size() - 1);
+
+        for (int i = layers.size() - 2; i >= 0; i--)
+        {
+            config = ModelConfigInheritance.merge(config, layers.get(i));
+        }
+
+        return config;
+    }
+
+    private MapType readConfig(ISourcePack pack, Link link, Link modelLink)
+    {
+        try (InputStream asset = pack.getAsset(link))
         {
             String string = IOUtils.readText(asset);
 
