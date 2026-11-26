@@ -381,7 +381,7 @@ public class ReplayListActions
         this.host.updateFilmEditor();
         this.host.syncStructureSnapshot();
 
-        this.host.openFormEditor(replay.form, false, null);
+        this.host.openFormEditorFor(replay);
     }
 
     public void fromCamera(int duration)
@@ -427,7 +427,7 @@ public class ReplayListActions
         this.host.updateFilmEditor();
         this.host.syncStructureSnapshot();
 
-        this.host.openFormEditor(replay.form, false, null);
+        this.host.openFormEditorFor(replay);
     }
 
     public void fromModelBlock()

@@ -596,20 +596,28 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void openFormEditor(ValueForm form, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
     {
-        this.openFormEditor(form.get(), editing, consumer, targetForm);
+        this.openFormEditor(form.get(), editing, consumer, targetForm, null);
+    }
+
+    /**
+     * Open the form picker for one specific replay (e.g. a freshly added one), regardless of the list selection.
+     */
+    public void openFormEditorFor(Replay replay)
+    {
+        this.openFormEditor(replay.form.get(), false, null, (r) -> r.form, replay);
     }
 
     public void openPovHandEditor(Replay replay, boolean editing, Consumer<Form> consumer)
     {
         Form initial = replay.pov.hand.baseForm.get();
         UIFormPalette palette = this.openFormEditor(initial == null ? replay.form.get() : initial, editing, consumer,
-            selected -> selected.pov.hand.baseForm);
+            selected -> selected.pov.hand.baseForm, null);
         if (palette != null) PovHandFormEditor.configure(palette, hand ->
             PovHeldItemEditor.open(this.getParentContainer(), this.panel, replay,
                 new ArrayList<>(this.getSelectedReplays()), hand, this::updateFilmEditor));
     }
 
-    private UIFormPalette openFormEditor(Form initial, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
+    private UIFormPalette openFormEditor(Form initial, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm, Replay onlyReplay)
     {
         if (!BbsOpClientState.canEditPanel(this.panel))
         {
@@ -618,7 +626,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         Film film = this.panel.getData();
         String filmId = film == null ? null : film.getId();
-        Replay activeReplay = this.panel.replayEditor.getReplay();
+        Replay activeReplay = onlyReplay != null ? onlyReplay : this.panel.replayEditor.getReplay();
 
         if (activeReplay == null)
         {
@@ -650,7 +658,9 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         UIFormPalette palette = UIFormPalette.open(target, editing, initial, (f) ->
         {
-            for (Replay replay : this.getSelectedReplays())
+            List<Replay> targets = onlyReplay != null ? List.of(onlyReplay) : this.getSelectedReplays();
+
+            for (Replay replay : targets)
             {
                 targetForm.apply(replay).set(FormUtils.copy(f));
             }
