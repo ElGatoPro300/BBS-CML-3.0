@@ -1,4 +1,5 @@
 #version 150
+#extension GL_ARB_explicit_attrib_location : enable
 
 #moj_import <fog.glsl>
 #moj_import <bbs:bbs_color_adjustments.glsl>
@@ -25,7 +26,10 @@ in vec4 overlayColor;
 in vec2 texCoord0;
 in vec4 normal;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
+/* SPIKE: the second attachment of a framebuffer form filled in one pass */
+layout(location = 1) out vec4 spikeEmission;
+uniform float SpikeEmission;
 
 void main()
 {
@@ -57,6 +61,8 @@ void main()
     {
         discard;
     }
+
+    spikeEmission = vec4(color.rgb, SpikeEmission);
 
     color *= vertexColor * ColorModulator;
     color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);

@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.utils.FramebufferView;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.emission.MrtEmissionSpike;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
@@ -242,10 +243,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         boolean asBodyPart = context.isBodyPart();
         boolean bakeWorldLighting = !irisPack && !noshading && !asBodyPart;
 
+        boolean mrt = irisPack && MrtEmissionSpike.enabled();
+
         try
         {
             float halfX = FramebufferView.extent(this.form.viewExtentX.get());
             float halfY = FramebufferView.extent(this.form.viewExtentY.get());
+
+            if (mrt)
+            {
+                MrtEmissionSpike.begin(framebuffer);
+            }
 
             try (OffscreenScope scope = new OffscreenScope(context, framebuffer, halfX, halfY, bakeWorldLighting, this.lookAt))
             {
@@ -253,6 +261,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                  * outline is cut by the silhouette of the whole group like the one of any other form */
                 Runnable fill = () ->
                 {
+                    /* The second attachment was cleared by the scope: from here only the program of the model may write it */
+                    MrtEmissionSpike.afterDraw();
+
                     try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
                     {
                         ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
@@ -268,6 +279,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     BBSRendering.runFramebufferContentUnlit(() -> BBSRendering.renderOffscreen(fill));
                 }
             }
+            finally
+            {
+                if (mrt)
+                {
+                    MrtEmissionSpike.end(framebuffer);
+                }
+            }
 
             boolean shading = !noshading && !context.isPicking() && !context.ui && (irisPack || asBodyPart);
             VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
@@ -276,11 +294,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
              * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
             boolean packLit = shading && irisPack;
             QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && asBodyPart);
-            Framebuffer emission = shading && this.wantsEmission(context) ? this.fillEmission(context, framebuffer) : null;
+            Framebuffer emission = shading && !mrt && this.wantsEmission(context) ? this.fillEmission(context, framebuffer) : null;
+            Texture mrtTexture = shading && mrt ? MrtEmissionSpike.texture(framebuffer) : null;
 
             try
             {
-                this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission == null ? null : emission.getMainTexture());
+                this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, mrtTexture != null ? mrtTexture : emission == null ? null : emission.getMainTexture());
             }
             finally
             {

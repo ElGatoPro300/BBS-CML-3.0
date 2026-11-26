@@ -8,6 +8,7 @@ import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.forms.renderers.emission.MrtEmissionSpike;
 import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
@@ -615,6 +616,7 @@ public class BOBJModelVAO
         if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
         shader.unbind();
+        MrtEmissionSpike.afterDraw();
 
         GL30.glBindVertexArray(currentVAO);
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
@@ -679,5 +681,6 @@ public class BOBJModelVAO
         ModelVAORenderer.setupUniforms(stack, shader);
         shader.bind();
         GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+        MrtEmissionSpike.afterDraw();
     }
 }

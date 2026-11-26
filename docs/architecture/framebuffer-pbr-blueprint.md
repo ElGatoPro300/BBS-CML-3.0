@@ -1,6 +1,6 @@
 # Framebuffer form: PBR for what is drawn inside (emission first) — blueprint
 
-> **Status:** **Blueprint, nothing implemented.** FP0 ✅, FP1 ✅ (compiled, not tested in game), FP2 ⬜, FP3 ⬜, FP4 ⬜, FP5 ⬜. One phase per request; each phase is marked ✅ here when it lands.
+> **Status:** **Blueprint; the design changed after the spike of section 11.** FP0 ✅ (closed). FP1 (the second-pass emission, section 10) is committed but **superseded**: it is replaced by FP1m to FP3m below, which fill the buffer once with a second attachment. FP2 and FP2b (other forms, luminous effects in the second-pass design) were implemented and **reverted** (commits `6f5e62f52`, `f037dc90c` and their reverts). FP1m ⬜, FP2m ⬜, FP3m ⬜, FP4 ⬜ (holder: roughness, metalness), FP5 ⬜ (normals), FP6 ⬜. One phase per request; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (the framebuffer under a pack, sections 14 to 227), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the emission boost, `PackEmission`).
 
 ## 1. Problem
@@ -27,26 +27,32 @@ A mask picks zones but carries no value per pixel. Emission, roughness, metalnes
 
 | # | Proposal | Why |
 |---|---|---|
-| P-FP1 | **A second pooled buffer, apart from the color one** (`getMaterialFramebuffers`, same size, no depth sharing with it), filled in a **material pass** that redraws the parts with their `_s`. | The color programs write one attachment; a different texture per pixel needs a different draw. |
+| P-FP1 | ~~A second pooled buffer, apart from the color one~~ **Superseded (section 11):** the emission goes to a **second color attachment of the same pooled buffer**, written by the program of the model in the same fill; no second pass and no second pool.
 | P-FP2 | **Skip the pass when nothing needs it**: no shader pack, PBR off in the pack, or none of the parts inside has an `_s` texture. | The cost is a second draw of the contents; a form without PBR must pay nothing. |
 | P-FP3 | **Alpha test from the albedo, data from the `_s`.** The material draw reads the albedo only to discard the transparent texels and writes the `_s` texel as it is (no blending: the alpha is data). One flag in the model shader of BBS, not a new program. | The alpha of the `_s` is emission, so it cannot also be the coverage. |
 | P-FP4 | **A setting** (modifiers/rendering section), on by default, to turn the material pass off. | A safety valve and the way to compare. Strings in all 22 languages. |
 | P-FP5 | **Models first.** Only the model forms (cubes, BOBJ) inside the framebuffer write a material at first; the rest write the default (no emission). | They are the forms that have `_s` textures today. |
 | P-FP6 | **The intensities of the materials of the form** (`materials.normal()`, `materials.specular()`) apply in the material pass too. | The same look as outside the framebuffer. |
 
-## 5. Phases (reordered after FP0)
+## 5. Phases (the plan after the spike of section 11)
 
-**FP0 ✅ — Spike (closed, section 8).** Result: Iris binds a specular texture we give to the buffer, and the pack **reads it for roughness and metalness** (seen in game), but the **emission of that specular did not show** (LabPBR and SEUS tried in Complementary 5.9.3). The spike code is deleted. Consequences: the specular route (holder) is **valid for roughness, metalness and normals**; the **emission goes by another route** (the additive redraw with `PackEmission`, which the outlines already use).
+**FP0 ✅ — Spike of the specular route (closed, section 9).** Iris binds a specular texture given to the buffer and the pack reads it for roughness and metalness, but the emission of that specular did not show in Complementary. So the emission goes by the additive overlay with `PackEmission`; the holder stays for roughness, metalness and normals.
 
-**FP1 ✅ (compiled; not tested in game; section 10) — Emission, the additive redraw.** The material pass writes an **emission buffer**: the model parts are redrawn into a second pooled buffer with the color of each texel multiplied by its emission (the `_s` of the part: the alpha in LabPBR, the blue in SEUS), coverage from the albedo (P-FP3). The quad is then drawn again over the first draw with that buffer as texture, additive blend and `PackEmission` (`bbsEmission`) as the luminous paint does (`TexturedQuadPass#drawQuad`, `FlatQuadGlow`), so each emissive texel blooms in its own color. The skip rules (P-FP2), the setting (P-FP4) and its strings in all the languages. The shader flag in `model.fsh` / `model.json`. Result: the emissive texels of a model inside a framebuffer bloom.
+**FP1 — Second-pass emission: superseded.** Committed (`5f91863cd`, section 10): a second fill of the contents into a second pooled buffer, with branches in `FormRenderer`, `ModelFormRenderer` and `ModelFormDrawPipeline` and an `EmissionMode` in `model.fsh`. Judged too invasive for the other forms and replaced by FP1m. Its code is removed in FP1m; what is kept: the overlay (`TexturedQuadPass#drawEmission`), the setting `framebuffer_emission` with its strings, `PbrLinks` and the hook of `TextureManager#bindTexture(Link)`.
 
-**FP2 — The rest of the contents for emission.** What is not a model form writes its emission too: luminous outline and luminous paint inside the buffer (emission 1, as outside), the glow of the color modifiers, labels, billboards, items and blocks with their own `_s`.
+**FP2 and FP2b — reverted.** Emission for billboards and extruded images, and for luminous paint, glow and outline of model forms, in the second-pass design (sections 11 and 12 of the previous version of this file, in the history). They are not needed in the new design, where the other families are untouched.
 
-**FP3 — The holder: roughness and metalness.** `FramebufferPbrTexture` (the wrapper of the color buffer whose specular texture is a second buffer, red and green of the `_s` of each part), registered in `IrisUtils#setup`, tracked when the buffer is created; the lifetime with the pool (Iris already drops the holder when the GL texture is deleted, `MixinGlStateManager`). The pass writes red (smoothness) and green (reflectance); **alpha and blue stay at 0** so the pack does not also read an emission from them. The intensities of the materials of the form apply (P-FP6).
+**FP1m — The second attachment, with no second pass.** `MrtEmissionSpike` becomes a real class: the second color attachment is owned by the pooled buffer (created with it, deleted with it); `glDrawBuffers(0, 1)` only during the fill; the **mask of the second attachment is opened only around each draw of the program of the model** (`ModelVAORenderer#render` and `#renderRange`, `BOBJModelVAO`) and closed after it and right after the clear (a mask left open lets every other program leave undefined values in it); every touch of a framebuffer saves and restores the draw **and** the read binding. The overlay draws that attachment over the quad. Removed: the second pool, `FramebufferEmission`'s active branches in `FormRenderer`, `ModelFormRenderer`, `ModelFormDrawPipeline`, the `EmissionMode` and the `Sampler4` of `model.fsh` that the second pass needed. The strength written is still constant in this phase (the emission of the `_s` comes in FP2m), so the phase is checked with a model with no PBR: it blooms as a whole, the other forms inside do not.
 
-**FP4 — Normals.** A third buffer with the normal map, through the same holder. The view of the buffer is orthographic and fixed, so its view space is the local space of the quad: the normal of each pixel is written in it and encoded as LabPBR expects. Needs the tangent frame of each face in the material shader (derivatives of the UV).
+**FP2m — The `_s` in the program of the model.** The `_s` of the texture being bound goes to a sampler of the model program (the hook of `TextureManager#bindTexture(Link)`; a texture with no `_s` binds nothing); the alpha of the `_s` (LabPBR, 255 meaning none) is the strength written in the second attachment, the color being the albedo. A model with no `_s` writes 0, so it does not bloom and the buffer can be skipped when nothing in the form has an `_s` (the skip rules of P-FP2). Needs textures with an `_s` to test.
 
-**FP5 — Closure.** Performance (the cost of the extra draws, the skip rules measured), the lifetime in deferred draws (R1), the documentation of limits, the strings reviewed in every language, a test with a second pack (R2).
+**FP3m — The luminous effects.** Luminous paint and glow derived from the uniforms the model program already receives for its color effects, written in the second attachment so they bloom inside the buffer without an `_s`. The luminous outline (Geometry) uses its own program and is a later step.
+
+**FP4 — The holder: roughness and metalness.** `FramebufferPbrTexture` (the wrapper of the color buffer whose specular texture is a third attachment, the red and green of the `_s` of each part), registered in `IrisUtils#setup`; Iris drops the holder when the GL texture is deleted. Alpha and blue stay 0 so the pack does not also read an emission from them. The intensities of the materials of the form apply (P-FP6).
+
+**FP5 — Normals.** A further attachment with the normal map, through the same holder. The view of the buffer is orthographic and fixed, so its view space is the local space of the quad; the normal of each pixel is written in it and encoded as LabPBR expects. Needs the tangent frame of each face in the shader.
+
+**FP6 — Closure.** Performance, the lifetime in deferred draws (R1), the limits written down, the strings reviewed in every language, a test with a second pack (R2), and the models drawn through the immediate path of the model program (no VAO) that the mask window does not cover yet.
 
 ## 6. Risks and open questions
 
@@ -111,3 +117,25 @@ Run on Complementary Reimagined (r5.9.3 and r5.8.1 are in `run/shaderpacks`), wi
 6. **Not verified:** the GLSL is read by the game when it loads (a compile error shows in the log as a failed program); the look under Complementary and other packs; the cost with several framebuffer forms.
 
 **To test in game (shader pack with LabPBR, a model with an `_s` whose alpha has emission):** the model inside a framebuffer form (as a body part and on its own) blooms where the `_s` says, in its own color; the same model outside the framebuffer looks alike; the setting off: no bloom and no extra cost; a model with no `_s`: nothing changes; two framebuffer forms of the same size; a framebuffer inside a framebuffer; the form at 50 % opacity; no shader pack: nothing changes.
+
+## 11. The chosen design: one fill with a second attachment (the spike passed)
+
+**Why.** The emission pass of FP1 (and FP2 / FP2b, reverted) redraws the contents a second time and needs a branch in every family of forms. The alternative fills the buffer once with two color attachments and lets the program of the model write the second one, so the families that do not use that program are untouched.
+
+**Spike (throwaway, `MrtEmissionSpike`, `-Dbbs.mrt.spike=true`).** The pooled buffer gets a second attachment (`Framebuffer#attach` and `#attachments` already support it), `glDrawBuffers(0, 1)` during the fill, `layout(location = 1)` in `model.fsh` (with `GL_ARB_explicit_attrib_location`) writing the albedo with a fixed alpha, and the color mask of the second attachment closed except while a draw uses the program of the model (`glColorMaski` in `ModelVAORenderer#setupUniforms`), because a program that does not write an output leaves it undefined. The second attachment was then drawn over the quad with the additive overlay of FP1.
+
+**Result in game (Complementary, no PBR textures):** the framebuffer is complete, the shader compiles, and **the model inside the framebuffer form blooms as a whole**. So the path works: second attachment, write by the model program, overlay with the boost of the pack.
+
+**Not yet verified:** (1) that forms drawn with other programs inside the same buffer (a billboard, a label) leave the second attachment clean; (2) that the normal color of the buffer is unchanged; (3) models drawn without the VAO path (the mask is only opened in `setupUniforms`); (4) the real emission: the spike writes a constant, a real version needs the `_s` of each texture in a sampler (the hook of `TextureManager#bindTexture(Link)` of FP1 serves) and the alpha of the `_s` as strength.
+
+**If it goes on, what changes against FP1:** no second pass, no second pool, no `FramebufferEmission.active()` branches in `FormRenderer` and the renderers; what stays is the sampler for the `_s`, the mask control per program, and the overlay. The luminous effects would have to be derived from the uniforms of the effects of the program itself (to study).
+
+**Update: the spike passed (all forms tried, Complementary, no PBR textures).** With the mask of the second attachment closed after every draw of the model program (`MrtEmissionSpike#afterDraw` in `ModelVAORenderer#render` and `#renderRange`, and in `BOBJModelVAO`) and closed again right after the clear, **only the model forms glow**; billboards, blocks, structures, mobs, particles, extruded, labels and items leave the attachment clean, the UIs are drawn whole and the buffer without shaders is unchanged.
+
+Two mistakes of the spike that the real version must not repeat:
+1. **A mask left open leaks.** The first version opened the second attachment when the model program set its uniforms and closed it only at the next model draw, so any form drawn in between with another program (immediate buffers, vanilla programs) left undefined values in it and glowed. The window must be opened and closed around each draw of the program of the model.
+2. **Bindings.** Attaching the second texture and setting the draw buffers bound the buffer as draw and read framebuffer; restoring only one (or restoring after the fill had recorded them) left the main framebuffer wrongly bound and parts of the UIs disappeared with shaders. Every touch of a framebuffer saves and restores both bindings.
+
+**The phases that implement it are FP1m to FP3m in section 5.**
+
+**Open points:** models drawn through the immediate path of the model program (not the VAO) do not open the mask; the luminous outline (Geometry) uses its own program and is not covered; the model program is shared by everything BBS draws, so any change in `model.fsh` must stay inert outside the fill (the second output is written but masked).
