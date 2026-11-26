@@ -261,7 +261,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             boolean shading = !noshading && !context.isPicking() && !context.ui && (irisPack || asBodyPart);
             VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
             Supplier<ShaderProgram> shader = shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexColorProgram;
-            QuadLighting lighting = new QuadLighting(asBodyPart && !irisPack ? -1F : 1F, shading && asBodyPart && irisPack);
+            /* The sign of the front normal is the one of the program that lights the quad: the entity program of the pack (shading under a pack) takes 1, and a program of BBS takes -1 for a body part. With
+             * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
+            boolean packLit = shading && irisPack;
+            QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && asBodyPart);
 
             this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting);
         }
