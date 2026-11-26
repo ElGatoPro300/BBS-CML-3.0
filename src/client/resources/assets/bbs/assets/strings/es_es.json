@@ -3392,6 +3392,8 @@
     "bbs.ui.models.pose_group": "Grupo de poses",
     "bbs.ui.models.preview_walking": "Previsualizar caminata",
     "bbs.ui.models.procedural": "Animación procedural",
+    "bbs.ui.models.procedural_leg_nudge": "Micro-separación de piernas",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Conserva el pequeño giro (0,005) que vanilla da a las piernas de un jugador de pie y que se ve como piernas ligeramente separadas. Requiere la animación procedural.",
     "bbs.ui.morphing.demorph": "Deshacer transformación",
     "bbs.ui.morphing.from_mob": "Crea una forma a partir de un mob que estés mirando actualmente",
     "bbs.ui.morphing.title": "Transformaciones",

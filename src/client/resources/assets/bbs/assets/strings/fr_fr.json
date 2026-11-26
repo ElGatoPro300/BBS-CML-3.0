@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Groupe de poses",
     "bbs.ui.models.preview_walking": "Aperçu de la marche",
     "bbs.ui.models.procedural": "Animation procédurale",
+    "bbs.ui.models.procedural_leg_nudge": "Micro-écartement des jambes",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Conserve la minuscule rotation (0,005) que vanilla donne aux jambes d'un joueur debout et qui se voit comme des jambes légèrement écartées. Nécessite l'animation procédurale.",
     "bbs.ui.morphing.demorph": "Se détransformer",
     "bbs.ui.morphing.from_mob": "Créer une forme à partir du mob que vous regardez actuellement",
     "bbs.ui.morphing.title": "Transformation",

@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "กลุ่มท่าทาง",
     "bbs.ui.models.preview_walking": "ดูตัวอย่างการเดิน",
     "bbs.ui.models.procedural": "แอนิเมชันแบบคำนวณ",
+    "bbs.ui.models.procedural_leg_nudge": "ขาห่างเล็กน้อย",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "คงการหมุนเล็กน้อย (0.005) ที่เกมต้นฉบับกำหนดให้ขาของผู้เล่นที่ยืนอยู่ ซึ่งทำให้ขาดูห่างกันเล็กน้อย ต้องเปิดแอนิเมชันแบบคำนวณ",
     "bbs.ui.morphing.demorph": "เปลี่ยนแปลงรูปร่าง",
     "bbs.ui.morphing.from_mob": "สร้างแบบฟอร์มจากม็อบที่คุณกำลังมองอยู่",
     "bbs.ui.morphing.title": "การเปลี่ยนรูปร่าง",

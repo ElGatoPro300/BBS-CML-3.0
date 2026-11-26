@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Grupo de poses",
     "bbs.ui.models.preview_walking": "Pré-visualizar caminhada",
     "bbs.ui.models.procedural": "Animação procedimental",
+    "bbs.ui.models.procedural_leg_nudge": "Micro-afastamento das pernas",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Mantém a pequena rotação (0,005) que o vanilla dá às pernas de um jogador em pé e que se vê como pernas ligeiramente afastadas. Requer a animação procedimental.",
     "bbs.ui.morphing.demorph": "Destransformar",
     "bbs.ui.morphing.from_mob": "Crie uma forma a partir de um mob que você está vendo atualmente",
     "bbs.ui.morphing.title": "Transformar",

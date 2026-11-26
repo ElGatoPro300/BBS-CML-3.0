@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Pózcsoport",
     "bbs.ui.models.preview_walking": "Séta előnézete",
     "bbs.ui.models.procedural": "Procedurális animáció",
+    "bbs.ui.models.procedural_leg_nudge": "Lábak mikro-széttartása",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Megtartja azt a kis elfordulást (0,005), amelyet a vanilla az álló játékos lábainak ad, és amely kissé széttartó lábként látszik. Procedurális animációt igényel.",
     "bbs.ui.morphing.demorph": "Demorf",
     "bbs.ui.morphing.from_mob": "Készíts formát abból a mobból, amire éppen nézel",
     "bbs.ui.morphing.title": "Morfizálás",

@@ -1740,6 +1740,8 @@ public class UIKeys
     public static final IKey MODELS_HEAD_LIMIT = L10n.lang("bbs.ui.models.head_limit");
     public static final IKey MODELS_PREVIEW_WALKING = L10n.lang("bbs.ui.models.preview_walking");
     public static final IKey MODELS_PROCEDURAL = L10n.lang("bbs.ui.models.procedural");
+    public static final IKey MODELS_PROCEDURAL_LEG_NUDGE = L10n.lang("bbs.ui.models.procedural_leg_nudge");
+    public static final IKey MODELS_PROCEDURAL_LEG_NUDGE_TOOLTIP = L10n.lang("bbs.ui.models.procedural_leg_nudge_tooltip");
     public static final IKey MODELS_CULLING = L10n.lang("bbs.ui.models.culling");
     public static final IKey MODELS_INHERIT_BASE = L10n.lang("bbs.ui.models.inherit_base");
     public static final IKey MODELS_INHERIT_BASE_TOOLTIP = L10n.lang("bbs.ui.models.inherit_base_tooltip");

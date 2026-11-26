@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "گروه ژست‌ها",
     "bbs.ui.models.preview_walking": "پیش‌نمایش راه رفتن",
     "bbs.ui.models.procedural": "پویانمایی رویه‌ای",
+    "bbs.ui.models.procedural_leg_nudge": "باز شدن اندک پاها",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "چرخش کوچک (۰٫۰۰۵) را که نسخه وانیلی به پاهای بازیکنِ ایستاده می‌دهد و مثل پاهای کمی باز دیده می‌شود نگه می‌دارد. به پویانمایی رویه‌ای نیاز دارد.",
     "bbs.ui.morphing.demorph": "خروج از حالت مورف",
     "bbs.ui.morphing.from_mob": "ایجاد یک فرم از مابی که در حال حاضر به آن نگاه می‌کنید",
     "bbs.ui.morphing.title": "مورفینگ",

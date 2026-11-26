@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "포즈 그룹",
     "bbs.ui.models.preview_walking": "걷기 미리 보기",
     "bbs.ui.models.procedural": "절차적 애니메이션",
+    "bbs.ui.models.procedural_leg_nudge": "다리 미세 벌어짐",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "바닐라가 서 있는 플레이어의 다리에 주는 아주 작은 회전(0.005)을 유지하며, 다리가 살짝 벌어져 보입니다. 절차적 애니메이션이 필요합니다.",
     "bbs.ui.morphing.demorph": "변형 해제",
     "bbs.ui.morphing.from_mob": "현재 보고 있는 몹에서 형태 생성",
     "bbs.ui.morphing.title": "변형",

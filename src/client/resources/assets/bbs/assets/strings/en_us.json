@@ -3392,6 +3392,8 @@
     "bbs.ui.models.pose_group": "Pose group",
     "bbs.ui.models.preview_walking": "Preview walking",
     "bbs.ui.models.procedural": "Procedural animation",
+    "bbs.ui.models.procedural_leg_nudge": "Leg micro-spread",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Keeps the tiny turn (0.005) that vanilla gives the legs of a standing player, which shows as the legs a little apart. It needs the procedural animation.",
     "bbs.ui.morphing.demorph": "Demorph",
     "bbs.ui.morphing.from_mob": "Create a form from a mob you're currently looking at",
     "bbs.ui.morphing.title": "Morphing",

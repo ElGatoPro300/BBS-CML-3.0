@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "姿勢群組",
     "bbs.ui.models.preview_walking": "預覽行走",
     "bbs.ui.models.procedural": "程序化動畫",
+    "bbs.ui.models.procedural_leg_nudge": "腿部微分離",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "保留原版為站立玩家的腿部設定的微小旋轉（0.005），表現為雙腿略微分開。需要啟用程序化動畫。",
     "bbs.ui.morphing.demorph": "取消偽裝",
     "bbs.ui.morphing.from_mob": "從您所看向的生物創建形態",
     "bbs.ui.morphing.title": "偽裝",

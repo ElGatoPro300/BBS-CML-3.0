@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Grupa póz",
     "bbs.ui.models.preview_walking": "Podgląd chodzenia",
     "bbs.ui.models.procedural": "Animacja proceduralna",
+    "bbs.ui.models.procedural_leg_nudge": "Mikro-rozstaw nóg",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Zachowuje niewielki obrót (0,005), który vanilla nadaje nogom stojącego gracza i który wygląda jak lekko rozstawione nogi. Wymaga animacji proceduralnej.",
     "bbs.ui.morphing.demorph": "Demorfacja",
     "bbs.ui.morphing.from_mob": "Stwórz formę z moba na którego się patrzysz",
     "bbs.ui.morphing.title": "Morfacja",

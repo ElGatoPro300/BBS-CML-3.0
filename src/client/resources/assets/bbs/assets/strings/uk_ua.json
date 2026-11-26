@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Група поз",
     "bbs.ui.models.preview_walking": "Перегляд ходьби",
     "bbs.ui.models.procedural": "Процедурна анімація",
+    "bbs.ui.models.procedural_leg_nudge": "Мікророзставлення ніг",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Зберігає невеликий поворот (0,005), який ванільна гра задає ногам гравця, що стоїть, і який виглядає як трохи розставлені ноги. Потребує процедурної анімації.",
     "bbs.ui.morphing.demorph": "Деморф",
     "bbs.ui.morphing.from_mob": "Створити форму моба, на якого Ви дивитесь",
     "bbs.ui.morphing.title": "Морфінг",

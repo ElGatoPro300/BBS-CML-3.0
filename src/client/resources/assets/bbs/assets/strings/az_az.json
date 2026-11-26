@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Poza qrupu",
     "bbs.ui.models.preview_walking": "Yerişə önbaxış",
     "bbs.ui.models.procedural": "Prosedur animasiyası",
+    "bbs.ui.models.procedural_leg_nudge": "Ayaqların mikro-aralığı",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Vanilla-nın ayaqda duran oyunçunun ayaqlarına verdiyi kiçik dönməni (0,005) saxlayır; bu, ayaqların bir az aralı görünməsinə səbəb olur. Prosedur animasiyası tələb edir.",
     "bbs.ui.morphing.demorph": "Geri dönüş",
     "bbs.ui.morphing.from_mob": "Hal-hazırda baxdığınız bir mob-dan bir forma yarat",
     "bbs.ui.morphing.title": "Şəkil dəyişdirmə",

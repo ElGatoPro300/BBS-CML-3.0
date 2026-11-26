@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Poz grubu",
     "bbs.ui.models.preview_walking": "Yürüyüş önizlemesi",
     "bbs.ui.models.procedural": "Prosedürel animasyon",
+    "bbs.ui.models.procedural_leg_nudge": "Bacaklarda mikro aralık",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Vanilla'nın ayakta duran bir oyuncunun bacaklarına verdiği küçük dönüşü (0,005) korur; bu, bacakların hafifçe aralık görünmesine yol açar. Prosedürel animasyon gerektirir.",
     "bbs.ui.morphing.demorph": "Geri dönüş",
     "bbs.ui.morphing.from_mob": "Şu anda bakmakta olduğun bir mob'dan bir form oluştur",
     "bbs.ui.morphing.title": "Şekil değiştirme",

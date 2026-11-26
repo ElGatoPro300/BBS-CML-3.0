@@ -26,6 +26,7 @@ public class ModelSettings extends ValueGroup
     public final ValueActionsConfig actions = new ValueActionsConfig("actions", new ActionsConfig());
     public final ValueString controller = new ValueString("controller", "");
     public final ValueBoolean procedural = new ValueBoolean("procedural", false);
+    public final ValueBoolean proceduralLegNudge = new ValueBoolean("procedural_leg_nudge", false);
     public final ValueBoolean culling = new ValueBoolean("culling", true);
     public final ValueBoolean onCpu = new ValueBoolean("on_cpu", false);
     public final ValueLink texture = new ValueLink("texture", null);
@@ -74,6 +75,7 @@ public class ModelSettings extends ValueGroup
         this.add(this.actions);
         this.add(this.controller);
         this.add(this.procedural);
+        this.add(this.proceduralLegNudge);
         this.add(this.culling);
         this.add(this.onCpu);
         this.add(this.texture);

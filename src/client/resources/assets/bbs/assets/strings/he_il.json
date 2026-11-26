@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "קבוצת תנוחות",
     "bbs.ui.models.preview_walking": "תצוגה מקדימה של הליכה",
     "bbs.ui.models.procedural": "הנפשה פרוצדורלית",
+    "bbs.ui.models.procedural_leg_nudge": "מרווח מיקרו בין הרגליים",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "שומר על הסיבוב הקטן (0.005) שהמשחק המקורי נותן לרגליים של שחקן עומד ושנראה כרגליים מעט מרוחקות. דורש הנפשה פרוצדורלית.",
     "bbs.ui.morphing.demorph": "דמורף",
     "bbs.ui.morphing.from_mob": "צור טופס מאספסוף שאתה מסתכל עליו כעת",
     "bbs.ui.morphing.title": "מורפינג",

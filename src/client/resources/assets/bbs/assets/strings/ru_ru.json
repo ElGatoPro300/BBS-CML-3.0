@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Группа поз",
     "bbs.ui.models.preview_walking": "Предпросмотр ходьбы",
     "bbs.ui.models.procedural": "Процедурная анимация",
+    "bbs.ui.models.procedural_leg_nudge": "Микро-расставление ног",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Сохраняет небольшой поворот (0,005), который ванильная игра задаёт ногам стоящего игрока и который выглядит как слегка расставленные ноги. Требует процедурной анимации.",
     "bbs.ui.morphing.demorph": "Разморфиться",
     "bbs.ui.morphing.from_mob": "Создать форму из моба на которого Вы смотрите",
     "bbs.ui.morphing.title": "Морфинг",

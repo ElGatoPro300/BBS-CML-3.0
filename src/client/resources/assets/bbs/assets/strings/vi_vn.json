@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Nhóm tư thế",
     "bbs.ui.models.preview_walking": "Xem trước bước đi",
     "bbs.ui.models.procedural": "Hoạt ảnh theo thủ tục",
+    "bbs.ui.models.procedural_leg_nudge": "Độ dạng nhẹ của chân",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Giữ lại độ xoay nhỏ (0,005) mà vanilla áp cho chân của người chơi đang đứng, trông như hai chân hơi dạng ra. Cần hoạt ảnh theo thủ tục.",
     "bbs.ui.morphing.demorph": "Gỡ biến đổi",
     "bbs.ui.morphing.from_mob": "Tạo form từ mob bạn đang nhìn",
     "bbs.ui.morphing.title": "Biến đổi",

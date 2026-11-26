@@ -75,6 +75,8 @@ public class ModelInstance implements IModelInstance
     /* Model's additional properties */
     public String poseGroup;
     public boolean procedural;
+    /** Whether the procedural animation keeps the tiny yaw and roll that vanilla gives the legs of a standing player (the legs a little apart). */
+    public boolean proceduralLegNudge;
     public final ActionsConfig actions = new ActionsConfig();
     public boolean culling = true;
     public boolean onCpu;
@@ -109,6 +111,12 @@ public class ModelInstance implements IModelInstance
         this.texture = texture;
 
         this.poseGroup = id;
+    }
+
+    @Override
+    public boolean keepsProceduralLegNudge()
+    {
+        return this.proceduralLegNudge;
     }
 
     @Override
@@ -212,6 +220,7 @@ public class ModelInstance implements IModelInstance
 
         this.actions.fromData(config.getMap("actions"));
         this.procedural = config.getBool("procedural", this.procedural);
+        this.proceduralLegNudge = config.getBool("procedural_leg_nudge", this.proceduralLegNudge);
         this.culling = config.getBool("culling", this.culling);
         this.onCpu = config.getBool("on_cpu", this.onCpu);
         this.poseGroup = config.getString("pose_group", this.poseGroup);

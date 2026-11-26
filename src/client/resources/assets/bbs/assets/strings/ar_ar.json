@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "مجموعة الوضعيات",
     "bbs.ui.models.preview_walking": "معاينة المشي",
     "bbs.ui.models.procedural": "التحريك الإجرائي",
+    "bbs.ui.models.procedural_leg_nudge": "تباعد الأرجل الطفيف",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "يحتفظ بالدوران الصغير (0.005) الذي تمنحه النسخة الأصلية لأرجل اللاعب الواقف، ويظهر على شكل أرجل متباعدة قليلاً. يتطلب التحريك الإجرائي.",
     "bbs.ui.morphing.demorph": "إلغاء التحول",
     "bbs.ui.morphing.from_mob": "إنشاء نموذج من الكائن الذي تنظر إليه حاليًا",
     "bbs.ui.morphing.title": "التحول",

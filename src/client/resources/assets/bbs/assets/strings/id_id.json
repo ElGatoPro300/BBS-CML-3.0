@@ -3388,6 +3388,8 @@
     "bbs.ui.models.pose_group": "Grup pose",
     "bbs.ui.models.preview_walking": "Pratinjau berjalan",
     "bbs.ui.models.procedural": "Animasi prosedural",
+    "bbs.ui.models.procedural_leg_nudge": "Mikro-jarak kaki",
+    "bbs.ui.models.procedural_leg_nudge_tooltip": "Mempertahankan putaran kecil (0,005) yang diberikan vanilla pada kaki pemain yang berdiri dan tampak seperti kaki sedikit terbuka. Memerlukan animasi prosedural.",
     "bbs.ui.morphing.demorph": "Demorph",
     "bbs.ui.morphing.from_mob": "Create a form from a mob you're currently looking at",
     "bbs.ui.morphing.title": "Morphing",

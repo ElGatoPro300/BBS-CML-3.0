@@ -30,3 +30,8 @@ The editor of the models shows the values of the whole (the base with the config
 
 - The flag is read from the config that wins, so it has no effect in the config that ships with the mod.
 - It applies to the config of a model (`models/<id>/config.json`) only.
+
+## `procedural_leg_nudge`
+
+For a model with `"procedural": true`. Vanilla gives the legs of a standing player a yaw and a roll of 0.005 rad, which on the rig of a model shows as the legs a little apart. The procedural animation leaves that out by default. `"procedural_leg_nudge": true` keeps it, as it was before. The General tab of the model editor has a toggle for it ("Leg micro-spread"), that is only enabled with the procedural animation.
+
