@@ -507,6 +507,8 @@
     "bbs.config.modifiers.compact_picker_letters-comment": "כשתפריט המשנים הקומפקטי פעיל, כמה אותיות משם כל משנה תצוגת «הכול» מציגה לצד הסמל שלו. הגדירו 0 כדי להציג רק את הסמלים.",
     "bbs.config.modifiers.enabled": "הפעל משני טופס ניסיוניים",
     "bbs.config.modifiers.enabled-comment": "מחסנית משנים בסגנון Blender (WIP) על טפסים. פתח מחדש את עורך הטפסים אחרי שינוי.",
+    "bbs.config.modifiers.framebuffer_emission": "צורות Framebuffer: פליטת אור עם שיידרים",
+    "bbs.config.modifiers.framebuffer_emission-comment": "פעיל (ברירת מחדל): עם שיידר פאק, צורת Framebuffer גורמת למה שהיא מכילה לזהור במקומות שבהם לטקסטורות של חלקיה יש פליטת אור (ערוץ האלפא של טקסטורת ה-_s שלהם, בפורמט LabPBR), על ידי ציור פליטת האור הזו פעם נוספת מעל הצורה עם ה-bloom של הפאק. כבוי: הצורה לא מציגה פליטת אור. זה עולה ציור נוסף אחד של התוכן, ורק כשלמשהו בצורה יש טקסטורת _s. חשוב רק עם שיידר פאק.",
     "bbs.config.modifiers.geometry_min_weight": "משקל מינימלי לגפיים עם גאומטריה",
     "bbs.config.modifiers.geometry_min_weight-comment": "המשקל הקטן ביותר שקודקוד צריך לקבל מעצם של מודל BOBJ (אימוטיקון) כדי שהעצם תיחשב כגף עם גאומטריה ב„בחירת גפיים עם גאומטריה“. משקלים קטנים יותר הם שאריות של הריגינג, כמו אלה שבעצם anchor.",
     "bbs.config.modifiers.glint_follow_player_options": "הברק עוקב אחר אפשרויות הברק של המשחק",

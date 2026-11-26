@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryRenderer;
@@ -37,6 +38,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.util.math.MatrixStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -110,6 +112,16 @@ public final class ModelFormDrawPipeline
         }
     }
 
+    /** The body drawn with the program of the model in its emission mode: no blending (the alpha is the emission, data and not coverage), and the depth of the buffer hides what is behind. */
+    private void renderEmission(ModelInstance model, MatrixStack newStack, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials, int overlay)
+    {
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+
+        model.render(newStack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, shapeKeys, textures, originalMaterials, materials);
+    }
+
     public void captureMatrices(ModelInstance model)
     {
         model.captureMatrices(this.bones);
@@ -142,6 +154,20 @@ public final class ModelFormDrawPipeline
         ColorBounds colorBounds = formPlan.isEmpty() ? null : ModelColorBounds.of(model.model);
         GlintTable glintTable = GlintModifierPlans.tableOf(this.form);
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
+
+        /* The emission pass of a framebuffer form: the body alone, written as emission, with nothing of the color effects, the outline, the glint or the equipment */
+        if (FramebufferEmission.active() && stencilMap == null && !ui)
+        {
+            this.renderEmission(model, newStack, shapeKeys, textures, originalMaterials, materials, overlay);
+
+            gameRenderer.getLightmapTextureManager().disable();
+            gameRenderer.getOverlayTexture().teardownOverlayColor();
+            RenderSystem.disableBlend();
+
+            this.captureMatrices(model);
+
+            return;
+        }
 
         OutlineGeometryTable shells = stencilMap == null ? OutlineGeometryModifiers.tableOf(this.form) : null;
         boolean shelled = shells != null && OutlineGeometryRenderer.supports(model);

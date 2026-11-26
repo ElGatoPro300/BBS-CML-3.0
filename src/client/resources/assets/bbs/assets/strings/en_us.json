@@ -507,6 +507,8 @@
     "bbs.config.modifiers.compact_picker_letters-comment": "When the compact modifier menu is on, how many letters of the name of each modifier the All view shows next to its icon. Set it to 0 to show only the icons.",
     "bbs.config.modifiers.enabled": "Enable experimental form modifiers",
     "bbs.config.modifiers.enabled-comment": "WIP Blender-like modifier stack on forms. Reopen the form editor after changing this setting.",
+    "bbs.config.modifiers.framebuffer_emission": "Framebuffer forms: emission under shaders",
+    "bbs.config.modifiers.framebuffer_emission-comment": "On (default): with a shader pack, a framebuffer form makes what it holds glow where the textures of its parts have emission (the alpha of their _s texture, in the LabPBR format), by drawing that emission again over the form with the bloom of the pack. Off: the form shows no emission. It costs one more draw of the contents, and only when something in the form has an _s texture. It only matters with a shader pack.",
     "bbs.config.modifiers.geometry_min_weight": "Minimum weight for limbs with geometry",
     "bbs.config.modifiers.geometry_min_weight-comment": "The smallest weight a vertex must have from a bone of a BOBJ model (an emoticon) for that bone to count as a limb with geometry in \"Select limbs with geometry\". Smaller weights are leftovers of the rigging, like the ones the anchor bone has.",
     "bbs.config.modifiers.glint_follow_player_options": "Glint follows the game's glint options",

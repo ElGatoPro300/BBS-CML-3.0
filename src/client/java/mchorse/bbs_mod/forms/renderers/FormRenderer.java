@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -143,7 +144,9 @@ public abstract class FormRenderer <T extends Form>
         /* The silhouette of the whole group: the tree of a form with body parts drawn once more with the picking pass, flat, into a mask of its own, which the outlines of its forms are cut by */
         Runnable preBody = null;
 
-        if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty()
+        boolean emission = FramebufferEmission.active();
+
+        if (!isPicking && !emission && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty()
             && ModifiersFeatures.isEnabled() && BBSShaders.getOutlineGeometry() != null)
         {
             FormRenderingContext mask = context.maskCopy();
@@ -188,9 +191,9 @@ public abstract class FormRenderer <T extends Form>
             shadowCasters.enter();
         }
 
-        boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
+        boolean groupShells = !isPicking && !emission && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
 
-        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
+        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking || emission, (context.color >>> 24) / 255F);
             OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
         {
             if (!isPicking && !shadowCaster)
@@ -198,7 +201,11 @@ public abstract class FormRenderer <T extends Form>
                 OutlineGroupShells.note(this.form);
             }
 
-            this.render3D(context);
+            /* The emission pass of a framebuffer form draws only the forms that carry emission */
+            if (!emission || this.drawsEmission())
+            {
+                this.render3D(context);
+            }
 
             if (isPicking)
             {
@@ -385,6 +392,12 @@ public abstract class FormRenderer <T extends Form>
     protected void updateStencilMap(FormRenderingContext context)
     {
         context.stencilMap.addPicking(this.form);
+    }
+
+    /** @return whether the form carries emission in the emission pass of a framebuffer form (see FramebufferEmission); only the model form does for now */
+    protected boolean drawsEmission()
+    {
+        return false;
     }
 
     protected void render3D(FormRenderingContext context)

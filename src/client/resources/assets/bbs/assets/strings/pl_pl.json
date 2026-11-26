@@ -507,6 +507,8 @@
     "bbs.config.modifiers.compact_picker_letters-comment": "Gdy włączone jest kompaktowe menu modyfikatorów, ile liter nazwy każdego modyfikatora widok „Wszystkie” pokazuje obok ikony. Ustaw 0, aby pokazywać tylko ikony.",
     "bbs.config.modifiers.enabled": "Włącz eksperymentalne modyfikatory form",
     "bbs.config.modifiers.enabled-comment": "Stos modyfikatorów w stylu Blendera (WIP) na formach. Po zmianie otwórz ponownie edytor form.",
+    "bbs.config.modifiers.framebuffer_emission": "Formy framebuffer: emisja z shaderami",
+    "bbs.config.modifiers.framebuffer_emission-comment": "Włączone (domyślnie): z shader packiem forma framebuffer sprawia, że to, co zawiera, świeci tam, gdzie tekstury jej części mają emisję (kanał alfa ich tekstury _s w formacie LabPBR), przez ponowne narysowanie tej emisji na formie z bloomem packa. Wyłączone: forma nie pokazuje emisji. Kosztuje jedno dodatkowe rysowanie zawartości i tylko wtedy, gdy coś w formie ma teksturę _s. Ma znaczenie tylko z shader packiem.",
     "bbs.config.modifiers.geometry_min_weight": "Minimalna waga dla kończyn z geometrią",
     "bbs.config.modifiers.geometry_min_weight-comment": "Najmniejsza waga, jaką wierzchołek musi mieć od kości modelu BOBJ (emotikony), aby ta kość liczyła się jako kończyna z geometrią w „Wybierz kończyny z geometrią”. Mniejsze wagi to pozostałości riggingu, takie jak te w kości anchor.",
     "bbs.config.modifiers.glint_follow_player_options": "Połysk podąża za opcjami połysku gry",

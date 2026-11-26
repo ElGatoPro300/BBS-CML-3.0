@@ -507,6 +507,8 @@
     "bbs.config.modifiers.compact_picker_letters-comment": "Wenn das kompakte Modifikatormenü aktiv ist: wie viele Buchstaben des Namens jedes Modifikators die Ansicht „Alle“ neben dem Symbol zeigt. Bei 0 werden nur die Symbole angezeigt.",
     "bbs.config.modifiers.enabled": "Experimentelle Form-Modifikatoren aktivieren",
     "bbs.config.modifiers.enabled-comment": "WIP-Modifikatorstapel im Blender-Stil für Formen. Form-Editor nach Änderung erneut öffnen.",
+    "bbs.config.modifiers.framebuffer_emission": "Framebuffer-Formen: Emission mit Shadern",
+    "bbs.config.modifiers.framebuffer_emission-comment": "An (Standard): Mit einem Shader-Pack lässt eine Framebuffer-Form das, was sie enthält, dort leuchten, wo die Texturen ihrer Teile Emission haben (der Alphakanal ihrer _s-Textur im LabPBR-Format), indem diese Emission mit dem Bloom des Packs noch einmal über die Form gezeichnet wird. Aus: Die Form zeigt keine Emission. Das kostet einen weiteren Zeichenvorgang des Inhalts, und nur wenn etwas in der Form eine _s-Textur hat. Es spielt nur mit einem Shader-Pack eine Rolle.",
     "bbs.config.modifiers.geometry_min_weight": "Mindestgewicht für Glieder mit Geometrie",
     "bbs.config.modifiers.geometry_min_weight-comment": "Das kleinste Gewicht, das ein Vertex von einem Knochen eines BOBJ-Modells (eines Emoticons) haben muss, damit dieser Knochen bei „Glieder mit Geometrie auswählen“ als Glied mit Geometrie zählt. Kleinere Gewichte sind Überreste des Riggings, wie sie der Anchor-Knochen hat.",
     "bbs.config.modifiers.glint_follow_player_options": "Schimmer folgt den Schimmer-Optionen des Spiels",

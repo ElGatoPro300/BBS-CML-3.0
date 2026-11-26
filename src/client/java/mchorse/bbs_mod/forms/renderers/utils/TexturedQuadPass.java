@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -34,6 +35,8 @@ import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexFormat;
@@ -296,6 +299,53 @@ public final class TexturedQuadPass
             new double[] {0D, 0D, -1D},
             SOFT_FACE_NEAR_BIAS
         );
+    }
+
+    /**
+     * Draws the emission buffer of a framebuffer form over its quad: added (the alpha of each texel is its emission), with the entity program of the pack and its emission boost, so what emits
+     * blooms in its own color. It writes no depth and is pulled a little toward the camera so it shows over the first draw of the quad.
+     *
+     * @param opacity the opacity of the form
+     */
+    public static void drawEmission(Texture emission, MatrixStack matrices, float[] quadXY, float[] uvXY, float frontNz, float opacity)
+    {
+        if (opacity <= 0F)
+        {
+            return;
+        }
+
+        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+        ShaderProgram program = GameRenderer.getRenderTypeEntityTranslucentProgram();
+        boolean boosted = PackEmission.supports(program);
+
+        gameRenderer.getLightmapTextureManager().enable();
+        gameRenderer.getOverlayTexture().setupOverlayColor();
+
+        emission.setFilter(GL11.GL_NEAREST);
+        emission.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        RenderSystem.bindTexture(emission.id);
+        RenderSystem.setShaderTexture(0, emission.id);
+        RenderSystem.setShader(GameRenderer::getRenderTypeEntityTranslucentProgram);
+
+        try (RenderPassState state = new RenderPassState(); PackEmission boost = boosted ? new PackEmission(program, 1F) : null)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(false);
+            RenderSystem.enableCull();
+            RenderSystem.enablePolygonOffset();
+            RenderSystem.polygonOffset(-1F, -1F);
+
+            BufferRenderer.drawWithGlobalProgram(buildQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, matrices, new Color().set(1F, 1F, 1F, opacity), quadXY, uvXY, OverlayTexture.DEFAULT_UV, LightmapTextureManager.MAX_LIGHT_COORDINATE, frontNz));
+        }
+        finally
+        {
+            gameRenderer.getLightmapTextureManager().disable();
+            gameRenderer.getOverlayTexture().teardownOverlayColor();
+        }
     }
 
     private static void drawQuad(VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, Color color, int light, Spec spec)

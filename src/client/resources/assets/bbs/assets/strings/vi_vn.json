@@ -507,6 +507,8 @@
     "bbs.config.modifiers.compact_picker_letters-comment": "Khi menu bộ điều chỉnh gọn được bật, chế độ xem Tất cả hiển thị bao nhiêu chữ cái của tên mỗi bộ điều chỉnh bên cạnh biểu tượng. Đặt về 0 để chỉ hiển thị biểu tượng.",
     "bbs.config.modifiers.enabled": "Bật modifier form thử nghiệm",
     "bbs.config.modifiers.enabled-comment": "Ngăn xếp modifier kiểu Blender (WIP) trên form. Mở lại trình sửa form sau khi đổi.",
+    "bbs.config.modifiers.framebuffer_emission": "Hình framebuffer: phát sáng với shader",
+    "bbs.config.modifiers.framebuffer_emission-comment": "Bật (mặc định): với shader pack, một hình framebuffer làm những gì nó chứa phát sáng ở nơi texture của các phần có độ phát sáng (kênh alpha của texture _s, theo định dạng LabPBR), bằng cách vẽ lại độ phát sáng đó lên hình cùng với bloom của pack. Tắt: hình không hiển thị độ phát sáng. Tốn thêm một lần vẽ nội dung, và chỉ khi có thứ gì trong hình có texture _s. Chỉ quan trọng với shader pack.",
     "bbs.config.modifiers.geometry_min_weight": "Trọng số tối thiểu cho chi có hình học",
     "bbs.config.modifiers.geometry_min_weight-comment": "Trọng số nhỏ nhất mà một đỉnh phải có từ một xương của mô hình BOBJ (một emoticon) để xương đó được tính là chi có hình học trong \"Chọn các chi có hình học\". Các trọng số nhỏ hơn là phần dư của rigging, như ở xương anchor.",
     "bbs.config.modifiers.glint_follow_player_options": "Ánh sáng theo tùy chọn ánh sáng của game",

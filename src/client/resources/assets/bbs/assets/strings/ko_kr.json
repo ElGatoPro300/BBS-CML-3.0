@@ -507,6 +507,8 @@
     "bbs.config.modifiers.compact_picker_letters-comment": "간략 모디파이어 메뉴가 켜져 있을 때 «전체» 보기에서 각 모디파이어 이름의 몇 글자를 아이콘 옆에 표시할지 정합니다. 0으로 설정하면 아이콘만 표시됩니다.",
     "bbs.config.modifiers.enabled": "실험적 폼 수정자 사용",
     "bbs.config.modifiers.enabled-comment": "폼의 Blender 스타일 수정자 스택(WIP). 변경 후 폼 편집기를 다시 여세요.",
+    "bbs.config.modifiers.framebuffer_emission": "프레임버퍼 폼: 셰이더 발광",
+    "bbs.config.modifiers.framebuffer_emission-comment": "켬(기본값): 셰이더 팩을 쓸 때 프레임버퍼 폼은 부분의 텍스처에 발광이 있는 곳(_s 텍스처의 알파 채널, LabPBR 형식)에서 담고 있는 것을 빛나게 합니다. 그 발광을 팩의 블룸과 함께 폼 위에 한 번 더 그려서 표현합니다. 끔: 폼이 발광을 표시하지 않습니다. 내용을 한 번 더 그리는 비용이 들며, 폼 안에 _s 텍스처가 있는 것이 있을 때만 그렇습니다. 셰이더 팩을 쓸 때만 의미가 있습니다.",
     "bbs.config.modifiers.geometry_min_weight": "지오메트리가 있는 부위의 최소 가중치",
     "bbs.config.modifiers.geometry_min_weight-comment": "\"지오메트리가 있는 부위 선택\"에서 BOBJ 모델(이모티콘)의 뼈가 지오메트리가 있는 부위로 간주되려면 정점이 그 뼈로부터 가져야 하는 최소 가중치입니다. 그보다 작은 가중치는 anchor 뼈에 있는 것과 같은 리깅의 잔여물입니다.",
     "bbs.config.modifiers.glint_follow_player_options": "반짝임이 게임의 반짝임 옵션을 따름",

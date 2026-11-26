@@ -507,6 +507,8 @@
     "bbs.config.modifiers.compact_picker_letters-comment": "Yığcam dəyişdirici menyusu aktiv olduqda, Hamısı görünüşünün hər dəyişdiricinin adından ikonun yanında neçə hərf göstərəcəyi. Yalnız ikonları göstərmək üçün 0 qoyun.",
     "bbs.config.modifiers.enabled": "Eksperimental form modifikatorlarını aktiv et",
     "bbs.config.modifiers.enabled-comment": "Formalarda Blender üslublu modifikator steki (WIP). Dəyişəndən sonra form redaktorunu yenidən açın.",
+    "bbs.config.modifiers.framebuffer_emission": "Framebuffer formaları: shader ilə emissiya",
+    "bbs.config.modifiers.framebuffer_emission-comment": "Aktiv (susmaya görə): shader paketi ilə framebuffer forması, hissələrinin teksturlarında emissiya olan yerlərdə (_s teksturunun alfa kanalı, LabPBR formatında) içindəkini parlatır; bu emissiyanı paketin bloom effekti ilə formanın üzərində bir daha çəkir. Söndürülüb: forma emissiya göstərmir. Məzmunun bir əlavə çəkilişinə başa gəlir və yalnız formadakı bir şeyin _s teksturu olduqda. Yalnız shader paketi ilə əhəmiyyətlidir.",
     "bbs.config.modifiers.geometry_min_weight": "Həndəsəsi olan üzvlər üçün minimum çəki",
     "bbs.config.modifiers.geometry_min_weight-comment": "BOBJ modelinin (emotikonun) sümüyündən bir təpənin \"Həndəsəsi olan üzvləri seç\" daxilində o sümüyün həndəsəli üzv sayılması üçün malik olmalı olduğu ən kiçik çəki. Daha kiçik çəkilər anchor sümüyündə olduğu kimi riqqinqin qalıqlarıdır.",
     "bbs.config.modifiers.glint_follow_player_options": "Parıltı oyunun parıltı seçimlərini izləyir",

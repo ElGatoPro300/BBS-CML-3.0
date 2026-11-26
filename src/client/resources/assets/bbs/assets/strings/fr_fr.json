@@ -507,6 +507,8 @@
     "bbs.config.modifiers.compact_picker_letters-comment": "Lorsque le menu compact des modificateurs est activé, nombre de lettres du nom de chaque modificateur que la vue Tous affiche à côté de son icône. Mettez 0 pour ne montrer que les icônes.",
     "bbs.config.modifiers.enabled": "Activer les modificateurs de form expérimentaux",
     "bbs.config.modifiers.enabled-comment": "Pile de modificateurs style Blender (WIP) sur les forms. Rouvrez l’éditeur de form après modification.",
+    "bbs.config.modifiers.framebuffer_emission": "Formes framebuffer : émission avec les shaders",
+    "bbs.config.modifiers.framebuffer_emission-comment": "Activé (par défaut) : avec un shader pack, une forme framebuffer fait briller ce qu'elle contient là où les textures de ses parties ont de l'émission (l'alpha de leur texture _s, au format LabPBR), en redessinant cette émission sur la forme avec le bloom du pack. Désactivé : la forme n'affiche aucune émission. Cela coûte un dessin de plus du contenu, et seulement quand quelque chose dans la forme a une texture _s. Cela ne compte qu'avec un shader pack.",
     "bbs.config.modifiers.geometry_min_weight": "Poids minimal pour les membres avec géométrie",
     "bbs.config.modifiers.geometry_min_weight-comment": "Le plus petit poids qu'un sommet doit avoir d'un os d'un modèle BOBJ (un emoticon) pour que cet os compte comme un membre avec géométrie dans « Sélectionner les membres avec géométrie ». Les poids plus faibles sont des restes du rigging, comme ceux de l'os anchor.",
     "bbs.config.modifiers.glint_follow_player_options": "La lueur suit les options de lueur du jeu",

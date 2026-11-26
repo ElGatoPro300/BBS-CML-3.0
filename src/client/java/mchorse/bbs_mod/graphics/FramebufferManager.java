@@ -12,6 +12,7 @@ public class FramebufferManager
 
     private FramebufferPool formFramebuffers;
     private FramebufferPool colorEffectFramebuffers;
+    private FramebufferPool materialFramebuffers;
 
     public FramebufferPool getColorEffectFramebuffers()
     {
@@ -21,6 +22,17 @@ public class FramebufferManager
         }
 
         return this.colorEffectFramebuffers;
+    }
+
+    /** The buffers of the emission pass of the framebuffer forms (see FramebufferEmission): a pool of its own, so the color buffer of a form is never the one that holds its emission. */
+    public FramebufferPool getMaterialFramebuffers()
+    {
+        if (this.materialFramebuffers == null)
+        {
+            this.materialFramebuffers = new FramebufferPool();
+        }
+
+        return this.materialFramebuffers;
     }
 
     public FramebufferPool getFormFramebuffers()
@@ -62,6 +74,12 @@ public class FramebufferManager
         {
             this.colorEffectFramebuffers.delete();
             this.colorEffectFramebuffers = null;
+        }
+
+        if (this.materialFramebuffers != null)
+        {
+            this.materialFramebuffers.delete();
+            this.materialFramebuffers = null;
         }
 
         if (this.formFramebuffers != null)

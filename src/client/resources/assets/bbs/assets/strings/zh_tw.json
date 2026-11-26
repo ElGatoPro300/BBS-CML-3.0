@@ -507,6 +507,8 @@
     "bbs.config.modifiers.compact_picker_letters-comment": "啟用精簡修改器選單時，「全部」檢視在圖示旁顯示每個修改器名稱的多少個字元。設為 0 則只顯示圖示。",
     "bbs.config.modifiers.enabled": "啟用實驗性形態修改器",
     "bbs.config.modifiers.enabled-comment": "形態上的 Blender 風格修改器堆疊（WIP）。變更後請重新開啟形態編輯器。",
+    "bbs.config.modifiers.framebuffer_emission": "影格緩衝形態：光影下的自發光",
+    "bbs.config.modifiers.framebuffer_emission-comment": "開啟（預設）：使用光影包時，影格緩衝形態會讓其內容在各部分貼圖帶有自發光的位置（其 _s 貼圖的 Alpha 通道，LabPBR 格式）發光，做法是用光影包的泛光把這些自發光再繪製一次覆蓋在形態上。關閉：形態不顯示自發光。這會多一次內容繪製，並且僅在形態中有東西帶有 _s 貼圖時才產生。僅在使用光影包時有意義。",
     "bbs.config.modifiers.geometry_min_weight": "帶幾何體肢體的最小權重",
     "bbs.config.modifiers.geometry_min_weight-comment": "在「選取帶幾何體的肢體」中，BOBJ 模型（表情模型）的骨骼要被視為帶幾何體的肢體，頂點所需具有的最小權重。更小的權重是綁定留下的殘餘，例如 anchor 骨骼上的那些。",
     "bbs.config.modifiers.glint_follow_player_options": "光澤跟隨遊戲的光澤選項",

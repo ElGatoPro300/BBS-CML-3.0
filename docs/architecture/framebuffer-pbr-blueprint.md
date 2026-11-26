@@ -1,6 +1,6 @@
 # Framebuffer form: PBR for what is drawn inside (emission first) — blueprint
 
-> **Status:** **Blueprint, nothing implemented.** FP0 ✅, FP1 ⬜, FP2 ⬜, FP3 ⬜, FP4 ⬜, FP5 ⬜. One phase per request; each phase is marked ✅ here when it lands.
+> **Status:** **Blueprint, nothing implemented.** FP0 ✅, FP1 ✅ (compiled, not tested in game), FP2 ⬜, FP3 ⬜, FP4 ⬜, FP5 ⬜. One phase per request; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (the framebuffer under a pack, sections 14 to 227), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the emission boost, `PackEmission`).
 
 ## 1. Problem
@@ -38,7 +38,7 @@ A mask picks zones but carries no value per pixel. Emission, roughness, metalnes
 
 **FP0 ✅ — Spike (closed, section 8).** Result: Iris binds a specular texture we give to the buffer, and the pack **reads it for roughness and metalness** (seen in game), but the **emission of that specular did not show** (LabPBR and SEUS tried in Complementary 5.9.3). The spike code is deleted. Consequences: the specular route (holder) is **valid for roughness, metalness and normals**; the **emission goes by another route** (the additive redraw with `PackEmission`, which the outlines already use).
 
-**FP1 — Emission, the additive redraw.** The material pass writes an **emission buffer**: the model parts are redrawn into a second pooled buffer with the color of each texel multiplied by its emission (the `_s` of the part: the alpha in LabPBR, the blue in SEUS), coverage from the albedo (P-FP3). The quad is then drawn again over the first draw with that buffer as texture, additive blend and `PackEmission` (`bbsEmission`) as the luminous paint does (`TexturedQuadPass#drawQuad`, `FlatQuadGlow`), so each emissive texel blooms in its own color. The skip rules (P-FP2), the setting (P-FP4) and its strings in all the languages. The shader flag in `model.fsh` / `model.json`. Result: the emissive texels of a model inside a framebuffer bloom.
+**FP1 ✅ (compiled; not tested in game; section 10) — Emission, the additive redraw.** The material pass writes an **emission buffer**: the model parts are redrawn into a second pooled buffer with the color of each texel multiplied by its emission (the `_s` of the part: the alpha in LabPBR, the blue in SEUS), coverage from the albedo (P-FP3). The quad is then drawn again over the first draw with that buffer as texture, additive blend and `PackEmission` (`bbsEmission`) as the luminous paint does (`TexturedQuadPass#drawQuad`, `FlatQuadGlow`), so each emissive texel blooms in its own color. The skip rules (P-FP2), the setting (P-FP4) and its strings in all the languages. The shader flag in `model.fsh` / `model.json`. Result: the emissive texels of a model inside a framebuffer bloom.
 
 **FP2 — The rest of the contents for emission.** What is not a model form writes its emission too: luminous outline and luminous paint inside the buffer (emission 1, as outside), the glow of the color modifiers, labels, billboards, items and blocks with their own `_s`.
 
@@ -91,3 +91,23 @@ Run on Complementary Reimagined (r5.9.3 and r5.8.1 are in `run/shaderpacks`), wi
 **Decision:** emission goes by the additive redraw with `PackEmission` (FP1 and FP2), which the luminous paint and the outlines already use and which does not depend on how the pack reads the emission of a specular. The holder stays for roughness, metalness and normals (FP3 and FP4). **R7** is mostly closed by Iris itself (it drops the holder when a GL texture is deleted).
 
 **Limits of this finding:** it is one pack (Complementary, two versions). Another pack that reads the emission from the specular for translucent entities could make the holder route work for emission too; that is a later optimization, not a need.
+
+## 10. FP1 notes: the emission pass (compiled; not tested in game)
+
+**What was built.**
+- `FramebufferEmission` (`forms/renderers/emission`): the state of the pass. `run(draw)` turns on the `EmissionMode` uniform of the model program and the flag that every renderer reads; `bind(link)` is called by `TextureManager#bindTexture(Link, 0)` while the pass runs and puts the `_s` of the texture (found with `PbrLinks`, cached, a miss believed for 1 s) in the slot 4, or nothing when it has none. It also remembers whether any `_s` was met (`found()`), which decides if the pass is worth drawing.
+- `model.fsh` / `model.json`: `Sampler4` and `EmissionMode`. In that mode the program writes the color of the albedo and, as alpha, the emission of the `_s` (the alpha of LabPBR; 255 means none); the transparent texels of the albedo are discarded as always.
+- `ModelFormDrawPipeline#renderGeometry`: while the pass runs, a model form draws only its body (`renderEmission`: no blending, depth on) with the model program, and returns before the soft draw, the color effects, the outline, the glint and the equipment. `FormRenderer#render` leaves out `render3D` of every form that does not `drawsEmission()` (only the model form does), the group silhouette and the outline scope of the form, so nothing else is drawn into the buffer; a framebuffer form inside the pass draws nothing.
+- `FramebufferFormRenderer`: after the color fill, when the setting is on, a shader pack draws the world and the quad is shaded (`wantsEmission`), the parts are drawn again into a buffer of the same size from a pool of its own (`FramebufferManager#getMaterialFramebuffers`); if no texture had an `_s` the buffer is released and the form is not probed again for 2 s (`emissionRetryAt`), so a form with no PBR pays one failed pass every 2 s and nothing else.
+- `TexturedQuadPass#drawEmission`: the buffer drawn over the quad, added (`SRC_ALPHA, ONE`: the alpha of each texel is its emission), with the entity program of the pack and `PackEmission` at 1, no depth write, polygon offset toward the camera.
+- The setting `framebuffer_emission` (modifiers, on by default) and its strings in the 22 languages; `PbrLinks` is the one place that builds the `_n` / `_s` links (the Iris loader uses it too).
+
+**Limits (known).**
+1. **LabPBR only.** The emission is the alpha of the `_s`; the blue of the SEUS format is not read.
+2. **Models only.** Billboards, items, blocks, labels, luminous outlines and glows inside the buffer write nothing (FP2).
+3. **Slot 4 and the bones with their own texture.** The slot is set when a texture is bound by link; a group that restores the texture of the form (`setShaderTexture(0, original)`) keeps the `_s` of the group drawn before it. Only a model whose bones have different textures and `_s` can show it.
+4. **The overlay is drawn at once**, even if the first draw of the quad was queued (soft or after the frame); being additive and with no depth write it should look right, but the order against other soft forms is not guaranteed.
+5. **The emission is not scaled by the strength**: the boost of the pack is fixed at 1 and the alpha of the texel only weights the blend.
+6. **Not verified:** the GLSL is read by the game when it loads (a compile error shows in the log as a failed program); the look under Complementary and other packs; the cost with several framebuffer forms.
+
+**To test in game (shader pack with LabPBR, a model with an `_s` whose alpha has emission):** the model inside a framebuffer form (as a body part and on its own) blooms where the `_s` says, in its own color; the same model outside the framebuffer looks alike; the setting off: no bloom and no extra cost; a model with no `_s`: nothing changes; two framebuffer forms of the same size; a framebuffer inside a framebuffer; the form at 50 % opacity; no shader pack: nothing changes.

@@ -10,6 +10,9 @@ uniform sampler2D Sampler0;
    fragments it covers are discarded, as the own program of the outline does */
 uniform sampler2D Sampler3;
 uniform int UseBodyMask;
+/* The emission pass of a framebuffer form: 1 draws the color of the albedo with the emission of its specular texture (Sampler4, the alpha of the LabPBR format) as alpha */
+uniform sampler2D Sampler4;
+uniform int EmissionMode;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;
@@ -29,6 +32,23 @@ void main()
     if (UseBodyMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
     {
         discard;
+    }
+
+    if (EmissionMode != 0)
+    {
+        vec4 albedo = texture(Sampler0, texCoord0);
+
+        if (albedo.a < 0.1)
+        {
+            discard;
+        }
+
+        /* LabPBR: 0 to 254 is the emission, 255 means none */
+        float emission = texture(Sampler4, texCoord0).a;
+
+        fragColor = vec4(albedo.rgb, emission < 1.0 ? emission : 0.0);
+
+        return;
     }
 
     vec4 color = bbsApplyColorMask(texture(Sampler0, texCoord0));

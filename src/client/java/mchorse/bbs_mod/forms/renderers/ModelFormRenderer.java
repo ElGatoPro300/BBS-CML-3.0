@@ -453,6 +453,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     }
 
     @Override
+    protected boolean drawsEmission()
+    {
+        return true;
+    }
+
+    @Override
     public void render3D(FormRenderingContext context)
     {
         this.worldDraw.render3D(context);
