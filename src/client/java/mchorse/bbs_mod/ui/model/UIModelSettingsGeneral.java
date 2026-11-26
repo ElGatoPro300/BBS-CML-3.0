@@ -60,6 +60,14 @@ final class UIModelSettingsGeneral
         }
         this.view.add(UI.label(UIKeys.TRANSFORMS_SCALE), UI.row(scale));
         this.lookAt(settings);
+
+        UISection hidden = new UIModelHiddenBones(this.panel).create(settings);
+
+        if (hidden != null)
+        {
+            this.view.add(hidden);
+        }
+
         this.view.add(new UIButton(IKey.constant("config.json"), b ->
             UIOverlay.addOverlay(this.panel.getContext(), new UIModelConfigOverlay(this.panel, settings), 0.65F, 0.8F)));
         this.view.resize();

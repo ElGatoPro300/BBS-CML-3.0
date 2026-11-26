@@ -1742,6 +1742,10 @@ public class UIKeys
     public static final IKey MODELS_CULLING = L10n.lang("bbs.ui.models.culling");
     public static final IKey MODELS_INHERIT_BASE = L10n.lang("bbs.ui.models.inherit_base");
     public static final IKey MODELS_INHERIT_BASE_TOOLTIP = L10n.lang("bbs.ui.models.inherit_base_tooltip");
+    public static final IKey MODELS_HIDDEN_BONES = L10n.lang("bbs.ui.models.hidden_bones");
+    public static final IKey MODELS_HIDDEN_BONES_TOOLTIP = L10n.lang("bbs.ui.models.hidden_bones_tooltip");
+    public static final IKey MODELS_HIDDEN_BONES_HIDE_ALL = L10n.lang("bbs.ui.models.hidden_bones.hide_all");
+    public static final IKey MODELS_HIDDEN_BONES_SHOW_ALL = L10n.lang("bbs.ui.models.hidden_bones.show_all");
     public static final IKey MODELS_POSE_GROUP = L10n.lang("bbs.ui.models.pose_group");
     public static final IKey MODELS_ANCHOR = L10n.lang("bbs.ui.models.anchor");
     public static final IKey MODELS_LEFT_ARM = L10n.lang("bbs.ui.models.armor.left_arm");
