@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
@@ -110,6 +111,17 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             if (this.form.billboard.get())
             {
                 MatrixStackUtils.billboard(matrices);
+            }
+
+            /* The emission pass of a framebuffer form draws only the emission of the image */
+            if (FramebufferEmission.active())
+            {
+                if (!ui && !picking)
+                {
+                    this.renderEmission(data, texture, matrices, overlay);
+                }
+
+                return;
             }
 
             Color color = Colors.COLOR.set(overlayColor, true);
@@ -244,6 +256,41 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     }
 
     /** The form once per pass of the colour effects; with none it is the one draw there always was. */
+    @Override
+    protected boolean drawsEmission()
+    {
+        return true;
+    }
+
+    /** The extruded image drawn with the program of the model in its emission mode (the color of the image and the emission of its {@code _s} as alpha); nothing when it has no {@code _s}. */
+    private void renderEmission(ModelVAO data, Link texture, MatrixStack matrices, int overlay)
+    {
+        BBSModClient.getTextures().bindTexture(texture);
+
+        if (!FramebufferEmission.bind(texture))
+        {
+            return;
+        }
+
+        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        gameRenderer.getLightmapTextureManager().enable();
+        gameRenderer.getOverlayTexture().setupOverlayColor();
+
+        try
+        {
+            ModelVAORenderer.render(BBSShaders.getModel(), data, matrices, 1F, 1F, 1F, 1F, LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay);
+        }
+        finally
+        {
+            gameRenderer.getLightmapTextureManager().disable();
+            gameRenderer.getOverlayTexture().teardownOverlayColor();
+        }
+    }
+
     private void drawEffects(ColorPassPlan plan, ColorBounds bounds, Supplier<ShaderProgram> shader, ModelVAO data, MatrixStack drawStack, Color tint, int light, int overlay)
     {
         VanillaFormColorPass.run(plan, bounds, drawStack, tint, light, shader, (program, shade, illumination) ->
