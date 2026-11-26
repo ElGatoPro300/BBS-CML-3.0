@@ -2708,3 +2708,27 @@ The outline of the label with No shading and a pack stayed black after section 2
 - **Shader packs:** the pack-bloom displacement at the 99.9 to 99 % change of opacity is accepted; the emission boost needs a pack the mod supports (Complementary); a textured outline under a pack is drawn in a second pass.
 - **Labels:** drawn through the soft queue below the soft threshold (section 220); with No shading and a pack they are replayed after the composition with the lightmap and the overlay on (sections 221 to 223); a color of the text with an alpha below 4 is not drawn (section 224).
 - **Not verified in game:** everything that the notes mark so and that the author did not test afterwards; the GLSL of the patches is read by the game when it loads.
+
+## 226. Luminous layers keep the real normals under a pack (November 2026; compiled; not tested in game)
+
+**What it was.** Every family of the flat and the mob shells (the flat pass of the billboard, the video and the framebuffer, the walls and sheets of the mob and of the text, the cuboid faces of the mob) wrote a fixed normal `(0, 1, 0)` on a luminous layer, with the maximum light. Without a pack that is harmless (the own program has `Lit` off and ignores the normals). Under a pack the program of the pack lights the layer with that normal, so every face got the full diffuse light plus the emission boost: a luminous outline on a framebuffer shone more than the one on a model form, whose shell (a `ModelVAO`) always carries the real normals of its faces and keeps "a little of its diffuse light", as the luminous paint of the color modifiers does (`ModelSurfaceColorPass#luminous`, boost of 1).
+
+**What it is now.** One decision in one place: `OutlineGeometryPaint#upNormals(luminous)` is true only for a luminous layer **without a pack**. With a pack the layer keeps the real normal of each face, in the flat pass (`OutlineFlatPass#buffer`), the walls and the sheets (`OutlineMobWalls#draw`, `#drawSheet`) and the cuboids of the mob (`OutlineMobMesh#build`). So every form lights its luminous outline under a pack the same way the model form does, and the same way the luminous paint does. The emission boost is untouched (1 for a luminous layer, plus the positive glow of the style).
+
+**Supersedes** the statements above that a luminous layer "keeps the fixed normal" or that "the pack lights the second draw with normals pointing up" (sections 43 and 44), for a draw under a pack. Without a pack nothing changes.
+
+**Decision.** A very bright outline, or one with a real boost, is the job of the color glow, not of the luminous toggle of the outline.
+
+**Limits.** The recorded hulls of the item, the block and the structure were not changed (they were not found to force the normal); they are expected to behave as the model form already does. A textured luminous outline under a pack is as it was.
+
+**To test in game (with a pack):** a luminous Geometry outline on a framebuffer form, a billboard, a mob and a label, next to the same outline on a model form: the same brightness and the same shading by side; the same outline with the pack off: unchanged; the luminous paint of a color modifier over the same form for comparison.
+
+## 227. The outline of a form with a tint, paint or grade lost its boost under a pack (November 2026; compiled; not tested in game)
+
+**What happened.** A model form (cubes or BOBJ) whose plan has effects the shader runs (tint, paint, grade) draws its outline inside the first draw of the form (`ModelFormShellPass#shellEffects`, `Redraw.FIRST`), through the program of the pack. The own pass of the outline gives the layer the emission boost (`PackEmission`) and the tint of the glow, but that branch (`OutlineLayerPaint#paintLayer`, the one of an effect that redraws) gave neither: under a pack the layer was only lit by the pack, shaded by its normals, and came out darker than the outline of the same form with no effect. A framebuffer form that inherits the paint of its group shows it on the model form inside it.
+
+**Fix.** Under a pack, the first draw sets the same boost (`emissionOf(style, opacity)`) and the tint of the glow on the layer, when the program takes `bbsEmission`. The paint and glow redraws (`Redraw.PAINT`) are untouched: they bring their own emission.
+
+**Other families checked (nothing to change).** The flat forms, the mob, the text and the recorded hulls (item, block, structure) draw the outline in their own pass with the effects as a scope of the program (`OutlineMobEffects`) and the boost in the same draw, so the effect never took the boost away. The structure fix of `NoDiffuse` (section on the structure tints) is the case without a pack, in the program of BBS.
+
+**To test in game (with a pack):** a model form with a luminous Geometry outline and a Paint (not luminous), a Tint and a Grade: the faces of the outline as bright as with no color effect; the same inside a framebuffer form; the same with the pack off.

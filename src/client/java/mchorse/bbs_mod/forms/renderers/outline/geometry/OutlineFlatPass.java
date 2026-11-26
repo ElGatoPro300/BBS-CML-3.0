@@ -545,6 +545,7 @@ public final class OutlineFlatPass
     {
         /* A mirrored matrix turns the winding the other way: the shell turns with it */
         boolean mirrored = matrix.determinant() < 0F;
+        boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
         Vector3f position = new Vector3f();
 
@@ -563,7 +564,7 @@ public final class OutlineFlatPass
                     .texture(mesh.texCoords()[at * 2], mesh.texCoords()[at * 2 + 1])
                     .overlay(OutlineImmediateLayers.OVERLAY)
                     .light(vertexLight)
-                    .normal(drawStack.peek(), luminous ? 0F : mesh.normals()[at * 3], luminous ? 1F : mesh.normals()[at * 3 + 1], luminous ? 0F : mesh.normals()[at * 3 + 2]);
+                    .normal(drawStack.peek(), upNormals ? 0F : mesh.normals()[at * 3], upNormals ? 1F : mesh.normals()[at * 3 + 1], upNormals ? 0F : mesh.normals()[at * 3 + 2]);
             }
         }
 

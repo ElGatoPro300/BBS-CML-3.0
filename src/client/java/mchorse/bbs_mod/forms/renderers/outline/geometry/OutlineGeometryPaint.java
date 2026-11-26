@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -155,6 +156,15 @@ final class OutlineGeometryPaint
     static void capture(ShaderProgram program, boolean on)
     {
         setInt(program, "Capture", on ? 1 : 0);
+    }
+
+    /**
+     * @return whether a luminous layer is given a fixed upward normal: only without a shader pack, where the own program ignores the normals anyway. Under a pack the layer keeps the real
+     *         normals of its faces, as the shells of the model forms do (their normals are in the mesh), so every family lights its luminous outline the same way
+     */
+    static boolean upNormals(boolean luminous)
+    {
+        return luminous && !VanillaFormColorPass.usesPack();
     }
 
     /** Tells the own program whether the outline is lit like the model. */

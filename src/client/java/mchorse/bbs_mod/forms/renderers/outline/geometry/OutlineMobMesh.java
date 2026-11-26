@@ -69,7 +69,7 @@ final class OutlineMobMesh
                 float ny = 1F;
                 float nz = 0F;
 
-                if (!luminous)
+                if (!OutlineGeometryPaint.upNormals(luminous))
                 {
                     normal.set(-OutlineShellBuilder.NORMALS[face][0], -OutlineShellBuilder.NORMALS[face][1], -OutlineShellBuilder.NORMALS[face][2]);
                     cuboid.matrix.transformDirection(normal).normalize();
