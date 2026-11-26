@@ -1,6 +1,6 @@
 # Framebuffer form: PBR for what is drawn inside (emission first) — blueprint
 
-> **Status:** **Blueprint, nothing implemented.** FP0 ⬜, FP1 ⬜, FP2 ⬜, FP3 ⬜, FP4 ⬜, FP5 ⬜, FP6 ⬜. One phase per request; each phase is marked ✅ here when it lands.
+> **Status:** **Blueprint, nothing implemented.** FP0 ✅, FP1 ⬜, FP2 ⬜, FP3 ⬜, FP4 ⬜, FP5 ⬜. One phase per request; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (the framebuffer under a pack, sections 14 to 227), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the emission boost, `PackEmission`).
 
 ## 1. Problem
@@ -34,21 +34,19 @@ A mask picks zones but carries no value per pixel. Emission, roughness, metalnes
 | P-FP5 | **Models first.** Only the model forms (cubes, BOBJ) inside the framebuffer write a material at first; the rest write the default (no emission). | They are the forms that have `_s` textures today. |
 | P-FP6 | **The intensities of the materials of the form** (`materials.normal()`, `materials.specular()`) apply in the material pass too. | The same look as outside the framebuffer. |
 
-## 5. Phases
+## 5. Phases (reordered after FP0)
 
-**FP0 — Spike (read and prove, no feature).** (a) Give the buffer of a framebuffer form a wrapper and a constant specular texture with a known alpha, with a throwaway code path, and see whether Complementary blooms the quad. (b) Check that a holder created for a pooled texture id behaves when the buffer is reused (`PBRTextureManager#onDeleteTexture`). (c) Read how the model shader draws the parts offscreen (`OffscreenScope`, `BBSRendering#renderOffscreen`) to know where a material mode fits. **Output:** a yes/no and the notes in section 6 of this file. **Nothing of the spike stays in the code.**
+**FP0 ✅ — Spike (closed, section 8).** Result: Iris binds a specular texture we give to the buffer, and the pack **reads it for roughness and metalness** (seen in game), but the **emission of that specular did not show** (LabPBR and SEUS tried in Complementary 5.9.3). The spike code is deleted. Consequences: the specular route (holder) is **valid for roughness, metalness and normals**; the **emission goes by another route** (the additive redraw with `PackEmission`, which the outlines already use).
 
-**FP1 — The holder.** `FramebufferPbrTexture` (the wrapper of the color buffer, with the specular and normal textures that point at the material buffer) registered in `IrisUtils#setup`; tracking of the pooled buffer id; the lifetime of the pair (see risk R1). The setting (P-FP4) and its strings. Result: the quad has a specular texture, filled with the default.
+**FP1 — Emission, the additive redraw.** The material pass writes an **emission buffer**: the model parts are redrawn into a second pooled buffer with the color of each texel multiplied by its emission (the `_s` of the part: the alpha in LabPBR, the blue in SEUS), coverage from the albedo (P-FP3). The quad is then drawn again over the first draw with that buffer as texture, additive blend and `PackEmission` (`bbsEmission`) as the luminous paint does (`TexturedQuadPass#drawQuad`, `FlatQuadGlow`), so each emissive texel blooms in its own color. The skip rules (P-FP2), the setting (P-FP4) and its strings in all the languages. The shader flag in `model.fsh` / `model.json`. Result: the emissive texels of a model inside a framebuffer bloom.
 
-**FP2 — Emission of model forms (the first visible result).** The material pass (P-FP1..P-FP3, P-FP6): the model parts are redrawn into the material buffer with their `_s`; the skip rules of P-FP2. The shader flag in `model.fsh` / `model.json`. Result: the emissive texels of a model inside a framebuffer bloom under Complementary.
+**FP2 — The rest of the contents for emission.** What is not a model form writes its emission too: luminous outline and luminous paint inside the buffer (emission 1, as outside), the glow of the color modifiers, labels, billboards, items and blocks with their own `_s`.
 
-**FP3 — The rest of the contents.** What is not a model form writes its emission too: luminous outline and luminous paint inside the buffer (emission 1, as outside), the glow of the color modifiers, labels, billboards, items and blocks with their own `_s` where they have one.
+**FP3 — The holder: roughness and metalness.** `FramebufferPbrTexture` (the wrapper of the color buffer whose specular texture is a second buffer, red and green of the `_s` of each part), registered in `IrisUtils#setup`, tracked when the buffer is created; the lifetime with the pool (Iris already drops the holder when the GL texture is deleted, `MixinGlStateManager`). The pass writes red (smoothness) and green (reflectance); **alpha and blue stay at 0** so the pack does not also read an emission from them. The intensities of the materials of the form apply (P-FP6).
 
-**FP4 — Roughness and metalness.** The red and green channels of the same buffer, checked and tuned (the intensity tracks of the materials, the default values per channel).
+**FP4 — Normals.** A third buffer with the normal map, through the same holder. The view of the buffer is orthographic and fixed, so its view space is the local space of the quad: the normal of each pixel is written in it and encoded as LabPBR expects. Needs the tangent frame of each face in the material shader (derivatives of the UV).
 
-**FP5 — Normals.** A third buffer with the normal map. The view of the buffer is orthographic and fixed, so its view space is the local space of the quad: the normal of each pixel is written in it and encoded as LabPBR expects. Needs the tangent frame of each face in the material shader (derivatives of the UV).
-
-**FP6 — Closure.** Performance (the cost of the second and third draw, the skip rules measured), the lifetime in deferred draws (R1), the documentation of limits, the strings reviewed in every language.
+**FP5 — Closure.** Performance (the cost of the extra draws, the skip rules measured), the lifetime in deferred draws (R1), the documentation of limits, the strings reviewed in every language, a test with a second pack (R2).
 
 ## 6. Risks and open questions
 
@@ -64,3 +62,32 @@ A mask picks zones but carries no value per pixel. Emission, roughness, metalnes
 ## 7. To test in game (every phase, with a pack with LabPBR support)
 
 A framebuffer form (as a body part and on its own) holding a model form with an emissive `_s`: the texels glow and bloom as the same model does outside the buffer; with the setting off, no change; without a pack, no change; a framebuffer with no PBR content: no extra cost; two framebuffer forms of the same size at once, each with its own emission.
+
+## 8. FP0 findings (read from the Iris 1.8.8 classes; the in-game test is pending)
+
+**Read from the bytecode of Iris (`PBRTextureManager`, `TextureTracker`, `PBRTextureHolder`):**
+
+1. **The holder is cached by the GL id of the albedo.** `getOrLoadHolder(id)` asks `TextureTracker` for the `AbstractTexture` tracked under that id; if there is one and a loader is registered for its **exact class** (`getLoader(texture.getClass())`), it runs the loader and caches the holder. With no tracked texture the holder is the default one. So the buffer of a framebuffer form only needs `TextureTracker.trackTexture(id, wrapper)` and a loader for the wrapper's class, which is what `IrisUtils` does for the textures of BBS.
+2. **The textures of the holder are bound by their own `getGlId()` when the pack draws**, which is why `IrisTextureWrapper` can point at a texture that changes. A wrapper whose `getGlId()` returns the **current** material buffer works with a holder that is created once.
+3. **`onDeleteTexture(id)` closes the textures of the holder** (`AbstractTexture#close` then `clearGlId`). A wrapper that never owns a GL id (it overrides `getGlId`) is not harmed; a texture it does own would be deleted. The pooled buffers are deleted by `FramebufferPool` without telling Iris: the holder of a deleted id stays, and a new texture that gets the same GL id would inherit it (**new risk R7**, to close in FP1: untrack the texture when the buffer is deleted).
+4. **The loader gets no information about the draw**: it runs once per id. Anything that changes per frame (which material buffer belongs to which color buffer) has to live in the wrapper, not in the loader.
+
+**From the code of BBS:** the contents are drawn by `BBSRendering#renderOffscreen`, which turns the world flags off and goes through `IrisUtils#renderOffscreen`, so they are drawn with the programs of BBS (`model.fsh`) and not with the pack. That is the place for a material mode: `model.fsh` has one sampler (`Sampler0`) and one `discard` on the alpha of the albedo, so the flag needs a second sampler for the `_s` and keeps that `discard` on the albedo (P-FP3).
+
+**The throwaway test (deleted when FP0 was closed, see section 9):** `FramebufferPbrSpike` (`utils/iris`) and one hook in `FramebufferFormRenderer#renderFramebuffer`. With `-Dbbs.fbpbr.spike=true` and a shader pack, the color texture of every framebuffer form gets a wrapper whose specular texture is constant (the alpha is the emission, `-Dbbs.fbpbr.alpha=N`, 0 to 254, default 200). The log `BBS/FbPbrSpike` says whether the holder took it.
+
+**Pass criteria for FP0:** (1) the log line says `holder specular is the spike texture = true`; (2) the quad blooms under Complementary (a more or less glowing framebuffer form, depending on the alpha); (3) two framebuffer forms of different size at once both bloom; (4) with the property off nothing changes. If (1) is true and (2) is not, the pack does not read the emission of the specular for that program and the plan changes (the additive overlay with `PackEmission` that the first answer proposed).
+
+## 9. FP0 closed: what the game showed
+
+Run on Complementary Reimagined (r5.9.3 and r5.8.1 are in `run/shaderpacks`), with LabPBR and with SEUS, a constant specular given to the color buffer of the framebuffer forms:
+
+| Observation | Meaning |
+|---|---|
+| The log said the holder of every buffer had the spike texture, and in the draws inside the world (`isRenderingWorld=true`, program `entities_translucent`) the specular that Iris was about to bind was the spike texture | The mechanism works: a texture of BBS can be given a specular texture through the public loader. Iris only binds it when the pack uses PBR (`shouldBindPBR`) and it is rendering the world; the draws of the editor preview outside the world get the default |
+| With red and green at 255 (smoothness and reflectance) the quad looked metallic | The pack **reads the specular** for this program: roughness and metalness work through the holder |
+| With the alpha (LabPBR) or the blue (SEUS) at 254 the quad did not glow, in either mode | The emission of the specular is **not usable for this quad** in this pack, whatever the cause (a pack setting, the program, the translucent path). Complementary only reads it when its custom emission intensity is above 0, and the author did not find a setting that made it work |
+
+**Decision:** emission goes by the additive redraw with `PackEmission` (FP1 and FP2), which the luminous paint and the outlines already use and which does not depend on how the pack reads the emission of a specular. The holder stays for roughness, metalness and normals (FP3 and FP4). **R7** is mostly closed by Iris itself (it drops the holder when a GL texture is deleted).
+
+**Limits of this finding:** it is one pack (Complementary, two versions). Another pack that reads the emission from the specular for translucent entities could make the holder route work for emission too; that is a later optimization, not a need.
