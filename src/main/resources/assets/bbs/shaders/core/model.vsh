@@ -26,6 +26,8 @@ uniform float Unlit;
 uniform float NoDiffuse;
 
 out vec3 bbsColorViewPosition;
+/* The normal of the vertex in the space the model is drawn in; in the fill of a framebuffer form that is the view space of its buffer (see FramebufferEmission) */
+out vec3 bbsFillNormal;
 out float vertexDistance;
 out vec4 vertexColor;
 out vec4 lightMapColor;
@@ -40,6 +42,8 @@ void main()
 
     vertexDistance = bbsModelFogDistance(bbsColorViewPosition, FogShape);
     vec3 fixNormal = normalize(NormalMat * Normal);
+
+    bbsFillNormal = fixNormal;
 
     if (Unlit > 0.5)
     {

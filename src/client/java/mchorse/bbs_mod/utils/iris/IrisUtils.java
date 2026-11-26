@@ -151,9 +151,9 @@ public class IrisUtils
     }
 
     /** Tells Iris that the color texture of a framebuffer form has a specular companion: the third attachment of its buffer. Once per buffer (the ids do not change). */
-    public static void trackFramebufferSpecular(int colorId, int specularId)
+    public static void trackFramebufferSpecular(int colorId, int specularId, int normalId)
     {
-        FramebufferSpecularTexture texture = new FramebufferSpecularTexture(colorId, specularId);
+        FramebufferSpecularTexture texture = new FramebufferSpecularTexture(colorId, specularId, normalId);
 
         FRAMEBUFFER_SPECULARS.put(colorId, texture);
         TextureTracker.INSTANCE.trackTexture(colorId, texture);

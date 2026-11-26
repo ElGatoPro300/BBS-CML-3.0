@@ -1,6 +1,6 @@
 # Framebuffer form: PBR for what is drawn inside (emission first) — blueprint
 
-> **Status:** **Blueprint; the design changed after the spike of section 11.** FP0 ✅ (closed). FP1 (the second-pass emission, section 10) is committed but **superseded**: it is replaced by FP1m to FP3m below, which fill the buffer once with a second attachment. FP2 and FP2b (other forms, luminous effects in the second-pass design) were implemented and **reverted** (commits `6f5e62f52`, `f037dc90c` and their reverts). FP1m ✅ (compiled, not tested in game), FP2m ✅ (tested in game with a generated _s, section 13), FP3m ✅ (tested in game; section 14), FP4 ✅ (compiled; test in game pending, section 15) (holder: roughness, metalness), FP5 ⬜ (normals), FP6 ⬜; the families other than the model form are only proposed (FP7 to FP9, section 5b). One phase per request; each phase is marked ✅ here when it lands.
+> **Status:** **Blueprint; the design changed after the spike of section 11.** FP0 ✅ (closed). FP1 (the second-pass emission, section 10) is committed but **superseded**: it is replaced by FP1m to FP3m below, which fill the buffer once with a second attachment. FP2 and FP2b (other forms, luminous effects in the second-pass design) were implemented and **reverted** (commits `6f5e62f52`, `f037dc90c` and their reverts). FP1m ✅ (compiled, not tested in game), FP2m ✅ (tested in game with a generated _s, section 13), FP3m ✅ (tested in game; section 14), FP4 ✅ (tested in game, section 15) (holder: roughness, metalness), FP5 ✅ (compiled; test in game pending, section 16) (normals), FP6 ⬜; the families other than the model form are only proposed (FP7 to FP9, section 5b). One phase per request; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (the framebuffer under a pack, sections 14 to 227), [color-modifiers-blueprint.md](color-modifiers-blueprint.md) (the emission boost, `PackEmission`).
 
 ## 1. Problem
@@ -48,9 +48,9 @@ A mask picks zones but carries no value per pixel. Emission, roughness, metalnes
 
 **FP3m ✅ (tested in game; section 14) — The luminous effects.** Luminous paint and glow derived from the uniforms the model program already receives for its color effects, written in the second attachment so they bloom inside the buffer without an `_s`. The luminous outline (Geometry) uses its own program and is a later step.
 
-**FP4 ✅ (compiled; section 15) — The holder: roughness and metalness.** `FramebufferPbrTexture` (the wrapper of the color buffer whose specular texture is a third attachment, the red and green of the `_s` of each part), registered in `IrisUtils#setup`; Iris drops the holder when the GL texture is deleted. Alpha and blue stay 0 so the pack does not also read an emission from them. The intensities of the materials of the form apply (P-FP6).
+**FP4 ✅ (tested in game; section 15) — The holder: roughness and metalness.** `FramebufferPbrTexture` (the wrapper of the color buffer whose specular texture is a third attachment, the red and green of the `_s` of each part), registered in `IrisUtils#setup`; Iris drops the holder when the GL texture is deleted. Alpha and blue stay 0 so the pack does not also read an emission from them. The intensities of the materials of the form apply (P-FP6).
 
-**FP5 — Normals.** A further attachment with the normal map, through the same holder. The view of the buffer is orthographic and fixed, so its view space is the local space of the quad; the normal of each pixel is written in it and encoded as LabPBR expects. Needs the tangent frame of each face in the shader.
+**FP5 ✅ (compiled; section 16) — Normals.** A further attachment with the normal map, through the same holder. The view of the buffer is orthographic and fixed, so its view space is the local space of the quad; the normal of each pixel is written in it and encoded as LabPBR expects. Needs the tangent frame of each face in the shader.
 
 **FP6 — Closure.** Performance, the lifetime in deferred draws (R1), the limits written down, the strings reviewed in every language, a test with a second pack (R2), and the models drawn through the immediate path of the model program (no VAO) that the mask window does not cover yet.
 
@@ -208,7 +208,7 @@ Two mistakes of the spike that the real version must not repeat:
 
 **Result in game (Complementary):** paint luminoso, glow, masks and the composition with the `_s` work. A **negative glow made the model transparent** inside the framebuffer: a color effect must change the color of the form and never its coverage, and the alpha of the buffer is the transparency of the quad; the factors a pass sets on the way to its program lowered it. Fixed: while a framebuffer form is filled (`FramebufferEmission#enterFill` / `#exitFill`), a draw with the program of the effects or of the darkening closes the alpha channel of the first attachment (`glColorMaski(0, ...)`) and `afterDraw` opens it again, whether or not the second attachment is used.
 
-## 15. FP4 notes: roughness and metalness through the holder (compiled; not tested in game)
+## 15. FP4 notes: roughness and metalness through the holder (tested in game)
 
 **What was built.**
 - A **third attachment** of the pooled buffer, written by the model program: `model.fsh` writes `specularColor = (specular.r, specular.g, 0, 0)` from the same `Sampler4` of FP2m, so the smoothness and the reflectance of the `_s` reach the buffer while the **blue (porosity) and the alpha (emission) stay 0**: the pack must not read an emission from here (the emission goes by the second attachment). Only the model program opens its mask (`glColorMaski(2, ...)`) and its blend is off (`glDisablei`): the channels are data, the nearest surface replaces what is there.
@@ -225,3 +225,20 @@ Two mistakes of the spike that the real version must not repeat:
 **Test texture.** The generated `_s` of the steve skin now also has the **torso (base layer) at smoothness 255 and reflectance 255** (a mirror-like metal), the head keeping its emission 200.
 
 **To test in game (shader pack with LabPBR, the steve model with that skin inside a framebuffer form):** the torso looks metallic and reflective (as it did with the constant of the spike of FP0), the head still blooms, the rest as always; a model with another skin looks the same as before; the UIs and the buffer without shaders unchanged.
+
+**Result in game (Complementary):** the torso of the generated `_s` looks metallic, the head still blooms, the rest and the UIs as always.
+
+## 16. FP5 notes: normals through the holder (compiled; not tested in game)
+
+**What was built.**
+- A **fourth attachment**, written by the model program with the normal in the **tangent space of the quad** that shows the buffer. The view of the buffer is orthographic and fixed, so its view space is the local space of the quad: x to the right, y up, z to the viewer. `model.vsh` passes the normal of the vertex in that space (`bbsFillNormal`); `model.fsh` builds the frame of the surface from the derivatives of the position and of the UV (the cotangent frame; the bitangent is negated because the texture has v going down and the LabPBR map is green up), decodes the `_n` of the albedo (`Sampler5`, only when a `_n` is bound: `HasNormal`), takes the map to view space and writes it in the LabPBR format: x and y in red and green, the ambient occlusion and the height of the map in blue and alpha. Without a `_n` it writes the default normal (0.5, 0.5, 1, 1), so nothing changes for a model with no normal map.
+- The `_n` of each texture is looked up like the `_s` (`companionOf`, `PbrLinks.NORMAL`, cached; a hit marks the fill as having something to show) and bound **right before each draw** by the albedo bound then (`NORMAL_BY_ALBEDO`, slot 5). `startFill` (first thing in the fill) clears the fourth attachment to the default normal, because the clear of the scope leaves 0, which reads as a normal leaning to the corner under every pixel that no model writes (other forms, the background).
+- `FramebufferSpecularTexture` gets a normal texture too: the attachment while `valid`, the default of Iris otherwise.
+
+**The orientation is the risk.** The mapping assumes that the tangent frame the pack builds for the quad is x right, y up, z to the viewer. If the lighting of a normal map looks inverted, `-Dbbs.fbnormal.flip=x`, `y` or `xy` flips the signs of the written normal without recompiling; the right value then becomes the default in code.
+
+**Limits.** (1) The `_n` is read only in the model program (the same as the rest); (2) a model with a `_n` now also writes the **geometry normal of its faces** in the quad, so a 3D model inside is lit with the orientation of each face, which a model with no `_n` is not (it stays flat as before); (3) a fourth texture per pooled buffer (memory); (4) the height and the ambient occlusion are passed through, not recomputed; (5) only Complementary was seen.
+
+**Test texture.** A generated `_n` next to the steve skin (`El_Redstoniano skin 2025_n.png`, git-ignored): default everywhere and the **torso (base layer) leaning to +x**.
+
+**To test in game (shader pack with LabPBR, the steve model with that skin inside a framebuffer form, with the sun or another light well to one side):** the torso is lit as a surface leaning to the right (lighter or darker than the head depending on where the light comes from), and moving the light or turning the form changes it; if the light seems to come from the wrong side try `-Dbbs.fbnormal.flip=x` (and `y`). The torso metal and the head emission still work; another skin looks as before.

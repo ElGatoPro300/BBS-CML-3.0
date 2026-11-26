@@ -257,7 +257,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 Runnable fill = () ->
                 {
                     /* The second attachment was cleared by the scope: from here only the program of the model may write it */
-                    FramebufferEmission.afterDraw();
+                    FramebufferEmission.startFill();
 
                     try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
                     {

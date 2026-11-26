@@ -38,14 +38,21 @@ public final class FramebufferEmission
 {
     /** The texture slot the specular texture goes to (the {@code Sampler4} of the model program). */
     private static final int SLOT = 4;
+    /** The texture slot the normal texture goes to (the {@code Sampler5}). */
+    private static final int NORMAL_SLOT = 5;
+    /** The attachments of the buffer: color, emission, specular, normal. */
+    private static final int ATTACHMENTS = 4;
     /** How long a texture that has no {@code _s} is believed, so a texture that loads later is found. */
     private static final long NEGATIVE_MS = 1000L;
     /** How long a form whose models have no {@code _s} leaves the second attachment alone before looking again. */
     private static final long PROBE_MS = 2000L;
 
     private static final Map<Link, Entry> SPECULARS = new HashMap<>();
+    private static final Map<Link, Entry> NORMALS = new HashMap<>();
     /** The specular texture of each albedo bound by link during the fill, by GL id: looked up when the model draws, so a group that restores the texture of the form finds its own. */
     private static final Map<Integer, Integer> BY_ALBEDO = new HashMap<>();
+    /** The same for the normal texture. */
+    private static final Map<Integer, Integer> NORMAL_BY_ALBEDO = new HashMap<>();
 
     private static boolean active;
     private static boolean found;
@@ -82,7 +89,8 @@ public final class FramebufferEmission
     /** Called when a model binds a texture by its link during the fill: the specular texture of it (if it has one) is looked up for the draws that follow. */
     public static void note(Link link, Texture albedo)
     {
-        Texture specular = specularOf(link);
+        Texture specular = companionOf(link, PbrLinks.SPECULAR, SPECULARS);
+        Texture normal = companionOf(link, PbrLinks.NORMAL, NORMALS);
 
         if (specular == null)
         {
@@ -93,9 +101,19 @@ public final class FramebufferEmission
             BY_ALBEDO.put(albedo.id, specular.id);
             found = true;
         }
+
+        if (normal == null)
+        {
+            NORMAL_BY_ALBEDO.remove(albedo.id);
+        }
+        else
+        {
+            NORMAL_BY_ALBEDO.put(albedo.id, normal.id);
+            found = true;
+        }
     }
 
-    private static Texture specularOf(Link link)
+    private static Texture companionOf(Link link, String suffix, Map<Link, Entry> cache)
     {
         if (link == null)
         {
@@ -103,21 +121,21 @@ public final class FramebufferEmission
         }
 
         long now = System.currentTimeMillis();
-        Entry entry = SPECULARS.get(link);
+        Entry entry = cache.get(link);
 
         if (entry != null && (entry.texture != null || now - entry.time < NEGATIVE_MS))
         {
             return entry.texture;
         }
 
-        Texture texture = BBSModClient.getTextures().getTexture(PbrLinks.suffixed(link, PbrLinks.SPECULAR), GL11.GL_NEAREST, true);
+        Texture texture = BBSModClient.getTextures().getTexture(PbrLinks.suffixed(link, suffix), GL11.GL_NEAREST, true);
 
         if (texture == BBSModClient.getTextures().getError())
         {
             texture = null;
         }
 
-        SPECULARS.put(link, new Entry(texture, now));
+        cache.put(link, new Entry(texture, now));
 
         return texture;
     }
@@ -139,12 +157,12 @@ public final class FramebufferEmission
     {
         Texture main = framebuffer.getMainTexture();
 
-        if (framebuffer.textures.size() < 3)
+        if (framebuffer.textures.size() < ATTACHMENTS)
         {
             int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
-            while (framebuffer.textures.size() < 3)
+            while (framebuffer.textures.size() < ATTACHMENTS)
             {
                 Texture texture = new Texture();
 
@@ -159,14 +177,17 @@ public final class FramebufferEmission
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
 
-            /* The pack reads the roughness and the reflectance of the quad from the third attachment (see FramebufferSpecularTexture) */
-            IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id);
+            /* The pack reads the roughness and the reflectance of the quad from the third attachment and its normal from the fourth (see FramebufferSpecularTexture) */
+            IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id, framebuffer.textures.get(3).id);
         }
 
-        setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_COLOR_ATTACHMENT1, GL30.GL_COLOR_ATTACHMENT2);
+        setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_COLOR_ATTACHMENT1, GL30.GL_COLOR_ATTACHMENT2, GL30.GL_COLOR_ATTACHMENT3);
         setStrength(1F);
+        setNormalFlip();
         BY_ALBEDO.clear();
+        NORMAL_BY_ALBEDO.clear();
         RenderSystem.setShaderTexture(SLOT, 0);
+        RenderSystem.setShaderTexture(NORMAL_SLOT, 0);
 
         found = false;
         active = true;
@@ -180,8 +201,10 @@ public final class FramebufferEmission
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0);
         GL30.glColorMaski(1, true, true, true, true);
         GL30.glColorMaski(2, true, true, true, true);
+        GL30.glColorMaski(3, true, true, true, true);
         setStrength(0F);
         RenderSystem.setShaderTexture(SLOT, 0);
+        RenderSystem.setShaderTexture(NORMAL_SLOT, 0);
     }
 
     /** @return the attachment the model program wrote, or {@code null} when the buffer has none */
@@ -209,15 +232,27 @@ public final class FramebufferEmission
             /* The specular texture of the albedo that is bound now, or none (which writes no emission) */
             Integer specular = BY_ALBEDO.get(RenderSystem.getShaderTexture(0));
 
+            Integer normal = NORMAL_BY_ALBEDO.get(RenderSystem.getShaderTexture(0));
+
             RenderSystem.setShaderTexture(SLOT, specular == null ? 0 : specular);
+            RenderSystem.setShaderTexture(NORMAL_SLOT, normal == null ? 0 : normal);
 
             GL30.glColorMaski(1, writes, writes, writes, writes);
             GL30.glColorMaski(2, body, body, body, body);
+            GL30.glColorMaski(3, body, body, body, body);
 
             if (body)
             {
-                /* The specular channels are data: the body replaces what is there, with no blend */
+                /* The specular channels and the normal are data: the body replaces what is there, with no blend */
                 GL30.glDisablei(GL11.GL_BLEND, 2);
+                GL30.glDisablei(GL11.GL_BLEND, 3);
+
+                GlUniform hasNormal = shader.getUniform("HasNormal");
+
+                if (hasNormal != null)
+                {
+                    hasNormal.set(normal == null ? 0 : 1);
+                }
             }
 
             if (writes)
@@ -267,6 +302,35 @@ public final class FramebufferEmission
         {
             GL30.glColorMaski(1, false, false, false, false);
             GL30.glColorMaski(2, false, false, false, false);
+            GL30.glColorMaski(3, false, false, false, false);
+        }
+    }
+
+    /**
+     * First thing in the fill, after the scope cleared the attachments: the normal one goes to the default normal (no change; the clear of the scope leaves it at 0, which would read as a normal
+     * leaning to the corner) and every attachment but the first is closed until the model program asks for it.
+     */
+    public static void startFill()
+    {
+        if (active)
+        {
+            GL30.glClearBufferfv(GL30.GL_COLOR, 3, new float[] {0.5F, 0.5F, 1F, 1F});
+        }
+
+        afterDraw();
+    }
+
+    /** The signs of the normal in the space of the quad, for the test of the orientation: {@code -Dbbs.fbnormal.flip=x}, {@code y} or {@code xy} (default none). */
+    private static void setNormalFlip()
+    {
+        ShaderProgram model = BBSShaders.getModel();
+        GlUniform uniform = model == null ? null : model.getUniform("NormalFlip");
+
+        if (uniform != null)
+        {
+            String flip = System.getProperty("bbs.fbnormal.flip", "");
+
+            uniform.set(flip.contains("x") ? -1F : 1F, flip.contains("y") ? -1F : 1F);
         }
     }
 
