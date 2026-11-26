@@ -54,6 +54,9 @@ public final class FramebufferEmission
     /** The same for the normal texture. */
     private static final Map<Integer, Integer> NORMAL_BY_ALBEDO = new HashMap<>();
 
+    /** The default normal in the LabPBR format (no change), what the fourth attachment is cleared to. */
+    private static final float[] DEFAULT_NORMAL = {0.5F, 0.5F, 1F, 1F};
+
     private static boolean active;
     private static boolean found;
     private static boolean alphaProtected;
@@ -314,7 +317,7 @@ public final class FramebufferEmission
     {
         if (active)
         {
-            GL30.glClearBufferfv(GL30.GL_COLOR, 3, new float[] {0.5F, 0.5F, 1F, 1F});
+            GL30.glClearBufferfv(GL30.GL_COLOR, 3, DEFAULT_NORMAL);
         }
 
         afterDraw();

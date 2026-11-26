@@ -38,6 +38,9 @@ uniform float EmissionStrength;
 uniform sampler2D Sampler5;
 uniform int HasNormal;
 uniform vec2 NormalFlip;
+/* The intensities of the materials of the form (the normal and the specular), set around each group of the model (see MaterialUniformScope): they scale what the second to fourth attachments hold */
+uniform bool bbsMaterialActive;
+uniform vec2 bbsMaterialIntensity;
 /* The specular texture (_s) of the albedo, whose alpha is the emission in the LabPBR format (see FramebufferEmission) */
 uniform sampler2D Sampler4;
 
@@ -59,6 +62,11 @@ void main()
     vec4 specular = texture(Sampler4, texCoord0);
     float emission = specular.a;
 
+    if (bbsMaterialActive)
+    {
+        specular.rg = clamp(specular.rg * bbsMaterialIntensity.y, 0.0, 1.0);
+    }
+
     specularColor = vec4(specular.rg, 0.0, 0.0);
 
     normalColor = vec4(0.5, 0.5, 1.0, 1.0);
@@ -77,6 +85,12 @@ void main()
         vec3 b = -(dp2perp * duv1.y + dp1perp * duv2.y);
         float invmax = inversesqrt(max(max(dot(t, t), dot(b, b)), 1.0e-12));
         vec4 map = texture(Sampler5, texCoord0);
+
+        if (bbsMaterialActive)
+        {
+            map.xy = mix(vec2(0.5), map.xy, bbsMaterialIntensity.x);
+        }
+
         vec2 xy = map.xy * 2.0 - 1.0;
         float z = sqrt(max(0.0, 1.0 - dot(xy, xy)));
         vec3 mapped = normalize(t * invmax * xy.x + b * invmax * xy.y + n * z);
