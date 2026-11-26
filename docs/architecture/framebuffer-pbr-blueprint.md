@@ -222,7 +222,7 @@ Two mistakes of the spike that the real version must not repeat:
 3. The soft or after-the-frame draws of the quad replay later, when `valid` may have changed (the flag is per buffer, not per draw).
 4. A pack that reads the specular differently from Complementary may show other results; only Complementary was seen.
 
-**Test texture.** The generated `_s` of the steve skin now also has the **torso (base layer) at smoothness 255 and reflectance 255** (a mirror-like metal), the head keeping its emission 200.
+**Test texture.** The generated `_s` of the steve skin now also has the **torso (base layer) at smoothness 255 and reflectance 235** (a mirror-like metal; 235 is a predefined metal in LabPBR and 0.92 of metalness in SEUS; it was 255 at first), the head keeping its emission 200.
 
 **To test in game (shader pack with LabPBR, the steve model with that skin inside a framebuffer form):** the torso looks metallic and reflective (as it did with the constant of the spike of FP0), the head still blooms, the rest as always; a model with another skin looks the same as before; the UIs and the buffer without shaders unchanged.
 
