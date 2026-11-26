@@ -43,6 +43,22 @@ void main()
             discard;
         }
 
+        /* The luminous paint and the luminous outline: the flat color of the vertices, its alpha the strength (the vertices are not lit while a framebuffer form is filled) */
+        if (EmissionMode == 2)
+        {
+            fragColor = vertexColor;
+
+            return;
+        }
+
+        /* The glow: the color of the albedo times the tint of the glow, its alpha the strength */
+        if (EmissionMode == 3)
+        {
+            fragColor = vec4(albedo.rgb * vertexColor.rgb, vertexColor.a);
+
+            return;
+        }
+
         /* LabPBR: 0 to 254 is the emission, 255 means none */
         float emission = texture(Sampler4, texCoord0).a;
 

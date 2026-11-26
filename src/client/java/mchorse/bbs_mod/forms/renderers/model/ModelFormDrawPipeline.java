@@ -113,13 +113,69 @@ public final class ModelFormDrawPipeline
     }
 
     /** The body drawn with the program of the model in its emission mode: no blending (the alpha is the emission, data and not coverage), and the depth of the buffer hides what is behind. */
-    private void renderEmission(ModelInstance model, MatrixStack newStack, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials, int overlay)
+    private void renderEmission(ModelInstance model, MatrixStack newStack, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials, int overlay, ColorPassPlan formPlan, ColorBounds colorBounds)
     {
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
 
         model.render(newStack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, shapeKeys, textures, originalMaterials, materials);
+
+        try
+        {
+            this.renderEffectEmission(model, newStack, shapeKeys, textures, originalMaterials, materials, overlay, formPlan, colorBounds);
+        }
+        finally
+        {
+            FramebufferEmission.mode(1);
+        }
+    }
+
+    /**
+     * What the luminous paints, the glows and the luminous outline of the form emit: each is drawn over the body in the buffer, the paint and the outline as a flat color and the glow as the albedo
+     * times its tint, with the intensity as the alpha (the bloom of the pack makes the rest). Only what no mask and no limb restricts, and only a positive glow.
+     */
+    private void renderEffectEmission(ModelInstance model, MatrixStack newStack, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials, int overlay, ColorPassPlan formPlan, ColorBounds colorBounds)
+    {
+        int light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+
+        if (colorBounds != null && !formPlan.isEmpty())
+        {
+            ColorPassPlan whole = formPlan.forLimb(null).visibleIn(colorBounds);
+
+            for (ColorPassPlan.Step step : whole.passes(ColorPassPlan.Kind.LUMINOUS))
+            {
+                this.drawEmissionStep(2, step, step.a(), step.b(), step.c(), model, newStack, shapeKeys, textures, originalMaterials, materials, overlay);
+            }
+
+            for (ColorPassPlan.Step step : whole.passes(ColorPassPlan.Kind.GLOW))
+            {
+                this.drawEmissionStep(3, step, step.a(), step.b(), step.c(), model, newStack, shapeKeys, textures, originalMaterials, materials, overlay);
+            }
+        }
+
+        OutlineGeometryTable shells = OutlineGeometryModifiers.tableOf(this.form);
+
+        if (shells != null && shells.hasLuminous() && OutlineGeometryRenderer.supports(model))
+        {
+            Link shellTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
+
+            FramebufferEmission.markFound();
+            FramebufferEmission.mode(2);
+            OutlineGeometryRenderer.redraw(model, newStack, shells, BBSShaders::getModel, new Color().set(1F, 1F, 1F, 1F), light, shellTexture, OutlineGeometryRenderer.Redraw.PAINT, (style) -> style.luminous() || style.glow() > 0F, 0);
+        }
+    }
+
+    private void drawEmissionStep(int mode, ColorPassPlan.Step step, float r, float g, float b, ModelInstance model, MatrixStack newStack, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, MaterialDrawSettings materials, int overlay)
+    {
+        if (step.d() <= 0F || !step.masks().isEmpty())
+        {
+            return;
+        }
+
+        FramebufferEmission.markFound();
+        FramebufferEmission.mode(mode);
+        model.render(newStack, BBSShaders::getModel, new Color().set(r, g, b, Math.min(1F, step.d())), LightmapTextureManager.MAX_LIGHT_COORDINATE, overlay, null, shapeKeys, textures, originalMaterials, materials);
     }
 
     public void captureMatrices(ModelInstance model)
@@ -158,7 +214,7 @@ public final class ModelFormDrawPipeline
         /* The emission pass of a framebuffer form: the body alone, written as emission, with nothing of the color effects, the outline, the glint or the equipment */
         if (FramebufferEmission.active() && stencilMap == null && !ui)
         {
-            this.renderEmission(model, newStack, shapeKeys, textures, originalMaterials, materials, overlay);
+            this.renderEmission(model, newStack, shapeKeys, textures, originalMaterials, materials, overlay, formPlan, colorBounds);
 
             gameRenderer.getLightmapTextureManager().disable();
             gameRenderer.getOverlayTexture().teardownOverlayColor();
