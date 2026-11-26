@@ -27,6 +27,8 @@ layout(location = 0) out vec4 fragColor;
 /* The second attachment of a framebuffer form (see FramebufferEmission): the color of the albedo and, as alpha, the strength of its emission. Where no second attachment is drawn to it is not written */
 layout(location = 1) out vec4 emissionColor;
 uniform float EmissionStrength;
+/* The specular texture (_s) of the albedo, whose alpha is the emission in the LabPBR format (see FramebufferEmission) */
+uniform sampler2D Sampler4;
 
 void main()
 {
@@ -42,7 +44,10 @@ void main()
         discard;
     }
 
-    emissionColor = vec4(color.rgb, EmissionStrength);
+    /* LabPBR: 0 to 254 is the emission, 255 means none */
+    float emission = texture(Sampler4, texCoord0).a;
+
+    emissionColor = vec4(color.rgb, emission < 1.0 ? emission * EmissionStrength : 0.0);
 
     color *= vertexColor * ColorModulator;
     color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);

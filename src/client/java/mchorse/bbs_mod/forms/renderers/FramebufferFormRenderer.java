@@ -56,6 +56,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 {
     private IEntity entity = new StubEntity();
 
+    /** When the second attachment is tried again after a fill whose models had no specular texture (see FramebufferEmission). */
+    private long emissionRetryAt;
+
     /** What the last draw knew of the camera, for the billboard and the camera content (and for the matrices of the gizmos). */
     private final FramebufferLookAtState lookAt = new FramebufferLookAtState();
 
@@ -233,7 +236,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         boolean bakeWorldLighting = !irisPack && !noshading && !asBodyPart;
         boolean shading = !noshading && !context.isPicking() && !context.ui && (irisPack || asBodyPart);
         /* The emission of what is inside: the buffer is filled with a second attachment, written by the program of the model (see FramebufferEmission) */
-        boolean emissive = shading && irisPack && FramebufferEmission.wants(context);
+        boolean emissive = shading && irisPack && FramebufferEmission.wants(context) && System.currentTimeMillis() >= this.emissionRetryAt;
 
         try
         {
@@ -283,8 +286,22 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
              * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
             boolean packLit = shading && irisPack;
             QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && asBodyPart);
+            Texture emission = null;
 
-            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emissive ? FramebufferEmission.texture(framebuffer) : null);
+            if (emissive)
+            {
+                if (FramebufferEmission.found())
+                {
+                    emission = FramebufferEmission.texture(framebuffer);
+                }
+                else
+                {
+                    /* Nothing inside has a specular texture: the form goes on without the second attachment for a while */
+                    this.emissionRetryAt = FramebufferEmission.nextProbe();
+                }
+            }
+
+            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission);
         }
         finally
         {

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.emission;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -7,17 +8,24 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.resources.PbrLinks;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * The emission of what a framebuffer form holds, under a shader pack (see docs/architecture/framebuffer-pbr-blueprint.md, FP1m). The buffer of the form is filled once with two color
- * attachments: the program of the model writes the second one (the color of the albedo and, as alpha, the strength of the emission), and the quad is drawn once more over the first draw with
+ * attachments: the program of the model writes the second one (the color of the albedo and, as alpha, the emission of its {@code _s} texture: the alpha of the LabPBR format), and the quad is drawn once more over the first draw with
  * that attachment, added, with the emission boost of the pack, so only what emits blooms.
  *
  * <p>Only the program of the model writes the second attachment. Any other program leaves an output it does not write undefined, so the mask of that attachment is closed except around each
@@ -25,7 +33,19 @@ import org.lwjgl.opengl.GL30;
  */
 public final class FramebufferEmission
 {
+    /** The texture slot the specular texture goes to (the {@code Sampler4} of the model program). */
+    private static final int SLOT = 4;
+    /** How long a texture that has no {@code _s} is believed, so a texture that loads later is found. */
+    private static final long NEGATIVE_MS = 1000L;
+    /** How long a form whose models have no {@code _s} leaves the second attachment alone before looking again. */
+    private static final long PROBE_MS = 2000L;
+
+    private static final Map<Link, Entry> SPECULARS = new HashMap<>();
+    /** The specular texture of each albedo bound by link during the fill, by GL id: looked up when the model draws, so a group that restores the texture of the form finds its own. */
+    private static final Map<Integer, Integer> BY_ALBEDO = new HashMap<>();
+
     private static boolean active;
+    private static boolean found;
 
     private FramebufferEmission()
     {}
@@ -36,19 +56,74 @@ public final class FramebufferEmission
         return BBSSettings.framebufferEmission == null || BBSSettings.framebufferEmission.get();
     }
 
-    /**
-     * The strength every model writes, until the emission of the {@code _s} textures is read (the next phase of the blueprint): 0 (nothing glows, and the attachment is not even used) unless a
-     * test value is given with {@code -Dbbs.fbemission.strength=0.8}.
-     */
-    public static float strength()
+    /** @return whether the last fill met a texture with a specular texture: when none did nothing was written and the second attachment is not worth drawing */
+    public static boolean found()
     {
-        return Math.max(0F, Math.min(1F, Float.parseFloat(System.getProperty("bbs.fbemission.strength", "0"))));
+        return found;
     }
 
-    /** @return whether a framebuffer form drawn now is to write and show emission: the setting is on, a shader pack draws the world and there is a strength to write */
+    /** @return the time before which a form whose last fill found no specular texture is not tried again */
+    public static long nextProbe()
+    {
+        return System.currentTimeMillis() + PROBE_MS;
+    }
+
+    /** @return whether a framebuffer form is being filled with its second attachment */
+    public static boolean filling()
+    {
+        return active;
+    }
+
+    /** Called when a model binds a texture by its link during the fill: the specular texture of it (if it has one) is looked up for the draws that follow. */
+    public static void note(Link link, Texture albedo)
+    {
+        Texture specular = specularOf(link);
+
+        if (specular == null)
+        {
+            BY_ALBEDO.remove(albedo.id);
+        }
+        else
+        {
+            BY_ALBEDO.put(albedo.id, specular.id);
+            found = true;
+        }
+    }
+
+    private static Texture specularOf(Link link)
+    {
+        if (link == null)
+        {
+            return null;
+        }
+
+        long now = System.currentTimeMillis();
+        Entry entry = SPECULARS.get(link);
+
+        if (entry != null && (entry.texture != null || now - entry.time < NEGATIVE_MS))
+        {
+            return entry.texture;
+        }
+
+        Texture texture = BBSModClient.getTextures().getTexture(PbrLinks.suffixed(link, PbrLinks.SPECULAR), GL11.GL_NEAREST, true);
+
+        if (texture == BBSModClient.getTextures().getError())
+        {
+            texture = null;
+        }
+
+        SPECULARS.put(link, new Entry(texture, now));
+
+        return texture;
+    }
+
+    private record Entry(Texture texture, long time)
+    {}
+
+    /** @return whether a framebuffer form drawn now may write and show emission: the setting is on and a shader pack draws the world */
     public static boolean wants(FormRenderingContext context)
     {
-        return enabled() && strength() > 0F && !context.isPicking() && !context.ui && VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass();
+        return enabled() && !context.isPicking() && !context.ui && VanillaFormColorPass.usesPack() && !BBSRendering.isIrisShadowPass();
     }
 
     /**
@@ -77,8 +152,11 @@ public final class FramebufferEmission
         }
 
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_COLOR_ATTACHMENT1);
-        setStrength(strength());
+        setStrength(1F);
+        BY_ALBEDO.clear();
+        RenderSystem.setShaderTexture(SLOT, 0);
 
+        found = false;
         active = true;
     }
 
@@ -90,6 +168,7 @@ public final class FramebufferEmission
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0);
         GL30.glColorMaski(1, true, true, true, true);
         setStrength(0F);
+        RenderSystem.setShaderTexture(SLOT, 0);
     }
 
     /** @return the attachment the model program wrote, or {@code null} when the buffer has none */
@@ -104,6 +183,11 @@ public final class FramebufferEmission
         if (active)
         {
             boolean writes = shader == BBSShaders.getModel();
+
+            /* The specular texture of the albedo that is bound now, or none (which writes no emission) */
+            Integer specular = BY_ALBEDO.get(RenderSystem.getShaderTexture(0));
+
+            RenderSystem.setShaderTexture(SLOT, specular == null ? 0 : specular);
 
             GL30.glColorMaski(1, writes, writes, writes, writes);
         }
