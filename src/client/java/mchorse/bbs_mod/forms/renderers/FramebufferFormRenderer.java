@@ -307,7 +307,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             /* The sign of the front normal is the one of the program that lights the quad: the entity program of the pack (shading under a pack) takes 1, and a program of BBS takes -1 for a body part. With
              * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
             boolean packLit = shading && irisPack;
-            QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && asBodyPart);
+            /* With the PBR of the buffer given to the pack (roughness, reflectance, normals) the quad is drawn with one face at each pixel: its two faces lie at the same depth and the pack lights each with its own
+             * frame of the normal map (mirrored on the back one), so drawn both they fought where the surface was reflective */
+            boolean pbr = emissive && FramebufferEmission.found();
+            QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && (asBodyPart || pbr));
             Texture emission = null;
 
             /* The roughness and the reflectance of what was just written reach the pack through the holder of the buffer; a fill with no second attachment leaves them out */

@@ -345,3 +345,7 @@ Two mistakes of the spike that the real version must not repeat:
 2. **A translucent form with a glow loses its bloom** (seen with shaders). Not investigated: the draws of the queue go through `SoftEntryRunner`, which sets its own blend, depth and color state, and the emission of the second attachment has not been checked there.
 3. The translucent mob drawn live (without the queue) had its faces inverted (only the back ones); with the queue it is not seen, but the cause was not found.
 4. The cover of the emission under a translucent layer (`FramebufferEmission#coverOpacity`) takes the opacity of the whole form, not of each pixel.
+
+## 17. Normals on again by default
+
+By decision of the author the normal attachment is given to the pack again (`FramebufferSpecularTexture`: on unless `-Dbbs.fbnormal.disabled=true`), although it is still not verified that it has a visible effect. The risk is the one of section 14: the flicker (z-fighting between the two faces of the quad) wherever roughness or reflectance show. If it is seen, start the game with `-Dbbs.fbnormal.disabled=true` and, to fix it, give the back face the same frame of the normal map as the front one, or draw the quad with one face only.
