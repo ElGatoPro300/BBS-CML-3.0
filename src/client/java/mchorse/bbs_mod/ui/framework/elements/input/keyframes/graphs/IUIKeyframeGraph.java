@@ -302,6 +302,14 @@ public interface IUIKeyframeGraph
 
     public Pair<Keyframe, KeyframeType> findKeyframe(int mouseX, int mouseY);
 
+    /** Moves the view (not the zoom) so the selected keyframe is in view, when it is not already */
+    public default void revealSelection()
+    {}
+
+    /** Moves the view (not the zoom) so the keyframe of the sheet at the tick is in view, when it is not already */
+    public default void revealAt(UIKeyframeSheet sheet, float tick)
+    {}
+
     public default void pickSelected()
     {
         this.pickKeyframe(this.getSelected());

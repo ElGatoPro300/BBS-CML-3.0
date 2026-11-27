@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.utils.CollectionUtils;
+import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -43,6 +44,10 @@ public class UIKeyframes extends UIElement
     /* Editing states */
 
     public final UIPosePendingKeyframe posePending = new UIPosePendingKeyframe(this);
+
+    private boolean revealPending;
+    private DataPath pendingChannel;
+    private float pendingTick;
     public boolean anchorKeepWorld = true;
 
     /** The value of a key of an image track that takes the image off, or {@code null} when the track has no such value (it shows an X in the editor of the key). */
@@ -684,6 +689,29 @@ public class UIKeyframes extends UIElement
         this.posePending.validate();
         super.render(context);
 
+        if (this.pendingChannel != null)
+        {
+            DataPath channel = this.pendingChannel;
+
+            this.pendingChannel = null;
+
+            for (UIKeyframeSheet sheet : this.currentGraph.getSheets())
+            {
+                if (channel.equals(sheet.channel.getPath()))
+                {
+                    this.currentGraph.revealAt(sheet, this.pendingTick);
+
+                    break;
+                }
+            }
+        }
+
+        if (this.revealPending)
+        {
+            this.revealPending = false;
+            this.currentGraph.revealSelection();
+        }
+
         this.handleMouse(context);
 
         context.batcher.clip(this.area, context);
@@ -797,9 +825,7 @@ public class UIKeyframes extends UIElement
             this.editSheet(id.isEmpty() ? null : this.dopeSheet.getSheet(id));
         }
 
-        this.xAxis.view(state.extra.getDouble("x_min"), state.extra.getDouble("x_max"));
-        this.currentGraph.restoreState(state.extra);
-
+        /* The view stays where it is: the zoom and the scroll of the moment of the edit are not restored, the selection is only brought into view */
         List<UIKeyframeSheet> properties = this.currentGraph.getSheets();
 
         for (int i = 0; i < properties.size(); i++)
@@ -812,6 +838,16 @@ public class UIKeyframes extends UIElement
         }
 
         this.currentGraph.pickSelected();
+
+        /* It waits for the next frame: the editor is laid out by then, whatever the undo rebuilt */
+        this.revealPending = true;
+    }
+
+    /** The keyframe of the channel at the tick changed (an undo, a redo): the view moves to it, in the next frame, when it is out of view */
+    public void revealChange(DataPath channel, float tick)
+    {
+        this.pendingChannel = channel;
+        this.pendingTick = tick;
     }
 
     public void copyViewport(UIKeyframes lastEditor)

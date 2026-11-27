@@ -8,7 +8,9 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.film.utils.undo.ValueChangeUndo;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.utils.Timer;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChangeLocator;
 import mchorse.bbs_mod.utils.undo.CompoundUndo;
 import mchorse.bbs_mod.utils.undo.IUndo;
 import mchorse.bbs_mod.utils.undo.UndoManager;
@@ -107,10 +109,52 @@ public class UIFormUndoHandler
         {
             ValueChangeUndo change = (ValueChangeUndo) anotherUndo;
 
-            this.uiElement.getRoot().applyAllUndoData(change.getUIData(redo));
+            UIElement root = this.uiElement.getRoot();
+            MapType uiData = change.getUIData(redo);
+
+            root.applyAllUndoData(uiData);
+
+            /* The undo can rebuild a keyframe editor (the channels of a replay) after it got its data: the editors that are there a frame later get it again */
+            if (root.getContext() != null)
+            {
+                KeyframeChangeLocator.Change moved = this.findKeyframeChange(undo, redo);
+
+                root.getContext().defer(() ->
+                {
+                    root.applyAllUndoData(uiData, UIKeyframeEditor.class);
+
+                    if (moved != null)
+                    {
+                        /* The selection of the moment of the edit can be empty: the keyframe that the undo changed is the one to bring into view */
+                        root.visitChildren(UIKeyframeEditor.class, true, (editor) -> editor.view.revealChange(moved.channel(), moved.tick()));
+                    }
+                });
+            }
         }
 
         this.undoApplied(undo, redo);
+    }
+
+    private KeyframeChangeLocator.Change findKeyframeChange(IUndo<ValueGroup> undo, boolean redo)
+    {
+        List<IUndo<ValueGroup>> changes = undo instanceof CompoundUndo<ValueGroup> compound ? compound.getUndos() : List.of(undo);
+
+        for (IUndo<ValueGroup> item : changes)
+        {
+            if (item instanceof ValueChangeUndo change)
+            {
+                BaseType result = redo ? change.newValue : change.oldValue;
+                BaseType other = redo ? change.oldValue : change.newValue;
+                KeyframeChangeLocator.Change found = KeyframeChangeLocator.find(change.getName(), result, other);
+
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**

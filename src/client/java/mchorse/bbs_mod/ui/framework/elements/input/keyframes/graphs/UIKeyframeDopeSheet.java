@@ -751,6 +751,32 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     /* State recovery */
 
     @Override
+    public void revealSelection()
+    {
+        Keyframe selected = this.getSelected();
+        UIKeyframeSheet sheet = selected == null ? null : this.getSheet(selected);
+
+        if (sheet != null)
+        {
+            this.revealAt(sheet, selected.getTick());
+        }
+    }
+
+    @Override
+    public void revealAt(UIKeyframeSheet sheet, float tick)
+    {
+        this.keyframes.getXAxis().centerIfOutside(tick);
+
+        Integer sheetY = this.hierarchy.sheetYCache.get(sheet);
+        int y = (sheetY == null ? 0 : sheetY) + this.getTopMargin();
+
+        if (y < this.dopeSheet.getScroll() || y + this.trackHeight > this.dopeSheet.getScroll() + this.dopeSheet.area.h)
+        {
+            this.dopeSheet.setScroll((int) (y - (this.dopeSheet.area.h - this.trackHeight) / 2));
+        }
+    }
+
+    @Override
     public void saveState(MapType extra)
     {
         extra.putDouble("track_height", this.trackHeight);
