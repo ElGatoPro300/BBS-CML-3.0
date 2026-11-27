@@ -22,6 +22,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -346,7 +347,7 @@ public class TextureManager implements IWatchDogListener
         this.modelPreviews.clear();
         this.filmThumbnails.clear();
         this.asyncQueue.clear();
-        for (Texture texture : this.textures.values())
+        for (Texture texture : new ArrayList<>(this.textures.values()))
         {
             texture.delete();
         }

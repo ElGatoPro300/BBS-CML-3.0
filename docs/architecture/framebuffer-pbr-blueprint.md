@@ -314,3 +314,13 @@ Two mistakes of the spike that the real version must not repeat:
 **Test.** `BBS_PBR_TEST` also has `assets/minecraft/textures/entity/creeper/creeper_s.png`: the head with emission 200, the body (the part under the head) smoothness 255 and reflectance 235. With the pack active and the shaders reloaded (F3 + R), a **mob form of a creeper** inside a framebuffer form, in LabPBR or SEUS mode: the head blooms and the body looks metallic; another mob (a zombie) as before; without the resource pack nothing changes.
 
 **Result in game (Complementary 5.9.3 and Euphoria Patches):** blocks, items, structures and a creeper inside a framebuffer form show the emission and the metallic reflection of the test resource pack; without PBR in the atlas or the texture nothing changes. **The blueprint is closed.**
+
+## 15. FP10: no limit of 1 on the bloom of a glow
+
+**Finding.** Outside a framebuffer form a glow of intensity above 1 is drawn with its color multiplied by the intensity into the HDR targets of the pack, so it blooms more. Inside, the second attachment was 8 bits and `surface_emission.fsh` clamped the color to 1, so the bloom stopped at 1.
+
+**What was built.** The second attachment (only that one; the third and the fourth are data) is created as `RGBA_F16`, and `surface_emission.fsh` writes the color without the upper clamp of 1 (only the limit of the half-float, 65504). The strength (alpha) stays at most 1: it is the coverage, and the color premultiplied by it carries the brightness. The emission of a `_s` is at most 1 by its format (LabPBR 254), so it does not change.
+
+**Limits.** The overlay (`TexturedQuadPass#drawEmission`) still draws once with the boost of the pack at 1: if a pack saturates the emission it reads from a quad, a glow far above 1 may not bloom proportionally (to be measured).
+
+**To test in game (shader pack):** a model form inside a framebuffer form with a Glow of intensity 1, 3 and 10: the bloom grows with the intensity; a luminous paint and the `_s` of the steve skin look as before; without a pack nothing changes.

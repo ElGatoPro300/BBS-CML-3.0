@@ -8,6 +8,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
@@ -244,6 +245,12 @@ public final class FramebufferEmission
             while (framebuffer.textures.size() < ATTACHMENTS)
             {
                 Texture texture = new Texture();
+
+                /* The second attachment holds emission that can be brighter than 1 (a glow of intensity past 1), so it is half-float; the others are data in 8 bits */
+                if (framebuffer.textures.size() == 1)
+                {
+                    texture.setFormat(TextureFormat.RGBA_F16);
+                }
 
                 texture.setSize(main.width, main.height);
                 texture.setFilter(GL11.GL_NEAREST);

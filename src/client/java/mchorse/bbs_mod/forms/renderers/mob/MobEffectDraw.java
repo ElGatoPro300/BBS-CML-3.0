@@ -281,10 +281,8 @@ public final class MobEffectDraw
         }
         finally
         {
-            if (FramebufferEmission.filling())
-            {
-                FramebufferEmission.afterDraw();
-            }
+            /* Gives the alpha of the buffer back (a color effect closes it) and closes the second attachment, with or without a pack */
+            FramebufferEmission.afterDraw();
 
             if (draw.tint() != null)
             {
@@ -345,6 +343,17 @@ public final class MobEffectDraw
             {
                 RenderSystem.enableBlend();
                 RenderSystem.setShader(() -> effect[0]);
+
+                /* The layer set its own blend when it started: the darkening of a negative glow differs from a glow only by its blending (it keeps what is there, taking light from it), so it is set again */
+                if (effect[0] == BBSShaders.getSurfaceEmission(true))
+                {
+                    RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    RenderSystem.depthMask(false);
+                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                }
+
+                /* A framebuffer form being filled (with or without a pack): the effect keeps the alpha of the buffer, and with the second attachment it writes that too (see FramebufferEmission) */
+                FramebufferEmission.onProgram(effect[0]);
             }
             else if (!translucent && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
             {
@@ -711,6 +720,8 @@ public final class MobEffectDraw
         }
         finally
         {
+            /* The effect that was just drawn closed the alpha of the buffer: it is given back before whatever draws next */
+            FramebufferEmission.afterDraw();
             program[0] = null;
             this.shaderGain = 1F;
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
