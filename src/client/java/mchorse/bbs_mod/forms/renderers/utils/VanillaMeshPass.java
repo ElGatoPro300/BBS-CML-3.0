@@ -155,6 +155,7 @@ public final class VanillaMeshPass
             else if (FramebufferEmission.filling() && mode != SoftDrawMode.NOSHADING && RenderSystem.getShader() != null)
             {
                 /* A layer with another program covers the emission drawn under it (see FramebufferEmission) */
+                FramebufferEmission.coverOpacity(color.a);
                 FramebufferEmission.onProgram(RenderSystem.getShader());
             }
 

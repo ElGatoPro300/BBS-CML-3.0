@@ -218,6 +218,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 else if (RenderSystem.getShader() != null)
                 {
                     /* A layer with another program covers the emission drawn under it (see FramebufferEmission) */
+                    FramebufferEmission.coverOpacity(shade.a);
                     FramebufferEmission.onProgram(RenderSystem.getShader());
                 }
             });

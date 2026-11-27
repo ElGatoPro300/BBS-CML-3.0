@@ -67,6 +67,7 @@ public final class FramebufferEmission
     /** The default normal in the LabPBR format (no change), what the fourth attachment is cleared to. */
     private static final float[] DEFAULT_NORMAL = {0.5F, 0.5F, 1F, 1F};
 
+    private static float coverOpacity = 1F;
     private static boolean active;
     private static boolean found;
     private static boolean alphaProtected;
@@ -376,7 +377,17 @@ public final class FramebufferEmission
             {
                 /* The program writes nothing to this attachment: the blend takes the source out of it, so what is left is zero where the draw paints */
                 GL30.glEnablei(GL11.GL_BLEND, 1);
-                blendFunc(1, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO);
+
+                if (coverOpacity >= 0.999F)
+                {
+                    blendFunc(1, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO);
+                }
+                else
+                {
+                    /* A translucent draw leaves the emission under it by what it does not cover: the destination times (1 - opacity), through the constant of the blend */
+                    GL14.glBlendColor(0F, 0F, 0F, 1F - Math.max(0F, coverOpacity));
+                    blendFunc(1, GL11.GL_ZERO, GL14.GL_CONSTANT_ALPHA, GL11.GL_ZERO, GL14.GL_CONSTANT_ALPHA);
+                }
             }
 
             /* A luminous paint or a glow is emission with no specular texture: the form has something to show */
@@ -405,6 +416,15 @@ public final class FramebufferEmission
         {
             ARBDrawBuffersBlend.glBlendFuncSeparateiARB(buffer, srcRgb, dstRgb, srcAlpha, dstAlpha);
         }
+    }
+
+    /**
+     * The opacity of the next draw of a program that writes nothing to the second attachment: it takes that much of the emission under it away (see {@link #onProgram}). Given back to 1 after each draw
+     * ({@link #afterDraw}), so a draw that does not say it is opaque.
+     */
+    public static void coverOpacity(float opacity)
+    {
+        coverOpacity = opacity;
     }
 
     /** @return whether the first attachment takes color now (a draw that only writes the depth closes it, and covers nothing) */
@@ -453,6 +473,8 @@ public final class FramebufferEmission
     /** Called after each draw of the model program (and at the start of the fill): the second attachment is closed again, so what draws next with another program cannot leave garbage in it. */
     public static void afterDraw()
     {
+        coverOpacity = 1F;
+
         if (fills > 0)
         {
             protectAlpha(false);
@@ -507,6 +529,12 @@ public final class FramebufferEmission
     public static void enterFill()
     {
         fills += 1;
+    }
+
+    /** @return whether a framebuffer form is filling its buffer now: what is drawn into it is drawn at once, in the order of the forms, and not queued for the frame of the world */
+    public static boolean inFill()
+    {
+        return fills > 0;
     }
 
     public static void exitFill()

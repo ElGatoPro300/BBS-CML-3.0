@@ -335,3 +335,13 @@ Two mistakes of the spike that the real version must not repeat:
 **Limits.** The overlay (`TexturedQuadPass#drawEmission`) still draws once with the boost of the pack at 1: if a pack saturates the emission it reads from a quad, a glow far above 1 may not bloom proportionally (not seen with Complementary).
 
 **To test in game (shader pack):** a model form inside a framebuffer form with a Glow of intensity 1, 3 and 10: the bloom grows with the intensity; a luminous paint and the `_s` of the steve skin look as before; without a pack nothing changes.
+
+## 16. Translucent forms inside a framebuffer form (partial, documented limit)
+
+**What was built.** The soft transparency gate used to queue a translucent form for the frame of the world, outside the buffer: inside a framebuffer form it came out behind everything (a mob) or, drawn live, wrote depth as an opaque one and hid what was behind it (a structure). Now, while a framebuffer form fills its buffer, `SoftDrawGate#canDefer` answers true and the draws go to a queue of that buffer alone: `SoftDrawQueue#hold` sets aside what the world had queued, and when the buffer is filled `SoftFlushScheduler#flushNested` draws the translucent forms back to front into it, then `restore` gives the queue back. `canDeferPostComposite` is false there (nothing waits for the frame of the pack). With this the translucent mobs and structures order as in the world.
+
+**Known limits (not solved).**
+1. **A very low opacity makes the opaque form behind it look almost transparent** where both overlap. A measurement of the alpha of the buffer showed that the queue of the buffer does not change it (the same before and after the flush); the low alpha comes from draws made live, a translucent `ModelForm` at least. The blend of the game replaces the alpha (`ONE, ZERO`), and an attempt to make it accumulate (a mixin on `GlStateManager#_blendFuncSeparate`) had no visible effect and was removed. A scene with one opaque and one translucent form is the way to measure which draw lowers it.
+2. **A translucent form with a glow loses its bloom** (seen with shaders). Not investigated: the draws of the queue go through `SoftEntryRunner`, which sets its own blend, depth and color state, and the emission of the second attachment has not been checked there.
+3. The translucent mob drawn live (without the queue) had its faces inverted (only the back ones); with the queue it is not seen, but the cause was not found.
+4. The cover of the emission under a translucent layer (`FramebufferEmission#coverOpacity`) takes the opacity of the whole form, not of each pixel.

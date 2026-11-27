@@ -455,6 +455,7 @@ public final class TexturedQuadPass
 
                 /* A framebuffer form being filled: the program of the model writes the attachments of the PBR of the image (see FramebufferEmission) */
                 /* Also without a second attachment: a color effect keeps the alpha of the buffer (a negative glow must not empty it) */
+                FramebufferEmission.coverOpacity(color.a);
                 FramebufferEmission.onProgram(drawn);
 
                 BufferRenderer.drawWithGlobalProgram(buildQuad(format, matrices, shade, spec.quadXY(), spec.uvXY(), spec.overlay(), light, spec.frontNz()));

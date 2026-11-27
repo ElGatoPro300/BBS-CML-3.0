@@ -2,7 +2,9 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -20,6 +22,7 @@ import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -49,6 +52,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -259,9 +263,23 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     /* The second attachment was cleared by the scope: from here only the program of the model may write it */
                     FramebufferEmission.startFill();
 
+                    /* The translucent forms inside are queued as in the world, but into a queue of this buffer: they are drawn back to front over the rest when it is filled, not in the frame of the world,
+                     * where they would end up behind everything */
+                    SoftTransparency soft = BBSModClient.getSoftTransparency();
+                    boolean nested = !soft.getQueue().isFlushing();
+                    List<SoftBatch.Entry<SoftDrawEntry>> held = nested ? soft.getQueue().hold() : null;
+
                     try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
                     {
                         ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                    }
+                    finally
+                    {
+                        if (nested)
+                        {
+                            soft.getScheduler().flushNested();
+                            soft.getQueue().restore(held);
+                        }
                     }
                 };
 

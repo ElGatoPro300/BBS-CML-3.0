@@ -51,6 +51,12 @@ public class SoftFlushScheduler
         WorldRenderEvents.LAST.register((context) -> this.onAfterClouds());
     }
 
+    /** Draws the soft draws queued while a framebuffer form filled its buffer, back to front, into the buffer that is bound. */
+    public void flushNested()
+    {
+        this.flush(null);
+    }
+
     public void onWorldRenderBegin()
     {
         this.queue.beginFrame();

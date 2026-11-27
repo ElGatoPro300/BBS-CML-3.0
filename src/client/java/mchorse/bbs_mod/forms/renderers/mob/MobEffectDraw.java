@@ -367,6 +367,7 @@ public final class MobEffectDraw
             else if (FramebufferEmission.filling() && RenderSystem.getShader() != null)
             {
                 /* A layer of the mob with another program: it covers the emission drawn under it (see FramebufferEmission) */
+                FramebufferEmission.coverOpacity(draw.tint() == null ? 1F : draw.tint().a);
                 FramebufferEmission.onProgram(RenderSystem.getShader());
             }
 

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 
@@ -56,7 +57,8 @@ public class SoftDrawGate
      */
     public boolean canDeferPostComposite(boolean preview, boolean picking)
     {
-        return !preview && !picking && !this.postComposite.isFlushing() && BBSRendering.isRenderingWorld()
+        /* Inside a framebuffer form nothing waits for the frame of the pack: the buffer is filled at once, and its own soft queue is flushed into it (see SoftDrawQueue#hold) */
+        return !preview && !picking && !FramebufferEmission.inFill() && !this.postComposite.isFlushing() && BBSRendering.isRenderingWorld()
             && BBSRendering.isIrisShadersEnabled() && !BBSRendering.isIrisShadowPass();
     }
 
@@ -66,6 +68,12 @@ public class SoftDrawGate
         if (preview || picking || this.queue.isFlushing())
         {
             return false;
+        }
+
+        /* Inside a framebuffer form the draws are queued into the queue of its buffer (it is not the frame of the world, but the buffer is flushed when it is filled: see SoftFlushScheduler#flushNested) */
+        if (FramebufferEmission.inFill())
+        {
+            return true;
         }
 
         if (BBSSettings.irisImprovements != null && !BBSSettings.irisImprovements.get())
