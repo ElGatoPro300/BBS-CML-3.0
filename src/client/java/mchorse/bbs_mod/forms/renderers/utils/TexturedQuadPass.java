@@ -367,6 +367,18 @@ public final class TexturedQuadPass
             texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
         }
 
+        /* A glow or a luminous paint of the image drawn into a framebuffer form filled with its second attachment: the program of BBS that writes it (once, with the whole brightness in the color of the
+         * program, as a half-float attachment holds it; the passes that add up are for a target that cannot) */
+        boolean emitting = FlatQuadGlow.ownsBlend() && !FlatQuadGlow.isCapturing() && FramebufferEmission.filling();
+
+        if (emitting)
+        {
+            boolean darkening = ModelSurfaceColorPass.redrawingIntensity() < 0F;
+
+            format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+            shader = () -> BBSShaders.getSurfaceEmission(darkening);
+        }
+
         RenderSystem.setShader(shader);
 
         /* The vertices of the quad carry the normal already turned by the matrix of its stack: the program of BBS (the post-composite draw of No shading) must not turn it again with the NormalMat of
@@ -393,7 +405,7 @@ public final class TexturedQuadPass
         boolean glow = FlatQuadGlow.ownsBlend();
         boolean capture = FlatQuadGlow.isCapturing();
         float factor = glow ? FlatQuadGlow.factor(color) : 1F;
-        int passes = glow && !capture ? FlatQuadGlow.passes(factor) : 1;
+        int passes = glow && !capture && !emitting ? FlatQuadGlow.passes(factor) : 1;
 
         ShaderProgram boostProgram = glow && !capture && VanillaFormColorPass.usesPack() ? shader.get() : null;
         boolean boosted = boostProgram != null && PackEmission.supports(boostProgram);
@@ -403,7 +415,7 @@ public final class TexturedQuadPass
             passes = 1;
         }
 
-        float modulator = glow ? FlatQuadGlow.modulator(capture, boosted, factor) : 1F;
+        float modulator = glow ? FlatQuadGlow.modulator(capture || emitting, boosted, factor) : 1F;
 
         if (modulator > 1F)
         {
@@ -429,7 +441,7 @@ public final class TexturedQuadPass
         {
             for (int pass = 0; pass < passes; pass++)
             {
-                Color shade = capture || boosted ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color;
+                Color shade = capture || boosted || emitting ? FlatQuadGlow.scaled(color, factor) : glow ? FlatQuadGlow.pass(color, factor, pass) : color;
 
                 if (!glow)
                 {
@@ -442,17 +454,12 @@ public final class TexturedQuadPass
                 }
 
                 /* A framebuffer form being filled: the program of the model writes the attachments of the PBR of the image (see FramebufferEmission) */
-                if (FramebufferEmission.filling())
-                {
-                    FramebufferEmission.onProgram(drawn);
-                }
+                /* Also without a second attachment: a color effect keeps the alpha of the buffer (a negative glow must not empty it) */
+                FramebufferEmission.onProgram(drawn);
 
                 BufferRenderer.drawWithGlobalProgram(buildQuad(format, matrices, shade, spec.quadXY(), spec.uvXY(), spec.overlay(), light, spec.frontNz()));
 
-                if (FramebufferEmission.filling())
-                {
-                    FramebufferEmission.afterDraw();
-                }
+                FramebufferEmission.afterDraw();
             }
         }
         finally
