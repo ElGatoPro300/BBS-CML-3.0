@@ -833,6 +833,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void undo()
     {
         this.documentController.undo();
+        this.dashboard.getEasterEggs().onUndoPerformed();
     }
 
     public void redo()

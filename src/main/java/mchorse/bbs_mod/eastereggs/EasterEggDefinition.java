@@ -7,11 +7,13 @@ import mchorse.bbs_mod.resources.Link;
  */
 public record EasterEggDefinition(
     String id,
+    EasterEggCategory category,
     boolean secret,
     String titleKey,
     String descriptionKey,
     String hintKey,
     Link iconTexture,
+    String iconId,
     double dashboardOpenChance
 )
 {}

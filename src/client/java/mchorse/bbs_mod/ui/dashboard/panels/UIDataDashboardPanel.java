@@ -797,6 +797,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         if (!this.update && this.data != null && this.editor.isEnabled() && BbsOpClientState.canEditPanel(this))
         {
             this.forceSave();
+            this.dashboard.getEasterEggs().onDocumentSaved(this.data);
 
             UIContext context = this.getContext();
 

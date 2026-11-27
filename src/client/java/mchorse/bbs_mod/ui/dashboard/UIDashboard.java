@@ -225,7 +225,12 @@ public class UIDashboard extends UIBaseMenu
 
     public void openAchievements()
     {
-        UIOverlay.addOverlay(this.context, new UIEasterEggsOverlayPanel(this.easterEggs), 0.56F, 0.68F);
+        UIOverlay.addOverlay(this.context, new UIEasterEggsOverlayPanel(this.easterEggs), 0.58F, 0.72F);
+    }
+
+    public EasterEggEventHost getEasterEggs()
+    {
+        return this.easterEggs;
     }
 
     public void openServerBehaviors()
@@ -437,6 +442,11 @@ public class UIDashboard extends UIBaseMenu
     @Override
     public boolean handleKey(int key, int scanCode, int action, int mods)
     {
+        if (action == GLFW.GLFW_PRESS && !this.context.isFocused())
+        {
+            this.easterEggs.onKeyPressed(key);
+        }
+
         if (key == GLFW.GLFW_KEY_ESCAPE && action == GLFW.GLFW_PRESS
             && this.panels.panel instanceof UIFilmPanel filmPanel && filmPanel.getFlightLook().escape())
         {
@@ -557,6 +567,7 @@ public class UIDashboard extends UIBaseMenu
     {
         this.panels.setPanel(panel);
         this.menuBar.resize();
+        this.easterEggs.onPanelOpened(panel);
     }
 
     @Override

@@ -95,7 +95,7 @@ public class UIMenuBar extends UIElement
         this.items.relative(this).x(LEFT).y(0).h(1F).row(0).resize();
 
         this.items.add(
-            new UIMenuBrand(UIKeys.MENU_BBS),
+            new UIMenuBrand(UIKeys.MENU_BBS, () -> this.dashboard.getEasterEggs().onBrandClicked()),
             this.item(UIKeys.MENU_FILE, this::fileMenu).badge(this::hasUnsavedChanges),
             this.item(UIKeys.MENU_EDIT, this::editMenu),
             this.item(UIKeys.MENU_TOOLS, this::toolsMenu),
@@ -763,17 +763,32 @@ public class UIMenuBar extends UIElement
         }
     }
 
-    /** The name at the head of the bar. Sits there and is read, nothing more. */
+    /** The name at the head of the bar. Sits there and is read, unless poked 15 times. */
     private static class UIMenuBrand extends UIElement
     {
         private final IKey label;
+        private final Runnable onPoke;
 
-        public UIMenuBrand(IKey label)
+        public UIMenuBrand(IKey label, Runnable onPoke)
         {
             this.label = label;
+            this.onPoke = onPoke;
 
             this.updateWidth();
             this.h(HEIGHT);
+        }
+
+        @Override
+        public boolean subMouseClicked(UIContext context)
+        {
+            if (this.area.isInside(context) && context.mouseButton == 0 && this.onPoke != null)
+            {
+                this.onPoke.run();
+
+                return true;
+            }
+
+            return super.subMouseClicked(context);
         }
 
         public void updateWidth()

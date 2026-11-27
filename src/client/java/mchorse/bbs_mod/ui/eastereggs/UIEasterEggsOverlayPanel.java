@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.eastereggs;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.eastereggs.EasterEggCategory;
 import mchorse.bbs_mod.eastereggs.EasterEggDefinition;
 import mchorse.bbs_mod.eastereggs.EasterEggProgress;
 import mchorse.bbs_mod.eastereggs.EasterEggRegistry;
@@ -15,18 +16,20 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 
 /**
- * Window overlay accessible from Help -> Achievements displaying unlocked and secret
- * BBS CML easter eggs, with a replay button on unlocked visual events.
+ * Window overlay accessible from Help -> Achievements displaying Secret and Animator
+ * BBS CML achievements with progress bar and replay triggers on unlocked items.
  */
 public final class UIEasterEggsOverlayPanel extends UIWindowOverlayPanel
 {
     private static final int HEADER_H = 44;
+    private static final int SECTION_H = 22;
     private static final int CARD_H = 62;
     private static final int ICON_SIZE = 40;
     private static final int GOLD_ACCENT = 0xFFFCDF4B;
@@ -53,7 +56,7 @@ public final class UIEasterEggsOverlayPanel extends UIWindowOverlayPanel
 
         header.relative(this.content).xy(0, 0).w(1F).h(HEADER_H);
 
-        this.scroll = UI.scrollView(8, 12);
+        this.scroll = UI.scrollView(6, 12);
         this.scroll.relative(this.content).xy(0, HEADER_H).w(1F).h(1F, -HEADER_H);
 
         this.content.add(header, this.scroll);
@@ -64,9 +67,21 @@ public final class UIEasterEggsOverlayPanel extends UIWindowOverlayPanel
     {
         this.scroll.removeAll();
 
-        for (EasterEggDefinition definition : EasterEggRegistry.all())
+        for (EasterEggCategory category : EasterEggCategory.values())
         {
-            this.scroll.add(new AchievementCard(definition));
+            List<EasterEggDefinition> entries = EasterEggRegistry.byCategory(category);
+
+            if (entries.isEmpty())
+            {
+                continue;
+            }
+
+            this.scroll.add(new SectionHeader(L10n.lang(category.titleKey)));
+
+            for (EasterEggDefinition definition : entries)
+            {
+                this.scroll.add(new AchievementCard(definition));
+            }
         }
 
         this.scroll.resize();
@@ -103,6 +118,36 @@ public final class UIEasterEggsOverlayPanel extends UIWindowOverlayPanel
         context.batcher.box(header.area.x, header.area.ey() - 1, header.area.ex(), header.area.ey(), BBSSettings.outlineFor(TITLE_BG));
     }
 
+    private static final class SectionHeader extends UIElement
+    {
+        private final IKey label;
+
+        public SectionHeader(IKey label)
+        {
+            super();
+
+            this.label = label;
+            this.h(SECTION_H);
+        }
+
+        @Override
+        public void render(UIContext context)
+        {
+            String text = this.label.get();
+            int y = this.area.y + this.area.h - 11;
+            int lineX = this.area.x + context.batcher.getFont().getWidth(text) + 10;
+
+            context.batcher.textShadow(text, this.area.x + 2, y, GOLD_ACCENT);
+
+            if (lineX < this.area.ex())
+            {
+                context.batcher.box(lineX, y + 4, this.area.ex(), y + 5, Colors.setA(GOLD_BORDER, 0.45F));
+            }
+
+            super.render(context);
+        }
+    }
+
     private final class AchievementCard extends UIElement
     {
         private final EasterEggDefinition definition;
@@ -117,7 +162,7 @@ public final class UIEasterEggsOverlayPanel extends UIWindowOverlayPanel
 
             this.h(CARD_H);
 
-            if (this.unlocked && UIEasterEggsOverlayPanel.this.eventHost != null && UIEasterEggsOverlayPanel.this.eventHost.hasOverlay(definition.id()))
+            if (this.unlocked && UIEasterEggsOverlayPanel.this.eventHost != null && UIEasterEggsOverlayPanel.this.eventHost.hasReplayableEffect(definition.id()))
             {
                 UIButton replay = new UIButton(UIKeys.ACHIEVEMENTS_REPLAY, (b) ->
                 {
@@ -147,28 +192,52 @@ public final class UIEasterEggsOverlayPanel extends UIWindowOverlayPanel
                 context.batcher.outline(x, y, ex, ey, Colors.setA(GOLD_BORDER, 0.75F));
             }
 
-            /* Icon box on the left */
-            int ix = x + 10;
-            int iy = y + (this.area.h - ICON_SIZE) / 2;
+            this.renderCardIcon(context, x + 10, y + (this.area.h - ICON_SIZE) / 2);
+            this.renderCardText(context, x + 10 + ICON_SIZE + 12, y, ex);
+
+            super.render(context);
+        }
+
+        private void renderCardIcon(UIContext context, int ix, int iy)
+        {
             int iconBg = BBSSettings.isSurfaceBlur() ? 0x33000000 : BBSSettings.surfaceDark();
 
             context.batcher.box(ix, iy, ix + ICON_SIZE, iy + ICON_SIZE, iconBg);
             context.batcher.outline(ix, iy, ix + ICON_SIZE, iy + ICON_SIZE, this.unlocked ? GOLD_BORDER : BBSSettings.outlineFor(iconBg));
 
-            if (this.unlocked && this.definition.iconTexture() != null)
+            boolean showIcon = this.unlocked || !this.definition.secret();
+
+            if (!showIcon)
+            {
+                context.batcher.icon(Icons.LOCKED, Colors.LIGHTEST_GRAY, ix + ICON_SIZE / 2F, iy + ICON_SIZE / 2F, 0.5F, 0.5F);
+
+                return;
+            }
+
+            if (this.definition.iconTexture() != null)
             {
                 Texture texture = context.render.getTextures().getTexture(this.definition.iconTexture());
+                int tint = this.unlocked ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.35F);
 
-                context.batcher.fullTexturedBox(texture, Colors.WHITE, ix + 3, iy + 3, ICON_SIZE - 6, ICON_SIZE - 6);
+                context.batcher.fullTexturedBox(texture, tint, ix + 3, iy + 3, ICON_SIZE - 6, ICON_SIZE - 6);
             }
             else
             {
-                context.batcher.icon(Icons.LOCKED, Colors.LIGHTEST_GRAY, ix + ICON_SIZE / 2F, iy + ICON_SIZE / 2F, 0.5F, 0.5F);
-            }
+                Icon icon = this.definition.iconId() != null ? Icons.ICONS.get(this.definition.iconId()) : Icons.FAVORITE;
 
-            /* Title, status badge & description / hint */
+                if (icon == null)
+                {
+                    icon = Icons.FAVORITE;
+                }
+
+                int color = this.unlocked ? GOLD_ACCENT : Colors.GRAY;
+                context.batcher.icon(icon, color, ix + ICON_SIZE / 2F, iy + ICON_SIZE / 2F, 0.5F, 0.5F);
+            }
+        }
+
+        private void renderCardText(UIContext context, int textX, int y, int ex)
+        {
             FontRenderer font = context.batcher.getFont();
-            int textX = ix + ICON_SIZE + 12;
             int rightLimit = this.getChildren().isEmpty() ? ex - 12 : ex - 106;
             int maxTextW = Math.max(40, rightLimit - textX);
 
@@ -203,8 +272,6 @@ public final class UIEasterEggsOverlayPanel extends UIWindowOverlayPanel
                 context.batcher.textShadow(lines.get(i), textX, lineY, lineColor);
                 lineY += font.getHeight() + 3;
             }
-
-            super.render(context);
         }
     }
 }
