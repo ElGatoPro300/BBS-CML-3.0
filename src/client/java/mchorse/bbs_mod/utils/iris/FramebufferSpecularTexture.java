@@ -14,13 +14,6 @@ import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
  */
 public final class FramebufferSpecularTexture extends AbstractTexture
 {
-    /**
-     * Whether the pack is given the normal attachment: on unless {@code -Dbbs.fbnormal.disabled=true}. It was off by default for a while: the quad is drawn on both faces at the same depth and the frame of
-     * the normal map is mirrored on the back one, so a normal written for the pack can light the two faces differently and make the quad flicker (z-fighting between its faces) wherever roughness or
-     * reflectance show. It is on again by the author's decision although no visible gain of the normals could be verified (blueprint, section 14); the property turns it off if the flicker is seen.
-     */
-    private static final boolean NORMALS = !Boolean.getBoolean("bbs.fbnormal.disabled");
-
     /** The GL id of the color texture of the buffer, which is what the pack binds when it draws the quad. */
     public final int colorId;
     /** The GL id of the attachment that holds the specular channels. */
@@ -81,7 +74,7 @@ public final class FramebufferSpecularTexture extends AbstractTexture
         @Override
         public int getGlId()
         {
-            return FramebufferSpecularTexture.this.valid && NORMALS ? FramebufferSpecularTexture.this.normalId : this.fallback.getGlId();
+            return FramebufferSpecularTexture.this.valid ? FramebufferSpecularTexture.this.normalId : this.fallback.getGlId();
         }
 
         @Override

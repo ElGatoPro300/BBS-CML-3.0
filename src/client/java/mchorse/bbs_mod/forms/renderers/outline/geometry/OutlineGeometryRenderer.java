@@ -231,14 +231,16 @@ public final class OutlineGeometryRenderer
             for (OutlineGeometryLayer layer : table.layersOf(limb))
             {
                 /* With the bloom of the pack the positive glow is the boost of the layer: only the darkening is the glow of the mod */
-                if (layer.style().glow() != 0F && !(packEmission && layer.style().glow() > 0F))
+                if (layer.style().glow() != 0F && !(packEmission && layer.style().glow() > 0F) && !(FramebufferEmission.filling() && layer.style().glow() > 0F && OutlineGeometryPaint.varies(layer.style(), false)))
                 {
                     keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowTint(), false));
                 }
 
+                /* A layer whose color varies over the model (a gradient, the rainbow over the model, the sides of cubes) has no emission here: the emission is one flat color, and the overlay that shows it
+                 * would paint the whole outline with it */
                 /* Inside a framebuffer form with a second attachment a luminous layer emits as a glow of its own base intensity, with no halo: the pack boost it gets in the world does not reach the attachment.
                  * Those go first, so a negative glow darkens the outline after it was lit instead of the light being added over the darkening */
-                if (FramebufferEmission.filling() && layer.style().luminous())
+                if (FramebufferEmission.filling() && layer.style().luminous() && !OutlineGeometryPaint.varies(layer.style(), false))
                 {
                     luminousKeys.add(List.of(LUMINOUS_EMISSION, 0F, layer.style().glowTint(), true));
                 }
@@ -261,8 +263,16 @@ public final class OutlineGeometryRenderer
 
             /* The glow of the color modifiers (the halo, and the redraw at full brightness, or the darkening when the intensity is negative),
              * with the geometry of the shell alone instead of the form */
-            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), ModelColorBounds.of(instance.model), stack, program, new Color().set(1F, 1F, 1F, opacity), (selected, tint, light) ->
-                redraw(instance, stack, table, selected, tint, light, texture, Redraw.GLOW, only, mask));
+            FramebufferEmission.emissionOnly(luminousBase);
+            try
+            {
+                ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), ModelColorBounds.of(instance.model), stack, program, new Color().set(1F, 1F, 1F, opacity), (selected, tint, light) ->
+                    redraw(instance, stack, table, selected, tint, light, texture, Redraw.GLOW, only, mask));
+            }
+            finally
+            {
+                FramebufferEmission.emissionOnly(false);
+            }
         }
     }
 

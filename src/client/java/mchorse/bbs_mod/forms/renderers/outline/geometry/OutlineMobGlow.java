@@ -54,7 +54,7 @@ final class OutlineMobGlow
             }
 
             /* Inside a framebuffer form with a second attachment a luminous outline emits as a glow of its base intensity, with no halo; first, so a negative glow darkens it after */
-            if (FramebufferEmission.filling() && style.luminous() && layer.inflate() > 0F)
+            if (FramebufferEmission.filling() && style.luminous() && !OutlineGeometryPaint.varies(style, false) && layer.inflate() > 0F)
             {
                 luminous.add(List.of(1F, 0F, style.glowTint(), true));
             }
@@ -83,25 +83,33 @@ final class OutlineMobGlow
                 ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
                 Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
 
-                ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), scope.bounds(0F), scope.root, program, new Color().set(1F, 1F, 1F, scope.opacity), (selected, shade, light) ->
+                FramebufferEmission.emissionOnly(base);
+                try
                 {
-                    if ((emitted || scope.faintReplay) && intensity > 0F && !FlatQuadGlow.isCapturing())
+                    ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), scope.bounds(0F), scope.root, program, new Color().set(1F, 1F, 1F, scope.opacity), (selected, shade, light) ->
                     {
-                        return;
-                    }
-
-                    ShaderProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
-
-                    for (OutlineGeometryLayer layer : scope.layers)
-                    {
-                        OutlineGeometryStyle style = layer.style();
-
-                        if (base ? style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
+                        if ((emitted || scope.faintReplay) && intensity > 0F && !FlatQuadGlow.isCapturing())
                         {
-                            glowLayer(scope, shader, style, layer.inflate() / 16F, shade, scope.cuboidsOf(layer), scope.flatOf(layer), false);
+                            return;
                         }
-                    }
-                });
+
+                        ShaderProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
+
+                        for (OutlineGeometryLayer layer : scope.layers)
+                        {
+                            OutlineGeometryStyle style = layer.style();
+
+                            if (base ? style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
+                            {
+                                glowLayer(scope, shader, style, layer.inflate() / 16F, shade, scope.cuboidsOf(layer), scope.flatOf(layer), false);
+                            }
+                        }
+                    });
+                }
+                finally
+                {
+                    FramebufferEmission.emissionOnly(false);
+                }
             }
         }
         finally

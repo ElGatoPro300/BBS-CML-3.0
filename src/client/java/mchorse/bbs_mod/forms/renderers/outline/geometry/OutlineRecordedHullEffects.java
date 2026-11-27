@@ -58,13 +58,13 @@ final class OutlineRecordedHullEffects
         {
             OutlineGeometryStyle style = layer.style();
 
-            if (style.glow() != 0F && layer.inflate() > 0F && !(packEmission && style.glow() > 0F))
+            if (style.glow() != 0F && layer.inflate() > 0F && !(packEmission && style.glow() > 0F) && !(FramebufferEmission.filling() && style.glow() > 0F && OutlineGeometryPaint.varies(style, false)))
             {
                 keys.add(List.of(style.glow(), haloOf(style, mask), style.glowTint(), false));
             }
 
             /* Inside a framebuffer form with a second attachment a luminous layer emits as a glow of its base intensity, with no halo; first, so a negative glow darkens it after */
-            if (FramebufferEmission.filling() && style.luminous() && layer.inflate() > 0F)
+            if (FramebufferEmission.filling() && style.luminous() && !OutlineGeometryPaint.varies(style, false) && layer.inflate() > 0F)
             {
                 luminous.add(List.of(1F, 0F, style.glowTint(), true));
             }
@@ -81,7 +81,16 @@ final class OutlineRecordedHullEffects
             boolean baseKey = (Boolean) key.get(3);
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
-            pass(handle, layers, ColorPassPlan.of(step), (style) -> baseKey ? style.luminous() && style.glowTint() == tint : style.glow() == intensity && haloOf(style, mask) == radius && style.glowTint() == tint, false, bounds, stack, opacity, mask, base, atlas);
+            FramebufferEmission.emissionOnly(baseKey);
+
+            try
+            {
+                pass(handle, layers, ColorPassPlan.of(step), (style) -> baseKey ? style.luminous() && style.glowTint() == tint : style.glow() == intensity && haloOf(style, mask) == radius && style.glowTint() == tint, false, bounds, stack, opacity, mask, base, atlas);
+            }
+            finally
+            {
+                FramebufferEmission.emissionOnly(false);
+            }
         }
     }
 
@@ -103,7 +112,7 @@ final class OutlineRecordedHullEffects
             return;
         }
 
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
 
         for (ColorPassPlan.Step step : plan.steps())
         {
@@ -126,7 +135,7 @@ final class OutlineRecordedHullEffects
      */
     private static void pass(OutlineRecordedHulls.Handle handle, List<OutlineGeometryLayer> layers, ColorPassPlan plan, Predicate<OutlineGeometryStyle> only, boolean effect, ColorBounds bounds, MatrixStack stack, float opacity, int mask, Matrix4f base, int atlas)
     {
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
         Supplier<ShaderProgram> programs = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
 
         ModelSurfaceColorPass.renderAddedPasses(plan, bounds, stack, programs, new Color().set(1F, 1F, 1F, opacity), (selected, shade, lit) ->

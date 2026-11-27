@@ -243,7 +243,7 @@ public final class OutlineFlatPass
         /* A draw replayed from a queue leaves depth to the order of the queue */
         boolean replay = BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing();
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
 
         /* The space the gradient and the hue of the rainbow are measured in: the rectangle of the form, in its own units (the geometry is drawn in the space of
          * the stack, so the way back to the form is the inverse of its matrix) */
@@ -681,7 +681,7 @@ public final class OutlineFlatPass
             return;
         }
 
-        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && OutlineGroupShells.packReadsMask();
+        boolean pack = BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && OutlineGroupShells.packReadsMask();
         Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
         Matrix4f matrix = new Matrix4f(drawStack.peek().getPositionMatrix());
 
@@ -734,13 +734,13 @@ public final class OutlineFlatPass
         {
             OutlineGeometryStyle style = layer.style();
 
-            if (style.glow() != 0F && !(packEmission && style.glow() > 0F))
+            if (style.glow() != 0F && !(packEmission && style.glow() > 0F) && !(FramebufferEmission.filling() && style.glow() > 0F && OutlineGeometryPaint.varies(style, false)))
             {
                 keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint(), false));
             }
 
             /* Inside a framebuffer form with a second attachment a luminous layer emits as a glow of its base intensity, with no halo; first, so a negative glow darkens it after */
-            if (FramebufferEmission.filling() && style.luminous())
+            if (FramebufferEmission.filling() && style.luminous() && !OutlineGeometryPaint.varies(style, false))
             {
                 luminous.add(List.of(1F, 0F, style.glowTint(), true));
             }
@@ -758,20 +758,28 @@ public final class OutlineFlatPass
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
             Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
 
-            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), gradientBounds(quadXY, 0F), drawStack, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
+            FramebufferEmission.emissionOnly(base);
+            try
             {
-                ShaderProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
-
-                for (OutlineGeometryLayer layer : layers)
+                ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), gradientBounds(quadXY, 0F), drawStack, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                 {
-                    OutlineGeometryStyle style = layer.style();
+                    ShaderProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
 
-                    if (base ? style.luminous() && style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
+                    for (OutlineGeometryLayer layer : layers)
                     {
-                        glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, style, opacity, layer.inflate() / 16F, shade, rimAllowed, style.glowTint());
+                        OutlineGeometryStyle style = layer.style();
+
+                        if (base ? style.luminous() && style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
+                        {
+                            glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, style, opacity, layer.inflate() / 16F, shade, rimAllowed, style.glowTint());
+                        }
                     }
-                }
-            });
+                });
+            }
+            finally
+            {
+                FramebufferEmission.emissionOnly(false);
+            }
         }
     }
 

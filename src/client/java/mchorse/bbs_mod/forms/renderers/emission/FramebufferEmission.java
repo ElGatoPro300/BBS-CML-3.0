@@ -68,6 +68,9 @@ public final class FramebufferEmission
     private static final float[] DEFAULT_NORMAL = {0.5F, 0.5F, 1F, 1F};
 
     private static float coverOpacity = 1F;
+    private static boolean emissionOnly;
+    private static boolean outlineEmits;
+    private static boolean colorClosed;
     private static boolean active;
     private static boolean found;
     private static boolean alphaProtected;
@@ -294,12 +297,14 @@ public final class FramebufferEmission
         RenderSystem.setShaderTexture(NORMAL_SLOT, 0);
 
         found = false;
+        outlineEmits = false;
         active = true;
     }
 
     /** Called after the fill: one attachment again and the second one open, as any other draw to the buffer expects. */
     public static void end(Framebuffer framebuffer)
     {
+        outlineEmits = false;
         active = false;
 
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0);
@@ -334,7 +339,8 @@ public final class FramebufferEmission
         {
             boolean body = shader == BBSShaders.getModel();
             /* The program of the text takes the darkening of a negative glow too, told from a glow by its blend (the factor of the source is 0), and that one emits nothing */
-            boolean effect = shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getTextEmission() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO;
+            boolean effect = shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getTextEmission() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO
+                || shader == BBSShaders.getOutlineGeometry() && outlineEmits;
             /* A negative glow takes light from the emission already written (the buffer is shown with that emission added over it, so a darkening that left it would still glow): the same program,
              * with a blend that keeps what is there times what the darkening leaves */
             boolean darken = shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission() && !effect;
@@ -390,6 +396,13 @@ public final class FramebufferEmission
                 }
             }
 
+            /* The redraw of the luminous base of an outline writes the emission only: it is one flat color, which on the first attachment would paint over the gradient or the rainbow of the layer */
+            if (effect && emissionOnly)
+            {
+                colorClosed = true;
+                GL30.glColorMaski(0, false, false, false, false);
+            }
+
             /* A luminous paint or a glow is emission with no specular texture: the form has something to show */
             if (effect)
             {
@@ -425,6 +438,26 @@ public final class FramebufferEmission
     public static void coverOpacity(float opacity)
     {
         coverOpacity = opacity;
+    }
+
+    /**
+     * Whether the effect draws that follow write the second attachment only (the first one is closed): the luminous base of the layers of an outline, which is a flat color and must not paint over
+     * the gradient or the rainbow the layer is drawn with. Always set back to false when the redraw is done.
+     */
+    public static void outlineEmits(boolean value)
+    {
+        outlineEmits = value;
+    }
+
+    /** The outline of a layer writes its own colors as emission, no flat redraw needed: set by the paint of each layer ({@code OutlineGeometryPaint#apply}), false for the draws of the program that do not paint. */
+    public static boolean outlineEmits()
+    {
+        return outlineEmits;
+    }
+
+    public static void emissionOnly(boolean value)
+    {
+        emissionOnly = value;
     }
 
     /** @return whether the first attachment takes color now (a draw that only writes the depth closes it, and covers nothing) */
@@ -475,6 +508,12 @@ public final class FramebufferEmission
     {
         coverOpacity = 1F;
 
+        if (colorClosed)
+        {
+            colorClosed = false;
+            GL30.glColorMaski(0, true, true, true, !alphaProtected);
+        }
+
         if (fills > 0)
         {
             protectAlpha(false);
@@ -502,7 +541,7 @@ public final class FramebufferEmission
         afterDraw();
     }
 
-    /** The signs of the normal in the space of the quad, for the test of the orientation: {@code -Dbbs.fbnormal.flip=x}, {@code y} or {@code xy} (default none). */
+    /** The signs of the normal in the space of the quad: the orientation that was verified in game (none flipped). */
     private static void setNormalFlip()
     {
         ShaderProgram model = BBSShaders.getModel();
@@ -510,9 +549,7 @@ public final class FramebufferEmission
 
         if (uniform != null)
         {
-            String flip = System.getProperty("bbs.fbnormal.flip", "");
-
-            uniform.set(flip.contains("x") ? -1F : 1F, flip.contains("y") ? -1F : 1F);
+            uniform.set(1F, 1F);
         }
     }
 
