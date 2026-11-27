@@ -15,6 +15,8 @@ import mchorse.bbs_mod.utils.resources.PbrLinks;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 
+import org.joml.Matrix3f;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL;
@@ -113,6 +115,59 @@ public final class FramebufferEmission
         {
             NORMAL_BY_ALBEDO.put(albedo.id, normal.id);
             found = true;
+        }
+    }
+
+    /**
+     * For a draw of the vanilla layers of a block or an item while a framebuffer form is filled: whether the atlas bound now has PBR in the resource packs (Iris builds a specular and a normal atlas
+     * with the layout of the albedo one). When it has, they are kept for the draws that follow and the draw is to be made with the program of the model, which writes the attachments.
+     */
+    public static boolean claimAtlas(int albedoId)
+    {
+        if (BY_ALBEDO.containsKey(albedoId) || NORMAL_BY_ALBEDO.containsKey(albedoId))
+        {
+            return true;
+        }
+
+        int[] atlas = IrisUtils.atlasCompanions(albedoId);
+
+        if (atlas == null)
+        {
+            return false;
+        }
+
+        if (atlas[0] != 0)
+        {
+            BY_ALBEDO.put(albedoId, atlas[0]);
+        }
+
+        if (atlas[1] != 0)
+        {
+            NORMAL_BY_ALBEDO.put(albedoId, atlas[1]);
+        }
+
+        found = true;
+
+        return true;
+    }
+
+    /**
+     * The program of the model drawing a mesh that the game made (a block, an item): the vertices carry the normals turned already and the light, so it is lit by the normal as the layers of vanilla
+     * are (not flat as when the form is filled with the models).
+     */
+    public static void prepareMeshProgram(ShaderProgram model)
+    {
+        GlUniform unlit = model.getUniform("Unlit");
+        GlUniform normals = model.getUniform("NormalMat");
+
+        if (unlit != null)
+        {
+            unlit.set(0F);
+        }
+
+        if (normals != null)
+        {
+            normals.set(new Matrix3f());
         }
     }
 

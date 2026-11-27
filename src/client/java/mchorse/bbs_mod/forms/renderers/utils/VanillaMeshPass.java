@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -126,6 +127,13 @@ public final class VanillaMeshPass
             {
                 RenderSystem.setShader(() -> effect);
             }
+            else if (mode != SoftDrawMode.NOSHADING && FramebufferEmission.filling() && FramebufferEmission.claimAtlas(RenderSystem.getShaderTexture(0)))
+            {
+                /* A framebuffer form being filled, and the atlas has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
+                RenderSystem.setShader(BBSShaders::getModel);
+                FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
+                FramebufferEmission.onProgram(BBSShaders.getModel());
+            }
 
             /* The effects of a pass of a shader pack go into the program the layer chose, after the state of the draw. */
             if (pack != null)
@@ -137,6 +145,11 @@ public final class VanillaMeshPass
         draw.draw(stack, consumers, illumination, overlay);
         consumers.draw();
         consumers.setSubstitute(null);
+
+        if (FramebufferEmission.filling())
+        {
+            FramebufferEmission.afterDraw();
+        }
     }
 
     private VanillaMeshPass()

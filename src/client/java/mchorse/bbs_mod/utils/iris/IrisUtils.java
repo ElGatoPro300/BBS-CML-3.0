@@ -7,12 +7,16 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
 
+import net.minecraft.client.texture.AbstractTexture;
+
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.api.v0.IrisApiConfig;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.irisshaders.iris.pbr.TextureTracker;
 import net.irisshaders.iris.pbr.loader.PBRTextureLoaderRegistry;
+import net.irisshaders.iris.pbr.texture.PBRAtlasTexture;
+import net.irisshaders.iris.pbr.texture.PBRTextureHolder;
 import net.irisshaders.iris.pbr.texture.PBRTextureManager;
 import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
@@ -148,6 +152,28 @@ public class IrisUtils
     {
         PBRTextureLoaderRegistry.INSTANCE.register(IrisTextureWrapper.class, new IrisTextureWrapperLoader());
         PBRTextureLoaderRegistry.INSTANCE.register(FramebufferSpecularTexture.class, new FramebufferSpecularTexture.Loader());
+    }
+
+    /**
+     * The PBR companions Iris keeps for an atlas of the game (the blocks and the items): the specular and the normal atlas, built from the {@code _s} and {@code _n} of the sprites in the resource
+     * packs, with the layout of the albedo atlas.
+     *
+     * @return the GL ids of the specular and of the normal atlas (0 for one that is the default), or {@code null} when the texture is not an atlas with PBR
+     */
+    public static int[] atlasCompanions(int albedoId)
+    {
+        PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(albedoId);
+        AbstractTexture specular = holder.specularTexture();
+        AbstractTexture normal = holder.normalTexture();
+        boolean hasSpecular = specular instanceof PBRAtlasTexture;
+        boolean hasNormal = normal instanceof PBRAtlasTexture;
+
+        if (!hasSpecular && !hasNormal)
+        {
+            return null;
+        }
+
+        return new int[] {hasSpecular ? specular.getGlId() : 0, hasNormal ? normal.getGlId() : 0};
     }
 
     /** Tells Iris that the color texture of a framebuffer form has a specular companion: the third attachment of its buffer. Once per buffer (the ids do not change). */
