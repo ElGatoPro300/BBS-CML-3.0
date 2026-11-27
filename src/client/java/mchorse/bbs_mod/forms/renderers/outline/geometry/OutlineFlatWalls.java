@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
@@ -199,7 +200,7 @@ final class OutlineFlatWalls
 
         RenderSystem.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         RenderSystem.enablePolygonOffset();
-        RenderSystem.polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+        RenderSystem.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {
@@ -296,7 +297,7 @@ final class OutlineFlatWalls
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.enablePolygonOffset();
-        RenderSystem.polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+        RenderSystem.polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {

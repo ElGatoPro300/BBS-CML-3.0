@@ -364,6 +364,11 @@ public final class MobEffectDraw
                 FramebufferEmission.prepareMeshProgram(model);
                 FramebufferEmission.onProgram(model);
             }
+            else if (FramebufferEmission.filling() && RenderSystem.getShader() != null)
+            {
+                /* A layer of the mob with another program: it covers the emission drawn under it (see FramebufferEmission) */
+                FramebufferEmission.onProgram(RenderSystem.getShader());
+            }
 
             if (translucent)
             {

@@ -20,13 +20,17 @@ import org.joml.Matrix3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.ARBDrawBuffersBlend;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL40;
+import org.lwjgl.opengl.GLCapabilities;
+import org.lwjgl.system.MemoryStack;
 
+import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -50,6 +54,8 @@ public final class FramebufferEmission
     private static final long NEGATIVE_MS = 1000L;
     /** How long a form whose models have no {@code _s} leaves the second attachment alone before looking again. */
     private static final long PROBE_MS = 2000L;
+    /** The pull of an outline redraw inside a framebuffer form: negative, a push behind the plane of the forms (the layers it repeats are pushed 2; see {@link #pull}). */
+    private static final float FILL_PUSH_UNITS = -1.5F;
 
     private static final Map<Link, Entry> SPECULARS = new HashMap<>();
     private static final Map<Link, Entry> NORMALS = new HashMap<>();
@@ -85,6 +91,16 @@ public final class FramebufferEmission
     public static long nextProbe()
     {
         return System.currentTimeMillis() + PROBE_MS;
+    }
+
+    /**
+     * @param units how far the redraw of an outline (its luminous base, its glow) is pulled toward the viewer, as polygon offset units, to lie over the layer it repeats
+     * @return the same outside a framebuffer form. Inside one filled with its second attachment, a small push <b>behind</b> the plane (a negative pull), a little less than the one of the layers it
+     *         repeats: the flat forms of the buffer lie in one plane, so a redraw at or in front of it is drawn over the forms that were drawn before it and are in front of its own
+     */
+    public static float pull(float units)
+    {
+        return active ? FILL_PUSH_UNITS : units;
     }
 
     /** @return whether a framebuffer form is being filled with its second attachment */
@@ -322,6 +338,9 @@ public final class FramebufferEmission
              * with a blend that keeps what is there times what the darkening leaves */
             boolean darken = shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission() && !effect;
             boolean writes = body || effect || darken;
+            /* A draw of another program covers what was drawn before it: where it paints (and the first attachment is open for it) the emission under it is gone, as the model program leaves none where it
+             * paints. Otherwise the emission of a form (the luminous outline of a billboard, the _s of a model) would bloom through the forms drawn over it */
+            boolean covers = !writes && perBufferBlend() && colorOpen();
 
             /* The specular texture of the albedo that is bound now, or none (which writes no emission) */
             Integer specular = BY_ALBEDO.get(RenderSystem.getShaderTexture(0));
@@ -331,7 +350,7 @@ public final class FramebufferEmission
             RenderSystem.setShaderTexture(SLOT, specular == null ? 0 : specular);
             RenderSystem.setShaderTexture(NORMAL_SLOT, normal == null ? 0 : normal);
 
-            GL30.glColorMaski(1, writes, writes, writes, writes);
+            GL30.glColorMaski(1, writes || covers, writes || covers, writes || covers, writes || covers);
             GL30.glColorMaski(2, body, body, body, body);
             GL30.glColorMaski(3, body, body, body, body);
 
@@ -353,6 +372,12 @@ public final class FramebufferEmission
             {
                 blend(body, darken);
             }
+            else if (covers)
+            {
+                /* The program writes nothing to this attachment: the blend takes the source out of it, so what is left is zero where the draw paints */
+                GL30.glEnablei(GL11.GL_BLEND, 1);
+                blendFunc(1, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO, GL11.GL_ZERO);
+            }
 
             /* A luminous paint or a glow is emission with no specular texture: the form has something to show */
             if (effect)
@@ -362,33 +387,66 @@ public final class FramebufferEmission
         }
     }
 
+    /** @return whether the blend can be set for one attachment alone: OpenGL 4.0, or the extension that brings it to older contexts (Minecraft asks for a 3.2 one, and most cards give the extension) */
+    private static boolean perBufferBlend()
+    {
+        GLCapabilities capabilities = GL.getCapabilities();
+
+        return capabilities.OpenGL40 || capabilities.GL_ARB_draw_buffers_blend;
+    }
+
+    private static void blendFunc(int buffer, int srcRgb, int dstRgb, int srcAlpha, int dstAlpha)
+    {
+        if (GL.getCapabilities().OpenGL40)
+        {
+            GL40.glBlendFuncSeparatei(buffer, srcRgb, dstRgb, srcAlpha, dstAlpha);
+        }
+        else
+        {
+            ARBDrawBuffersBlend.glBlendFuncSeparateiARB(buffer, srcRgb, dstRgb, srcAlpha, dstAlpha);
+        }
+    }
+
+    /** @return whether the first attachment takes color now (a draw that only writes the depth closes it, and covers nothing) */
+    private static boolean colorOpen()
+    {
+        try (MemoryStack stack = MemoryStack.stackPush())
+        {
+            ByteBuffer mask = stack.malloc(4);
+
+            GL30.glGetBooleani_v(GL11.GL_COLOR_WRITEMASK, 0, mask);
+
+            return mask.get(0) != 0 || mask.get(1) != 0 || mask.get(2) != 0;
+        }
+    }
+
     /**
      * The blend of the second attachment alone (where the card has it, OpenGL 4): the body replaces what is there (the depth keeps the nearest), and a luminous paint or a glow goes over it with the
      * over operator of premultiplied colors, so the emission of the effect and the one of the {@code _s} compose like the colors do.
      */
     private static void blend(boolean body, boolean darken)
     {
-        if (!GL.getCapabilities().OpenGL40)
+        if (!perBufferBlend())
         {
             return;
         }
 
         if (darken)
         {
-            GL40.glEnablei(GL11.GL_BLEND, 1);
-            GL40.glBlendFuncSeparatei(1, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL30.glEnablei(GL11.GL_BLEND, 1);
+            blendFunc(1, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             return;
         }
 
         if (body)
         {
-            GL40.glDisablei(GL11.GL_BLEND, 1);
+            GL30.glDisablei(GL11.GL_BLEND, 1);
         }
         else
         {
-            GL40.glEnablei(GL11.GL_BLEND, 1);
-            GL40.glBlendFuncSeparatei(1, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL30.glEnablei(GL11.GL_BLEND, 1);
+            blendFunc(1, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         }
     }
 

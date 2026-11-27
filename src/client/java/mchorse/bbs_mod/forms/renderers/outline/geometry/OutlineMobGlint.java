@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintLayer;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -303,7 +304,10 @@ final class OutlineMobGlint
 
         try
         {
+            /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
+            FramebufferEmission.onProgram(program);
             BufferRenderer.drawWithGlobalProgram(built);
+            FramebufferEmission.afterDraw();
         }
         finally
         {

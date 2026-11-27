@@ -594,7 +594,10 @@ public final class OutlineFlatPass
 
         try
         {
+            /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
+            FramebufferEmission.onProgram(program);
             BufferRenderer.drawWithGlobalProgram(built);
+            FramebufferEmission.afterDraw();
         }
         finally
         {
@@ -725,6 +728,7 @@ public final class OutlineFlatPass
     {
         boolean packEmission = pack && PackEmission.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram());
         Set<List<Object>> keys = new LinkedHashSet<>();
+        Set<List<Object>> luminous = new LinkedHashSet<>();
 
         for (OutlineGeometryLayer layer : layers)
         {
@@ -732,15 +736,25 @@ public final class OutlineFlatPass
 
             if (style.glow() != 0F && !(packEmission && style.glow() > 0F))
             {
-                keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint()));
+                keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint(), false));
+            }
+
+            /* Inside a framebuffer form with a second attachment a luminous layer emits as a glow of its base intensity, with no halo; first, so a negative glow darkens it after */
+            if (FramebufferEmission.filling() && style.luminous())
+            {
+                luminous.add(List.of(1F, 0F, style.glowTint(), true));
             }
         }
+
+        luminous.addAll(keys);
+        keys = luminous;
 
         for (List<Object> key : keys)
         {
             float intensity = (Float) key.get(0);
             float radius = (Float) key.get(1);
             int tint = (Integer) key.get(2);
+            boolean base = (Boolean) key.get(3);
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
             Supplier<ShaderProgram> program = pack ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : VanillaFormColorPass.PLAIN;
 
@@ -752,7 +766,7 @@ public final class OutlineFlatPass
                 {
                     OutlineGeometryStyle style = layer.style();
 
-                    if (style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
+                    if (base ? style.luminous() && style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
                     {
                         glowLayer(shader, drawStack, matrix, quadXY, uvXY, texture, still, style, opacity, layer.inflate() / 16F, shade, rimAllowed, style.glowTint());
                     }
@@ -781,9 +795,11 @@ public final class OutlineFlatPass
          * redraw (additive) in a pass for every unit of brightness */
         float factor = FlatQuadGlow.factor(shade);
         boolean capture = FlatQuadGlow.isCapturing();
-        int passes = capture ? 1 : FlatQuadGlow.passes(factor);
+        boolean single = capture || FramebufferEmission.filling() && program == BBSShaders.getSurfaceEmission(false);
+        /* Inside a framebuffer form the glow is one pass with the whole brightness in the color of the program: the second attachment blends with "over", so the passes that add up in the world would replace each other */
+        int passes = single ? 1 : FlatQuadGlow.passes(factor);
 
-        float modulator = FlatQuadGlow.modulator(capture, false, factor);
+        float modulator = FlatQuadGlow.modulator(single, false, factor);
 
         if (modulator > 1F)
         {
@@ -794,7 +810,7 @@ public final class OutlineFlatPass
         {
             for (int pass = 0; pass < passes; pass++)
             {
-                Color weighted = capture ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
+                Color weighted = single ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                 float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
                 if (exact)
@@ -804,12 +820,26 @@ public final class OutlineFlatPass
                 }
                 else
                 {
+                    /* Inside a framebuffer form the redraw lies a little behind the plane of the forms (see FramebufferEmission#pull), as the layers it repeats do: at the plane it would pass the depth test over
+                     * the forms that were drawn before it and are in front of its own */
+                    if (FramebufferEmission.filling())
+                    {
+                        RenderSystem.enablePolygonOffset();
+                        RenderSystem.polygonOffset(PUSH_SLOPE, -FramebufferEmission.pull(PUSH_UNITS));
+                    }
+
                     emit(program, drawStack, matrix, mesh, null, color, LightmapTextureManager.MAX_LIGHT_COORDINATE, true);
                 }
             }
         }
         finally
         {
+            if (FramebufferEmission.filling())
+            {
+                RenderSystem.disablePolygonOffset();
+                RenderSystem.polygonOffset(0F, 0F);
+            }
+
             if (modulator > 1F)
             {
                 RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
