@@ -171,6 +171,17 @@ public final class FramebufferEmission
         }
     }
 
+    /** Tells the program of the model that the vertices of what it draws carry the shade of their faces already (the blocks of a structure): the lightmap stays, the diffuse is not applied again. */
+    public static void setNoDiffuse(ShaderProgram model, boolean on)
+    {
+        GlUniform uniform = model == null ? null : model.getUniform("NoDiffuse");
+
+        if (uniform != null)
+        {
+            uniform.set(on ? 1F : 0F);
+        }
+    }
+
     /**
      * @return whether an image has a specular or a normal texture of its own: a billboard or an extruded image with one is drawn with the program of the model while a framebuffer form is filled, so
      *         the attachments get its PBR (the forms with none keep the program they always had)

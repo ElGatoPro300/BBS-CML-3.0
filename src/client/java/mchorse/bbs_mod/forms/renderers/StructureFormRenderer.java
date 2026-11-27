@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
@@ -179,6 +180,27 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             CustomVertexConsumerProvider.hijackVertexFormat(hook);
         }
 
+        /* A framebuffer form being filled, and the atlas of the blocks has PBR: the blocks are drawn with the program of the model, which writes the attachments (see FramebufferEmission). As with an
+         * effect, the vertices carry the shade of their faces already, so the program does not apply its diffuse a second time */
+        boolean pbr = effect == null && hook == null && !picking && FramebufferEmission.filling();
+
+        if (pbr)
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            {
+                if (FramebufferEmission.claimAtlas(RenderSystem.getShaderTexture(0)))
+                {
+                    ShaderProgram model = BBSShaders.getModel();
+
+                    RenderSystem.enableBlend();
+                    RenderSystem.setShader(BBSShaders::getModel);
+                    FramebufferEmission.prepareMeshProgram(model);
+                    FramebufferEmission.setNoDiffuse(model, true);
+                    FramebufferEmission.onProgram(model);
+                }
+            });
+        }
+
         GlUniform diffuse = effect == null ? null : effect.getUniform("NoDiffuse");
 
         if (diffuse != null)
@@ -198,7 +220,13 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 diffuse.set(0F);
             }
 
-            if (effect != null || hook != null)
+            if (pbr)
+            {
+                FramebufferEmission.afterDraw();
+                FramebufferEmission.setNoDiffuse(BBSShaders.getModel(), false);
+            }
+
+            if (effect != null || hook != null || pbr)
             {
                 CustomVertexConsumerProvider.clearRunnables();
             }
