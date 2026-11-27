@@ -656,9 +656,14 @@ public class UIReplayList extends UIList<ReplayListEntry>
             target = this.getParentContainer();
         }
 
+        /* The collab sync of the mod (it also runs with the integrated server of a world) can replace the replays of the film with fresh ones while the palette is open: the replay is looked up again by its
+         * position in the film each time a form is picked, and the structure is synced only after the form is in (a snapshot sent with no form came back later and wiped it) */
+        int onlyIndex = onlyReplay == null || film == null ? -1 : film.replays.getList().indexOf(onlyReplay);
+
         UIFormPalette palette = UIFormPalette.open(target, editing, initial, (f) ->
         {
-            List<Replay> targets = onlyReplay != null ? List.of(onlyReplay) : this.getSelectedReplays();
+            Replay only = this.currentReplay(onlyReplay, onlyIndex);
+            List<Replay> targets = onlyReplay != null ? (only == null ? List.of() : List.of(only)) : this.getSelectedReplays();
 
             for (Replay replay : targets)
             {
@@ -666,6 +671,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
             }
 
             this.updateFilmEditor();
+
+            if (onlyReplay != null)
+            {
+                this.syncStructureSnapshot();
+            }
 
             if (consumer != null)
             {
@@ -681,14 +691,57 @@ public class UIReplayList extends UIList<ReplayListEntry>
         {
             palette.updatable();
 
+            Runnable onClose = null;
+
             if (filmId != null && !filmId.isEmpty() && lockReplayIndex >= 0)
             {
                 CollabFilmClientNetwork.sendReplayFormLock(filmId, lockReplayIndex);
-                palette.onClose(() -> CollabFilmClientNetwork.sendReplayFormLock(filmId, -1));
+                onClose = () -> CollabFilmClientNetwork.sendReplayFormLock(filmId, -1);
+            }
+
+            if (onlyReplay != null)
+            {
+                /* A replay that was added and got no form is synced when the palette closes */
+                Runnable release = onClose;
+
+                onClose = () ->
+                {
+                    if (release != null)
+                    {
+                        release.run();
+                    }
+
+                    this.syncStructureSnapshot();
+                };
+            }
+
+            if (onClose != null)
+            {
+                palette.onClose(onClose);
             }
         }
 
         return palette;
+    }
+
+    /** @return the replay now at the position the given one had in the film (the replays can be replaced by a sync), or the given one when it is still in the film */
+    private Replay currentReplay(Replay replay, int index)
+    {
+        Film film = this.panel.getData();
+
+        if (replay == null || film == null)
+        {
+            return replay;
+        }
+
+        List<Replay> replays = film.replays.getList();
+
+        if (replays.contains(replay))
+        {
+            return replay;
+        }
+
+        return index >= 0 && index < replays.size() ? replays.get(index) : null;
     }
 
     public void syncStructureSnapshot()

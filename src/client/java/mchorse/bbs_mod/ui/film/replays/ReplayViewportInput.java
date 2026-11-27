@@ -85,8 +85,10 @@ final class ReplayViewportInput
                 return true;
             }
         }
-        else if (context.mouseButton == 1 && editor.isVisible())
+        else if (context.mouseButton == 1)
         {
+            /* The menu to place or move a form does not depend on the panel of the replays being the one in view: with the dock layout it is a panel of its own and is often behind another tab, which left the
+             * viewport with no menu at all */
             if (handleWorldRightClick(editor, filmPanel, context, area))
             {
                 return true;

@@ -189,6 +189,15 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         {
             this.tabBar.sync();
         }
+
+        /* The panel is shown again (the dashboard was in view, for one): the periodic save counts from now. The timer kept the time of the last save, so after a while away it was expired and the first
+         * frame saved the project and announced it */
+        int seconds = BBSSettings.editorPeriodicSave.get();
+
+        if (seconds > 0)
+        {
+            this.savingTimer.mark(seconds * 1000L);
+        }
     }
 
     /**

@@ -32,6 +32,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Applies incoming authoritative film saves, incremental path deltas, replay swaps,
@@ -42,6 +44,8 @@ import java.util.Map;
  */
 public final class CollabFilmSyncClient
 {
+    private static final Set<String> SERVER_KEPT_KEYS = Set.of("time_spent_active", "contributors");
+
     public static void handleFilmBranchLabel(String filmId, String branch)
     {
         if (filmId == null || filmId.isEmpty() || branch == null || branch.isEmpty())
@@ -119,6 +123,28 @@ public final class CollabFilmSyncClient
         applyFullFilmPacket(filmId, data, branchChanged);
     }
 
+    /** Whether two serialized films are the same apart from the keys that the server keeps (time spent and contributors) */
+    private static boolean isSameFilmContent(MapType incoming, MapType local)
+    {
+        for (String key : incoming.keys())
+        {
+            if (!SERVER_KEPT_KEYS.contains(key) && !Objects.equals(incoming.get(key), local.get(key)))
+            {
+                return false;
+            }
+        }
+
+        for (String key : local.keys())
+        {
+            if (!SERVER_KEPT_KEYS.contains(key) && !incoming.has(key))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static void applyFullFilmPacket(String filmId, BaseType data, boolean force)
     {
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -127,6 +153,13 @@ public final class CollabFilmSyncClient
 
         if (openVisible)
         {
+            /* What came is what the open film already is (the answer of the server when a film is entered, for one), apart from the bookkeeping that only the server keeps: applying it would replace the
+             * replays of the film with copies and announce a save that did not happen */
+            if (isSameFilmContent(data.asMap(), panel.getData().toData().asMap()))
+            {
+                return;
+            }
+
             applyFullFilmUpdate(panel, data.asMap(), force);
             notifyFilmSyncApplied(panel, filmId);
             CollabEditSyncQueue.markChanged();

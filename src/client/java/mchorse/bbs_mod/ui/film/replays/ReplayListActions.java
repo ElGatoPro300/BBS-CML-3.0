@@ -379,8 +379,7 @@ public class ReplayListActions
         this.host.setActiveReplay(replay);
         this.host.scrollToReplay(replay);
         this.host.updateFilmEditor();
-        this.host.syncStructureSnapshot();
-
+        /* The structure is synced once the form is picked or the palette closed (see UIReplayList#openFormEditor) */
         this.host.openFormEditorFor(replay);
     }
 
@@ -425,8 +424,7 @@ public class ReplayListActions
         this.host.setActiveReplay(replay);
         this.host.scrollToReplay(replay);
         this.host.updateFilmEditor();
-        this.host.syncStructureSnapshot();
-
+        /* The structure is synced once the form is picked or the palette closed (see UIReplayList#openFormEditor) */
         this.host.openFormEditorFor(replay);
     }
 
