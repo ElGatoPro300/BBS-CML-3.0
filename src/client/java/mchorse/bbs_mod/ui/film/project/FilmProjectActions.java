@@ -102,6 +102,7 @@ public final class FilmProjectActions
                             panel.requestNames();
                             if (ContentType.FILMS.getRepository() == repository) panel.pickData(id);
                             context.notifySuccess(UIKeys.GENERAL_SUCCESS);
+                            if (panel.dashboard != null) panel.dashboard.getEasterEggs().onProjectImported();
                         });
                     }
                     catch (Exception error)

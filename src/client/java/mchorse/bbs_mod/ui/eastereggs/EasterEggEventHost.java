@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.eastereggs.events.AchievementToastOverlay;
 import mchorse.bbs_mod.ui.eastereggs.events.CmlTokenBannerOverlay;
 import mchorse.bbs_mod.ui.eastereggs.events.DiscoBarOverlay;
 import mchorse.bbs_mod.ui.eastereggs.events.KonamiConfettiOverlay;
+import mchorse.bbs_mod.ui.eastereggs.events.StolenAnimationsOverlay;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
@@ -44,6 +45,7 @@ public class EasterEggEventHost
         this.register(EasterEggRegistry.ID_CML_TOKEN, new CmlTokenBannerOverlay());
         this.register(EasterEggRegistry.ID_KONAMI_CODE, new KonamiConfettiOverlay());
         this.register(EasterEggRegistry.ID_DISCO_MODE, new DiscoBarOverlay());
+        this.register(EasterEggRegistry.ID_STOLEN_ANIMATIONS, new StolenAnimationsOverlay());
     }
 
     public void register(String id, IEasterEggOverlay overlay)
@@ -137,6 +139,11 @@ public class EasterEggEventHost
     public void onBezierCurveEdited()
     {
         this.unlock(EasterEggRegistry.ID_CURVE_SURGEON);
+    }
+
+    public void onProjectImported()
+    {
+        this.unlock(EasterEggRegistry.ID_STOLEN_ANIMATIONS);
     }
 
     public void unlock(String id)
