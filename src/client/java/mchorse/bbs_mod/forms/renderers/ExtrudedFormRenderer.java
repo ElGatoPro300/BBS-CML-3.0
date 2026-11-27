@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatContour;
@@ -96,6 +97,12 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexColorProgram,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
+
+        /* An image with a specular or normal texture, drawn into the buffer of a framebuffer form: with the program of the model, which writes the attachments of its PBR (see FramebufferEmission) */
+        if (context.stencilMap == null && !context.ui && FramebufferEmission.filling() && FramebufferEmission.hasCompanions(this.form.texture.get()))
+        {
+            shader = BBSShaders::getModel;
+        }
 
         this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition(), context.ui, context.stencilMap != null);
     }

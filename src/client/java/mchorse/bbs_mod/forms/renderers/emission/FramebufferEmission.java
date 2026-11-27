@@ -116,6 +116,15 @@ public final class FramebufferEmission
         }
     }
 
+    /**
+     * @return whether an image has a specular or a normal texture of its own: a billboard or an extruded image with one is drawn with the program of the model while a framebuffer form is filled, so
+     *         the attachments get its PBR (the forms with none keep the program they always had)
+     */
+    public static boolean hasCompanions(Link link)
+    {
+        return link != null && (companionOf(link, PbrLinks.SPECULAR, SPECULARS) != null || companionOf(link, PbrLinks.NORMAL, NORMALS) != null);
+    }
+
     private static Texture companionOf(Link link, String suffix, Map<Link, Entry> cache)
     {
         if (link == null)

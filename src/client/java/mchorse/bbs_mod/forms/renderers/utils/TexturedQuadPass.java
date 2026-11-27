@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatShellRoutes;
@@ -440,7 +441,18 @@ public final class TexturedQuadPass
                     RenderSystem.enableBlend();
                 }
 
+                /* A framebuffer form being filled: the program of the model writes the attachments of the PBR of the image (see FramebufferEmission) */
+                if (FramebufferEmission.filling())
+                {
+                    FramebufferEmission.onProgram(drawn);
+                }
+
                 BufferRenderer.drawWithGlobalProgram(buildQuad(format, matrices, shade, spec.quadXY(), spec.uvXY(), spec.overlay(), light, spec.frontNz()));
+
+                if (FramebufferEmission.filling())
+                {
+                    FramebufferEmission.afterDraw();
+                }
             }
         }
         finally
