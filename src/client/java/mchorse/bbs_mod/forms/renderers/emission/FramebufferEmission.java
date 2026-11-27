@@ -23,6 +23,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL40;
 
@@ -306,13 +307,14 @@ public final class FramebufferEmission
          * blend of the effect (the factors it sets on the way to its program) must not lower it. Whether or not the second attachment is used */
         if (fills > 0)
         {
-            protectAlpha(shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getSurfaceEmission(true));
+            protectAlpha(shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission());
         }
 
         if (active)
         {
             boolean body = shader == BBSShaders.getModel();
-            boolean effect = shader == BBSShaders.getSurfaceEmission(false);
+            /* The program of the text takes the darkening of a negative glow too, told from a glow by its blend (the factor of the source is 0), and that one emits nothing */
+            boolean effect = shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getTextEmission() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO;
             boolean writes = body || effect;
 
             /* The specular texture of the albedo that is bound now, or none (which writes no emission) */
