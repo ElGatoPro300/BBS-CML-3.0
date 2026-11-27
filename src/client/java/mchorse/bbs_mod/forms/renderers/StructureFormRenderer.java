@@ -44,6 +44,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -173,6 +175,16 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             {
                 RenderSystem.enableBlend();
                 RenderSystem.setShader(() -> effect);
+
+                /* A framebuffer form being filled (with or without a pack): the effect writes or darkens its second attachment and keeps the alpha of the buffer (see FramebufferEmission) */
+                FramebufferEmission.onProgram(effect);
+
+                if (effect == BBSShaders.getSurfaceEmission(true))
+                {
+                    RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    RenderSystem.depthMask(false);
+                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                }
             });
         }
         else if (hook != null)
@@ -198,6 +210,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                     FramebufferEmission.setNoDiffuse(model, true);
                     FramebufferEmission.onProgram(model);
                 }
+                else if (RenderSystem.getShader() != null)
+                {
+                    /* A layer with another program covers the emission drawn under it (see FramebufferEmission) */
+                    FramebufferEmission.onProgram(RenderSystem.getShader());
+                }
             });
         }
 
@@ -220,9 +237,10 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 diffuse.set(0F);
             }
 
+            FramebufferEmission.afterDraw();
+
             if (pbr)
             {
-                FramebufferEmission.afterDraw();
                 FramebufferEmission.setNoDiffuse(BBSShaders.getModel(), false);
             }
 

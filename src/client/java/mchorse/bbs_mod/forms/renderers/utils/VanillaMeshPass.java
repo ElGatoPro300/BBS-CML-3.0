@@ -21,6 +21,8 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -126,6 +128,17 @@ public final class VanillaMeshPass
             if (effect != null)
             {
                 RenderSystem.setShader(() -> effect);
+
+                /* A framebuffer form being filled (with or without a pack): the effect writes or darkens its second attachment and keeps the alpha of the buffer (see FramebufferEmission). The layer set its
+                 * own blend when it started: the darkening of a negative glow is set again */
+                FramebufferEmission.onProgram(effect);
+
+                if (effect == BBSShaders.getSurfaceEmission(true))
+                {
+                    RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    RenderSystem.depthMask(false);
+                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                }
             }
             else if (mode != SoftDrawMode.NOSHADING && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
             {
@@ -133,6 +146,11 @@ public final class VanillaMeshPass
                 RenderSystem.setShader(BBSShaders::getModel);
                 FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
                 FramebufferEmission.onProgram(BBSShaders.getModel());
+            }
+            else if (FramebufferEmission.filling() && mode != SoftDrawMode.NOSHADING && RenderSystem.getShader() != null)
+            {
+                /* A layer with another program covers the emission drawn under it (see FramebufferEmission) */
+                FramebufferEmission.onProgram(RenderSystem.getShader());
             }
 
             /* The effects of a pass of a shader pack go into the program the layer chose, after the state of the draw. */
@@ -146,10 +164,8 @@ public final class VanillaMeshPass
         consumers.draw();
         consumers.setSubstitute(null);
 
-        if (FramebufferEmission.filling())
-        {
-            FramebufferEmission.afterDraw();
-        }
+        /* Gives the alpha of the buffer back (a color effect closes it), with or without a second attachment */
+        FramebufferEmission.afterDraw();
     }
 
     private VanillaMeshPass()

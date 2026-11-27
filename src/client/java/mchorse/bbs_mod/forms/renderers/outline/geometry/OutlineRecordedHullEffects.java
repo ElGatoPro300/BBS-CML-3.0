@@ -9,6 +9,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -51,6 +52,7 @@ final class OutlineRecordedHullEffects
     {
         boolean packEmission = OutlineGeometryRenderer.packEmission();
         Set<List<Object>> keys = new LinkedHashSet<>();
+        Set<List<Object>> luminous = new LinkedHashSet<>();
 
         for (OutlineGeometryLayer layer : layers)
         {
@@ -58,18 +60,28 @@ final class OutlineRecordedHullEffects
 
             if (style.glow() != 0F && layer.inflate() > 0F && !(packEmission && style.glow() > 0F))
             {
-                keys.add(List.of(style.glow(), haloOf(style, mask), style.glowTint()));
+                keys.add(List.of(style.glow(), haloOf(style, mask), style.glowTint(), false));
+            }
+
+            /* Inside a framebuffer form with a second attachment a luminous layer emits as a glow of its base intensity, with no halo; first, so a negative glow darkens it after */
+            if (FramebufferEmission.filling() && style.luminous() && layer.inflate() > 0F)
+            {
+                luminous.add(List.of(1F, 0F, style.glowTint(), true));
             }
         }
+
+        luminous.addAll(keys);
+        keys = luminous;
 
         for (List<Object> key : keys)
         {
             float intensity = (Float) key.get(0);
             float radius = (Float) key.get(1);
             int tint = (Integer) key.get(2);
+            boolean baseKey = (Boolean) key.get(3);
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
-            pass(handle, layers, ColorPassPlan.of(step), (style) -> style.glow() == intensity && haloOf(style, mask) == radius && style.glowTint() == tint, false, bounds, stack, opacity, mask, base, atlas);
+            pass(handle, layers, ColorPassPlan.of(step), (style) -> baseKey ? style.luminous() && style.glowTint() == tint : style.glow() == intensity && haloOf(style, mask) == radius && style.glowTint() == tint, false, bounds, stack, opacity, mask, base, atlas);
         }
     }
 
