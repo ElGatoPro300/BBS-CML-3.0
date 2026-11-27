@@ -390,7 +390,7 @@ public final class CollabFilmSyncClient
         Replay currentReplay = panel.replayEditor == null ? null : panel.replayEditor.getReplay();
         int currentIdx = CollabPresenceClient.getCurrentReplayIndex(panel, film);
         List<Replay> previousReplays = new ArrayList<>(film.replays.getList());
-        int matchedIdx = currentReplay == null ? -1 : ReplayStructureHelper.findMatchingReplayIndex(currentReplay, incoming.replays.getList());
+        int matchedIdx = currentReplay == null ? -1 : ReplayStructureHelper.findMatchingReplayIndex(currentReplay, incoming.replays.getList(), film.replays.getList().indexOf(currentReplay));
 
         if (matchedIdx < 0 && !incoming.replays.getList().isEmpty() && currentIdx >= 0)
         {
@@ -440,7 +440,7 @@ public final class CollabFilmSyncClient
 
         incoming.fromData(data);
 
-        int matchedIdx = currentReplay == null ? -1 : ReplayStructureHelper.findMatchingReplayIndex(currentReplay, incoming.replays.getList());
+        int matchedIdx = currentReplay == null ? -1 : ReplayStructureHelper.findMatchingReplayIndex(currentReplay, incoming.replays.getList(), film.replays.getList().indexOf(currentReplay));
 
         try (RemoteSyncGuard.Scope ignored = RemoteSyncGuard.enter())
         {
@@ -544,7 +544,7 @@ public final class CollabFilmSyncClient
         }
 
         List<Replay> replays = film.replays.getList();
-        int remappedIdx = previousReplay == null ? -1 : ReplayStructureHelper.findMatchingReplayIndex(previousReplay, replays);
+        int remappedIdx = previousReplay == null ? -1 : ReplayStructureHelper.findMatchingReplayIndex(previousReplay, replays, previousIdx);
 
         if (remappedIdx < 0 && !replays.isEmpty() && previousIdx >= 0)
         {

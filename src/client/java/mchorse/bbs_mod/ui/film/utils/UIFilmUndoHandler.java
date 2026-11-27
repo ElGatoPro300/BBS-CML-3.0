@@ -5,6 +5,7 @@ import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -79,6 +80,12 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
 
     private boolean isWorkMetadata(BaseValue value)
     {
+        /* The thumbnail is captured by the editor on its own after a change (a recording, for one), it is not an edit of the user */
+        if (value != null && value.getParent() instanceof Film && value.getId().equals("thumbnail"))
+        {
+            return true;
+        }
+
         while (value != null)
         {
             if (value.getId().equals("contributors") || value.getId().equals("time_spent_active")) return true;
