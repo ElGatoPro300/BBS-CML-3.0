@@ -17,6 +17,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryLayer;
@@ -182,6 +183,8 @@ public final class OutlineGeometryRenderer
         finally
         {
             RenderSystem.colorMask(true, true, true, true);
+            /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
+            FramebufferEmission.afterDraw();
             saved.restore();
         }
     }
@@ -220,6 +223,7 @@ public final class OutlineGeometryRenderer
         }
 
         Set<List<Object>> keys = new LinkedHashSet<>();
+        Set<List<Object>> luminousKeys = new LinkedHashSet<>();
         boolean packEmission = packEmission();
 
         for (String limb : limbsOf(instance))
@@ -229,17 +233,30 @@ public final class OutlineGeometryRenderer
                 /* With the bloom of the pack the positive glow is the boost of the layer: only the darkening is the glow of the mod */
                 if (layer.style().glow() != 0F && !(packEmission && layer.style().glow() > 0F))
                 {
-                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowTint()));
+                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowTint(), false));
+                }
+
+                /* Inside a framebuffer form with a second attachment a luminous layer emits as a glow of its own base intensity, with no halo: the pack boost it gets in the world does not reach the attachment.
+                 * Those go first, so a negative glow darkens the outline after it was lit instead of the light being added over the darkening */
+                if (FramebufferEmission.filling() && layer.style().luminous())
+                {
+                    luminousKeys.add(List.of(LUMINOUS_EMISSION, 0F, layer.style().glowTint(), true));
                 }
             }
         }
+
+        luminousKeys.addAll(keys);
+        keys = luminousKeys;
 
         for (List<Object> key : keys)
         {
             float intensity = (Float) key.get(0);
             float radius = (Float) key.get(1);
             int glowTint = (Integer) key.get(2);
-            Predicate<OutlineGeometryStyle> only = (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == glowTint;
+            boolean luminousBase = (Boolean) key.get(3);
+            Predicate<OutlineGeometryStyle> only = luminousBase
+                ? (style) -> style.luminous() && style.glowTint() == glowTint
+                : (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == glowTint;
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
             /* The glow of the color modifiers (the halo, and the redraw at full brightness, or the darkening when the intensity is negative),

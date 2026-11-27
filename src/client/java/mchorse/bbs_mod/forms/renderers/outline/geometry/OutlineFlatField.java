@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
@@ -185,6 +186,8 @@ public final class OutlineFlatField
             RenderSystem.disableBlend();
             RenderSystem.disableCull();
             RenderSystem.colorMask(true, true, true, true);
+            /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
+            FramebufferEmission.afterDraw();
             GL11.glDisable(GL11.GL_STENCIL_TEST);
 
             Field field = still ? kept(new Key(source.id, source.width, source.height, columns, rows, margin, crop), outWidth, outHeight, source, columns, rows, margin, crop)

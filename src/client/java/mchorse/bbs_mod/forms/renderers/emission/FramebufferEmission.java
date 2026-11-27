@@ -307,7 +307,10 @@ public final class FramebufferEmission
          * blend of the effect (the factors it sets on the way to its program) must not lower it. Whether or not the second attachment is used */
         if (fills > 0)
         {
-            protectAlpha(shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission());
+            /* The program of the outline takes the darkening of a negative glow too (its blend has the source factor 0): that one must not lower the alpha of the buffer either */
+            boolean darkening = shader == BBSShaders.getOutlineGeometry() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_ZERO;
+
+            protectAlpha(darkening || shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission());
         }
 
         if (active)
@@ -315,7 +318,10 @@ public final class FramebufferEmission
             boolean body = shader == BBSShaders.getModel();
             /* The program of the text takes the darkening of a negative glow too, told from a glow by its blend (the factor of the source is 0), and that one emits nothing */
             boolean effect = shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getTextEmission() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO;
-            boolean writes = body || effect;
+            /* A negative glow takes light from the emission already written (the buffer is shown with that emission added over it, so a darkening that left it would still glow): the same program,
+             * with a blend that keeps what is there times what the darkening leaves */
+            boolean darken = shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission() && !effect;
+            boolean writes = body || effect || darken;
 
             /* The specular texture of the albedo that is bound now, or none (which writes no emission) */
             Integer specular = BY_ALBEDO.get(RenderSystem.getShaderTexture(0));
@@ -345,7 +351,7 @@ public final class FramebufferEmission
 
             if (writes)
             {
-                blend(body);
+                blend(body, darken);
             }
 
             /* A luminous paint or a glow is emission with no specular texture: the form has something to show */
@@ -360,10 +366,18 @@ public final class FramebufferEmission
      * The blend of the second attachment alone (where the card has it, OpenGL 4): the body replaces what is there (the depth keeps the nearest), and a luminous paint or a glow goes over it with the
      * over operator of premultiplied colors, so the emission of the effect and the one of the {@code _s} compose like the colors do.
      */
-    private static void blend(boolean body)
+    private static void blend(boolean body, boolean darken)
     {
         if (!GL.getCapabilities().OpenGL40)
         {
+            return;
+        }
+
+        if (darken)
+        {
+            GL40.glEnablei(GL11.GL_BLEND, 1);
+            GL40.glBlendFuncSeparatei(1, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
             return;
         }
 
