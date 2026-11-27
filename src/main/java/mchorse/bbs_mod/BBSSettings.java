@@ -53,6 +53,7 @@ public class BBSSettings {
 	public static ValueBoolean uiAnimations;
 	public static ValueBoolean confirmWindowClose;
 	public static ValueString recentProjects;
+	public static ValueString unlockedEasterEggs;
     public static ValueStringKeys readNews;
     public static ValueStringKeys shownPriorityAnnouncements;
 	public static ValueList<ValueLink> texturePins;
@@ -524,6 +525,8 @@ public class BBSSettings {
 		/* Trail of projects most recently opened, newest first, as "type:id" entries */
 		recentProjects = builder.getString("recent_projects", "");
 		recentProjects.invisible();
+		unlockedEasterEggs = builder.getString("unlocked_easter_eggs", "");
+		unlockedEasterEggs.invisible();
         readNews = new ValueStringKeys("read_news");
         readNews.invisible();
         builder.register(readNews);

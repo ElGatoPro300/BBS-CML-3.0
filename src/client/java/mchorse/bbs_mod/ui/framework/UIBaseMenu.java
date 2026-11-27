@@ -320,10 +320,15 @@ public abstract class UIBaseMenu
             CoopSessionClient.renderPopup(this.context.batcher, this.width, this.height);
         }
 
+        this.postRenderMenu(context);
+
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
     }
 
     protected void preRenderMenu(UIRenderingContext context)
+    {}
+
+    protected void postRenderMenu(UIRenderingContext context)
     {}
 
     public void startRenderFrame(float tickDelta)

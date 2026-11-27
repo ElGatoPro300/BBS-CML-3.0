@@ -559,6 +559,16 @@ public class UIKeys
     public static final IKey CONFIG_SUB_OTHER = L10n.lang("bbs.ui.config.sub.other");
     public static final IKey CONTEXT_MENU_KEY = L10n.lang("bbs.ui.context.key");
     public static final IKey CONTEXT_MENU_KEY_CATEGORY = L10n.lang("bbs.ui.context.key_category");
+    public static final IKey ACHIEVEMENTS_TITLE = L10n.lang("bbs.ui.achievements.title");
+    public static final IKey ACHIEVEMENTS_PROGRESS = L10n.lang("bbs.ui.achievements.progress");
+    public static final IKey ACHIEVEMENTS_SECRET_TITLE = L10n.lang("bbs.ui.achievements.secret_title");
+    public static final IKey ACHIEVEMENTS_STATUS_UNLOCKED = L10n.lang("bbs.ui.achievements.status.unlocked");
+    public static final IKey ACHIEVEMENTS_STATUS_LOCKED = L10n.lang("bbs.ui.achievements.status.locked");
+    public static final IKey ACHIEVEMENTS_REPLAY = L10n.lang("bbs.ui.achievements.replay");
+
+    public static final IKey CML_TOKEN_FOUND = L10n.lang("bbs.ui.dashboard.cml_token.found");
+    public static final IKey CML_TOKEN_TITLE = L10n.lang("bbs.ui.dashboard.cml_token.title");
+
     public static final IKey DASHBOARD_CATEGORY = L10n.lang("bbs.ui.dashboard.category");
     public static final IKey DASHBOARD_CONTEXT_TOGGLE_VISIBILITY = L10n.lang("bbs.ui.dashboard.context.toggle_visibility");
     public static final IKey DASHBOARD_OPTIFINE_EW_DESCRIPTION = L10n.lang("bbs.ui.dashboard.optifine_ew-description");
