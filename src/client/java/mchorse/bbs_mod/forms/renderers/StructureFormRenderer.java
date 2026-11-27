@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
@@ -169,6 +170,9 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
     private void drawBlocks(Color shade, int illumination, ShaderProgram effect, Consumer<RenderLayer> hook, MatrixStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active)
     {
+        /* A glow inside a framebuffer form: its brightness past 1 does not fit in the color of a vertex (a byte a channel), so the vertices carry the unit color and the program multiplies the gain back */
+        float effectGain = effect != null && FramebufferEmission.filling() ? MobPackColorPass.gainOf(shade) : 1F;
+
         if (effect != null)
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
@@ -178,6 +182,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
                 /* A framebuffer form being filled (with or without a pack): the effect writes or darkens its second attachment and keeps the alpha of the buffer (see FramebufferEmission) */
                 FramebufferEmission.onProgram(effect);
+                MobPackColorPass.applyGain(effectGain);
 
                 if (effect == BBSShaders.getSurfaceEmission(true))
                 {
@@ -227,7 +232,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         try
         {
-            this.baked.render(stack.peek(), consumers, illumination, shade.getARGBColor(), picking, active);
+            this.baked.render(stack.peek(), consumers, illumination, (effectGain == 1F ? shade : MobPackColorPass.unitOf(shade, effectGain)).getARGBColor(), picking, active);
             consumers.draw();
         }
         finally
@@ -238,6 +243,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
 
             FramebufferEmission.afterDraw();
+
+            if (effectGain != 1F)
+            {
+                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            }
 
             if (pbr)
             {
