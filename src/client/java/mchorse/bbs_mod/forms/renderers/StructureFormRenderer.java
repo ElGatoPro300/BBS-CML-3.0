@@ -188,7 +188,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                if (FramebufferEmission.claimAtlas(RenderSystem.getShaderTexture(0)))
+                if (FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
                 {
                     ShaderProgram model = BBSShaders.getModel();
 

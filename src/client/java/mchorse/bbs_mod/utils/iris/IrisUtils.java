@@ -29,6 +29,7 @@ import net.irisshaders.iris.shaderpack.option.menu.OptionMenuLinkElement;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuOptionElement;
 import net.irisshaders.iris.shaderpack.properties.ShaderProperties;
 import net.irisshaders.iris.shadows.ShadowRenderer;
+import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 import net.irisshaders.iris.uniforms.custom.cached.FloatCachedUniform;
 import net.irisshaders.iris.uniforms.custom.cached.IntCachedUniform;
@@ -155,18 +156,18 @@ public class IrisUtils
     }
 
     /**
-     * The PBR companions Iris keeps for an atlas of the game (the blocks and the items): the specular and the normal atlas, built from the {@code _s} and {@code _n} of the sprites in the resource
-     * packs, with the layout of the albedo atlas.
+     * The PBR companions Iris keeps for a texture of the game: for an atlas (the blocks and the items) a specular and a normal atlas built from the {@code _s} and {@code _n} of the sprites in the
+     * resource packs, with the layout of the albedo atlas; for the texture of an entity the {@code _s} and {@code _n} next to it. What Iris gives a texture that has none is a single color texture.
      *
-     * @return the GL ids of the specular and of the normal atlas (0 for one that is the default), or {@code null} when the texture is not an atlas with PBR
+     * @return the GL ids of the specular and of the normal texture (0 for one that is the default), or {@code null} when the texture has no PBR of its own
      */
     public static int[] atlasCompanions(int albedoId)
     {
         PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(albedoId);
         AbstractTexture specular = holder.specularTexture();
         AbstractTexture normal = holder.normalTexture();
-        boolean hasSpecular = specular instanceof PBRAtlasTexture;
-        boolean hasNormal = normal instanceof PBRAtlasTexture;
+        boolean hasSpecular = specular instanceof PBRAtlasTexture || specular != null && !(specular instanceof NativeImageBackedSingleColorTexture);
+        boolean hasNormal = normal instanceof PBRAtlasTexture || normal != null && !(normal instanceof NativeImageBackedSingleColorTexture);
 
         if (!hasSpecular && !hasNormal)
         {

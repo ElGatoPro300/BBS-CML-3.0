@@ -25,6 +25,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
@@ -280,6 +281,11 @@ public final class MobEffectDraw
         }
         finally
         {
+            if (FramebufferEmission.filling())
+            {
+                FramebufferEmission.afterDraw();
+            }
+
             if (draw.tint() != null)
             {
                 consumers.setSubstitute(null);
@@ -339,6 +345,15 @@ public final class MobEffectDraw
             {
                 RenderSystem.enableBlend();
                 RenderSystem.setShader(() -> effect[0]);
+            }
+            else if (!translucent && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
+            {
+                /* A framebuffer form being filled, and the texture of the mob has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
+                ShaderProgram model = BBSShaders.getModel();
+
+                RenderSystem.setShader(BBSShaders::getModel);
+                FramebufferEmission.prepareMeshProgram(model);
+                FramebufferEmission.onProgram(model);
             }
 
             if (translucent)

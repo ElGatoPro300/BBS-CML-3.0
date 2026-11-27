@@ -119,10 +119,11 @@ public final class FramebufferEmission
     }
 
     /**
-     * For a draw of the vanilla layers of a block or an item while a framebuffer form is filled: whether the atlas bound now has PBR in the resource packs (Iris builds a specular and a normal atlas
-     * with the layout of the albedo one). When it has, they are kept for the draws that follow and the draw is to be made with the program of the model, which writes the attachments.
+     * For a draw of the vanilla layers (a block, an item, a structure, a mob) while a framebuffer form is filled: whether the texture bound now has PBR of its own, either found by the mod (the
+     * texture of a form) or kept by Iris (an atlas with a specular and a normal atlas of the same layout, or the texture of an entity with its {@code _s} and {@code _n}). When it has, the draw
+     * is to be made with the program of the model, which writes the attachments.
      */
-    public static boolean claimAtlas(int albedoId)
+    public static boolean claimTexture(int albedoId)
     {
         if (BY_ALBEDO.containsKey(albedoId) || NORMAL_BY_ALBEDO.containsKey(albedoId))
         {

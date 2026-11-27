@@ -127,7 +127,7 @@ public final class VanillaMeshPass
             {
                 RenderSystem.setShader(() -> effect);
             }
-            else if (mode != SoftDrawMode.NOSHADING && FramebufferEmission.filling() && FramebufferEmission.claimAtlas(RenderSystem.getShaderTexture(0)))
+            else if (mode != SoftDrawMode.NOSHADING && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
             {
                 /* A framebuffer form being filled, and the atlas has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
                 RenderSystem.setShader(BBSShaders::getModel);
