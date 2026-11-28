@@ -206,6 +206,12 @@ public class UIModifiersTimelinePanel extends UIElement
         }
 
         @Override
+        public Runnable getPickListener()
+        {
+            return UIModifiersTimelinePanel.this.film::focusInspectorTab;
+        }
+
+        @Override
         public UIElement getEditTarget()
         {
             return UIModifiersTimelinePanel.this.film.editArea;

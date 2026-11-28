@@ -63,6 +63,12 @@ public final class FilmVariablesHost implements VariablesHost
     }
 
     @Override
+    public void onKeyPicked()
+    {
+        this.film.focusInspectorTab();
+    }
+
+    @Override
     public UIKeyframes createView(Consumer<Keyframe> picked)
     {
         return new UIFilmKeyframes(this.film.cameraEditor, picked).absolute();

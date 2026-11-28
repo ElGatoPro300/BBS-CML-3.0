@@ -37,6 +37,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.dashboard.utils.IUIOrbitKeysHandler;
 import mchorse.bbs_mod.ui.dock.DockLayoutHost;
+import mchorse.bbs_mod.ui.dock.DockStackInfo;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
@@ -593,8 +594,39 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.preview.getViewportHeight());
     }
 
+    /**
+     * Brings the inspector tab ({@code editArea}) to the front of its dock stack, so what was just picked (a clip, a keyframe) shows its properties. It does nothing when the
+     * inspector is not in a stack with other tabs, is already the active one or is in a window of its own, nor while an undo or a redo restores the selection.
+     */
+    public void focusInspectorTab()
+    {
+        if (this.undoHandler != null && this.undoHandler.isApplyingUndo())
+        {
+            return;
+        }
+
+        if (BBSModClient.getWindows().isDetached(this, PANEL_EDIT_AREA_ID))
+        {
+            return;
+        }
+
+        DockStackInfo stack = this.dock.getDockStackByPanelId().get(PANEL_EDIT_AREA_ID);
+
+        if (stack == null || !stack.isStacked() || PANEL_EDIT_AREA_ID.equals(stack.activePanelId))
+        {
+            return;
+        }
+
+        this.dock.activateDockStackTab(stack.getAnchorPanelId(), PANEL_EDIT_AREA_ID);
+    }
+
     public void pickClip(Clip clip, UIClipsPanel panel)
     {
+        if (clip != null)
+        {
+            this.focusInspectorTab();
+        }
+
         if (panel == this.cameraEditor)
         {
             this.setFlight(false);
