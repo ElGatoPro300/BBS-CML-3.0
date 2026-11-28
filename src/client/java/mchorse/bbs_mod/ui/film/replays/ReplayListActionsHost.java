@@ -53,5 +53,7 @@ public interface ReplayListActionsHost
 
     void openFormEditor(ValueForm form, boolean editing, Consumer<Form> consumer);
 
+    void openFormEditorFor(Replay replay);
+
     Set<String> collapsedCategories();
 }

@@ -7,6 +7,8 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -19,6 +21,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -105,6 +109,9 @@ public final class VanillaMeshPass
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
+        /* A glow inside a framebuffer form: its brightness past 1 does not fit in the color of a vertex (a byte a channel), so the vertices carry the unit color and the program multiplies the gain back */
+        float effectGain = effect != null && FramebufferEmission.filling() ? MobPackColorPass.gainOf(color) : 1F;
+
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
             RenderSystem.enableBlend();
@@ -125,6 +132,31 @@ public final class VanillaMeshPass
             if (effect != null)
             {
                 RenderSystem.setShader(effect);
+
+                /* A framebuffer form being filled (with or without a pack): the effect writes or darkens its second attachment and keeps the alpha of the buffer (see FramebufferEmission). The layer set its
+                 * own blend when it started: the darkening of a negative glow is set again */
+                FramebufferEmission.onProgram(effect);
+                MobPackColorPass.applyGain(effectGain);
+
+                if (effect == BBSShaders.getSurfaceEmission(true))
+                {
+                    RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    RenderSystem.depthMask(false);
+                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                }
+            }
+            else if (mode != SoftDrawMode.NOSHADING && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
+            {
+                /* A framebuffer form being filled, and the atlas has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
+                RenderSystem.setShader(BBSShaders.getModel());
+                FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
+                FramebufferEmission.onProgram(BBSShaders.getModel());
+            }
+            else if (FramebufferEmission.filling() && mode != SoftDrawMode.NOSHADING && RenderSystem.getShader() != null)
+            {
+                /* A layer with another program covers the emission drawn under it (see FramebufferEmission) */
+                FramebufferEmission.coverOpacity(color.a);
+                FramebufferEmission.onProgram(RenderSystem.getShader());
             }
 
             /* The effects of a pass of a shader pack go into the program the layer chose, after the state of the draw. */
@@ -133,10 +165,18 @@ public final class VanillaMeshPass
                 pack.accept(layer);
             }
         });
-        consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+        consumers.setSubstitute(BBSRendering.getColorConsumer(effectGain == 1F ? color : MobPackColorPass.unitOf(color, effectGain)));
         draw.draw(stack, consumers, illumination, overlay);
         consumers.draw();
         consumers.setSubstitute(null);
+
+        if (effectGain != 1F)
+        {
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        }
+
+        /* Gives the alpha of the buffer back (a color effect closes it), with or without a second attachment */
+        FramebufferEmission.afterDraw();
     }
 
     private VanillaMeshPass()

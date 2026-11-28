@@ -51,9 +51,12 @@ public class BBSSettings {
 	public static ValueBoolean coloredUI;
 	public static ValueBoolean surfaceBlur;
 	public static ValueBoolean uiAnimations;
+	public static ValueBoolean confirmWindowClose;
 	public static ValueString recentProjects;
+	public static ValueString unlockedEasterEggs;
     public static ValueStringKeys readNews;
     public static ValueStringKeys shownPriorityAnnouncements;
+    public static ValueStringKeys favoriteStructures;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
     public static TextureBrowserPreferences textureBrowser;
@@ -79,6 +82,7 @@ public class BBSSettings {
 	public static ValueInt outlineStructureFaces;
 	public static ValueInt outlineStructureBlockEntities;
 	public static ValueBoolean outlineFaintAfterFrame;
+	public static ValueBoolean framebufferEmission;
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueInt modifiersCompactPickerLetters;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
@@ -212,6 +216,7 @@ public class BBSSettings {
 	public static ValueFloat editorPreviewResolutionScale;
 	public static ValueBoolean editorClipAutoName;
 	public static ValueBoolean editorShowBlueCamera;
+	public static ValueString editorCml2Migration;
 
 	public static ValueFloat recordingCountdown;
 	public static ValueBoolean recordingSwipeDamage;
@@ -219,6 +224,9 @@ public class BBSSettings {
 	public static ValueInt recordingTransformOverlays;
 	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
+	/** Whether a moving world item gets a corrective clip every N ticks; off, only its spawn and its changes are recorded. */
+	public static ValueBoolean recordingItemPositionCorrection;
+	public static ValueInt recordingItemPositionCorrectionTicks;
 
 	/** Actor natural limb swing and emoticon/BOBJ animations pause with the film timeline. */
 	public static ValueBoolean replayActorPauseAnimations;
@@ -504,6 +512,7 @@ public class BBSSettings {
 		coloredUI = builder.getBoolean("colored_ui", false);
 		surfaceBlur = builder.getBoolean("surface_blur", true);
 		uiAnimations = builder.getBoolean("ui_animations", true);
+		confirmWindowClose = builder.getBoolean("confirm_window_close", true);
 
 		/* Legacy Settings dimensions remain the fallback until shared geometry is saved. */
 		settingsWindowWidth = builder.getInt("settings_window_width", 600, 320, 4096);
@@ -517,12 +526,17 @@ public class BBSSettings {
 		/* Trail of projects most recently opened, newest first, as "type:id" entries */
 		recentProjects = builder.getString("recent_projects", "");
 		recentProjects.invisible();
+		unlockedEasterEggs = builder.getString("unlocked_easter_eggs", "");
+		unlockedEasterEggs.invisible();
         readNews = new ValueStringKeys("read_news");
         readNews.invisible();
         builder.register(readNews);
         shownPriorityAnnouncements = new ValueStringKeys("shown_priority_announcements");
         shownPriorityAnnouncements.invisible();
         builder.register(shownPriorityAnnouncements);
+        favoriteStructures = new ValueStringKeys("favorite_structures");
+        favoriteStructures.invisible();
+        builder.register(favoriteStructures);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override
@@ -690,6 +704,7 @@ public class BBSSettings {
 		editorPreviewResolutionScale = builder.getFloat("preview_resolution_scale", 2F, 1F, 3F);
 		editorShowBlueCamera = builder.getBoolean("show_blue_camera", false);
 		editorShowBlueCamera.invisible();
+		editorCml2Migration = builder.getString("cml2_migration", "");
 
 		builder.category("recording");
 		recordingCountdown = builder.getFloat("countdown", 1.5F, 0F, 30F);
@@ -698,6 +713,8 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		recordingItemPositionCorrection = builder.getBoolean("item_position_correction", false);
+		recordingItemPositionCorrectionTicks = builder.getInt("item_position_correction_ticks", 10, 2, 200);
 		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
 
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
@@ -717,6 +734,7 @@ public class BBSSettings {
 		outlineStructureFaces = builder.getInt("outline_structure_faces", 50000, 1, 1000000);
 		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 6400, 0, 65536);
 		outlineFaintAfterFrame = builder.getBoolean("outline_faint_after_frame", false);
+		framebufferEmission = builder.getBoolean("framebuffer_emission", true);
 
 		builder.category("variables");
 		variablesRemoveGroupDeletesVariables = builder.getBoolean("remove_group_deletes_variables", true);

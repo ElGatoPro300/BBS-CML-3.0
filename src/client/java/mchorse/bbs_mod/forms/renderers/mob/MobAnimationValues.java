@@ -16,9 +16,26 @@ public record MobAnimationValues(
     boolean sheared,
     float eatingProgress,
     float swelling,
-    boolean inWater
+    boolean inWater,
+    MobVisualStateApplier.Snapshot visual
 )
 {
+    public MobAnimationValues(
+        boolean animationEnabled,
+        float walkPosition,
+        float walkStrength,
+        float attackProgress,
+        boolean baby,
+        boolean sitting,
+        boolean sheared,
+        float eatingProgress,
+        float swelling,
+        boolean inWater
+    )
+    {
+        this(animationEnabled, walkPosition, walkStrength, attackProgress, baby, sitting, sheared, eatingProgress, swelling, inWater, null);
+    }
+
     public static MobAnimationValues of(MobForm form)
     {
         return new MobAnimationValues(
@@ -31,7 +48,8 @@ public record MobAnimationValues(
             form.mobSheared.get(),
             form.mobEatingProgress.get(),
             form.mobSwelling.get(),
-            form.mobInWater.get()
+            form.mobInWater.get(),
+            MobVisualStateApplier.Snapshot.of(form)
         );
     }
 }

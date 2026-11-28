@@ -251,7 +251,7 @@ public final class ReplayStructureHelper
                 continue;
             }
 
-            int matched = findMatchingReplayIndex(selected, newList);
+            int matched = findMatchingReplayIndex(selected, newList, oldIdx);
 
             if (matched >= 0)
             {
@@ -261,6 +261,15 @@ public final class ReplayStructureHelper
     }
 
     public static int findMatchingReplayIndex(Replay candidate, List<Replay> targetList)
+    {
+        return findMatchingReplayIndex(candidate, targetList, -1);
+    }
+
+    /**
+     * @param preferredIndex position the candidate had in its own list; it breaks the tie between replays that
+     *                       look the same (several unnamed replays share their label and name tag)
+     */
+    public static int findMatchingReplayIndex(Replay candidate, List<Replay> targetList, int preferredIndex)
     {
         if (candidate == null || targetList == null || targetList.isEmpty())
         {
@@ -287,6 +296,8 @@ public final class ReplayStructureHelper
             return identical;
         }
 
+        int first = -1;
+
         for (int i = 0; i < targetList.size(); i++)
         {
             Replay other = targetList.get(i);
@@ -294,11 +305,19 @@ public final class ReplayStructureHelper
             if (Objects.equals(candidate.label.get(), other.label.get())
                 && Objects.equals(candidate.nameTag.get(), other.nameTag.get()))
             {
-                return i;
+                if (i == preferredIndex)
+                {
+                    return i;
+                }
+
+                if (first < 0)
+                {
+                    first = i;
+                }
             }
         }
 
-        return -1;
+        return first;
     }
 
     public static int identityReplayIndex(Replay candidate, List<Replay> list)

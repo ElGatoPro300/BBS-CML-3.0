@@ -53,6 +53,23 @@ public class SoftDrawQueue
         ));
     }
 
+    /**
+     * Takes out what is queued so far, so the draws a framebuffer form queues while it fills its buffer are flushed into that buffer alone (see {@link SoftFlushScheduler#flushNested}); the held
+     * ones are put back with {@link #restore} when it is done.
+     */
+    public List<SoftBatch.Entry<SoftDrawEntry>> hold()
+    {
+        return this.batch.drain();
+    }
+
+    public void restore(List<SoftBatch.Entry<SoftDrawEntry>> held)
+    {
+        for (SoftBatch.Entry<SoftDrawEntry> entry : held)
+        {
+            this.batch.add(entry.spec(), entry.payload());
+        }
+    }
+
     public void beginFrame()
     {
         this.batch.clear();

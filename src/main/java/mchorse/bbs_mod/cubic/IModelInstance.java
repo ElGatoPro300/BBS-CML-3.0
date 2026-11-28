@@ -13,6 +13,12 @@ public interface IModelInstance
         return new HeadLook("head", 45F, true);
     }
 
+    /** @return whether the legs of a procedural model keep the tiny yaw and roll (0.005) that vanilla gives the legs of a standing player */
+    public default boolean keepsProceduralLegNudge()
+    {
+        return false;
+    }
+
     public IModel getModel();
 
     public Pose getSneakingPose();

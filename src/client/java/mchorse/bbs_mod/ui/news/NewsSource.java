@@ -5,11 +5,16 @@ import mchorse.bbs_mod.news.NewsArticle;
 import mchorse.bbs_mod.news.NewsCatalog;
 import mchorse.bbs_mod.news.PriorityAnnouncement;
 
-import java.io.ByteArrayInputStream;
+import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
+import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,12 +22,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HexFormat;
-import java.util.Iterator;
 import java.util.List;
-
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
 
 /** Bounded HTTP and disk cache. Called exclusively on background workers. */
 final class NewsSource
@@ -30,8 +30,12 @@ final class NewsSource
     private static final String BASE = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/News_Panel/news";
     private static final String PRIORITY = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/Priority_Panel/priority_announcement";
     private static final String ABOUT = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/About_Panel/about.json";
+    private static final byte[] PNG_MAGIC = new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
     private final Path folder;
     private final Path assets;
+
+    public record ImageFetch(Path file, boolean downloaded)
+    {}
 
     private static byte[] download(String url, int limit) throws IOException
     {
@@ -171,46 +175,67 @@ final class NewsSource
 
     Path image(String url) throws Exception
     {
+        return this.fetchImage(url, this.assets).file();
+    }
+
+    ImageFetch fetchImage(String url, Path targetFolder) throws Exception
+    {
         String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
             .digest(url.getBytes(StandardCharsets.UTF_8)));
-        Path file = this.assets.resolve(hash + ".png");
+        Path file = targetFolder.resolve(hash + ".png");
 
         if (Files.isRegularFile(file))
         {
-            return file;
+            return new ImageFetch(file, false);
         }
 
         byte[] bytes = download(url, 8 * 1024 * 1024);
 
-        try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes)))
-        {
-            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+        validatePngBounds(bytes);
+        write(file, bytes);
 
-            if (!readers.hasNext())
+        return new ImageFetch(file, true);
+    }
+
+    private static void validatePngBounds(byte[] bytes) throws IOException
+    {
+        if (bytes.length < PNG_MAGIC.length)
+        {
+            throw new IOException("Unsupported news image");
+        }
+
+        for (int i = 0; i < PNG_MAGIC.length; i++)
+        {
+            if (bytes[i] != PNG_MAGIC[i])
+            {
+                throw new IOException("Unsupported news image");
+            }
+        }
+
+        ByteBuffer buffer = MemoryUtil.memAlloc(bytes.length);
+
+        try (MemoryStack stack = MemoryStack.stackPush())
+        {
+            buffer.put(bytes).flip();
+            IntBuffer width = stack.mallocInt(1);
+            IntBuffer height = stack.mallocInt(1);
+            IntBuffer channels = stack.mallocInt(1);
+
+            if (!STBImage.stbi_info_from_memory(buffer, width, height, channels))
             {
                 throw new IOException("Unsupported news image");
             }
 
-            ImageReader reader = readers.next();
+            long pixels = (long) width.get(0) * height.get(0);
 
-            try
+            if (pixels <= 0L || pixels > 16_000_000L)
             {
-                reader.setInput(input);
-                long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
-
-                if (!reader.getFormatName().equalsIgnoreCase("png") || pixels > 16_000_000L)
-                {
-                    throw new IOException("News image exceeds texture limits");
-                }
-            }
-            finally
-            {
-                reader.dispose();
+                throw new IOException("News image exceeds texture limits");
             }
         }
-
-        write(file, bytes);
-
-        return file;
+        finally
+        {
+            MemoryUtil.memFree(buffer);
+        }
     }
 }

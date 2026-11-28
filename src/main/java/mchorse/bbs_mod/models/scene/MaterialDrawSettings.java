@@ -3,6 +3,7 @@ package mchorse.bbs_mod.models.scene;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormMaterial;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.modifiers.pbr.PbrTable;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.resources.LinkUtils;
@@ -11,7 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Immutable snapshot: deferred draws must never observe a later actor's runtime material values. */
-public record MaterialDrawSettings(Map<String, Entry> materials, float normal, float specular)
+public record MaterialDrawSettings(Map<String, Entry> materials, float normal, float specular, Link baseTexture, PbrTable pbr, int pbrOwner)
 {
     public record Entry(Link texture, float normal, float specular)
     {
@@ -24,11 +25,22 @@ public record MaterialDrawSettings(Map<String, Entry> materials, float normal, f
     public MaterialDrawSettings
     {
         materials = Map.copyOf(materials);
+        baseTexture = LinkUtils.copy(baseTexture);
+    }
+
+    public MaterialDrawSettings(Map<String, Entry> materials, float normal, float specular)
+    {
+        this(materials, normal, specular, null, null, 0);
     }
 
     public static MaterialDrawSettings defaults()
     {
-        return new MaterialDrawSettings(Map.of(), 1F, 1F);
+        return new MaterialDrawSettings(Map.of(), 1F, 1F, null, null, 0);
+    }
+
+    public MaterialDrawSettings withPbr(Link baseTexture, PbrTable pbr, int pbrOwner)
+    {
+        return new MaterialDrawSettings(this.materials, this.normal, this.specular, baseTexture, pbr, pbrOwner);
     }
 
     public static MaterialDrawSettings capture(ModelForm form)

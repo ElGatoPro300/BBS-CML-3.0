@@ -66,7 +66,7 @@ public class BakedStructure
     private final StructureRenderWorld world;
     private final int generation;
 
-    private record BakedLayer(RenderLayer layer, ByteBuffer data, int vertexCount)
+    record BakedLayer(RenderLayer layer, ByteBuffer data, int vertexCount)
     {}
 
     /**
@@ -300,36 +300,99 @@ public class BakedStructure
         this.render(entry, consumers, contextLight, tint, picking, false);
     }
 
+    List<BakedLayer> layers()
+    {
+        return this.layers;
+    }
+
+    Set<Sprite> sprites()
+    {
+        return this.sprites;
+    }
+
+    public boolean hasSkyOcclusion()
+    {
+        return this.world != null && this.world.hasSkyOcclusion();
+    }
+
+    static boolean isTranslucentLayer(RenderLayer layer)
+    {
+        return isTranslucent(layer);
+    }
+
     /** @param entityLayers whether the entity layers are used even without a shader pack, which the BBS model shader of the colour effects takes */
     public void render(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking, boolean entityLayers)
     {
+        this.render(entry, consumers, contextLight, tint, picking, entityLayers, StructureFilter.NONE);
+    }
+
+    public void render(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, boolean picking, boolean entityLayers, StructureFilter filter)
+    {
         SodiumSpriteHook.markActive(this.sprites);
+
+        if (filter != null && filter.isEmpty())
+        {
+            return;
+        }
 
         Matrix4f pose = entry.getPositionMatrix();
         Matrix3f normalMatrix = entry.getNormalMatrix();
         int contextBlock = contextLight & 0xFFFF;
         int contextSky = (contextLight >> 16) & 0xFFFF;
         boolean shaders = usesEntityLayers() || entityLayers;
+        boolean skyOccluded = this.hasSkyOcclusion();
+
+        if (filter != null && filter.isActive())
+        {
+            int total = this.groups.size();
+            VertexConsumer[] layerConsumers = new VertexConsumer[this.layers.size()];
+
+            for (int i = 0; i < total; i++)
+            {
+                BlockGroup group = this.groups.get(i);
+
+                if (!filter.test(group.x(), group.y(), group.z(), i, total))
+                {
+                    continue;
+                }
+
+                int li = group.layer();
+                BakedLayer baked = this.layers.get(li);
+                VertexConsumer out = layerConsumers[li];
+
+                if (out == null)
+                {
+                    out = consumers.getBuffer(resolveTargetLayer(baked.layer(), shaders, picking));
+                    layerConsumers[li] = out;
+                }
+
+                replay(out, baked, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, group.first(), group.count());
+            }
+
+            return;
+        }
 
         for (BakedLayer baked : this.layers)
         {
-            RenderLayer target;
+            RenderLayer target = resolveTargetLayer(baked.layer(), shaders, picking);
 
-            if (shaders || picking)
-            {
-                target = getEntityLayer(baked.layer());
-            }
-            else if (isTranslucent(baked.layer()))
-            {
-                target = TexturedRenderLayers.getItemEntityTranslucentCull();
-            }
-            else
-            {
-                target = baked.layer();
-            }
-
-            replay(consumers.getBuffer(target), baked, pose, normalMatrix, contextBlock, contextSky, tint, picking, 0, baked.vertexCount());
+            replay(consumers.getBuffer(target), baked, pose, normalMatrix, contextBlock, contextSky, tint, picking, skyOccluded, 0, baked.vertexCount());
         }
+    }
+
+    private static RenderLayer resolveTargetLayer(RenderLayer blockLayer, boolean shaders, boolean picking)
+    {
+        if (shaders || picking)
+        {
+            return getEntityLayer(blockLayer);
+        }
+
+        if (isTranslucent(blockLayer))
+        {
+            return TexturedRenderLayers.getItemEntityTranslucentCull();
+        }
+
+        return blockLayer;
     }
 
     /**
@@ -428,20 +491,36 @@ public class BakedStructure
     /** @param entityLayers whether the entity layers are used even without a shader pack (see {@link #render}) */
     public void renderSoft(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp, boolean entityLayers)
     {
+        this.renderSoft(entry, consumers, contextLight, tint, view, stamp, entityLayers, StructureFilter.NONE);
+    }
+
+    public void renderSoft(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, int tint, Matrix4f view, boolean stamp, boolean entityLayers, StructureFilter filter)
+    {
         SodiumSpriteHook.markActive(this.sprites);
+
+        if (filter != null && filter.isEmpty())
+        {
+            return;
+        }
 
         Matrix4f pose = entry.getPositionMatrix();
         Matrix3f normalMatrix = entry.getNormalMatrix();
         int contextBlock = contextLight & 0xFFFF;
         int contextSky = (contextLight >> 16) & 0xFFFF;
+        boolean skyOccluded = this.hasSkyOcclusion();
         List<BlockGroup> ordered = new ArrayList<>();
+        int total = this.groups.size();
 
-        for (BlockGroup group : this.groups)
+        for (int i = 0; i < total; i++)
         {
-            if (!stamp || !group.translucent())
+            BlockGroup group = this.groups.get(i);
+
+            if ((stamp && group.translucent()) || (filter != null && filter.isActive() && !filter.test(group.x(), group.y(), group.z(), i, total)))
             {
-                ordered.add(group);
+                continue;
             }
+
+            ordered.add(group);
         }
 
         if (!stamp)
@@ -474,7 +553,7 @@ public class BakedStructure
                 current = target;
             }
 
-            replay(out, this.layers.get(group.layer()), pose, normalMatrix, contextBlock, contextSky, tint, false, group.first(), group.count());
+            replay(out, this.layers.get(group.layer()), pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, group.first(), group.count());
         }
     }
 
@@ -524,13 +603,15 @@ public class BakedStructure
 
         int tint = (alpha << 24) | 0xFFFFFF;
 
+        boolean skyOccluded = this.hasSkyOcclusion();
+
         for (BakedLayer baked : this.layers)
         {
-            replay(out, baked, pose, normalMatrix, contextBlock, contextSky, tint, false, 0, baked.vertexCount());
+            replay(out, baked, pose, normalMatrix, contextBlock, contextSky, tint, false, skyOccluded, 0, baked.vertexCount());
         }
     }
 
-    private static void replay(VertexConsumer out, BakedLayer baked, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, int first, int count)
+    private static void replay(VertexConsumer out, BakedLayer baked, Matrix4f pose, Matrix3f normalMatrix, int contextBlock, int contextSky, int tint, boolean picking, boolean skyOccluded, int first, int count)
     {
         Vector4f position = new Vector4f();
         Vector3f normal = new Vector3f();
@@ -556,13 +637,15 @@ public class BakedStructure
             float u = buf.getFloat(base + 16);
             float v = buf.getFloat(base + 20);
 
-            int bakedBlock = buf.getInt(base + 24) & 0xFFFF;
+            int bakedLight = buf.getInt(base + 24);
+            int bakedBlock = bakedLight & 0xFFFF;
+            int bakedSky = (bakedLight >>> 16) & 0xFFFF;
 
             normal.set(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
             normalMatrix.transform(normal);
 
             int lightU = picking ? 0 : Math.max(bakedBlock, contextBlock);
-            int lightV = picking ? 0 : contextSky;
+            int lightV = picking ? 0 : (skyOccluded ? Math.min(bakedSky, contextSky) : contextSky);
 
             emitVertex(out, position.x, position.y, position.z, r, g, b, a, u, v,
                 OverlayTexture.DEFAULT_UV, lightU, lightV, normal.x, normal.y, normal.z);

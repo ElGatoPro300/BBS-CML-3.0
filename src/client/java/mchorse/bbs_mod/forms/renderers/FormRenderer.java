@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -159,7 +160,8 @@ public abstract class FormRenderer <T extends Form>
         /* The silhouette of the whole group: the tree of a form with body parts drawn once more with the picking pass, flat, into a mask of its own, which the outlines of its forms are cut by */
         Runnable preBody = null;
 
-        if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty())
+        if (!isPicking && !BBSRendering.isIrisShadowPass() && OutlineGroupShells.current() == null && !this.form.parts.getAllTyped().isEmpty()
+            && ModifiersFeatures.isEnabled() && BBSShaders.getOutlineGeometry() != null)
         {
             FormRenderingContext mask = context.maskCopy();
             StencilMap map = new StencilMap();
@@ -167,8 +169,18 @@ public abstract class FormRenderer <T extends Form>
             mask.stencilMap = map;
             preBody = () ->
             {
-                map.setup();
-                this.render(mask);
+                /* The silhouette is made in the middle of the draw of this form, and it draws the form and its parts again: what those draws leave in the state they share (the pose of a model that a part uses too) is put back */
+                Runnable keep = this.keepDrawState();
+
+                try
+                {
+                    map.setup();
+                    this.render(mask);
+                }
+                finally
+                {
+                    keep.run();
+                }
             };
         }
 
@@ -198,11 +210,6 @@ public abstract class FormRenderer <T extends Form>
         try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
             OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
         {
-            if (preBody != null)
-            {
-                OutlineGroupShells.premask();
-            }
-
             if (!isPicking && !shadowCaster)
             {
                 OutlineGroupShells.note(this.form);
@@ -231,6 +238,17 @@ public abstract class FormRenderer <T extends Form>
         context.light = light;
 
         this.form.unapplyStates();
+    }
+
+    /**
+     * Notes the state that a draw of this form leaves in things that other forms share (a model is one for every form that uses it), so a draw of the form or its parts that runs in the middle of its own
+     * (the silhouette of its group) does not change what the rest of its draw sees.
+     *
+     * @return what puts that state back
+     */
+    protected Runnable keepDrawState()
+    {
+        return () -> {};
     }
 
     protected void applyTransforms(MatrixStack stack, boolean origin, float transition)

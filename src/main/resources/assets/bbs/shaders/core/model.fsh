@@ -1,4 +1,5 @@
 #version 150
+#extension GL_ARB_explicit_attrib_location : enable
 
 #moj_import <fog.glsl>
 #moj_import <bbs:bbs_color_adjustments.glsl>
@@ -21,8 +22,27 @@ in vec4 lightMapColor;
 in vec4 overlayColor;
 in vec2 texCoord0;
 in vec4 normal;
+in vec3 bbsFillNormal;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
+/* The second attachment of a framebuffer form (see FramebufferEmission): the color of the albedo times its emission, and the emission as alpha (premultiplied, so a luminous paint or a glow drawn over it
+   composes with the over operator). Where no second attachment is drawn to it is not written */
+layout(location = 1) out vec4 emissionColor;
+/* The third attachment (see FramebufferEmission): the roughness and the reflectance of the specular texture, for the pack to read as it does for any texture with an _s. Blue (porosity) and alpha (emission) stay 0 */
+layout(location = 2) out vec4 specularColor;
+/* The fourth attachment (see FramebufferEmission): the normal in the tangent space of the quad that shows the buffer (the view space of the buffer: x to the right, y up, z to the viewer), in the
+   LabPBR format, with the ambient occlusion and the height of the normal map. Where the texture has no normal map it holds the default one (no change) */
+layout(location = 3) out vec4 normalColor;
+uniform float EmissionStrength;
+/* The normal texture (_n) of the albedo, and whether there is one; the signs are a test aid for the orientation of the quad (see FramebufferEmission) */
+uniform sampler2D Sampler5;
+uniform int HasNormal;
+uniform vec2 NormalFlip;
+/* The intensities of the materials of the form (the normal and the specular), set around each group of the model (see MaterialUniformScope): they scale what the second to fourth attachments hold */
+uniform bool bbsMaterialActive;
+uniform vec2 bbsMaterialIntensity;
+/* The specular texture (_s) of the albedo, whose alpha is the emission in the LabPBR format (see FramebufferEmission) */
+uniform sampler2D Sampler4;
 
 void main()
 {
@@ -37,6 +57,50 @@ void main()
     {
         discard;
     }
+
+    /* LabPBR: 0 to 254 is the emission, 255 means none */
+    vec4 specular = texture(Sampler4, texCoord0);
+    float emission = specular.a;
+
+    if (bbsMaterialActive)
+    {
+        specular.rg = clamp(specular.rg * bbsMaterialIntensity.y, 0.0, 1.0);
+    }
+
+    specularColor = vec4(specular.rg, 0.0, 0.0);
+
+    normalColor = vec4(0.5, 0.5, 1.0, 1.0);
+
+    if (HasNormal != 0)
+    {
+        /* The frame of the surface from the derivatives of the position and of the UV (the texture of Minecraft has v going down, so the bitangent of the OpenGL convention of the map, green up, is the opposite) */
+        vec3 n = normalize(bbsFillNormal);
+        vec3 dp1 = dFdx(bbsColorViewPosition);
+        vec3 dp2 = dFdy(bbsColorViewPosition);
+        vec2 duv1 = dFdx(texCoord0);
+        vec2 duv2 = dFdy(texCoord0);
+        vec3 dp2perp = cross(dp2, n);
+        vec3 dp1perp = cross(n, dp1);
+        vec3 t = dp2perp * duv1.x + dp1perp * duv2.x;
+        vec3 b = -(dp2perp * duv1.y + dp1perp * duv2.y);
+        float invmax = inversesqrt(max(max(dot(t, t), dot(b, b)), 1.0e-12));
+        vec4 map = texture(Sampler5, texCoord0);
+
+        if (bbsMaterialActive)
+        {
+            map.xy = mix(vec2(0.5), map.xy, bbsMaterialIntensity.x);
+        }
+
+        vec2 xy = map.xy * 2.0 - 1.0;
+        float z = sqrt(max(0.0, 1.0 - dot(xy, xy)));
+        vec3 mapped = normalize(t * invmax * xy.x + b * invmax * xy.y + n * z);
+
+        normalColor = vec4(mapped.xy * NormalFlip * 0.5 + 0.5, map.b, map.a);
+    }
+
+    float strength = emission < 1.0 ? emission * EmissionStrength : 0.0;
+
+    emissionColor = vec4(color.rgb * strength, strength);
 
     color *= vertexColor * ColorModulator;
     color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);

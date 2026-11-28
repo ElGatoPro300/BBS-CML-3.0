@@ -67,7 +67,8 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     {
         super.render3D(context);
 
-        if (context.isPicking() || BBSRendering.isIrisShadowPass() || context.color != Colors.WHITE)
+        /* A shadow bake of an addon draws the form at another tick: synchronizing would clear the emitter and rebuild its history at once */
+        if (context.isPicking() || BBSRendering.isIrisShadowPass() || BBSRendering.isExternalShadowPass() || context.color != Colors.WHITE)
         {
             return;
         }

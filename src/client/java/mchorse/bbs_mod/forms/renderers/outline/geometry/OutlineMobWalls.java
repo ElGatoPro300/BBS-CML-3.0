@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
@@ -269,6 +271,7 @@ final class OutlineMobWalls
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
         Vector3f position = new Vector3f();
         Vector3f normal = new Vector3f();
+        boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
         boolean mirrored = matrix.determinant() < 0F;
         int r = channel(color[0]);
         int g = channel(color[1]);
@@ -342,7 +345,7 @@ final class OutlineMobWalls
                         .texture((uv == null ? 0F : uv.u(corners[corner * 3], corners[corner * 3 + 1])) + (faces && sideColors == null ? 2F * shown : 0F), uv == null ? 0F : uv.v(corners[corner * 3], corners[corner * 3 + 1]))
                         .overlay(OverlayTexture.DEFAULT_UV)
                         .light(luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light)
-                        .normal(luminous ? 0F : normal.x, luminous ? 1F : normal.y, luminous ? 0F : normal.z);
+                        .normal(upNormals ? 0F : normal.x, upNormals ? 1F : normal.y, upNormals ? 0F : normal.z);
                 }
             }
         }
@@ -376,7 +379,10 @@ final class OutlineMobWalls
 
         try
         {
+            /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
+            FramebufferEmission.onProgram(program);
             BufferRenderer.drawWithGlobalProgram(built);
+            FramebufferEmission.afterDraw();
         }
         finally
         {
@@ -604,6 +610,7 @@ final class OutlineMobWalls
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
         Vector3f position = new Vector3f();
         Vector3f normal = new Vector3f();
+        boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
         boolean mirrored = matrix.determinant() < 0F;
         int[] order = {0, 1, 2, 0, 2, 3};
 
@@ -647,7 +654,7 @@ final class OutlineMobWalls
                         .texture((uv == null ? 0F : uv.u(corners[corner * 2], corners[corner * 2 + 1])) + (faces && sideColors == null ? 2F * side : 0F), uv == null ? 0F : uv.v(corners[corner * 2], corners[corner * 2 + 1]))
                         .overlay(OverlayTexture.DEFAULT_UV)
                         .light(luminous ? LightmapTextureManager.MAX_LIGHT_COORDINATE : light)
-                        .normal(luminous ? 0F : normal.x, luminous ? 1F : normal.y, luminous ? 0F : normal.z);
+                        .normal(upNormals ? 0F : normal.x, upNormals ? 1F : normal.y, upNormals ? 0F : normal.z);
                 }
             }
         }
@@ -673,7 +680,10 @@ final class OutlineMobWalls
 
         try
         {
+            /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
+            FramebufferEmission.onProgram(program);
             BufferRenderer.drawWithGlobalProgram(built);
+            FramebufferEmission.afterDraw();
         }
         finally
         {

@@ -7,12 +7,18 @@ package mchorse.bbs_mod.rendering.soft;
  * @param key        position in the back-to-front order
  * @param depthWrite whether this entry stamps depth
  * @param depthTest  whether it is tested against the depth buffer (off for zero-thickness flats drawn after the shader pack)
+ * @param opaqueDepth whether the depth it is tested against is the opaque one of the shader pack, without the translucent forms and terrain (what is drawn after the pack stays seen behind them)
  */
-public record SoftDrawSpec(SoftSortKey key, boolean depthWrite, boolean depthTest)
+public record SoftDrawSpec(SoftSortKey key, boolean depthWrite, boolean depthTest, boolean opaqueDepth)
 {
+    public SoftDrawSpec(SoftSortKey key, boolean depthWrite, boolean depthTest)
+    {
+        this(key, depthWrite, depthTest, false);
+    }
+
     public SoftDrawSpec(SoftSortKey key, boolean depthWrite)
     {
-        this(key, depthWrite, true);
+        this(key, depthWrite, true, false);
     }
 
     /** A soft draw of the given alpha: depth follows the policy. */

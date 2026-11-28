@@ -52,6 +52,11 @@ public final class StructureSoftDraw
      */
     public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint)
     {
+        this.draw(baked, stack, light, tint, noshading, blockEntities, color, glint, StructureFilter.NONE);
+    }
+
+    public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter)
+    {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
 
@@ -66,7 +71,7 @@ public final class StructureSoftDraw
                     this.prepareLayer(false, noshading, null);
                     hook.accept(layer);
                 });
-                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active());
+                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
                 consumers.draw();
             }, (effect, shade, illumination) ->
             {
@@ -81,7 +86,7 @@ public final class StructureSoftDraw
                 try
                 {
                     CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect));
-                    baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active());
+                    baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
                     consumers.draw();
                 }
                 finally
@@ -104,7 +109,7 @@ public final class StructureSoftDraw
             {
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
                 RenderSystem.colorMask(false, false, false, false);
-                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, true);
+                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, true, filter);
                 consumers.draw();
                 RenderSystem.colorMask(true, true, true, true);
                 CustomVertexConsumerProvider.clearRunnables();
@@ -113,7 +118,7 @@ public final class StructureSoftDraw
 
             CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading, null));
             RenderSystem.colorMask(false, false, false, false);
-            baked.renderSoft(stack.peek(), consumers, light, tint, view, true, color.active());
+            baked.renderSoft(stack.peek(), consumers, light, tint, view, true, color.active(), filter);
             consumers.draw();
         }
         finally

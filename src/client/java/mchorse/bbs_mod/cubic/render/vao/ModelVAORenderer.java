@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.InverseView;
 
@@ -52,6 +53,7 @@ public class ModelVAORenderer
         }
         bindTexture();
         shader.unbind();
+        FramebufferEmission.afterDraw();
 
         GL30.glBindVertexArray(currentVAO);
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
@@ -83,6 +85,7 @@ public class ModelVAORenderer
         limb.renderRange(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay, first, count);
         bindTexture();
         shader.unbind();
+        FramebufferEmission.afterDraw();
 
         GL30.glBindVertexArray(currentVAO);
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
@@ -90,6 +93,8 @@ public class ModelVAORenderer
 
     public static void setupUniforms(MatrixStack stack, ShaderProgram shader)
     {
+        FramebufferEmission.onProgram(shader);
+
         GlUniform normalUniform = shader.getUniform("NormalMat");
 
         if (normalUniform != null)

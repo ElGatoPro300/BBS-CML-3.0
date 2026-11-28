@@ -24,19 +24,26 @@ import org.jetbrains.annotations.Nullable;
 /**
  * StructureRenderWorld
  *
- * Virtual BlockRenderView used by the block and fluid renderers for ambient occlusion (AO)
- * and biome-dependent color resolution.
+ * Virtual BlockRenderView used by the block and fluid renderers for ambient occlusion (AO),
+ * interior sky-light occlusion, and biome-dependent color resolution.
  */
 public class StructureRenderWorld implements BlockRenderView
 {
     private final StructureRenderData data;
     private final Biome biome;
+    private final boolean skyOcclusion;
     private final LightingProvider lighting;
 
     public StructureRenderWorld(StructureRenderData data, String biomeId)
     {
+        this(data, biomeId, false);
+    }
+
+    public StructureRenderWorld(StructureRenderData data, String biomeId, boolean skyOcclusion)
+    {
         this.data = data;
         this.biome = resolveBiome(biomeId);
+        this.skyOcclusion = skyOcclusion;
 
         this.lighting = new LightingProvider(new ChunkProvider()
         {
@@ -55,7 +62,12 @@ public class StructureRenderWorld implements BlockRenderView
         }, false, false);
     }
 
-    private static Biome resolveBiome(String id)
+    public boolean hasSkyOcclusion()
+    {
+        return this.skyOcclusion;
+    }
+
+    public static Biome resolveBiome(String id)
     {
         MinecraftClient mc = MinecraftClient.getInstance();
 
@@ -110,7 +122,7 @@ public class StructureRenderWorld implements BlockRenderView
     @Override
     public int getLightLevel(LightType type, BlockPos pos)
     {
-        return this.data.getLighting().getLightLevel(type, pos);
+        return this.data.getLighting(this.skyOcclusion).getLightLevel(type, pos);
     }
 
     @Nullable

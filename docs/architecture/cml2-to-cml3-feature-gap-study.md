@@ -144,7 +144,7 @@ graph LR
 4. **Poses Procedurales de Uso de Ítems (`UsingItemPoses`)**:
    - **Referencia 2.x:** Inyección automática de poses para tensar arco, comer, apuntar catalejo, cargar ballesta y lanzar tridente sin necesidad de animarlas a mano fotograma a fotograma.
 
-5. **Movimiento Procedural Secundario (`EffectTransform` & `EffectTransformMath`)**:
+5. **Movimiento Procedural Secundario (`EffectTransform` & `EffectTransformMath`)** — *corrección: en 2.2 estas clases son la transformación espacial de las máscaras de paint / color / glow, no movimiento de huesos; 3.0 las cubre con el modificador Color Mask*:
    - Generación de oscilaciones sinusoidales o ruido Perlin en huesos (respiración, viento, temblor) configurable por frecuencia, amplitud y fase.
 
 ---

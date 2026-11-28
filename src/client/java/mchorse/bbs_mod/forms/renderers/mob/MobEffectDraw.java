@@ -25,6 +25,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
@@ -167,7 +168,10 @@ public final class MobEffectDraw
         try (MobCapture ignored = capture.open())
         {
             Runnable record = () -> this.withEntityState(draw, () ->
-                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.host.entity(), 0D, 0D, 0D, draw.delta(), draw.stack(), capture.provider(), draw.light()));
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(
+                    this.host.entity(), 0D, 0D, 0D, draw.delta(), draw.stack(),
+                    MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture()), draw.light()
+                ));
 
             if (draw.limbs() == null)
             {
@@ -280,6 +284,9 @@ public final class MobEffectDraw
         }
         finally
         {
+            /* Gives the alpha of the buffer back (a color effect closes it) and closes the second attachment, with or without a pack */
+            FramebufferEmission.afterDraw();
+
             if (draw.tint() != null)
             {
                 consumers.setSubstitute(null);
@@ -307,7 +314,7 @@ public final class MobEffectDraw
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                if (!bound[0])
+                if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
                 {
                     bindTexture(draw.texture());
                     bound[0] = true;
@@ -322,7 +329,7 @@ public final class MobEffectDraw
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            if (!bound[0])
+            if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
             {
                 bindTexture(draw.texture());
                 bound[0] = true;
@@ -339,6 +346,32 @@ public final class MobEffectDraw
             {
                 RenderSystem.enableBlend();
                 RenderSystem.setShader(effect[0]);
+
+                /* The layer set its own blend when it started: the darkening of a negative glow differs from a glow only by its blending (it keeps what is there, taking light from it), so it is set again */
+                if (effect[0] == BBSShaders.getSurfaceEmission(true))
+                {
+                    RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    RenderSystem.depthMask(false);
+                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                }
+
+                /* A framebuffer form being filled (with or without a pack): the effect keeps the alpha of the buffer, and with the second attachment it writes that too (see FramebufferEmission) */
+                FramebufferEmission.onProgram(effect[0]);
+            }
+            else if (!translucent && FramebufferEmission.filling() && FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
+            {
+                /* A framebuffer form being filled, and the texture of the mob has PBR: the program of the model, which writes the attachments (see FramebufferEmission) */
+                ShaderProgram model = BBSShaders.getModel();
+
+                RenderSystem.setShader(BBSShaders.getModel());
+                FramebufferEmission.prepareMeshProgram(model);
+                FramebufferEmission.onProgram(model);
+            }
+            else if (FramebufferEmission.filling() && RenderSystem.getShader() != null)
+            {
+                /* A layer of the mob with another program: it covers the emission drawn under it (see FramebufferEmission) */
+                FramebufferEmission.coverOpacity(draw.tint() == null ? 1F : draw.tint().a);
+                FramebufferEmission.onProgram(RenderSystem.getShader());
             }
 
             if (translucent)
@@ -528,7 +561,10 @@ public final class MobEffectDraw
             return;
         }
 
-        MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.host.entity(), 0D, 0D, 0D, draw.delta(), draw.stack(), consumers, light);
+        MinecraftClient.getInstance().getEntityRenderDispatcher().render(
+            this.host.entity(), 0D, 0D, 0D, draw.delta(), draw.stack(),
+            MobDefaultTextureResolver.filterProvider(consumers, draw.texture()), light
+        );
     }
 
     private boolean isPlain(MobDrawSpec draw)
@@ -696,6 +732,8 @@ public final class MobEffectDraw
         }
         finally
         {
+            /* The effect that was just drawn closed the alpha of the buffer: it is given back before whatever draws next */
+            FramebufferEmission.afterDraw();
             program[0] = null;
             this.shaderGain = 1F;
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);

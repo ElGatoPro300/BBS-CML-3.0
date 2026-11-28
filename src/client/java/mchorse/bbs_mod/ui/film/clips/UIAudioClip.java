@@ -43,7 +43,7 @@ public class UIAudioClip extends UIClip<AudioClip>
         {
             UISoundOverlayPanel panel = new UISoundOverlayPanel((l) -> this.clip.audio.set(l), this.getContext());
 
-            UIOverlay.addOverlay(this.getContext(), panel.set(this.clip.audio.get()));
+            UIOverlay.addOverlay(this.getContext(), panel.set(this.clip.audio.get()), 0.62F, 0.72F);
         });
 
         this.openFolder = new UIIcon(Icons.FOLDER, (b) ->

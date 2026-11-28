@@ -128,7 +128,14 @@
         "iris.IrisPipelineManagerAccessor",
         "iris.IrisSecondaryPipelineMixin",
         "MinecraftClientFontAccessor",
-        "FontManagerAccessor"
+        "FontManagerAccessor",
+        "ChestBlockEntityAccessor",
+        "EnderChestBlockEntityAccessor",
+        "ChestLidAnimatorAccessor",
+        "ShulkerBoxBlockEntityAccessor",
+        "LivingEntityLeaningAccessor",
+        "WolfCollarInvoker",
+        "CatCollarInvoker"
     ],
     "injectors": {
         "defaultRequire": 1

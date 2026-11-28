@@ -145,7 +145,11 @@ final class OutlineView implements AutoCloseable
             RenderSystem.disableCull();
             RenderSystem.colorMask(true, true, true, true);
             GL11.glDisable(GL11.GL_STENCIL_TEST);
-            this.buildTiles();
+
+            /* The film preview of a shader pack shows the target squeezed on one axis, and the outline is longer there by what the squeeze takes */
+            float[] stretch = BBSRendering.getPreviewStretch(this.targets.width, this.targets.height);
+
+            this.buildTiles(stretch);
             this.targets.horizontal.apply();
 
             ShaderProgram horizontal = BBSShaders.getOutlineHorizontal();
@@ -155,6 +159,7 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(3, this.targets.tilesNear.getMainTexture().id);
             horizontal.getUniform("Radius").set((int) Math.ceil(this.radius));
             horizontal.getUniform("SceneSampleRadius").set(this.sceneSampleRadius);
+            horizontal.getUniform("Stretch").set(stretch[0], stretch[1]);
             FullscreenPass.draw(horizontal);
 
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
@@ -172,6 +177,7 @@ final class OutlineView implements AutoCloseable
             /* Without a gradient nothing reads the table: any texture fills the slot */
             RenderSystem.setShaderTexture(6, this.gradients.isEmpty() ? this.targets.mask.textures.get(0).id : this.gradients.upload());
             composite.getUniform("Radius").set((int) Math.ceil(this.radius));
+            composite.getUniform("Stretch").set(stretch[0], stretch[1]);
             composite.getUniform("Seconds").set(Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
             FullscreenPass.draw(composite);
         }
@@ -180,16 +186,21 @@ final class OutlineView implements AutoCloseable
 
     /**
      * Maps where the mask holds something and how wide its outlines are: one pixel per tile, then dilated by a tile so that
-     * one fetch tells whether an outline (whose radius never exceeds a tile) can reach a pixel, and how far. The passes that
-     * follow skip every other pixel and search no farther than that.
+     * one fetch tells whether an outline (whose radius never exceeds the tiles of its reach) can reach a pixel, and how far.
+     * The passes that follow skip every other pixel and search no farther than that.
      */
-    private void buildTiles()
+    private void buildTiles(float[] stretch)
     {
         ShaderProgram tiles = BBSShaders.getOutlineTiles();
+        int radius = (int) Math.ceil(this.radius);
+        int reachX = (int) Math.ceil((radius + 0.5F) * stretch[0]) - 1;
+        int reachY = (int) Math.ceil((radius + 0.5F) * stretch[1]) - 1;
 
         this.targets.tiles.apply();
         RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(1).id);
         tiles.getUniform("Pass").set(0);
+        tiles.getUniform("TileReach").set(Math.max(1, (reachX + OutlineTargets.TILE - 1) / OutlineTargets.TILE),
+            Math.max(1, (reachY + OutlineTargets.TILE - 1) / OutlineTargets.TILE));
         FullscreenPass.draw(tiles);
 
         this.targets.tilesNear.apply();

@@ -1,9 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.resources.Link;
-import mchorse.bbs_mod.utils.StringUtils;
-import mchorse.bbs_mod.utils.resources.FilteredLink;
-import mchorse.bbs_mod.utils.resources.MultiLink;
+import mchorse.bbs_mod.utils.resources.PbrLinks;
 
 import net.minecraft.client.texture.AbstractTexture;
 import net.minecraft.resource.ResourceManager;
@@ -39,23 +37,6 @@ public class IrisTextureWrapperLoader implements PBRTextureLoader<AbstractTextur
 
     private Link createPrefixedCopy(Link link, String suffix)
     {
-        /* If given texture is a multi-link, then let's copy it and replace any of the normal
-         * textures with appropriate suffixes */
-        if (link instanceof MultiLink multiLink)
-        {
-            MultiLink newMultiLink = (MultiLink) multiLink.copy();
-
-            for (FilteredLink child : newMultiLink.children)
-            {
-                if (child.path != null)
-                {
-                    child.path = this.createPrefixedCopy(child.path, suffix);
-                }
-            }
-
-            return newMultiLink;
-        }
-
-        return new Link(link.source, StringUtils.removeExtension(link.path) + suffix);
+        return PbrLinks.suffixed(link, suffix);
     }
 }

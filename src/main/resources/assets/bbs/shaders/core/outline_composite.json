@@ -38,6 +38,15 @@
             ]
         },
         {
+            "name": "Stretch",
+            "type": "float",
+            "count": 2,
+            "values": [
+                1.0,
+                1.0
+            ]
+        },
+        {
             "name": "Seconds",
             "type": "float",
             "count": 1,

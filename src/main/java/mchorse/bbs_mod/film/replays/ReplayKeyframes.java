@@ -770,8 +770,13 @@ public class ReplayKeyframes extends ValueGroup
         IInterp interp = frame.a.getInterpolation().getInterp();
         Double interpolated = frame.createInterpolated();
 
-        /*  */
-        if (interp == Interpolations.CONST || interp == Interpolations.STEP)
+        /* On the tick of a constant keyframe the value arrives through the segment before it. When that one is smooth the value is not a jump, so the
+         * previous value stays the one of the tick before (pinning it to the keyframe makes the last step of the approach a teleport). A constant
+         * keyframe holds its value from there on, and a constant one before the tick still gives the jump that follows its hold. */
+        boolean arrival = frame.preA != frame.a && frame.a.getTick() == tick;
+        boolean smoothArrival = arrival && !(frame.preA.getInterpolation().getInterp() == Interpolations.CONST || frame.preA.getInterpolation().getInterp() == Interpolations.STEP);
+
+        if ((interp == Interpolations.CONST || interp == Interpolations.STEP) && !smoothArrival)
         {
             if (interpolated != null)
             {

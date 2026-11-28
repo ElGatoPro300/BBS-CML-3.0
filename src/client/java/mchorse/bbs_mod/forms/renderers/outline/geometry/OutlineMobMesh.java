@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
@@ -69,7 +70,7 @@ final class OutlineMobMesh
                 float ny = 1F;
                 float nz = 0F;
 
-                if (!luminous)
+                if (!OutlineGeometryPaint.upNormals(luminous))
                 {
                     normal.set(-OutlineShellBuilder.NORMALS[face][0], -OutlineShellBuilder.NORMALS[face][1], -OutlineShellBuilder.NORMALS[face][2]);
                     cuboid.matrix.transformDirection(normal).normalize();
@@ -247,7 +248,10 @@ final class OutlineMobMesh
 
             try
             {
+                /* A framebuffer form being filled: the effect programs write (or darken) its second attachment and keep the alpha of the buffer (see FramebufferEmission) */
+                FramebufferEmission.onProgram(program);
                 BufferRenderer.drawWithGlobalProgram(built);
+                FramebufferEmission.afterDraw();
             }
             finally
             {

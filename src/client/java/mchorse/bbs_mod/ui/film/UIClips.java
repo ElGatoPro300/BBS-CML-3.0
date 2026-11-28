@@ -77,6 +77,8 @@ public class UIClips extends UIElement
     private UIElement embedded;
 
     Vector3i addPreview;
+    private Clip pendingReveal;
+
     int layers;
 
     UIClipRenderers renderers = new UIClipRenderers();
@@ -176,6 +178,43 @@ public class UIClips extends UIElement
         }
 
         return this.clips.get(this.selection.get(this.selection.size() - 1));
+    }
+
+    /** Moves the view (not the zoom) so the clip is in view, when it is not already */
+    public void revealClip(Clip clip)
+    {
+        /* It waits for the next frame: the timeline is laid out by then, whatever the undo rebuilt */
+        this.pendingReveal = clip;
+    }
+
+    private void applyPendingReveal()
+    {
+        Clip clip = this.pendingReveal;
+
+        this.pendingReveal = null;
+
+        if (clip == null || this.clips == null || this.clips.getIndex(clip) < 0)
+        {
+            return;
+        }
+
+        int start = clip.tick.get();
+        int end = start + clip.duration.get();
+
+        this.scale.revealRange(start, end);
+
+        int h = this.getLayerHeight();
+        int y = this.toLayerY(clip.layer.get());
+        double scroll = this.vertical.getScroll();
+
+        if (y < this.vertical.area.y)
+        {
+            this.vertical.setScroll(scroll - (this.vertical.area.y - y));
+        }
+        else if (y + h > this.vertical.area.ey())
+        {
+            this.vertical.setScroll(scroll + (y + h - this.vertical.area.ey()));
+        }
     }
 
     public void setSelection(List<Integer> selection)
@@ -637,6 +676,7 @@ public class UIClips extends UIElement
     public void render(UIContext context)
     {
         this.updateScrollSize();
+        this.applyPendingReveal();
 
         if (this.clips != null && !this.hasEmbeddedView())
         {

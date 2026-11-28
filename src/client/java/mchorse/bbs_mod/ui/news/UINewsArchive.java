@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.news;
 import mchorse.bbs_mod.news.NewsArticle;
 import mchorse.bbs_mod.news.PriorityAnnouncement;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowOverlayPanel;
@@ -12,9 +13,13 @@ import mchorse.bbs_mod.ui.utils.UI;
 /** Opening the archive leaves every publication unread until its card is opened. */
 public final class UINewsArchive extends UIWindowOverlayPanel
 {
+    private final NewsService service;
+
     public UINewsArchive(NewsService service)
     {
         super(UIKeys.NEWS_TITLE);
+
+        this.service = service;
 
         UIScrollView list = UI.scrollView(8, 12);
         list.full(this.content);
@@ -39,5 +44,12 @@ public final class UINewsArchive extends UIWindowOverlayPanel
         }
 
         this.content.add(list);
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        super.render(context);
+        UIImageLoadStatusBar.render(context, this.content.area, this.service);
     }
 }

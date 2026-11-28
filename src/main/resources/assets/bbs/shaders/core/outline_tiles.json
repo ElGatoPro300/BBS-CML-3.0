@@ -18,6 +18,15 @@
             "values": [
                 0
             ]
+        },
+        {
+            "name": "TileReach",
+            "type": "int",
+            "count": 2,
+            "values": [
+                1,
+                1
+            ]
         }
     ]
 }

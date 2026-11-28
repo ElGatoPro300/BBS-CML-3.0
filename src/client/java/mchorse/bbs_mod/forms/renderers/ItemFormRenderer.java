@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ItemForm;
+import mchorse.bbs_mod.forms.renderers.item.ItemRenderStateAdapter;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineItemHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
@@ -24,6 +25,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ModelTransformationMode;
 import net.minecraft.world.World;
@@ -34,6 +36,8 @@ import java.util.function.DoubleSupplier;
 
 public class ItemFormRenderer extends FormRenderer<ItemForm>
 {
+    private final ItemRenderStateAdapter stateAdapter = new ItemRenderStateAdapter();
+
     public ItemFormRenderer(ItemForm form)
     {
         super(form);
@@ -42,14 +46,16 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        ItemStack stack = this.form.stack.get();
+        World world = MinecraftClient.getInstance().world;
+        ItemStack stack = this.stateAdapter.prepareStack(this.form);
+        LivingEntity user = this.stateAdapter.prepareEntity(this.form, stack, world);
         ModelTransformationMode mode = this.form.modelTransform.get();
 
         VanillaMeshPass.renderUI(
             context, x1, y1, x2, y2, this.form, this.form.color.get(),
             (matrices) -> matrices.translate(0F, 0.8F, 0F),
             (matrices, consumers) -> MinecraftClient.getInstance().getItemRenderer()
-                .renderItem(stack, mode, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, matrices, consumers, MinecraftClient.getInstance().world, 0)
+                .renderItem(user, stack, mode, false, matrices, consumers, world, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, 0)
         );
     }
 
@@ -64,10 +70,11 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     {
         boolean picking = context.isPicking();
         Color tint = new Color().set(context.color);
-        ItemStack stack = this.form.stack.get();
-        ModelTransformationMode mode = this.form.modelTransform.get();
         World world = context.entity.getWorld();
-        int light = picking ? 0 : context.light;
+        ItemStack stack = this.stateAdapter.prepareStack(this.form);
+        LivingEntity user = this.stateAdapter.prepareEntity(this.form, stack, world);
+        ModelTransformationMode mode = this.form.modelTransform.get();
+        int light = picking ? 0 : this.resolveLight(context.light);
         /* An item is never tinted by the hurt overlay of the entity carrying it */
         int overlay = OverlayTexture.DEFAULT_UV;
 
@@ -99,7 +106,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
                     {
                         try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, VanillaFormColorPass.ITEM))
                         {
-                            this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                            this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
                         }
 
                         collected = true;
@@ -108,7 +115,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
                 if (!collected)
                 {
-                    this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                    this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
                 }
 
                 return;
@@ -120,15 +127,15 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             OutlineItemHulls.capture(this.form, stack, mode, world, drawStack);
 
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
-                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
+                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawItem(user, stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
             {
                 return;
             }
 
             if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance,
-                () -> this.drawItem(stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
+                () -> this.drawItem(user, stack, mode, leftHanded, world, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
             {
-                this.drawItem(stack, mode, leftHanded, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
+                this.drawItem(user, stack, mode, leftHanded, world, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
             }
         }
         finally
@@ -138,11 +145,39 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         }
     }
 
-    private void drawItem(ItemStack stack, ModelTransformationMode mode, boolean leftHanded, World world, MatrixStack matrices, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode drawMode, ColorPassPlan plan, MatrixStack root, GlintTable glint, float formOpacity)
+    private int resolveLight(int contextLight)
+    {
+        if (this.form.emitLight.get())
+        {
+            int blockLight = Math.max(0, Math.min(15, this.form.lightIntensity.get()));
+
+            return (contextLight & 0xFFFF0000) | (blockLight << 4);
+        }
+
+        return contextLight;
+    }
+
+    private void drawItem(
+        LivingEntity user,
+        ItemStack stack,
+        ModelTransformationMode mode,
+        boolean leftHanded,
+        World world,
+        MatrixStack matrices,
+        Color tint,
+        int light,
+        int overlay,
+        FormRenderingContext picking,
+        SoftDrawMode drawMode,
+        ColorPassPlan plan,
+        MatrixStack root,
+        GlintTable glint,
+        float formOpacity
+    )
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         VanillaMeshPass.MeshDraw mesh = (ms, provider, illumination, ov) ->
-            MinecraftClient.getInstance().getItemRenderer().renderItem(null, stack, mode, leftHanded, ms, provider, world, illumination, ov, 0);
+            MinecraftClient.getInstance().getItemRenderer().renderItem(user, stack, mode, leftHanded, ms, provider, world, illumination, ov, 0);
         OutlineMobShells.Scope shells = null;
 
         try

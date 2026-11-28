@@ -596,20 +596,28 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
     public void openFormEditor(ValueForm form, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
     {
-        this.openFormEditor(form.get(), editing, consumer, targetForm);
+        this.openFormEditor(form.get(), editing, consumer, targetForm, null);
+    }
+
+    /**
+     * Open the form picker for one specific replay (e.g. a freshly added one), regardless of the list selection.
+     */
+    public void openFormEditorFor(Replay replay)
+    {
+        this.openFormEditor(replay.form.get(), false, null, (r) -> r.form, replay);
     }
 
     public void openPovHandEditor(Replay replay, boolean editing, Consumer<Form> consumer)
     {
         Form initial = replay.pov.hand.baseForm.get();
         UIFormPalette palette = this.openFormEditor(initial == null ? replay.form.get() : initial, editing, consumer,
-            selected -> selected.pov.hand.baseForm);
+            selected -> selected.pov.hand.baseForm, null);
         if (palette != null) PovHandFormEditor.configure(palette, hand ->
             PovHeldItemEditor.open(this.getParentContainer(), this.panel, replay,
                 new ArrayList<>(this.getSelectedReplays()), hand, this::updateFilmEditor));
     }
 
-    private UIFormPalette openFormEditor(Form initial, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm)
+    private UIFormPalette openFormEditor(Form initial, boolean editing, Consumer<Form> consumer, Function<Replay, ValueForm> targetForm, Replay onlyReplay)
     {
         if (!BbsOpClientState.canEditPanel(this.panel))
         {
@@ -618,7 +626,7 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         Film film = this.panel.getData();
         String filmId = film == null ? null : film.getId();
-        Replay activeReplay = this.panel.replayEditor.getReplay();
+        Replay activeReplay = onlyReplay != null ? onlyReplay : this.panel.replayEditor.getReplay();
 
         if (activeReplay == null)
         {
@@ -648,14 +656,26 @@ public class UIReplayList extends UIList<ReplayListEntry>
             target = this.getParentContainer();
         }
 
+        /* The collab sync of the mod (it also runs with the integrated server of a world) can replace the replays of the film with fresh ones while the palette is open: the replay is looked up again by its
+         * position in the film each time a form is picked, and the structure is synced only after the form is in (a snapshot sent with no form came back later and wiped it) */
+        int onlyIndex = onlyReplay == null || film == null ? -1 : film.replays.getList().indexOf(onlyReplay);
+
         UIFormPalette palette = UIFormPalette.open(target, editing, initial, (f) ->
         {
-            for (Replay replay : this.getSelectedReplays())
+            Replay only = this.currentReplay(onlyReplay, onlyIndex);
+            List<Replay> targets = onlyReplay != null ? (only == null ? List.of() : List.of(only)) : this.getSelectedReplays();
+
+            for (Replay replay : targets)
             {
                 targetForm.apply(replay).set(FormUtils.copy(f));
             }
 
             this.updateFilmEditor();
+
+            if (onlyReplay != null)
+            {
+                this.syncStructureSnapshot();
+            }
 
             if (consumer != null)
             {
@@ -671,14 +691,57 @@ public class UIReplayList extends UIList<ReplayListEntry>
         {
             palette.updatable();
 
+            Runnable onClose = null;
+
             if (filmId != null && !filmId.isEmpty() && lockReplayIndex >= 0)
             {
                 CollabFilmClientNetwork.sendReplayFormLock(filmId, lockReplayIndex);
-                palette.onClose(() -> CollabFilmClientNetwork.sendReplayFormLock(filmId, -1));
+                onClose = () -> CollabFilmClientNetwork.sendReplayFormLock(filmId, -1);
+            }
+
+            if (onlyReplay != null)
+            {
+                /* A replay that was added and got no form is synced when the palette closes */
+                Runnable release = onClose;
+
+                onClose = () ->
+                {
+                    if (release != null)
+                    {
+                        release.run();
+                    }
+
+                    this.syncStructureSnapshot();
+                };
+            }
+
+            if (onClose != null)
+            {
+                palette.onClose(onClose);
             }
         }
 
         return palette;
+    }
+
+    /** @return the replay now at the position the given one had in the film (the replays can be replaced by a sync), or the given one when it is still in the film */
+    private Replay currentReplay(Replay replay, int index)
+    {
+        Film film = this.panel.getData();
+
+        if (replay == null || film == null)
+        {
+            return replay;
+        }
+
+        List<Replay> replays = film.replays.getList();
+
+        if (replays.contains(replay))
+        {
+            return replay;
+        }
+
+        return index >= 0 && index < replays.size() ? replays.get(index) : null;
     }
 
     public void syncStructureSnapshot()
@@ -720,6 +783,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
     {
         this.panel.getController().createEntities();
         this.panel.replayEditor.updateChannelsList();
+
+        if (this.panel.povEditor != null)
+        {
+            this.panel.povEditor.updateChannelsList();
+        }
     }
 
     public void dupeReplay()
