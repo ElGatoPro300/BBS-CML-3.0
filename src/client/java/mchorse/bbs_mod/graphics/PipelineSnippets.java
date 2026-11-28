@@ -79,6 +79,11 @@ public final class PipelineSnippets
         .withUniform("bbsMaskTexture", UniformType.COMBINED_IMAGE_SAMPLER)
         .build();
 
+    public static final BindGroupLayout FRAMEBUFFER_MATERIAL_TEXTURES = BindGroupLayout.builder()
+        .withUniform("Sampler4", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler5", UniformType.COMBINED_IMAGE_SAMPLER)
+        .build();
+
     private PipelineSnippets()
     {}
 }

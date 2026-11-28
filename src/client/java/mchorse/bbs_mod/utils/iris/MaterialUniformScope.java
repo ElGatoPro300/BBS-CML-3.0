@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
+
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL11;
@@ -9,6 +11,7 @@ import org.lwjgl.opengl.GL20;
 public final class MaterialUniformScope implements AutoCloseable
 {
     private final int program;
+    private final boolean block;
     private final int active;
     private final int intensity;
     private final int previousActive;
@@ -16,22 +19,45 @@ public final class MaterialUniformScope implements AutoCloseable
 
     public MaterialUniformScope(GlProgram shader, float normal, float specular)
     {
-        this(shader.getProgramId(), normal, specular);
+        this(shader.getProgramId(), BBSUniforms.hasField(shader, "bbsMaterialActive"), normal, specular);
     }
 
     public MaterialUniformScope(int program, float normal, float specular)
     {
+        this(program, false, normal, specular);
+    }
+
+    private MaterialUniformScope(int program, boolean block, float normal, float specular)
+    {
         this.program = program;
+        this.block = block;
         this.active = GL20.glGetUniformLocation(this.program, "bbsMaterialActive");
         this.intensity = GL20.glGetUniformLocation(this.program, "bbsMaterialIntensity");
-        this.previousActive = this.active < 0 ? 0 : GL20.glGetUniformi(this.program, this.active);
-        if (this.intensity >= 0) GL20.glGetUniformfv(this.program, this.intensity, this.previousIntensity);
+        this.previousActive = block ? BBSUniforms.MODEL.getInt("bbsMaterialActive") : this.active < 0 ? 0 : GL20.glGetUniformi(this.program, this.active);
+        if (block)
+        {
+            this.previousIntensity[0] = BBSUniforms.MODEL.getFloat("bbsMaterialIntensity", 0);
+            this.previousIntensity[1] = BBSUniforms.MODEL.getFloat("bbsMaterialIntensity", 1);
+        }
+        else if (this.intensity >= 0)
+        {
+            GL20.glGetUniformfv(this.program, this.intensity, this.previousIntensity);
+        }
         this.apply(1, Math.max(0F, normal), Math.max(0F, specular));
     }
 
     private void apply(int active, float normal, float specular)
     {
-        if (this.active < 0 || this.intensity < 0) return;
+        if (this.block)
+        {
+            BBSUniforms.MODEL.set("bbsMaterialActive", active);
+            BBSUniforms.MODEL.set("bbsMaterialIntensity", normal, specular);
+            return;
+        }
+        if (this.active < 0 || this.intensity < 0)
+        {
+            return;
+        }
         int previous = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         try
         {

@@ -14,11 +14,11 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -61,7 +61,7 @@ public class StructureGpuBuffer
             for (GpuLayer gpuLayer : this.layers)
             {
                 GlProgram shader = BBSRendering.getImmediateProgram(gpuLayer.target().pipeline());
-                if (shader == null || shader == GlProgram.INVALID_PROGRAM)
+                if (shader == null || shader.getProgramId() <= 0)
                 {
                     return false;
                 }

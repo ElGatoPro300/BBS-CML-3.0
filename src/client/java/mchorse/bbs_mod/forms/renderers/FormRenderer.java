@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.forms.FormUtilsClient;

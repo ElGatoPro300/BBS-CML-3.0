@@ -34,6 +34,12 @@ public final class BBSUniforms
         .mat3("ViewRotationMat")
         .floatField("Unlit")
         .floatField("NoDiffuse")
+        .floatField("EmissionStrength")
+        .floatField("OutlineEmission")
+        .intField("HasNormal")
+        .vec2("NormalFlip")
+        .intField("bbsMaterialActive")
+        .vec2("bbsMaterialIntensity")
         .build();
 
     /** bbs_color_mask.glsl */
@@ -104,6 +110,7 @@ public final class BBSUniforms
         .intField("TextureMode")
         .intField("TextureAlpha")
         .intField("Lit")
+        .floatField("EmissionOut")
         .build();
 
     /** bbs_outline_flat_pass.glsl: outline_tiles, outline_seed, outline_flood, outline_range. */
@@ -117,6 +124,7 @@ public final class BBSUniforms
         .intField("Colored")
         .intField("Hollow")
         .intField("Pass")
+        .ivec2("TileReach")
         .build();
 
     /** particle_mask.fsh */
@@ -139,6 +147,7 @@ public final class BBSUniforms
         .intField("SceneSampleRadius")
         .floatField("Seconds")
         .floatField("Fade")
+        .vec2("Stretch")
         .build();
 
     /** outline_mask.fsh */
@@ -269,9 +278,9 @@ public final class BBSUniforms
         return updateBoundBlock(program, field, (block) -> block.set(field, values));
     }
 
-    public static boolean setInt(GlProgram program, String field, int value)
+    public static boolean setInt(GlProgram program, String field, int... values)
     {
-        return updateBoundBlock(program, field, (block) -> block.set(field, value));
+        return updateBoundBlock(program, field, (block) -> block.setInts(field, values));
     }
 
     public static boolean setMatrix3(GlProgram program, String field, Matrix3fc matrix)

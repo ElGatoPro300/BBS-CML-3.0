@@ -154,7 +154,7 @@ public final class VanillaStructureSource
             return;
         }
 
-        for (String namespace : pack.getNamespaces(PackType.SERVER_DATA))
+        for (String namespace : pack.fullResources().getNamespaces(PackType.SERVER_DATA))
         {
             collectPackDirectory(pack, namespace, DIR_SINGULAR, out);
             collectPackDirectory(pack, namespace, DIR_PLURAL, out);
@@ -165,7 +165,7 @@ public final class VanillaStructureSource
     {
         try
         {
-            pack.listResources(PackType.SERVER_DATA, namespace, directory, (id, supplier) ->
+            pack.fullResources().listResources(PackType.SERVER_DATA, namespace, directory, (id, supplier) ->
             {
                 if (id.getPath().toLowerCase(Locale.ROOT).endsWith(EXTENSION_NBT))
                 {
@@ -243,7 +243,7 @@ public final class VanillaStructureSource
             return null;
         }
 
-        IoSupplier<InputStream> supplier = pack.getResource(PackType.SERVER_DATA, identifier);
+        IoSupplier<InputStream> supplier = pack.fullResources().getResource(PackType.SERVER_DATA, identifier);
 
         return supplier == null ? null : supplier.get();
     }

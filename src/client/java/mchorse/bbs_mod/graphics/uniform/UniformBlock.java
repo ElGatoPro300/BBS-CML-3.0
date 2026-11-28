@@ -71,6 +71,30 @@ public final class UniformBlock
         }
     }
 
+    public int getInt(String field)
+    {
+        return this.data.getInt(this.offset(field));
+    }
+
+    public float getFloat(String field, int component)
+    {
+        return this.data.getFloat(this.offset(field) + component * 4);
+    }
+
+    public void setInts(String field, int... values)
+    {
+        int offset = this.offset(field);
+        for (int i = 0; i < values.length; i++)
+        {
+            int position = offset + i * 4;
+            if (this.data.getInt(position) != values[i])
+            {
+                this.data.putInt(position, values[i]);
+                this.slice = null;
+            }
+        }
+    }
+
     public void set(String field, float... values)
     {
         int offset = this.offset(field);
@@ -222,6 +246,12 @@ public final class UniformBlock
         {
             this.add(field, 4, 4);
 
+            return this;
+        }
+
+        public Builder ivec2(String field)
+        {
+            this.add(field, 8, 8);
             return this;
         }
 

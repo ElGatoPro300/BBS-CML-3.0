@@ -17,7 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 
 import org.joml.Matrix3x2fStack;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import java.util.Locale;
 

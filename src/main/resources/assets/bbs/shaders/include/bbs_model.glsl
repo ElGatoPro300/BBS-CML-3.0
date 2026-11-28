@@ -7,6 +7,12 @@ layout(std140) uniform BBSModel {
     mat3 ViewRotationMat;
     float Unlit;
     float NoDiffuse;
+    float EmissionStrength;
+    float OutlineEmission;
+    int HasNormal;
+    vec2 NormalFlip;
+    bool bbsMaterialActive;
+    vec2 bbsMaterialIntensity;
 };
 
 #endif

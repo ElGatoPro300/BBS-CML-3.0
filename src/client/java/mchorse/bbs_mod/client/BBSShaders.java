@@ -136,6 +136,7 @@ public class BBSShaders
             .withVertexShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/model"))
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/model"))
             .withBindGroupLayout(BBSUniforms.MODEL.getLayout())
+            .withBindGroupLayout(PipelineSnippets.FRAMEBUFFER_MATERIAL_TEXTURES)
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER3)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
@@ -146,6 +147,7 @@ public class BBSShaders
             .withShaderDefine("BBS_NO_DIFFUSE")
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withBindGroupLayout(BBSUniforms.MODEL.getLayout())
+            .withBindGroupLayout(PipelineSnippets.FRAMEBUFFER_MATERIAL_TEXTURES)
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER3)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS), fx, masks);
 
@@ -577,7 +579,7 @@ public class BBSShaders
 
     public static void uniformInt(GlProgram shader, String name, int... values)
     {
-        if (BBSUniforms.setInt(shader, name, value))
+        if (BBSUniforms.setInt(shader, name, values))
         {
             return;
         }

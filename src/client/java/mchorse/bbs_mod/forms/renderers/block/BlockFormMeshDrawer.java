@@ -575,6 +575,13 @@ public class BlockFormMeshDrawer
         }
 
         @Override
+        public VertexConsumer setUv3(float u, float v)
+        {
+            this.delegate.setUv3(u, v);
+            return this;
+        }
+
+        @Override
         public VertexConsumer setLineWidth(float width)
         {
             this.delegate.setLineWidth(width);

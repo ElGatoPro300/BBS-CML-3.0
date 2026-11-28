@@ -30,6 +30,7 @@ layout(std140) uniform BBSOutlineGeometry {
     int TextureMode;
     int TextureAlpha;
     int Lit;
+    float EmissionOut;
 };
 
 #endif

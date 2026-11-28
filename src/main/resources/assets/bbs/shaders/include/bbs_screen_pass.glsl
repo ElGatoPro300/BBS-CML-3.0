@@ -8,6 +8,7 @@ layout(std140) uniform BBSScreenPass {
     int SceneSampleRadius;
     float Seconds;
     float Fade;
+    vec2 Stretch;
 };
 
 #endif

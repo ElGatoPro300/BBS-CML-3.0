@@ -12,6 +12,7 @@ layout(std140) uniform BBSOutlineFlatPass {
     int Colored;
     int Hollow;
     int Pass;
+    ivec2 TileReach;
 };
 
 #endif

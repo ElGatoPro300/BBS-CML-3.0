@@ -8,8 +8,6 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowCloseConfirmOverlay
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
-import org.lwjgl.glfw.GLFW;
-
 /** Intercepts accidental OS window close requests and shows a BBS confirmation overlay. */
 public final class WindowCloseGuard
 {
@@ -19,9 +17,9 @@ public final class WindowCloseGuard
     private WindowCloseGuard()
     {}
 
-    public static boolean interceptClose(long windowHandle)
+    public static boolean interceptClose()
     {
-        if (confirmedExit || !GLFW.glfwWindowShouldClose(windowHandle))
+        if (confirmedExit)
         {
             return false;
         }
@@ -42,9 +40,6 @@ public final class WindowCloseGuard
         {
             return false;
         }
-
-        /* Clear GLFW's close flag so the client keeps ticking while waiting for confirmation. */
-        GLFW.glfwSetWindowShouldClose(windowHandle, false);
 
         if (activePanel != null && activePanel.hasParent())
         {

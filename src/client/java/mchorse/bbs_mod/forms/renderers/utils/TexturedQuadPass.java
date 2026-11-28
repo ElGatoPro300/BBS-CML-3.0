@@ -369,12 +369,12 @@ public final class TexturedQuadPass
          * the last model it drew (a preview of the UI turned by the cursor), nor read the Unlit of the last framebuffer it filled */
         GlProgram drawn = shader.get();
 
-        if (drawn != null && drawn.getUniform("NormalMat") != null)
+        if (drawn != null && BBSShaders.hasUniform(drawn, "NormalMat"))
         {
             BBSShaders.uniformMatrix3(drawn, "NormalMat", new Matrix3f());
         }
 
-        if (drawn != null && drawn.getUniform("Unlit") != null)
+        if (drawn != null && BBSShaders.hasUniform(drawn, "Unlit"))
         {
             BBSShaders.uniform(drawn, "Unlit", 0F);
         }
