@@ -1,6 +1,6 @@
 # Outline (Geometry) on the OBJ meshes of cubic models — blueprint
 
-> **Status:** **Plan approved by the author (November 2026, P-OM1 to P-OM7 accepted). OM0 ✅ (reading, docs only); OM1 onwards not implemented.** One phase per request: implement a phase, stop, wait for the author to test and commit; each phase is marked ✅ here when it lands.
+> **Status:** **Plan approved by the author (November 2026, P-OM1 to P-OM7 accepted). OM0 ✅ (reading, docs only), OM1 ✅ (compiled; nothing draws it yet); OM2 onwards not implemented.** One phase per request: implement a phase, stop, wait for the author to test and commit; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (BOBJ hull OB1/OB1b, recorded hulls of blocks, items and structures), [framebuffer-pbr-blueprint.md](framebuffer-pbr-blueprint.md) (FP13 to FP18: the outline and the PBR inside a framebuffer form), [color-modifiers-blueprint.md](color-modifiers-blueprint.md).
 
 ## 1. Problem
@@ -46,7 +46,7 @@ Each `ModelMesh` of a group gets a hull built like `OutlineRecordedHull` (rest p
 | Phase | Priority | What | To test in game |
 |---|---|---|---|
 | **OM0** ✅ | High | **Reading spike (docs only).** Confirm on a real composite: the data of `ModelMesh` (positions, normals, UV per triangle, `origin`, `rotate`), how shape keys deform it (`CubicCubeRenderer#renderMesh`), whether `OutlineHullLayout` takes it as it is, the cost of the weld on the largest OBJ at hand, and where the textures of the materials are bound (`CubicTextureRenderer`). Write the findings here. | — |
-| **OM1** | High | **The hull of a mesh.** `OutlineMeshHull` (static, like `OutlineRecordedHull`), one per `ModelMesh`, VAOs per width (rounded as the other sets, oldest dropped), owned by the `ModelInstance` and deleted with it; posed again when the snapshot of the shape keys changes (P-OM2). No drawing yet. | — |
+| **OM1** ✅ | High | **The hull of a mesh.** `OutlineMeshHull` (static, like `OutlineRecordedHull`), one per `ModelMesh`, VAOs per width (rounded as the other sets, oldest dropped), owned by the `ModelInstance` and deleted with it; posed again when the snapshot of the shape keys changes (P-OM2). No drawing yet. | — |
 | **OM2** | High | **Drawing: solid color.** `ShellRenderer#renderGroup` stops skipping groups without cubes; each mesh of the group is drawn with `OutlineLayerPaint#drawLayer(meshed = true)` with its mesh transform; `volumeOf` counts the bounds of the meshes for the order; color pass and depth pass; scopes (P-OM7); opacity per limb. World without a pack. | A composite with an outline on an OBJ part and on a cube part: both outlined, the OBJ part follows its shape keys, Limb and Form scopes |
 | **OM3** | High | **Color modes and textures.** Rainbow (one color and over the model), gradient (vertex positions of the hull, gradient texture by UV), Faces (P-OM5), texture modes (Replace, Multiply, Add, Screen, Mix) and the cut by the alpha of the material image (P-OM4): `bindImage`, `glowSilhouette` and the halo capture with the image of the mesh. | Every mode on an OBJ part, a material with transparent texels |
 | **OM4** | High | **Glow, halo and bloom.** The halo (capture with the own program for layers that vary), negative glow, luminous base; with a shader pack: the pack program route (`usesPackProgram`, `PackBodyMask`, `PackEmission` boost) as the cube shells get it. | Luminous and glowing outlines on an OBJ part, with and without a pack, every color mode |
@@ -85,3 +85,13 @@ No OBJ file was found in `run/` or in the resources, so nothing was measured in 
 **Cost.** Not measured (no model). The weld and the miter are linear and run once per hull; a width costs one pass over the vertices, a change of shape keys one more per width kept. Animated shape keys and an animated width together rebuild every frame (risk 1): OM1 keeps the cap of widths of the BOBJ hull and OM8 measures it.
 
 **Changes to the plan.** OM1 builds one hull per material group, with the owner kept for the scope; OM2 resolves the layers of a material group through `materialOwners` and binds for the cut the image of that group; nothing else changes.
+
+### OM1 ✅: the hull of the meshes of a group (compiled; nothing draws it yet, so there is nothing to see in game)
+
+**What was built.**
+- `OutlineMeshHull` (outline/geometry): the hull of all the meshes of one group (one material group of an OBJ part, see OM0), made with `OutlineHullLayout` with no bones, as `OutlineRecordedHull`. The vertices are taken as the VAO of the group has them: each vertex divided by 16 and turned by the `origin` and `rotate` of its mesh (`CubicCubeRenderer#moveToPivot`, `rotate`, `moveBackFromPivot`), the normals by the same turn, the UV divided by the texture size of the model. `OutlineHullLayout` welds them, so the hard edges of an OBJ do not split the hull.
+- **Shape keys (P-OM2).** What each key adds to every position and normal at full value is kept per key (zero for the meshes that do not have it). `pose(ShapeKeys)` sums them with the values of the form (only the keys the meshes have and that are not 0), and when that set of values differs from the one of the last pose, poses the layout again (`OutlineHullLayout#pose`, `light` with the smoothed normals) and counts a new pose; every width is pushed again the next time it is asked for.
+- `shell(width)`: one VAO per width in model pixels (rounded to a sixty-fourth, at most six kept, the oldest deleted), pushed by `width / 16` blocks, with its positions kept on the VAO (`ModelVAO#setPositions`) for the gradient, the sides of its vertices (`OutlineFaceSelection#sidesOf`, P-OM5) and two pieces: the hull without walls (`firstWall()` vertices) and the walls of the open edges.
+- `ModelInstance#getMeshHull(group)` makes the hull of a group on the first request (`null` for a group with no mesh, kept so it is not tried again) and `delete` deletes them with the instance.
+
+**Limits.** (1) A shape key that moves the UV moves the texture of the body but not the UV of the hull (the cut by the texture, OM3, follows the rest UV). (2) Not drawn yet (OM2).

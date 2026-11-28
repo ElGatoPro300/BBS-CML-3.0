@@ -27,6 +27,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -102,6 +103,8 @@ public class ModelInstance implements IModelInstance
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
     private final OutlineShellSet outlineShells = new OutlineShellSet();
     private OutlineBobjHull bobjHull;
+    /** The hulls of the meshes of the groups (the OBJ parts), made on the first request; a group with no mesh keeps {@code null} (see OutlineMeshHull). */
+    private final Map<ModelGroup, OutlineMeshHull> meshHulls = new HashMap<>();
 
     public ModelInstance(String id, IModel model, Animations animations, Link texture)
     {
@@ -173,6 +176,22 @@ public class ModelInstance implements IModelInstance
     public OutlineShellSet getOutlineShells()
     {
         return this.outlineShells;
+    }
+
+    /** @return the hull of the meshes of a group of the cubic model (made on the first request), or {@code null} when the group has none; render thread only */
+    public OutlineMeshHull getMeshHull(ModelGroup group)
+    {
+        if (!(this.model instanceof Model cubic))
+        {
+            return null;
+        }
+
+        if (!this.meshHulls.containsKey(group))
+        {
+            this.meshHulls.put(group, OutlineMeshHull.of(cubic, group));
+        }
+
+        return this.meshHulls.get(group);
     }
 
     public Map<ModelGroup, ModelVAO> getVaos()
@@ -383,6 +402,16 @@ public class ModelInstance implements IModelInstance
             this.bobjHull.delete();
             this.bobjHull = null;
         }
+
+        for (OutlineMeshHull hull : this.meshHulls.values())
+        {
+            if (hull != null)
+            {
+                hull.delete();
+            }
+        }
+
+        this.meshHulls.clear();
     }
 
     /* Rendering */
