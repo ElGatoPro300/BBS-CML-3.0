@@ -25,6 +25,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -40,7 +41,6 @@ import mchorse.bbs_mod.utils.resources.LinkUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
@@ -540,7 +540,8 @@ public class ModelInstance implements IModelInstance
 
                 if (built != null)
                 {
-                    BufferRenderer.drawWithGlobalProgram(built);
+                    /* With the hooks of a framebuffer form being filled, so the model writes its PBR there as the VAOs do */
+                    FramebufferEmission.drawCpuMesh(built);
                 }
             }
         }

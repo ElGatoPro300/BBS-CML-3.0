@@ -2,6 +2,7 @@ package mchorse.bbs_mod.effects.pbr.render;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
 import mchorse.bbs_mod.modifiers.material.MaterialTable;
@@ -77,5 +78,12 @@ public final class FormPbrBinder
 
         BBSRendering.trackPbrVariant(variant, link, values);
         textures.bindTexture(variant);
+
+        /* A framebuffer form being filled finds the PBR of what is bound by the link of the texture (TextureManager#bindTexture), and a variant is bound by itself: its specular and normal are the
+         * ones Iris now keeps for it (the values of the Material modifier) and the _n of the texture, so the buffer takes those */
+        if (FramebufferEmission.filling())
+        {
+            FramebufferEmission.claimVariant(variant.id, link);
+        }
     }
 }
