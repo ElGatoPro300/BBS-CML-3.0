@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
@@ -31,6 +32,14 @@ public final class ColorLimbAlpha
             return null;
         }
 
+        /* With the instance, a group made by the split of the materials of an OBJ part takes the alpha of the bone it came from */
+        Map<String, String> owners = model instanceof ModelInstance instance ? instance.materialOwners : Map.of();
+
+        if (model instanceof ModelInstance instance)
+        {
+            model = instance.model;
+        }
+
         Map<String, Float> originals = new HashMap<>();
 
         if (model instanceof Model cubic)
@@ -40,7 +49,7 @@ public final class ColorLimbAlpha
                 String limb = LimbTarget.boneId(group.id);
 
                 originals.put(limb, group.color.a);
-                group.color.a = plan.alphaOfLimb(limb, group.color.a);
+                group.color.a = plan.alphaOfLimb(LimbTarget.boneId(owners.getOrDefault(group.id, group.id)), group.color.a);
             }
         }
         else if (model instanceof BOBJModel bobj)

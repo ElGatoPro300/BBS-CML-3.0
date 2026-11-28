@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
@@ -26,9 +27,20 @@ public final class ColorLimbDraw
     private ColorLimbDraw()
     {}
 
-    /** @param draw draws the visible part of the model with the given plan */
+    /**
+     * @param model the instance of the model (or the model itself): with the instance, the groups made by the split of the materials of an OBJ part ({@code <bone>/material_<n>}) take the effects
+     *              of the bone they came from, which is the limb a modifier names
+     * @param draw draws the visible part of the model with the given plan
+     */
     public static void run(Object model, ColorPassPlan plan, Consumer<ColorPassPlan> draw)
     {
+        Map<String, String> owners = model instanceof ModelInstance instance ? instance.materialOwners : Map.of();
+
+        if (model instanceof ModelInstance instance)
+        {
+            model = instance.model;
+        }
+
         Set<String> limbs = plan.colorLimbs();
 
         if (limbs.isEmpty())
@@ -46,7 +58,7 @@ public final class ColorLimbDraw
 
             for (ModelGroup group : cubic.getAllGroups())
             {
-                String key = LimbTarget.boneId(group.id);
+                String key = LimbTarget.boneId(owners.getOrDefault(group.id, group.id));
 
                 groups.computeIfAbsent(limbs.contains(key) ? plan.forLimb(key) : base, (p) -> new HashSet<>()).add(group);
             }
