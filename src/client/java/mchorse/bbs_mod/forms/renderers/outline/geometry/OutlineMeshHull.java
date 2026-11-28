@@ -106,6 +106,24 @@ public final class OutlineMeshHull
         return (max[0] - min[0]) * 16F * (max[1] - min[1]) * 16F * (max[2] - min[2]) * 16F;
     }
 
+    /**
+     * Moves the U of each triangle by a whole number so the smallest one is between 0 and 1. The program of the outline reads the side of a cube and whether a face is exact from the whole part of
+     * the U ({@code outline_geometry.vsh}), and the UV of an OBJ often go past 1 (a texture that repeats): left as they were, the cut and the color of the texture would be shifted, or turned off
+     * from a U of 15.5. A whole number changes no texel of a texture that repeats (the wrap of the textures of the mod), and the three vertices of a triangle move together, so the image between
+     * them is the same.
+     */
+    private static void wrapU(float[] texCoords)
+    {
+        for (int triangle = 0; triangle + 5 < texCoords.length; triangle += 6)
+        {
+            float shift = (float) Math.floor(Math.min(texCoords[triangle], Math.min(texCoords[triangle + 2], texCoords[triangle + 4])));
+
+            texCoords[triangle] -= shift;
+            texCoords[triangle + 2] -= shift;
+            texCoords[triangle + 4] -= shift;
+        }
+    }
+
     private OutlineMeshHull(Model model, ModelGroup group, int vertices)
     {
         float[] texCoords = new float[vertices * 2];
@@ -139,6 +157,8 @@ public final class OutlineMeshHull
 
             at += count;
         }
+
+        wrapU(texCoords);
 
         this.layout = new OutlineHullLayout(this.rest, this.restNormals, texCoords, null, null);
         this.posed = this.rest.clone();
