@@ -168,7 +168,10 @@ public final class MobEffectDraw
         try (MobCapture ignored = capture.open())
         {
             Runnable record = () -> this.withEntityState(draw, () ->
-                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.host.entity(), 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), capture.provider(), draw.light()));
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(
+                    this.host.entity(), 0D, 0D, 0D, 0F, draw.delta(), draw.stack(),
+                    MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture()), draw.light()
+                ));
 
             if (draw.limbs() == null)
             {
@@ -311,7 +314,7 @@ public final class MobEffectDraw
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                if (!bound[0])
+                if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
                 {
                     bindTexture(draw.texture());
                     bound[0] = true;
@@ -326,7 +329,7 @@ public final class MobEffectDraw
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            if (!bound[0])
+            if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
             {
                 bindTexture(draw.texture());
                 bound[0] = true;
@@ -558,7 +561,10 @@ public final class MobEffectDraw
             return;
         }
 
-        MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.host.entity(), 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, light);
+        MinecraftClient.getInstance().getEntityRenderDispatcher().render(
+            this.host.entity(), 0D, 0D, 0D, 0F, draw.delta(), draw.stack(),
+            MobDefaultTextureResolver.filterProvider(consumers, draw.texture()), light
+        );
     }
 
     private boolean isPlain(MobDrawSpec draw)

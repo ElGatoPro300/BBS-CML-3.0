@@ -1,0 +1,259 @@
+package mchorse.bbs_mod.forms.renderers.mob;
+
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.resources.FilteredLink;
+import mchorse.bbs_mod.utils.resources.MultiLink;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.Identifier;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Resolves the active texture or layered {@link MultiLink} of a vanilla/modded mob entity
+ * and filters redundant vanilla skin overlays when a custom texture override is active.
+ */
+public final class MobDefaultTextureResolver
+{
+    private MobDefaultTextureResolver()
+    {}
+
+    public static Link resolve(Entity entity, MobForm form)
+    {
+        if (entity == null || MinecraftClient.getInstance().world == null)
+        {
+            return null;
+        }
+
+        Map<Link, Integer> captured = new LinkedHashMap<>();
+        VertexConsumerProvider provider = (RenderLayer layer) ->
+        {
+            Identifier texture = entitySkinTexture(layer);
+
+            if (texture == null)
+            {
+                return DiscardingVertexConsumer.INSTANCE;
+            }
+
+            Link link = new Link(texture.getNamespace(), texture.getPath());
+
+            if (!BBSMod.getProvider().hasAsset(link))
+            {
+                return DiscardingVertexConsumer.INSTANCE;
+            }
+
+            return new ColorCaptureConsumer(link, captured);
+        };
+
+        try (MobAnimationRenderScope scope = new MobAnimationRenderScope(entity, form, 0F))
+        {
+            MinecraftClient.getInstance().getEntityRenderDispatcher().render(
+                entity, 0D, 0D, 0D, 0F, 0F, new MatrixStack(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE
+            );
+        }
+        catch (Exception ignored)
+        {}
+
+        if (captured.isEmpty())
+        {
+            return resolvePrimaryFallback(entity);
+        }
+
+        if (captured.size() == 1)
+        {
+            return captured.keySet().iterator().next();
+        }
+
+        MultiLink multi = new MultiLink();
+
+        for (Map.Entry<Link, Integer> entry : captured.entrySet())
+        {
+            FilteredLink child = new FilteredLink(entry.getKey());
+
+            child.color = entry.getValue();
+            multi.children.add(child);
+        }
+
+        multi.recalculateId();
+
+        return multi;
+    }
+
+    public static boolean isEntitySkinLayer(RenderLayer layer)
+    {
+        return entitySkinTexture(layer) != null;
+    }
+
+    /**
+     * When a mob has a custom texture (single or {@link MultiLink}), keeps the primary body skin
+     * texture pass (all layers sharing that texture) plus equipment/armor/items/auras, while
+     * discarding secondary vanilla skin overlay layers (villager clothing, horse markings, etc.)
+     * so they do not paint over the user's texture.
+     */
+    public static VertexConsumerProvider filterProvider(VertexConsumerProvider base, Link customTexture)
+    {
+        if (customTexture == null)
+        {
+            return base;
+        }
+
+        Identifier[] primaryTexture = {null};
+
+        return (RenderLayer layer) ->
+        {
+            Identifier texture = entitySkinTexture(layer);
+
+            if (texture != null)
+            {
+                if (primaryTexture[0] == null)
+                {
+                    primaryTexture[0] = texture;
+                }
+                else if (!primaryTexture[0].equals(texture))
+                {
+                    return DiscardingVertexConsumer.INSTANCE;
+                }
+            }
+
+            return base.getBuffer(layer);
+        };
+    }
+
+    private static Identifier entitySkinTexture(RenderLayer layer)
+    {
+        if (layer == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
+        {
+            return null;
+        }
+
+        Optional<Identifier> idOpt = GlintLayers.textureOf(layer);
+
+        if (idOpt.isEmpty())
+        {
+            return null;
+        }
+
+        Identifier id = idOpt.get();
+        String path = id.getPath();
+
+        if (!path.endsWith(".png")
+            || path.startsWith("textures/atlas/")
+            || path.startsWith("textures/models/armor/")
+            || path.startsWith("textures/misc/")
+            || path.equals("textures/entity/elytra.png")
+            || path.startsWith("textures/entity/shield_")
+            || path.equals("textures/entity/trident.png")
+            || path.startsWith("textures/entity/horse/armor/")
+            || path.equals("textures/entity/creeper/creeper_armor.png")
+            || path.equals("textures/entity/wither/wither_armor.png"))
+        {
+            return null;
+        }
+
+        return id;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Link resolvePrimaryFallback(Entity entity)
+    {
+        try
+        {
+            EntityRenderer<Entity> renderer = (EntityRenderer<Entity>) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+
+            if (renderer == null)
+            {
+                return null;
+            }
+
+            Identifier texture = renderer.getTexture(entity);
+
+            if (texture == null)
+            {
+                return null;
+            }
+
+            Link link = new Link(texture.getNamespace(), texture.getPath());
+
+            return BBSMod.getProvider().hasAsset(link) ? link : null;
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
+    }
+
+    private static final class ColorCaptureConsumer implements VertexConsumer
+    {
+        private final Link link;
+        private final Map<Link, Integer> captured;
+        private boolean hasVertex;
+
+        private ColorCaptureConsumer(Link link, Map<Link, Integer> captured)
+        {
+            this.link = link;
+            this.captured = captured;
+        }
+
+        @Override
+        public VertexConsumer vertex(float x, float y, float z)
+        {
+            this.hasVertex = true;
+            this.captured.putIfAbsent(this.link, Colors.WHITE);
+
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int r, int g, int b, int a)
+        {
+            if (this.hasVertex)
+            {
+                int argb = ((a & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
+
+                if (argb != Colors.WHITE && this.captured.getOrDefault(this.link, Colors.WHITE) == Colors.WHITE)
+                {
+                    this.captured.put(this.link, argb);
+                }
+            }
+
+            return this;
+        }
+
+        @Override
+        public VertexConsumer texture(float u, float v)
+        {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlay(int u, int v)
+        {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer light(int u, int v)
+        {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z)
+        {
+            return this;
+        }
+    }
+}

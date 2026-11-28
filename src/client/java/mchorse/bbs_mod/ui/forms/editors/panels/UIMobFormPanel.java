@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
@@ -64,9 +65,21 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
 
         this.pick = new UIButton(UIKeys.FORMS_EDITOR_MODEL_PICK_TEXTURE, (b) ->
         {
-            Link link = this.form.texture.get();
+            Link explicit = this.form.texture.get();
+            Link fallback = explicit == null && FormUtilsClient.getRenderer(this.form) instanceof MobFormRenderer renderer
+                ? renderer.getDefaultTexture()
+                : null;
+            Link initial = explicit != null ? explicit : fallback;
 
-            UITexturePicker.open(this.getContext(), link, (l) -> this.form.texture.set(l));
+            UITexturePicker.open(this.getContext(), initial, (l) ->
+            {
+                if (this.form.texture.get() == null && fallback != null && fallback.equals(l))
+                {
+                    return;
+                }
+
+                this.form.texture.set(l);
+            });
         });
         this.slim = new UIToggle(UIKeys.FORMS_EDITOR_SLIM, (b) ->
         {
