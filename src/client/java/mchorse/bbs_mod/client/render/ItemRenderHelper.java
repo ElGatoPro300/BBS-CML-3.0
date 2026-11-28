@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.renderer.item.ItemDisplayContextTracker;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -26,7 +27,7 @@ public class ItemRenderHelper
 
         try
         {
-            mc.getItemModelResolver().updateForTopItem(renderState, stack, mode, world, null, 0);
+            mc.getItemModelResolver().updateForTopItem(renderState, stack, mode, world, dummy instanceof ItemOwner owner ? owner : null, 0);
             FormRenderCommands.get().render(queue -> renderState.submit(matrices, queue, light, overlay, 0));
         }
         finally

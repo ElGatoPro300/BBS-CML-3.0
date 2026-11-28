@@ -45,11 +45,28 @@ public class SoftDrawQueue
         this.batch.add(spec, new SoftDrawEntry(
             new Matrix4f(BBSRendering.getProjectionMatrix()),
             RenderSystem.getProjectionType(),
-            new Matrix4f(RenderSystem.getModelViewMatrix()),
+            new Matrix4f(BBSRendering.getModelViewMatrix()),
             SoftFogSnapshot.capture(),
             RenderSystem.getShaderLights(),
             ColorReplayView.keeping(OutlineGroupShells.bind(SoftTransparencyBrightness.keeping(draw)))
         ));
+    }
+
+    /**
+     * Takes out what is queued so far, so the draws a framebuffer form queues while it fills its buffer are flushed into that buffer alone (see {@link SoftFlushScheduler#flushNested}); the held
+     * ones are put back with {@link #restore} when it is done.
+     */
+    public List<SoftBatch.Entry<SoftDrawEntry>> hold()
+    {
+        return this.batch.drain();
+    }
+
+    public void restore(List<SoftBatch.Entry<SoftDrawEntry>> held)
+    {
+        for (SoftBatch.Entry<SoftDrawEntry> entry : held)
+        {
+            this.batch.add(entry.spec(), entry.payload());
+        }
     }
 
     public void beginFrame()

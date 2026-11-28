@@ -118,6 +118,7 @@ final class UIModelGeometryEditor
     void edited()
     {
         this.panel.preview.dirty();
+        this.panel.markGeometryEdited();
     }
 
     void save()

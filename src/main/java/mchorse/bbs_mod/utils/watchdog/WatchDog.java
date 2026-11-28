@@ -156,6 +156,11 @@ public class WatchDog implements Runnable
             Path filename = e.context();
             Path file = folder.resolve(filename);
 
+            if (isIgnoredPath(file))
+            {
+                continue;
+            }
+
             if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) && file.toFile().length() == 0)
             {
                 continue;
@@ -197,5 +202,25 @@ public class WatchDog implements Runnable
         }
 
         return true;
+    }
+
+    private boolean isIgnoredPath(Path file)
+    {
+        String name = file.getFileName() == null ? "" : file.getFileName().toString();
+
+        if (name.endsWith(".tmp"))
+        {
+            return true;
+        }
+
+        Path relative = this.folder.relativize(file);
+        String normalized = relative.toString().replace('\\', '/');
+
+        return normalized.startsWith("textures/banners/news/")
+            || normalized.equals("textures/banners/news")
+            || normalized.startsWith("textures/banners/about/")
+            || normalized.equals("textures/banners/about")
+            || normalized.startsWith("textures/banners/home/")
+            || normalized.equals("textures/banners/home");
     }
 }

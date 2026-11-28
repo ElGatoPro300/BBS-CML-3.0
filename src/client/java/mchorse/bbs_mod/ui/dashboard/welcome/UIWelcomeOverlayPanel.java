@@ -73,6 +73,10 @@ public class UIWelcomeOverlayPanel extends UIElement
         ffmpegSlide.relative(this.slideContainer).wh(1F, 1F);
         this.slides.add(ffmpegSlide);
 
+        UIElement migrationSlide = new UIWelcomeMigrationSlide(this::nextSlide);
+        migrationSlide.relative(this.slideContainer).wh(1F, 1F);
+        this.slides.add(migrationSlide);
+
         UIElement linksSlide = new UIWelcomeLinksSlide(this::startClosingAnimation, this::playIntro);
         linksSlide.relative(this.slideContainer).wh(1F, 1F);
         this.slides.add(linksSlide);

@@ -52,6 +52,12 @@ public class SoftFlushScheduler
         LevelRenderEvents.END_MAIN.register((context) -> this.flush(null));
     }
 
+    /** Draws the soft draws queued while a framebuffer form filled its buffer, back to front, into the buffer that is bound. */
+    public void flushNested()
+    {
+        this.flush(null);
+    }
+
     public void onWorldRenderBegin()
     {
         this.queue.beginFrame();
@@ -91,7 +97,8 @@ public class SoftFlushScheduler
 
         Framebuffer.bindMinecraft(target);
 
-        boolean depthTest = useDepth && this.depth.restoreInto(target);
+        boolean opaque = false;
+        boolean depthTest = useDepth && this.depth.restoreInto(target, opaque);
         List<SoftBatch.Entry<SoftDrawEntry>> entries = this.postComposite.beginFlush();
 
         try
@@ -101,6 +108,13 @@ public class SoftFlushScheduler
 
             for (SoftBatch.Entry<SoftDrawEntry> entry : entries)
             {
+                /* An entry that asks for the opaque depth (the picture of a framebuffer form with No shading) gets it put in the target; the next entry that does not ask gets the live one back */
+                if (entry.spec().opaqueDepth() != opaque)
+                {
+                    opaque = entry.spec().opaqueDepth();
+                    depthTest = useDepth && this.depth.restoreInto(target, opaque);
+                }
+
                 this.runner.run(entry.spec(), entry.payload(), depthTest);
             }
         }

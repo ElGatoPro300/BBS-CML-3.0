@@ -140,7 +140,12 @@ final class UIElementTree
 
     static void applyAllUndoData(UIElement root, MapType data)
     {
-        visitChildren(root, IUndoElement.class, true, (child) ->
+        applyAllUndoData(root, data, IUndoElement.class);
+    }
+
+    static <T extends IUndoElement> void applyAllUndoData(UIElement root, MapType data, Class<T> clazz)
+    {
+        visitChildren(root, clazz, true, (child) ->
         {
             String id = child.getUndoId();
 

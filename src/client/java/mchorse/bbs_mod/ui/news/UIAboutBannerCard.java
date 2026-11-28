@@ -6,10 +6,12 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.news.AboutEntry;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.listing.ListingChrome;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIClickable;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.UIProgressBarRenderer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -135,15 +137,16 @@ public final class UIAboutBannerCard extends UIClickable<UIAboutBannerCard>
 
     private void renderBannerImage(UIContext context, int bx, int by, int bw)
     {
+        Link link = null;
         Texture texture = null;
 
         if (this.entry.hasBanner())
         {
-            Link link = this.service.image(this.entry.banner());
+            link = this.service.aboutImage(this.entry.banner(), this.entry.name());
 
             if (link != null)
             {
-                texture = BBSModClient.getTextures().getTexture(link, GL11.GL_LINEAR);
+                texture = BBSModClient.getTextures().getTextureAsync(link, GL11.GL_LINEAR);
             }
         }
 
@@ -191,6 +194,20 @@ public final class UIAboutBannerCard extends UIClickable<UIAboutBannerCard>
             context.batcher.gradientVBox(bx, by, bx + bw, by + BANNER_H, top, bottom);
             context.batcher.icon(watermark, Colors.setA(Colors.WHITE, 0.25F),
                 bx + bw / 2F, by + BANNER_H / 2F, 0.5F, 0.5F);
+
+            boolean downloading = this.entry.hasBanner() && this.service.isAboutImageDownloading(this.entry.banner());
+            boolean loadingGpu = link != null && BBSModClient.getTextures().isTextureLoading(link);
+
+            if ((downloading || loadingGpu) && bw > 36)
+            {
+                FontRenderer font = context.batcher.getFont();
+                String statusText = font.limitToWidth((downloading
+                    ? UIKeys.NEWS_STATUS_DOWNLOADING
+                    : UIKeys.NEWS_STATUS_LOADING).get(), bw - 16);
+
+                context.batcher.text(statusText, bx + 8, by + BANNER_H - 18, 0xCCFFFFFF, true);
+                UIProgressBarRenderer.render(context, bx + 8, by + BANNER_H - 7, bw - 16, 4, -1F);
+            }
         }
     }
 

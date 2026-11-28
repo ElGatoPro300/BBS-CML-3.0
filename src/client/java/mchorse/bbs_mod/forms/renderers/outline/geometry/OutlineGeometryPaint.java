@@ -3,6 +3,8 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
+import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
@@ -151,10 +153,70 @@ final class OutlineGeometryPaint
             || style.mode() == OutlineGeometryColorMode.FACES && !meshed;
     }
 
+    /**
+     * Inside a framebuffer form, a luminous layer (or one with a glow) whose color varies over the model writes its own colors as emission: the program of the outline gets the strength and
+     * {@link FramebufferEmission#outlineEmits} tells {@code onProgram} to open the second attachment for it. Any other layer asks for none.
+     */
+    static void emission(GlProgram program, OutlineGeometryStyle style)
+    {
+        float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
+        /* Only the program of the outline that paints the buffer emits: the one that captures a halo writes into the target of the glow, and would leave the flag on for the draws after it */
+        boolean emits = FramebufferEmission.filling() && strength > 0F && varies(style, false) && program == BBSShaders.getOutlineGeometry();
+
+        if (program == BBSShaders.getOutlineGeometry())
+        {
+            FramebufferEmission.outlineEmits(emits);
+        }
+
+        setFloat(program, "EmissionOut", emits ? strength : 0F);
+    }
+
+    /**
+     * Inside a framebuffer form, a luminous layer (or one with a glow) whose color varies over the model and is drawn by the program of the model (the first draw of a form with a tint, a paint or a
+     * grade) writes the color it draws as emission, through the {@code OutlineEmission} of {@code model.fsh}.
+     *
+     * @return whether it was asked, to be taken back with {@link #modelEmissionOff} after the draw
+     */
+    static boolean modelEmission(GlProgram program, OutlineGeometryStyle style)
+    {
+        float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
+
+        if (!FramebufferEmission.filling() || strength <= 0F || !varies(style, false) || program != BBSShaders.getModel())
+        {
+            return false;
+        }
+
+        setFloat(program, "OutlineEmission", strength);
+        FramebufferEmission.noteEmission();
+
+        return true;
+    }
+
+    static void modelEmissionOff(GlProgram program)
+    {
+        setFloat(program, "OutlineEmission", 0F);
+    }
+
+    /** The own program writes no emission any more (see {@link #apply}): the layers that follow do not ask for it. */
+    static void emissionOff(GlProgram program)
+    {
+        FramebufferEmission.outlineEmits(false);
+        setFloat(program, "EmissionOut", 0F);
+    }
+
     /** Tells the own program to write the radiance of a halo instead of the color of the outline. */
     static void capture(GlProgram program, boolean on)
     {
         setInt(program, "Capture", on ? 1 : 0);
+    }
+
+    /**
+     * @return whether a luminous layer is given a fixed upward normal: only without a shader pack, where the own program ignores the normals anyway. Under a pack the layer keeps the real
+     *         normals of its faces, as the shells of the model forms do (their normals are in the mesh), so every family lights its luminous outline the same way
+     */
+    static boolean upNormals(boolean luminous)
+    {
+        return luminous && !VanillaFormColorPass.usesPack();
     }
 
     /** Tells the own program whether the outline is lit like the model. */
@@ -271,6 +333,9 @@ final class OutlineGeometryPaint
         setInt(program, "TextureAlpha", available && style.alphaMask() ? 1 : 0);
     }
 
+    /** The strength of the emission an outline layer writes with its own colors, per unit of its luminous base (1) and of its glow: the same as the flat redraw of a layer of one color gives, so a gradient blooms as much as a solid color (it was this way when the bloom of the billboards worked). */
+    private static final float EMISSION_STRENGTH = 1F;
+
     /**
      * @param opacity       the opacity of the form, which the alpha of the style is multiplied by
      * @param groupToModel  the matrix that takes a position of the geometry to the space of the form, read only with the
@@ -283,6 +348,10 @@ final class OutlineGeometryPaint
     {
         boolean faces = style.mode() == OutlineGeometryColorMode.FACES;
         boolean rainbow = style.mode() == OutlineGeometryColorMode.RAINBOW;
+
+        /* Inside a framebuffer form a luminous layer whose color varies over the model writes its own colors as emission (see FramebufferEmission#outlineEmits) */
+        emission(program, style);
+
         /* A geometry with no space of the form (a mob) has no gradient: it takes the first color */
         OutlineGradient spread = groupToModel != null && bounds != null ? style.asGradient(clock(style)) : null;
         boolean colored = spread != null;

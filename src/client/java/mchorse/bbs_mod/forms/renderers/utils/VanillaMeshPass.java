@@ -7,6 +7,8 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -90,6 +92,10 @@ public final class VanillaMeshPass
             consumers.endBatch();
             consumers.setSubstitute(null);
         }
+        finally
+        {
+            FramebufferEmission.afterDraw();
+        }
     }
 
     /** Draws vanilla layers once with the program an effect chose ({@code null}: vanilla's own). */
@@ -105,6 +111,8 @@ public final class VanillaMeshPass
     )
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        float gain = effect != null && FramebufferEmission.filling() ? MobPackColorPass.gainOf(color) : 1F;
+        MobPackColorPass.applyGain(gain);
         RenderPipeline pipeline = effect != null
             ? BBSShaders.pipelineOf(effect)
             : (mode == SoftDrawMode.NOSHADING ? BBSShaders.getModelCapturePipeline() : null);
@@ -113,6 +121,7 @@ public final class VanillaMeshPass
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
+                FramebufferEmission.coverOpacity(color.a);
                 GlStateManager._enableBlend();
 
                 if (mode.queued())
@@ -129,10 +138,18 @@ public final class VanillaMeshPass
                     pack.accept(layer);
                 }
             });
-            consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+            consumers.setSubstitute(BBSRendering.getColorConsumer(gain == 1F ? color : MobPackColorPass.unitOf(color, gain)));
             draw.draw(stack, consumers, illumination, overlay);
             consumers.endBatch();
             consumers.setSubstitute(null);
+        }
+        finally
+        {
+            if (gain != 1F)
+            {
+                ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
+            }
+            FramebufferEmission.afterDraw();
         }
     }
 

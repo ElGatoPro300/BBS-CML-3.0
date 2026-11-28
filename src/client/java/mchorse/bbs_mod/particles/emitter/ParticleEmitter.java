@@ -468,6 +468,9 @@ public class ParticleEmitter
     private static final RenderPipeline UI_PARTICLE_PIPELINE = RenderPipelines.register(
         RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/ui_particle"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/position_tex_color"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/position_tex_color"))
+            .withSampler("Sampler0")
             .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.TRIANGLES)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))

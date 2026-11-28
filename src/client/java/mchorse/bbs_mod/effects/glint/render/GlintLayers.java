@@ -4,6 +4,9 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
+import mchorse.bbs_mod.mixin.client.RenderSetupAccessor;
+import mchorse.bbs_mod.mixin.client.RenderSetupTextureAccessor;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
@@ -23,6 +26,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The glint as a render layer of its own, for what vanilla draws through vertex consumers (items, armor, the head item).
@@ -120,6 +124,18 @@ public final class GlintLayers
         }
 
         return MASKED.computeIfAbsent(List.of(family, soft, texture), (key) -> build(family, soft, texture));
+    }
+
+    public static Optional<Identifier> textureOf(RenderType layer)
+    {
+        if (layer == null)
+        {
+            return Optional.empty();
+        }
+        RenderSetup setup = ((RenderLayerAccessor) layer).bbs$getRenderSetup();
+        Object texture = ((RenderSetupAccessor) (Object) setup).bbs$getTextures().get("Sampler0");
+
+        return texture instanceof RenderSetupTextureAccessor accessor ? Optional.ofNullable(accessor.bbs$getLocation()) : Optional.empty();
     }
 
     public static void beginDraw(RenderType layer)

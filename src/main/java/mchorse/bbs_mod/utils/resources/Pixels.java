@@ -29,7 +29,7 @@ public class Pixels
     public static Pixels fromPNGStream(InputStream stream) throws IOException
     {
         ByteBuffer image = IOUtils.readByteBuffer(stream, 8 * 1024);
-        ByteBuffer pixels;
+        ByteBuffer pixels = null;
         int w;
         int h;
         int bitsPerPixel;
@@ -50,6 +50,11 @@ public class Pixels
             bitsPerPixel = bits.get(0);
 
             pixels = STBImage.stbi_load_from_memory(image, width, height, bits, 0);
+
+            if (pixels == null)
+            {
+                throw new RuntimeException("Failed to decode image: " + STBImage.stbi_failure_reason());
+            }
 
             /* Convert grayscale to RGBA */
             if (bitsPerPixel <= 2)
@@ -77,8 +82,19 @@ public class Pixels
                 bitsPerPixel = 4;
             }
         }
+        catch (Throwable throwable)
+        {
+            if (pixels != null)
+            {
+                MemoryUtil.memFree(pixels);
+            }
 
-        MemoryUtil.memFree(image);
+            throw throwable;
+        }
+        finally
+        {
+            MemoryUtil.memFree(image);
+        }
 
         return new Pixels(pixels, w, h, bitsPerPixel);
     }

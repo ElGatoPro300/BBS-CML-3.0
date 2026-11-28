@@ -69,30 +69,7 @@ public final class ImmediateDraw
                     GL30.glBindVertexArray(vao);
                     int vertexBuffer = ((GlGpuBufferAccessor) format.uploadImmediateVertexBuffer(buffer.vertexBuffer())).bbs$getId();
                     GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
-                    for (VertexFormatElement element : format.getElements())
-                    {
-                        int index = GL20.glGetAttribLocation(shader.getProgramId(), format.getElementName(element));
-                        if (index < 0)
-                        {
-                            /* Iris rewrites vanilla attribute names in shader-pack programs. */
-                            index = GL20.glGetAttribLocation(shader.getProgramId(), "iris_" + format.getElementName(element));
-                        }
-                        if (index < 0)
-                        {
-                            continue;
-                        }
-                        int type = GlConst.toGl(element.type());
-                        if ((element == VertexFormatElement.UV1 || element == VertexFormatElement.UV2) && element.type() != VertexFormatElement.Type.FLOAT)
-                        {
-                            GL30.glVertexAttribIPointer(index, element.count(), type, format.getVertexSize(), format.getOffset(element));
-                        }
-                        else
-                        {
-                            boolean normalized = element.normalized();
-                            GL20.glVertexAttribPointer(index, element.count(), type, normalized, format.getVertexSize(), format.getOffset(element));
-                        }
-                        GL20.glEnableVertexAttribArray(index);
-                    }
+                    bindAttributes(shader, format);
                     drawElements(parameters);
                 }
                 finally
@@ -100,6 +77,95 @@ public final class ImmediateDraw
                     GL30.glDeleteVertexArrays(vao);
                 }
             }
+        }
+    }
+
+    /** Owns an uploaded vertex buffer; the source BuiltBuffer may be released immediately. */
+    public static final class Mesh implements AutoCloseable
+    {
+        private final MeshData.DrawState parameters;
+        private int buffer;
+
+        private Mesh(MeshData built)
+        {
+            this.parameters = built.drawState();
+            try (RenderPassState state = new RenderPassState())
+            {
+                this.buffer = GL15.glGenBuffers();
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.buffer);
+                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, built.vertexBuffer(), GL15.GL_STATIC_DRAW);
+            }
+        }
+
+        @Override
+        public void close()
+        {
+            if (this.buffer != 0)
+            {
+                GL15.glDeleteBuffers(this.buffer);
+            }
+            this.buffer = 0;
+        }
+    }
+
+    public static Mesh upload(MeshData buffer)
+    {
+        try (buffer)
+        {
+            return new Mesh(buffer);
+        }
+    }
+
+    /** Draws retained geometry without re-uploading vertices or changing the render target. */
+    public static void draw(Mesh mesh, RenderPipeline pipeline, GlProgram shader, Matrix4f modelView)
+    {
+        if (mesh.buffer == 0 || shader == null || shader == GlProgram.INVALID_PROGRAM)
+        {
+            return;
+        }
+
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView))
+        {
+            int vao = GL30.glGenVertexArrays();
+            try
+            {
+                GL30.glBindVertexArray(vao);
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, mesh.buffer);
+                bindAttributes(shader, mesh.parameters.format());
+                drawElements(mesh.parameters);
+            }
+            finally
+            {
+                GL30.glDeleteVertexArrays(vao);
+            }
+        }
+    }
+
+    private static void bindAttributes(GlProgram shader, VertexFormat format)
+    {
+        for (VertexFormatElement element : format.getElements())
+        {
+            int index = GL20.glGetAttribLocation(shader.getProgramId(), format.getElementName(element));
+            if (index < 0)
+            {
+                /* Iris rewrites vanilla attribute names in shader-pack programs. */
+                index = GL20.glGetAttribLocation(shader.getProgramId(), "iris_" + format.getElementName(element));
+            }
+            if (index < 0)
+            {
+                continue;
+            }
+            int type = GlConst.toGl(element.type());
+            if ((element == VertexFormatElement.UV1 || element == VertexFormatElement.UV2) && element.type() != VertexFormatElement.Type.FLOAT)
+            {
+                GL30.glVertexAttribIPointer(index, element.count(), type, format.getVertexSize(), format.getOffset(element));
+            }
+            else
+            {
+                boolean normalized = element.normalized();
+                GL20.glVertexAttribPointer(index, element.count(), type, normalized, format.getVertexSize(), format.getOffset(element));
+            }
+            GL20.glEnableVertexAttribArray(index);
         }
     }
 

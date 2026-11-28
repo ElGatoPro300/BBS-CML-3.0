@@ -565,7 +565,7 @@ public class BBSShaders
         });
     }
 
-    public static void uniformInt(GlProgram shader, String name, int value)
+    public static void uniformInt(GlProgram shader, String name, int... values)
     {
         withProgram(shader, program ->
         {
@@ -573,7 +573,14 @@ public class BBSShaders
 
             if (location >= 0)
             {
-                GL20.glUniform1i(location, value);
+                if (values.length == 1)
+                {
+                    GL20.glUniform1i(location, values[0]);
+                }
+                else if (values.length == 2)
+                {
+                    GL20.glUniform2i(location, values[0], values[1]);
+                }
             }
         });
     }

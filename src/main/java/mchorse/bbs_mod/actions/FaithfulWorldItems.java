@@ -88,6 +88,11 @@ final class FaithfulWorldItems
             }
             if (id.isEmpty() || this.applied.get(id) == frame && !frame.relative.get())
             {
+                /* No new clip on this tick: the item moves by itself, from the position and the velocity that the last clip gave it */
+                if (item != null)
+                {
+                    ((RecordedWorldItem) item).bbs$setSimulating(true);
+                }
                 continue;
             }
             if (item == null)
@@ -138,6 +143,8 @@ final class FaithfulWorldItems
                 }
                 item.setPos(x, y, z);
                 item.setDeltaMovement(frame.velocityX.get(), frame.velocityY.get(), frame.velocityZ.get());
+                /* On the tick of a clip the item stays where the clip put it, as a recording with one clip per tick always did */
+                ((RecordedWorldItem) item).bbs$setSimulating(false);
                 item.setInvisible(frame.removed.get());
                 player.getRecordedSession().bind(id, item);
             }

@@ -294,7 +294,8 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         boolean sphere = this.form.parameters().mode() == 2;
         Link texture = this.form.texture.get();
 
-        if (defer && !picking && !BBSRendering.isIrisShadowPass()
+        /* A shadow bake draws at once: queued, its draw would run later in the main pass with the matrices of the bake */
+        if (defer && !picking && !BBSRendering.isIrisShadowPass() && !BBSRendering.isExternalShadowPass()
             && BBSModClient.getFluidDraws().enqueue(surface, stack, shader, overlay, light, texture, color, sphere))
         {
             return;

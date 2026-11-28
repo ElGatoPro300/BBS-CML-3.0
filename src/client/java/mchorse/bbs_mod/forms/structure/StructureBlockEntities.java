@@ -72,6 +72,23 @@ public class StructureBlockEntities
         StructureColor effects
     )
     {
+        this.render(form, data, matrices, consumers, light, tint, formOpacity, inert, effects, 0F, StructureFilter.NONE);
+    }
+
+    public void render(
+        StructureForm form,
+        StructureRenderData data,
+        PoseStack matrices,
+        CustomVertexConsumerProvider consumers,
+        int light,
+        Color tint,
+        float formOpacity,
+        boolean inert,
+        StructureColor effects,
+        float tickDelta,
+        StructureFilter filter
+    )
+    {
         int depth = RENDER_DEPTH.get();
 
         if (depth >= MAX_RECURSION_DEPTH || data == null)
@@ -83,7 +100,7 @@ public class StructureBlockEntities
 
         try
         {
-            this.renderInternal(form, data, matrices, consumers, light, tint, formOpacity, inert, effects);
+            this.renderInternal(form, data, matrices, consumers, light, tint, formOpacity, inert, effects, tickDelta, filter);
         }
         finally
         {
@@ -100,7 +117,9 @@ public class StructureBlockEntities
         Color tint,
         float formOpacity,
         boolean inert,
-        StructureColor effects
+        StructureColor effects,
+        float tickDelta,
+        StructureFilter filter
     )
     {
         if (!this.ensureInitialized(data))
@@ -152,7 +171,7 @@ public class StructureBlockEntities
 
             try (CustomVertexConsumerProvider.LayerScope scope = effect == null ? null : consumers.withLayerState(BBSShaders.pipelineOf(effect), null, null, true))
             {
-                drawn[0] = this.drawBlockEntities(form, matrices, consumers, targetWorld, dispatcher, shells, max, light);
+                drawn[0] = this.drawBlockEntities(form, matrices, consumers, targetWorld, dispatcher, shells, max, light, tickDelta, filter);
                 if (effect != null || hook != null)
                 {
                     consumers.endBatch();
@@ -211,7 +230,9 @@ public class StructureBlockEntities
         BlockEntityRenderDispatcher dispatcher,
         OutlineMobShells.Scope shells,
         int max,
-        int light
+        int light,
+        float tickDelta,
+        StructureFilter filter
     )
     {
         int[] index = {0};
@@ -221,9 +242,13 @@ public class StructureBlockEntities
         {
             FormRenderCommands.get().render((queue) ->
             {
-                for (BlockEntity blockEntity : this.entities)
+                int total = this.entities.size();
+                for (int item = 0; item < total; item++)
                 {
+                    BlockEntity blockEntity = this.entities.get(item);
                     BlockPos pos = blockEntity.getBlockPos();
+                    if (filter != null && filter.isActive() && !filter.test(
+                        pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, item, total)) continue;
 
                     if (this.errored.contains(pos))
                     {
@@ -247,7 +272,7 @@ public class StructureBlockEntities
 
                     try
                     {
-                        BlockEntityRenderState state = dispatcher.tryExtractRenderState(blockEntity, 0F, null);
+                        BlockEntityRenderState state = dispatcher.tryExtractRenderState(blockEntity, form.animateBlockEntities.get() ? tickDelta : 0F, null);
 
                         if (state != null)
                         {

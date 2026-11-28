@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -311,6 +312,7 @@ final class OutlineMobWalls
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
         Vector3f position = new Vector3f();
         Vector3f normal = new Vector3f();
+        boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
         boolean mirrored = matrix.determinant() < 0F;
         int r = channel(color[0]);
         int g = channel(color[1]);
@@ -388,13 +390,12 @@ final class OutlineMobWalls
                     position.set(corners[corner * 3], corners[corner * 3 + 1], corners[corner * 3 + 2]);
                     matrix.transformPosition(position);
 
-
                     builder.addVertex(position.x, position.y, position.z)
                         .setColor(wr, wg, wb, wa)
                         .setUv((uv == null ? 0F : uv.u(corners[corner * 3], corners[corner * 3 + 1])) + (faces && sideColors == null ? 2F * shown : 0F), uv == null ? 0F : uv.v(corners[corner * 3], corners[corner * 3 + 1]))
                         .setOverlay(OverlayTexture.NO_OVERLAY)
                         .setLight(luminous ? LightTexture.FULL_BRIGHT : light)
-                        .setNormal(luminous ? 0F : normal.x, luminous ? 1F : normal.y, luminous ? 0F : normal.z);
+                        .setNormal(upNormals ? 0F : normal.x, upNormals ? 1F : normal.y, upNormals ? 0F : normal.z);
                 }
             }
         }
@@ -431,7 +432,9 @@ final class OutlineMobWalls
 
         try
         {
+            FramebufferEmission.onProgram(program);
             ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
+            FramebufferEmission.afterDraw();
         }
         finally
         {
@@ -689,6 +692,7 @@ final class OutlineMobWalls
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
         Vector3f position = new Vector3f();
         Vector3f normal = new Vector3f();
+        boolean upNormals = OutlineGeometryPaint.upNormals(luminous);
         boolean mirrored = matrix.determinant() < 0F;
         int[] order = {0, 1, 2, 0, 2, 3};
 
@@ -734,13 +738,12 @@ final class OutlineMobWalls
 
                     matrix.transformPosition(position.set(corners[corner * 2], corners[corner * 2 + 1], z));
 
-
                     builder.addVertex(position.x, position.y, position.z)
                         .setColor(r, g, b, a)
                         .setUv((uv == null ? 0F : uv.u(corners[corner * 2], corners[corner * 2 + 1])) + (faces && sideColors == null ? 2F * side : 0F), uv == null ? 0F : uv.v(corners[corner * 2], corners[corner * 2 + 1]))
                         .setOverlay(OverlayTexture.NO_OVERLAY)
                         .setLight(luminous ? LightTexture.FULL_BRIGHT : light)
-                        .setNormal(luminous ? 0F : normal.x, luminous ? 1F : normal.y, luminous ? 0F : normal.z);
+                        .setNormal(upNormals ? 0F : normal.x, upNormals ? 1F : normal.y, upNormals ? 0F : normal.z);
                 }
             }
         }
@@ -770,7 +773,9 @@ final class OutlineMobWalls
 
         try
         {
+            FramebufferEmission.onProgram(program);
             ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
+            FramebufferEmission.afterDraw();
         }
         finally
         {

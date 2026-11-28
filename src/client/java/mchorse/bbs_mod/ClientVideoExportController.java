@@ -143,6 +143,11 @@ final class ClientVideoExportController
         if (videoRecorder != null && videoRecorder.isRecording())
         {
             videoRecorder.stopRecording();
+
+            if (BBSModClient.getDashboard() != null)
+            {
+                BBSModClient.getDashboard().getEasterEggs().onVideoExported();
+            }
         }
 
         BBSRendering.setCustomSize(false, 0, 0);

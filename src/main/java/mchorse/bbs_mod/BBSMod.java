@@ -282,7 +282,7 @@ public class BBSMod implements ModInitializer
     public static final EntityType<GunProjectileEntity> GUN_PROJECTILE_ENTITY = Registry.register(
         BuiltInRegistries.ENTITY_TYPE,
         Identifier.fromNamespaceAndPath(MOD_ID, "gun_projectile"),
-        EntityType.Builder.of(GunProjectileEntity::new, MobCategory.CREATURE)
+        EntityType.Builder.of(GunProjectileEntity::new, MobCategory.MISC)
             .sized(0.25F, 0.25F)
             .clientTrackingRange(24)
             .updateInterval(1)

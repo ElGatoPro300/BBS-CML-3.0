@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
@@ -43,6 +45,12 @@ public class RenderLayerMixin
     private void bbs$restoreFormTarget(MeshData buffer, CallbackInfo info)
     {
         FormUtilsClient.getProvider().restoreDrawTarget();
+        if (FramebufferEmission.inFill())
+        {
+            RenderType layer = (RenderType) (Object) this;
+            RenderPipeline pipeline = FormUtilsClient.getProvider().resolvePipeline(layer.pipeline());
+            FramebufferEmission.onProgram(BBSShaders.program(pipeline));
+        }
     }
     @Inject(method = "draw", at = @At("HEAD"))
     public void onDraw(MeshData buffer, CallbackInfo info)
@@ -62,6 +70,7 @@ public class RenderLayerMixin
     @Inject(method = "draw", at = @At("RETURN"))
     public void onDrawEnd(MeshData buffer, CallbackInfo info)
     {
+        FramebufferEmission.afterDraw();
         GlintLayers.endDraw((RenderType) (Object) this);
     }
 }

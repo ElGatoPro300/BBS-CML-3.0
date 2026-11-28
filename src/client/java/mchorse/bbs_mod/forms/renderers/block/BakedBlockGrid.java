@@ -1,0 +1,430 @@
+package mchorse.bbs_mod.forms.renderers.block;
+
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
+import mchorse.bbs_mod.forms.structure.BakedBuffer;
+import mchorse.bbs_mod.forms.structure.BakedStructure;
+import mchorse.bbs_mod.forms.structure.StructureLighting;
+import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
+import mchorse.bbs_mod.forms.structure.TransformingVertexConsumer;
+
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LightChunk;
+import net.minecraft.world.level.chunk.LightChunkGetter;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.Objects;
+
+/**
+ * Pre-tessellated, face-culled mesh cache for a repeated {@link mchorse.bbs_mod.forms.forms.BlockForm}.
+ * Re-bakes only when block state, biome, fluid flag, or {@link BlockGridLayout} changes,
+ * culling internal faces between touching cells for high performance even on large volumes.
+ */
+public class BakedBlockGrid
+{
+    private final BlockMeshAdapter mesh = new BlockMeshAdapter();
+
+    private BlockState cachedState;
+    private String cachedBiome;
+    private boolean cachedRenderFluid;
+    private BlockGridLayout cachedLayout;
+
+    private BakedBuffer blockMesh;
+    private BakedBuffer fluidMesh;
+    private RenderType blockLayer;
+
+    public void draw(
+        BlockState state,
+        String biomeId,
+        boolean renderFluid,
+        BlockGridLayout layout,
+        PoseStack matrices,
+        CustomVertexConsumerProvider consumers,
+        int light,
+        int overlay
+    )
+    {
+        this.ensureBaked(state, biomeId, renderFluid, layout);
+
+        PoseStack.Pose entry = matrices.last();
+        Matrix4f pose = entry.pose();
+        Matrix3f normalMatrix = entry.normal();
+        int blockLight = light & 0xFFFF;
+        int skyLight = (light >>> 16) & 0xFFFF;
+
+        if (this.blockMesh != null && this.blockMesh.data() != null && this.blockMesh.vertexCount() > 0)
+        {
+            replay(consumers.getBuffer(this.blockLayer), this.blockMesh, pose, normalMatrix, blockLight, skyLight, overlay);
+        }
+
+        if (this.fluidMesh != null && this.fluidMesh.data() != null && this.fluidMesh.vertexCount() > 0)
+        {
+            replay(consumers.getBuffer(Sheets.translucentItemSheet()), this.fluidMesh, pose, normalMatrix, blockLight, skyLight, overlay);
+        }
+    }
+
+    public void reset()
+    {
+        this.cachedState = null;
+        this.cachedBiome = null;
+        this.cachedLayout = null;
+        this.blockMesh = null;
+        this.fluidMesh = null;
+        this.blockLayer = null;
+    }
+
+    private void ensureBaked(BlockState state, String biomeId, boolean renderFluid, BlockGridLayout layout)
+    {
+        if (Objects.equals(this.cachedState, state)
+            && Objects.equals(this.cachedBiome, biomeId)
+            && this.cachedRenderFluid == renderFluid
+            && Objects.equals(this.cachedLayout, layout))
+        {
+            return;
+        }
+
+        this.cachedState = state;
+        this.cachedBiome = biomeId;
+        this.cachedRenderFluid = renderFluid;
+        this.cachedLayout = layout;
+        this.blockMesh = null;
+        this.fluidMesh = null;
+        this.blockLayer = this.mesh.layer(state);
+
+        BlockMeshAdapter manager = this.mesh;
+        GridRenderView view = new GridRenderView(state, biomeId, layout);
+        boolean cull = layout.hasTouchingNeighbors();
+        boolean skipInterior = cull && !layout.hollow && state.isSolidRender();
+
+        if (state.getRenderShape() == RenderShape.MODEL)
+        {
+            this.blockMesh = bakeBlocks(manager, view, state, layout, cull, skipInterior);
+        }
+
+        FluidState fluid = state.getFluidState();
+
+        if (renderFluid && !fluid.isEmpty())
+        {
+            this.fluidMesh = bakeFluids(manager, view, state, fluid, layout, cull);
+        }
+    }
+
+    private static BakedBuffer bakeBlocks(
+        BlockMeshAdapter manager,
+        GridRenderView view,
+        BlockState state,
+        BlockGridLayout layout,
+        boolean cull,
+        boolean skipInterior
+    )
+    {
+        BlockStateModel model = manager.getModel(state);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, BakedStructure.BAKED_FORMAT);
+        PoseStack stack = new PoseStack();
+        RandomSource random = RandomSource.create();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int y = 0; y < layout.repeatY; y++)
+        {
+            for (int z = 0; z < layout.repeatZ; z++)
+            {
+                for (int x = 0; x < layout.repeatX; x++)
+                {
+                    if (!layout.isOccupied(x, y, z))
+                    {
+                        continue;
+                    }
+
+                    if (skipInterior && !layout.isShellCell(x, y, z))
+                    {
+                        continue;
+                    }
+
+                    pos.set(x, y, z);
+                    random.setSeed(42L);
+                    stack.pushPose();
+                    stack.translate(layout.cellOffset(x), layout.cellOffset(y), layout.cellOffset(z));
+                    manager.render(view, state, cull ? pos : BlockPos.ZERO, stack, builder, cull, OverlayTexture.NO_OVERLAY);
+                    stack.popPose();
+                }
+            }
+        }
+
+        return endAndNormalize(builder);
+    }
+
+    private static BakedBuffer bakeFluids(
+        BlockMeshAdapter manager,
+        GridRenderView view,
+        BlockState state,
+        FluidState fluid,
+        BlockGridLayout layout,
+        boolean cull
+    )
+    {
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, BakedStructure.BAKED_FORMAT);
+        TransformingVertexConsumer consumer = new TransformingVertexConsumer(new Matrix4f(), new Matrix3f());
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        for (int y = 0; y < layout.repeatY; y++)
+        {
+            for (int z = 0; z < layout.repeatZ; z++)
+            {
+                for (int x = 0; x < layout.repeatX; x++)
+                {
+                    if (!layout.isOccupied(x, y, z))
+                    {
+                        continue;
+                    }
+
+                    if (cull)
+                    {
+                        pos.set(x, y, z);
+                        consumer.target(builder, x & ~15, y & ~15, z & ~15);
+                        manager.renderFluid(pos, view, consumer, state, fluid);
+                    }
+                    else
+                    {
+                        consumer.target(builder, layout.cellOffset(x), layout.cellOffset(y), layout.cellOffset(z));
+                        manager.renderFluid(BlockPos.ZERO, view, consumer, state, fluid);
+                    }
+                }
+            }
+        }
+
+        return endAndNormalize(builder);
+    }
+
+    private static void replay(
+        VertexConsumer out,
+        BakedBuffer baked,
+        Matrix4f pose,
+        Matrix3f normalMatrix,
+        int blockLight,
+        int skyLight,
+        int overlay
+    )
+    {
+        Vector4f position = new Vector4f();
+        Vector3f normal = new Vector3f();
+        ByteBuffer buf = baked.data();
+        int count = baked.vertexCount();
+
+        for (int i = 0; i < count; i++)
+        {
+            int base = i * BakedBuffer.STRIDE;
+
+            position.set(buf.getFloat(base), buf.getFloat(base + 4), buf.getFloat(base + 8), 1F);
+            pose.transform(position);
+
+            int r = buf.get(base + 12) & 0xFF;
+            int g = buf.get(base + 13) & 0xFF;
+            int b = buf.get(base + 14) & 0xFF;
+            int a = buf.get(base + 15) & 0xFF;
+            float u = buf.getFloat(base + 16);
+            float v = buf.getFloat(base + 20);
+
+            normal.set(buf.get(base + 28) / 127F, buf.get(base + 29) / 127F, buf.get(base + 30) / 127F);
+            normalMatrix.transform(normal);
+
+            out.addVertex(position.x, position.y, position.z)
+                .setColor(r, g, b, a)
+                .setUv(u, v)
+                .setOverlay(overlay)
+                .setUv2(blockLight, skyLight)
+                .setNormal(normal.x, normal.y, normal.z);
+        }
+    }
+
+    private static BakedBuffer endAndNormalize(BufferBuilder builder)
+    {
+        MeshData built = builder.build();
+
+        if (built == null)
+        {
+            return null;
+        }
+
+        MeshData.DrawState params = built.drawState();
+        int count = params.vertexCount();
+        VertexFormat format = params.format();
+        int stride = format.getVertexSize();
+        ByteBuffer source = built.vertexBuffer();
+        int base = source.position();
+        ByteBuffer copy = ByteBuffer.allocate(count * BakedBuffer.STRIDE).order(ByteOrder.nativeOrder());
+
+        if (stride == BakedBuffer.STRIDE && BakedStructure.BAKED_FORMAT.equals(format))
+        {
+            copy.put(0, source, base, count * BakedBuffer.STRIDE);
+        }
+        else
+        {
+            int posOff = format.getOffset(VertexFormatElement.POSITION);
+            int colOff = format.getOffset(VertexFormatElement.COLOR);
+            int uvOff = format.getOffset(VertexFormatElement.UV0);
+            int lightOff = format.getOffset(VertexFormatElement.UV2);
+            int normOff = format.getOffset(VertexFormatElement.NORMAL);
+
+            if (posOff < 0 || colOff < 0 || uvOff < 0 || lightOff < 0 || normOff < 0)
+            {
+                built.close();
+
+                return null;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                int src = base + i * stride;
+                int dst = i * BakedBuffer.STRIDE;
+
+                copy.put(dst, source, src + posOff, 12);
+                copy.put(dst + 12, source, src + colOff, 4);
+                copy.put(dst + 16, source, src + uvOff, 8);
+                copy.put(dst + 24, source, src + lightOff, 4);
+                copy.put(dst + 28, source, src + normOff, 3);
+            }
+        }
+
+        built.close();
+
+        return new BakedBuffer(copy, count);
+    }
+
+    /**
+     * O(1) virtual {@link BlockAndTintGetter} backed directly by {@link BlockGridLayout}
+     * so vanilla face culling and AO resolve touching neighbors without allocating a map.
+     */
+    private static final class GridRenderView implements BlockAndTintGetter
+    {
+        private final BlockState state;
+        private final Biome biome;
+        private final BlockGridLayout layout;
+        private final boolean touching;
+        private final LevelLightEngine lighting;
+
+        private GridRenderView(BlockState state, String biomeId, BlockGridLayout layout)
+        {
+            this.state = state;
+            this.biome = StructureRenderWorld.resolveBiome(biomeId);
+            this.layout = layout;
+            this.touching = layout.hasTouchingNeighbors();
+            this.lighting = new LevelLightEngine(new LightChunkGetter()
+            {
+                @Nullable
+                @Override
+                public LightChunk getChunkForLighting(int chunkX, int chunkZ)
+                {
+                    return null;
+                }
+
+                @Override
+                public BlockGetter getLevel()
+                {
+                    return GridRenderView.this;
+                }
+            }, false, false);
+        }
+
+        @Override
+        public CardinalLighting cardinalLighting()
+        {
+            return CardinalLighting.DEFAULT;
+        }
+
+        public float getShade(Direction direction, boolean shaded)
+        {
+            return StructureLighting.getBrightness(direction, shaded);
+        }
+
+        @Override
+        public LevelLightEngine getLightEngine()
+        {
+            return this.lighting;
+        }
+
+        @Override
+        public int getBlockTint(BlockPos pos, ColorResolver colorResolver)
+        {
+            return this.biome == null ? -1 : colorResolver.getColor(this.biome, pos.getX(), pos.getZ());
+        }
+
+        @Override
+        public int getBrightness(LightLayer type, BlockPos pos)
+        {
+            return 15;
+        }
+
+        @Nullable
+        @Override
+        public BlockEntity getBlockEntity(BlockPos pos)
+        {
+            return null;
+        }
+
+        @Override
+        public BlockState getBlockState(BlockPos pos)
+        {
+            if (!this.touching)
+            {
+                return BlockPos.ZERO.equals(pos) ? this.state : Blocks.AIR.defaultBlockState();
+            }
+
+            return this.layout.isOccupied(pos.getX(), pos.getY(), pos.getZ()) ? this.state : Blocks.AIR.defaultBlockState();
+        }
+
+        @Override
+        public FluidState getFluidState(BlockPos pos)
+        {
+            BlockState s = this.getBlockState(pos);
+
+            return s.isAir() ? Fluids.EMPTY.defaultFluidState() : s.getFluidState();
+        }
+
+        @Override
+        public int getHeight()
+        {
+            return Math.max(16, this.layout.repeatY);
+        }
+
+        @Override
+        public int getMinY()
+        {
+            return 0;
+        }
+    }
+}

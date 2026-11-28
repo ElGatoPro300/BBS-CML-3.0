@@ -1,8 +1,12 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
+
+import net.minecraft.client.renderer.RenderPipelines;
 
 import org.joml.Matrix4f;
 
@@ -62,6 +66,15 @@ public final class OutlineGroupShells
      * @return the texture of the mask of the frame that is open (or the one a draw that runs later entered), or 0 when the group has none or it could not be made: the draw then uses the
      *         silhouette of its own body, as a form alone does
      */
+    /**
+     * @return whether the shells of the group may be drawn with the program of the shader pack: there is no silhouette to cut them by, or the pack was patched to read it. A pack that was not
+     *         patched cannot cut them (they would be hidden by the depth only, and what stands after the pack composed the frame has none), so they are drawn with the program of the outline
+     */
+    public static boolean packReadsMask()
+    {
+        return !usesPremask() || PackBodyMask.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL));
+    }
+
     public static int premask()
     {
         Frame frame = entered != null ? entered : active;

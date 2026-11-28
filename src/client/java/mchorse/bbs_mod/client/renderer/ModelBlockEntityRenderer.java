@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.renderer;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.fluid.FluidLiveManager;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
@@ -99,6 +101,19 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         }
     }
 
+    private FluidLiveManager.BlockScope openLiveBlock(ModelBlockEntityRenderState state, PoseStack matrices)
+    {
+        if (state.entity == null)
+        {
+            return null;
+        }
+        BlockPos position = state.entity.getBlockPos();
+        Matrix4f parent = new Matrix4f(matrices.last().pose()).invert();
+        Matrix4f toWorld = new Matrix4f().translation(position.getX(), position.getY(), position.getZ()).mul(parent);
+
+        return BBSModClient.getLiveFluids().openBlock(state.entity.getEntity(), toWorld);
+    }
+
     private static float getHeadYaw(float constraint, float yawDelta, float travel)
     {
         float headLimit = (float) Math.toRadians(constraint);
@@ -147,7 +162,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
     @Override
     public void submit(ModelBlockEntityRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
     {
-        try (WorldRenderScope scope = new WorldRenderScope())
+        try (WorldRenderScope scope = new WorldRenderScope(); FluidLiveManager.BlockScope fluids = this.openLiveBlock(state, matrices))
         {
             if (state.entity == null)
             {
