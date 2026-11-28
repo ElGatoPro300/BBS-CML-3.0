@@ -29,6 +29,7 @@ import mchorse.bbs_mod.modifiers.types.outlinegeometry.OutlineGeometryModifierCl
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayActionsModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayPoseModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayTransformModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.pbr.PbrModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.step.StepModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.trail.TrailModifierClientDescriptor;
@@ -61,6 +62,7 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new OutlineGeometryModifierClientDescriptor());
         INSTANCE.register(new OutlineModifierClientDescriptor());
         INSTANCE.register(new GlintModifierClientDescriptor());
+        INSTANCE.register(new PbrModifierClientDescriptor());
         INSTANCE.register(new StepModifierClientDescriptor());
         INSTANCE.register(new OverlayTransformModifierClientDescriptor());
         INSTANCE.register(new OverlayPoseModifierClientDescriptor());

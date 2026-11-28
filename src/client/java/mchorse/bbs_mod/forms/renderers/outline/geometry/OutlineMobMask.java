@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.InverseView;
 
 import net.minecraft.client.MinecraftClient;
@@ -272,6 +273,8 @@ final class OutlineMobMask
 
         RenderSystem.setShader(() -> program);
         RenderSystem.colorMask(true, true, true, true);
+        /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
+        FramebufferEmission.afterDraw();
 
         /* Binding the program is what leaves the GL with a color mask of nothing under a shader pack (a hook of the pack, as the comment of OutlineBodyMask#drawing says),
          * so the mask is set after it: the draw is made by hand (the buffer, the uniforms, the bind, the mask, the elements) instead of by the game, which binds inside it */
@@ -279,6 +282,8 @@ final class OutlineMobMask
         initializeUniforms(program, modelView, RenderSystem.getProjectionMatrix());
         program.bind();
         GL11.glColorMask(true, true, true, true);
+        /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
+        FramebufferEmission.afterDraw();
         buffer.draw();
         program.unbind();
         VertexBuffer.unbind();

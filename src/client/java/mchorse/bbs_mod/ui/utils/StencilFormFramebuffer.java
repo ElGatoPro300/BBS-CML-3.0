@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -31,6 +32,9 @@ import java.util.Map;
 public class StencilFormFramebuffer
 {
     private Framebuffer framebuffer;
+
+    /** The depth state of the caller, put back by {@link #unbind()}: the pass sets its own and must not leak it. */
+    private RenderPassState.Depth callerDepth;
 
     private int index;
     private Map<Integer, Pair<Form, String>> indexMap = new HashMap<>();
@@ -153,6 +157,16 @@ public class StencilFormFramebuffer
 
     public void apply()
     {
+        if (this.callerDepth == null)
+        {
+            this.callerDepth = new RenderPassState.Depth();
+        }
+
+        /* The pass picks by depth: it cannot trust what the caller left (a screen leaves the test off with ALWAYS, and the clear needs the mask) */
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LESS);
+        RenderSystem.depthMask(true);
+
         this.framebuffer.applyClear();
     }
 
@@ -302,6 +316,12 @@ public class StencilFormFramebuffer
     public void unbind()
     {
         this.framebuffer.unbind();
+
+        if (this.callerDepth != null)
+        {
+            this.callerDepth.close();
+            this.callerDepth = null;
+        }
     }
 
     public void clearPicking()

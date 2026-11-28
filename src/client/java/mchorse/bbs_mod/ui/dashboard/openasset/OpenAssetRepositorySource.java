@@ -71,7 +71,7 @@ public class OpenAssetRepositorySource implements OpenAssetSource
             {
                 /* Made in the folder this window is browsing, not the one the home
                  * screen happens to be sat in behind it */
-                film.selectionPanel.addTyped(this.type, this.host.currentFolder());
+                film.selectionPanel.addTyped(this.type, this.host.currentFolder(), this.host.dashboard().context);
                 this.host.closeOverlay();
             }
         };

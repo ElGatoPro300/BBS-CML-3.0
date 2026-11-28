@@ -58,6 +58,7 @@ public class UINotifications
         int outlineMargin = 2;
         int lineHeight = font.getHeight() + lineMargin;
         int color = BBSSettings.surfaceColor();
+        float previousOpacity = batcher.getOpacity();
 
         for (int i = this.notifications.size() - 1; i >= 0; i--)
         {
@@ -66,21 +67,25 @@ public class UINotifications
             int ly = padding;
             int h = padding * 2 + splits.size() * lineHeight - lineMargin;
             int targetY = y;
-            y = notification.position(targetY);
-            int x = (int) Lerps.lerp(width, width / 2 - w / 2, notification.getFactor(transition));
+            int stackedY = notification.position(targetY);
+            int x = width / 2 - w / 2;
+            int drawY = Math.round(Lerps.lerp(-h, stackedY, notification.getEnterFactor(transition)));
+            float opacity = notification.getOpacity(transition);
 
-            batcher.dropShadow(x + 3, y + 3, x + w - 3, y + h - 3, 10, Colors.A25 | color, color);
-            batcher.box(x + 1, y, x + w - 1, y + h, BBSSettings.surfaceDark());
-            batcher.box(x, y + 1, x + w, y + h - 1, BBSSettings.surfaceDark());
-            batcher.outline(x + outlineMargin, y + outlineMargin, x + w - outlineMargin, y + h - outlineMargin, notification.background);
+            batcher.setOpacity(previousOpacity * opacity);
+            batcher.dropShadow(x + 3, drawY + 3, x + w - 3, drawY + h - 3, 10, Colors.A25 | color, color);
+            batcher.box(x + 1, drawY, x + w - 1, drawY + h, BBSSettings.surfaceDark());
+            batcher.box(x, drawY + 1, x + w, drawY + h - 1, BBSSettings.surfaceDark());
+            batcher.outline(x + outlineMargin, drawY + outlineMargin, x + w - outlineMargin, drawY + h - outlineMargin, notification.background);
 
             for (String line : splits)
             {
-                batcher.textShadow(line, x + padding, y + ly, notification.color);
+                batcher.textShadow(line, x + padding, drawY + ly, notification.color);
 
                 ly += lineHeight;
             }
 
+            batcher.setOpacity(previousOpacity);
             y = targetY + h + 10;
         }
     }

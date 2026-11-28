@@ -272,6 +272,7 @@ final class FilmPanelHostWiring
     private static final class EditorModesHost implements FilmEditorModeController.Host
     {
         private final UIFilmPanel panel;
+        private boolean lastPovActive;
 
         private EditorModesHost(UIFilmPanel panel)
         {
@@ -288,6 +289,12 @@ final class FilmPanelHostWiring
         public UIReplaysEditor replayEditor()
         {
             return this.panel.replayEditor;
+        }
+
+        @Override
+        public UIReplaysEditor povEditor()
+        {
+            return this.panel.povEditor;
         }
 
         @Override
@@ -333,6 +340,17 @@ final class FilmPanelHostWiring
             if (element instanceof UIVariablesTimelinePanel variables)
             {
                 variables.setPropertiesVisible(visible);
+            }
+        }
+
+        @Override
+        public void onPovTimelineVisibilityChanged(boolean povActive)
+        {
+            if (povActive != this.lastPovActive)
+            {
+                this.lastPovActive = povActive;
+                this.panel.getController().handEditor.changeScope(povActive);
+                this.panel.syncActionEditorClips();
             }
         }
 

@@ -31,7 +31,7 @@ public interface PackEmissionAdapter
     boolean apply(SingleASTTransformer<?> parser, Root root);
 
     /**
-     * Complementary Reimagined (r5.8.1, the r5.9 family): the entity program ends with {@code DoLighting(..., emission)}, and the lighting
+     * Complementary Reimagined (r5.8.1, the r5.9 family): the entity program calls {@code DoLighting(..., emission, ...)} (the {@code emission} is the last parameter in Complementary itself and is followed by more in Euphoria Patches), and the lighting
      * adds {@code pow2(emission)} to the diffuse light, which sends the pixel above 1 and makes the bloom of the pack.
      */
     final class Complementary implements PackEmissionAdapter
@@ -47,7 +47,7 @@ public interface PackEmissionAdapter
         {
             List<FunctionCallExpression> calls = root.nodeIndex.getStream(FunctionCallExpression.class)
                 .filter((call) -> call.getFunctionName() != null && call.getFunctionName().getName().equals("DoLighting")
-                    && !call.getParameters().isEmpty() && isEmission(call.getParameters().get(call.getParameters().size() - 1)))
+                    && emissionOf(call).size() == 1)
                 .toList();
 
             if (calls.size() != 1)
@@ -55,11 +55,15 @@ public interface PackEmissionAdapter
                 return false;
             }
 
-            List<Expression> params = calls.get(0).getParameters();
-
-            root.replaceExpressions(parser, Stream.of(params.get(params.size() - 1)), "(emission + bbsEmission)");
+            root.replaceExpressions(parser, Stream.of(emissionOf(calls.get(0)).get(0)), "(emission + bbsEmission)");
 
             return true;
+        }
+
+        /** The parameters of the call that are the variable {@code emission}, wherever they are: Euphoria Patches adds parameters after it, so it is no longer the last. */
+        private static List<Expression> emissionOf(FunctionCallExpression call)
+        {
+            return call.getParameters().stream().filter(Complementary::isEmission).toList();
         }
 
         private static boolean isEmission(Expression expression)

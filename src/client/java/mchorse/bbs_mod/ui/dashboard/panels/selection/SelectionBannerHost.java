@@ -105,7 +105,7 @@ public class SelectionBannerHost
             return;
         }
 
-        Texture texture = BBSModClient.getTextures().getTexture(bannerLink);
+        Texture texture = BBSModClient.getTextures().getTextureAsync(bannerLink);
 
         if (texture == null)
         {

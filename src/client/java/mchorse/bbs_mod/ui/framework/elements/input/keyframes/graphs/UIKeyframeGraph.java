@@ -866,6 +866,41 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     {}
 
     @Override
+    public void revealAt(UIKeyframeSheet sheet, float tick)
+    {
+        this.keyframes.getXAxis().centerIfOutside(tick);
+
+        Keyframe closest = null;
+
+        for (Object object : sheet.channel.getKeyframes())
+        {
+            Keyframe frame = (Keyframe) object;
+
+            if (closest == null || Math.abs(frame.getTick() - tick) < Math.abs(closest.getTick() - tick))
+            {
+                closest = frame;
+            }
+        }
+
+        if (closest != null)
+        {
+            this.yAxis.centerIfOutside(this.pointY(closest));
+        }
+    }
+
+    @Override
+    public void revealSelection()
+    {
+        Keyframe selected = this.getSelected();
+
+        if (selected != null)
+        {
+            this.keyframes.getXAxis().centerIfOutside(selected.getTick());
+            this.yAxis.centerIfOutside(this.pointY(selected));
+        }
+    }
+
+    @Override
     public void saveState(MapType extra)
     {
         extra.putDouble("y_min", this.yAxis.getMinValue());

@@ -53,6 +53,13 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     private final Map<String, ModelSettings> documents = new HashMap<>();
     private final Map<String, ModelSettingsHistory> histories = new HashMap<>();
     private final Map<String, MapType> saved = new HashMap<>();
+    /** The config of the folder as it was read from the file the last time (a file gives numbers back as other types than the ones the settings write, so what was saved is not compared with it). */
+    private final Map<String, MapType> onDisk = new HashMap<>();
+    /** Whether the config of the model that is open has to be compared with what was saved again, and the answer of the last comparison. */
+    private boolean recheck = true;
+    private boolean unsaved;
+    /** Whether the geometry of the model that is open was edited since it was saved. */
+    private boolean geometryEdited;
     private final ModelSettingsDock host = new ModelSettingsDock(this);
     private final FilmDockLayout dock = new FilmDockLayout(this.host);
     private final UIHomeBackground homeBackground = new UIHomeBackground();
@@ -232,7 +239,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         {
             ModelSettings cached = this.documents.get(id);
             if (cached != null && cached.toData().equals(this.saved.get(id))
-                && !BBSModClient.getModels().readConfig(id).equals(this.saved.get(id)))
+                && !BBSModClient.getModels().readOwnConfig(id).equals(this.onDisk.get(id)))
             {
                 this.documents.remove(id);
             }
@@ -244,6 +251,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
                     this.documents.put(id, settings);
                     this.histories.put(id, new ModelSettingsHistory());
                     this.saved.put(id, settings.toData().asMap());
+                    this.onDisk.put(id, BBSModClient.getModels().readOwnConfig(id));
                 });
             }
             this.fill(this.documents.get(id));
@@ -259,6 +267,8 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     @Override
     protected void fillData(ModelSettings settings)
     {
+        this.recheck = true;
+        this.geometryEdited = false;
         this.geometry.viewport.stop();
         this.preview.setSettings(settings);
         if (this.geometryMode && !this.geometry.bind(settings == null ? null : settings.getId())) this.geometryMode = false;
@@ -303,6 +313,7 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     {
         if (this.data != null)
         {
+            this.recheck = true;
             this.histories.get(this.data.getId()).end(this.data);
             this.preview.dirty();
         }
@@ -342,9 +353,32 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
             ModelSettingsHistory history = this.histories.get(this.data.getId());
             if (redo ? history.redo(this.data) : history.undo(this.data))
             {
+                this.recheck = true;
                 this.refill();
             }
         }
+    }
+
+    void markGeometryEdited()
+    {
+        this.geometryEdited = true;
+    }
+
+    @Override
+    public boolean hasUnsavedChanges()
+    {
+        if (this.data == null)
+        {
+            return false;
+        }
+
+        if (this.recheck)
+        {
+            this.unsaved = !this.data.toData().asMap().equals(this.saved.get(this.data.getId()));
+            this.recheck = false;
+        }
+
+        return this.unsaved || this.geometryEdited;
     }
 
     @Override
@@ -355,15 +389,18 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         boolean changed = !state.equals(this.saved.get(this.data.getId()));
         try
         {
-            if (changed && !BBSModClient.getModels().readConfig(this.data.getId()).equals(this.saved.get(this.data.getId())))
+            if (changed && !BBSModClient.getModels().readOwnConfig(this.data.getId()).equals(this.onDisk.get(this.data.getId())))
             {
                 throw new IllegalStateException("Model config changed outside this document: " + this.data.getId());
             }
             this.geometry.save();
+            this.geometryEdited = false;
+            this.recheck = true;
             if (changed)
             {
                 this.getType().getRepository().save(this.data.getId(), state);
                 this.saved.put(this.data.getId(), state);
+                this.onDisk.put(this.data.getId(), BBSModClient.getModels().readOwnConfig(this.data.getId()));
             }
         }
         catch (RuntimeException e)

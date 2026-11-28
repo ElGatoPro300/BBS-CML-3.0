@@ -1,0 +1,44 @@
+package mchorse.bbs_mod.utils.iris;
+
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
+import mchorse.bbs_mod.resources.Link;
+
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.resource.ResourceManager;
+
+import java.io.IOException;
+
+/**
+ * Tracked stand-in for a synthetic PBR albedo variant (see {@code TextureManager#getVariant}):
+ * registered with Iris's texture tracker under the variant's GL id so {@link IrisPbrConstLoader}
+ * serves LabPBR specular and relief normal maps matching {@link #values}.
+ */
+public class IrisPbrConstWrapper extends AbstractTexture
+{
+    public final Link albedo;
+    public final int glId;
+    public final PbrValues values;
+
+    public IrisPbrConstWrapper(Link albedo, int glId, PbrValues values)
+    {
+        this.albedo = albedo;
+        this.glId = glId;
+        this.values = values;
+    }
+
+    @Override
+    public void load(ResourceManager manager) throws IOException
+    {}
+
+    @Override
+    public int getGlId()
+    {
+        return this.glId;
+    }
+
+    @Override
+    public void close()
+    {
+        /* The albedo variant texture is owned and deleted by TextureManager. */
+    }
+}

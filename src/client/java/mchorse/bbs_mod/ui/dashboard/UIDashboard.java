@@ -27,6 +27,8 @@ import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCameraKeys;
 import mchorse.bbs_mod.ui.dashboard.welcome.UIWelcomeOverlayPanel;
+import mchorse.bbs_mod.ui.eastereggs.EasterEggEventHost;
+import mchorse.bbs_mod.ui.eastereggs.UIEasterEggsOverlayPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
@@ -80,6 +82,7 @@ public class UIDashboard extends UIBaseMenu
     private Perspective lastPerspective = Perspective.FIRST_PERSON;
 
     private UIChalkboard chalkboard;
+    private final EasterEggEventHost easterEggs = new EasterEggEventHost();
 
     public UIDashboard()
     {
@@ -218,6 +221,16 @@ public class UIDashboard extends UIBaseMenu
     public void openAbout()
     {
         UIOverlay.addOverlay(this.context, new UIAboutOverlayPanel(this.news), 0.72F, 0.85F);
+    }
+
+    public void openAchievements()
+    {
+        UIOverlay.addOverlay(this.context, new UIEasterEggsOverlayPanel(this.easterEggs), 0.58F, 0.72F);
+    }
+
+    public EasterEggEventHost getEasterEggs()
+    {
+        return this.easterEggs;
     }
 
     public void openServerBehaviors()
@@ -429,6 +442,11 @@ public class UIDashboard extends UIBaseMenu
     @Override
     public boolean handleKey(int key, int scanCode, int action, int mods)
     {
+        if (action == GLFW.GLFW_PRESS && !this.context.isFocused())
+        {
+            this.easterEggs.onKeyPressed(key);
+        }
+
         if (key == GLFW.GLFW_KEY_ESCAPE && action == GLFW.GLFW_PRESS
             && this.panels.panel instanceof UIFilmPanel filmPanel && filmPanel.getFlightLook().escape())
         {
@@ -476,6 +494,7 @@ public class UIDashboard extends UIBaseMenu
             this.panels.open();
             this.setPanel(this.panels.panel);
             this.showAnnoyingPopups();
+            this.easterEggs.onDashboardOpened();
         }
 
         BBSModClient.getCameraController().add(this.camera);
@@ -491,6 +510,7 @@ public class UIDashboard extends UIBaseMenu
             /* Any way of leaving (Escape, another screen) restores the game mode */
             EditorSpectatorHelper.restore();
             this.panels.close();
+            this.easterEggs.stopAll();
         }
 
         this.orbit.reset();
@@ -547,6 +567,7 @@ public class UIDashboard extends UIBaseMenu
     {
         this.panels.setPanel(panel);
         this.menuBar.resize();
+        this.easterEggs.onPanelOpened(panel);
     }
 
     @Override
@@ -600,6 +621,12 @@ public class UIDashboard extends UIBaseMenu
         {
             context.batcher.texturedBox(context.getTextures().getTexture(background), color, 0, 0, this.width, this.height, 0, 0, this.width, this.height, this.width, this.height);
         }
+    }
+
+    @Override
+    protected void postRenderMenu(UIRenderingContext context)
+    {
+        this.easterEggs.render(context, this.width, this.height);
     }
 
     @Override

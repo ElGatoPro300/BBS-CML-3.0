@@ -101,6 +101,7 @@ final class FilmPanelChrome
             case UIFilmPanel.PANEL_REPLAY_PROPS_ID: return Icons.PROPERTIES;
             case UIFilmPanel.PANEL_MAIN_ID: return Icons.FRUSTUM;
             case "replayTimeline": return Icons.SCENE;
+            case UIFilmPanel.PANEL_POV_TIMELINE_ID: return Icons.VISIBLE;
             case "actionTimeline": return Icons.ACTION;
             case UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID: return Icons.WRENCH;
             case UIFilmPanel.PANEL_VARIABLES_ID: return Icons.CURVES;
@@ -110,12 +111,6 @@ final class FilmPanelChrome
 
     static IKey getDockPanelLabel(UIFilmPanel panel, FilmVideoWindows videoWindows, String panelId)
     {
-        if ("replayTimeline".equals(panelId))
-        {
-            return () -> panel.replayEditor.getCategory().name().startsWith("POV")
-                ? UIKeys.POV.get("title").get() : UIKeys.FILM_WORKSPACE_CHANNELS.get();
-        }
-
         if (videoWindows != null && videoWindows.contains(panelId))
         {
             return videoWindows.label(panelId);

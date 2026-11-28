@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.soft.SoftOwnerStamp;
+import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.AnimationConfigResolver;
@@ -518,6 +519,22 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         this.bones.clear();
         context.stack.pop();
+    }
+
+    /** The pose of the model: the parts that use the same model pose it again when they are drawn, and the draw of this form goes on with what they left. */
+    @Override
+    protected Runnable keepDrawState()
+    {
+        ModelInstance model = this.getModel();
+
+        if (model == null || model.model == null)
+        {
+            return super.keepDrawState();
+        }
+
+        BakedPose pose = BakedPose.capture(model.model.getAllGroups(), model.model.getAllBOBJBones());
+
+        return () -> pose.apply(model.model.getAllGroups(), model.model.getAllBOBJBones());
     }
 
     @Override

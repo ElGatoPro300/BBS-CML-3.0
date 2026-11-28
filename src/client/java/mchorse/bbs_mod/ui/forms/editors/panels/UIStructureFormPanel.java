@@ -1,38 +1,35 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.structure.StructureManager;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIBiomePickerOverlay;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIStructureOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.world.biome.Biome;
-
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * UIStructureFormPanel
  *
- * Properties panel for StructureForm: structure file picker, biome override selector,
- * color & lighting controls, fluid rendering, and collision hitbox options.
+ * Properties panel for StructureForm: structure template picker & reload, palette/overrides,
+ * biome selector, color & lighting controls, rendering/entity options, and reveal/slicing animation.
  */
 public class UIStructureFormPanel extends UIFormPanel<StructureForm>
 {
     public UIButton pickStructure;
+    public UIButton reloadStructure;
     public UITextbox structure;
+    public UITrackpad paletteIndex;
+    public UITextbox blockOverrides;
 
     public UIButton pickBiome;
     public UITextbox biome;
@@ -44,18 +41,35 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
 
     public UIToggle renderFluid;
     public UIToggle solidHitbox;
+    public UIToggle skyOcclusion;
+    public UIToggle animateBlockEntities;
+    public UIToggle renderEntities;
+
+    public UITrackpad revealProgress;
+    public UICirculate revealAxis;
+    public UIToggle capCutFaces;
+    public UITrackpad clipMinX;
+    public UITrackpad clipMinY;
+    public UITrackpad clipMinZ;
+    public UITrackpad clipMaxX;
+    public UITrackpad clipMaxY;
+    public UITrackpad clipMaxZ;
 
     public UISection structureSection;
     public UISection colorSection;
     public UISection optionsSection;
+    public UISection slicingSection;
 
     public UIStructureFormPanel(UIForm editor)
     {
         super(editor);
 
-        /* Structure file selection */
+        /* Structure file selection & reload */
         this.pickStructure = new UIButton(UIKeys.FORMS_EDITORS_STRUCTURE_PICK_STRUCTURE, (b) -> this.openStructurePicker());
-        this.structure = new UITextbox(100, (s) -> this.form.structure.set(s)).path().border();
+        this.reloadStructure = new UIButton(UIKeys.FORMS_EDITORS_STRUCTURE_RELOAD, (b) -> StructureManager.reload());
+        this.structure = new UITextbox(256, (s) -> this.form.structure.set(s)).path().border();
+        this.paletteIndex = new UITrackpad((v) -> this.form.paletteIndex.set(v.intValue())).limit(0, 256, true);
+        this.blockOverrides = new UITextbox(2048, (s) -> this.form.blockOverrides.set(s)).border();
 
         /* Biome selection */
         this.pickBiome = new UIButton(UIKeys.FORMS_EDITORS_STRUCTURE_PICK_BIOME, (b) -> this.openBiomePicker());
@@ -70,12 +84,35 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
         /* Options */
         this.renderFluid = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_FLUID, (t) -> this.form.renderFluid.set(t.getValue()));
         this.solidHitbox = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_HITBOX, (t) -> this.form.solidHitbox.set(t.getValue()));
+        this.skyOcclusion = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_SKY_OCCLUSION, (t) -> this.form.skyOcclusion.set(t.getValue()));
+        this.animateBlockEntities = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_ANIMATE_BLOCK_ENTITIES, (t) -> this.form.animateBlockEntities.set(t.getValue()));
+        this.renderEntities = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_RENDER_ENTITIES, (t) -> this.form.renderEntities.set(t.getValue()));
+
+        /* Reveal & Clip Box */
+        this.revealProgress = new UITrackpad((v) -> this.form.revealProgress.set(v.floatValue())).limit(0, 1).increment(0.05D);
+        this.revealAxis = new UICirculate((b) -> this.form.revealAxis.set(b.getValue()));
+        this.revealAxis.addLabel(UIKeys.FORMS_EDITORS_STRUCTURE_REVEAL_AXIS_Y);
+        this.revealAxis.addLabel(UIKeys.FORMS_EDITORS_STRUCTURE_REVEAL_AXIS_X);
+        this.revealAxis.addLabel(UIKeys.FORMS_EDITORS_STRUCTURE_REVEAL_AXIS_Z);
+        this.revealAxis.addLabel(UIKeys.FORMS_EDITORS_STRUCTURE_REVEAL_AXIS_ORDER);
+        this.capCutFaces = new UIToggle(UIKeys.FORMS_EDITORS_STRUCTURE_CAP_CUT_FACES, (t) -> this.form.capCutFaces.set(t.getValue()));
+
+        this.clipMinX = new UITrackpad((v) -> this.form.clipMinX.set(v.floatValue())).limit(0, 1).increment(0.05D);
+        this.clipMinY = new UITrackpad((v) -> this.form.clipMinY.set(v.floatValue())).limit(0, 1).increment(0.05D);
+        this.clipMinZ = new UITrackpad((v) -> this.form.clipMinZ.set(v.floatValue())).limit(0, 1).increment(0.05D);
+        this.clipMaxX = new UITrackpad((v) -> this.form.clipMaxX.set(v.floatValue())).limit(0, 1).increment(0.05D);
+        this.clipMaxY = new UITrackpad((v) -> this.form.clipMaxY.set(v.floatValue())).limit(0, 1).increment(0.05D);
+        this.clipMaxZ = new UITrackpad((v) -> this.form.clipMaxZ.set(v.floatValue())).limit(0, 1).increment(0.05D);
 
         /* Assemble Sections */
         this.structureSection = new UISection(
             UIKeys.FORMS_EDITORS_STRUCTURE_TITLE,
-            this.pickStructure,
+            UI.row(this.pickStructure, this.reloadStructure),
             this.structure.marginTop(4),
+            UI.label(UIKeys.FORMS_EDITORS_STRUCTURE_PALETTE_INDEX).marginTop(6),
+            this.paletteIndex.marginTop(2),
+            UI.label(UIKeys.FORMS_EDITORS_STRUCTURE_BLOCK_OVERRIDES).marginTop(6),
+            this.blockOverrides.marginTop(2),
             this.pickBiome.marginTop(8),
             this.biome.marginTop(4)
         );
@@ -92,13 +129,30 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
         this.optionsSection = new UISection(
             UIKeys.FORMS_EDITORS_STRUCTURE_OPTIONS,
             this.renderFluid,
-            this.solidHitbox.marginTop(4)
+            this.solidHitbox.marginTop(4),
+            this.skyOcclusion.marginTop(4),
+            this.animateBlockEntities.marginTop(4),
+            this.renderEntities.marginTop(4)
+        );
+
+        this.slicingSection = new UISection(
+            UIKeys.FORMS_EDITORS_STRUCTURE_SLICING_SECTION,
+            UI.label(UIKeys.FORMS_EDITORS_STRUCTURE_REVEAL_PROGRESS),
+            this.revealProgress.marginTop(2),
+            UI.label(UIKeys.FORMS_EDITORS_STRUCTURE_REVEAL_AXIS).marginTop(6),
+            this.revealAxis.marginTop(2),
+            this.capCutFaces.marginTop(6),
+            UI.label(UIKeys.FORMS_EDITORS_STRUCTURE_CLIP_MIN).marginTop(6),
+            UI.row(this.clipMinX, this.clipMinY, this.clipMinZ).marginTop(2),
+            UI.label(UIKeys.FORMS_EDITORS_STRUCTURE_CLIP_MAX).marginTop(6),
+            UI.row(this.clipMaxX, this.clipMaxY, this.clipMaxZ).marginTop(2)
         );
 
         this.options.add(
             this.structureSection,
             this.colorSection.marginTop(4),
-            this.optionsSection.marginTop(4)
+            this.optionsSection.marginTop(4),
+            this.slicingSection.marginTop(4)
         );
     }
 
@@ -113,36 +167,17 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
             }
         );
 
-        UIOverlay.addOverlay(this.getContext(), overlay, 0.4F, 0.6F);
+        overlay.setValue(this.form.structure.get());
+        UIOverlay.addOverlay(this.getContext(), overlay, 0.62F, 0.72F);
     }
 
     private void openBiomePicker()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-
-        if (mc.world == null)
+        UIBiomePickerOverlay.open(this.getContext(), this.form.biome.get(), (value) ->
         {
-            return;
-        }
-
-        Registry<Biome> registry = mc.world.getRegistryManager().get(RegistryKeys.BIOME);
-        List<String> biomes = new ArrayList<>();
-
-        registry.getIds().forEach((id) -> biomes.add(id.toString()));
-
-        UIListOverlayPanel overlay = new UIListOverlayPanel(
-            UIKeys.FORMS_EDITORS_STRUCTURE_PICK_BIOME,
-            (value) ->
-            {
-                this.form.biome.set(value);
-                this.biome.setText(value);
-            }
-        );
-
-        overlay.addValues(biomes);
-        overlay.setValue(this.form.biome.get());
-
-        UIOverlay.addOverlay(this.getContext(), overlay, 0.35F, 0.5F);
+            this.form.biome.set(value);
+            this.biome.setText(value);
+        });
     }
 
     @Override
@@ -151,6 +186,8 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
         super.startEdit(form);
 
         this.structure.setText(this.form.structure.get());
+        this.paletteIndex.setValue(this.form.paletteIndex.get());
+        this.blockOverrides.setText(this.form.blockOverrides.get());
         this.biome.setText(this.form.biome.get());
         this.color.setColor(this.form.color.get().getARGBColor());
         this.emitLight.setValue(this.form.emitLight.get());
@@ -159,5 +196,18 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
 
         this.renderFluid.setValue(this.form.renderFluid.get());
         this.solidHitbox.setValue(this.form.solidHitbox.get());
+        this.skyOcclusion.setValue(this.form.skyOcclusion.get());
+        this.animateBlockEntities.setValue(this.form.animateBlockEntities.get());
+        this.renderEntities.setValue(this.form.renderEntities.get());
+
+        this.revealProgress.setValue(this.form.revealProgress.get());
+        this.revealAxis.setValue(this.form.revealAxis.get());
+        this.capCutFaces.setValue(this.form.capCutFaces.get());
+        this.clipMinX.setValue(this.form.clipMinX.get());
+        this.clipMinY.setValue(this.form.clipMinY.get());
+        this.clipMinZ.setValue(this.form.clipMinZ.get());
+        this.clipMaxX.setValue(this.form.clipMaxX.get());
+        this.clipMaxY.setValue(this.form.clipMaxY.get());
+        this.clipMaxZ.setValue(this.form.clipMaxZ.get());
     }
 }

@@ -57,7 +57,7 @@ public class FilmGizmoToolbar
             this.preview.getPlacementGizmo().mouseReleased(this.preview.getContext());
         });
         this.screenClipsBtn.tooltip(UIKeys.FILM_GIZMO_SCREEN_CLIPS);
-        this.screenClipsBtn.activeBackground(Colors.A50 | Colors.BLUE);
+        this.screenClipsBtn.activePrimary();
 
         this.moveBtn = this.createModeButton(Icons.ALL_DIRECTIONS, GizmoDrawMode.TRANSLATE, UIKeys.FILM_GIZMO_MOVE);
         this.scaleBtn = this.createModeButton(Icons.SCALE, GizmoDrawMode.SCALE, UIKeys.FILM_GIZMO_SCALE);
@@ -224,7 +224,7 @@ public class FilmGizmoToolbar
 
         button.tooltip(tooltip);
         this.styleIcon(button);
-        button.activeBackground(Colors.A50 | Colors.BLUE);
+        button.activePrimary();
 
         return button;
     }

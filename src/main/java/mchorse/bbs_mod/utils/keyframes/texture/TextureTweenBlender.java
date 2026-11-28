@@ -227,9 +227,9 @@ public final class TextureTweenBlender
         int outR = Math.round(baseR + (flashR - baseR) * clampedWeight);
         int outG = Math.round(baseG + (flashG - baseG) * clampedWeight);
         int outB = Math.round(baseB + (flashB - baseB) * clampedWeight);
-        int outA = Math.round(baseA + (maxAlpha - baseA) * clampedWeight);
 
-        return (clampByte(outR) << 24) | (clampByte(outG) << 16) | (clampByte(outB) << 8) | clampByte(outA);
+        /* The flash recolors the pixel: its opacity stays the one the tween gave it (a transparent or faded pixel does not turn opaque) */
+        return (clampByte(outR) << 24) | (clampByte(outG) << 16) | (clampByte(outB) << 8) | clampByte(baseA);
     }
 
     public static int sampleNearest(Pixels pixels, int x, int y, int targetWidth, int targetHeight)

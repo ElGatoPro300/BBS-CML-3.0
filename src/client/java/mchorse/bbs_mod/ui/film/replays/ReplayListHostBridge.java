@@ -140,6 +140,12 @@ final class ReplayListHostBridge implements ReplayListActionsHost, ProcessReplay
     }
 
     @Override
+    public void openFormEditorFor(Replay replay)
+    {
+        this.list.openFormEditorFor(replay);
+    }
+
+    @Override
     public Set<String> collapsedCategories()
     {
         return this.list.collapsedCategories;

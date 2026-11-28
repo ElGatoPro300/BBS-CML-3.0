@@ -343,9 +343,12 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
             return;
         }
 
+        /* The first segment is the id (index) of the picked clip; other selected clips have their own id. */
+        DataPath local = path.getFrom(1);
+
         for (Clip clip : this.clips.getClipsFromSelection())
         {
-            BaseValue value = clip.getRecursively(path);
+            BaseValue value = clip.getRecursively(local);
 
             if (value != null && value.getClass() == property.getClass())
             {
@@ -386,12 +389,14 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
 
         List<Integer> selection = DataStorageUtils.intListFromData(data.getList("selection"));
 
-        this.clips.scale.view(data.getDouble("x_min"), data.getDouble("x_max"));
-        this.clips.vertical.setScroll(data.getDouble("scroll"));
-        this.clips.vertical.updateTarget();
-
         this.clips.setSelection(selection);
-        this.pickClip(selection.isEmpty() ? null : this.clips.getClips().get(selection.get(selection.size() - 1)));
+
+        Clip last = selection.isEmpty() ? null : this.clips.getClips().get(selection.get(selection.size() - 1));
+
+        this.pickClip(last);
+
+        /* The view stays where it is: it only moves when the selected clip is out of it */
+        this.clips.revealClip(last);
     }
 
     @Override
