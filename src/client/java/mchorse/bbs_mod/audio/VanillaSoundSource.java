@@ -160,9 +160,17 @@ public final class VanillaSoundSource
             return entry.id();
         }
 
-        String base = SoundCatalog.suggestImportBaseName(entry).toLowerCase(Locale.ROOT);
+        String nestedBase = SoundCatalog.suggestImportRelativeBase(entry).toLowerCase(Locale.ROOT);
+        String existing = importedBaseNameToLink.get(nestedBase);
 
-        return importedBaseNameToLink.get(base);
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        String legacyBase = SoundCatalog.suggestLegacyImportBaseName(entry).toLowerCase(Locale.ROOT);
+
+        return importedBaseNameToLink.get(legacyBase);
     }
 
     /**
@@ -233,15 +241,16 @@ public final class VanillaSoundSource
             return null;
         }
 
-        File audioDir = BBSMod.getAudioFolder();
+        String subFolder = SoundCatalog.suggestImportFolder(entry);
+        File targetDir = new File(BBSMod.getAudioFolder(), subFolder);
 
-        if (!audioDir.exists())
+        if (!targetDir.exists())
         {
-            audioDir.mkdirs();
+            targetDir.mkdirs();
         }
 
-        String baseName = SoundCatalog.suggestImportBaseName(entry);
-        File target = new File(audioDir, baseName + ".ogg");
+        String fileName = SoundCatalog.suggestImportFileName(entry);
+        File target = new File(targetDir, fileName + ".ogg");
 
         if (target.exists())
         {
@@ -249,7 +258,7 @@ public final class VanillaSoundSource
 
             while (target.exists() && suffix < 999)
             {
-                target = new File(audioDir, baseName + "_" + suffix + ".ogg");
+                target = new File(targetDir, fileName + "_" + suffix + ".ogg");
                 suffix += 1;
             }
         }
@@ -261,7 +270,7 @@ public final class VanillaSoundSource
 
         refreshLocalCache();
 
-        return Link.assets("audio/" + target.getName());
+        return Link.assets("audio/" + subFolder + "/" + target.getName());
     }
 
     /**

@@ -211,7 +211,71 @@ public final class SoundCatalog
         return assetLink;
     }
 
-    public static String suggestImportBaseName(Entry entry)
+    /**
+     * Dedicated subfolder inside {@code assets/audio/} for an imported Minecraft or mod sound
+     * (e.g. {@code minecraft/block}, {@code minecraft/entity}, or {@code <modid>}).
+     */
+    public static String suggestImportFolder(Entry entry)
+    {
+        if (entry == null)
+        {
+            return MINECRAFT_NAMESPACE;
+        }
+
+        String ns = sanitizePathSegment(entry.namespace());
+
+        if (ns.isEmpty())
+        {
+            ns = MINECRAFT_NAMESPACE;
+        }
+
+        if (MINECRAFT_NAMESPACE.equals(ns))
+        {
+            String cat = sanitizePathSegment(entry.category());
+
+            return cat.isEmpty() ? MINECRAFT_NAMESPACE + "/" + CATEGORY_OTHER : MINECRAFT_NAMESPACE + "/" + cat;
+        }
+
+        return ns;
+    }
+
+    /**
+     * File base name (without extension) to store inside {@link #suggestImportFolder(Entry)},
+     * stripping redundant leading category segments such as {@code block/} or {@code records/}.
+     */
+    public static String suggestImportFileName(Entry entry)
+    {
+        if (entry == null)
+        {
+            return "sound";
+        }
+
+        String raw = stripExtension(entry.soundPath() == null ? "" : entry.soundPath());
+
+        if (MINECRAFT_NAMESPACE.equals(entry.namespace()))
+        {
+            raw = stripRedundantCategoryPrefix(raw, entry.category());
+        }
+
+        String cleaned = sanitizePathSegment(raw.replace('/', '_').replace('\\', '_').replace(':', '_'));
+
+        return cleaned.isEmpty() ? "sound" : cleaned;
+    }
+
+    /**
+     * Full relative base path (folder + base name, without extension) inside {@code assets/audio/},
+     * e.g. {@code minecraft/block/stone_break1}.
+     */
+    public static String suggestImportRelativeBase(Entry entry)
+    {
+        return suggestImportFolder(entry) + "/" + suggestImportFileName(entry);
+    }
+
+    /**
+     * Legacy flat base name used before dedicated import folders were introduced, kept so
+     * previously imported sounds remain detected automatically.
+     */
+    public static String suggestLegacyImportBaseName(Entry entry)
     {
         if (entry == null)
         {
@@ -222,13 +286,42 @@ public final class SoundCatalog
             ? entry.soundPath()
             : entry.namespace() + "_" + entry.soundPath();
 
-        String cleaned = stripExtension(raw)
-            .replace('/', '_')
-            .replace('\\', '_')
-            .replace(':', '_')
-            .replaceAll("[^a-zA-Z0-9._\\-]", "_");
+        String cleaned = sanitizePathSegment(stripExtension(raw).replace('/', '_').replace('\\', '_').replace(':', '_'));
 
         return cleaned.isEmpty() ? "sound" : cleaned;
+    }
+
+    private static String stripRedundantCategoryPrefix(String path, String category)
+    {
+        if (path == null || path.isEmpty() || category == null || category.isEmpty())
+        {
+            return path == null ? "" : path;
+        }
+
+        String lower = path.toLowerCase(Locale.ROOT);
+        String directPrefix = category + "/";
+
+        if (lower.startsWith(directPrefix) && path.length() > directPrefix.length())
+        {
+            return path.substring(directPrefix.length());
+        }
+
+        if (CATEGORY_RECORD.equals(category) && lower.startsWith("records/") && path.length() > "records/".length())
+        {
+            return path.substring("records/".length());
+        }
+
+        return path;
+    }
+
+    private static String sanitizePathSegment(String value)
+    {
+        if (value == null || value.isEmpty())
+        {
+            return "";
+        }
+
+        return value.replaceAll("[^a-zA-Z0-9._\\-]", "_");
     }
 
     public static boolean isSupportedExtension(String path)
