@@ -44,7 +44,7 @@ public final class OverlayPropertyBinding
                 float tick = editor.getCursor() - clip.tick.get();
                 overlay.ensureChannelsSeeded(tick);
                 @SuppressWarnings("unchecked")
-                KeyframeChannel<T> track = (KeyframeChannel<T>) clip.getRecursively(path);
+                KeyframeChannel<T> track = (KeyframeChannel<T>) clip.getRecursively(path.getFrom(1));
                 track.insert(tick, track.getFactory().copy(value));
             }
             else

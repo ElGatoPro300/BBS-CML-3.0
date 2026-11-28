@@ -387,7 +387,8 @@ public class UITextEditor extends UITextarea<HighlightedTextLine>
 
             for (TextSegment segment : segments)
             {
-                context.batcher.text(segment.text, nx, ny, segment.color, shadow);
+                /* The colors of the style have no alpha, and the text of an alpha near zero is not drawn */
+                context.batcher.text(segment.text, nx, ny, Colors.A100 | segment.color, shadow);
 
                 nx += segment.width;
             }
@@ -424,7 +425,7 @@ public class UITextEditor extends UITextarea<HighlightedTextLine>
                     break;
                 }
 
-                context.batcher.text(number.line, number.x, number.y, this.highlighter.getStyle().lineNumbers);
+                context.batcher.text(number.line, number.x, number.y, Colors.A100 | this.highlighter.getStyle().lineNumbers);
                 number.render = false;
             }
 

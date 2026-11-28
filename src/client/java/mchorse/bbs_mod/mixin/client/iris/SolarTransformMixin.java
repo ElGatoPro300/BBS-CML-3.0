@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client.iris;
 
 import mchorse.bbs_mod.utils.iris.IrisSolarAdapter;
+import mchorse.bbs_mod.utils.iris.PackPatchReport;
 
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 import net.irisshaders.iris.pipeline.transform.TransformPatcher;
@@ -20,6 +21,10 @@ public class SolarTransformMixin
     private static void bbs$alignSolarSources(String name, String vertex, String geometry, String tessControl,
         String tessEval, String fragment, Parameters parameters, CallbackInfoReturnable<Map<PatchShaderType, String>> info)
     {
-        info.setReturnValue(IrisSolarAdapter.patch(name, info.getReturnValue()));
+        Map<PatchShaderType, String> before = info.getReturnValue();
+        Map<PatchShaderType, String> after = IrisSolarAdapter.patch(name, before);
+
+        PackPatchReport.report(name, before, after);
+        info.setReturnValue(after);
     }
 }

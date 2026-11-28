@@ -5,20 +5,29 @@ import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.utils.undo.ValueChangeUndo;
 import mchorse.bbs_mod.ui.forms.editors.UIFormUndoHandler;
+import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.clips.Clips;
+import mchorse.bbs_mod.utils.undo.CompoundUndo;
+import mchorse.bbs_mod.utils.undo.IUndo;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 public class UIFilmUndoHandler extends UIFormUndoHandler
 {
     private Timer actionsTimer = new Timer(100);
     private Set<BaseValue> syncData = new HashSet<>();
+    private final Set<DataPath> undoPaths = new LinkedHashSet<>();
 
     public UIFilmUndoHandler(UIFilmPanel panel)
     {
@@ -38,8 +47,45 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         super.handlePreValues(baseValue, flag);
     }
 
+    @Override
+    protected void undoApplied(IUndo<ValueGroup> undo, boolean redo)
+    {
+        UIFilmPanel panel = (UIFilmPanel) this.uiElement;
+
+        if (RemoteSyncGuard.isApplyingRemoteSync() || panel.getData() == null)
+        {
+            return;
+        }
+
+        List<IUndo<ValueGroup>> changes = undo instanceof CompoundUndo<ValueGroup> compound ? compound.getUndos() : List.of(undo);
+
+        for (IUndo<ValueGroup> change : changes)
+        {
+            if (change instanceof ValueChangeUndo valueChange)
+            {
+                BaseValue value = FilmPathResolver.resolveValue(panel.getData(), valueChange.getName());
+
+                /* The server that plays the film gets the value that the undo or the redo left, as after an edit. The collaborators do not go
+                 * this way: CollabUndoSync sends them the undo itself, and a value queued here would make it send a rollback of its own */
+                if (value != null && !this.isWorkMetadata(value) && this.isReplayActions(value))
+                {
+                    /* The path, not the value: another undo before the timer runs can replace the objects, and the clips are known by their index.
+                     * What the path holds is looked up again when it is sent */
+                    this.undoPaths.add(valueChange.getName().copy());
+                    this.actionsTimer.mark();
+                }
+            }
+        }
+    }
+
     private boolean isWorkMetadata(BaseValue value)
     {
+        /* The thumbnail is captured by the editor on its own after a change (a recording, for one), it is not an edit of the user */
+        if (value != null && value.getParent() instanceof Film && value.getId().equals("thumbnail"))
+        {
+            return true;
+        }
+
         while (value != null)
         {
             if (value.getId().equals("contributors") || value.getId().equals("time_spent_active")) return true;
@@ -81,6 +127,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
             if (RemoteSyncGuard.isApplyingRemoteSync())
             {
                 this.syncData.clear();
+                this.undoPaths.clear();
                 CollabEditSyncQueue.clear();
 
                 return;
@@ -95,10 +142,21 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
                     ClientNetwork.sendSyncData(panel.getData().getId(), syncData);
                 }
 
+                for (DataPath path : this.undoPaths)
+                {
+                    BaseValue live = FilmPathResolver.resolveValue(panel.getData(), path);
+
+                    if (live != null)
+                    {
+                        ClientNetwork.sendSyncData(panel.getData().getId(), live);
+                    }
+                }
+
                 CollabEditSyncQueue.flush(panel);
             }
 
             this.syncData.clear();
+            this.undoPaths.clear();
         }
     }
 

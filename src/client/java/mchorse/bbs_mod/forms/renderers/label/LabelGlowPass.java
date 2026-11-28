@@ -11,6 +11,7 @@ import mchorse.bbs_mod.effects.color.render.TextPassState;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
@@ -81,7 +82,11 @@ public final class LabelGlowPass
             {
                 if (effect != null)
                 {
-                    CustomVertexConsumerProvider.hijackVertexFormat((layer) -> RenderSystem.setShader(() -> effect));
+                    CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                    {
+                        RenderSystem.setShader(() -> effect);
+                        FramebufferEmission.onProgram(effect);
+                    });
                 }
 
                 draw.draw(false, base);
@@ -132,6 +137,9 @@ public final class LabelGlowPass
             if (pack == null || masked)
             {
                 RenderSystem.setShader(() -> effect);
+
+                /* A framebuffer form being filled: the program of the glow writes the second attachment (see FramebufferEmission) */
+                FramebufferEmission.onProgram(effect);
             }
         });
 
@@ -154,6 +162,7 @@ public final class LabelGlowPass
         finally
         {
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            FramebufferEmission.afterDraw();
 
             if (previous == null)
             {

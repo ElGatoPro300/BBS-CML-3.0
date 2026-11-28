@@ -310,6 +310,47 @@ public class Scale
         }
     }
 
+    /** Centers the view on the value, only when it is not in view already */
+    public void centerIfOutside(double value)
+    {
+        if (!this.isInView(value))
+        {
+            double half = (this.getMaxValue() - this.getMinValue()) / 2;
+
+            this.shift(value - half, value + half);
+        }
+    }
+
+    /**
+     * Brings the range into view when it is out of it (not a single value of it is in view): the view is centered on the range, and it
+     * zooms out only as much as the range needs to fit, with a margin, never further.
+     */
+    public void revealRange(double min, double max)
+    {
+        double viewMin = this.getMinValue();
+        double viewMax = this.getMaxValue();
+
+        if (max >= viewMin && min <= viewMax)
+        {
+            return;
+        }
+
+        double length = viewMax - viewMin;
+        double span = max - min;
+        double middle = (min + max) / 2D;
+
+        if (span * 1.25D > length)
+        {
+            double half = span * 1.25D / 2D;
+
+            this.view(middle - half, middle + half);
+        }
+        else
+        {
+            this.shift(middle - length / 2D, middle + length / 2D);
+        }
+    }
+
     public void shiftInto(double value)
     {
         this.shiftInto(value, 0);

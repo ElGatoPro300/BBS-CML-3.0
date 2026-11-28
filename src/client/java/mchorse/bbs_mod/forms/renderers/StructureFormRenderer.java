@@ -10,12 +10,17 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.forms.renderers.mob.MobPackColorPass;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureHull;
 import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.forms.structure.StructureBlockEntities;
 import mchorse.bbs_mod.forms.structure.StructureColor;
+import mchorse.bbs_mod.forms.structure.StructureDecorEntities;
+import mchorse.bbs_mod.forms.structure.StructureFilter;
+import mchorse.bbs_mod.forms.structure.StructureGpuBuffer;
 import mchorse.bbs_mod.forms.structure.StructureManager;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
@@ -43,6 +48,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -57,15 +64,24 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     private String lastBiome;
     private int lastGeneration = -1;
     private boolean lastRenderFluid;
+    private int lastPaletteIndex;
+    private String lastBlockOverrides = "";
+    private boolean lastSkyOcclusion;
+    private boolean lastCapCutFaces;
+    private StructureFilter.DiscreteKey lastCapKey;
 
+    private StructureRenderData baseData;
     private StructureRenderData data;
     private StructureRenderWorld world;
+    private StructureRenderWorld bakeWorld;
     private BakedStructure baked;
 
     private final Vector3f offset = new Vector3f();
     private final StructureSoftDraw softDraw = new StructureSoftDraw();
     private final OutlineStructureHull outlineHull = new OutlineStructureHull();
     private final StructureBlockEntities blockEntities = new StructureBlockEntities();
+    private final StructureDecorEntities decorEntities = new StructureDecorEntities();
+    private final StructureGpuBuffer gpuBuffer = new StructureGpuBuffer();
 
     public StructureFormRenderer(StructureForm form)
     {
@@ -78,6 +94,9 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         String structure = this.form.structure.get();
         String biome = this.form.biome.get();
         boolean renderFluid = this.form.renderFluid.get();
+        int paletteIndex = this.form.paletteIndex.get();
+        String overrides = this.form.blockOverrides.get();
+        boolean skyOcclusion = this.form.skyOcclusion.get();
 
         if (generation != this.lastGeneration || !Objects.equals(structure, this.lastStructure))
         {
@@ -86,32 +105,63 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             this.reset();
         }
 
-        if (this.data == null)
+        if (this.baseData == null)
         {
-            this.data = StructureManager.get(structure);
+            this.baseData = StructureManager.get(structure);
 
-            if (this.data == null)
+            if (this.baseData == null)
             {
                 return;
             }
         }
 
-        if (this.world == null || !Objects.equals(biome, this.lastBiome) || renderFluid != this.lastRenderFluid)
+        boolean variantChanged = this.data == null
+            || paletteIndex != this.lastPaletteIndex
+            || !Objects.equals(overrides, this.lastBlockOverrides);
+
+        if (variantChanged)
+        {
+            this.lastPaletteIndex = paletteIndex;
+            this.lastBlockOverrides = overrides;
+            this.data = this.baseData.withVariant(paletteIndex, overrides);
+            this.world = null;
+            this.bakeWorld = null;
+            this.baked = null;
+            this.lastCapKey = null;
+            this.gpuBuffer.delete();
+            this.outlineHull.delete();
+            this.blockEntities.reset();
+            this.decorEntities.reset();
+        }
+
+        if (this.world == null || !Objects.equals(biome, this.lastBiome)
+            || renderFluid != this.lastRenderFluid
+            || skyOcclusion != this.lastSkyOcclusion)
         {
             this.lastBiome = biome;
             this.lastRenderFluid = renderFluid;
-            this.world = new StructureRenderWorld(this.data, biome);
+            this.lastSkyOcclusion = skyOcclusion;
+            this.world = new StructureRenderWorld(this.data, biome, skyOcclusion);
+            this.bakeWorld = null;
             this.baked = null;
+            this.lastCapKey = null;
+            this.gpuBuffer.delete();
         }
     }
 
     private void reset()
     {
+        this.baseData = null;
         this.data = null;
         this.world = null;
+        this.bakeWorld = null;
         this.baked = null;
+        this.lastCapCutFaces = false;
+        this.lastCapKey = null;
+        this.gpuBuffer.delete();
         this.outlineHull.delete();
         this.blockEntities.reset();
+        this.decorEntities.reset();
     }
 
     private Vector3f getOffset()
@@ -126,26 +176,49 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         return this.offset.set(-size.getX() / 2F, 0F, -size.getZ() / 2F);
     }
 
-    private void ensureBaked()
+    private StructureFilter ensureBaked(StructureFilter filter)
     {
-        if (this.baked == null || !this.baked.isValidFor(this.world))
+        boolean capActive = this.form.capCutFaces.get() && filter != null && filter.isActive();
+        StructureFilter.DiscreteKey capKey = capActive ? filter.discreteKey(this.data.getBlockCount()) : null;
+        boolean capChanged = capActive != this.lastCapCutFaces || !Objects.equals(capKey, this.lastCapKey);
+
+        if (this.baked == null || this.bakeWorld == null || !this.baked.isValidFor(this.bakeWorld) || capChanged)
         {
-            this.baked = BakedStructure.bake(this.data, this.world, this.form.renderFluid.get());
+            this.lastCapCutFaces = capActive;
+            this.lastCapKey = capKey;
+            this.gpuBuffer.delete();
+            this.outlineHull.delete();
+
+            if (capActive)
+            {
+                StructureRenderData sliced = this.data.filtered(filter);
+                StructureRenderWorld slicedWorld = new StructureRenderWorld(sliced, this.form.biome.get(), this.form.skyOcclusion.get());
+
+                this.bakeWorld = slicedWorld;
+                this.baked = BakedStructure.bake(sliced, slicedWorld, this.form.renderFluid.get());
+            }
+            else
+            {
+                this.bakeWorld = this.world;
+                this.baked = BakedStructure.bake(this.data, this.world, this.form.renderFluid.get());
+            }
         }
+
+        return capActive ? StructureFilter.NONE : filter;
     }
 
-    private Runnable glintOf(MatrixStack stack, BakedStructure baked, Color tintColor, int light, int tint)
+    private Runnable glintOf(MatrixStack stack, BakedStructure baked, Color tintColor, int light, int tint, StructureFilter filter)
     {
         GlintTable table = GlintModifierPlans.bodyTableOf(this.form);
 
-        return table == null || table.isEmpty() ? null : () -> this.renderGlint(baked, stack, FormUtilsClient.getProvider(), table, tintColor.a, light, tint);
+        return table == null || table.isEmpty() ? null : () -> this.renderGlint(baked, stack, FormUtilsClient.getProvider(), table, tintColor.a, light, tint, filter);
     }
 
-    private void renderGlint(BakedStructure baked, MatrixStack stack, CustomVertexConsumerProvider consumers, GlintTable table, float opacity, int light, int tint)
+    private void renderGlint(BakedStructure baked, MatrixStack stack, CustomVertexConsumerProvider consumers, GlintTable table, float opacity, int light, int tint, StructureFilter filter)
     {
         GlintAtlasPass.render(table, opacity, stack, false, light, () ->
         {
-            baked.render(stack.peek(), consumers, light, tint, false, true);
+            baked.render(stack.peek(), consumers, light, tint, false, true, filter);
             consumers.draw();
         }, (program, style, glint, mask) ->
         {
@@ -153,7 +226,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             try
             {
-                baked.render(stack.peek(), consumers, light, tint, false, true);
+                baked.render(stack.peek(), consumers, light, tint, false, true, filter);
                 consumers.draw();
             }
             finally
@@ -164,19 +237,71 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         });
     }
 
-    private void drawBlocks(Color shade, int illumination, ShaderProgram effect, Consumer<RenderLayer> hook, MatrixStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active)
+    private void drawBlocks(Color shade, int illumination, ShaderProgram effect, Consumer<RenderLayer> hook, MatrixStack stack, CustomVertexConsumerProvider consumers, boolean picking, boolean active, StructureFilter filter)
     {
+        /* Fast GPU VBO path for opaque unfiltered vanilla draws without shader effects or Iris hijack. */
+        boolean canUseGpu = !picking && !active && effect == null && hook == null
+            && (filter == null || !filter.isActive())
+            && !BakedStructure.usesEntityLayers()
+            && !FramebufferEmission.filling();
+
+        if (canUseGpu && this.gpuBuffer.draw(this.baked, stack, illumination, shade))
+        {
+            return;
+        }
+
+        /* A glow inside a framebuffer form: its brightness past 1 does not fit in the color of a vertex (a byte a channel), so the vertices carry the unit color and the program multiplies the gain back */
+        float effectGain = effect != null && FramebufferEmission.filling() ? MobPackColorPass.gainOf(shade) : 1F;
+
         if (effect != null)
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
                 RenderSystem.enableBlend();
                 RenderSystem.setShader(() -> effect);
+
+                /* A framebuffer form being filled (with or without a pack): the effect writes or darkens its second attachment and keeps the alpha of the buffer (see FramebufferEmission) */
+                FramebufferEmission.onProgram(effect);
+                MobPackColorPass.applyGain(effectGain);
+
+                if (effect == BBSShaders.getSurfaceEmission(true))
+                {
+                    RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    RenderSystem.depthMask(false);
+                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                }
             });
         }
         else if (hook != null)
         {
             CustomVertexConsumerProvider.hijackVertexFormat(hook);
+        }
+
+        /* A framebuffer form being filled, and the atlas of the blocks has PBR: the blocks are drawn with the program of the model, which writes the attachments (see FramebufferEmission). As with an
+         * effect, the vertices carry the shade of their faces already, so the program does not apply its diffuse a second time */
+        boolean pbr = effect == null && hook == null && !picking && FramebufferEmission.filling();
+
+        if (pbr)
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+            {
+                if (FramebufferEmission.claimTexture(RenderSystem.getShaderTexture(0)))
+                {
+                    ShaderProgram model = BBSShaders.getModel();
+
+                    RenderSystem.enableBlend();
+                    RenderSystem.setShader(BBSShaders::getModel);
+                    FramebufferEmission.prepareMeshProgram(model);
+                    FramebufferEmission.setNoDiffuse(model, true);
+                    FramebufferEmission.onProgram(model);
+                }
+                else if (RenderSystem.getShader() != null)
+                {
+                    /* A layer with another program covers the emission drawn under it (see FramebufferEmission) */
+                    FramebufferEmission.coverOpacity(shade.a);
+                    FramebufferEmission.onProgram(RenderSystem.getShader());
+                }
+            });
         }
 
         GlUniform diffuse = effect == null ? null : effect.getUniform("NoDiffuse");
@@ -188,7 +313,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         try
         {
-            this.baked.render(stack.peek(), consumers, illumination, shade.getARGBColor(), picking, active);
+            this.baked.render(stack.peek(), consumers, illumination, (effectGain == 1F ? shade : MobPackColorPass.unitOf(shade, effectGain)).getARGBColor(), picking, active, filter);
             consumers.draw();
         }
         finally
@@ -198,7 +323,19 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 diffuse.set(0F);
             }
 
-            if (effect != null || hook != null)
+            FramebufferEmission.afterDraw();
+
+            if (effectGain != 1F)
+            {
+                RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            }
+
+            if (pbr)
+            {
+                FramebufferEmission.setNoDiffuse(BBSShaders.getModel(), false);
+            }
+
+            if (effect != null || hook != null || pbr)
             {
                 CustomVertexConsumerProvider.clearRunnables();
             }
@@ -212,9 +349,14 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         return new ColorBounds(0D, 0D, 0D, size.getX(), size.getY(), size.getZ());
     }
 
-    private void renderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, Color tint, float formOpacity, boolean inert, StructureColor effects)
+    private void renderBlockEntities(MatrixStack matrices, CustomVertexConsumerProvider consumers, int light, Color tint, float formOpacity, boolean inert, StructureColor effects, float tickDelta, StructureFilter filter)
     {
-        this.blockEntities.render(this.form, this.data, matrices, consumers, light, tint, formOpacity, inert, effects);
+        this.blockEntities.render(this.form, this.data, matrices, consumers, light, tint, formOpacity, inert, effects, tickDelta, filter);
+
+        if (!inert && this.form.renderEntities.get())
+        {
+            this.decorEntities.render(this.data, matrices, consumers, light, tickDelta, filter);
+        }
     }
 
     @Override
@@ -227,7 +369,15 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             return;
         }
 
-        this.ensureBaked();
+        Vec3i size = this.data.size;
+        StructureFilter filter = StructureFilter.from(this.form, size.getX(), size.getY(), size.getZ());
+
+        if (filter.isEmpty())
+        {
+            return;
+        }
+
+        StructureFilter meshFilter = this.ensureBaked(filter);
 
         context.batcher.getContext().draw();
 
@@ -235,7 +385,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         MatrixStack matrices = context.batcher.getContext().getMatrices();
         Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
-        Vec3i size = this.data.size;
         float maxDim = Math.max(size.getX(), Math.max(size.getY(), size.getZ()));
         float uiScale = maxDim > 0 ? (1.5F / maxDim) * this.form.uiScale.get() : this.form.uiScale.get();
 
@@ -255,18 +404,20 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             Color set = this.form.color.get();
             int tint = set.getARGBColor();
             SoftClass opacity = SoftOpacityPolicy.classify(set.a);
+            float tickDelta = context.getTransition();
 
             consumers.setUI(true);
 
             if (opacity == SoftClass.SOFT)
             {
                 this.softDraw.draw(this.baked, matrices, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint, false,
-                    () -> this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, set, set.a, true, null));
+                    () -> this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, set, set.a, true, null, tickDelta, filter),
+                    new StructureColor(ColorPassPlan.EMPTY, ColorBounds.UNIT, null, set), () -> {}, meshFilter);
             }
             else if (opacity == SoftClass.OPAQUE)
             {
-                this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint);
-                this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, set, set.a, true, null);
+                this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint, false, false, meshFilter);
+                this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, set, set.a, true, null, tickDelta, filter);
                 consumers.draw();
             }
         }
@@ -297,7 +448,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         return false;
     }
 
-    private boolean deferSoft(FormRenderingContext context, Color tintColor, float formOpacity, int light, int tint, StructureColor color)
+    private boolean deferSoft(FormRenderingContext context, Color tintColor, float formOpacity, int light, int tint, StructureColor color, float tickDelta, StructureFilter meshFilter, StructureFilter entityFilter)
     {
         MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
         Vec3i size = this.data.size;
@@ -305,24 +456,24 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         Runnable entities = () ->
         {
             this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false);
-            this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, tintColor, formOpacity, false, color);
+            this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, tintColor, formOpacity, false, color, tickDelta, entityFilter);
         };
         DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
 
         if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
             () -> VanillaFormColorPass.forcingNativePrograms(() -> this.softDraw.draw(baked, drawStack, light, tint, true,
-                () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false), color))))
+                () -> this.outlineHull.draw(this.form, baked, this.surfaceBounds(), drawStack, tintColor.a, formOpacity, light, false, false), color, () -> {}, meshFilter))))
         {
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            this.renderBlockEntities(context.stack, consumers, light, tintColor, formOpacity, false, color);
+            this.renderBlockEntities(context.stack, consumers, light, tintColor, formOpacity, false, color, tickDelta, entityFilter);
             consumers.draw();
 
             return true;
         }
 
         return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance,
-            () -> this.softDraw.draw(baked, drawStack, light, tint, false, entities, color, this.glintOf(drawStack, baked, tintColor, light, tint)));
+            () -> this.softDraw.draw(baked, drawStack, light, tint, false, entities, color, this.glintOf(drawStack, baked, tintColor, light, tint, meshFilter), meshFilter));
     }
 
     @Override
@@ -335,7 +486,15 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             return;
         }
 
-        this.ensureBaked();
+        Vec3i size = this.data.size;
+        StructureFilter filter = StructureFilter.from(this.form, size.getX(), size.getY(), size.getZ());
+
+        if (filter.isEmpty())
+        {
+            return;
+        }
+
+        StructureFilter meshFilter = this.ensureBaked(filter);
 
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         int light = context.light;
@@ -347,6 +506,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
 
         boolean isPicking = context.isPicking();
+        float tickDelta = context.getTransition();
         Vector3f offset = this.getOffset();
 
         context.stack.push();
@@ -400,14 +560,14 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 return;
             }
 
-            if (!isPicking && this.deferSoft(context, tintColor, formOpacity, light, tint, color))
+            if (!isPicking && this.deferSoft(context, tintColor, formOpacity, light, tint, color, tickDelta, meshFilter, filter))
             {
                 return;
             }
 
             PackColorPasses.run(colorPlan, bounds, color.root(), tintColor, light,
-                (shade, illumination, hook) -> this.drawBlocks(shade, illumination, null, hook, context.stack, consumers, isPicking, color.active()),
-                (effect, shade, illumination) -> this.drawBlocks(shade, illumination, effect, null, context.stack, consumers, isPicking, color.active()));
+                (shade, illumination, hook) -> this.drawBlocks(shade, illumination, null, hook, context.stack, consumers, isPicking, color.active(), meshFilter),
+                (effect, shade, illumination) -> this.drawBlocks(shade, illumination, effect, null, context.stack, consumers, isPicking, color.active(), meshFilter));
 
             if (isPicking && OutlineBodyMask.drawing())
             {
@@ -415,8 +575,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             }
 
             this.outlineHull.draw(this.form, this.baked, bounds, context.stack, tintColor.a, formOpacity, light, true, isPicking);
-            this.renderGlint(this.baked, context.stack, consumers, isPicking ? null : GlintModifierPlans.bodyTableOf(this.form), tintColor.a, light, tint);
-            this.renderBlockEntities(context.stack, consumers, light, tintColor, formOpacity, isPicking, isPicking ? null : color);
+            this.renderGlint(this.baked, context.stack, consumers, isPicking ? null : GlintModifierPlans.bodyTableOf(this.form), tintColor.a, light, tint, meshFilter);
+            this.renderBlockEntities(context.stack, consumers, light, tintColor, formOpacity, isPicking, isPicking ? null : color, tickDelta, filter);
             consumers.draw();
         }
         finally

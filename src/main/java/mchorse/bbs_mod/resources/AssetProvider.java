@@ -52,6 +52,22 @@ public class AssetProvider
         return false;
     }
 
+    /** @return every pack that has the asset, the one that wins first (the order {@link #getAsset} takes the first of), for the assets that are combined layer by layer */
+    public List<ISourcePack> getPacksWithAsset(Link link)
+    {
+        List<ISourcePack> found = new ArrayList<>();
+
+        for (ISourcePack pack : this.getPacks(link.source))
+        {
+            if (pack.hasAsset(link))
+            {
+                found.add(pack);
+            }
+        }
+
+        return found;
+    }
+
     public InputStream getAsset(Link link) throws IOException
     {
         List<ISourcePack> packs = this.getPacks(link.source);

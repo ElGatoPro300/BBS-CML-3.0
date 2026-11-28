@@ -40,7 +40,7 @@ public class Banners
 {
     private static final String MANIFEST = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/Banners_Panel/banners.json";
     /** The texture picker skips anything under textures/banners, which is what we want. */
-    private static final String FOLDER = "textures/banners/online";
+    private static final String FOLDER = "textures/banners/home";
     private static final String CACHE = "banners.json";
     private static final int TIMEOUT = 5000;
     private static final long ROTATE_MS = 8000L;
@@ -64,6 +64,7 @@ public class Banners
         Thread thread = new Thread(Banners::load, "BBS banner panel");
 
         thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY + 1);
         thread.start();
     }
 
@@ -148,6 +149,8 @@ public class Banners
                 if (!file.isFile())
                 {
                     download(banner.url, file);
+                    Thread.yield();
+                    Thread.sleep(35L);
                 }
 
                 if (file.isFile())

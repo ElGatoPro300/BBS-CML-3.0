@@ -53,7 +53,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     {
         super(dashboard);
 
-        this.saveIcon = new UIIcon(Icons.SAVED, (b) -> this.save());
+        this.saveIcon = new UIIcon(Icons.SAVED, (b) -> this.saveManually());
 
         this.iconBar.add(this.saveIcon);
 
@@ -61,7 +61,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
          * the keybinds are processed afterwards. */
         UIElement savePlease = new UIElement().noCulling();
 
-        savePlease.keys().register(Keys.SAVE, this::save).active(() -> this.data != null);
+        savePlease.keys().register(Keys.SAVE, this::saveManually).active(() -> this.data != null);
         savePlease.keys().register(Keys.OPEN_NEW_TAB, this::addTab).active(this::areTabsEnabled);
         this.add(savePlease);
     }
@@ -188,6 +188,15 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         if (this.tabBar != null)
         {
             this.tabBar.sync();
+        }
+
+        /* The panel is shown again (the dashboard was in view, for one): the periodic save counts from now. The timer kept the time of the last save, so after a while away it was expired and the first
+         * frame saved the project and announced it */
+        int seconds = BBSSettings.editorPeriodicSave.get();
+
+        if (seconds > 0)
+        {
+            this.savingTimer.mark(seconds * 1000L);
         }
     }
 
@@ -774,6 +783,29 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     public void requestNames()
     {
         UIDataUtils.requestNames(this.getType(), this::fillNames);
+    }
+
+    /** @return whether the data that is open has changes that are not saved yet (the menu bar marks it); the panels that can tell say so */
+    public boolean hasUnsavedChanges()
+    {
+        return false;
+    }
+
+    /** A save the user asked for (the shortcut or the save icon): the same save, with the toast that confirms it */
+    public void saveManually()
+    {
+        if (!this.update && this.data != null && this.editor.isEnabled() && BbsOpClientState.canEditPanel(this))
+        {
+            this.forceSave();
+            this.dashboard.getEasterEggs().onDocumentSaved(this.data);
+
+            UIContext context = this.getContext();
+
+            if (context != null)
+            {
+                context.notifySuccess(UIKeys.PANELS_SAVED_NOTIFICATION.format(this.data.getId()));
+            }
+        }
     }
 
     public void save()

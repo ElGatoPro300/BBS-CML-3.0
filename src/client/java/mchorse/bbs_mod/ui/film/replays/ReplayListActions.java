@@ -379,9 +379,8 @@ public class ReplayListActions
         this.host.setActiveReplay(replay);
         this.host.scrollToReplay(replay);
         this.host.updateFilmEditor();
-        this.host.syncStructureSnapshot();
-
-        this.host.openFormEditor(replay.form, false, null);
+        /* The structure is synced once the form is picked or the palette closed (see UIReplayList#openFormEditor) */
+        this.host.openFormEditorFor(replay);
     }
 
     public void fromCamera(int duration)
@@ -425,9 +424,8 @@ public class ReplayListActions
         this.host.setActiveReplay(replay);
         this.host.scrollToReplay(replay);
         this.host.updateFilmEditor();
-        this.host.syncStructureSnapshot();
-
-        this.host.openFormEditor(replay.form, false, null);
+        /* The structure is synced once the form is picked or the palette closed (see UIReplayList#openFormEditor) */
+        this.host.openFormEditorFor(replay);
     }
 
     public void fromModelBlock()

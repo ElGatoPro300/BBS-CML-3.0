@@ -3,11 +3,13 @@ package mchorse.bbs_mod.mixin;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.types.item.UseBlockItemActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
+import mchorse.bbs_mod.forms.forms.ItemForm;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -23,6 +25,16 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 @Mixin(ItemStack.class)
 public class ItemStackMixin
 {
+    @WrapMethod(method = "hasGlint")
+    private boolean bbs$renderGlint(Operation<Boolean> original)
+    {
+        NbtCompound nbt = ((ItemStack) (Object) this).getNbt();
+
+        return nbt != null && nbt.contains(ItemForm.GLINT_OVERRIDE_NBT, 1)
+            ? nbt.getBoolean(ItemForm.GLINT_OVERRIDE_NBT)
+            : original.call();
+    }
+
     @WrapMethod(method = "use")
     private TypedActionResult<ItemStack> bbs$recordUse(World world, PlayerEntity user, Hand hand, Operation<TypedActionResult<ItemStack>> original)
     {

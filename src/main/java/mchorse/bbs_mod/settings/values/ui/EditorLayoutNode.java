@@ -134,7 +134,7 @@ public abstract BaseType toData();
         return new SplitterNode(false, 0.86F,
             new SplitterNode(true, 0.57F,
                 new SplitterNode(false, 0.52F,
-                    new StackNode(List.of("replayTimeline", "actionTimeline"), "replayTimeline"),
+                    new StackNode(List.of("replayTimeline", "povTimeline", "actionTimeline"), "replayTimeline"),
                     new PanelNode("preview")),
                 new SplitterNode(false, 0.30F,
                     new PanelNode("editArea"), new PanelNode("main"))),

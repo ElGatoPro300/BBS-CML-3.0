@@ -75,6 +75,27 @@ public final class UISurfaceControl
     }
 
     /**
+     * Render a live-themed active background and softened accent outline for toggled icon buttons.
+     */
+    public static void renderActiveIconBackground(UIContext context, Area area, float hover)
+    {
+        boolean blur = BBSSettings.isSurfaceBlur();
+        int primary = BBSSettings.primaryColor.get();
+        int secondary = BBSSettings.secondaryColor.get();
+        float leftAlpha = 0.34F + 0.12F * hover;
+        float rightAlpha = 0.20F + 0.10F * hover;
+
+        context.batcher.gradientHBox(area.x, area.y, area.ex(), area.ey(),
+            Colors.setA(primary, leftAlpha), Colors.setA(secondary, rightAlpha));
+
+        int baseOutline = blur ? 0x2cffffff : BBSSettings.outlineFor(BBSSettings.surfaceLight());
+        int accentOutline = Colors.A100 | primary;
+        int outline = Colors.interpolate(baseOutline, accentOutline, 0.35F + 0.25F * hover);
+
+        context.batcher.outline(area.x, area.y, area.ex(), area.ey(), outline);
+    }
+
+    /**
      * Render a recessed CML Surface input box matching the Settings search field.
      */
     public static void renderInput(UIContext context, Area area, boolean focused, boolean hover)

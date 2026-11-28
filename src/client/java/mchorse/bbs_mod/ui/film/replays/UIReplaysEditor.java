@@ -60,7 +60,8 @@ public class UIReplaysEditor extends UIElement {
     public UIKeyframeEditor keyframeEditor;
 
     /* Clips */
-    private UIFilmPanel filmPanel;
+    private final UIFilmPanel filmPanel;
+    private final boolean povOnly;
     private Film film;
     private Replay replay;
     private boolean timelineVisible = true;
@@ -178,16 +179,27 @@ public class UIReplaysEditor extends UIElement {
         return ReplayKeyframeContextAndBg.renderBackground(context, keyframes, camera, clipOffset);
     }
 
-    public UIReplaysEditor(UIFilmPanel filmPanel) {
-        this.filmPanel = filmPanel;
-        this.replayProperties = new UIReplayPropertiesPanel(filmPanel);
-        this.replaysList = new UIReplaysListPanel(filmPanel, (l) -> this.setReplay(l.isEmpty() ? null : l.get(0), false, false), this.replayProperties.getFormConsumer());
-        this.replayProperties.attachReplayList(this.replaysList.replays);
+    public UIReplaysEditor(UIFilmPanel filmPanel)
+    {
+        this(filmPanel, false);
+    }
 
-        this.iconBar = new UIReplayCategoryBar(this::getCategory, this::setCategory);
+    public UIReplaysEditor(UIFilmPanel filmPanel, boolean povOnly)
+    {
+        this.filmPanel = filmPanel;
+        this.povOnly = povOnly;
+
+        if (!povOnly)
+        {
+            this.replayProperties = new UIReplayPropertiesPanel(filmPanel);
+            this.replaysList = new UIReplaysListPanel(filmPanel, (l) -> this.setReplay(l.isEmpty() ? null : l.get(0), false, false), this.replayProperties.getFormConsumer());
+            this.replayProperties.attachReplayList(this.replaysList.replays);
+        }
+
+        this.iconBar = new UIReplayCategoryBar(this::getCategory, this::setCategory, povOnly);
         this.iconBar.relative(this).x(0).y(0).w(this.getLabelWidth()).h(20);
 
-        this.setCategory(ReplayCategory.ALL);
+        this.setCategory(povOnly ? ReplayCategory.POV : ReplayCategory.ALL);
 
         List<KeyCombo> categoryKeys = List.of(Keys.REPLAYS_TAB_1, Keys.REPLAYS_TAB_2, Keys.REPLAYS_TAB_3,
             Keys.REPLAYS_TAB_4, Keys.REPLAYS_TAB_5);
@@ -195,7 +207,7 @@ public class UIReplaysEditor extends UIElement {
         {
             int index = i;
             this.keys().register(categoryKeys.get(i), () -> this.pickCategory(index))
-                .label(() -> UIReplayCategoryBar.categories(this.category).get(index).label.get())
+                .label(() -> UIReplayCategoryBar.categories(this.povOnly).get(index).label.get())
                 .category(UIKeys.FILM_REPLAY_TITLE);
         }
         this.keys()
@@ -206,33 +218,35 @@ public class UIReplaysEditor extends UIElement {
         this.markContainer();
     }
 
+    public boolean isPovOnly()
+    {
+        return this.povOnly;
+    }
+
     private void pickCategory(int index)
     {
-        List<ReplayCategory> values = UIReplayCategoryBar.categories(this.category);
+        List<ReplayCategory> values = UIReplayCategoryBar.categories(this.povOnly);
         this.setCategory(values.get(index));
     }
 
     private void cycleCategory()
     {
-        List<ReplayCategory> values = UIReplayCategoryBar.categories(this.category);
+        List<ReplayCategory> values = UIReplayCategoryBar.categories(this.povOnly);
         int direction = Window.isShiftPressed() ? -1 : 1;
         int index = MathUtils.cycler(values.indexOf(this.category) + direction, 0, values.size() - 1);
 
         this.setCategory(values.get(index));
     }
 
-    public void setCategory(ReplayCategory c) {
-        boolean changedScope = this.category.isPov() != c.isPov();
+    public void setCategory(ReplayCategory c)
+    {
+        if (c == null || c.isPov() != this.povOnly)
+        {
+            c = this.povOnly ? ReplayCategory.POV : ReplayCategory.ALL;
+        }
+
         this.category = c;
-        if (changedScope)
-        {
-            this.filmPanel.getController().handEditor.changeScope(c.isPov());
-        }
-        if (this.filmPanel.actionEditor != null)
-        {
-            this.filmPanel.actionEditor.setClips(this.replay == null ? null
-                : c == ReplayCategory.POV_ACTIONS ? this.replay.pov.actions : this.replay.actions);
-        }
+        this.filmPanel.syncActionEditorClips();
         this.updateChannelsList();
     }
 
@@ -258,9 +272,13 @@ public class UIReplaysEditor extends UIElement {
         this.collapsedTrackGroupsByReplay.clear();
         this.trackReplay = null;
         this.film = film;
-        this.filmPanel.getController().orbit.clearReplayStates();
 
-        if (film != null) {
+        if (!this.povOnly)
+        {
+            this.filmPanel.getController().orbit.clearReplayStates();
+        }
+
+        if (film != null && !this.povOnly) {
             List<Replay> replays = film.replays.getList();
             int index = film.getId().equals(lastFilm) ? lastReplay : 0;
 
@@ -271,6 +289,43 @@ public class UIReplaysEditor extends UIElement {
             this.replaysList.replays.refreshReplayList();
             this.setReplay(replays.isEmpty() ? null : replays.get(index), true, false);
         }
+        else if (!this.povOnly)
+        {
+            this.replay = null;
+
+            if (this.filmPanel.povEditor != null)
+            {
+                this.filmPanel.povEditor.syncFromPrimary(null, null);
+            }
+        }
+        else
+        {
+            this.updateChannelsList();
+        }
+    }
+
+    public void syncFromPrimary(Film film, Replay replay)
+    {
+        if (!this.povOnly)
+        {
+            return;
+        }
+
+        if (this.film != film)
+        {
+            this.savePoseTabState(this.replay);
+            this.expandedPoseTabsByReplay.clear();
+            this.collapsedTrackGroupsByReplay.clear();
+            this.trackReplay = null;
+            this.film = film;
+        }
+        else
+        {
+            this.savePoseTabState(this.replay);
+        }
+
+        this.replay = replay;
+        this.updateChannelsList();
     }
 
     public Replay getReplay() {
@@ -282,6 +337,13 @@ public class UIReplaysEditor extends UIElement {
     }
 
     public void setReplay(Replay replay, boolean select, boolean resetOrbit) {
+        if (this.povOnly)
+        {
+            this.syncFromPrimary(this.film, replay);
+
+            return;
+        }
+
         this.savePoseTabState(this.replay);
         Replay previousReplay = this.replay;
 
@@ -297,9 +359,14 @@ public class UIReplaysEditor extends UIElement {
         }
 
         this.replayProperties.setReplay(replay);
-        this.filmPanel.actionEditor.setClips(replay == null ? null
-            : this.category == ReplayCategory.POV_ACTIONS ? replay.pov.actions : replay.actions);
+        this.filmPanel.syncActionEditorClips();
         this.updateChannelsList();
+
+        if (this.filmPanel.povEditor != null)
+        {
+            this.filmPanel.povEditor.syncFromPrimary(this.film, replay);
+        }
+
         this.filmPanel.getController().handEditor.updateCamera();
 
         if (select && replay != null) {
@@ -578,7 +645,7 @@ public class UIReplaysEditor extends UIElement {
 
     public void close()
     {
-        if (this.film != null)
+        if (!this.povOnly && this.film != null)
         {
             lastFilm = this.film.getId();
             Replay r = this.getReplay();
@@ -632,7 +699,7 @@ public class UIReplaysEditor extends UIElement {
     {
         super.applyUndoData(data);
 
-        if (this.film == null)
+        if (this.film == null || this.povOnly || this.replaysList == null)
         {
             return;
         }
@@ -656,7 +723,7 @@ public class UIReplaysEditor extends UIElement {
     {
         super.collectUndoData(data);
 
-        if (this.film == null)
+        if (this.film == null || this.povOnly || this.replaysList == null)
         {
             return;
         }

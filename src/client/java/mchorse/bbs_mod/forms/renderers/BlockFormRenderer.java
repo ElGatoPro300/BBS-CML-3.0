@@ -10,6 +10,8 @@ import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
+import mchorse.bbs_mod.forms.forms.utils.BlockGridLayout;
+import mchorse.bbs_mod.forms.renderers.block.BlockFormMeshDrawer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBlockHulls;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
@@ -20,7 +22,6 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
@@ -31,6 +32,8 @@ import java.util.function.DoubleSupplier;
 
 public class BlockFormRenderer extends FormRenderer<BlockForm>
 {
+    private final BlockFormMeshDrawer meshDrawer = new BlockFormMeshDrawer();
+
     public BlockFormRenderer(BlockForm form)
     {
         super(form);
@@ -40,12 +43,25 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
         BlockState state = this.form.blockState.get();
+        BlockGridLayout layout = BlockGridLayout.from(this.form);
+        float invScale = layout.isRepeated() ? (1F / Math.max(1F, layout.maxSpan())) : 1F;
 
         VanillaMeshPass.renderUI(
             context, x1, y1, x2, y2, this.form, this.form.color.get(),
-            (matrices) -> matrices.translate(-0.5F, 0F, -0.5F),
-            (matrices, consumers) -> MinecraftClient.getInstance().getBlockRenderManager()
-                .renderBlockAsEntity(state, matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV)
+            (matrices) ->
+            {
+                if (invScale < 1F)
+                {
+                    matrices.scale(invScale, invScale, invScale);
+                }
+
+                matrices.translate(-0.5F, 0F, -0.5F);
+            },
+            (matrices, consumers) -> this.meshDrawer.draw(
+                this.form, state, matrices, consumers,
+                LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV,
+                context.getTransition(), true
+            )
         );
     }
 
@@ -55,8 +71,9 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         boolean picking = context.isPicking();
         Color tint = new Color().set(context.color);
         BlockState state = this.form.blockState.get();
-        int light = picking ? 0 : context.light;
+        int light = picking ? 0 : this.resolveLight(context.light);
         int overlay = OverlayTexture.DEFAULT_UV;
+        float transition = context.getTransition();
 
         tint.mul(this.form.color.get());
 
@@ -87,12 +104,12 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 {
                     try (OutlineMobShells.Scope mask = OutlineMobShells.beginMask(this.form, context.stack, light, OutlineBlockHulls.CORNER))
                     {
-                        this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                        this.drawBlock(state, context.stack, tint, light, overlay, transition, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
                     }
                 }
                 else
                 {
-                    this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
+                    this.drawBlock(state, context.stack, tint, light, overlay, transition, context, SoftDrawMode.LIVE, ColorPassPlan.EMPTY, null, null, tint.a);
                 }
 
                 return;
@@ -104,15 +121,15 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             OutlineBlockHulls.capture(this.form, state, drawStack);
 
             if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance,
-                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
+                () -> VanillaFormColorPass.forcingNativePrograms(() -> this.drawBlock(state, drawStack, tint, light, overlay, transition, null, SoftDrawMode.NOSHADING, colorPlan, rootStack, glint, formOpacity))))
             {
                 return;
             }
 
             if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance,
-                () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
+                () -> this.drawBlock(state, drawStack, tint, light, overlay, transition, null, SoftDrawMode.SOFT, colorPlan, rootStack, glint, formOpacity)))
             {
-                this.drawBlock(state, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
+                this.drawBlock(state, context.stack, tint, light, overlay, transition, null, SoftDrawMode.LIVE, colorPlan, rootStack, glint, formOpacity);
             }
         }
         finally
@@ -122,11 +139,38 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         }
     }
 
-    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode, ColorPassPlan plan, MatrixStack root, GlintTable glint, float formOpacity)
+    private int resolveLight(int contextLight)
+    {
+        if (this.form.emitLight.get())
+        {
+            int blockLight = Math.max(0, Math.min(15, this.form.lightIntensity.get()));
+
+            return (contextLight & 0xFFFF0000) | (blockLight << 4);
+        }
+
+        return contextLight;
+    }
+
+    private void drawBlock(
+        BlockState state,
+        MatrixStack stack,
+        Color tint,
+        int light,
+        int overlay,
+        float transition,
+        FormRenderingContext picking,
+        SoftDrawMode mode,
+        ColorPassPlan plan,
+        MatrixStack root,
+        GlintTable glint,
+        float formOpacity
+    )
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         VanillaMeshPass.MeshDraw mesh = (matrices, provider, illumination, ov) ->
-            MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(state, matrices, provider, illumination, ov);
+            this.meshDrawer.draw(this.form, state, matrices, provider, illumination, ov, transition, picking == null);
+        VanillaMeshPass.MeshDraw glintMesh = (matrices, provider, illumination, ov) ->
+            this.meshDrawer.draw(this.form, state, matrices, provider, illumination, ov, transition, false);
         OutlineMobShells.Scope shells = null;
 
         try
@@ -164,12 +208,12 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             {
                 GlintAtlasPass.render(glint, tint.a, stack, mode.queued(), light, () ->
                 {
-                    mesh.draw(stack, consumers, light, overlay);
+                    glintMesh.draw(stack, consumers, light, overlay);
                     consumers.draw();
                 }, (program, style, glintImage, mask) ->
                 {
                     CustomVertexConsumerProvider.hijackVertexFormat((layer) -> GlintAtlasPass.setup(program, style, glintImage, mask));
-                    mesh.draw(stack, consumers, light, overlay);
+                    glintMesh.draw(stack, consumers, light, overlay);
                     consumers.draw();
                     CustomVertexConsumerProvider.clearRunnables();
                     GlintAtlasPass.finish();

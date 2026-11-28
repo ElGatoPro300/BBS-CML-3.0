@@ -99,6 +99,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     /* Main editors */
     public UIClipsPanel cameraEditor;
     public UIReplaysEditor replayEditor;
+    public UIReplaysEditor povEditor;
     public UIClipsPanel actionEditor;
 
     /** Shared Replay/Clip track pick; undo via Value preNotify. */
@@ -143,6 +144,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     static final String PANEL_EDIT_AREA_ID = "editArea";
     static final String PANEL_REPLAYS_LIST_ID = "replaysList";
     static final String PANEL_REPLAY_PROPS_ID = "replayProps";
+    public static final String PANEL_POV_TIMELINE_ID = "povTimeline";
     static final String PANEL_MODIFIERS_TIMELINE_ID = "modifiersTimeline";
     static final String PANEL_VARIABLES_ID = "variables";
     final FilmDockLayout dock;
@@ -185,8 +187,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             UIAudioRecorder.addOption(this, menu);
         });
 
-        this.replayEditor = new UIReplaysEditor(this);
+        this.replayEditor = new UIReplaysEditor(this, false);
         this.replayEditor.setVisible(false);
+        this.povEditor = new UIReplaysEditor(this, true);
+        this.povEditor.setVisible(false);
         this.modifierBindingPick = new ModifierReplayBindingPickSession(FilmModifierBindingHosts.replayBindingHost(this));
         this.modifierClipBindingPick = new ModifierClipBindingPickSession(FilmModifierBindingHosts.clipBindingHost(this));
         this.actionEditor = new UIClipsPanel(this, BBSMod.getFactoryActionClips()).target(this.editArea);
@@ -228,6 +232,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.setUndoId("film_panel");
         this.cameraEditor.setUndoId("camera_editor");
         this.replayEditor.setUndoId("replay_editor");
+        this.povEditor.setUndoId("pov_editor");
         this.actionEditor.setUndoId("action_editor");
 
         this.add(FilmPanelChrome.createCursorScrollInterceptor(this));
@@ -828,6 +833,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void undo()
     {
         this.documentController.undo();
+        this.dashboard.getEasterEggs().onUndoPerformed();
     }
 
     public void redo()
@@ -1073,7 +1079,34 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             {
                 this.replayEditor.keyframeEditor.view.getXAxis().shiftIntoMiddle(this.getCursor());
             }
+
+            if (this.povEditor.keyframeEditor != null)
+            {
+                this.povEditor.keyframeEditor.view.getXAxis().shiftIntoMiddle(this.getCursor());
+            }
         }
+    }
+
+    public boolean isPovTimelineActive()
+    {
+        return this.povEditor != null && this.dock != null && this.dock.isDockPanelActive(PANEL_POV_TIMELINE_ID);
+    }
+
+    public void syncActionEditorClips()
+    {
+        if (this.actionEditor == null)
+        {
+            return;
+        }
+
+        var replay = this.replayEditor == null ? null : this.replayEditor.getReplay();
+        boolean usePovActions = replay != null
+            && this.dock != null
+            && this.dock.isDockPanelActive(PANEL_POV_TIMELINE_ID)
+            && this.povEditor != null
+            && this.povEditor.getCategory() == UIReplaysEditor.ReplayCategory.POV_ACTIONS;
+
+        this.actionEditor.setClips(replay == null ? null : (usePovActions ? replay.pov.actions : replay.actions));
     }
 
     public boolean canUseKeybinds()
@@ -1089,6 +1122,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         if (this.replayEditor.keyframeEditor != null && this.replayEditor.keyframeEditor.editor != null)
         {
             this.replayEditor.keyframeEditor.editor.update();
+        }
+
+        if (this.povEditor.keyframeEditor != null && this.povEditor.keyframeEditor.editor != null)
+        {
+            this.povEditor.keyframeEditor.editor.update();
         }
     }
 

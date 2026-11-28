@@ -14,6 +14,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.converter.UICml2MigrationOverlay;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -28,6 +29,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.ClientFFmpegDownloader;
@@ -209,6 +211,23 @@ public class UIValueMap
             if (value == BBSMod.getStorageConnection().library)
             {
                 return StorageSettingsUI.path(value);
+            }
+
+            if (value == BBSSettings.editorCml2Migration)
+            {
+                UIButton open = new UIButton(UIKeys.CML2_MIGRATION_OPEN, (button) ->
+                {
+                    UIContext context = button.getContext();
+
+                    if (context != null)
+                    {
+                        UIOverlay.addOverlay(context, new UICml2MigrationOverlay(), 360, 230);
+                    }
+                });
+
+                open.w(120);
+
+                return Arrays.asList(UIValueFactory.column(open, value));
             }
 
             UITextbox textbox = UIValueFactory.stringUI(value, null);

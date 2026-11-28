@@ -511,8 +511,23 @@ final class OutlineLayerPaint
                 float[] sides = faces;
 
                 BBSRendering.runFramebufferContentUnlit(() -> shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, sides));
+
+                return;
             }
-            else
+
+            /* Under a pack the first draw of a form with a tint, a paint or a grade carries the outline through the program of the pack, which would shade it by its normals and leave it darker than the
+             * outline of a form with no such effect (the own pass gives it the emission boost): the layer gets the same boost, and the tint of the glow, here too */
+            float emission = this.redraw == OutlineGeometryRenderer.Redraw.FIRST && VanillaFormColorPass.usesPack() ? OutlineGeometryRenderer.emissionOf(style, opacity) : 0F;
+            boolean boosted = emission > 0F && PackEmission.supports(this.program);
+
+            if (boosted && faces == null && (this.vertices == null || this.vertices.byTexture()))
+            {
+                shown[0] *= (style.glowTint() >> 16 & 255) / 255F;
+                shown[1] *= (style.glowTint() >> 8 & 255) / 255F;
+                shown[2] *= (style.glowTint() & 255) / 255F;
+            }
+
+            try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
             {
                 shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, faces);
             }
@@ -563,6 +578,9 @@ final class OutlineLayerPaint
             float tr = scale == 0F ? 1F : (style.glowTint() >> 16 & 255) / 255F;
             float tg = scale == 0F ? 1F : (style.glowTint() >> 8 & 255) / 255F;
             float tb = scale == 0F ? 1F : (style.glowTint() & 255) / 255F;
+
+            /* The shells of a model form write no emission with the own colors of the layer: inside a framebuffer form the bloom came out white (see section 18 of the blueprint) */
+            OutlineGeometryPaint.emissionOff(this.program);
 
             shell.draw(this.program, stack, color[0] * tr, color[1] * tg, color[2] * tb, color[3], light, OverlayTexture.DEFAULT_UV, faces);
         }

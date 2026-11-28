@@ -508,7 +508,9 @@ public class UIFilmController extends UIElement
             return;
         }
 
-        UIReplaysEditor.ReplayCategory category = this.panel.replayEditor.getCategory();
+        UIReplaysEditor.ReplayCategory category = this.handEditor.active()
+            ? this.panel.povEditor.getCategory()
+            : this.panel.replayEditor.getCategory();
 
         if (category == UIReplaysEditor.ReplayCategory.MODEL)
         {

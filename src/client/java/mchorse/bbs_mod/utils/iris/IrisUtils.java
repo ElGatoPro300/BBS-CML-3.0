@@ -3,9 +3,12 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
+
+import net.minecraft.client.texture.AbstractTexture;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
@@ -22,7 +25,10 @@ import net.irisshaders.iris.shaderpack.option.menu.OptionMenuLinkElement;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuOptionElement;
 import net.irisshaders.iris.shaderpack.properties.ShaderProperties;
 import net.irisshaders.iris.shadows.ShadowRenderer;
+import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 import net.irisshaders.iris.texture.TextureTracker;
+import net.irisshaders.iris.texture.pbr.PBRAtlasTexture;
+import net.irisshaders.iris.texture.pbr.PBRTextureHolder;
 import net.irisshaders.iris.texture.pbr.PBRTextureManager;
 import net.irisshaders.iris.texture.pbr.loader.PBRTextureLoaderRegistry;
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
@@ -46,6 +52,9 @@ import java.util.Set;
 public class IrisUtils
 {
     private static Set<Texture> textureSet = new HashSet<>();
+    private static final Map<Integer, FramebufferSpecularTexture> FRAMEBUFFER_SPECULARS = new HashMap<>();
+    private static final Map<Integer, String> TRACKED_PBR_VARIANTS = new HashMap<>();
+    private static IrisPbrConstLoader pbrConstLoader;
     private static ShaderProperties properties;
     private static int offscreenDepth;
 
@@ -146,7 +155,53 @@ public class IrisUtils
 
     public static void setup()
     {
+        pbrConstLoader = new IrisPbrConstLoader();
+
         PBRTextureLoaderRegistry.INSTANCE.register(IrisTextureWrapper.class, new IrisTextureWrapperLoader());
+        PBRTextureLoaderRegistry.INSTANCE.register(IrisPbrConstWrapper.class, pbrConstLoader);
+        PBRTextureLoaderRegistry.INSTANCE.register(FramebufferSpecularTexture.class, new FramebufferSpecularTexture.Loader());
+    }
+
+    /**
+     * The PBR companions Iris keeps for a texture of the game: for an atlas (the blocks and the items) a specular and a normal atlas built from the {@code _s} and {@code _n} of the sprites in the
+     * resource packs, with the layout of the albedo atlas; for the texture of an entity the {@code _s} and {@code _n} next to it. What Iris gives a texture that has none is a single color texture.
+     *
+     * @return the GL ids of the specular and of the normal texture (0 for one that is the default), or {@code null} when the texture has no PBR of its own
+     */
+    public static int[] atlasCompanions(int albedoId)
+    {
+        PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(albedoId);
+        AbstractTexture specular = holder.specularTexture();
+        AbstractTexture normal = holder.normalTexture();
+        boolean hasSpecular = specular instanceof PBRAtlasTexture || specular != null && !(specular instanceof NativeImageBackedSingleColorTexture);
+        boolean hasNormal = normal instanceof PBRAtlasTexture || normal != null && !(normal instanceof NativeImageBackedSingleColorTexture);
+
+        if (!hasSpecular && !hasNormal)
+        {
+            return null;
+        }
+
+        return new int[] {hasSpecular ? specular.getGlId() : 0, hasNormal ? normal.getGlId() : 0};
+    }
+
+    /** Tells Iris that the color texture of a framebuffer form has a specular companion: the third attachment of its buffer. Once per buffer (the ids do not change). */
+    public static void trackFramebufferSpecular(int colorId, int specularId, int normalId)
+    {
+        FramebufferSpecularTexture texture = new FramebufferSpecularTexture(colorId, specularId, normalId);
+
+        FRAMEBUFFER_SPECULARS.put(colorId, texture);
+        TextureTracker.INSTANCE.trackTexture(colorId, texture);
+    }
+
+    /** Says whether the specular attachment of the buffer holds what the last fill wrote (otherwise the pack gets the default specular texture). */
+    public static void presentFramebufferSpecular(int colorId, boolean valid)
+    {
+        FramebufferSpecularTexture texture = FRAMEBUFFER_SPECULARS.get(colorId);
+
+        if (texture != null)
+        {
+            texture.valid = valid;
+        }
     }
 
     public static void trackTexture(Texture texture)
@@ -179,11 +234,35 @@ public class IrisUtils
         }
     }
 
+    public static void trackPbrVariant(Texture variant, Link albedo, PbrValues values)
+    {
+        if (variant == null || variant.id < 0 || albedo == null || values == null)
+        {
+            return;
+        }
+
+        String snapshot = values.quantizedKey();
+        String last = TRACKED_PBR_VARIANTS.put(variant.id, snapshot);
+
+        if (!snapshot.equals(last))
+        {
+            textureSet.add(variant);
+            TextureTracker.INSTANCE.trackTexture(variant.id, new IrisPbrConstWrapper(albedo, variant.id, values));
+
+            if (last != null)
+            {
+                PBRTextureManager.INSTANCE.onDeleteTexture(variant.id);
+                PBRTextureManager.notifyPBRTexturesChanged();
+            }
+        }
+    }
+
     public static void untrackTexture(Texture texture)
     {
         if (texture != null)
         {
             textureSet.remove(texture);
+            TRACKED_PBR_VARIANTS.remove(texture.id);
 
             if (texture.id >= 0)
             {
@@ -196,6 +275,12 @@ public class IrisUtils
     public static void clearTrackedTextures()
     {
         textureSet.clear();
+        TRACKED_PBR_VARIANTS.clear();
+
+        if (pbrConstLoader != null)
+        {
+            pbrConstLoader.clearCache();
+        }
     }
 
     public static boolean isShaderPackEnabled()

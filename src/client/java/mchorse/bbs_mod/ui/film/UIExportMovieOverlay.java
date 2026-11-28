@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.UIProgressBarRenderer;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -118,15 +119,11 @@ public class UIExportMovieOverlay extends UIElement
         this.renderText(context, layout.progress(), layout.lineHeight(), Colors.LIGHTER_GRAY, 1F);
 
         Area bar = layout.bar();
-        bar.render(context.batcher, 0x77000000);
-        context.batcher.outline(bar.x, bar.y, bar.ex(), bar.ey(), 0x33ffffff);
         int totalTicks = Math.max(1, this.recorder.getEnd() - this.recorder.getStart());
-        float progress = MathUtils.clamp((this.recorder.editor.getCursor() - this.recorder.getStart()) / (float) totalTicks, 0F, 1F);
-        int fillWidth = (int) (bar.w * progress);
-        if (fillWidth > 0)
-        {
-            context.batcher.box(bar.x, bar.y, bar.x + fillWidth, bar.ey(), Colors.ACTIVE);
-        }
+        float progress = this.recorder.isPreparing()
+            ? -1F
+            : MathUtils.clamp((this.recorder.editor.getCursor() - this.recorder.getStart()) / (float) totalTicks, 0F, 1F);
+        UIProgressBarRenderer.render(context, bar.x, bar.y, bar.w, bar.h, progress);
 
         super.render(context);
     }

@@ -82,6 +82,12 @@ public final class SoftFlatDraw
      */
     public static boolean tryDeferPostComposite(float alpha, boolean flag, boolean ui, boolean picking, boolean depthWrite, boolean depthTest, DoubleSupplier distanceSq, Runnable draw)
     {
+        return tryDeferPostComposite(alpha, flag, ui, picking, depthWrite, depthTest, false, distanceSq, draw);
+    }
+
+    /** @param opaqueDepth whether the draw is tested against the opaque depth of the pack only, so it is still seen behind the soft forms (see {@link SoftDrawSpec#opaqueDepth()}) */
+    public static boolean tryDeferPostComposite(float alpha, boolean flag, boolean ui, boolean picking, boolean depthWrite, boolean depthTest, boolean opaqueDepth, DoubleSupplier distanceSq, Runnable draw)
+    {
         SoftTransparency soft = BBSModClient.getSoftTransparency();
 
         if (!soft.getGate().shouldDeferPostComposite(alpha, flag, ui, picking))
@@ -91,7 +97,7 @@ public final class SoftFlatDraw
 
         SoftTextureState textures = SoftTextureState.capture();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest);
+        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest, opaqueDepth);
 
         soft.getPostComposite().submit(spec, () -> replay(textures, cull, draw));
 

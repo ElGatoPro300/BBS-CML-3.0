@@ -111,6 +111,41 @@ tasks.register('buildMaven3') {
 	dependsOn 'build'
 }
 
+// NeoForge test profile (Sinytra Connector): a separate profile of the Modrinth App, so the Fabric runClient is not touched.
+// Needs no extra dependencies: the built jar is copied into the profile and the profile is started by tools/neoforge_launch.py.
+def neoForgeProfile = providers.gradleProperty('neoforge_profile').orElse('NeoForge 1.21.1')
+def neoForgeMods = neoForgeProfile.map { new File(System.getenv('APPDATA'), 'ModrinthApp/profiles/' + it + '/mods') }
+
+tasks.register('deployNeoForge') {
+	group = 'application'
+	description = 'Builds the mod and copies it into the NeoForge profile of the Modrinth App (-Pneoforge_profile=NAME to change it)'
+	dependsOn 'remapJar'
+
+	doLast {
+		def mods = neoForgeMods.get()
+
+		if (!mods.isDirectory())
+		{
+			throw new GradleException('NeoForge profile mods folder not found: ' + mods)
+		}
+
+		mods.listFiles({ File f -> f.name ==~ (java.util.regex.Pattern.quote(project.base.archivesName.get()) + '-[0-9].*[.]jar') } as FileFilter).each { it.delete() }
+
+		copy {
+			from tasks.named('remapJar').get().archiveFile
+			into mods
+		}
+	}
+}
+
+tasks.register('runClientNeoForge', Exec) {
+	group = 'application'
+	description = 'Runs the game with NeoForge + Sinytra Connector from the Modrinth App profile, with this build of the mod'
+	dependsOn 'deployNeoForge'
+	workingDir = rootProject.projectDir
+	commandLine 'python', 'tools/neoforge_launch.py', '--profile', neoForgeProfile.get()
+}
+
 // configure the maven publication
 publishing {
 	publications {
