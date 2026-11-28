@@ -94,7 +94,7 @@ public class UIAudioEditorPanel extends UIDataDashboardPanel<AudioDocument> impl
     @Override
     public void openDataManager()
     {
-        UIOverlay.addOverlay(this.getContext(), new UISoundOverlayPanel(this::openAudio));
+        UIOverlay.addOverlay(this.getContext(), new UISoundOverlayPanel(this::openAudio), 0.62F, 0.72F);
     }
 
     public void openAudio(Link link)

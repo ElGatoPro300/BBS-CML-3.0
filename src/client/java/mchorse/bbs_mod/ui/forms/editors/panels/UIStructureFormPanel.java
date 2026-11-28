@@ -67,7 +67,7 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
         /* Structure file selection & reload */
         this.pickStructure = new UIButton(UIKeys.FORMS_EDITORS_STRUCTURE_PICK_STRUCTURE, (b) -> this.openStructurePicker());
         this.reloadStructure = new UIButton(UIKeys.FORMS_EDITORS_STRUCTURE_RELOAD, (b) -> StructureManager.reload());
-        this.structure = new UITextbox(100, (s) -> this.form.structure.set(s)).path().border();
+        this.structure = new UITextbox(256, (s) -> this.form.structure.set(s)).path().border();
         this.paletteIndex = new UITrackpad((v) -> this.form.paletteIndex.set(v.intValue())).limit(0, 256, true);
         this.blockOverrides = new UITextbox(2048, (s) -> this.form.blockOverrides.set(s)).border();
 
@@ -168,7 +168,7 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
         );
 
         overlay.setValue(this.form.structure.get());
-        UIOverlay.addOverlay(this.getContext(), overlay, 0.4F, 0.6F);
+        UIOverlay.addOverlay(this.getContext(), overlay, 0.62F, 0.72F);
     }
 
     private void openBiomePicker()

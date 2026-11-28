@@ -56,6 +56,7 @@ public class BBSSettings {
 	public static ValueString unlockedEasterEggs;
     public static ValueStringKeys readNews;
     public static ValueStringKeys shownPriorityAnnouncements;
+    public static ValueStringKeys favoriteStructures;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
     public static TextureBrowserPreferences textureBrowser;
@@ -533,6 +534,9 @@ public class BBSSettings {
         shownPriorityAnnouncements = new ValueStringKeys("shown_priority_announcements");
         shownPriorityAnnouncements.invisible();
         builder.register(shownPriorityAnnouncements);
+        favoriteStructures = new ValueStringKeys("favorite_structures");
+        favoriteStructures.invisible();
+        builder.register(favoriteStructures);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override
