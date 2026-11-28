@@ -184,6 +184,10 @@ public class IrisUtils
 
         FRAMEBUFFER_SPECULARS.put(colorId, texture);
         TextureTracker.INSTANCE.trackTexture(colorId, texture);
+        /* Iris keeps the holder of a texture once it asked for it: the quad of the buffer may have been drawn before (a fill without the attachments, the first frames, the probe), and then it got the
+         * default holder, which it kept, so the pack never read the specular attachment (seen in game: the metal of a form worked in one world and not in another). The holder is made again from the
+         * tracker the next time the pack asks */
+        PBRTextureManager.INSTANCE.onDeleteTexture(colorId);
     }
 
     /** Says whether the specular attachment of the buffer holds what the last fill wrote (otherwise the pack gets the default specular texture). */

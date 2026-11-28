@@ -397,3 +397,13 @@ The same goes for the **positive glow** of a layer that varies: it is no longer 
 **Limits.** (1) Translucent BOBJ forms drawn by the soft queue (`BobjSoftDraw`) keep the limits of section 16.
 
 **To test in game (shader pack):** an emoticon and another BOBJ model inside a framebuffer form with a luminous outline in the Faces mode (each side another color), with and without a positive glow, and with a tint: the bloom has the color of each side; the same with the gradient and the rainbow over the model; without a shader pack as always.
+
+## 22. FP17 ✅: the holder of the buffer is made again when its attachments are tracked (tested in game)
+
+**Seen in game.** The metal (roughness and reflectance) of what a framebuffer form holds worked in one world and not in another, while the emission (which goes by the overlay, not by the holder) always worked. A probe showed two buffers whose color texture was tracked with `FramebufferSpecularTexture` and marked valid, but the specular texture Iris gave the pack for one of them was its default single color texture, not the `Specular` of the holder.
+
+**Cause.** `PBRTextureManager` keeps the holder of a texture once it was asked for it. The quad of a buffer can be drawn before `FramebufferEmission#begin` tracks its attachments (a fill without them: the first frames, the probe after a fill that found nothing, a pooled buffer drawn by a form with no PBR, a GL id that an earlier texture had): Iris then made and kept the default holder for that id, and the tracker entry added later was never read.
+
+**What was built.** `IrisUtils#trackFramebufferSpecular` drops the holder Iris keeps for the id (`PBRTextureManager#onDeleteTexture`, as `untrackTexture` does) right after tracking, so the next draw of the quad makes it again from `FramebufferSpecularTexture`.
+
+**To test in game:** a model form and a billboard with the metal of the test `_s` inside framebuffer forms, entering several worlds and leaving them, with the shaders turned off and on: the metal shows every time.
