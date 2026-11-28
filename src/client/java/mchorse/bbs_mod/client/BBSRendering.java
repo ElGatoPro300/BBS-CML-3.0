@@ -9,6 +9,8 @@ import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineFlatField;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineRecordedHulls;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -396,6 +398,14 @@ public class BBSRendering
         if (iris)
         {
             IrisUtils.trackTexture(texture);
+        }
+    }
+
+    public static void trackPbrVariant(Texture variant, Link albedo, PbrValues values)
+    {
+        if (iris)
+        {
+            IrisUtils.trackPbrVariant(variant, albedo, values);
         }
     }
 

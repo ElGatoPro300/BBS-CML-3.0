@@ -3,6 +3,7 @@ package mchorse.bbs_mod.utils.iris;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
@@ -51,6 +52,8 @@ public class IrisUtils
 {
     private static Set<Texture> textureSet = new HashSet<>();
     private static final Map<Integer, FramebufferSpecularTexture> FRAMEBUFFER_SPECULARS = new HashMap<>();
+    private static final Map<Integer, String> TRACKED_PBR_VARIANTS = new HashMap<>();
+    private static IrisPbrConstLoader pbrConstLoader;
     private static ShaderProperties properties;
     private static int offscreenDepth;
 
@@ -151,7 +154,10 @@ public class IrisUtils
 
     public static void setup()
     {
+        pbrConstLoader = new IrisPbrConstLoader();
+
         PBRTextureLoaderRegistry.INSTANCE.register(IrisTextureWrapper.class, new IrisTextureWrapperLoader());
+        PBRTextureLoaderRegistry.INSTANCE.register(IrisPbrConstWrapper.class, pbrConstLoader);
         PBRTextureLoaderRegistry.INSTANCE.register(FramebufferSpecularTexture.class, new FramebufferSpecularTexture.Loader());
     }
 
@@ -227,11 +233,35 @@ public class IrisUtils
         }
     }
 
+    public static void trackPbrVariant(Texture variant, Link albedo, PbrValues values)
+    {
+        if (variant == null || variant.id < 0 || albedo == null || values == null)
+        {
+            return;
+        }
+
+        String snapshot = values.quantizedKey();
+        String last = TRACKED_PBR_VARIANTS.put(variant.id, snapshot);
+
+        if (!snapshot.equals(last))
+        {
+            textureSet.add(variant);
+            TextureTracker.INSTANCE.trackTexture(variant.id, new IrisPbrConstWrapper(albedo, variant.id, values));
+
+            if (last != null)
+            {
+                PBRTextureManager.INSTANCE.onDeleteTexture(variant.id);
+                PBRTextureManager.notifyPBRTexturesChanged();
+            }
+        }
+    }
+
     public static void untrackTexture(Texture texture)
     {
         if (texture != null)
         {
             textureSet.remove(texture);
+            TRACKED_PBR_VARIANTS.remove(texture.id);
 
             if (texture.id >= 0)
             {
@@ -244,6 +274,12 @@ public class IrisUtils
     public static void clearTrackedTextures()
     {
         textureSet.clear();
+        TRACKED_PBR_VARIANTS.clear();
+
+        if (pbrConstLoader != null)
+        {
+            pbrConstLoader.clearCache();
+        }
     }
 
     public static boolean isShaderPackEnabled()

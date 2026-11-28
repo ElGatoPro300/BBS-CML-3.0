@@ -24,13 +24,19 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class TextureManager implements IWatchDogListener
 {
+    private static final int MAX_VARIANTS_PER_LINK = 16;
+
     public final Map<Link, Texture> textures = new HashMap<>();
     public final Map<Link, AnimatedTexture> animatedTextures = new HashMap<>();
     public AssetProvider provider;
+
+    private final Map<Link, LinkedHashMap<String, Texture>> variants = new HashMap<>();
 
     private Texture error;
     private TextureExtruder extruder = new TextureExtruder();
@@ -172,6 +178,89 @@ public class TextureManager implements IWatchDogListener
 
             animatedTexture.delete();
         }
+
+        this.deleteVariants(link);
+    }
+
+    /**
+     * Returns an independent GL copy of {@code link} keyed by {@code key} (used by procedural PBR
+     * modifiers so separate forms/materials get distinct Iris PBR holders). Uses an access-ordered
+     * LRU cache per link so animated or closed forms cannot leak VRAM.
+     */
+    public Texture getVariant(Link link, String key)
+    {
+        if (link == null || key == null)
+        {
+            return this.getError();
+        }
+
+        LinkedHashMap<String, Texture> byKey = this.variants.computeIfAbsent(link, (l) -> new LinkedHashMap<>(8, 0.75F, true));
+        Texture texture = byKey.get(key);
+
+        if (texture != null)
+        {
+            return texture;
+        }
+
+        Pixels pixels;
+
+        try
+        {
+            pixels = this.getPixels(link);
+        }
+        catch (Exception e)
+        {
+            pixels = null;
+        }
+
+        if (pixels == null)
+        {
+            return this.getError();
+        }
+
+        texture = Texture.textureFromPixels(pixels, GL11.GL_NEAREST);
+        byKey.put(key, texture);
+
+        Iterator<Texture> iterator = byKey.values().iterator();
+
+        while (byKey.size() > MAX_VARIANTS_PER_LINK && iterator.hasNext())
+        {
+            Texture evicted = iterator.next();
+
+            iterator.remove();
+            BBSRendering.untrackTexture(evicted);
+            evicted.delete();
+        }
+
+        return texture;
+    }
+
+    private void deleteVariants(Link link)
+    {
+        LinkedHashMap<String, Texture> byKey = this.variants.remove(link);
+
+        if (byKey != null)
+        {
+            for (Texture variant : byKey.values())
+            {
+                BBSRendering.untrackTexture(variant);
+                variant.delete();
+            }
+        }
+    }
+
+    private void deleteAllVariants()
+    {
+        for (LinkedHashMap<String, Texture> byKey : this.variants.values())
+        {
+            for (Texture variant : byKey.values())
+            {
+                BBSRendering.untrackTexture(variant);
+                variant.delete();
+            }
+        }
+
+        this.variants.clear();
     }
 
     public Texture createTexture(Link link)
@@ -357,6 +446,7 @@ public class TextureManager implements IWatchDogListener
             animatedTexture.delete();
         }
 
+        this.deleteAllVariants();
         this.textures.clear();
         this.animatedTextures.clear();
         BBSRendering.clearTrackedTextures();
@@ -421,6 +511,7 @@ public class TextureManager implements IWatchDogListener
             remove.delete();
         }
 
+        this.deleteVariants(link);
         this.extruder.delete(link);
         TextureTweenManager.get().invalidateLink(link);
     }

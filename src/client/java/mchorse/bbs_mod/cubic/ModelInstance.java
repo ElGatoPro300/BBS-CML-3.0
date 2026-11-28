@@ -520,7 +520,8 @@ public class ModelInstance implements IModelInstance
                 Link texture = materials.get(entry.getValue()).texture();
                 if (texture != null) resolvedTextures.putIfAbsent(entry.getKey(), texture);
             }
-            if (!resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty())
+            boolean perGroupPbr = materials.pbr() != null && materials.pbr().hasPerLimbOrMaterialEntries();
+            if (!resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty() || perGroupPbr)
             {
                 RenderSystem.setShader(program);
                 CubicRenderer.processRenderModel(new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, materials, this.materialNames), null, stack, model);
@@ -554,7 +555,7 @@ public class ModelInstance implements IModelInstance
 
                 vao.armature.setupMatrices();
                 vao.updateMesh(stencilMap);
-                vao.render(program.get(), stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay, textures);
+                vao.render(program.get(), stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay, textures, materials);
 
                 stack.pop();
             }

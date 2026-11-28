@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.cubic.render;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
@@ -49,11 +49,24 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
     @Override
     public boolean renderGroup(BufferBuilder ignored, MatrixStack stack, ModelGroup group, Model model)
     {
+        String materialName = this.names.getOrDefault(group.id, "");
         Link texture = this.textures.getOrDefault(group.id, this.defaults.get(group.id));
-        if (texture == null) RenderSystem.setShaderTexture(0, this.original);
-        else BBSModClient.getTextures().bindTexture(texture);
+        Link active = texture != null ? texture : this.materials.baseTexture();
 
-        MaterialDrawSettings.Entry material = this.materials.get(this.names.getOrDefault(group.id, ""));
+        if (active == null)
+        {
+            RenderSystem.setShaderTexture(0, this.original);
+        }
+        else if (texture != null || this.materials.pbr() != null)
+        {
+            FormPbrBinder.bindTexture(active, this.materials.pbr(), this.materials.pbrOwner(), materialName, group.id);
+        }
+        else
+        {
+            RenderSystem.setShaderTexture(0, this.original);
+        }
+
+        MaterialDrawSettings.Entry material = this.materials.get(materialName);
         try (MaterialUniformScope scope = new MaterialUniformScope(this.shader.get(), material.normal(), material.specular()))
         {
             if (this.vao) return this.renderer.renderGroup(null, stack, group, model);
