@@ -171,20 +171,18 @@ public class StructureRenderData
         {
             BlockState[] palette = this.palettes.get(clampedPalette);
 
-            for (Map.Entry<BlockPos, Integer> entry : this.stateIndices.entrySet())
+            for (Map.Entry<BlockPos, BlockState> entry : this.blocks.entrySet())
             {
-                int idx = entry.getValue();
+                BlockPos pos = entry.getKey();
+                Integer idx = this.stateIndices.get(pos);
+                BlockState source = idx != null && idx >= 0 && idx < palette.length
+                    ? palette[idx]
+                    : entry.getValue();
+                BlockState state = overrides.apply(source);
 
-                if (idx < 0 || idx >= palette.length)
+                if (!isHiddenTechnicalBlock(state))
                 {
-                    continue;
-                }
-
-                BlockState state = overrides.apply(palette[idx]);
-
-                if (state != null && !state.isAir() && !state.isOf(Blocks.STRUCTURE_VOID))
-                {
-                    remapped.put(entry.getKey(), state);
+                    remapped.put(pos, state);
                 }
             }
         }
@@ -194,7 +192,7 @@ public class StructureRenderData
             {
                 BlockState state = overrides.apply(entry.getValue());
 
-                if (state != null && !state.isAir() && !state.isOf(Blocks.STRUCTURE_VOID))
+                if (!isHiddenTechnicalBlock(state))
                 {
                     remapped.put(entry.getKey(), state);
                 }
@@ -279,20 +277,25 @@ public class StructureRenderData
 
             BlockPos pos = new BlockPos(posList.getInt(0), posList.getInt(1), posList.getInt(2));
             BlockState state = primaryPalette[stateIndex];
+            boolean jigsaw = state.isOf(Blocks.JIGSAW);
 
-            if (palettes.size() > 1)
+            if (jigsaw)
+            {
+                state = resolveJigsawState(block);
+            }
+            else if (palettes.size() > 1 && !isHiddenTechnicalBlock(state))
             {
                 stateIndices.put(pos, stateIndex);
             }
 
-            if (state.isAir() || state.isOf(Blocks.STRUCTURE_VOID))
+            if (isHiddenTechnicalBlock(state))
             {
                 continue;
             }
 
             blocks.put(pos, state);
 
-            if (block.contains("nbt", NbtElement.COMPOUND_TYPE))
+            if (!jigsaw && block.contains("nbt", NbtElement.COMPOUND_TYPE))
             {
                 blockEntities.put(pos, block.getCompound("nbt"));
             }
@@ -301,6 +304,28 @@ public class StructureRenderData
         List<EntityEntry> decorEntities = parseEntities(root);
 
         return new StructureRenderData(id, size, blocks, blockEntities, decorEntities, palettes, stateIndices);
+    }
+
+    public static boolean isHiddenTechnicalBlock(BlockState state)
+    {
+        return state == null
+            || state.isAir()
+            || state.isOf(Blocks.STRUCTURE_VOID)
+            || state.isOf(Blocks.STRUCTURE_BLOCK)
+            || state.isOf(Blocks.JIGSAW);
+    }
+
+    private static BlockState resolveJigsawState(NbtCompound block)
+    {
+        if (!block.contains("nbt", NbtElement.COMPOUND_TYPE))
+        {
+            return Blocks.AIR.getDefaultState();
+        }
+
+        String finalState = block.getCompound("nbt").getString("final_state");
+        BlockState resolved = StructurePaletteOverrides.parseState(finalState);
+
+        return resolved == null ? Blocks.AIR.getDefaultState() : resolved;
     }
 
     private static List<BlockState[]> parsePalettes(NbtCompound root)

@@ -69,6 +69,7 @@ public class StructureManager
     {
         CACHE.clear();
         FAILED.clear();
+        VanillaStructureSource.invalidate();
 
         generation += 1;
     }
@@ -145,6 +146,13 @@ public class StructureManager
         collectWorldIds(ids);
 
         return ids;
+    }
+
+    public static List<String> getMinecraftStructureIds()
+    {
+        checkServer();
+
+        return VanillaStructureSource.getStructureIds();
     }
 
     private static void collectAssetIds(List<String> ids)
@@ -295,6 +303,17 @@ public class StructureManager
             NbtCompound nbt = NbtIo.readCompressed(worldFile.toPath(), NbtSizeTracker.ofUnlimitedBytes());
 
             return StructureFormatParsers.parseAny(id, nbt);
+        }
+
+        /* Fallback to built-in Minecraft, datapack, and mod structure templates */
+        try (InputStream stream = VanillaStructureSource.openStream(namespace, path))
+        {
+            if (stream != null)
+            {
+                NbtCompound nbt = NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes());
+
+                return StructureFormatParsers.parseAny(id, nbt);
+            }
         }
 
         return null;

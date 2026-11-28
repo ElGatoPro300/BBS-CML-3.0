@@ -144,7 +144,7 @@ public final class StructureFormatParsers
             {
                 BlockState state = palette[value];
 
-                if (state != null && !state.isAir() && !state.isOf(Blocks.STRUCTURE_VOID))
+                if (!StructureRenderData.isHiddenTechnicalBlock(state))
                 {
                     int y = index / (width * length);
                     int rem = index % (width * length);
@@ -249,7 +249,7 @@ public final class StructureFormatParsers
 
                 BlockState state = palette[stateIdx];
 
-                if (state == null || state.isAir() || state.isOf(Blocks.STRUCTURE_VOID))
+                if (StructureRenderData.isHiddenTechnicalBlock(state))
                 {
                     continue;
                 }
