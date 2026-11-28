@@ -4,12 +4,12 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
-import mchorse.bbs_mod.modifiers.pbr.PbrTable;
+import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.resources.Link;
 
 /**
- * Shared client adapter that binds an Iris-tracked PBR albedo variant whenever a {@link PbrTable}
+ * Shared client adapter that binds an Iris-tracked PBR albedo variant whenever a {@link MaterialTable}
  * resolves non-neutral LabPBR channels and an Iris shader pack is active. Zero overhead when
  * shaders are off or PBR values are neutral.
  */
@@ -18,7 +18,7 @@ public final class FormPbrBinder
     private FormPbrBinder()
     {}
 
-    public static void bindTexture(Link link, PbrTable table, int ownerId, String materialName, String boneName)
+    public static void bindTexture(Link link, MaterialTable table, int ownerId, String materialName, String boneName)
     {
         if (link == null)
         {
