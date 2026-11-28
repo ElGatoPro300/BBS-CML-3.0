@@ -768,7 +768,7 @@ public class BBSSettings {
 		irisImprovements = builder.getBoolean("enabled", true);
 		softTransparencyBackfaces = builder.getBoolean("soft_transparency_backfaces", true);
 		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
-		shaderShadowDither = builder.getBoolean("shader_shadow_dither", false);
+		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
 		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
 		softTransparencyBrightness = builder.getInt("soft_transparency_brightness", 0, 0, 100);
 		softTransparencyBrightnessPeak = builder.getInt("soft_transparency_brightness_peak", 250, 150, 1000);

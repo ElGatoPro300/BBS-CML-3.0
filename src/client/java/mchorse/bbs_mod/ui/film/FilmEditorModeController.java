@@ -130,6 +130,8 @@ public class FilmEditorModeController
         replayEditor.setVisible(replayTimeline || (editAreaActive && selected == replayEditor && !otherOwnInspector));
         povEditor.setVisible(povTimeline || (editAreaActive && povOwnsInspector));
         actionEditor.setVisible(actionTimeline || (editAreaActive && selected == actionEditor));
+        cameraEditor.setActiveEditor(selected == cameraEditor);
+        actionEditor.setActiveEditor(selected == actionEditor);
         cameraEditor.setTimelineVisible(cameraTimeline);
         replayEditor.setTimelineVisible(replayTimeline);
         povEditor.setTimelineVisible(povTimeline);

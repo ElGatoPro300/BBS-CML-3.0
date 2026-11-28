@@ -28,6 +28,7 @@ public class UIFormUndoHandler
 
     protected Map<BaseValue, BaseType> cachedValues = new HashMap<>();
     protected boolean cacheMarkLastUndoNoMerging;
+    private int applyingUndo;
     protected MapType uiData;
 
     protected Timer undoTimer = new Timer(1000);
@@ -81,6 +82,12 @@ public class UIFormUndoHandler
         this.reset();
     }
 
+    /** @return whether an undo or a redo is putting the editors back as they were: the picks it makes are not the user choosing something */
+    public boolean isApplyingUndo()
+    {
+        return this.applyingUndo > 0;
+    }
+
     public UndoManager<ValueGroup> getUndoManager()
     {
         return this.undoManager;
@@ -112,7 +119,16 @@ public class UIFormUndoHandler
             UIElement root = this.uiElement.getRoot();
             MapType uiData = change.getUIData(redo);
 
-            root.applyAllUndoData(uiData);
+            this.applyingUndo += 1;
+
+            try
+            {
+                root.applyAllUndoData(uiData);
+            }
+            finally
+            {
+                this.applyingUndo -= 1;
+            }
 
             /* The undo can rebuild a keyframe editor (the channels of a replay) after it got its data: the editors that are there a frame later get it again */
             if (root.getContext() != null)
@@ -121,7 +137,16 @@ public class UIFormUndoHandler
 
                 root.getContext().defer(() ->
                 {
-                    root.applyAllUndoData(uiData, UIKeyframeEditor.class);
+                    this.applyingUndo += 1;
+
+                    try
+                    {
+                        root.applyAllUndoData(uiData, UIKeyframeEditor.class);
+                    }
+                    finally
+                    {
+                        this.applyingUndo -= 1;
+                    }
 
                     if (moved != null)
                     {

@@ -520,8 +520,8 @@ public class ModelInstance implements IModelInstance
                 Link texture = materials.get(entry.getValue()).texture();
                 if (texture != null) resolvedTextures.putIfAbsent(entry.getKey(), texture);
             }
-            boolean perGroupPbr = materials.pbr() != null && materials.pbr().hasPerLimbOrMaterialEntries();
-            if (!resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty() || perGroupPbr)
+            boolean perGroupMaterial = materials.table() != null && materials.table().needsPerGroup();
+            if (!resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty() || perGroupMaterial)
             {
                 RenderSystem.setShader(program);
                 CubicRenderer.processRenderModel(new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, materials, this.materialNames), null, stack, model);

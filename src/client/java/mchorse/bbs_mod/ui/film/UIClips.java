@@ -180,6 +180,15 @@ public class UIClips extends UIElement
         return this.clips.get(this.selection.get(this.selection.size() - 1));
     }
 
+    /**
+     * Whether the selection is shown fainter: the editor of this timeline does not own the inspector now (the one of another timeline was used last),
+     * so the clips that are selected are not the ones being edited until it is used again.
+     */
+    public boolean isSelectionDimmed()
+    {
+        return this.getParent() instanceof UIClipsPanel panel && !panel.isActiveEditor();
+    }
+
     /** Moves the view (not the zoom) so the clip is in view, when it is not already */
     public void revealClip(Clip clip)
     {

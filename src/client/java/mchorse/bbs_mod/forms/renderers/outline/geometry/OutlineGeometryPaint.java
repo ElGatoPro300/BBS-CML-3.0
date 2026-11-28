@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
@@ -160,10 +161,41 @@ final class OutlineGeometryPaint
     static void emission(ShaderProgram program, OutlineGeometryStyle style)
     {
         float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
-        boolean emits = FramebufferEmission.filling() && strength > 0F && varies(style, false);
+        /* Only the program of the outline that paints the buffer emits: the one that captures a halo writes into the target of the glow, and would leave the flag on for the draws after it */
+        boolean emits = FramebufferEmission.filling() && strength > 0F && varies(style, false) && program == BBSShaders.getOutlineGeometry();
 
-        FramebufferEmission.outlineEmits(emits);
+        if (program == BBSShaders.getOutlineGeometry())
+        {
+            FramebufferEmission.outlineEmits(emits);
+        }
+
         setFloat(program, "EmissionOut", emits ? strength : 0F);
+    }
+
+    /**
+     * Inside a framebuffer form, a luminous layer (or one with a glow) whose color varies over the model and is drawn by the program of the model (the first draw of a form with a tint, a paint or a
+     * grade) writes the color it draws as emission, through the {@code OutlineEmission} of {@code model.fsh}.
+     *
+     * @return whether it was asked, to be taken back with {@link #modelEmissionOff} after the draw
+     */
+    static boolean modelEmission(ShaderProgram program, OutlineGeometryStyle style)
+    {
+        float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
+
+        if (!FramebufferEmission.filling() || strength <= 0F || !varies(style, false) || program != BBSShaders.getModel())
+        {
+            return false;
+        }
+
+        setFloat(program, "OutlineEmission", strength);
+        FramebufferEmission.noteEmission();
+
+        return true;
+    }
+
+    static void modelEmissionOff(ShaderProgram program)
+    {
+        setFloat(program, "OutlineEmission", 0F);
     }
 
     /** The own program writes no emission any more (see {@link #apply}): the layers that follow do not ask for it. */
