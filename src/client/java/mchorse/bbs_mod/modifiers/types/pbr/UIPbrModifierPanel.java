@@ -62,7 +62,7 @@ public class UIPbrModifierPanel extends UIModifierPanel
             if (this.pbr != null)
             {
                 this.pbr.format.set(PbrFormat.values()[b.getValue()].id);
-                this.syncFormatVisibility();
+                this.syncFormatVisibility(true);
             }
         });
         this.format.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.pbr.format.labpbr"));
@@ -182,12 +182,19 @@ public class UIPbrModifierPanel extends UIModifierPanel
         this.pickMaterial.label = current == null || current.isEmpty() ? MATERIAL_ALL : IKey.constant(current);
     }
 
-    private void syncFormatVisibility()
+    private void syncFormatVisibility(boolean relayout)
     {
         if (this.sssRow != null && this.pbr != null)
         {
-            this.sssRow.setVisible(PbrFormat.fromId(this.pbr.format.get()) == PbrFormat.LAB_PBR);
-            this.resize();
+            boolean showSss = PbrFormat.fromId(this.pbr.format.get()) == PbrFormat.LAB_PBR;
+            boolean changed = this.sssRow.isVisible() != showSss;
+
+            this.sssRow.setVisible(showSss);
+
+            if (relayout && changed)
+            {
+                this.relayoutInspectorKeepingScroll();
+            }
         }
     }
 
@@ -230,7 +237,7 @@ public class UIPbrModifierPanel extends UIModifierPanel
         this.emission.setValue(this.read("emission", this.pbr.emission.get()));
         this.relief.setValue(this.read("relief", this.pbr.relief.get()));
         this.syncMaterialLabel();
-        this.syncFormatVisibility();
+        this.syncFormatVisibility(false);
     }
 
     private float read(String param, float stored)
