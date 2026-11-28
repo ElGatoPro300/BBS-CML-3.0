@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.render.FlatQuadGlow;
@@ -8,6 +9,7 @@ import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -25,7 +27,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
@@ -78,7 +79,7 @@ public final class OutlineTextGeometry
     /** @return whether the text is seen from its front (the normal of its plane points to the viewer) */
     private static boolean frontOf(Matrix4f matrix)
     {
-        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(matrix);
+        Matrix4f view = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(matrix);
 
         return view.transformDirection(new Vector3f(0F, 0F, 1F)).dot(view.transformPosition(new Vector3f())) < 0F;
     }
@@ -283,6 +284,7 @@ public final class OutlineTextGeometry
         boolean front = frontOf(matrix);
         float reach = 0F;
         Set<List<Object>> keys = new LinkedHashSet<>();
+        Set<List<Object>> luminous = new LinkedHashSet<>();
 
         for (OutlineGeometryLayer layer : layers)
         {
@@ -292,10 +294,19 @@ public final class OutlineTextGeometry
 
                 if (layer.style().glow() != 0F)
                 {
-                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowTint()));
+                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowTint(), false));
+                }
+
+                /* Inside a framebuffer form with a second attachment a luminous layer emits as a glow of its base intensity, with no halo; first, so a negative glow darkens it after */
+                if (FramebufferEmission.filling() && layer.style().luminous() && !OutlineGeometryPaint.varies(layer.style(), false))
+                {
+                    luminous.add(List.of(1F, 0F, layer.style().glowTint(), true));
                 }
             }
         }
+
+        luminous.addAll(keys);
+        keys = luminous;
 
         ColorBounds thick = thick(box, reach);
         OutlineGlState saved = OutlineGlState.capture();
@@ -309,28 +320,37 @@ public final class OutlineTextGeometry
                 float intensity = (Float) key.get(0);
                 float radius = (Float) key.get(1);
                 int tint = (Integer) key.get(2);
+                boolean base = (Boolean) key.get(3);
                 ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
-                ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), thick, root, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
+                FramebufferEmission.emissionOnly(base);
+                try
                 {
-                    GlProgram shader = selected.get();
-
-                    /* The brightness is the bloom of the layer under a pack that takes it: only the halo (the capture) is drawn here */
-                    if (shader == null || emitted && intensity > 0F && !FlatQuadGlow.isCapturing())
+                    ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), thick, root, program, new Color().set(1F, 1F, 1F, opacity), (selected, shade, light) ->
                     {
-                        return;
-                    }
+                        GlProgram shader = selected.get();
 
-                    for (int i = 0; i < layers.size(); i++)
-                    {
-                        OutlineGeometryStyle style = layers.get(i).style();
-
-                        if (eligible(layers.get(i)) && style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
+                        /* The brightness is the bloom of the layer under a pack that takes it: only the halo (the capture) is drawn here */
+                        if (shader == null || emitted && intensity > 0F && !FlatQuadGlow.isCapturing())
                         {
-                            redrawLayer(shader, grid, layers.get(i), i, layers.size(), front, matrix, toForm, opacity, shade, tint);
+                            return;
                         }
-                    }
-                });
+
+                        for (int i = 0; i < layers.size(); i++)
+                        {
+                            OutlineGeometryStyle style = layers.get(i).style();
+
+                            if (eligible(layers.get(i)) && (base ? style.luminous() && style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint))
+                            {
+                                redrawLayer(shader, grid, layers.get(i), i, layers.size(), front, matrix, toForm, opacity, shade, tint);
+                            }
+                        }
+                    });
+                }
+                finally
+                {
+                    FramebufferEmission.emissionOnly(false);
+                }
             }
 
             for (ColorPassPlan.Step step : plan.steps())
@@ -371,7 +391,7 @@ public final class OutlineTextGeometry
     private static void pull()
     {
         GlStateManager._enablePolygonOffset();
-        GlStateManager._polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+        GlStateManager._polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
     }
 
     private static void unpull()
@@ -395,8 +415,10 @@ public final class OutlineTextGeometry
         Matrix4f placed = placedOf(matrix, front, index, count, REDRAW_LIFT);
         boolean capture = FlatQuadGlow.isCapturing();
         float factor = FlatQuadGlow.factor(shade);
-        int passes = capture ? 1 : FlatQuadGlow.passes(factor);
-        float modulator = FlatQuadGlow.modulator(capture, false, factor);
+        boolean single = capture || FramebufferEmission.filling() && program == BBSShaders.getSurfaceEmission(false);
+        /* Inside a framebuffer form the glow is one pass with the whole brightness in the color of the program: the second attachment blends with "over", so the passes that add up in the world would replace each other */
+        int passes = single ? 1 : FlatQuadGlow.passes(factor);
+        float modulator = FlatQuadGlow.modulator(single, false, factor);
         float tr = (tint >> 16 & 255) / 255F;
         float tg = (tint >> 8 & 255) / 255F;
         float tb = (tint & 255) / 255F;
@@ -415,7 +437,7 @@ public final class OutlineTextGeometry
         {
             for (int pass = 0; pass < passes; pass++)
             {
-                Color weighted = capture ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
+                Color weighted = single ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                 float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
                 OutlineMobWalls.drawSheet(program, placed, toForm, shape.rects(), SLAB, color, LightTexture.FULL_BRIGHT, true, false, null);

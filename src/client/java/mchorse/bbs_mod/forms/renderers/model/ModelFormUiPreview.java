@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
@@ -9,6 +8,8 @@ import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
+import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.effects.pbr.render.PbrModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
@@ -105,7 +106,10 @@ public final class ModelFormUiPreview
             MatrixStackUtils.multiply(stack, uiMatrix);
             stack.scale(scale, scale, scale);
 
-            BBSModClient.getTextures().bindTexture(texture);
+            FormPbrBinder.bindTexture(texture, PbrModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             GlStateManager._enableDepthTest();
             GlStateManager._depthMask(true);
             GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);

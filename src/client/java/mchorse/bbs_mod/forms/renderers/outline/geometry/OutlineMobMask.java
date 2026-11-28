@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
@@ -10,7 +12,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -110,7 +111,7 @@ final class OutlineMobMask
 
             try
             {
-                submit(program, mesh, texture, new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(model));
+                submit(program, mesh, texture, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(model));
             }
             finally
             {
@@ -136,7 +137,7 @@ final class OutlineMobMask
 
         try
         {
-            submit(program, mesh, texture, new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(model));
+            submit(program, mesh, texture, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(model));
         }
         finally
         {
@@ -246,7 +247,7 @@ final class OutlineMobMask
 
         try
         {
-            submit(program, mesh, part.texture(), new Matrix4f(RenderSystem.getModelViewMatrixCopy()));
+            submit(program, mesh, part.texture(), new Matrix4f(BBSRendering.getModelViewMatrix()));
         }
         finally
         {
@@ -269,6 +270,7 @@ final class OutlineMobMask
             ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         }
 
+        FramebufferEmission.afterDraw();
         GlStateManager._colorMask(15);
 
         try (ShaderDrawScope scope = new ShaderDrawScope(program, modelView, false))

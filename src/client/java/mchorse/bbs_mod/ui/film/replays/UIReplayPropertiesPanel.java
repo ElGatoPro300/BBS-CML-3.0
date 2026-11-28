@@ -144,8 +144,8 @@ public class UIReplayPropertiesPanel extends UIElement
         this.pov = new UIPovReplaySection(
             () ->
             {
-                filmPanel.replayEditor.setCategory(UIReplaysEditor.ReplayCategory.POV_HAND);
-                filmPanel.showPanel(filmPanel.replayEditor);
+                filmPanel.povEditor.setCategory(UIReplaysEditor.ReplayCategory.POV_HAND);
+                filmPanel.showPanel(filmPanel.povEditor);
                 filmPanel.getController().setPov(UIFilmController.CAMERA_MODE_FIRST_PERSON);
             },
             this::edit, this::editPovHandForm);

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
@@ -70,7 +71,7 @@ final class OutlineMobMesh
                 float ny = 1F;
                 float nz = 0F;
 
-                if (!luminous)
+                if (!OutlineGeometryPaint.upNormals(luminous))
                 {
                     normal.set(-OutlineShellBuilder.NORMALS[face][0], -OutlineShellBuilder.NORMALS[face][1], -OutlineShellBuilder.NORMALS[face][2]);
                     cuboid.matrix.transformDirection(normal).normalize();
@@ -244,7 +245,9 @@ final class OutlineMobMesh
 
             try
             {
+            FramebufferEmission.onProgram(program);
                 ImmediateDraw.draw(built, BBSShaders.pipelineOf(program), program, true);
+            FramebufferEmission.afterDraw();
             }
             finally
             {

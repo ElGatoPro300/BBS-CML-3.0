@@ -2,10 +2,12 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIMobAnimationControls;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIMobExtrasSection;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelPoseEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -40,6 +42,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
 
     public final UIModelPoseEditor poseEditor;
     public final UIMobAnimationControls animationControls = new UIMobAnimationControls();
+    public final UIMobExtrasSection extrasSection = new UIMobExtrasSection();
     public UISection mobSection;
     public UISection nbtSection;
     public UISection colorSection;
@@ -62,9 +65,21 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
 
         this.pick = new UIButton(UIKeys.FORMS_EDITOR_MODEL_PICK_TEXTURE, (b) ->
         {
-            Link link = this.form.texture.get();
+            Link explicit = this.form.texture.get();
+            Link fallback = explicit == null && FormUtilsClient.getRenderer(this.form) instanceof MobFormRenderer renderer
+                ? renderer.getDefaultTexture()
+                : null;
+            Link initial = explicit != null ? explicit : fallback;
 
-            UITexturePicker.open(this.getContext(), link, (l) -> this.form.texture.set(l));
+            UITexturePicker.open(this.getContext(), initial, (l) ->
+            {
+                if (this.form.texture.get() == null && fallback != null && fallback.equals(l))
+                {
+                    return;
+                }
+
+                this.form.texture.set(l);
+            });
         });
         this.slim = new UIToggle(UIKeys.FORMS_EDITOR_SLIM, (b) ->
         {
@@ -95,6 +110,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
             this.mobSection,
             new UISection(UIKeys.FORMS_EDITORS_MODEL_POSE, this.poseEditor).marginTop(4),
             this.colorSection.marginTop(4),
+            new UISection(UIKeys.FORMS_EDITORS_MOB_EXTRAS, this.extrasSection).marginTop(4),
             this.nbtSection.marginTop(4),
             new UISection(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, this.animationControls).marginTop(4)
         );
@@ -133,6 +149,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         super.startEdit(form);
 
         this.refreshPose();
+        this.extrasSection.setForm(form);
         this.slim.setValue(this.form.slim.get());
         this.color.setColor(this.form.color.get().getARGBColor());
         this.mobID.list.setCurrentScroll(this.form.mobID.get());

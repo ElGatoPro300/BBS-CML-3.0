@@ -24,6 +24,9 @@ layout(location = 8) in vec3 modelPosition;
 layout(location = 9) in float gradientT;
 
 layout(location = 0) out vec4 fragColor;
+/* The second attachment of a framebuffer form (see FramebufferEmission): the color of the outline times its alpha and the strength EmissionOut, as the emission of a luminous layer whose color varies over the model (a gradient, the
+   rainbow over the model), so it blooms in its own colors; zero for a draw that does not ask for it */
+layout(location = 1) out vec4 emissionColor;
 
 vec4 faceColor(int side)
 {
@@ -98,6 +101,8 @@ vec3 rainbow(float hue)
 
 void main()
 {
+    emissionColor = vec4(0.0);
+
     if (UseMask != 0 && texelFetch(Sampler3, ivec2(gl_FragCoord.xy), 0).a > 0.01)
     {
         discard;
@@ -181,4 +186,10 @@ void main()
     }
 
     fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+
+
+    if (EmissionOut > 0.0)
+    {
+        emissionColor = vec4(fragColor.rgb * fragColor.a * EmissionOut, fragColor.a);
+    }
 }

@@ -29,6 +29,7 @@ layout(location = 4) out vec4 lightMapColor;
 layout(location = 5) out vec4 overlayColor;
 layout(location = 6) out vec2 texCoord0;
 layout(location = 7) out vec4 normal;
+layout(location = 8) out vec3 bbsFillNormal;
 
 void main()
 {
@@ -38,6 +39,8 @@ void main()
     sphericalVertexDistance = fog_spherical_distance(bbsModelFogPosition(bbsColorViewPosition));
     cylindricalVertexDistance = fog_cylindrical_distance(bbsModelFogPosition(bbsColorViewPosition));
     vec3 fixNormal = normalize(NormalMat * Normal);
+    bbsFillNormal = fixNormal;
+
 #ifdef BBS_FRAMEBUFFER
     vertexColor = Color;
     lightMapColor = vec4(1.0);

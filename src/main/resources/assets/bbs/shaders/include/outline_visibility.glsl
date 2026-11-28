@@ -57,4 +57,13 @@ int outlineTileRadius(float tile, int limit)
 {
     return min(limit, max(int(ceil(tile - 1.49)), 0));
 }
+
+/* How far a style of this radius reaches on each axis, in pixels of the target. The radius is in pixels of the film, and the film preview of a shader pack
+   draws into the target of the window and shows it at the size of the film, so the stretch is the pixels of the target per pixel of the film on each axis
+   (1 on both when the target is the film). */
+ivec2 outlineReach(int radius, vec2 stretch)
+{
+    return max(ivec2(ceil((float(radius) + 0.5) * stretch)) - ivec2(1), ivec2(0));
+}
+
 #endif

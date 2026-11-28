@@ -337,10 +337,15 @@ public abstract class UIBaseMenu
             CoopSessionClient.renderPopup(this.context.batcher, this.width, this.height);
         }
 
+        this.postRenderMenu(context);
+
         GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
     }
 
     protected void preRenderMenu(UIRenderingContext context)
+    {}
+
+    protected void postRenderMenu(UIRenderingContext context)
     {}
 
     public void startRenderFrame(float tickDelta)

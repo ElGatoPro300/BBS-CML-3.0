@@ -100,10 +100,26 @@ final class OutlineLayerPaint
         return this;
     }
 
-    /** @return the silhouette of the atlas the glow is cut by when the layer asks for the transparency (a texture of the game with transparent texels), or 0 */
+    /**
+     * @return the silhouette the glow is cut by when the layer asks for the transparency, or 0: the one of the atlas (a texture of the game with transparent texels), or the one of the image of the
+     *         layer for the hull of a BOBJ mesh, which is the whole mesh pushed out and is not cut to the texels by its geometry (the shells of cubes are): without it the redraw of the glow and
+     *         of the luminous base painted the layers the image leaves empty (the invisible overlays of an emoticon), and their bloom stood out of the mesh
+     */
     private int glowSilhouette(OutlineGeometryStyle style)
     {
-        return style.alphaMask() && this.gameTexture > 0 && style.texture() == null ? OutlineSilhouette.ofGame(this.gameTexture) : 0;
+        if (!style.alphaMask())
+        {
+            return 0;
+        }
+
+        if (this.gameTexture > 0 && style.texture() == null)
+        {
+            return OutlineSilhouette.ofGame(this.gameTexture);
+        }
+
+        Link image = this.hull ? this.imageOf(style) : null;
+
+        return image == null ? 0 : OutlineSilhouette.of(image);
     }
 
     /** @return the gradient the geometry of the layer in course has to give its vertices, or {@code null} */
@@ -442,6 +458,7 @@ final class OutlineLayerPaint
 
         this.bindImage(style);
         this.vertices = this.gradientVertices(stack, style, inflate, opacity, image);
+        boolean ownColors = false;
 
         /* The Faces mode through a program that only reads the color of the vertices: the vertices carry the color of their side */
         if (this.color && style.mode() == OutlineGeometryColorMode.FACES && (this.pack || this.tint != null || meshed))
@@ -454,6 +471,14 @@ final class OutlineLayerPaint
             }
 
             OutlineGeometryPaint.plain(this.program);
+
+            /* The own program draws the sides of a mesh (the hull of a BOBJ model) from the colors of its vertices: inside a framebuffer form it writes those colors as emission too, as it does
+             * with the colors it paints itself (see OutlineGeometryPaint#emission) */
+            if (!this.pack && this.tint == null)
+            {
+                OutlineGeometryPaint.emission(this.program, style);
+                ownColors = true;
+            }
         }
         else if (this.vertices != null)
         {
@@ -476,9 +501,13 @@ final class OutlineLayerPaint
             color = this.pack
                 ? OutlineGeometryPaint.flat(style, opacity, image)
                 : OutlineGeometryPaint.apply(this.program, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.last().pose()), grown(this.bounds, inflate));
+            /* The own program was painted for this layer: inside a framebuffer form it may write its own colors as emission (see OutlineGeometryPaint#emission) */
+            ownColors = !this.pack;
 
             if (color == null)
             {
+                OutlineGeometryPaint.emissionOff(this.program);
+
                 return;
             }
         }
@@ -505,17 +534,46 @@ final class OutlineLayerPaint
 
             float[] shown = {color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3]};
 
-            /* The program of the model lights what it draws (the shade of the side and the lightmap): a luminous layer is drawn in it without both, as in its own program */
-            /* (the flag of the shell says it is the one for a program that only reads the color of the vertices, which the redraws always ask for: whether there is a pack is the other question) */
-            if (style.luminous() && !VanillaFormColorPass.usesPack())
-            {
-                float[] sides = faces;
+            /* Inside a framebuffer form the program of the model writes the colors of a layer that varies over the model as its emission (the own program of the outline, which does it otherwise,
+             * does not draw the shells of a form with a color effect) */
+            boolean emits = this.redraw == OutlineGeometryRenderer.Redraw.FIRST && OutlineGeometryPaint.modelEmission(this.program, style);
 
-                BBSRendering.runFramebufferContentUnlit(() -> shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.NO_OVERLAY, sides));
-            }
-            else
+            try
             {
-                shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.NO_OVERLAY, faces);
+                /* The program of the model lights what it draws (the shade of the side and the lightmap): a luminous layer is drawn in it without both, as in its own program */
+                /* (the flag of the shell says it is the one for a program that only reads the color of the vertices, which the redraws always ask for: whether there is a pack is the other question) */
+                if (style.luminous() && !VanillaFormColorPass.usesPack())
+                {
+                    float[] sides = faces;
+
+                    BBSRendering.runFramebufferContentUnlit(() -> shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.NO_OVERLAY, sides));
+
+                    return;
+                }
+
+                /* Under a pack the first draw of a form with a tint, a paint or a grade carries the outline through the program of the pack, which would shade it by its normals and leave it darker than the
+                 * outline of a form with no such effect (the own pass gives it the emission boost): the layer gets the same boost, and the tint of the glow, here too */
+                float emission = this.redraw == OutlineGeometryRenderer.Redraw.FIRST && VanillaFormColorPass.usesPack() ? OutlineGeometryRenderer.emissionOf(style, opacity) : 0F;
+                boolean boosted = emission > 0F && PackEmission.supports(this.program);
+
+                if (boosted && faces == null && (this.vertices == null || this.vertices.byTexture()))
+                {
+                    shown[0] *= (style.glowTint() >> 16 & 255) / 255F;
+                    shown[1] *= (style.glowTint() >> 8 & 255) / 255F;
+                    shown[2] *= (style.glowTint() & 255) / 255F;
+                }
+
+                try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
+                {
+                    shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.NO_OVERLAY, faces);
+                }
+            }
+            finally
+            {
+                if (emits)
+                {
+                    OutlineGeometryPaint.modelEmissionOff(this.program);
+                }
             }
 
             return;
@@ -565,7 +623,21 @@ final class OutlineLayerPaint
             float tg = scale == 0F ? 1F : (style.glowTint() >> 8 & 255) / 255F;
             float tb = scale == 0F ? 1F : (style.glowTint() & 255) / 255F;
 
-            shell.draw(this.program, stack, color[0] * tr, color[1] * tg, color[2] * tb, color[3], light, OverlayTexture.NO_OVERLAY, faces);
+            /* Only a layer the own program was painted for writes its colors as emission; the depth pass and the plain draws write none (the flag of an earlier layer must not reach them) */
+            if (!ownColors)
+            {
+                OutlineGeometryPaint.emissionOff(this.program);
+            }
+
+            try
+            {
+                shell.draw(this.program, stack, color[0] * tr, color[1] * tg, color[2] * tb, color[3], light, OverlayTexture.NO_OVERLAY, faces);
+            }
+            finally
+            {
+                /* The emission belongs to this draw alone: the depth pass of the shells, drawn after the body, took it and painted the outline white in the emission of a framebuffer form (section 18 of the blueprint) */
+                OutlineGeometryPaint.emissionOff(this.program);
+            }
         }
     }
 }

@@ -259,9 +259,11 @@ final class FilmDocumentController
          * force replayTimeline via showPanel or undo jumps off Modifiers. */
         String tab = data.getString("timeline_tab");
 
-        if (UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID.equals(tab) || UIFilmPanel.PANEL_VARIABLES_ID.equals(tab))
+        if (UIFilmPanel.PANEL_POV_TIMELINE_ID.equals(tab)
+            || UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID.equals(tab)
+            || UIFilmPanel.PANEL_VARIABLES_ID.equals(tab))
         {
-            /* Stay on the tab the author was on (it may not share a stack with the Modifiers one) */
+            /* Stay on the tab the author was on (it may not share a stack with the Channels one) */
             this.panel.dock.activateDockStackTab(tab, tab);
         }
         else
@@ -285,6 +287,10 @@ final class FilmDocumentController
         else if (this.panel.dock.isDockPanelActive(UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID))
         {
             data.putString("timeline_tab", UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
+        }
+        else if (this.panel.dock.isDockPanelActive(UIFilmPanel.PANEL_POV_TIMELINE_ID))
+        {
+            data.putString("timeline_tab", UIFilmPanel.PANEL_POV_TIMELINE_ID);
         }
     }
 }

@@ -325,7 +325,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     {}
 
     /* ------------------------------------------------------------------ */
-    /* CRUD facade — public API preserved for Open Asset / menu bar.       */
+    /* CRUD facade â€” public API preserved for Open Asset / menu bar.       */
     /* ------------------------------------------------------------------ */
 
     @Override
@@ -337,6 +337,12 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     public void addTyped(ContentType type, DataPath folder)
     {
         this.withKnownNames(type, () -> this.crud.addTyped(type, folder));
+    }
+
+    /** The same, with the prompt in a context the caller gives: this home may not be in the interface, and then it has none. */
+    public void addTyped(ContentType type, DataPath folder, UIContext context)
+    {
+        this.withKnownNames(type, () -> this.crud.addTyped(type, folder, context));
     }
 
     private void withKnownNames(ContentType type, Runnable action)

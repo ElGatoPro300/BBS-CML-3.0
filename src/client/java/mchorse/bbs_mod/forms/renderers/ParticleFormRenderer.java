@@ -180,7 +180,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             this.checked = true;
         }
 
-        if (this.emitter != null && !BBSRendering.isIrisShadowPass())
+        if (this.emitter != null && !BBSRendering.isIrisShadowPass() && !BBSRendering.isExternalShadowPass())
         {
             boolean lastPaused = this.emitter.paused;
 
@@ -221,6 +221,12 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     @Override
     public void render3D(FormRenderingContext context)
     {
+        /* A shadow bake of an addon neither casts particles nor may move the emitter or advance its hold */
+        if (BBSRendering.isExternalShadowPass())
+        {
+            return;
+        }
+
         this.ensureEmitter(Minecraft.getInstance().level, context.transition);
 
         ParticleEmitter emitter = this.emitter;

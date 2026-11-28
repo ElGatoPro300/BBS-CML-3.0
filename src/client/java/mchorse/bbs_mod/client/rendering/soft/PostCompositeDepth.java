@@ -18,7 +18,13 @@ public final class PostCompositeDepth
      */
     public boolean restoreInto(RenderTarget target)
     {
-        IrisDepthBridge.SceneDepth depth = IrisDepthBridge.sceneDepth();
+        return this.restoreInto(target, false);
+    }
+
+    /** @param opaqueOnly the opaque depth of the pack, without its translucent terrain and forms */
+    public boolean restoreInto(RenderTarget target, boolean opaqueOnly)
+    {
+        IrisDepthBridge.SceneDepth depth = IrisDepthBridge.sceneDepth(opaqueOnly);
 
         if (depth == null || target == null)
         {

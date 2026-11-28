@@ -87,7 +87,7 @@ float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId
     if (style.x == 0.0 || style.x == selfId) return 0.0;
 
     /* The coverage costs no fetch, so it goes first: the corners of the square outside the circle read nothing else */
-    float coverage = clamp(style.y + 0.5 - length(vec2(samplePixel - pixel)), 0.0, 1.0);
+    float coverage = clamp(style.y + 0.5 - length(vec2(samplePixel - pixel) / Stretch), 0.0, 1.0);
     if (coverage <= 0.0) return 0.0;
 
     vec4 support = texelFetch(Sampler4, samplePixel, 0);
@@ -120,12 +120,13 @@ void main()
 
     /* The reach of the widest style around this pixel, not of the widest one of the frame */
     int radius = outlineTileRadius(tile, Radius);
+    ivec2 reach = outlineReach(radius, Stretch);
 
     float selfId = texelFetch(Sampler1, pixel, 0).x;
     bool nearSilhouette = false;
 
     /* Cheap separable rejection keeps the exact circular search off empty screen regions. */
-    for (int y = -radius; y <= radius; y++)
+    for (int y = -reach.y; y <= reach.y; y++)
     {
         ivec2 samplePixel = pixel + ivec2(0, y);
 
@@ -150,11 +151,11 @@ void main()
     vec4 selectedColor = vec4(0.0);
     vec4 selectedStyle = vec4(0.0);
 
-    for (int y = -radius; y <= radius; y++)
+    for (int y = -reach.y; y <= reach.y; y++)
     {
         if (!outlineRowOccupied(pixel + ivec2(0, y), size)) continue;
 
-        for (int x = -radius; x <= radius; x++)
+        for (int x = -reach.x; x <= reach.x; x++)
         {
             ivec2 samplePixel = pixel + ivec2(x, y);
             vec4 candidate;
@@ -188,11 +189,11 @@ void main()
     }
     else
     {
-        for (int y = -radius; y <= radius; y++)
+        for (int y = -reach.y; y <= reach.y; y++)
         {
             if (!outlineRowOccupied(pixel + ivec2(0, y), size)) continue;
 
-            for (int x = -radius; x <= radius; x++)
+            for (int x = -reach.x; x <= reach.x; x++)
             {
                 vec4 candidate;
                 float depth;

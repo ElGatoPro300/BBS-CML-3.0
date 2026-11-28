@@ -19,6 +19,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -39,6 +40,11 @@ public class ItemEntityMixin implements RecordedWorldItem
     private CompoundTag bbs$restoreData;
     @Unique
     private boolean bbs$discardOnLoad;
+    @Unique
+    private boolean bbs$simulating;
+
+    @Shadow
+    private int age;
 
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void bbs$initRecorded(SynchedEntityData.Builder builder, CallbackInfo info)
@@ -85,11 +91,23 @@ public class ItemEntityMixin implements RecordedWorldItem
         }
         else if (this.bbs$isRecorded())
         {
-            item.xo = item.getX();
-            item.yo = item.getY();
-            item.zo = item.getZ();
-            info.cancel();
+            /* A recorded item does not despawn: its age is the one of the recording */
+            this.age = Math.min(this.age, 5000);
+
+            if (!this.bbs$simulating)
+            {
+                item.xo = item.getX();
+                item.yo = item.getY();
+                item.zo = item.getZ();
+                info.cancel();
+            }
         }
+    }
+
+    @Override
+    public void bbs$setSimulating(boolean value)
+    {
+        this.bbs$simulating = value;
     }
 
     @Override

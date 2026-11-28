@@ -72,6 +72,13 @@ public class UIAudioPlayer extends UIElement implements IUITreeEventListener
 
     public void loadAudio(Wave wave, List<ColorCode> colorCodes)
     {
+        this.delete();
+
+        if (wave == null)
+        {
+            return;
+        }
+
         this.wave = wave;
         this.waveform = new Waveform();
 

@@ -13,6 +13,8 @@ import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.ProjectionCache;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -68,6 +70,7 @@ public class BBSRendering
 
     public static boolean canRender;
     public static boolean renderingWorld;
+
     public static int lastAction;
 
     public static final Matrix4f camera = new Matrix4f();
@@ -76,6 +79,7 @@ public class BBSRendering
     private static boolean sodium;
     private static boolean optifine;
     private static int framebufferContentUnlitDepth;
+    private static int externalShadowPassDepth;
 
     public static void deleteEffects()
     {
@@ -163,6 +167,12 @@ public class BBSRendering
     public static boolean isCustomSize()
     {
         return framebufferController.isCustomSize();
+    }
+
+    /** @return how many pixels of a target of this size fit in the length of one pixel of the axis the film preview does not squeeze, on x and on y */
+    public static float[] getPreviewStretch(int targetWidth, int targetHeight)
+    {
+        return framebufferController.previewStretch(targetWidth, targetHeight);
     }
 
     public static void setCustomSize(boolean customSize)
@@ -360,6 +370,26 @@ public class BBSRendering
         return iris && IrisUtils.isShadowPass();
     }
 
+    /**
+     * An addon that bakes its own shadow maps draws forms outside the Iris shadow pass. It brackets that work
+     * with begin / end so the forms that must not animate or draw there (particle emitters) can tell.
+     * Calls nest; always end in a finally block.
+     */
+    public static void beginExternalShadowPass()
+    {
+        externalShadowPassDepth += 1;
+    }
+
+    public static void endExternalShadowPass()
+    {
+        externalShadowPassDepth = Math.max(0, externalShadowPassDepth - 1);
+    }
+
+    public static boolean isExternalShadowPass()
+    {
+        return externalShadowPassDepth > 0;
+    }
+
     public static boolean shouldSkipFormInShadowPass(boolean shaderShadowEnabled)
     {
         return !shaderShadowEnabled && isIrisShadowPass();
@@ -395,6 +425,14 @@ public class BBSRendering
         if (iris)
         {
             IrisUtils.trackTexture(texture);
+        }
+    }
+
+    public static void trackPbrVariant(Texture variant, Link albedo, PbrValues values)
+    {
+        if (iris)
+        {
+            IrisUtils.trackPbrVariant(variant, albedo, values);
         }
     }
 
@@ -604,17 +642,29 @@ public class BBSRendering
 
     public static void renderOffscreen(Runnable render)
     {
-        FormRenderCommands.get().renderOffscreen(() ->
+        boolean world = renderingWorld;
+
+        /* What is drawn into an offscreen buffer is not a world draw: the world-only paths (the deferred queues, the pack program of the world, the world view of the colour effects) stay off, or a draw is replayed after the buffer is closed, in the main framebuffer with the matrices of the buffer */
+        try
         {
-            if (iris)
+            renderingWorld = false;
+
+            FormRenderCommands.get().renderOffscreen(() ->
             {
-                IrisUtils.renderOffscreen(render);
-            }
-            else
-            {
-                render.run();
-            }
-        });
+                if (iris)
+                {
+                    IrisUtils.renderOffscreen(render);
+                }
+                else
+                {
+                    render.run();
+                }
+            });
+        }
+        finally
+        {
+            renderingWorld = world;
+        }
     }
 
     public static boolean isRenderingOffscreen()

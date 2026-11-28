@@ -83,7 +83,7 @@ public class UIModifiersTimelinePanel extends UIElement
     public void setVisible(boolean visible)
     {
         super.setVisible(visible);
-        /* Edit panels mount on shared film editArea — sync when the dock tab toggles. */
+        /* Edit panels mount on shared film editArea â€” sync when the dock tab toggles. */
         this.view.setVisible(visible);
         this.categoryBar.setVisible(visible);
     }
@@ -203,6 +203,12 @@ public class UIModifiersTimelinePanel extends UIElement
         public Function<Consumer<Keyframe>, UIKeyframes> createKeyframesView()
         {
             return consumer -> new UIFilmKeyframes(UIModifiersTimelinePanel.this.film.cameraEditor, consumer).absolute();
+        }
+
+        @Override
+        public Runnable getPickListener()
+        {
+            return UIModifiersTimelinePanel.this.film::focusInspectorTab;
         }
 
         @Override

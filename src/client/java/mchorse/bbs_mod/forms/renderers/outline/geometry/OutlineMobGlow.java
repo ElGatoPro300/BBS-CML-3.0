@@ -9,6 +9,7 @@ import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -41,6 +42,7 @@ final class OutlineMobGlow
         boolean pack = OutlineAfterComposite.usesPackProgram();
         boolean emitted = pack && PackEmission.supports(BBSShaders.program(RenderPipelines.ENTITY_TRANSLUCENT_CULL));
         Set<List<Object>> keys = new LinkedHashSet<>();
+        Set<List<Object>> luminous = new LinkedHashSet<>();
 
         for (OutlineGeometryLayer layer : scope.layers)
         {
@@ -48,14 +50,23 @@ final class OutlineMobGlow
 
             if (style.glow() != 0F && layer.inflate() > 0F)
             {
-                keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint()));
+                keys.add(List.of(style.glow(), style.glowRadius(), style.glowTint(), false));
+            }
+
+            /* Inside a framebuffer form with a second attachment a luminous outline emits as a glow of its base intensity, with no halo; first, so a negative glow darkens it after */
+            if (FramebufferEmission.filling() && style.luminous() && !OutlineGeometryPaint.varies(style, false) && layer.inflate() > 0F)
+            {
+                luminous.add(List.of(1F, 0F, style.glowTint(), true));
             }
         }
 
-        if (keys.isEmpty())
+        if (keys.isEmpty() && luminous.isEmpty())
         {
             return;
         }
+
+        luminous.addAll(keys);
+        keys = luminous;
 
         OutlineGlState saved = OutlineGlState.capture();
 
@@ -68,28 +79,37 @@ final class OutlineMobGlow
                 float intensity = (Float) key.get(0);
                 float radius = (Float) key.get(1);
                 int tint = (Integer) key.get(2);
+                boolean base = (Boolean) key.get(3);
                 ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
                 Supplier<GlProgram> program = pack ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : VanillaFormColorPass.PLAIN;
 
-                ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), scope.bounds(0F), scope.root, program, new Color().set(1F, 1F, 1F, scope.opacity), (selected, shade, light) ->
+                FramebufferEmission.emissionOnly(base);
+                try
                 {
-                    if ((emitted || scope.faintReplay) && intensity > 0F && !FlatQuadGlow.isCapturing())
+                    ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), scope.bounds(0F), scope.root, program, new Color().set(1F, 1F, 1F, scope.opacity), (selected, shade, light) ->
                     {
-                        return;
-                    }
-
-                    GlProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
-
-                    for (OutlineGeometryLayer layer : scope.layers)
-                    {
-                        OutlineGeometryStyle style = layer.style();
-
-                        if (style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
+                        if ((emitted || scope.faintReplay) && intensity > 0F && !FlatQuadGlow.isCapturing())
                         {
-                            glowLayer(scope, shader, style, layer.inflate() / 16F, shade, scope.cuboidsOf(layer), scope.flatOf(layer), false);
+                            return;
                         }
-                    }
-                });
+
+                        GlProgram shader = selected.get() == null ? BBSShaders.getOutlineGeometry() : selected.get();
+
+                        for (OutlineGeometryLayer layer : scope.layers)
+                        {
+                            OutlineGeometryStyle style = layer.style();
+
+                            if (base ? style.glowTint() == tint : style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == tint)
+                            {
+                                glowLayer(scope, shader, style, layer.inflate() / 16F, shade, scope.cuboidsOf(layer), scope.flatOf(layer), false);
+                            }
+                        }
+                    });
+                }
+                finally
+                {
+                    FramebufferEmission.emissionOnly(false);
+                }
             }
         }
         finally
@@ -163,7 +183,9 @@ final class OutlineMobGlow
 
         boolean capture = FlatQuadGlow.isCapturing();
         boolean pack = OutlineAfterComposite.usesPackProgram();
-        GlProgram own = effect ? null : capture ? BBSShaders.getOutlineGeometryCapture() : pack ? null : BBSShaders.getOutlineGeometry();
+        /* A glow inside a framebuffer form filled with its second attachment: the program of the effect (it writes that attachment) and not the program of the outline */
+        boolean emitting = !effect && !capture && FramebufferEmission.filling() && (program == BBSShaders.getSurfaceEmission(false) || program == BBSShaders.getSurfaceEmission(true));
+        GlProgram own = effect || emitting ? null : capture ? BBSShaders.getOutlineGeometryCapture() : pack ? null : BBSShaders.getOutlineGeometry();
         boolean viaUniform = own != null || effect && !pack;
 
         if (own != null)
@@ -178,8 +200,10 @@ final class OutlineMobGlow
         }
 
         float factor = FlatQuadGlow.factor(shade);
-        int passes = capture ? 1 : FlatQuadGlow.passes(factor);
-        float modulator = FlatQuadGlow.modulator(capture, false, factor);
+        boolean single = capture || emitting && program == BBSShaders.getSurfaceEmission(false);
+        /* Inside a framebuffer form the glow is one pass with the whole brightness in the color of the program: the second attachment blends with "over", so the passes that add up in the world would replace each other */
+        int passes = single ? 1 : FlatQuadGlow.passes(factor);
+        float modulator = FlatQuadGlow.modulator(single, false, factor);
         GlProgram used = program;
 
         if (modulator > 1F)
@@ -193,11 +217,14 @@ final class OutlineMobGlow
             ShaderDrawScope.setShaderTexture(3, scope.bodyMask);
         }
 
+        /* A framebuffer form being filled: a darkening must not lower the alpha of the buffer (see FramebufferEmission) */
+        FramebufferEmission.onProgram(used);
+
         try (PackBodyMask hidden = own == null && scope.bodyMask != 0 && PackBodyMask.supports(used) ? new PackBodyMask(used, scope.bodyMask) : null)
         {
             for (int pass = 0; pass < passes; pass++)
             {
-                Color weighted = capture ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
+                Color weighted = single ? FlatQuadGlow.scaled(shade, factor) : FlatQuadGlow.pass(shade, factor, pass);
                 float[] color = {base[0] * tr * weighted.r, base[1] * tg * weighted.g, base[2] * tb * weighted.b, base[3]};
 
                 OutlineMobMesh.submit(used, true, mesh.drawn(), mesh.uvs(), mesh.faceOf(), mesh.at(), null, color, mesh.normals(), LightTexture.FULL_BRIGHT);
@@ -206,6 +233,8 @@ final class OutlineMobGlow
         }
         finally
         {
+            FramebufferEmission.afterDraw();
+
             if (modulator > 1F)
             {
                 ShaderDrawScope.setColor(1F, 1F, 1F, 1F);

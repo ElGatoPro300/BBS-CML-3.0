@@ -242,29 +242,7 @@ public final class ImmediateDraw
                     GL30.glBindVertexArray(vao);
                     int vertexBuffer = ((GlGpuBufferAccessor) vbo).bbs$getId();
                     GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
-                    List<VertexFormatElement> elements = format.getElements();
-                    for (int i = 0; i < elements.size(); i++)
-                    {
-                        VertexFormatElement element = elements.get(i);
-                        int index = attributeLocation(shader, element.name(), i);
-                        if (index < 0)
-                        {
-                            continue;
-                        }
-                        GpuFormat gpuFormat = element.format();
-                        int type = GlConst.toGlType(gpuFormat);
-                        int externalId = GlConst.toGlExternalId(gpuFormat);
-                        if (GlConst.isGlFormatInteger(externalId))
-                        {
-                            GL30.glVertexAttribIPointer(index, gpuFormat.componentCount(), type, format.getVertexSize(), element.offset());
-                        }
-                        else
-                        {
-                            boolean normalized = GlConst.isFormatNormalized(gpuFormat);
-                            GL20.glVertexAttribPointer(index, gpuFormat.componentCount(), type, normalized, format.getVertexSize(), element.offset());
-                        }
-                        GL20.glEnableVertexAttribArray(index);
-                    }
+                    bindAttributes(shader, format);
                     scope.flushUniforms();
                     drawElements(parameters);
                 }
@@ -316,6 +294,108 @@ public final class ImmediateDraw
         }
 
         return index;
+    }
+
+    /** Owns an uploaded vertex buffer; the source BuiltBuffer may be released immediately. */
+    public static final class Mesh implements AutoCloseable
+    {
+        private final MeshData.DrawState parameters;
+        private GpuBuffer buffer;
+
+        private Mesh(MeshData built)
+        {
+            this.parameters = built.drawState();
+            this.buffer = RenderSystem.getDevice().createBuffer(() -> "bbs:retained", GpuBuffer.USAGE_VERTEX, built.vertexBuffer());
+        }
+
+        @Override
+        public void close()
+        {
+            if (this.buffer != null)
+            {
+                this.buffer.close();
+            }
+            this.buffer = null;
+        }
+    }
+
+    public static Mesh upload(MeshData buffer)
+    {
+        try (buffer)
+        {
+            return new Mesh(buffer);
+        }
+    }
+
+    /** Draws retained geometry without re-uploading vertices or changing the render target. */
+    public static void draw(Mesh mesh, RenderPipeline pipeline, GlProgram shader, Matrix4f modelView)
+    {
+        if (mesh.buffer == null || shader == null || shader.getProgramId() <= 0)
+        {
+            return;
+        }
+
+        try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView))
+        {
+            VertexArray engineArray = engineVertexArray(pipeline, shader);
+            GlStateManager._glUseProgram(shader.getProgramId());
+            if (engineArray != null)
+            {
+                try
+                {
+                    engineArray.bind(new GpuBufferSlice[] {mesh.buffer.slice()});
+                    scope.flushUniforms();
+                    drawElements(mesh.parameters);
+                }
+                finally
+                {
+                    GlStateManager._glBindVertexArray(0);
+                }
+                return;
+            }
+
+            int vao = GL30.glGenVertexArrays();
+            try
+            {
+                GL30.glBindVertexArray(vao);
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, ((GlGpuBufferAccessor) mesh.buffer).bbs$getId());
+                bindAttributes(shader, mesh.parameters.format());
+                scope.flushUniforms();
+                drawElements(mesh.parameters);
+            }
+            finally
+            {
+                GL30.glDeleteVertexArrays(vao);
+            }
+        }
+    }
+
+    private static void bindAttributes(GlProgram shader, VertexFormat format)
+    {
+        List<VertexFormatElement> elements = format.getElements();
+        for (int i = 0; i < elements.size(); i++)
+        {
+            VertexFormatElement element = elements.get(i);
+            int index = attributeLocation(shader, element.name(), i);
+            if (index < 0)
+            {
+                continue;
+            }
+            GpuFormat gpuFormat = element.format();
+            int type = GlConst.toGlType(gpuFormat);
+            int externalId = GlConst.toGlExternalId(gpuFormat);
+            if (GlConst.isGlFormatInteger(externalId))
+            {
+                GL30.glVertexAttribIPointer(index, gpuFormat.componentCount(), type, format.getVertexSize(), element.offset());
+            }
+            else
+            {
+                boolean normalized = GlConst.isFormatNormalized(gpuFormat);
+                GL20.glVertexAttribPointer(index, gpuFormat.componentCount(), type, normalized, format.getVertexSize(), element.offset());
+            }
+            GL20.glEnableVertexAttribArray(index);
+        }
+
     }
 
     private static void drawElements(MeshData.DrawState parameters)

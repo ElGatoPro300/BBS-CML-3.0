@@ -14,6 +14,8 @@ import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorLimbAlpha;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.effects.pbr.render.PbrModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
@@ -23,17 +25,18 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
@@ -194,9 +197,16 @@ public final class ModelFormWorldDraw
                 poseAlphas = ColorLimbAlpha.apply(model.model, bodyPlan);
             }
 
-            context.stack.rotate(Axis.YP.rotation(MathUtils.PI));
+            context.stack.rotate(com.mojang.math.Axis.YP.rotation(MathUtils.PI));
 
-            BBSModClient.getTextures().bindTexture(texture);
+            if (context.isPicking())
+            {
+                BBSModClient.getTextures().bindTexture(texture);
+            }
+            else
+            {
+                FormPbrBinder.bindTexture(texture, PbrModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
+            }
 
             Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
@@ -243,7 +253,7 @@ public final class ModelFormWorldDraw
         if (this.host.getAnimator() == null || slot == null) return null;
         model.model.resetPose();
         model.model.applyPose(this.host.getPose());
-        matrices.rotate(Axis.YP.rotation(MathUtils.PI));
+        matrices.rotate(com.mojang.math.Axis.YP.rotation(MathUtils.PI));
         MatrixStackUtils.applyTransform(matrices, slot.transform);
         return slot;
     }
@@ -273,9 +283,16 @@ public final class ModelFormWorldDraw
                 {
                     this.prepareArm(context.stack, hand);
                     visibility.mask();
-                    BBSModClient.getTextures().bindTexture(texture);
-                    Supplier<GlProgram> mainShader = !context.ui && BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                        ? BBSRendering::getEntityTranslucentProgram : BBSShaders::getModel;
+                    if (context.isPicking())
+                    {
+                        BBSModClient.getTextures().bindTexture(texture);
+                    }
+                    else
+                    {
+                        FormPbrBinder.bindTexture(texture, PbrModifierPlans.tableOf(form), System.identityHashCode(form), "", slot.group);
+                    }
+                    Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                        ? BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_CULL) : BBSShaders::getModel;
                     Supplier<GlProgram> shader = this.host.resolveWorldShader(context, mainShader);
                     GlStateManager._enableDepthTest();
                     GlStateManager._enableBlend(0);

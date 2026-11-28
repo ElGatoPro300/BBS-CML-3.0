@@ -61,6 +61,8 @@ public record ColorLimits(int shaderEffects, int masksPerEffect)
     {
         return source
             .replace("const int BBS_FX = 4;", "const int BBS_FX = " + this.shaderEffects + ";")
-            .replace("const int BBS_FX_MASKS = 4;", "const int BBS_FX_MASKS = " + this.masksPerEffect + ";");
+            .replace("const int BBS_FX_MASKS = 4;", "const int BBS_FX_MASKS = " + this.masksPerEffect + ";")
+            .replace("const int BBS_FX = BBS_FX_DEF;", "const int BBS_FX = " + this.shaderEffects + ";")
+            .replace("const int BBS_FX_MASKS = BBS_FX_MASKS_DEF;", "const int BBS_FX_MASKS = " + this.masksPerEffect + ";");
     }
 }

@@ -9,17 +9,21 @@ import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.TrailForm;
+import mchorse.bbs_mod.forms.forms.utils.TrailSpline;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.PipelineSnippets;
-import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
@@ -27,9 +31,9 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
@@ -38,9 +42,13 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITickable
@@ -57,18 +65,6 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
             .withCull(false)
             .build()
     );
-
-    private static RenderType trailLayer;
-
-    private static RenderType getTrailLayer()
-    {
-        if (trailLayer == null)
-        {
-            trailLayer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_trail", TRAIL_PIPELINE);
-        }
-
-        return trailLayer;
-    }
 
     private int tick;
     private final Map<FormRenderType, ArrayDeque<Trail>> record = new HashMap<>();
@@ -101,7 +97,8 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     {
         super.render3D(context);
 
-        if (BBSRendering.isIrisShadowPass() || context.type == FormRenderType.ITEM_INVENTORY)
+        /* A shadow bake of an addon would add a sample of its own matrices to the record shared with the main draw */
+        if (BBSRendering.isIrisShadowPass() || BBSRendering.isExternalShadowPass() || context.type == FormRenderType.ITEM_INVENTORY)
         {
             return;
         }
@@ -147,10 +144,10 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
         Matrix4f m = stack.last().pose();
 
-        m.set(RenderSystem.getModelViewMatrixCopy()).invert();
+        m.set(BBSRendering.getModelViewMatrix()).invert();
         m.mul(new Matrix4f(camInverse).invert());
 
-        this.drawRibbon(m, trails, baseX, baseY, baseZ, current, length, this.form.loop.get());
+        this.drawRibbon(m, trails, baseX, baseY, baseZ, current, length, context.color);
 
         stack.popPose();
     }
@@ -175,7 +172,7 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
 
     private Trail sampleTrail(PoseStack stack, Matrix4f camInverse, double baseX, double baseY, double baseZ, float current)
     {
-        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(stack.last().pose());
+        Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
         Vector4f top = new Vector4f(0F, 1F, 0F, 1F);
         Vector4f bottom = new Vector4f(0F, -1F, 0F, 1F);
 
@@ -221,58 +218,214 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         return render;
     }
 
-    private void drawRibbon(Matrix4f m, ArrayDeque<Trail> trails, double baseX, double baseY, double baseZ, float current, float length, boolean loop)
+    private void drawRibbon(Matrix4f m, ArrayDeque<Trail> trails, double baseX, double baseY, double baseZ, float current, float maxLength, int overlayColor)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        Trail last = null;
+        List<TrailSpline.RibbonPoint> raw = new ArrayList<>(trails.size());
 
         for (Trail trail : trails)
         {
-            if (last != null && !last.stop && !trail.stop)
-            {
-                float u1 = loop ? trail.tick / length : (current - trail.tick) / length;
-                float u2 = loop ? last.tick / length : (current - last.tick) / length;
+            raw.add(new TrailSpline.RibbonPoint(
+                trail.top.x, trail.top.y, trail.top.z,
+                trail.bottom.x, trail.bottom.y, trail.bottom.z,
+                trail.tick, trail.stop
+            ));
+        }
 
-                this.emitDoubleSidedSegment(builder, m, trail, last, baseX, baseY, baseZ, u1, u2);
+        List<TrailSpline.RibbonPoint> points = TrailSpline.buildPoints(raw, this.form.smoothness.get());
+
+        if (points.size() < 2)
+        {
+            return;
+        }
+
+        boolean loop = this.form.loop.get();
+        boolean billboard = this.form.billboard.get();
+        float startW = this.form.startWidth.get();
+        float endW = this.form.endWidth.get();
+        Color overlay = new Color().set(overlayColor);
+        Color startCol = this.form.startColor.get().copy();
+        Color endCol = this.form.endColor.get().copy();
+
+        startCol.mul(overlay);
+        endCol.mul(overlay);
+
+        int count = points.size();
+        float[] tx = new float[count];
+        float[] ty = new float[count];
+        float[] tz = new float[count];
+        float[] bx = new float[count];
+        float[] by = new float[count];
+        float[] bz = new float[count];
+        int[] colors = new int[count];
+        float[] us = new float[count];
+        float activeLength = maxLength;
+
+        for (int i = 0; i < count; i++)
+        {
+            TrailSpline.RibbonPoint p = points.get(i);
+
+            if (p.stop())
+            {
+                continue;
+            }
+
+            if (i == 0 || points.get(i - 1).stop())
+            {
+                activeLength = Math.max(0.001F, current - p.tick());
+            }
+
+            float age = MathUtils.clamp((current - p.tick()) / Math.max(0.001F, maxLength), 0F, 1F);
+            float widthScale = Lerps.lerp(startW, endW, age);
+
+            us[i] = loop ? p.tick() / maxLength : (current - p.tick()) / activeLength;
+            colors[i] = lerpColor(startCol, endCol, age);
+
+            double midX = (p.topX() + p.botX()) * 0.5D;
+            double midY = (p.topY() + p.botY()) * 0.5D;
+            double midZ = (p.topZ() + p.botZ()) * 0.5D;
+            double halfX = (p.topX() - p.botX()) * 0.5D;
+            double halfY = (p.topY() - p.botY()) * 0.5D;
+            double halfZ = (p.topZ() - p.botZ()) * 0.5D;
+
+            if (billboard)
+            {
+                double halfLen = Math.sqrt(halfX * halfX + halfY * halfY + halfZ * halfZ) * widthScale;
+                Vector3f side = this.computeBillboardSide(points, i, midX, midY, midZ, baseX, baseY, baseZ);
+
+                if (side != null)
+                {
+                    halfX = side.x * halfLen;
+                    halfY = side.y * halfLen;
+                    halfZ = side.z * halfLen;
+                }
+                else
+                {
+                    halfX *= widthScale;
+                    halfY *= widthScale;
+                    halfZ *= widthScale;
+                }
             }
             else
             {
-                length = current - trail.tick;
+                halfX *= widthScale;
+                halfY *= widthScale;
+                halfZ *= widthScale;
             }
 
-            last = trail;
+            tx[i] = (float) (midX + halfX - baseX);
+            ty[i] = (float) (midY + halfY - baseY);
+            tz[i] = (float) (midZ + halfZ - baseZ);
+            bx[i] = (float) (midX - halfX - baseX);
+            by[i] = (float) (midY - halfY - baseY);
+            bz[i] = (float) (midZ - halfZ - baseZ);
         }
 
-        Draw.flush(builder, getTrailLayer());
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+
+        for (int i = 1; i < count; i++)
+        {
+            if (points.get(i).stop() || points.get(i - 1).stop())
+            {
+                continue;
+            }
+
+            emitDoubleSidedSegment(
+                builder, m,
+                tx[i], ty[i], tz[i], bx[i], by[i], bz[i], us[i], colors[i],
+                tx[i - 1], ty[i - 1], tz[i - 1], bx[i - 1], by[i - 1], bz[i - 1], us[i - 1], colors[i - 1]
+            );
+        }
+
+        MeshData built = builder.build();
+        if (built != null)
+        {
+            try (RenderPassState state = new RenderPassState())
+            {
+                GlStateManager._enableBlend(0);
+                GlStateManager._enableDepthTest();
+                GlStateManager._depthMask(!this.form.additive.get());
+                if (this.form.additive.get())
+                {
+                    GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+                }
+                else
+                {
+                    GlStateManager._blendFuncSeparate(770, 771, 1, 0);
+                }
+                ImmediateDraw.draw(built, TRAIL_PIPELINE, BBSRendering.getImmediateProgram(TRAIL_PIPELINE), true);
+            }
+        }
     }
 
-    private void emitDoubleSidedSegment(BufferBuilder builder, Matrix4f m, Trail trail, Trail last, double baseX, double baseY, double baseZ, float u1, float u2)
+    private Vector3f computeBillboardSide(List<TrailSpline.RibbonPoint> points, int index, double midX, double midY, double midZ, double camX, double camY, double camZ)
     {
-        float x1 = (float) (trail.top.x - baseX);
-        float x2 = (float) (trail.bottom.x - baseX);
-        float x3 = (float) (last.bottom.x - baseX);
-        float x4 = (float) (last.top.x - baseX);
+        int prev = index > 0 && !points.get(index - 1).stop() ? index - 1 : index;
+        int next = index + 1 < points.size() && !points.get(index + 1).stop() ? index + 1 : index;
 
-        float y1 = (float) (trail.top.y - baseY);
-        float y2 = (float) (trail.bottom.y - baseY);
-        float y3 = (float) (last.bottom.y - baseY);
-        float y4 = (float) (last.top.y - baseY);
+        if (prev == next)
+        {
+            return null;
+        }
 
-        float z1 = (float) (trail.top.z - baseZ);
-        float z2 = (float) (trail.bottom.z - baseZ);
-        float z3 = (float) (last.bottom.z - baseZ);
-        float z4 = (float) (last.top.z - baseZ);
+        TrailSpline.RibbonPoint a = points.get(prev);
+        TrailSpline.RibbonPoint b = points.get(next);
+        float tanX = (float) (((b.topX() + b.botX()) - (a.topX() + a.botX())) * 0.5D);
+        float tanY = (float) (((b.topY() + b.botY()) - (a.topY() + a.botY())) * 0.5D);
+        float tanZ = (float) (((b.topZ() + b.botZ()) - (a.topZ() + a.botZ())) * 0.5D);
+        float viewX = (float) (camX - midX);
+        float viewY = (float) (camY - midY);
+        float viewZ = (float) (camZ - midZ);
+        Vector3f side = new Vector3f(tanX, tanY, tanZ).cross(viewX, viewY, viewZ);
 
-        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(-1);
-        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(-1);
-        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(-1);
-        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(-1);
+        if (side.lengthSquared() < 1.0E-6F)
+        {
+            return null;
+        }
+
+        return side.normalize();
+    }
+
+    private static int lerpColor(Color start, Color end, float t)
+    {
+        int a = MathUtils.clamp((int) (Lerps.lerp(start.a, end.a, t) * 255F), 0, 255);
+        int r = MathUtils.clamp((int) (Lerps.lerp(start.r, end.r, t) * 255F), 0, 255);
+        int g = MathUtils.clamp((int) (Lerps.lerp(start.g, end.g, t) * 255F), 0, 255);
+        int b = MathUtils.clamp((int) (Lerps.lerp(start.b, end.b, t) * 255F), 0, 255);
+
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    private static void emitDoubleSidedSegment(
+        BufferBuilder builder,
+        Matrix4f m,
+        float x1,
+        float y1,
+        float z1,
+        float x2,
+        float y2,
+        float z2,
+        float u1,
+        int c1,
+        float x4,
+        float y4,
+        float z4,
+        float x3,
+        float y3,
+        float z3,
+        float u2,
+        int c2
+    )
+    {
+        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(c1);
+        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(c1);
+        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(c2);
+        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(c2);
 
         /* Other side */
-        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(-1);
-        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(-1);
-        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(-1);
-        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(-1);
+        builder.addVertex(m, x4, y4, z4).setUv(u2, 0F).setColor(c2);
+        builder.addVertex(m, x3, y3, z3).setUv(u2, 1F).setColor(c2);
+        builder.addVertex(m, x2, y2, z2).setUv(u1, 1F).setColor(c1);
+        builder.addVertex(m, x1, y1, z1).setUv(u1, 0F).setColor(c1);
     }
 
     @Override

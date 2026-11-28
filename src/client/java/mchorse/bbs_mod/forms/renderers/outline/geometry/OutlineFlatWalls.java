@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
@@ -19,7 +21,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
@@ -198,7 +199,7 @@ final class OutlineFlatWalls
 
         ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         GlStateManager._enablePolygonOffset();
-        GlStateManager._polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+        GlStateManager._polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {
@@ -295,7 +296,7 @@ final class OutlineFlatWalls
         GlStateManager._enableDepthTest();
         GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         GlStateManager._enablePolygonOffset();
-        GlStateManager._polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+        GlStateManager._polygonOffset(-PULL_SLOPE, -FramebufferEmission.pull(PULL_UNITS));
 
         try
         {
@@ -375,7 +376,7 @@ final class OutlineFlatWalls
     /** @return whether the plane looks toward the viewer (its normal points against the position seen from the view), as the plane of a label */
     private static boolean frontOf(Matrix4f matrix)
     {
-        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(matrix);
+        Matrix4f view = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(matrix);
 
         return view.transformDirection(new Vector3f(0F, 0F, 1F)).dot(view.transformPosition(new Vector3f())) < 0F;
     }

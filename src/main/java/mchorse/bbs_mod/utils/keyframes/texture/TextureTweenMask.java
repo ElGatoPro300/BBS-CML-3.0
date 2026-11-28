@@ -5,12 +5,19 @@ public final class TextureTweenMask
 {
     public static final float PIXEL_DISSOLVE_BAND = 0.08F;
     public static final float DISSIPATION_BAND = 0.12F;
+    public static final float MIN_DISSIPATION_BAND = 0.0005F;
 
     private static final float MAX_DIST_2D = 1.4142135F;
     private static final float MAX_DIST_3D = 1.7320508F;
 
     private TextureTweenMask()
     {}
+
+    /** @return the width of the soft band of the dissipation: the full one at 0 hardness, a hair at 1 (each pixel is one or the other) */
+    public static float dissipationBand(TextureTweenSettings settings)
+    {
+        return Math.max(MIN_DISSIPATION_BAND, DISSIPATION_BAND * (1F - settings.getEdgeHardness()));
+    }
 
     public static float computeDissipationLocalT(
         int x,
@@ -50,10 +57,11 @@ public final class TextureTweenMask
             activation = 1F - activation;
         }
 
-        float wavePosition = clamp01(progress) * (1F + 2F * DISSIPATION_BAND) - DISSIPATION_BAND;
+        float band = dissipationBand(settings);
+        float wavePosition = clamp01(progress) * (1F + 2F * band) - band;
         float signed = wavePosition - activation;
 
-        return clamp01((signed + DISSIPATION_BAND) / (DISSIPATION_BAND * 2F));
+        return clamp01((signed + band) / (band * 2F));
     }
 
     public static float computePixelDissolveThreshold(int x, int y, TextureTweenSettings settings, int seed)

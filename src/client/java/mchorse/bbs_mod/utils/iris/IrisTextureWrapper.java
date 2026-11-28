@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -12,7 +13,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.io.IOException;
 
-public class IrisTextureWrapper extends AbstractTexture
+public class IrisTextureWrapper extends IrisRawTexture
 {
     public final Link texture;
     public final AbstractTexture fallback;
@@ -39,7 +40,7 @@ public class IrisTextureWrapper extends AbstractTexture
 
         if (texture == null || texture == BBSModClient.getTextures().getError())
         {
-            return -1;
+            return this.fallback == null ? -1 : ShaderDrawScope.getTextureGlId(this.fallback);
         }
 
         if (this.index >= 0 && texture.getParent() != null)

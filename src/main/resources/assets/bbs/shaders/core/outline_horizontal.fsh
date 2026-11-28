@@ -48,11 +48,12 @@ void main()
     }
 
     int radius = outlineTileRadius(tile, Radius);
+    int reach = outlineReach(radius, Stretch).x;
     float occupied = 0.0;
     float different = 0.0;
     float selfId = texelFetch(Sampler0, pixel, 0).x;
 
-    for (int x = -radius; x <= radius; x++)
+    for (int x = -reach; x <= reach; x++)
     {
         ivec2 samplePixel = pixel + ivec2(x, 0);
 

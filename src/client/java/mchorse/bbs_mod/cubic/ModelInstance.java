@@ -79,6 +79,8 @@ public class ModelInstance implements IModelInstance
     /* Model's additional properties */
     public String poseGroup;
     public boolean procedural;
+    /** Whether the procedural animation keeps the tiny yaw and roll that vanilla gives the legs of a standing player (the legs a little apart). */
+    public boolean proceduralLegNudge;
     public final ActionsConfig actions = new ActionsConfig();
     public boolean culling = true;
     public boolean onCpu;
@@ -113,6 +115,12 @@ public class ModelInstance implements IModelInstance
         this.texture = texture;
 
         this.poseGroup = id;
+    }
+
+    @Override
+    public boolean keepsProceduralLegNudge()
+    {
+        return this.proceduralLegNudge;
     }
 
     @Override
@@ -216,6 +224,7 @@ public class ModelInstance implements IModelInstance
 
         this.actions.fromData(config.getMap("actions"));
         this.procedural = config.getBool("procedural", this.procedural);
+        this.proceduralLegNudge = config.getBool("procedural_leg_nudge", this.proceduralLegNudge);
         this.culling = config.getBool("culling", this.culling);
         this.onCpu = config.getBool("on_cpu", this.onCpu);
         this.poseGroup = config.getString("pose_group", this.poseGroup);
@@ -523,7 +532,7 @@ public class ModelInstance implements IModelInstance
                 Link texture = materials.get(entry.getValue()).texture();
                 if (texture != null) resolvedTextures.putIfAbsent(entry.getKey(), texture);
             }
-            boolean textured = !resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty();
+            boolean textured = materials.pbr() != null && materials.pbr().hasPerLimbOrMaterialEntries() || !resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty();
             ICubicRenderer selected = textured
                 ? new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, surfacePass, materials, this.materialNames)
                 : renderProcessor;
@@ -571,7 +580,7 @@ public class ModelInstance implements IModelInstance
 
                 vao.armature.setupMatrices();
                 vao.updateMesh(stencilMap);
-                vao.render(program, stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay, textures);
+                vao.render(program, stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay, textures, materials);
 
                 stack.popPose();
             }

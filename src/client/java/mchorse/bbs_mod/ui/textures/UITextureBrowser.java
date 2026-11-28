@@ -48,6 +48,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     public final TextureBrowserTransfers transfers = new TextureBrowserTransfers(this);
     private List<Link> pendingSelection = List.of();
     private double pendingScroll;
+    private boolean pendingScrollToSelection;
     private final TextureBrowserDocuments documents = new TextureBrowserDocuments(this);
 
     /* Top navigation toolbar */
@@ -407,6 +408,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     public void selectWhenReady(Link link)
     {
         this.pendingSelection = link == null ? List.of() : List.of(link);
+        this.pendingScrollToSelection = link != null;
     }
 
     public void selectByLink(Link link)
@@ -414,6 +416,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         if (this.listing.isLoading())
         {
             this.selectWhenReady(link);
+            this.info.set(link);
             return;
         }
 
@@ -436,6 +439,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
             if (entry.link().equals(link))
             {
                 this.grid.select(entry, false);
+                this.grid.scrollTo(link);
                 this.info.set(link);
                 return;
             }
@@ -615,6 +619,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     {
         this.pendingSelection = List.copyOf(selected);
         this.pendingScroll = scroll;
+        this.pendingScrollToSelection = false;
         this.grid.clearSelection();
         this.info.set(null);
         this.entries.clear();
@@ -639,8 +644,18 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
             {
                 this.entries.addAll(result.entries());
                 this.grid.restoreSelection(this.pendingSelection);
-                this.grid.scroll.setScroll(this.pendingScroll);
+
+                if (this.pendingScrollToSelection && !this.pendingSelection.isEmpty())
+                {
+                    this.grid.scrollTo(this.pendingSelection.get(0));
+                }
+                else
+                {
+                    this.grid.scroll.setScroll(this.pendingScroll);
+                }
+
                 this.pendingSelection = List.of();
+                this.pendingScrollToSelection = false;
             }
         }
         catch (Exception exception)

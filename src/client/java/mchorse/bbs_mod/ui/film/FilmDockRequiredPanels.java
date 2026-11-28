@@ -26,6 +26,7 @@ public final class FilmDockRequiredPanels
         "replaysList",
         "replayProps",
         "replayTimeline",
+        UIFilmPanel.PANEL_POV_TIMELINE_ID,
         "actionTimeline",
         UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID,
         UIFilmPanel.PANEL_VARIABLES_ID,
@@ -79,6 +80,7 @@ public final class FilmDockRequiredPanels
         out = add(out, hidden, "replaysList", "editArea", EditorLayoutNode.EDGE_BOTTOM);
         out = add(out, hidden, "replayProps", "replaysList", EditorLayoutNode.EDGE_TOP);
         out = add(out, hidden, "replayTimeline", "preview", EditorLayoutNode.EDGE_LEFT);
+        out = add(out, hidden, UIFilmPanel.PANEL_POV_TIMELINE_ID, "replayTimeline", -1);
         out = add(out, hidden, "actionTimeline", "replayTimeline", -1);
 
         /* Runtime gate: only stack the Modifiers timeline when the feature is on. */

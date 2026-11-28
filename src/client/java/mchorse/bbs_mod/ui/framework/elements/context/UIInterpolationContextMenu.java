@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.context;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -174,6 +175,11 @@ public class UIInterpolationContextMenu extends UIContextMenu
                 this.interpolation.setInterp(value);
                 this.updateParameterHints();
                 this.accept();
+
+                if (value == Interpolations.BEZIER && BBSModClient.getDashboard() != null)
+                {
+                    BBSModClient.getDashboard().getEasterEggs().onBezierCurveEdited();
+                }
             });
 
             icon.tooltip(InterpolationUtils.getName(value));

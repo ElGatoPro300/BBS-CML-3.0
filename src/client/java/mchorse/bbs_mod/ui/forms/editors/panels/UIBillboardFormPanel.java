@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.forms.editors.utils.UICropOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
@@ -33,9 +34,14 @@ public class UIBillboardFormPanel<T extends BillboardForm> extends UIFormPanel<T
 
     public UIToggle shading;
 
+    public UITrackpad curve;
+    public UICirculate curveAxis;
+    public UITrackpad curveSegments;
+
     public UISection billboardSection;
     public UISection cropSection;
     public UISection uvSection;
+    public UISection curveSection;
 
     public UIBillboardFormPanel(UIForm editor)
     {
@@ -64,6 +70,12 @@ public class UIBillboardFormPanel<T extends BillboardForm> extends UIFormPanel<T
 
         this.shading = new UIToggle(UIKeys.FORMS_EDITORS_BILLBOARD_SHADING, false, (b) -> this.form.shading.set(b.getValue()));
 
+        this.curve = new UITrackpad((value) -> this.form.curve.set(value.floatValue())).limit(-360, 360).increment(5D);
+        this.curveAxis = new UICirculate((b) -> this.form.curveAxis.set(b.getValue()));
+        this.curveAxis.addLabel(UIKeys.FORMS_EDITORS_BILLBOARD_CURVE_AXIS_HORIZONTAL);
+        this.curveAxis.addLabel(UIKeys.FORMS_EDITORS_BILLBOARD_CURVE_AXIS_VERTICAL);
+        this.curveSegments = new UITrackpad((value) -> this.form.curveSegments.set(value.intValue())).limit(4, 64, true);
+
         UIElement billboardContent = UI.column(5, 0, this.pick, this.color, this.billboard, this.linear, this.mipmap);
         this.billboardSection = new UISection(UIKeys.FORMS_EDITORS_BILLBOARD_TITLE, billboardContent);
 
@@ -73,10 +85,21 @@ public class UIBillboardFormPanel<T extends BillboardForm> extends UIFormPanel<T
         UIElement uvContent = UI.column(5, 0, UI.row(this.offsetX, this.offsetY), this.rotation, this.shading);
         this.uvSection = new UISection(UIKeys.FORMS_EDITORS_BILLBOARD_UV_SHIFT, uvContent);
 
+        UIElement curveContent = UI.column(5, 0,
+            UI.label(UIKeys.FORMS_EDITORS_BILLBOARD_CURVE),
+            this.curve,
+            UI.label(UIKeys.FORMS_EDITORS_BILLBOARD_CURVE_AXIS),
+            this.curveAxis,
+            UI.label(UIKeys.FORMS_EDITORS_BILLBOARD_CURVE_SEGMENTS),
+            this.curveSegments
+        );
+        this.curveSection = new UISection(UIKeys.FORMS_EDITORS_BILLBOARD_CURVE_SECTION, curveContent);
+
         this.options.add(
             this.billboardSection,
             this.cropSection.marginTop(4),
-            this.uvSection.marginTop(4)
+            this.uvSection.marginTop(4),
+            this.curveSection.marginTop(4)
         );
     }
 
@@ -97,5 +120,9 @@ public class UIBillboardFormPanel<T extends BillboardForm> extends UIFormPanel<T
         this.rotation.setValue(form.rotation.get());
 
         this.shading.setValue(form.shading.get());
+
+        this.curve.setValue(form.curve.get());
+        this.curveAxis.setValue(form.curveAxis.get());
+        this.curveSegments.setValue(form.curveSegments.get());
     }
 }

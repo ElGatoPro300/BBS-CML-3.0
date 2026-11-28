@@ -43,6 +43,25 @@ public abstract class SpawnActionClip extends ItemActionClip
         this.add(this.entityData);
     }
 
+    /**
+     * Captures the entity with its position as an offset from the one that made it (the shooter). The replay is put where its keyframes say
+     * before the offset is added, so the spawn follows the keyframes when they are edited, which an absolute position of the world does not.
+     */
+    public void captureRelative(Entity entity, Entity origin)
+    {
+        this.capture(entity);
+
+        if (origin == null)
+        {
+            return;
+        }
+
+        this.relative.set(true);
+        this.posX.set(entity.getX() - origin.getX());
+        this.posY.set(entity.getY() - origin.getY());
+        this.posZ.set(entity.getZ() - origin.getZ());
+    }
+
     public void capture(Entity entity)
     {
         this.recordedIdentity.set(entity.getStringUUID());

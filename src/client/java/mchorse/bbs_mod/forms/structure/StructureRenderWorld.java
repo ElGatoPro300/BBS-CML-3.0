@@ -25,8 +25,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * StructureRenderWorld
  *
- * Virtual BlockRenderView used by the block and fluid renderers for ambient occlusion (AO)
- * and biome-dependent color resolution.
+ * Virtual BlockAndTintGetter used by the block and fluid renderers for ambient occlusion (AO),
+ * interior sky-light occlusion, and biome-dependent color resolution.
  */
 public class StructureRenderWorld implements BlockAndTintGetter
 {
@@ -38,12 +38,19 @@ public class StructureRenderWorld implements BlockAndTintGetter
 
     private final StructureRenderData data;
     private final Biome biome;
+    private final boolean skyOcclusion;
     private final LevelLightEngine lighting;
 
     public StructureRenderWorld(StructureRenderData data, String biomeId)
     {
+        this(data, biomeId, false);
+    }
+
+    public StructureRenderWorld(StructureRenderData data, String biomeId, boolean skyOcclusion)
+    {
         this.data = data;
         this.biome = resolveBiome(biomeId);
+        this.skyOcclusion = skyOcclusion;
 
         this.lighting = new LevelLightEngine(new LightChunkGetter()
         {
@@ -62,7 +69,12 @@ public class StructureRenderWorld implements BlockAndTintGetter
         }, false, false);
     }
 
-    private static Biome resolveBiome(String id)
+    public boolean hasSkyOcclusion()
+    {
+        return this.skyOcclusion;
+    }
+
+    public static Biome resolveBiome(String id)
     {
         Minecraft mc = Minecraft.getInstance();
 
@@ -116,7 +128,7 @@ public class StructureRenderWorld implements BlockAndTintGetter
     @Override
     public int getBrightness(LightLayer type, BlockPos pos)
     {
-        return this.data.getLighting().getLightLevel(type, pos);
+        return this.data.getLighting(this.skyOcclusion).getLightLevel(type, pos);
     }
 
     @Nullable

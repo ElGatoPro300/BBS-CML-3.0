@@ -89,6 +89,7 @@ public class UIIcon extends UIClickable<UIIcon>
     }
 
     private int activeBackground;
+    private boolean activePrimary;
 
     public UIIcon activeColor(int color)
     {
@@ -100,6 +101,14 @@ public class UIIcon extends UIClickable<UIIcon>
     public UIIcon activeBackground(int color)
     {
         this.activeBackground = color;
+        this.activePrimary = false;
+
+        return this;
+    }
+
+    public UIIcon activePrimary()
+    {
+        this.activePrimary = true;
 
         return this;
     }
@@ -149,16 +158,25 @@ public class UIIcon extends UIClickable<UIIcon>
         Icon icon = this.getIcon();
         int color;
 
-        if (this.active && this.activeBackground != 0)
+        if (this.active)
         {
-            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), this.activeBackground);
+            if (this.activePrimary)
+            {
+                UISurfaceControl.renderActiveIconBackground(context, this.area, this.getHoverFactor());
+            }
+            else if (this.activeBackground != 0)
+            {
+                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), this.activeBackground);
+            }
         }
 
         if (this.isEnabled())
         {
             if (this.active)
             {
-                color = this.activeBackground != 0 ? this.iconColor : (Colors.A100 | this.activeColor);
+                color = this.activePrimary
+                    ? Colors.WHITE
+                    : (this.activeBackground != 0 ? this.iconColor : (Colors.A100 | this.activeColor));
             }
             else
             {

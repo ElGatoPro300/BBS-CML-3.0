@@ -38,6 +38,11 @@ final class FilmModifierBindingHosts
                     return UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID;
                 }
 
+                if (panel.dock.isDockPanelActive(UIFilmPanel.PANEL_POV_TIMELINE_ID))
+                {
+                    return UIFilmPanel.PANEL_POV_TIMELINE_ID;
+                }
+
                 if (panel.dock.isDockPanelActive(TAB_CHANNELS_ALIAS))
                 {
                     return TAB_CHANNELS_ALIAS;
@@ -59,7 +64,9 @@ final class FilmModifierBindingHosts
             @Override
             public UIReplaysEditor.ReplayCategory getReplayCategory()
             {
-                return panel.replayEditor.getCategory();
+                return panel.dock.isDockPanelActive(UIFilmPanel.PANEL_POV_TIMELINE_ID)
+                    ? panel.povEditor.getCategory()
+                    : panel.replayEditor.getCategory();
             }
 
             @Override
@@ -67,7 +74,14 @@ final class FilmModifierBindingHosts
             {
                 if (category != null)
                 {
-                    panel.replayEditor.setCategory(category);
+                    if (category.isPov())
+                    {
+                        panel.povEditor.setCategory(category);
+                    }
+                    else
+                    {
+                        panel.replayEditor.setCategory(category);
+                    }
                 }
             }
 
