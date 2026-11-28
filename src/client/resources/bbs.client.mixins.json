@@ -98,6 +98,7 @@
         "iris.SolarTransformMixin",
         "iris.SolarUniformMixin",
         "iris.ShadowRotationMixin",
+        "iris.ShadowRendererMixin",
         "iris.ShaderPackMixin",
         "iris.IrisMixin",
         "iris.HandRendererMixin",

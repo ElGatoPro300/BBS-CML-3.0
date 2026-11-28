@@ -31,6 +31,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
@@ -44,6 +45,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 
 public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockEntity>
 {
@@ -105,6 +110,14 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         return headYawBase * (1F - t);
     }
 
+    /**
+     * The blocks that the game drew into the shadow map in the shadow pass that is running, and in the one before. Where the game does not draw block entities
+     * into the shadow map (Iris with Sodium on NeoForge), the second set stays empty and {@link #renderIntoShadowMap} draws them.
+     */
+    private static Set<ModelBlockEntity> shadowDrawnNow = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static Set<ModelBlockEntity> shadowDrawnBefore = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final ModelBlockEntityRenderer SHADOW_HELPER = new ModelBlockEntityRenderer(null);
+
     public ModelBlockEntityRenderer(BlockEntityRendererFactory.Context ctx)
     {}
 
@@ -121,6 +134,13 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         ModelProperties properties = entity.getProperties();
         Transform transform = properties.getTransform();
         BlockPos pos = entity.getPos();
+
+        if (BBSRendering.isIrisShadowPass())
+        {
+            /* The game drew this block into the shadow map: the explicit draw (renderIntoShadowMap) is not needed for it */
+            shadowDrawnNow.add(entity);
+        }
+
         Matrix4f parent = new Matrix4f(matrices.peek().getPositionMatrix()).invert();
         Matrix4f stackToWorld = new Matrix4f().translation(pos.getX(), pos.getY(), pos.getZ()).mul(parent);
 
@@ -210,6 +230,66 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
             double z = pos.getZ() + tz;
 
             renderShadow(vertexConsumers, matrices, tickDelta, x, y, z, tx, ty, tz);
+        }
+    }
+
+    /** Called once at the start of the draw of the model blocks into a shadow pass: the blocks the game drew in the pass before are the ones it draws itself. */
+    public static void beginShadowPass()
+    {
+        Set<ModelBlockEntity> drawn = shadowDrawnBefore;
+
+        shadowDrawnBefore = shadowDrawnNow;
+        shadowDrawnNow = drawn;
+        shadowDrawnNow.clear();
+    }
+
+    /**
+     * Draws a model block into the shadow map by hand, for the loaders where the game does not draw block entities into it. It skips the blocks that the game
+     * drew in the previous shadow pass, so where it does draw them they are not drawn twice. Only the forms with the shader shadow on cast a shadow.
+     *
+     * @param shadowStack the stack of the shadow pass, relative to the camera
+     */
+    public static void renderIntoShadowMap(ModelBlockEntity entity, MatrixStack shadowStack, float tickDelta, double camX, double camY, double camZ)
+    {
+        if (entity == null || entity.isRemoved() || entity.getWorld() == null || shadowDrawnBefore.contains(entity))
+        {
+            return;
+        }
+
+        ModelProperties properties = entity.getProperties();
+        Form form = properties.getForm();
+
+        if (form == null || !form.shaderShadow.get() || !SHADOW_HELPER.canRender(entity))
+        {
+            return;
+        }
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Transform transform = properties.getTransform();
+        BlockPos pos = entity.getPos();
+        Transform applied = transform;
+
+        shadowStack.push();
+        shadowStack.translate(pos.getX() - camX, pos.getY() - camY, pos.getZ() - camZ);
+        shadowStack.translate(0.5F, 0F, 0.5F);
+
+        if (properties.isLookAt())
+        {
+            applied = SHADOW_HELPER.applyLookingAnimation(mc, entity, properties, tickDelta);
+        }
+
+        MatrixStackUtils.applyTransform(shadowStack, applied);
+
+        try
+        {
+            RenderSystem.enableDepthTest();
+            FormUtilsClient.render(form, new FormRenderingContext()
+                .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), shadowStack, BBSRendering.resolveModelBlockLight(entity), OverlayTexture.DEFAULT_UV, tickDelta)
+                .camera(mc.gameRenderer.getCamera()));
+        }
+        finally
+        {
+            shadowStack.pop();
         }
     }
 

@@ -330,8 +330,11 @@ public class FilmPickingController implements GizmoViewport
         }
 
         UIReplaysEditorUtils.pickFormWithOffers(context, new Pair<>(form, bone),
-            (pickedForm, pickedBone, insert) -> UIReplaysEditorUtils.pickForm(
-                this.host.panel().replayEditor.keyframeEditor, this.host.panel(), pickedForm, pickedBone, insert));
+            (pickedForm, pickedBone, insert) ->
+            {
+                this.host.panel().focusReplayTimelineTab();
+                UIReplaysEditorUtils.pickForm(this.host.panel().replayEditor.keyframeEditor, this.host.panel(), pickedForm, pickedBone, insert);
+            });
     }
 
     public void pickEntity(IEntity entity)
@@ -340,6 +343,8 @@ public class FilmPickingController implements GizmoViewport
         int index = CollectionUtils.getKey(this.host.entities(), entity);
 
         panel.replayEditor.setReplay(panel.getData().replays.getList().get(index));
+        panel.focusReplayTimelineTab();
+        panel.focusReplaysListTab();
 
         if (panel.getPanelIndex() != 1)
         {

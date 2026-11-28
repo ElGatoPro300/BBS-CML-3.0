@@ -34,6 +34,9 @@ layout(location = 2) out vec4 specularColor;
    LabPBR format, with the ambient occlusion and the height of the normal map. Where the texture has no normal map it holds the default one (no change) */
 layout(location = 3) out vec4 normalColor;
 uniform float EmissionStrength;
+/* The emission of an outline layer whose color varies over the model (a gradient, the rainbow over the model), drawn by this program when the form has a color effect: its final color, before the light,
+   times its alpha and this strength, so it blooms in its own colors inside a framebuffer form; 0 for any other draw */
+uniform float OutlineEmission;
 /* The normal texture (_n) of the albedo, and whether there is one; the signs are a test aid for the orientation of the quad (see FramebufferEmission) */
 uniform sampler2D Sampler5;
 uniform int HasNormal;
@@ -103,6 +106,12 @@ void main()
     emissionColor = vec4(color.rgb * strength, strength);
 
     color *= vertexColor * ColorModulator;
+
+    if (OutlineEmission > 0.0)
+    {
+        emissionColor = vec4(color.rgb * color.a * OutlineEmission, color.a);
+    }
+
     color.rgb = mix(overlayColor.rgb, color.rgb, overlayColor.a);
     color *= lightMapColor;
 
