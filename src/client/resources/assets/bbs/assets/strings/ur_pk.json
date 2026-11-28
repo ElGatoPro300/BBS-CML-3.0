@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "مثلث",
     "bbs.ui.keyframes.texture_tween_block_size": "پکسل بلاک: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "ساخت کے پڑوسی پکسلز کو بلاکس میں تبدیل کرتا ہے۔ 3x3 یا 5x5 کا سائز زیادہ ریزولیوشن والی ساختوں میں شور کم کرتا ہے۔",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "کنارے کی سختی (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "0-100% درج کریں یا گھسیٹیں۔ 0% پر تحلیل کا کنارہ نرم اور گھلا ملا ہوتا ہے؛ زیادہ قدریں اسے تیز کرتی ہیں، یہاں تک کہ 100% پر سخت پکسل بنتے ہیں۔",
     "bbs.ui.keyframes.texture_tween_flash": "تحلیل کی چمک",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "فعال ہونے پر تحلیل ہوتے پکسلز شفاف ہونے سے پہلے چمک کا رنگ دکھاتے ہیں۔ کم غیر شفافیت اصل رنگ کو زیادہ ملاتی ہے۔",
     "bbs.ui.keyframes.texture_tween_flash_color": "چمک کا رنگ",

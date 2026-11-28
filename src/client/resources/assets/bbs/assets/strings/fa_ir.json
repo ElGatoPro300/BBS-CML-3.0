@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "مثلث",
     "bbs.ui.keyframes.texture_tween_block_size": "بلوک پیکسل: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "پیکسل‌های مجاور بافت را به‌صورت بلوکی تغییر می‌دهد. اندازهٔ 3x3 یا 5x5 نویز بافت‌های با وضوح بالا را کاهش می‌دهد.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "سختی لبه (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "مقدار 0-100% را وارد کنید یا بکشید. در 0% لبهٔ محو شدن نرم و درهم‌آمیخته است؛ مقدارهای بالاتر آن را تیزتر می‌کنند و در 100% پیکسل‌های سخت به دست می‌آید.",
     "bbs.ui.keyframes.texture_tween_flash": "درخشش محوشدن",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "در صورت فعال بودن، پیکسل‌های محوشونده پیش از شفاف شدن رنگ درخشش را نمایش می‌دهند. کدری کمتر، رنگ اصلی بیشتری را ترکیب می‌کند.",
     "bbs.ui.keyframes.texture_tween_flash_color": "رنگ درخشش",

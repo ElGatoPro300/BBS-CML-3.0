@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Triangle",
     "bbs.ui.keyframes.texture_tween_block_size": "كتلة بكسلات: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "يغيّر بكسلات الخامة المتجاورة على شكل كتل. يقلل الحجم 3x3 أو 5x5 التشويش في الخامات عالية الدقة.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "حدة الحافة (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "أدخل 0-100% أو اسحب. عند 0% تكون حافة التلاشي ناعمة وممزوجة؛ وكلما زادت القيمة أصبحت أحدّ، حتى تصبح بكسلات صلبة عند 100%.",
     "bbs.ui.keyframes.texture_tween_flash": "وميض التلاشي",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "عند التفعيل، تعرض البكسلات المتلاشية لون وميض قبل أن تصبح شفافة. يؤدي خفض العتامة إلى مزج المزيد من اللون الأصلي.",
     "bbs.ui.keyframes.texture_tween_flash_color": "لون الوميض",

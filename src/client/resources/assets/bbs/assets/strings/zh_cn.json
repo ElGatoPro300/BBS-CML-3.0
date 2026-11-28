@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "三角形",
     "bbs.ui.keyframes.texture_tween_block_size": "像素块：%sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "按块更改纹理中相邻的像素。3x3 或 5x5 可减少高分辨率纹理的噪点。",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "边缘硬度 (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "输入 0-100% 或拖动。0% 时消散边缘柔和并相互混合；数值越高边缘越锐利，100% 时为硬像素。",
     "bbs.ui.keyframes.texture_tween_flash": "消散闪光",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "启用后，消散中的像素会先显示闪光颜色，再变为透明。较低的不透明度可混入更多原始颜色。",
     "bbs.ui.keyframes.texture_tween_flash_color": "闪光颜色",

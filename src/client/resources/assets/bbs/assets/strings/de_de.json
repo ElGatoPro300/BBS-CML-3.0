@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Dreieck",
     "bbs.ui.keyframes.texture_tween_block_size": "Pixelblock: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Ändert benachbarte Texturpixel in Blöcken. 3x3 oder 5x5 reduziert Rauschen bei hochauflösenden Texturen.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Kantenhärte (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "0-100 % eingeben oder ziehen. Bei 0 % ist die Kante der Auflösung weich und verlaufend; höhere Werte machen sie schärfer, bei 100 % entstehen harte Pixel.",
     "bbs.ui.keyframes.texture_tween_flash": "Auflösungsblitz",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Wenn aktiviert, zeigen sich auflösende Pixel eine Blitzfarbe, bevor sie transparent werden. Eine geringere Deckkraft mischt mehr Originalfarbe bei.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Blitzfarbe",

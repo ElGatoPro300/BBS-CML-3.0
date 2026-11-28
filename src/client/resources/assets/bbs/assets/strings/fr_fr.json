@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Triangle",
     "bbs.ui.keyframes.texture_tween_block_size": "Bloc de pixels : %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Modifie les pixels voisins de la texture par blocs. 3x3 ou 5x5 réduit le bruit des textures haute résolution.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Dureté du bord (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "Saisissez 0-100 % ou faites glisser. À 0 %, le bord de la dissipation est doux et fondu ; plus la valeur monte, plus il est net, jusqu'à des pixels durs à 100 %.",
     "bbs.ui.keyframes.texture_tween_flash": "Flash de dissipation",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Si activé, les pixels en cours de dissipation affichent une couleur de flash avant de devenir transparents. Une opacité plus faible conserve davantage la couleur d'origine.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Couleur du flash",

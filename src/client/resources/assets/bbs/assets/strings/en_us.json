@@ -3308,6 +3308,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Triangle",
     "bbs.ui.keyframes.texture_tween_block_size": "Pixel Block: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Changes texture neighbor pixels in blocks. 3x3 or 5x5 reduces noise on high-resolution textures.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Edge hardness (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "Enter 0-100% or drag. At 0% the edge of the dissipation is soft and blended; higher values make it sharper, down to hard pixels at 100%.",
     "bbs.ui.keyframes.texture_tween_flash": "Dissipation Flash",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "When enabled, dissipating pixels display a flash color before turning transparent. Lower opacity blends more original color.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Flash Color",

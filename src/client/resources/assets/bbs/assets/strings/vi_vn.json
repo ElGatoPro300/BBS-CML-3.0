@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Hình tam giác",
     "bbs.ui.keyframes.texture_tween_block_size": "Khối điểm ảnh: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Thay đổi các điểm ảnh liền kề của kết cấu theo khối. 3x3 hoặc 5x5 giúp giảm nhiễu trên kết cấu có độ phân giải cao.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Độ sắc nét của viền (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "Nhập 0-100% hoặc kéo. Ở 0%, viền của hiệu ứng tan biến mềm và hòa trộn; giá trị càng cao viền càng sắc, đến 100% là các điểm ảnh cứng.",
     "bbs.ui.keyframes.texture_tween_flash": "Chớp sáng khi tan biến",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Khi bật, các điểm ảnh đang tan biến hiện màu chớp sáng trước khi trở nên trong suốt. Độ đục thấp hơn pha trộn nhiều màu gốc hơn.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Màu chớp sáng",

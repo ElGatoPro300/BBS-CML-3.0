@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Trujkąt",
     "bbs.ui.keyframes.texture_tween_block_size": "Blok pikseli: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Zmienia sąsiednie piksele tekstury blokami. Rozmiar 3x3 lub 5x5 zmniejsza szum tekstur o wysokiej rozdzielczości.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Twardość krawędzi (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "Wpisz 0-100% lub przeciągnij. Przy 0% krawędź rozpraszania jest miękka i płynna; wyższe wartości czynią ją ostrzejszą, a przy 100% piksele są twarde.",
     "bbs.ui.keyframes.texture_tween_flash": "Błysk zanikania",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Po włączeniu zanikające piksele przyjmują kolor błysku, zanim staną się przezroczyste. Mniejsza nieprzezroczystość zachowuje więcej oryginalnego koloru.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Kolor błysku",

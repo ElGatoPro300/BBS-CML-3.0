@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Triangle",
     "bbs.ui.keyframes.texture_tween_block_size": "픽셀 블록: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "인접한 텍스처 픽셀을 블록 단위로 변경합니다. 3x3 또는 5x5는 고해상도 텍스처의 노이즈를 줄입니다.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "가장자리 선명도 (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "0-100%를 입력하거나 드래그하세요. 0%에서는 소멸 가장자리가 부드럽게 섞이고, 값이 높을수록 선명해져 100%에서는 딱딱한 픽셀이 됩니다.",
     "bbs.ui.keyframes.texture_tween_flash": "소멸 섬광",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "켜면 소멸하는 픽셀이 투명해지기 전에 섬광 색상을 표시합니다. 불투명도가 낮을수록 원래 색상이 더 많이 섞입니다.",
     "bbs.ui.keyframes.texture_tween_flash_color": "섬광 색상",

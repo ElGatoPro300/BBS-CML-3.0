@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "สามเหลี่ยม",
     "bbs.ui.keyframes.texture_tween_block_size": "บล็อกพิกเซล: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "เปลี่ยนพิกเซลที่อยู่ติดกันของพื้นผิวเป็นบล็อก ขนาด 3x3 หรือ 5x5 ช่วยลดสัญญาณรบกวนในพื้นผิวความละเอียดสูง",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "ความคมของขอบ (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "ป้อน 0-100% หรือลาก ที่ 0% ขอบของการสลายจะนุ่มและผสมกัน ค่ายิ่งสูงขอบยิ่งคม และที่ 100% จะเป็นพิกเซลแข็ง",
     "bbs.ui.keyframes.texture_tween_flash": "แสงวาบขณะสลาย",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "เมื่อเปิด พิกเซลที่กำลังสลายจะแสดงสีแสงวาบก่อนโปร่งใส ความทึบต่ำลงจะผสมสีเดิมมากขึ้น",
     "bbs.ui.keyframes.texture_tween_flash_color": "สีแสงวาบ",

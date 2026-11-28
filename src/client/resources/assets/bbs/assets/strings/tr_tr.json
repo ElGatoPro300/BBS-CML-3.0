@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Triangle",
     "bbs.ui.keyframes.texture_tween_block_size": "Piksel bloğu: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Dokunun komşu piksellerini bloklar halinde değiştirir. 3x3 veya 5x5, yüksek çözünürlüklü dokularda gürültüyü azaltır.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Kenar sertliği (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "0-100% girin veya sürükleyin. %0'da dağılma kenarı yumuşak ve karışıktır; yüksek değerler onu keskinleştirir, %100'de sert pikseller elde edilir.",
     "bbs.ui.keyframes.texture_tween_flash": "Dağılma parlaması",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Etkinleştirildiğinde dağılan pikseller saydamlaşmadan önce parlama rengini gösterir. Daha düşük opaklık özgün rengin daha fazlasını karıştırır.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Parlama rengi",

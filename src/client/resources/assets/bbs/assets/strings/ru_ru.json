@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Треугольник",
     "bbs.ui.keyframes.texture_tween_block_size": "Блок пикселей: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Изменяет соседние пиксели текстуры блоками. Размер 3x3 или 5x5 уменьшает шум на текстурах высокого разрешения.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Жёсткость края (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "Введите 0-100% или перетащите. При 0% край рассеивания мягкий и плавный; чем выше значение, тем он резче, а при 100% пиксели становятся жёсткими.",
     "bbs.ui.keyframes.texture_tween_flash": "Вспышка при рассеивании",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Если включено, исчезающие пиксели окрашиваются в цвет вспышки перед переходом к прозрачности. Меньшая непрозрачность сохраняет больше исходного цвета.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Цвет вспышки",

@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Háromszög",
     "bbs.ui.keyframes.texture_tween_block_size": "Pixelblokk: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "A textúra szomszédos pixeleit blokkokban módosítja. A 3x3 vagy 5x5 méret csökkenti a nagy felbontású textúrák zaját.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Él keménysége (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "Adj meg 0-100% értéket vagy húzd el. 0%-nál a szétoszlás éle puha és elmosódó; magasabb értéknél élesebb lesz, 100%-nál kemény képpontokat kapsz.",
     "bbs.ui.keyframes.texture_tween_flash": "Eloszlási villanás",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Bekapcsolva az eltűnő pixelek villanásszínt kapnak, mielőtt átlátszóvá válnak. Kisebb fedettség több eredeti színt kever hozzá.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Villanás színe",

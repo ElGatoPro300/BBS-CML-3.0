@@ -2627,6 +2627,8 @@ public class UIKeys
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_ORIGIN_Z = L10n.lang("bbs.ui.keyframes.texture_tween_origin_z");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow-tooltip");
+    public static final IKey KEYFRAMES_TEXTURE_TWEEN_EDGE_HARDNESS = L10n.lang("bbs.ui.keyframes.texture_tween_edge_hardness");
+    public static final IKey KEYFRAMES_TEXTURE_TWEEN_EDGE_HARDNESS_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_edge_hardness-tooltip");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_STRENGTH = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow_strength");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_STRENGTH_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow_strength-tooltip");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format");

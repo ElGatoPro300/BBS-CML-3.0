@@ -3308,6 +3308,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Triángulo",
     "bbs.ui.keyframes.texture_tween_block_size": "Bloque de Píxeles: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Cambia los píxeles vecinos de la textura en bloques. 3x3 o 5x5 reduce el ruido en texturas de alta resolución.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Dureza del borde (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "Introduce 0-100% o arrastra. Al 0% el borde de la disipación es suave y mezclado; con valores más altos se vuelve más nítido, hasta píxeles duros al 100%.",
     "bbs.ui.keyframes.texture_tween_flash": "Destello de Disipación",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Al activarse, los píxeles en disipación muestran un color de destello antes de volverse transparentes. Una menor opacidad mezcla más el color original.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Color del Destello",

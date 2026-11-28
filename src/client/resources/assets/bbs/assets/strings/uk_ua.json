@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Трикутник",
     "bbs.ui.keyframes.texture_tween_block_size": "Блок пікселів: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Змінює сусідні пікселі текстури блоками. Розмір 3x3 або 5x5 зменшує шум на текстурах високої роздільності.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Жорсткість краю (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "Введіть 0-100% або перетягніть. При 0% край розсіювання м'який і плавний; чим вище значення, тим він різкіший, а при 100% пікселі стають жорсткими.",
     "bbs.ui.keyframes.texture_tween_flash": "Спалах під час розсіювання",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Якщо увімкнено, пікселі, що зникають, набувають кольору спалаху перед переходом до прозорості. Менша непрозорість зберігає більше початкового кольору.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Колір спалаху",

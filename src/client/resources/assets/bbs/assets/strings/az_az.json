@@ -3304,6 +3304,8 @@
     "bbs.ui.keyframes.shapes.triangle": "Üçbucaq",
     "bbs.ui.keyframes.texture_tween_block_size": "Piksel bloku: %sx%s",
     "bbs.ui.keyframes.texture_tween_block_size-tooltip": "Teksturanın qonşu piksellərini bloklarla dəyişir. 3x3 və ya 5x5 yüksək ayırdetməli teksturalarda səs-küyü azaldır.",
+    "bbs.ui.keyframes.texture_tween_edge_hardness": "Kənar sərtliyi (%)",
+    "bbs.ui.keyframes.texture_tween_edge_hardness-tooltip": "0-100% daxil edin və ya sürükləyin. 0%-də dağılma kənarı yumşaq və qarışıqdır; yüksək dəyərlər onu kəskinləşdirir, 100%-də sərt pikselləri verir.",
     "bbs.ui.keyframes.texture_tween_flash": "Dağılma parıltısı",
     "bbs.ui.keyframes.texture_tween_flash-tooltip": "Aktiv olduqda dağılan piksellər şəffaflaşmazdan əvvəl parıltı rəngini göstərir. Daha aşağı qeyri-şəffaflıq ilkin rəngin daha çox hissəsini qarışdırır.",
     "bbs.ui.keyframes.texture_tween_flash_color": "Parıltı rəngi",
