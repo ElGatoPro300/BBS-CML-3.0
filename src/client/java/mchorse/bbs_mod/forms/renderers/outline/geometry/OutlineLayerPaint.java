@@ -509,32 +509,46 @@ final class OutlineLayerPaint
 
             float[] shown = {color[0] * this.tint.r, color[1] * this.tint.g, color[2] * this.tint.b, color[3]};
 
-            /* The program of the model lights what it draws (the shade of the side and the lightmap): a luminous layer is drawn in it without both, as in its own program */
-            /* (the flag of the shell says it is the one for a program that only reads the color of the vertices, which the redraws always ask for: whether there is a pack is the other question) */
-            if (style.luminous() && !VanillaFormColorPass.usesPack())
+            /* Inside a framebuffer form the program of the model writes the colors of a layer that varies over the model as its emission (the own program of the outline, which does it otherwise,
+             * does not draw the shells of a form with a color effect) */
+            boolean emits = this.redraw == OutlineGeometryRenderer.Redraw.FIRST && OutlineGeometryPaint.modelEmission(this.program, style);
+
+            try
             {
-                float[] sides = faces;
+                /* The program of the model lights what it draws (the shade of the side and the lightmap): a luminous layer is drawn in it without both, as in its own program */
+                /* (the flag of the shell says it is the one for a program that only reads the color of the vertices, which the redraws always ask for: whether there is a pack is the other question) */
+                if (style.luminous() && !VanillaFormColorPass.usesPack())
+                {
+                    float[] sides = faces;
 
-                BBSRendering.runFramebufferContentUnlit(() -> shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, sides));
+                    BBSRendering.runFramebufferContentUnlit(() -> shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, sides));
 
-                return;
+                    return;
+                }
+
+                /* Under a pack the first draw of a form with a tint, a paint or a grade carries the outline through the program of the pack, which would shade it by its normals and leave it darker than the
+                 * outline of a form with no such effect (the own pass gives it the emission boost): the layer gets the same boost, and the tint of the glow, here too */
+                float emission = this.redraw == OutlineGeometryRenderer.Redraw.FIRST && VanillaFormColorPass.usesPack() ? OutlineGeometryRenderer.emissionOf(style, opacity) : 0F;
+                boolean boosted = emission > 0F && PackEmission.supports(this.program);
+
+                if (boosted && faces == null && (this.vertices == null || this.vertices.byTexture()))
+                {
+                    shown[0] *= (style.glowTint() >> 16 & 255) / 255F;
+                    shown[1] *= (style.glowTint() >> 8 & 255) / 255F;
+                    shown[2] *= (style.glowTint() & 255) / 255F;
+                }
+
+                try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
+                {
+                    shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, faces);
+                }
             }
-
-            /* Under a pack the first draw of a form with a tint, a paint or a grade carries the outline through the program of the pack, which would shade it by its normals and leave it darker than the
-             * outline of a form with no such effect (the own pass gives it the emission boost): the layer gets the same boost, and the tint of the glow, here too */
-            float emission = this.redraw == OutlineGeometryRenderer.Redraw.FIRST && VanillaFormColorPass.usesPack() ? OutlineGeometryRenderer.emissionOf(style, opacity) : 0F;
-            boolean boosted = emission > 0F && PackEmission.supports(this.program);
-
-            if (boosted && faces == null && (this.vertices == null || this.vertices.byTexture()))
+            finally
             {
-                shown[0] *= (style.glowTint() >> 16 & 255) / 255F;
-                shown[1] *= (style.glowTint() >> 8 & 255) / 255F;
-                shown[2] *= (style.glowTint() & 255) / 255F;
-            }
-
-            try (PackEmission boost = boosted ? new PackEmission(this.program, emission) : null)
-            {
-                shell.draw(this.program, stack, shown[0], shown[1], shown[2], shown[3], lit, OverlayTexture.DEFAULT_UV, faces);
+                if (emits)
+                {
+                    OutlineGeometryPaint.modelEmissionOff(this.program);
+                }
             }
 
             return;

@@ -456,6 +456,15 @@ public final class FramebufferEmission
         return outlineEmits;
     }
 
+    /** A draw of the program of the model is about to write emission of its own (the outline of a form with a color effect): the fill has something to show. */
+    public static void noteEmission()
+    {
+        if (active)
+        {
+            found = true;
+        }
+    }
+
     public static void emissionOnly(boolean value)
     {
         emissionOnly = value;

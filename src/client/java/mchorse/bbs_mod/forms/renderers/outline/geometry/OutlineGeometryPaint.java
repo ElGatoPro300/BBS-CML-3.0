@@ -172,6 +172,32 @@ final class OutlineGeometryPaint
         setFloat(program, "EmissionOut", emits ? strength : 0F);
     }
 
+    /**
+     * Inside a framebuffer form, a luminous layer (or one with a glow) whose color varies over the model and is drawn by the program of the model (the first draw of a form with a tint, a paint or a
+     * grade) writes the color it draws as emission, through the {@code OutlineEmission} of {@code model.fsh}.
+     *
+     * @return whether it was asked, to be taken back with {@link #modelEmissionOff} after the draw
+     */
+    static boolean modelEmission(ShaderProgram program, OutlineGeometryStyle style)
+    {
+        float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
+
+        if (!FramebufferEmission.filling() || strength <= 0F || !varies(style, false) || program != BBSShaders.getModel())
+        {
+            return false;
+        }
+
+        setFloat(program, "OutlineEmission", strength);
+        FramebufferEmission.noteEmission();
+
+        return true;
+    }
+
+    static void modelEmissionOff(ShaderProgram program)
+    {
+        setFloat(program, "OutlineEmission", 0F);
+    }
+
     /** The own program writes no emission any more (see {@link #apply}): the layers that follow do not ask for it. */
     static void emissionOff(ShaderProgram program)
     {
