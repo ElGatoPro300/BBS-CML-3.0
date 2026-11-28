@@ -48,6 +48,8 @@ public final class OutlineMeshHull
     /** The positions of a width, made again for each width and pose: kept so a frame does not allocate them. */
     private final float[] extruded;
     private final byte[] sides;
+    /** The volume of the box around the meshes at rest, in cubic model pixels, for the order of the shells of the groups (the biggest first). */
+    private final float volume;
     private final LinkedHashMap<Integer, Shell> shells = new LinkedHashMap<>(8, 0.75F, true);
     /** The values of the shape keys the pose was made for; {@code null} before the first one. */
     private Map<String, Float> posedKeys;
@@ -85,6 +87,23 @@ public final class OutlineMeshHull
         }
 
         return triangles == 0 ? null : new OutlineMeshHull(model, group, triangles * 3);
+    }
+
+    private static float volumeOf(float[] positions)
+    {
+        float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+        float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+
+        for (int i = 0; i + 2 < positions.length; i += 3)
+        {
+            for (int axis = 0; axis < 3; axis++)
+            {
+                min[axis] = Math.min(min[axis], positions[i + axis]);
+                max[axis] = Math.max(max[axis], positions[i + axis]);
+            }
+        }
+
+        return (max[0] - min[0]) * 16F * (max[1] - min[1]) * 16F * (max[2] - min[2]) * 16F;
     }
 
     private OutlineMeshHull(Model model, ModelGroup group, int vertices)
@@ -126,6 +145,7 @@ public final class OutlineMeshHull
         this.posedNormals = this.restNormals.clone();
         this.extruded = new float[this.layout.total() * 3];
         this.sides = OutlineFaceSelection.sidesOf(this.layout.restNormals());
+        this.volume = volumeOf(this.rest);
         this.pose(Map.of());
     }
 
@@ -229,6 +249,12 @@ public final class OutlineMeshHull
         }
 
         return shell;
+    }
+
+    /** @return the volume of the box around the meshes at rest, in cubic model pixels (the measure the shells of the cubes are ordered by) */
+    public float volume()
+    {
+        return this.volume;
     }
 
     /** @return the vertices of the hull without its walls (the mesh and the copies of the sheets with an open edge): a layer that does not ask for the walls draws these only */

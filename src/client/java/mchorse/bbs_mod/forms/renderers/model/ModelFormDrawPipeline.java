@@ -148,6 +148,12 @@ public final class ModelFormDrawPipeline
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
 
         OutlineGeometryTable shells = stencilMap == null ? OutlineGeometryModifiers.tableOf(this.form) : null;
+
+        /* The hulls of the meshes (the OBJ parts) follow the shape keys of this form */
+        if (shells != null)
+        {
+            model.poseMeshHulls(shapeKeys);
+        }
         boolean shelled = shells != null && OutlineGeometryRenderer.supports(model);
         Link shellTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
         ColorElementPlans elements = ColorElementPlans.of(formPlan, colorBounds, shelled ? shells : null, formOpacity, color.a, poseAlphas);
