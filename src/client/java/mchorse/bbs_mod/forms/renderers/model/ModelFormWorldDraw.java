@@ -14,8 +14,8 @@ import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorLimbAlpha;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.material.render.MaterialModifierPlans;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
-import mchorse.bbs_mod.effects.pbr.render.PbrModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
@@ -204,7 +204,7 @@ public final class ModelFormWorldDraw
             }
             else
             {
-                FormPbrBinder.bindTexture(texture, PbrModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
+                FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
             }
 
             Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
@@ -266,7 +266,7 @@ public final class ModelFormWorldDraw
                     }
                     else
                     {
-                        FormPbrBinder.bindTexture(texture, PbrModifierPlans.tableOf(form), System.identityHashCode(form), "", slot.group);
+                        FormPbrBinder.bindTexture(texture, MaterialModifierPlans.tableOf(form), System.identityHashCode(form), "", slot.group);
                     }
                     Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                         ? GameRenderer::getRenderTypeEntityTranslucentCullProgram : BBSShaders::getModel;

@@ -12,6 +12,8 @@ import java.io.IOException;
  * Tracked stand-in for a synthetic PBR albedo variant (see {@code TextureManager#getVariant}):
  * registered with Iris's texture tracker under the variant's GL id so {@link IrisPbrConstLoader}
  * serves LabPBR specular and relief normal maps matching {@link #values}.
+ *
+ * <p>Adapted from BBS FS (https://github.com/Wemppy4/bbs-fs), Copyright (c) 2025 McHorse, Copyright (c) 2026 Wemppy, MIT; see licenses/bbs-fs.md.</p>
  */
 public class IrisPbrConstWrapper extends AbstractTexture
 {

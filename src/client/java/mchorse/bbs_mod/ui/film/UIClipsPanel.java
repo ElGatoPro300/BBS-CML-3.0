@@ -29,6 +29,7 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     private boolean hasClips;
     private boolean timelineVisible = true;
     private boolean propertiesVisible = true;
+    private boolean activeEditor = true;
 
     private UIElement target;
 
@@ -67,6 +68,17 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     {
         this.timelineVisible = visible;
         this.clips.setVisible(this.hasClips && visible);
+    }
+
+    /** @return whether this is the editor that was used last, the one that owns the inspector (see FilmEditorModeController) */
+    public boolean isActiveEditor()
+    {
+        return this.activeEditor;
+    }
+
+    public void setActiveEditor(boolean activeEditor)
+    {
+        this.activeEditor = activeEditor;
     }
 
     public void setPropertiesVisible(boolean visible)

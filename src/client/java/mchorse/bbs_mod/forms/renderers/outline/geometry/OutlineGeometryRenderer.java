@@ -149,6 +149,8 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
+            /* The emission with the own colors of the layers ends with them: what the program of the outline draws next (the depth pass of the shells) writes none */
+            OutlineGeometryPaint.emissionOff(BBSShaders.getOutlineGeometry());
             saved.restore();
         }
     }
