@@ -339,8 +339,9 @@ public final class FramebufferEmission
         {
             boolean body = shader == BBSShaders.getModel();
             /* The program of the text takes the darkening of a negative glow too, told from a glow by its blend (the factor of the source is 0), and that one emits nothing */
+            /* The outline emits only where it paints: a draw of it that writes the depth alone (the first attachment closed) must not write the white of its plain mode as emission */
             boolean effect = shader == BBSShaders.getSurfaceEmission(false) || shader == BBSShaders.getTextEmission() && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) != GL11.GL_ZERO
-                || shader == BBSShaders.getOutlineGeometry() && outlineEmits;
+                || shader == BBSShaders.getOutlineGeometry() && outlineEmits && colorOpen();
             /* A negative glow takes light from the emission already written (the buffer is shown with that emission added over it, so a darkening that left it would still glow): the same program,
              * with a blend that keeps what is there times what the darkening leaves */
             boolean darken = shader == BBSShaders.getSurfaceEmission(true) || shader == BBSShaders.getTextEmission() && !effect;

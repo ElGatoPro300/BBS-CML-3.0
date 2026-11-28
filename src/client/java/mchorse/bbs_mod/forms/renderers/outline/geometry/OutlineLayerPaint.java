@@ -441,6 +441,7 @@ final class OutlineLayerPaint
 
         this.bindImage(style);
         this.vertices = this.gradientVertices(stack, style, inflate, opacity, image);
+        boolean ownColors = false;
 
         /* The Faces mode through a program that only reads the color of the vertices: the vertices carry the color of their side */
         if (this.color && style.mode() == OutlineGeometryColorMode.FACES && (this.pack || this.tint != null || meshed))
@@ -475,9 +476,13 @@ final class OutlineLayerPaint
             color = this.pack
                 ? OutlineGeometryPaint.flat(style, opacity, image)
                 : OutlineGeometryPaint.apply(this.program, style, opacity, () -> new Matrix4f(this.base).invert().mul(stack.peek().getPositionMatrix()), grown(this.bounds, inflate));
+            /* The own program was painted for this layer: inside a framebuffer form it may write its own colors as emission (see OutlineGeometryPaint#emission) */
+            ownColors = !this.pack;
 
             if (color == null)
             {
+                OutlineGeometryPaint.emissionOff(this.program);
+
                 return;
             }
         }
@@ -579,10 +584,21 @@ final class OutlineLayerPaint
             float tg = scale == 0F ? 1F : (style.glowTint() >> 8 & 255) / 255F;
             float tb = scale == 0F ? 1F : (style.glowTint() & 255) / 255F;
 
-            /* The shells of a model form write no emission with the own colors of the layer: inside a framebuffer form the bloom came out white (see section 18 of the blueprint) */
-            OutlineGeometryPaint.emissionOff(this.program);
+            /* Only a layer the own program was painted for writes its colors as emission; the depth pass and the plain draws write none (the flag of an earlier layer must not reach them) */
+            if (!ownColors)
+            {
+                OutlineGeometryPaint.emissionOff(this.program);
+            }
 
-            shell.draw(this.program, stack, color[0] * tr, color[1] * tg, color[2] * tb, color[3], light, OverlayTexture.DEFAULT_UV, faces);
+            try
+            {
+                shell.draw(this.program, stack, color[0] * tr, color[1] * tg, color[2] * tb, color[3], light, OverlayTexture.DEFAULT_UV, faces);
+            }
+            finally
+            {
+                /* The emission belongs to this draw alone: the depth pass of the shells, drawn after the body, took it and painted the outline white in the emission of a framebuffer form (section 18 of the blueprint) */
+                OutlineGeometryPaint.emissionOff(this.program);
+            }
         }
     }
 }

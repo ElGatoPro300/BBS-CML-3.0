@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
@@ -160,9 +161,14 @@ final class OutlineGeometryPaint
     static void emission(ShaderProgram program, OutlineGeometryStyle style)
     {
         float strength = EMISSION_STRENGTH * ((style.luminous() ? 1F : 0F) + Math.max(0F, style.glow()));
-        boolean emits = FramebufferEmission.filling() && strength > 0F && varies(style, false);
+        /* Only the program of the outline that paints the buffer emits: the one that captures a halo writes into the target of the glow, and would leave the flag on for the draws after it */
+        boolean emits = FramebufferEmission.filling() && strength > 0F && varies(style, false) && program == BBSShaders.getOutlineGeometry();
 
-        FramebufferEmission.outlineEmits(emits);
+        if (program == BBSShaders.getOutlineGeometry())
+        {
+            FramebufferEmission.outlineEmits(emits);
+        }
+
         setFloat(program, "EmissionOut", emits ? strength : 0F);
     }
 
