@@ -27,6 +27,8 @@ import java.util.LinkedHashMap;
  * Serves procedural LabPBR specular (1x1) and luminance-derived relief normal maps for
  * {@link IrisPbrConstWrapper} without requiring external {@code _s}/{@code _n} files.
  * When {@code relief == 0}, falls back to the regular {@code _n.png} file via {@link PbrLinks}.
+ *
+ * <p>Adapted from BBS FS (https://github.com/Wemppy4/bbs-fs), Copyright (c) 2025 McHorse, Copyright (c) 2026 Wemppy, MIT; see licenses/bbs-fs.md.</p>
  */
 public class IrisPbrConstLoader implements PBRTextureLoader<AbstractTexture>
 {
