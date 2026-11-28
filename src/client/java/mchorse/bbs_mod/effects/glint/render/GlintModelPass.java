@@ -566,6 +566,8 @@ public final class GlintModelPass
             set(program, "ExplicitUv", explicit ? 1 : 0);
             set(program, "UseBodyMask", bodyMask != 0 ? 1 : 0);
             set(program, "DerivedNormal", derivedNormals ? 1 : 0);
+            /* The limbs of a cubic model carry their own opacity in the alpha of the vertices (the color of the group): the glint fades with it as the limb does */
+            set(program, "VertexAlpha", cubicModel ? 1 : 0);
 
             if (bodyMask != 0)
             {
@@ -590,6 +592,7 @@ public final class GlintModelPass
                 ownExplicitUv = false;
 
                 set(program, "ExplicitUv", 0);
+                set(program, "VertexAlpha", 0);
             }
         }
     }
