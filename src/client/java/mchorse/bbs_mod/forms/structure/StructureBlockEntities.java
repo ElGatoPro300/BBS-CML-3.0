@@ -68,6 +68,23 @@ public class StructureBlockEntities
         StructureColor effects
     )
     {
+        this.render(form, data, matrices, consumers, light, tint, formOpacity, inert, effects, 0F, StructureFilter.NONE);
+    }
+
+    public void render(
+        StructureForm form,
+        StructureRenderData data,
+        MatrixStack matrices,
+        CustomVertexConsumerProvider consumers,
+        int light,
+        Color tint,
+        float formOpacity,
+        boolean inert,
+        StructureColor effects,
+        float tickDelta,
+        StructureFilter filter
+    )
+    {
         int depth = RENDER_DEPTH.get();
 
         if (depth >= MAX_RECURSION_DEPTH || data == null)
@@ -79,7 +96,7 @@ public class StructureBlockEntities
 
         try
         {
-            this.renderInternal(form, data, matrices, consumers, light, tint, formOpacity, inert, effects);
+            this.renderInternal(form, data, matrices, consumers, light, tint, formOpacity, inert, effects, tickDelta, filter);
         }
         finally
         {
@@ -96,7 +113,9 @@ public class StructureBlockEntities
         Color tint,
         float formOpacity,
         boolean inert,
-        StructureColor effects
+        StructureColor effects,
+        float tickDelta,
+        StructureFilter filter
     )
     {
         if (!this.ensureInitialized(data))
@@ -149,7 +168,7 @@ public class StructureBlockEntities
 
             try
             {
-                drawn[0] = this.drawBlockEntities(form, matrices, consumers, targetWorld, dispatcher, shells, max, light);
+                drawn[0] = this.drawBlockEntities(form, matrices, consumers, targetWorld, dispatcher, shells, max, light, tickDelta, filter);
             }
             finally
             {
@@ -205,19 +224,30 @@ public class StructureBlockEntities
         BlockEntityRenderDispatcher dispatcher,
         OutlineMobShells.Scope shells,
         int max,
-        int light
+        int light,
+        float tickDelta,
+        StructureFilter filter
     )
     {
         int index = 0;
+        int total = this.entities.size();
+        float effectiveDelta = form.animateBlockEntities.get() ? tickDelta : 0F;
         OutlineMobShells.Scope skipped = null;
 
         try
         {
-            for (BlockEntity blockEntity : this.entities)
+            for (int i = 0; i < total; i++)
             {
+                BlockEntity blockEntity = this.entities.get(i);
                 BlockPos pos = blockEntity.getPos();
 
                 if (this.errored.contains(pos))
+                {
+                    continue;
+                }
+
+                if (filter != null && filter.isActive()
+                    && !filter.test(pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, i, total))
                 {
                     continue;
                 }
@@ -239,7 +269,7 @@ public class StructureBlockEntities
 
                 try
                 {
-                    dispatcher.render(blockEntity, 0F, matrices, consumers);
+                    dispatcher.render(blockEntity, effectiveDelta, matrices, consumers);
                 }
                 catch (Exception ex)
                 {

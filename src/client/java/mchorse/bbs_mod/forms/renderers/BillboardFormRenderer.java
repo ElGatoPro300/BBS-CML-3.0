@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
+import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -186,10 +187,14 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             FramebufferEmission.note(this.form.texture.get(), texture);
         }
 
+        CurvedPlaneGeometry.CurveConfig curve = new CurvedPlaneGeometry.CurveConfig(
+            this.form.curve.get(), this.form.curveAxis.get(), this.form.curveSegments.get()
+        );
+
         TexturedQuadPass.submit(new TexturedQuadPass.Spec(
             this.form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light,
             ui, picking, this.isStill(), false, this.form.linear.get(), this.form.mipmap.get(),
-            1F, false, null
+            1F, false, null, curve.isCurved() ? curve : null
         ));
     }
 }

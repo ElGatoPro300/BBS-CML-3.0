@@ -58,6 +58,9 @@ public final class MobAnimationRenderScope implements AutoCloseable
 
     public MobAnimationRenderScope(Entity entity, MobAnimationValues values, float transition)
     {
+        /* Always-active visual states and non-empty equipment overrides */
+        MobVisualStateApplier.apply(entity, values.visual(), this.restore);
+
         /* Where the mob is does not wait for the manual animation: a fish is drawn in the water unless the form says it is out of it */
         if (supports(entity, "mob_in_water"))
         {

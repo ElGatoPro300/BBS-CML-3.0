@@ -116,7 +116,7 @@ public final class GlintLayers
     }
 
     /** @return the texture the layer binds, when it is a layer made of phases with one texture */
-    private static Optional<Identifier> textureOf(RenderLayer layer)
+    public static Optional<Identifier> textureOf(RenderLayer layer)
     {
         /* Iris wraps the layers of the entities: the texture is in the layer the game made */
         if (FabricLoader.getInstance().isModLoaded("iris"))

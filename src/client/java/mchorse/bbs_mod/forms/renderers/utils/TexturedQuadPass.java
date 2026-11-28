@@ -12,6 +12,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
@@ -458,7 +459,7 @@ public final class TexturedQuadPass
                 FramebufferEmission.coverOpacity(color.a);
                 FramebufferEmission.onProgram(drawn);
 
-                BufferRenderer.drawWithGlobalProgram(buildQuad(format, matrices, shade, spec.quadXY(), spec.uvXY(), spec.overlay(), light, spec.frontNz()));
+                BufferRenderer.drawWithGlobalProgram(buildQuad(format, matrices, shade, spec.quadXY(), spec.uvXY(), spec.curve(), spec.overlay(), light, spec.frontNz()));
 
                 FramebufferEmission.afterDraw();
             }
@@ -494,6 +495,16 @@ public final class TexturedQuadPass
 
     private static BuiltBuffer buildQuad(VertexFormat format, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, int overlay, int light, float frontNz)
     {
+        return buildQuad(format, matrices, color, quadXY, uvXY, null, overlay, light, frontNz);
+    }
+
+    private static BuiltBuffer buildQuad(VertexFormat format, MatrixStack matrices, Color color, float[] quadXY, float[] uvXY, CurvedPlaneGeometry.CurveConfig curve, int overlay, int light, float frontNz)
+    {
+        if (curve != null && curve.isCurved())
+        {
+            return CurvedQuadBuilder.build(format, matrices, null, color, quadXY, uvXY, curve, overlay, light, frontNz, false);
+        }
+
         float backNz = -frontNz;
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         MatrixStack.Entry entry = matrices.peek();
@@ -549,7 +560,33 @@ public final class TexturedQuadPass
         boolean mipmap,
         float frontNz,
         boolean cullFaces,
-        FlatGlintSpace glintSpace
+        FlatGlintSpace glintSpace,
+        CurvedPlaneGeometry.CurveConfig curve
     )
-    {}
+    {
+        public Spec(
+            Form form,
+            VertexFormat format,
+            Texture texture,
+            Supplier<ShaderProgram> shader,
+            MatrixStack matrices,
+            Color color,
+            float[] quadXY,
+            float[] uvXY,
+            int overlay,
+            int light,
+            boolean ui,
+            boolean picking,
+            boolean still,
+            boolean framebufferMode,
+            boolean linear,
+            boolean mipmap,
+            float frontNz,
+            boolean cullFaces,
+            FlatGlintSpace glintSpace
+        )
+        {
+            this(form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light, ui, picking, still, framebufferMode, linear, mipmap, frontNz, cullFaces, glintSpace, null);
+        }
+    }
 }
