@@ -29,7 +29,7 @@ import java.util.Set;
  *
  * <p>Uses the integrated server's {@link ResourceManager} when available (discovering vanilla,
  * datapack, and mod structures across all namespaces), and falls back to the client's
- * built-in {@link VanillaDataPackProvider#createDefaultPack()} so vanilla structures stay
+ * built-in {@link VanillaDataPackProvider#getResourcePack()} so vanilla structures stay
  * available on multiplayer servers as well.</p>
  */
 public final class VanillaStructureSource
@@ -254,7 +254,7 @@ public final class VanillaStructureSource
         {
             try
             {
-                fallbackPack = VanillaDataPackProvider.createDefaultPack();
+                fallbackPack = new VanillaDataPackProvider().getResourcePack();
             }
             catch (Exception e)
             {

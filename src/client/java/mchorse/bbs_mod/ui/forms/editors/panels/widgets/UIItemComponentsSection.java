@@ -161,7 +161,7 @@ public class UIItemComponentsSection extends UIElement
                 return;
             }
 
-            ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack, true).orElse(null);
+            ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack).orElse(null);
             RegistryEntry<ArmorTrimMaterial> materialEntry = existing != null
                 ? existing.getMaterial()
                 : materials.streamEntries().findFirst().orElse(null);
@@ -177,7 +177,7 @@ public class UIItemComponentsSection extends UIElement
 
         overlay.addValues(ids);
 
-        ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack, true).orElse(null);
+        ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack).orElse(null);
 
         if (existing != null && existing.getPattern().getKey().isPresent())
         {
@@ -213,7 +213,7 @@ public class UIItemComponentsSection extends UIElement
                 return;
             }
 
-            ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack, true).orElse(null);
+            ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack).orElse(null);
             RegistryEntry<ArmorTrimPattern> patternEntry = existing != null
                 ? existing.getPattern()
                 : patterns.streamEntries().findFirst().orElse(null);
@@ -229,7 +229,7 @@ public class UIItemComponentsSection extends UIElement
 
         overlay.addValues(ids);
 
-        ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack, true).orElse(null);
+        ArmorTrim existing = ArmorTrim.getTrim(mc.world.getRegistryManager(), this.stack).orElse(null);
 
         if (existing != null && existing.getMaterial().getKey().isPresent())
         {

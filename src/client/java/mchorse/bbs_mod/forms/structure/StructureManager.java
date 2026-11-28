@@ -309,7 +309,7 @@ public class StructureManager
         {
             if (stream != null)
             {
-                NbtCompound nbt = NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes());
+                NbtCompound nbt = NbtIo.readCompressed(stream);
 
                 return StructureFormatParsers.parseAny(id, nbt);
             }
