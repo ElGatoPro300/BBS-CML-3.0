@@ -195,12 +195,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         this.formModeBtn = new UIIcon(Icons.PROPERTIES, (b) -> this.setInspectorMode(InspectorMode.FORM));
         this.formModeBtn.tooltip(UIKeys.FORMS_EDITOR_FORM, Direction.BOTTOM);
-        this.formModeBtn.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
+        this.formModeBtn.activePrimary();
         this.formModeBtn.active(true);
 
         this.keyframeModeBtn = new UIIcon(Icons.GRAPH, (b) -> this.setInspectorMode(InspectorMode.KEYFRAME));
         this.keyframeModeBtn.tooltip(UIKeys.FORMS_EDITOR_KEYFRAME, Direction.BOTTOM);
-        this.keyframeModeBtn.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
+        this.keyframeModeBtn.activePrimary();
         this.keyframeModeBtn.setEnabled(false);
 
         UIElement modeSwitch = UI.row(0, this.formModeBtn, this.keyframeModeBtn);
@@ -270,7 +270,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.toggleSidebar.tooltip(UIKeys.FORMS_EDITOR_TOGGLE_TREE, Direction.RIGHT);
         this.openStateEditor = new UIIcon(Icons.GALLERY, (b) -> this.toggleStateEditor());
         this.openStateEditor.tooltip(UIKeys.FORMS_EDITOR_STATES_TOGGLE, Direction.RIGHT);
-        this.openStateEditor.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
+        this.openStateEditor.activePrimary();
 
         this.icons = new UIElement()
         {

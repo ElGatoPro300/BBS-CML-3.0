@@ -18,6 +18,9 @@ import net.minecraft.util.math.Vec3d;
 /** Evaluates vanilla limb poses once, then maps them onto either supported rig. */
 public final class VanillaPlayerAnimator extends ProceduralAnimator
 {
+    /** The yaw and the roll, in radians, that vanilla leaves on the legs of a player that is standing (0.005) and a little more for the float error. */
+    private static final float LEG_NUDGE = 0.0051F;
+
     private final BipedEntityModel<PlayerAnimationRenderState> biped = new BipedEntityModel<>(BipedEntityModel.getModelData(Dilation.NONE, 0F).getRoot().createPart(64, 64));
     private final PlayerAnimationRenderState renderState = new PlayerAnimationRenderState();
     private PlayerAnimationEntity entity;
@@ -47,12 +50,14 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         }
 
         this.prepareBiped(target, transition);
-        this.applyPart(model, "head", this.biped.head);
-        this.applyPart(model, "torso", this.biped.body);
-        this.applyPart(model, "right_arm", this.biped.rightArm);
-        this.applyPart(model, "left_arm", this.biped.leftArm);
-        this.applyPart(model, "right_leg", this.biped.rightLeg);
-        this.applyPart(model, "left_leg", this.biped.leftLeg);
+        boolean legNudge = armature.keepsProceduralLegNudge();
+
+        this.applyPart(model, "head", this.biped.head, legNudge);
+        this.applyPart(model, "torso", this.biped.body, legNudge);
+        this.applyPart(model, "right_arm", this.biped.rightArm, legNudge);
+        this.applyPart(model, "left_arm", this.biped.leftArm, legNudge);
+        this.applyPart(model, "right_leg", this.biped.rightLeg, legNudge);
+        this.applyPart(model, "left_leg", this.biped.leftLeg, legNudge);
         this.applyRoot(target, model, state, transition);
 
         if (this.basePost != null)
@@ -82,7 +87,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         this.biped.setAngles(this.renderState);
     }
 
-    private void applyPart(IModel model, String name, ModelPart part)
+    private void applyPart(IModel model, String name, ModelPart part, boolean legNudge)
     {
         RigBone bone = model.getBone(name);
 
@@ -96,7 +101,18 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         float factor = bone.isRotationInDegrees() ? (float) (180D / Math.PI) : 1F;
         float units = bone.isRotationInDegrees() ? 1F : 1F / 16F;
 
-        transform.rotate.add((flipped ? part.pitch : -part.pitch) * factor, -part.yaw * factor, (flipped ? -part.roll : part.roll) * factor);
+        float yaw = part.yaw;
+        float roll = part.roll;
+
+        /* Vanilla gives the legs of a standing player a yaw and a roll of 0.005 (a nudge of its own rig, to stop its legs from fighting over the same pixels): on the rig of a model it shows as the legs
+         * a little apart, so it is left out unless the model asks for it (procedural_leg_nudge). A pose that really turns them (riding, with 0.31 and 0.08) is far from it */
+        if (!legNudge && name.endsWith("_leg") && Math.abs(yaw) <= LEG_NUDGE && Math.abs(roll) <= LEG_NUDGE)
+        {
+            yaw = 0F;
+            roll = 0F;
+        }
+
+        transform.rotate.add((flipped ? part.pitch : -part.pitch) * factor, -yaw * factor, (flipped ? -roll : roll) * factor);
         ModelTransform rest = part.getDefaultTransform();
 
         /* Transfer only animation displacement; the destination rig retains its

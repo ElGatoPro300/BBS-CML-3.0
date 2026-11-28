@@ -1,0 +1,223 @@
+package mchorse.bbs_mod.forms.renderers.mob;
+
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.mixin.client.CatCollarInvoker;
+import mchorse.bbs_mod.mixin.client.CreeperAnimationAccessor;
+import mchorse.bbs_mod.mixin.client.LivingEntityLeaningAccessor;
+import mchorse.bbs_mod.mixin.client.WolfCollarInvoker;
+import mchorse.bbs_mod.utils.MathUtils;
+
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityPose;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.mob.ShulkerEntity;
+import net.minecraft.entity.passive.CatEntity;
+import net.minecraft.entity.passive.SheepEntity;
+import net.minecraft.entity.passive.WolfEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.DyeColor;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Applies always-active visual states (fire, freeze, hurt flash, sneaking, swimming,
+ * charged creeper, wool/collar/shulker dye color) and non-empty equipment overrides
+ * onto a mob entity within a scoped render pass, restoring prior state on exit.
+ */
+public final class MobVisualStateApplier
+{
+    public record Snapshot(
+        boolean onFire,
+        float frozen,
+        boolean hurt,
+        boolean sneaking,
+        float swimming,
+        boolean charged,
+        int dyeColor,
+        ItemStack mainHand,
+        ItemStack offHand,
+        ItemStack head,
+        ItemStack chest,
+        ItemStack legs,
+        ItemStack feet
+    )
+    {
+        public static Snapshot of(MobForm form)
+        {
+            return new Snapshot(
+                form.mobOnFire.get(),
+                form.mobFrozen.get(),
+                form.mobHurt.get(),
+                form.mobSneaking.get(),
+                form.mobSwimming.get(),
+                form.mobCharged.get(),
+                form.mobDyeColor.get(),
+                copyStack(form.mainHand.get()),
+                copyStack(form.offHand.get()),
+                copyStack(form.armorHead.get()),
+                copyStack(form.armorChest.get()),
+                copyStack(form.armorLegs.get()),
+                copyStack(form.armorFeet.get())
+            );
+        }
+
+        private static ItemStack copyStack(ItemStack stack)
+        {
+            return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
+        }
+    }
+
+    public static void apply(Entity entity, Snapshot state, List<Runnable> restore)
+    {
+        if (entity == null || state == null)
+        {
+            return;
+        }
+
+        if (state.onFire())
+        {
+            boolean prevFire = entity.isOnFire();
+
+            restore.add(() -> entity.setOnFire(prevFire));
+            entity.setOnFire(true);
+        }
+
+        float frozen = MathUtils.clamp(state.frozen(), 0F, 1F);
+
+        if (frozen > 0F)
+        {
+            int prevFrozen = entity.getFrozenTicks();
+
+            restore.add(() -> entity.setFrozenTicks(prevFrozen));
+            entity.setFrozenTicks(Math.round(frozen * entity.getMinFreezeDamageTicks()));
+        }
+
+        if (state.sneaking())
+        {
+            boolean prevSneak = entity.isSneaking();
+            EntityPose prevPose = entity.getPose();
+
+            restore.add(() ->
+            {
+                entity.setSneaking(prevSneak);
+                entity.setPose(prevPose);
+            });
+            entity.setSneaking(true);
+            entity.setPose(EntityPose.CROUCHING);
+        }
+
+        if (entity instanceof LivingEntity living)
+        {
+            applyLiving(living, state, restore);
+        }
+
+        if (state.charged() && entity instanceof CreeperEntity creeper)
+        {
+            TrackedData<Boolean> key = CreeperAnimationAccessor.bbs$getCharged();
+            boolean prevCharged = creeper.getDataTracker().get(key);
+
+            restore.add(() -> creeper.getDataTracker().set(key, prevCharged));
+            creeper.getDataTracker().set(key, true);
+        }
+
+        if (state.dyeColor() >= 0 && state.dyeColor() <= 15)
+        {
+            applyDyeColor(entity, DyeColor.byIndex(state.dyeColor()), restore);
+        }
+    }
+
+    private static void applyLiving(LivingEntity living, Snapshot state, List<Runnable> restore)
+    {
+        if (state.hurt())
+        {
+            int prevHurt = living.hurtTime;
+
+            restore.add(() -> living.hurtTime = prevHurt);
+            living.hurtTime = 10;
+        }
+
+        float swim = MathUtils.clamp(state.swimming(), 0F, 1F);
+
+        if (swim > 0F)
+        {
+            LivingEntityLeaningAccessor leaning = (LivingEntityLeaningAccessor) living;
+            float prevLean = leaning.bbs$getLeaningPitch();
+            float prevLastLean = leaning.bbs$getLastLeaningPitch();
+            EntityPose prevPose = living.getPose();
+
+            restore.add(() ->
+            {
+                leaning.bbs$setLeaningPitch(prevLean);
+                leaning.bbs$setLastLeaningPitch(prevLastLean);
+                living.setPose(prevPose);
+            });
+            leaning.bbs$setLeaningPitch(swim);
+            leaning.bbs$setLastLeaningPitch(swim);
+
+            if (swim >= 0.5F)
+            {
+                living.setPose(EntityPose.SWIMMING);
+            }
+        }
+
+        applySlot(living, EquipmentSlot.MAINHAND, state.mainHand(), restore);
+        applySlot(living, EquipmentSlot.OFFHAND, state.offHand(), restore);
+        applySlot(living, EquipmentSlot.HEAD, state.head(), restore);
+        applySlot(living, EquipmentSlot.CHEST, state.chest(), restore);
+        applySlot(living, EquipmentSlot.LEGS, state.legs(), restore);
+        applySlot(living, EquipmentSlot.FEET, state.feet(), restore);
+    }
+
+    private static void applySlot(LivingEntity living, EquipmentSlot slot, ItemStack stack, List<Runnable> restore)
+    {
+        if (stack == null || stack.isEmpty())
+        {
+            return;
+        }
+
+        ItemStack previous = living.getEquippedStack(slot).copy();
+
+        restore.add(() -> living.equipStack(slot, previous));
+        living.equipStack(slot, stack.copy());
+    }
+
+    private static void applyDyeColor(Entity entity, DyeColor dye, List<Runnable> restore)
+    {
+        if (entity instanceof SheepEntity sheep)
+        {
+            DyeColor prev = sheep.getColor();
+
+            restore.add(() -> sheep.setColor(prev));
+            sheep.setColor(dye);
+        }
+        else if (entity instanceof WolfEntity wolf)
+        {
+            DyeColor prev = wolf.getCollarColor();
+
+            restore.add(() -> ((WolfCollarInvoker) wolf).bbs$setCollarColor(prev));
+            ((WolfCollarInvoker) wolf).bbs$setCollarColor(dye);
+        }
+        else if (entity instanceof CatEntity cat)
+        {
+            DyeColor prev = cat.getCollarColor();
+
+            restore.add(() -> ((CatCollarInvoker) cat).bbs$setCollarColor(prev));
+            ((CatCollarInvoker) cat).bbs$setCollarColor(dye);
+        }
+        else if (entity instanceof ShulkerEntity shulker)
+        {
+            Optional<DyeColor> prev = shulker.getColorOptional();
+
+            restore.add(() -> shulker.setComponent(DataComponentTypes.SHULKER_COLOR, prev.orElse(null)));
+            shulker.setComponent(DataComponentTypes.SHULKER_COLOR, dye);
+        }
+    }
+
+    private MobVisualStateApplier()
+    {}
+}

@@ -48,7 +48,6 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -83,7 +82,7 @@ public final class FilmPovHandEditor
 
     public boolean active()
     {
-        return this.panel.replayEditor != null && this.panel.replayEditor.getCategory().isPov();
+        return this.panel.isPovTimelineActive();
     }
 
     public boolean canEdit()
@@ -167,7 +166,7 @@ public final class FilmPovHandEditor
 
     public Matrix4f captureBase(MatrixStack matrices)
     {
-        return new Matrix4f(RenderSystem.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
+        return new Matrix4f(BBSRendering.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
     }
 
     public void captureArm(PovPlaybackFrame frame, boolean right, Matrix4f base, int light, PovVanillaArmMesh vanilla, Form morph)
@@ -255,7 +254,7 @@ public final class FilmPovHandEditor
         {
             return;
         }
-        TransformSpace space = this.panel.replayEditor.keyframeEditor.getBoneSpace();
+        TransformSpace space = this.panel.povEditor.keyframeEditor.getBoneSpace();
         Matrix4f placement = scene.placement(camera, target, space.placesOnOwnFrame());
         if (placement != null)
         {
@@ -282,19 +281,19 @@ public final class FilmPovHandEditor
         UIKeyframeSheet sheet = this.sheet(channel);
         if (sheet == null)
         {
-            ReplayCategory category = this.panel.replayEditor.getCategory();
+            ReplayCategory category = this.panel.povEditor.getCategory();
             if (category == ReplayCategory.POV || category == ReplayCategory.POV_HAND || category == ReplayCategory.POV_BODY_PARTS)
             {
-                this.panel.replayEditor.updateChannelsList();
+                this.panel.povEditor.updateChannelsList();
             }
             else
             {
-                this.panel.replayEditor.setCategory(ReplayCategory.POV);
+                this.panel.povEditor.setCategory(ReplayCategory.POV);
             }
             sheet = this.sheet(channel);
             if (sheet == null && category != ReplayCategory.POV)
             {
-                this.panel.replayEditor.setCategory(ReplayCategory.POV);
+                this.panel.povEditor.setCategory(ReplayCategory.POV);
                 sheet = this.sheet(channel);
             }
         }
@@ -304,7 +303,7 @@ public final class FilmPovHandEditor
         }
 
         this.selected = target;
-        UIKeyframeEditor editor = this.panel.replayEditor.keyframeEditor;
+        UIKeyframeEditor editor = this.panel.povEditor.keyframeEditor;
         int cursor = this.panel.getCursor();
         int tick = scene.frame().replay().getTick(cursor);
         Keyframe<?> key = channel.getKeyframes().stream().filter(frame -> frame.getTick() == tick).findFirst().orElse(null);
@@ -324,7 +323,7 @@ public final class FilmPovHandEditor
     public void clearSelection()
     {
         this.selected = null;
-        UIKeyframeEditor editor = this.panel.replayEditor.keyframeEditor;
+        UIKeyframeEditor editor = this.panel.povEditor.keyframeEditor;
         if (editor != null)
         {
             editor.view.getGraph().clearSelection();
@@ -334,14 +333,14 @@ public final class FilmPovHandEditor
 
     private UIKeyframeSheet sheet(KeyframeChannel<?> channel)
     {
-        UIKeyframeEditor editor = this.panel.replayEditor.keyframeEditor;
+        UIKeyframeEditor editor = this.panel.povEditor.keyframeEditor;
         return editor == null ? null : editor.view.getGraph().getSheets().stream()
             .filter(sheet -> sheet.channel == channel).findFirst().orElse(null);
     }
 
     public Target currentTarget(PovHandEditScene scene, Camera camera)
     {
-        UIKeyframeEditor editor = this.panel.replayEditor.keyframeEditor;
+        UIKeyframeEditor editor = this.panel.povEditor.keyframeEditor;
         if (!this.valid(scene) || editor == null || editor.editor == null)
         {
             return null;
@@ -398,7 +397,7 @@ public final class FilmPovHandEditor
     public boolean startGizmo(PovHandEditScene scene, Camera camera, Area area, UIContext context, int handle)
     {
         Target target = this.currentTarget(scene, camera);
-        UIPropTransform control = UIReplaysEditorUtils.getEditableTransform(this.panel.replayEditor.keyframeEditor);
+        UIPropTransform control = UIReplaysEditorUtils.getEditableTransform(this.panel.povEditor.keyframeEditor);
         if (target == null || control == null || control.getTransform() == null)
         {
             return false;

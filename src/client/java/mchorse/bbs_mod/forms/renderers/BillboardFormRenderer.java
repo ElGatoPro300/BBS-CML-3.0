@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
+import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -77,7 +79,14 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 
-        if (context.captureAlbedo && !context.isPicking())
+        /* An image with a specular or normal texture, drawn into the buffer of a framebuffer form: with the program of the model, which writes the attachments of its PBR (see FramebufferEmission) */
+        if (context.stencilMap == null && !context.ui && FramebufferEmission.filling() && FramebufferEmission.hasCompanions(this.form.texture.get()))
+        {
+            format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
+            shader = BBSShaders::getModel;
+        }
+
+        else if (context.captureAlbedo && !context.isPicking())
         {
             shader = BBSShaders::getModelCapture;
         }
@@ -180,10 +189,19 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         float[] quadXY = {TLx, TLy, BRx, TLy, TLx, BRy, BRx, BRy};
         float[] uvXY = {uvQuad.p1.x, uvQuad.p1.y, uvQuad.p2.x, uvQuad.p2.y, uvQuad.p3.x, uvQuad.p3.y, uvQuad.p4.x, uvQuad.p4.y};
 
+        if (FramebufferEmission.filling() && this.form.texture.get() != null)
+        {
+            FramebufferEmission.note(this.form.texture.get(), texture);
+        }
+
+        CurvedPlaneGeometry.CurveConfig curve = new CurvedPlaneGeometry.CurveConfig(
+            this.form.curve.get(), this.form.curveAxis.get(), this.form.curveSegments.get()
+        );
+
         TexturedQuadPass.submit(new TexturedQuadPass.Spec(
             this.form, format, texture, shader, matrices, color, quadXY, uvXY, overlay, light,
             ui, picking, this.isStill(), false, this.form.linear.get(), this.form.mipmap.get(),
-            1F, false, null
+            1F, false, null, curve.isCurved() ? curve : null
         ));
     }
 }

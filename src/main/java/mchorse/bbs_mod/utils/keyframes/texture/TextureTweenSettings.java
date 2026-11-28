@@ -27,6 +27,7 @@ public class TextureTweenSettings extends ValueGroup
     public static final String KEY_PBR_GLOW = "texture_tween_pbr_glow";
     public static final String KEY_PBR_GLOW_STRENGTH = "texture_tween_pbr_glow_strength";
     public static final String KEY_PBR_FORMAT = "texture_tween_pbr_format";
+    public static final String KEY_EDGE_HARDNESS = "texture_tween_edge_hardness";
 
     public static final int DEFAULT_MODE = TextureTweenMode.DIRECT_REPLACEMENT;
     public static final float DEFAULT_ORIGIN = 0.5F;
@@ -34,6 +35,7 @@ public class TextureTweenSettings extends ValueGroup
     public static final int DEFAULT_BLOCK_SIZE = 1;
     public static final float DEFAULT_PBR_GLOW_STRENGTH = 1F;
     public static final int DEFAULT_PBR_FORMAT = TextureTweenPbrFormat.BOTH;
+    public static final float DEFAULT_EDGE_HARDNESS = 0F;
 
     private final ValueInt mode = new ValueInt(KEY_MODE, DEFAULT_MODE, TextureTweenMode.COLOR_BLEND, TextureTweenMode.DIRECT_REPLACEMENT);
     private final ValueFloat originX = new ValueFloat(KEY_ORIGIN_X, DEFAULT_ORIGIN, 0F, 1F);
@@ -47,6 +49,7 @@ public class TextureTweenSettings extends ValueGroup
     private final ValueBoolean pbrGlow = new ValueBoolean(KEY_PBR_GLOW, false);
     private final ValueFloat pbrGlowStrength = new ValueFloat(KEY_PBR_GLOW_STRENGTH, DEFAULT_PBR_GLOW_STRENGTH, 0F, 2F);
     private final ValueInt pbrFormat = new ValueInt(KEY_PBR_FORMAT, DEFAULT_PBR_FORMAT, TextureTweenPbrFormat.LAB_PBR, TextureTweenPbrFormat.BOTH);
+    private final ValueFloat edgeHardness = new ValueFloat(KEY_EDGE_HARDNESS, DEFAULT_EDGE_HARDNESS, 0F, 1F);
 
     public TextureTweenSettings()
     {
@@ -64,6 +67,7 @@ public class TextureTweenSettings extends ValueGroup
         this.add(this.pbrGlow);
         this.add(this.pbrGlowStrength);
         this.add(this.pbrFormat);
+        this.add(this.edgeHardness);
     }
 
     public static TextureTweenSettings of(Keyframe<?> keyframe)
@@ -191,6 +195,17 @@ public class TextureTweenSettings extends ValueGroup
         this.pbrFormat.set(TextureTweenPbrFormat.clamp(pbrFormat));
     }
 
+    /** @return how sharp the edge of the dissipation is, from 0 (the soft band) to 1 (pixel-hard) */
+    public float getEdgeHardness()
+    {
+        return clamp01(this.edgeHardness.get());
+    }
+
+    public void setEdgeHardness(float edgeHardness)
+    {
+        this.edgeHardness.set(clamp01(edgeHardness));
+    }
+
     public void copyFrom(TextureTweenSettings other)
     {
         if (other == null)
@@ -222,6 +237,7 @@ public class TextureTweenSettings extends ValueGroup
         this.pbrGlow.set(other.isPbrGlow());
         this.pbrGlowStrength.set(other.getPbrGlowStrength());
         this.pbrFormat.set(other.getPbrFormat());
+        this.edgeHardness.set(other.getEdgeHardness());
     }
 
     public boolean isDefault()
@@ -237,7 +253,8 @@ public class TextureTweenSettings extends ValueGroup
             && this.getBlockSize() == DEFAULT_BLOCK_SIZE
             && !this.isPbrGlow()
             && Float.compare(this.getPbrGlowStrength(), DEFAULT_PBR_GLOW_STRENGTH) == 0
-            && this.getPbrFormat() == DEFAULT_PBR_FORMAT;
+            && this.getPbrFormat() == DEFAULT_PBR_FORMAT
+            && Float.compare(this.getEdgeHardness(), DEFAULT_EDGE_HARDNESS) == 0;
     }
 
     public void writeToKeyframeData(MapType data)
@@ -254,6 +271,7 @@ public class TextureTweenSettings extends ValueGroup
         data.putBool(KEY_PBR_GLOW, this.isPbrGlow());
         data.putFloat(KEY_PBR_GLOW_STRENGTH, this.getPbrGlowStrength());
         data.putInt(KEY_PBR_FORMAT, this.getPbrFormat());
+        data.putFloat(KEY_EDGE_HARDNESS, this.getEdgeHardness());
     }
 
     public void readFromKeyframeData(MapType data)
@@ -317,6 +335,11 @@ public class TextureTweenSettings extends ValueGroup
         {
             this.pbrFormat.set(TextureTweenPbrFormat.clamp(data.getInt(KEY_PBR_FORMAT)));
         }
+
+        if (data.has(KEY_EDGE_HARDNESS))
+        {
+            this.edgeHardness.set(clamp01(data.getFloat(KEY_EDGE_HARDNESS)));
+        }
     }
 
     public boolean sameValues(TextureTweenSettings other)
@@ -337,7 +360,8 @@ public class TextureTweenSettings extends ValueGroup
             && this.getBlockSize() == other.getBlockSize()
             && this.isPbrGlow() == other.isPbrGlow()
             && Float.compare(this.getPbrGlowStrength(), other.getPbrGlowStrength()) == 0
-            && this.getPbrFormat() == other.getPbrFormat();
+            && this.getPbrFormat() == other.getPbrFormat()
+            && Float.compare(this.getEdgeHardness(), other.getEdgeHardness()) == 0;
     }
 
     public int valueHash()
@@ -354,7 +378,8 @@ public class TextureTweenSettings extends ValueGroup
             this.getBlockSize(),
             this.isPbrGlow(),
             this.getPbrGlowStrength(),
-            this.getPbrFormat()
+            this.getPbrFormat(),
+            this.getEdgeHardness()
         );
     }
 

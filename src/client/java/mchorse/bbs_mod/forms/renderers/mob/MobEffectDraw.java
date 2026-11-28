@@ -26,6 +26,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMobShells;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.ShellGroupPasses;
@@ -51,7 +52,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -170,7 +170,7 @@ public final class MobEffectDraw
         try (MobCapture ignored = capture.open())
         {
             Runnable record = () -> this.withEntityState(draw, () ->
-                EntityPreviewRenderHelper.renderEntityTo(this.host.entity(), draw.stack(), draw.delta(), draw.light(), capture.provider()));
+                EntityPreviewRenderHelper.renderEntityTo(this.host.entity(), draw.stack(), draw.delta(), draw.light(), MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture())));
 
             if (draw.limbs() == null)
             {
@@ -189,7 +189,7 @@ public final class MobEffectDraw
             return false;
         }
 
-        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
+        Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix());
         boolean rest = capture.has(-1);
         double[] distances = new double[capture.cuboidCount()];
         int entries = rest ? 1 : 0;
@@ -285,6 +285,9 @@ public final class MobEffectDraw
         }
         finally
         {
+            /* Gives the alpha of the buffer back (a color effect closes it) and closes the second attachment, with or without a pack */
+            FramebufferEmission.afterDraw();
+
             if (draw.tint() != null)
             {
                 consumers.setSubstitute(null);
@@ -312,7 +315,7 @@ public final class MobEffectDraw
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                if (!bound[0])
+                if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
                 {
                     bindTexture(draw.texture());
                     bound[0] = true;
@@ -326,7 +329,7 @@ public final class MobEffectDraw
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            if (!bound[0])
+            if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
             {
                 bindTexture(draw.texture());
                 bound[0] = true;
@@ -535,7 +538,7 @@ public final class MobEffectDraw
             return;
         }
 
-        EntityPreviewRenderHelper.renderEntity(this.host.entity(), draw.stack(), draw.delta(), light);
+        EntityPreviewRenderHelper.renderEntityTo(this.host.entity(), draw.stack(), draw.delta(), light, MobDefaultTextureResolver.filterProvider(consumers, draw.texture()));
     }
 
     private boolean isPlain(MobDrawSpec draw)
@@ -702,6 +705,8 @@ public final class MobEffectDraw
         }
         finally
         {
+            /* The effect that was just drawn closed the alpha of the buffer: it is given back before whatever draws next */
+            FramebufferEmission.afterDraw();
             program[0] = null;
             this.shaderGain = 1F;
             ShaderDrawScope.setColor(1F, 1F, 1F, 1F);

@@ -30,6 +30,7 @@ import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
@@ -103,6 +104,7 @@ public class BBSModClient implements ClientModInitializer
     private static final FluidDrawQueue fluidDraws = new FluidDrawQueue();
     private static final DetachedWindowManager windows = new DetachedWindowManager();
     private static final ClientVideoExportController videoExport = new ClientVideoExportController();
+    private static final GradualFilmConverter filmConverter = new GradualFilmConverter();
     private static FramebufferManager framebuffers;
     private static SoundManager sounds;
     private static VideoManager videos;
@@ -178,6 +180,11 @@ public class BBSModClient implements ClientModInitializer
     public static DetachedWindowManager getWindows()
     {
         return windows;
+    }
+
+    public static GradualFilmConverter getFilmConverter()
+    {
+        return filmConverter;
     }
 
     public static FramebufferManager getFramebuffers()

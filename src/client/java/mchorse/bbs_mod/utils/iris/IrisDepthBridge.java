@@ -35,6 +35,12 @@ public final class IrisDepthBridge
      */
     public static SceneDepth sceneDepth()
     {
+        return sceneDepth(false);
+    }
+
+    /** @param opaqueOnly the depth of the opaque terrain and forms only (what the pack had before its translucent pass), not the live one */
+    public static SceneDepth sceneDepth(boolean opaqueOnly)
+    {
         try
         {
             WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
@@ -51,7 +57,7 @@ public final class IrisDepthBridge
                 return null;
             }
 
-            int texture = targets.getDepthTexture() instanceof GlTexture gl ? gl.getGlId() : 0;
+            int texture = opaqueOnly ? 0 : targets.getDepthTexture() instanceof GlTexture gl ? gl.getGlId() : 0;
 
             if (texture <= 0)
             {

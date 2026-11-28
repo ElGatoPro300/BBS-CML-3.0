@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
@@ -12,7 +13,6 @@ import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import net.minecraft.client.gl.ShaderProgram;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -182,12 +182,13 @@ public final class OutlineFlatField
         try (RenderPassState state = new RenderPassState())
         {
             GlStateManager._disableScissorTest();
-            RenderSystem.disableScissorForRenderTypeDraws();
             GlStateManager._disableDepthTest();
             GlStateManager._depthMask(false);
             GlStateManager._disableBlend();
             GlStateManager._disableCull();
             GlStateManager._colorMask(true, true, true, true);
+            /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
+            FramebufferEmission.afterDraw();
             GL11.glDisable(GL11.GL_STENCIL_TEST);
 
             Field field = still ? kept(new Key(source.id, source.width, source.height, columns, rows, margin, crop), outWidth, outHeight, source, columns, rows, margin, crop)

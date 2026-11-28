@@ -1,0 +1,81 @@
+package mchorse.bbs_mod.effects.pbr.render;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureManager;
+import mchorse.bbs_mod.modifiers.pbr.PbrTable;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
+import mchorse.bbs_mod.resources.Link;
+
+/**
+ * Shared client adapter that binds an Iris-tracked PBR albedo variant whenever a {@link PbrTable}
+ * resolves non-neutral LabPBR channels and an Iris shader pack is active. Zero overhead when
+ * shaders are off or PBR values are neutral.
+ */
+public final class FormPbrBinder
+{
+    private FormPbrBinder()
+    {}
+
+    public static void bindTexture(Link link, PbrTable table, int ownerId, String materialName, String boneName)
+    {
+        if (link == null)
+        {
+            return;
+        }
+
+        if (table == null || !BBSRendering.isIrisShadersEnabled())
+        {
+            BBSModClient.getTextures().bindTexture(link);
+
+            return;
+        }
+
+        PbrValues values = table.resolve(materialName, boneName);
+
+        if (values.isNeutral())
+        {
+            BBSModClient.getTextures().bindTexture(link);
+
+            return;
+        }
+
+        /* Share one albedo variant across bones when the bone has no per-limb override. */
+        PbrValues baseMaterial = boneName == null || boneName.isEmpty() ? values : table.resolve(materialName, null);
+        String material = materialName == null ? "" : materialName;
+        String slot = values.equals(baseMaterial) ? material : material + "|" + boneName;
+
+        bindResolved(link, values, ownerId, slot);
+    }
+
+    public static void bindResolved(Link link, PbrValues values, int ownerId, String slotKey)
+    {
+        if (link == null)
+        {
+            return;
+        }
+
+        TextureManager textures = BBSModClient.getTextures();
+
+        if (values == null || values.isNeutral() || !BBSRendering.isIrisShadersEnabled())
+        {
+            textures.bindTexture(link);
+
+            return;
+        }
+
+        String variantKey = "pbr:" + ownerId + ":" + (slotKey == null ? "" : slotKey);
+        Texture variant = textures.getVariant(link, variantKey);
+
+        if (variant == null || variant == textures.getError())
+        {
+            textures.bindTexture(link);
+
+            return;
+        }
+
+        BBSRendering.trackPbrVariant(variant, link, values);
+        textures.bindTexture(variant);
+    }
+}

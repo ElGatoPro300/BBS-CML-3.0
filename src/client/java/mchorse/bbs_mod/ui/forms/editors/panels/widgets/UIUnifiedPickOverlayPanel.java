@@ -181,6 +181,8 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
     private final UITextbox itemName;
     private final UITextarea itemNbt;
 
+    /* True while the NBT text area is the source of the change: rewriting its text would reset the cursor. */
+    private boolean editingItemNbt;
     private ItemStack itemStack = ItemStack.EMPTY;
     private BlockState blockState = Blocks.AIR.getDefaultState();
     private String selectedId = "";
@@ -265,6 +267,8 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
                 return;
             }
 
+            this.editingItemNbt = true;
+
             try
             {
                 NbtCompound nbt = StringNbtReader.readCompound(v.toString());
@@ -275,6 +279,10 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             }
             catch (Exception e)
             {}
+            finally
+            {
+                this.editingItemNbt = false;
+            }
         }).background();
         this.itemNbt.wrap();
 
@@ -417,6 +425,11 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
     private void updateItemNbt()
     {
+        if (this.editingItemNbt)
+        {
+            return;
+        }
+
         this.itemNbt.setText(DataStorageUtils.toNbt(KeyframeFactories.ITEM_STACK.toData(this.itemStack)).toString());
     }
 

@@ -18,11 +18,9 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -30,13 +28,14 @@ import java.util.concurrent.CompletableFuture;
 public final class NewsService
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(NewsService.class);
-    private static final String FOLDER = "textures/banners/news";
-    private final NewsSource source = new NewsSource(BBSMod.getLocalPath("cache/news").toPath(),
-        BBSMod.getAssetsFolder().toPath().resolve(FOLDER));
+    private static final String NEWS_FOLDER = "textures/banners/news";
+    private static final String ABOUT_FOLDER = "textures/banners/about";
+    private final Path newsAssets = BBSMod.getAssetsFolder().toPath().resolve(NEWS_FOLDER);
+    private final Path aboutAssets = BBSMod.getAssetsFolder().toPath().resolve(ABOUT_FOLDER);
+    private final NewsSource source = new NewsSource(BBSMod.getLocalPath("cache/news").toPath(), this.newsAssets);
     private final int majorVersion = Integer.parseInt(FabricLoader.getInstance().getModContainer(BBSMod.MOD_ID)
         .orElseThrow().getMetadata().getVersion().getFriendlyString().split("\\.")[0]);
-    private final Map<String, Link> images = new HashMap<>();
-    private final Map<String, Long> attemptedImages = new HashMap<>();
+    private final GradualImageDownloader imageLoader = new GradualImageDownloader(this.source, LOGGER);
     private List<NewsArticle> entries = List.of();
     private PriorityAnnouncement priority;
     private AboutManifest about = AboutManifest.empty();
@@ -260,7 +259,7 @@ public final class NewsService
 
         if (force)
         {
-            this.attemptedImages.clear();
+            this.imageLoader.resetRetries();
         }
 
         this.aboutRefreshAt = now + 300_000L;
@@ -357,32 +356,35 @@ public final class NewsService
         }
     }
 
-    /** Requests only images actually rendered by a card or reader, with retry backoff. */
+    /** Requests only images actually rendered by a card or reader, drained gradually. */
     public Link image(String url)
     {
-        Link image = this.images.get(url);
+        return this.image(url, "");
+    }
 
-        if (image != null || System.currentTimeMillis() < this.attemptedImages.getOrDefault(url, 0L))
-        {
-            return image;
-        }
+    public Link image(String url, String label)
+    {
+        return this.imageLoader.request(url, label, NEWS_FOLDER, this.newsAssets);
+    }
 
-        this.attemptedImages.put(url, System.currentTimeMillis() + 300_000L);
-        CompletableFuture.runAsync(() ->
-        {
-            try
-            {
-                Path path = this.source.image(url);
-                Link link = Link.assets(FOLDER + "/" + path.getFileName());
-                MinecraftClient.getInstance().execute(() -> this.images.put(url, link));
-            }
-            catch (Exception exception)
-            {
-                LOGGER.debug("Unable to load news image {}", url, exception);
-            }
-        });
+    public Link aboutImage(String url, String label)
+    {
+        return this.imageLoader.request(url, label, ABOUT_FOLDER, this.aboutAssets);
+    }
 
-        return null;
+    public boolean isImageDownloading(String url)
+    {
+        return this.imageLoader.isDownloading(url, NEWS_FOLDER);
+    }
+
+    public boolean isAboutImageDownloading(String url)
+    {
+        return this.imageLoader.isDownloading(url, ABOUT_FOLDER);
+    }
+
+    public GradualImageDownloader.Status imageStatus()
+    {
+        return this.imageLoader.getStatus();
     }
 
     private record Snapshot(List<NewsArticle> articles, PriorityAnnouncement priority)

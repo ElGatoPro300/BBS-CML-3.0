@@ -17,6 +17,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -38,7 +39,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -148,6 +148,8 @@ public final class OutlineGeometryRenderer
         }
         finally
         {
+            /* The emission with the own colors of the layers ends with them: what the program of the outline draws next (the depth pass of the shells) writes none */
+            OutlineGeometryPaint.emissionOff(BBSShaders.getOutlineGeometry());
             saved.restore();
         }
     }
@@ -182,6 +184,8 @@ public final class OutlineGeometryRenderer
         finally
         {
             GlStateManager._colorMask(true, true, true, true);
+            /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
+            FramebufferEmission.afterDraw();
             saved.restore();
         }
     }
@@ -220,6 +224,7 @@ public final class OutlineGeometryRenderer
         }
 
         Set<List<Object>> keys = new LinkedHashSet<>();
+        Set<List<Object>> luminousKeys = new LinkedHashSet<>();
         boolean packEmission = packEmission();
 
         for (String limb : limbsOf(instance))
@@ -227,25 +232,48 @@ public final class OutlineGeometryRenderer
             for (OutlineGeometryLayer layer : table.layersOf(limb))
             {
                 /* With the bloom of the pack the positive glow is the boost of the layer: only the darkening is the glow of the mod */
-                if (layer.style().glow() != 0F && !(packEmission && layer.style().glow() > 0F))
+                if (layer.style().glow() != 0F && !(packEmission && layer.style().glow() > 0F) && !(FramebufferEmission.filling() && layer.style().glow() > 0F && OutlineGeometryPaint.varies(layer.style(), false)))
                 {
-                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowTint()));
+                    keys.add(List.of(layer.style().glow(), layer.style().glowRadius(), layer.style().glowTint(), false));
+                }
+
+                /* A layer whose color varies over the model (a gradient, the rainbow over the model, the sides of cubes) has no emission here: the emission is one flat color, and the overlay that shows it
+                 * would paint the whole outline with it */
+                /* Inside a framebuffer form with a second attachment a luminous layer emits as a glow of its own base intensity, with no halo: the pack boost it gets in the world does not reach the attachment.
+                 * Those go first, so a negative glow darkens the outline after it was lit instead of the light being added over the darkening */
+                if (FramebufferEmission.filling() && layer.style().luminous() && !OutlineGeometryPaint.varies(layer.style(), false))
+                {
+                    luminousKeys.add(List.of(LUMINOUS_EMISSION, 0F, layer.style().glowTint(), true));
                 }
             }
         }
+
+        luminousKeys.addAll(keys);
+        keys = luminousKeys;
 
         for (List<Object> key : keys)
         {
             float intensity = (Float) key.get(0);
             float radius = (Float) key.get(1);
             int glowTint = (Integer) key.get(2);
-            Predicate<OutlineGeometryStyle> only = (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == glowTint;
+            boolean luminousBase = (Boolean) key.get(3);
+            Predicate<OutlineGeometryStyle> only = luminousBase
+                ? (style) -> style.luminous() && style.glowTint() == glowTint
+                : (style) -> style.glow() == intensity && style.glowRadius() == radius && style.glowTint() == glowTint;
             ColorPassPlan.Step step = new ColorPassPlan.Step(ColorPassPlan.Kind.GLOW, 1F, 1F, 1F, intensity, radius, ColorPassPlan.TintMode.MULTIPLY, List.of());
 
             /* The glow of the color modifiers (the halo, and the redraw at full brightness, or the darkening when the intensity is negative),
              * with the geometry of the shell alone instead of the form */
-            ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), ModelColorBounds.of(instance.model), stack, program, new Color().set(1F, 1F, 1F, opacity), (selected, tint, light) ->
-                redraw(instance, stack, table, selected, tint, light, texture, Redraw.GLOW, only, mask));
+            FramebufferEmission.emissionOnly(luminousBase);
+            try
+            {
+                ModelSurfaceColorPass.renderAddedPasses(ColorPassPlan.of(step), ModelColorBounds.of(instance.model), stack, program, new Color().set(1F, 1F, 1F, opacity), (selected, tint, light) ->
+                    redraw(instance, stack, table, selected, tint, light, texture, Redraw.GLOW, only, mask));
+            }
+            finally
+            {
+                FramebufferEmission.emissionOnly(false);
+            }
         }
     }
 
@@ -469,7 +497,7 @@ public final class OutlineGeometryRenderer
 
         /* Under a shader pack only a vanilla program goes through the pipeline of the pack (the one the body of the model uses),
          * with a white texture for its color; the own program would draw outside of it, and nothing would show */
-        boolean pack = VanillaFormColorPass.usesPack();
+        boolean pack = VanillaFormColorPass.usesPack() && OutlineGroupShells.packReadsMask();
         ShaderProgram program = pack ? BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : BBSShaders.getOutlineGeometry();
 
         if (program == null)
@@ -718,7 +746,7 @@ public final class OutlineGeometryRenderer
             }
 
             float[] planes = walls.getPlanes();
-            Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
+            Matrix4f view = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
             Vector3f camera = new Vector3f();
 
             if (Math.abs(view.determinant()) > 1.0E-12F)

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.GameRenderer;
@@ -37,9 +38,9 @@ public final class OutlineAfterComposite
         }
     }
 
-    /** @return whether the layers of the outline use the vanilla program of the pack (a world draw with a pack that the pack still draws) */
+    /** @return whether the layers of the outline use the vanilla program of the pack (a world draw with a pack that the pack still draws; not inside a framebuffer form, which the pack does not draw: its layers use the own program, which has the rainbow and the gradient over the model) */
     public static boolean usesPackProgram()
     {
-        return BBSRendering.useIrisWorldEntityShader(true) && !active;
+        return BBSRendering.useIrisWorldEntityShader(true) && !FramebufferEmission.inFill() && !active && OutlineGroupShells.packReadsMask();
     }
 }

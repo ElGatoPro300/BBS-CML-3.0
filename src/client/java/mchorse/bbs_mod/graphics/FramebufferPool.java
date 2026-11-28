@@ -45,7 +45,7 @@ public class FramebufferPool
         long pixels = (long) texture.width * texture.height;
 
         /* Include a full mip chain conservatively once the texture has allocated one. */
-        return pixels * ((texture.isMipmap() ? 8L : 4L) + (this.depth ? 4L : 0L));
+        return pixels * ((texture.isMipmap() ? 8L : 4L) * framebuffer.textures.size() + (this.depth ? 4L : 0L));
     }
 
     private Framebuffer create(int width, int height)

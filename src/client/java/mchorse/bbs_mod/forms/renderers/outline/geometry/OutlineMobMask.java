@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
@@ -16,7 +18,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlConst;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -108,7 +109,7 @@ final class OutlineMobMask
 
             try
             {
-                submit(program, mesh, texture, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(model));
+                submit(program, mesh, texture, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(model));
             }
             finally
             {
@@ -134,7 +135,7 @@ final class OutlineMobMask
 
         try
         {
-            submit(program, mesh, texture, new Matrix4f(RenderSystem.getModelViewMatrix()).mul(model));
+            submit(program, mesh, texture, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(model));
         }
         finally
         {
@@ -244,7 +245,7 @@ final class OutlineMobMask
 
         try
         {
-            submit(program, mesh, part.texture(), new Matrix4f(RenderSystem.getModelViewMatrix()));
+            submit(program, mesh, part.texture(), new Matrix4f(BBSRendering.getModelViewMatrix()));
         }
         finally
         {
@@ -267,6 +268,7 @@ final class OutlineMobMask
             ShaderDrawScope.setShaderTexture(0, OutlineGeometryPaint.WHITE);
         }
 
+        FramebufferEmission.afterDraw();
         GlStateManager._colorMask(true, true, true, true);
 
         try (ShaderDrawScope scope = new ShaderDrawScope(program, modelView, false))

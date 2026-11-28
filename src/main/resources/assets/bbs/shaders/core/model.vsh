@@ -22,6 +22,7 @@ uniform float Unlit;
 uniform float NoDiffuse;
 
 out vec3 bbsColorViewPosition;
+out vec3 bbsFillNormal;
 out float sphericalVertexDistance;
 out float cylindricalVertexDistance;
 out vec4 vertexColor;
@@ -38,6 +39,8 @@ void main()
     sphericalVertexDistance = fog_spherical_distance(bbsModelFogPosition(bbsColorViewPosition));
     cylindricalVertexDistance = fog_cylindrical_distance(bbsModelFogPosition(bbsColorViewPosition));
     vec3 fixNormal = normalize(NormalMat * Normal);
+    bbsFillNormal = fixNormal;
+
 #ifdef BBS_FRAMEBUFFER
     vertexColor = Color;
     lightMapColor = vec4(1.0);

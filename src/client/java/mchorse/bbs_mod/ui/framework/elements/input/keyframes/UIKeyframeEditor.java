@@ -431,7 +431,6 @@ public class UIKeyframeEditor extends UIElement
     public void applyUndoData(MapType data)
     {
         super.applyUndoData(data);
-
         KeyframeState state = new KeyframeState();
 
         state.extra = data.getMap("extra");

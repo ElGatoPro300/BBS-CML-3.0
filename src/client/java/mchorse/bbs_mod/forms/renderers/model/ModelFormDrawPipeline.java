@@ -10,6 +10,7 @@ import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.effects.pbr.render.PbrModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
@@ -23,6 +24,7 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.pbr.PbrTable;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
@@ -130,7 +132,9 @@ public final class ModelFormDrawPipeline
         }
 
         Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
-        MaterialDrawSettings materials = MaterialDrawSettings.capture(this.form);
+        Link baseTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
+        PbrTable pbrTable = stencilMap == null ? PbrModifierPlans.tableOf(this.form) : null;
+        MaterialDrawSettings materials = MaterialDrawSettings.capture(this.form).withPbr(baseTexture, pbrTable, System.identityHashCode(this.form));
         boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
         ColorPassPlan formPlan = ColorModifierPlans.planOf(this.form);
         ColorBounds colorBounds = formPlan.isEmpty() ? null : ModelColorBounds.of(model.model);

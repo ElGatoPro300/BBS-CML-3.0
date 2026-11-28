@@ -9,7 +9,12 @@ import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
+import mchorse.bbs_mod.modifiers.pbr.PbrTable;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
@@ -545,6 +550,11 @@ public class BOBJModelVAO
 
     public void render(ShaderProgram shader, MatrixStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures)
     {
+        this.render(shader, stack, r, g, b, a, stencilMap, light, overlay, textures, MaterialDrawSettings.defaults());
+    }
+
+    public void render(ShaderProgram shader, MatrixStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures, MaterialDrawSettings materials)
+    {
         boolean hasShaders = BBSRendering.isIrisShadersEnabled();
         boolean bonePicking = stencilMap != null && stencilMap.increment;
 
@@ -600,7 +610,7 @@ public class BOBJModelVAO
 
             if (perVertexColor) GL30.glEnableVertexAttribArray(Attributes.COLOR);
 
-            this.drawTextures(shader, stack, textures, original);
+            this.drawTextures(shader, stack, textures, materials, original);
 
             if (perVertexColor || positionTexture) GL30.glDisableVertexAttribArray(Attributes.COLOR);
 
@@ -622,9 +632,12 @@ public class BOBJModelVAO
         }
     }
 
-    private void drawTextures(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, int original)
+    private void drawTextures(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials, int original)
     {
-        if (textures.isEmpty() && this.boneFilter == null)
+        PbrTable pbr = materials == null ? null : materials.pbr();
+        boolean perBonePbr = pbr != null && pbr.hasPerLimbOrMaterialEntries() && BBSRendering.isIrisShadersEnabled();
+
+        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr)
         {
             GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
             return;
@@ -637,6 +650,8 @@ public class BOBJModelVAO
         try
         {
             Link active = null;
+            PbrValues activePbr = PbrValues.EMPTY;
+            String activeBone = "";
             int first = 0;
             int count = 0;
             for (BoneTextureRanges.Range range : this.textureRanges)
@@ -644,23 +659,27 @@ public class BOBJModelVAO
                 /* A range of a bone the draw is not restricted to ends the run in progress */
                 if (!this.drawsBone(range.bone()))
                 {
-                    if (count > 0) this.drawRange(shader, stack, active, original, first, count);
+                    if (count > 0) this.drawRange(shader, stack, active, activePbr, activeBone, materials, original, first, count);
                     count = 0;
                     continue;
                 }
 
-                Link texture = range.bone() >= 0 && range.bone() < this.armature.orderedBones.size()
-                    ? textures.get(this.armature.orderedBones.get(range.bone()).name) : null;
-                if (count > 0 && !Objects.equals(active, texture))
+                String boneName = range.bone() >= 0 && range.bone() < this.armature.orderedBones.size()
+                    ? this.armature.orderedBones.get(range.bone()).name : "";
+                Link texture = boneName.isEmpty() ? null : textures.get(boneName);
+                PbrValues bonePbr = perBonePbr ? pbr.resolve("", boneName) : PbrValues.EMPTY;
+                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr)))
                 {
-                    this.drawRange(shader, stack, active, original, first, count);
+                    this.drawRange(shader, stack, active, activePbr, activeBone, materials, original, first, count);
                     count = 0;
                 }
                 if (count == 0) first = range.first();
                 active = texture;
+                activePbr = bonePbr;
+                activeBone = boneName;
                 count += range.count();
             }
-            if (count > 0) this.drawRange(shader, stack, active, original, first, count);
+            if (count > 0) this.drawRange(shader, stack, active, activePbr, activeBone, materials, original, first, count);
         }
         finally
         {
@@ -673,11 +692,26 @@ public class BOBJModelVAO
         return this.boneFilter == null || bone >= 0 && bone < this.boneFilter.length && this.boneFilter[bone];
     }
 
-    private void drawRange(ShaderProgram shader, MatrixStack stack, Link texture, int original, int first, int count)
+    private void drawRange(ShaderProgram shader, MatrixStack stack, Link texture, PbrValues bonePbr, String boneName, MaterialDrawSettings materials, int original, int first, int count)
     {
-        if (texture == null) ModelVAORenderer.bindTexture(original);
+        Link base = materials == null ? null : materials.baseTexture();
+        Link resolved = texture != null ? texture : base;
+
+        if (resolved != null && bonePbr != null && !bonePbr.isNeutral())
+        {
+            FormPbrBinder.bindResolved(resolved, bonePbr, materials.pbrOwner(), "|" + boneName);
+        }
+        else if (texture == null)
+        {
+            ShaderDrawScope.setShaderTexture(0, original);
+        }
+        else if (materials != null && materials.pbr() != null)
+        {
+            FormPbrBinder.bindTexture(texture, materials.pbr(), materials.pbrOwner(), "", boneName);
+        }
         else BBSModClient.getTextures().bindTexture(texture);
         ModelVAORenderer.setupUniforms(stack, shader);
         GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+        FramebufferEmission.afterDraw();
     }
 }

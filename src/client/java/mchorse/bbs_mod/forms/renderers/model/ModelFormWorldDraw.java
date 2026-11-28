@@ -14,6 +14,8 @@ import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorLimbAlpha;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
+import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.effects.pbr.render.PbrModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
@@ -28,6 +30,7 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.OverlayTexture;
@@ -196,7 +199,14 @@ public final class ModelFormWorldDraw
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
 
-            BBSModClient.getTextures().bindTexture(texture);
+            if (context.isPicking())
+            {
+                BBSModClient.getTextures().bindTexture(texture);
+            }
+            else
+            {
+                FormPbrBinder.bindTexture(texture, PbrModifierPlans.tableOf(form), System.identityHashCode(form), "", null);
+            }
 
             Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
@@ -273,9 +283,16 @@ public final class ModelFormWorldDraw
                 {
                     this.prepareArm(context.stack, hand);
                     visibility.mask();
-                    BBSModClient.getTextures().bindTexture(texture);
-                    Supplier<ShaderProgram> mainShader = !context.ui && BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                        ? BBSRendering::getEntityTranslucentProgram : BBSShaders::getModel;
+                    if (context.isPicking())
+                    {
+                        BBSModClient.getTextures().bindTexture(texture);
+                    }
+                    else
+                    {
+                        FormPbrBinder.bindTexture(texture, PbrModifierPlans.tableOf(form), System.identityHashCode(form), "", slot.group);
+                    }
+                    Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                        ? BBSShaders.vanilla(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL) : BBSShaders::getModel;
                     Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
                     GlStateManager._enableDepthTest();
                     GlStateManager._enableBlend();

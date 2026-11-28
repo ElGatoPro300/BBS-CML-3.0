@@ -4,7 +4,9 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftDrawEntry;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -12,6 +14,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.utils.FramebufferView;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.FlatGlintSpace;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
@@ -23,6 +26,7 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -54,6 +58,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -82,6 +87,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
             .build());
     private IEntity entity = new StubEntity();
+
+    /** When the second attachment is tried again after a fill whose models had no specular texture (see FramebufferEmission). */
+    private long emissionRetryAt;
 
     /** What the last draw knew of the camera, for the billboard and the camera content (and for the matrices of the gizmos). */
     private final FramebufferLookAtState lookAt = new FramebufferLookAtState();
@@ -236,8 +244,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             FramebufferView.edge(this.form.width.get(), this.form.viewExtentX.get()),
             FramebufferView.edge(this.form.height.get(), this.form.viewExtentY.get()));
 
-        /* The forms inside are drawn into the framebuffer: the shells they leave for the end of their group are drawn there too, not after it */
-        try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
+        try
         {
             this.renderFramebuffer(context, framebuffer);
         }
@@ -259,23 +266,55 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         boolean irisPack = BBSRendering.isIrisShadersEnabled();
         boolean asBodyPart = context.isBodyPart();
         boolean bakeWorldLighting = !irisPack && !noshading && !asBodyPart;
+        boolean shading = !noshading && !context.isPicking() && !context.ui && (irisPack || asBodyPart);
+        /* The emission of what is inside: the buffer is filled with a second attachment, written by the program of the model (see FramebufferEmission) */
+        boolean emissive = shading && irisPack && FramebufferEmission.wants(context) && System.currentTimeMillis() >= this.emissionRetryAt;
 
         try
         {
             float halfX = FramebufferView.extent(this.form.viewExtentX.get());
             float halfY = FramebufferView.extent(this.form.viewExtentY.get());
 
+            FramebufferEmission.enterFill();
+
+            if (emissive)
+            {
+                FramebufferEmission.begin(framebuffer);
+            }
+
             try (OffscreenScope scope = new OffscreenScope(context, framebuffer, halfX, halfY, bakeWorldLighting, this.lookAt))
             {
+                /* The forms inside are drawn into the framebuffer, apart from the group of the form that holds this one: their silhouette is not on its screen. The quad is not inside: it is a part of that group and its
+                 * outline is cut by the silhouette of the whole group like the one of any other form */
                 Runnable fill = () ->
                 {
-                    if (context.isPicking())
+                    /* The second attachment was cleared by the scope: from here only the program of the model may write it */
+                    FramebufferEmission.startFill();
+
+                    /* The translucent forms inside are queued as in the world, but into a queue of this buffer: they are drawn back to front over the rest when it is filled, not in the frame of the world,
+                     * where they would end up behind everything */
+                    SoftTransparency soft = BBSModClient.getSoftTransparency();
+                    boolean nested = !soft.getQueue().isFlushing();
+                    List<SoftBatch.Entry<SoftDrawEntry>> held = nested ? soft.getQueue().hold() : null;
+
+                    try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
                     {
-                        StencilFormFramebuffer.withTarget(framebuffer, () -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
-                    }
-                    else
-                    {
+                        if (context.isPicking())
+                        {
+                            StencilFormFramebuffer.withTarget(framebuffer, () -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                        }
+                        else
+                        {
                         ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                        }
+                    }
+                    finally
+                    {
+                        if (nested)
+                        {
+                            soft.getScheduler().flushNested();
+                            soft.getQueue().restore(held);
+                        }
                     }
                 };
 
@@ -288,15 +327,49 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     BBSRendering.runFramebufferContentUnlit(() -> BBSRendering.renderOffscreen(fill));
                 }
             }
+            finally
+            {
+                FramebufferEmission.exitFill();
 
-            boolean shading = !noshading && !context.isPicking() && !context.ui && (irisPack || asBodyPart);
+                if (emissive)
+                {
+                    FramebufferEmission.end(framebuffer);
+                }
+            }
+
             VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
             Supplier<ShaderProgram> shader = context.isPicking()
                 ? BBSShaders.vanilla(PICK_COMPOSITE)
                 : (shading ? BBSShaders.vanilla(COMPOSITE) : BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE));
-            QuadLighting lighting = new QuadLighting(asBodyPart && !irisPack ? -1F : 1F, shading && asBodyPart && irisPack);
+            /* The sign of the front normal is the one of the program that lights the quad: the entity program of the pack (shading under a pack) takes 1, and a program of BBS takes -1 for a body part. With
+             * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
+            boolean packLit = shading && irisPack;
+            /* With the PBR of the buffer given to the pack (roughness, reflectance, normals) the quad is drawn with one face at each pixel: its two faces lie at the same depth and the pack lights each with its own
+             * frame of the normal map (mirrored on the back one), so drawn both they fought where the surface was reflective */
+            boolean pbr = emissive && FramebufferEmission.found();
+            QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && (asBodyPart || pbr));
+            Texture emission = null;
 
-            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting);
+            /* The roughness and the reflectance of what was just written reach the pack through the holder of the buffer; a fill with no second attachment leaves them out */
+            if (irisPack)
+            {
+                FramebufferEmission.publish(framebuffer, emissive && FramebufferEmission.found());
+            }
+
+            if (emissive)
+            {
+                if (FramebufferEmission.found())
+                {
+                    emission = FramebufferEmission.texture(framebuffer);
+                }
+                else
+                {
+                    /* Nothing inside has a specular texture: the form goes on without the second attachment for a while */
+                    this.emissionRetryAt = FramebufferEmission.nextProbe();
+                }
+            }
+
+            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission);
         }
         finally
         {
@@ -355,7 +428,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
-    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting)
+    private void renderModel(Texture texture, VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, boolean ui, boolean picking, QuadLighting lighting, Texture emission)
     {
         float sizeX = FramebufferView.unitX(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentX.get());
         float sizeY = FramebufferView.unitY(this.form.width.get(), this.form.height.get(), this.form.scale.get()) * 2F * FramebufferView.extent(this.form.viewExtentY.get());
@@ -384,6 +457,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             ui, picking, false, true, false, false,
             lighting.frontNz(), lighting.cullFaces(), space
         ));
+
+        /* What the model forms inside wrote in the second attachment is added over the quad with the emission boost of the pack, so only that blooms */
+        if (emission != null)
+        {
+            TexturedQuadPass.drawEmission(emission, drawStack, quadXY, uvXY, lighting.frontNz(), color.a);
+        }
     }
 
     /** How the quad that shows the buffer is lit: the sign of its front normal, and whether it culls its faces. */

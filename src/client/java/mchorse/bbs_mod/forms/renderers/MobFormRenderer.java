@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
+import mchorse.bbs_mod.forms.renderers.mob.MobDefaultTextureResolver;
 import mchorse.bbs_mod.forms.renderers.mob.MobDrawSpec;
 import mchorse.bbs_mod.forms.renderers.mob.MobEffectDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
@@ -52,6 +53,7 @@ import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
@@ -166,6 +168,18 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         this.ensureEntity();
 
         return MobAnimationRenderScope.supports(this.entity, property);
+    }
+
+    public Link getDefaultTexture()
+    {
+        if (MinecraftClient.getInstance().world == null)
+        {
+            return null;
+        }
+
+        this.ensureEntity();
+
+        return MobDefaultTextureResolver.resolve(this.entity, this.form);
     }
 
     @Override
@@ -303,20 +317,13 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
         stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
-        boolean[] bound = {false};
+        Link customTexture = this.form.texture.get();
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            if (!bound[0])
+            if (customTexture != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
             {
-                Link link = this.form.texture.get();
-
-                if (link != null)
-                {
-                    BBSModClient.getTextures().bindTexture(link);
-                }
-
-                bound[0] = true;
+                BBSModClient.getTextures().bindTexture(customTexture);
             }
         });
 
@@ -331,7 +338,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
             {
-                EntityPreviewRenderHelper.renderEntity(this.entity, stack, context.getTransition(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                VertexConsumerProvider uiConsumers = MobDefaultTextureResolver.filterProvider(consumers, customTexture);
+
+                EntityPreviewRenderHelper.renderEntityTo(this.entity, stack, context.getTransition(), LightmapTextureManager.MAX_LIGHT_COORDINATE, uiConsumers);
                 consumers.draw();
             }
             finally

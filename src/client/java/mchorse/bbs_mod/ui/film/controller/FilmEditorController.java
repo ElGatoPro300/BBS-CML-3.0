@@ -184,6 +184,72 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
+    public void startRenderFrame(float transition)
+    {
+        this.syncPausedEntityTransforms();
+
+        super.startRenderFrame(transition);
+    }
+
+    /**
+     * Re-evaluates entity transforms from replay keyframes on render frames while paused
+     * so dragging the world gizmo or editing keyframes moves at render FPS instead of 20 TPS.
+     */
+    private void syncPausedEntityTransforms()
+    {
+        if (this.film == null || this.controller.isPlaying() || this.getTick() != this.lastTick)
+        {
+            return;
+        }
+
+        List<Replay> replays = this.film.replays.getList();
+
+        for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
+        {
+            int i = entry.getKey();
+            IEntity entity = entry.getValue();
+            Replay replay = CollectionUtils.getSafe(replays, i);
+
+            if (!this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES) || !this.replayDrivesEntity(entity) || entity instanceof MCEntity)
+            {
+                continue;
+            }
+
+            int localTick = replay.getTick(this.getTick());
+            ReplayKeyframes.ChannelTime time = FilmModifierPlayback.movementTime(replay, entity.getForm());
+
+            this.applyPausedEntityTransform(replay, localTick, entity, time);
+            FilmModifierPlayback.applyEntityChannels(entity, replay, localTick);
+        }
+    }
+
+    private void applyPausedEntityTransform(Replay replay, int tick, IEntity entity, ReplayKeyframes.ChannelTime time)
+    {
+        double x = replay.keyframes.x.interpolate(time.of("x", tick));
+        double y = replay.keyframes.y.interpolate(time.of("y", tick));
+        double z = replay.keyframes.z.interpolate(time.of("z", tick));
+        float yaw = replay.keyframes.yaw.interpolate(time.of("yaw", tick)).floatValue();
+        float pitch = replay.keyframes.pitch.interpolate(time.of("pitch", tick)).floatValue();
+        float headYaw = replay.keyframes.headYaw.interpolate(time.of("headYaw", tick)).floatValue();
+        float bodyYaw = replay.keyframes.bodyYaw.interpolate(time.of("bodyYaw", tick)).floatValue();
+
+        entity.setPosition(x, y, z);
+        entity.setPrevX(x);
+        entity.setPrevY(y);
+        entity.setPrevZ(z);
+
+        entity.setYaw(yaw);
+        entity.setPitch(pitch);
+        entity.setHeadYaw(headYaw);
+        entity.setBodyYaw(bodyYaw);
+
+        entity.setPrevYaw(yaw);
+        entity.setPrevPitch(pitch);
+        entity.setPrevHeadYaw(headYaw);
+        entity.setPrevBodyYaw(bodyYaw);
+    }
+
+    @Override
     protected boolean isFirstPersonReplay(Replay replay)
     {
         return false;

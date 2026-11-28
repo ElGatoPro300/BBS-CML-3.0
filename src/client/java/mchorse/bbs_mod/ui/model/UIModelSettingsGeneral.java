@@ -32,11 +32,22 @@ final class UIModelSettingsGeneral
         {
             return;
         }
-        UIToggle procedural = new UIToggle(UIKeys.MODELS_PROCEDURAL, b -> this.panel.change(() -> settings.procedural.set(b.getValue())));
+        UIToggle legNudge = new UIToggle(UIKeys.MODELS_PROCEDURAL_LEG_NUDGE, b -> this.panel.change(() -> settings.proceduralLegNudge.set(b.getValue())));
+        UIToggle procedural = new UIToggle(UIKeys.MODELS_PROCEDURAL, b ->
+        {
+            this.panel.change(() -> settings.procedural.set(b.getValue()));
+            legNudge.setEnabled(b.getValue());
+        });
         procedural.setValue(settings.procedural.get());
+        legNudge.setValue(settings.proceduralLegNudge.get());
+        legNudge.setEnabled(settings.procedural.get());
+        legNudge.tooltip(UIKeys.MODELS_PROCEDURAL_LEG_NUDGE_TOOLTIP);
         UIToggle culling = new UIToggle(UIKeys.MODELS_CULLING, b -> this.panel.change(() -> settings.culling.set(b.getValue())));
         culling.setValue(settings.culling.get());
-        this.view.add(procedural, culling);
+        UIToggle inherit = new UIToggle(UIKeys.MODELS_INHERIT_BASE, b -> this.panel.change(() -> settings.inheritBase.set(b.getValue())));
+        inherit.setValue(settings.inheritBase.get());
+        inherit.tooltip(UIKeys.MODELS_INHERIT_BASE_TOOLTIP);
+        this.view.add(procedural, legNudge, culling, inherit);
         UIToggle cpu = new UIToggle(UIKeys.MODELS_ON_CPU, b -> this.panel.change(() -> settings.onCpu.set(b.getValue())));
         cpu.setValue(settings.onCpu.get());
         UIToggle walking = new UIToggle(UIKeys.MODELS_PREVIEW_WALKING, b -> this.panel.preview.setWalking(b.getValue()));
@@ -57,6 +68,14 @@ final class UIModelSettingsGeneral
         }
         this.view.add(UI.label(UIKeys.TRANSFORMS_SCALE), UI.row(scale));
         this.lookAt(settings);
+
+        UISection hidden = new UIModelHiddenBones(this.panel).create(settings);
+
+        if (hidden != null)
+        {
+            this.view.add(hidden);
+        }
+
         this.view.add(new UIButton(IKey.constant("config.json"), b ->
             UIOverlay.addOverlay(this.panel.getContext(), new UIModelConfigOverlay(this.panel, settings), 0.65F, 0.8F)));
         this.view.resize();

@@ -34,6 +34,7 @@ final class DockDetachSession
         {
             case "main" -> film.cameraEditor;
             case "replayTimeline" -> film.replayEditor;
+            case UIFilmPanel.PANEL_POV_TIMELINE_ID -> film.povEditor;
             case "actionTimeline" -> film.actionEditor;
             default -> null;
         };

@@ -287,7 +287,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
 
             if (link != null)
             {
-                this.browser.setInfo(link);
+                this.browser.selectByLink(link);
             }
         }
     }

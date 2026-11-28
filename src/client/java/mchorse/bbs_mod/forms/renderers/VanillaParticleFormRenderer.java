@@ -20,8 +20,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
 public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleForm> implements ITickable
 {
     public static final Link PARTICLE_PREVIEW = new Link("minecraft", "textures/particle/flame.png");
@@ -73,14 +71,15 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     {
         super.render3D(context);
 
-        if (context.isPicking() || BBSRendering.isIrisShadowPass() || context.color != Colors.WHITE)
+        /* A shadow bake of an addon draws the form at another tick: synchronizing would clear the emitter and rebuild its history at once */
+        if (context.isPicking() || BBSRendering.isIrisShadowPass() || BBSRendering.isExternalShadowPass() || context.color != Colors.WHITE)
         {
             return;
         }
 
         Matrix4f matrix = new Matrix4f(InverseView.get());
 
-        matrix.mul(RenderSystem.getModelViewMatrix());
+        matrix.mul(BBSRendering.getModelViewMatrix());
         matrix.mul(context.stack.peek().getPositionMatrix());
 
         Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));

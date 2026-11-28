@@ -119,6 +119,11 @@ public final class AdoptedTexture extends AbstractTexture
         return id;
     }
 
+    public static AbstractTexture borrow(int glId, int width, int height)
+    {
+        return new AdoptedTexture(glId, "bbs_borrowed_" + glId, width, height, false, false);
+    }
+
     private AdoptedTexture(int glId, String label, int width, int height, boolean linear, boolean mipmap)
     {
         AdoptedGlTexture glTexture = new AdoptedGlTexture(glId, label, width, height);

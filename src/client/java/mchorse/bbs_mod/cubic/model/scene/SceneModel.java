@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.cubic.model.scene;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
+import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.models.scene.ModelScene;
@@ -221,21 +221,42 @@ public final class SceneModel extends BOBJModel
                 vao.updateMesh(picking);
                 int material = mesh.source().material();
 
-                MaterialDrawSettings.Entry entry = material < 0 ? new MaterialDrawSettings.Entry(null, settings.normal(), settings.specular()) : settings.get(this.materialNames.get(material));
+                String materialName = material < 0 ? "" : this.materialNames.get(material);
+                String boneName = this.rig.bone(mesh.source().node()).name;
+                MaterialDrawSettings.Entry entry = material < 0 ? new MaterialDrawSettings.Entry(null, settings.normal(), settings.specular()) : settings.get(materialName);
+                Link nodeTexture = overrides.get(boneName);
+                Link activeTexture = nodeTexture;
 
-                if (material >= 0 && originalMaterials || entry.texture() != null)
+                if (activeTexture == null)
                 {
-                    BBSModClient.getTextures().bindTexture(this.textures.get(material));
-                    if (this.scene.materials().get(material).doubleSided()) GlStateManager._disableCull();
-                    else if (culling) GlStateManager._enableCull();
+                    if (material >= 0 && originalMaterials || entry.texture() != null)
+                    {
+                        activeTexture = entry.texture() == null ? this.textures.get(material) : entry.texture();
+                    }
+                    else
+                    {
+                        activeTexture = settings.baseTexture();
+                    }
+                }
+
+                if (activeTexture != null)
+                {
+                    FormPbrBinder.bindTexture(activeTexture, settings.pbr(), settings.pbrOwner(), materialName, boneName);
                 }
                 else
                 {
                     GlStateManager._bindTexture(texture);
                 }
 
-                Link nodeTexture = overrides.get(this.rig.bone(mesh.source().node()).name);
-                if (nodeTexture != null) BBSModClient.getTextures().bindTexture(nodeTexture);
+                if (material >= 0 && this.scene.materials().get(material).doubleSided() || !culling)
+                {
+                    GlStateManager._disableCull();
+                }
+                else
+                {
+                    GlStateManager._enableCull();
+                }
+
                 ShaderProgram program = shader.get();
                 try (MaterialUniformScope uniforms = new MaterialUniformScope(program, entry.normal(), entry.specular()))
                 {

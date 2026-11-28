@@ -37,7 +37,10 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         int left = area.x;
         int right = area.ex();
 
-        if (current)
+        /* The timeline is not the editor that owns the inspector (another one was used last): the selection and the shadow of the clip that was picked are shown fainter */
+        boolean dimmed = clips.isSelectionDimmed();
+
+        if (current && !dimmed)
         {
             int color = BBSSettings.primaryColor.get();
 
@@ -56,7 +59,7 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
             context.batcher.iconArea(Icons.DISABLED, color, left, y, (right - left), h);
         }
 
-        int outlineColor = selected ? Colors.WHITE : (current ? Colors.A75 | color : 0x33ffffff);
+        int outlineColor = selected ? (dimmed ? Colors.setA(Colors.WHITE, 0.35F) : Colors.WHITE) : (current ? Colors.A75 | color : 0x33ffffff);
         context.batcher.outline(left, y, right, y + h, outlineColor);
 
         if (right - left > 10 && clip.envelope.enabled.get())

@@ -37,6 +37,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.dashboard.utils.IUIOrbitKeysHandler;
 import mchorse.bbs_mod.ui.dock.DockLayoutHost;
+import mchorse.bbs_mod.ui.dock.DockStackInfo;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
@@ -97,6 +98,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     /* Main editors */
     public UIClipsPanel cameraEditor;
     public UIReplaysEditor replayEditor;
+    public UIReplaysEditor povEditor;
     public UIClipsPanel actionEditor;
 
     /** Shared Replay/Clip track pick; undo via Value preNotify. */
@@ -141,6 +143,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     static final String PANEL_EDIT_AREA_ID = "editArea";
     static final String PANEL_REPLAYS_LIST_ID = "replaysList";
     static final String PANEL_REPLAY_PROPS_ID = "replayProps";
+    public static final String PANEL_POV_TIMELINE_ID = "povTimeline";
     static final String PANEL_MODIFIERS_TIMELINE_ID = "modifiersTimeline";
     static final String PANEL_VARIABLES_ID = "variables";
     final FilmDockLayout dock;
@@ -183,8 +186,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             UIAudioRecorder.addOption(this, menu);
         });
 
-        this.replayEditor = new UIReplaysEditor(this);
+        this.replayEditor = new UIReplaysEditor(this, false);
         this.replayEditor.setVisible(false);
+        this.povEditor = new UIReplaysEditor(this, true);
+        this.povEditor.setVisible(false);
         this.modifierBindingPick = new ModifierReplayBindingPickSession(FilmModifierBindingHosts.replayBindingHost(this));
         this.modifierClipBindingPick = new ModifierClipBindingPickSession(FilmModifierBindingHosts.clipBindingHost(this));
         this.actionEditor = new UIClipsPanel(this, BBSMod.getFactoryActionClips()).target(this.editArea);
@@ -226,6 +231,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.setUndoId("film_panel");
         this.cameraEditor.setUndoId("camera_editor");
         this.replayEditor.setUndoId("replay_editor");
+        this.povEditor.setUndoId("pov_editor");
         this.actionEditor.setUndoId("action_editor");
 
         this.add(FilmPanelChrome.createCursorScrollInterceptor(this));
@@ -586,8 +592,75 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.preview.getViewportHeight());
     }
 
+    /**
+     * Brings the inspector tab ({@code editArea}) to the front of its dock stack, so what was just picked (a clip, a keyframe) shows its properties. It does nothing when the
+     * inspector is not in a stack with other tabs, is already the active one or is in a window of its own, nor while an undo or a redo restores the selection.
+     */
+    public void focusInspectorTab()
+    {
+        if (this.undoHandler != null && this.undoHandler.isApplyingUndo())
+        {
+            return;
+        }
+
+        if (BBSModClient.getWindows().isDetached(this, PANEL_EDIT_AREA_ID))
+        {
+            return;
+        }
+
+        DockStackInfo stack = this.dock.getDockStackByPanelId().get(PANEL_EDIT_AREA_ID);
+
+        if (stack == null || !stack.isStacked() || PANEL_EDIT_AREA_ID.equals(stack.activePanelId))
+        {
+            return;
+        }
+
+        this.dock.activateDockStackTab(stack.getAnchorPanelId(), PANEL_EDIT_AREA_ID);
+    }
+
+    /**
+     * Brings the replay timeline tab to the front of its dock stack and makes it the editor in use, so a pick in the viewport (a limb of a form, a replay) drives its pose keyframes
+     * and not the ones of a timeline that was in front. It does nothing when that timeline is already the active tab.
+     */
+    public void focusReplayTimelineTab()
+    {
+        if (this.dock.isDockPanelActive("replayTimeline"))
+        {
+            return;
+        }
+
+        this.editorModes.focusPanel("replayTimeline");
+        this.dock.activateDockStackTab("replayTimeline", "replayTimeline");
+    }
+
+    /**
+     * Brings the replays list tab (Actors) to the front of its dock stack, as 2.2 does after an Alt pick of a replay in the viewport. With Actors and Properties merged in one
+     * panel the list is that panel. It does nothing when the list is not in a stack with other tabs, is the active tab already or is in a window of its own.
+     */
+    public void focusReplaysListTab()
+    {
+        if (BBSModClient.getWindows().isDetached(this, PANEL_REPLAYS_LIST_ID))
+        {
+            return;
+        }
+
+        DockStackInfo stack = this.dock.getDockStackByPanelId().get(PANEL_REPLAYS_LIST_ID);
+
+        if (stack == null || !stack.isStacked() || PANEL_REPLAYS_LIST_ID.equals(stack.activePanelId))
+        {
+            return;
+        }
+
+        this.dock.activateDockStackTab(stack.getAnchorPanelId(), PANEL_REPLAYS_LIST_ID);
+    }
+
     public void pickClip(Clip clip, UIClipsPanel panel)
     {
+        if (clip != null)
+        {
+            this.focusInspectorTab();
+        }
+
         if (panel == this.cameraEditor)
         {
             this.setFlight(false);
@@ -826,6 +899,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void undo()
     {
         this.documentController.undo();
+        this.dashboard.getEasterEggs().onUndoPerformed();
     }
 
     public void redo()
@@ -1075,7 +1149,34 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             {
                 this.replayEditor.keyframeEditor.view.getXAxis().shiftIntoMiddle(this.getCursor());
             }
+
+            if (this.povEditor.keyframeEditor != null)
+            {
+                this.povEditor.keyframeEditor.view.getXAxis().shiftIntoMiddle(this.getCursor());
+            }
         }
+    }
+
+    public boolean isPovTimelineActive()
+    {
+        return this.povEditor != null && this.dock != null && this.dock.isDockPanelActive(PANEL_POV_TIMELINE_ID);
+    }
+
+    public void syncActionEditorClips()
+    {
+        if (this.actionEditor == null)
+        {
+            return;
+        }
+
+        var replay = this.replayEditor == null ? null : this.replayEditor.getReplay();
+        boolean usePovActions = replay != null
+            && this.dock != null
+            && this.dock.isDockPanelActive(PANEL_POV_TIMELINE_ID)
+            && this.povEditor != null
+            && this.povEditor.getCategory() == UIReplaysEditor.ReplayCategory.POV_ACTIONS;
+
+        this.actionEditor.setClips(replay == null ? null : (usePovActions ? replay.pov.actions : replay.actions));
     }
 
     public boolean canUseKeybinds()
@@ -1091,6 +1192,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         if (this.replayEditor.keyframeEditor != null && this.replayEditor.keyframeEditor.editor != null)
         {
             this.replayEditor.keyframeEditor.editor.update();
+        }
+
+        if (this.povEditor.keyframeEditor != null && this.povEditor.keyframeEditor.editor != null)
+        {
+            this.povEditor.keyframeEditor.editor.update();
         }
     }
 

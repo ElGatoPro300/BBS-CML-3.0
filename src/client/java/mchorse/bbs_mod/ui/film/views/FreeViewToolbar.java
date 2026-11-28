@@ -78,7 +78,7 @@ final class FreeViewToolbar
             }
         };
 
-        button.activeBackground(Colors.A50 | Colors.BLUE);
+        button.activePrimary();
         button.tooltip(label);
 
         return button;

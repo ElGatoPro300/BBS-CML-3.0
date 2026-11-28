@@ -208,7 +208,19 @@ public final class UITextureTweenControls
 
         openPicker.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
 
+        UITrackpad edgeHardness = new UITrackpad((v) ->
+        {
+            float hardness = Math.max(0F, Math.min(1F, v.floatValue() / 100F));
+
+            applyToSelected(editor, keyframe, (s) -> s.setEdgeHardness(hardness));
+        });
+
+        edgeHardness.integer().limit(0D, 100D).values(5D, 1D, 10D).setValue(Math.round(settings.getEdgeHardness() * 100F));
+        edgeHardness.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_EDGE_HARDNESS_TOOLTIP);
+
         container.add(replaceToggle);
+        container.add(UI.label(UIKeys.KEYFRAMES_TEXTURE_TWEEN_EDGE_HARDNESS).marginTop(4));
+        container.add(edgeHardness);
         container.add(openPicker.marginTop(4));
         container.add(UI.row(originX, originY, originZ));
     }

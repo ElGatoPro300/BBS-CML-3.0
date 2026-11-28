@@ -14,8 +14,10 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.molang.MolangParser;
+import mchorse.bbs_mod.models.ModelConfigInheritance;
 import mchorse.bbs_mod.models.ModelFormats;
 import mchorse.bbs_mod.resources.AssetProvider;
+import mchorse.bbs_mod.resources.ISourcePack;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.IOUtils;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -157,6 +159,27 @@ public class ModelManager implements IWatchDogListener
         return config == null ? new MapType() : config;
     }
 
+    /** The config that wins as it is written, with nothing of the ones below it (what the editor of the settings writes its edits over). */
+    public MapType readOwnConfig(String id)
+    {
+        List<MapType> layers = this.loadConfigLayers(this.configLink(id));
+
+        return layers.isEmpty() ? new MapType() : layers.get(0);
+    }
+
+    /** What the config that wins inherits ({@code inherit_base}): the ones below it merged, or nothing when it inherits none. */
+    public MapType readBaseConfig(String id)
+    {
+        List<MapType> layers = this.loadConfigLayers(this.configLink(id));
+
+        return layers.size() < 2 ? new MapType() : this.mergeLayers(layers.subList(1, layers.size()));
+    }
+
+    private Link configLink(String id)
+    {
+        return id.contains(":") ? Link.create(id) : Link.assets(MODELS_PREFIX + id);
+    }
+
     public ModelInstance loadModel(Link modelLink)
     {
         return this.loadModel(modelLink.toString(), modelLink);
@@ -195,9 +218,61 @@ public class ModelManager implements IWatchDogListener
         return model;
     }
 
+    /**
+     * The config of a model: the one that wins, or, when it says {@code inherit_base}, merged over the ones below it (see {@link ModelConfigInheritance}).
+     *
+     * @return the config, or {@code null} when the model has none
+     */
     private MapType loadConfig(Link modelLink)
     {
-        try (InputStream asset = this.provider.getAsset(modelLink.combine("config.json")))
+        List<MapType> layers = this.loadConfigLayers(modelLink);
+
+        return layers.isEmpty() ? null : this.mergeLayers(layers);
+    }
+
+    /** @return the configs the model reads, the one that wins first: it stops at the first one that does not inherit the next */
+    private List<MapType> loadConfigLayers(Link modelLink)
+    {
+        Link link = modelLink.combine("config.json");
+        List<ISourcePack> packs = this.provider.getPacksWithAsset(link);
+        List<MapType> layers = new ArrayList<>();
+
+        for (int i = 0; i < packs.size(); i++)
+        {
+            MapType layer = this.readConfig(packs.get(i), link, modelLink);
+
+            if (layer == null)
+            {
+                break;
+            }
+
+            layers.add(layer);
+
+            if (!ModelConfigInheritance.inherits(layer))
+            {
+                break;
+            }
+        }
+
+        return layers;
+    }
+
+    /** @return the layers (the one that wins first) put over each other, the last one at the bottom */
+    private MapType mergeLayers(List<MapType> layers)
+    {
+        MapType config = layers.get(layers.size() - 1);
+
+        for (int i = layers.size() - 2; i >= 0; i--)
+        {
+            config = ModelConfigInheritance.merge(config, layers.get(i));
+        }
+
+        return config;
+    }
+
+    private MapType readConfig(ISourcePack pack, Link link, Link modelLink)
+    {
+        try (InputStream asset = pack.getAsset(link))
         {
             String string = IOUtils.readText(asset);
 

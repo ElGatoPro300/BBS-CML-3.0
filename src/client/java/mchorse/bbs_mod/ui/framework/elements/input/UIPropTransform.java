@@ -51,6 +51,8 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     private Runnable endCallback;
 
     private final Transform filled = new Transform();
+    /* The transform the fields were last filled from: another bone with equal values still has to refill them */
+    private Transform filledSource;
     private boolean hasFilled;
 
     private boolean model;
@@ -483,12 +485,13 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
             return;
         }
 
-        if (this.hasFilled && this.filled.equals(transform))
+        if (this.hasFilled && this.filledSource == transform && this.filled.equals(transform))
         {
             return;
         }
 
         this.hasFilled = true;
+        this.filledSource = transform;
         this.filled.copy(transform);
 
         if (!this.gesture.isEditing() && !this.isScaleFieldDragging())
@@ -552,10 +555,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
 
     private void setQuatFromFields()
     {
-        if (this.transform == null)
-        {
-            return;
-        }
+        if (this.transform == null) return;
 
         Quaternionf quat = new Quaternionf((float) this.qx.value, (float) this.qy.value, (float) this.qz.value, (float) this.qw.value);
 
@@ -569,10 +569,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
 
     public void toggleRotationMode()
     {
-        if (this.transform == null)
-        {
-            return;
-        }
+        if (this.transform == null) return;
 
         boolean quaternion = this.transform.rotationMode != Transform.RotationMode.QUATERNION;
 
@@ -599,10 +596,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     @Override
     public void setT(Axis axis, double x, double y, double z)
     {
-        if (this.transform == null)
-        {
-            return;
-        }
+        if (this.transform == null) return;
 
         this.preCallback();
         this.transform.translate.set((float) x, (float) y, (float) z);
@@ -612,10 +606,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     @Override
     public void setS(Axis axis, double x, double y, double z)
     {
-        if (this.transform == null)
-        {
-            return;
-        }
+        if (this.transform == null) return;
 
         this.preCallback();
         this.transform.scale.set((float) x, (float) y, (float) z);
@@ -625,10 +616,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     @Override
     public void setR(Axis axis, double x, double y, double z)
     {
-        if (this.transform == null)
-        {
-            return;
-        }
+        if (this.transform == null) return;
 
         this.preCallback();
 
@@ -647,10 +635,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     @Override
     public void setRQuat(Quaternionf quat)
     {
-        if (this.transform == null)
-        {
-            return;
-        }
+        if (this.transform == null) return;
 
         this.preCallback();
         this.transform.quat.set(quat);
@@ -661,10 +646,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     @Override
     public void setP(Axis axis, double x, double y, double z)
     {
-        if (this.transform == null)
-        {
-            return;
-        }
+        if (this.transform == null) return;
 
         this.preCallback();
         this.transform.pivot.set((float) x, (float) y, (float) z);

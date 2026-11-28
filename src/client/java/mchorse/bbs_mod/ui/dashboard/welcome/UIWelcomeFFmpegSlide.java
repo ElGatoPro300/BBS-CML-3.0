@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.ClientFFmpegDownloader;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIProgressBarRenderer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -27,7 +28,6 @@ public class UIWelcomeFFmpegSlide extends UIElement
     private static final int COLOR_FOUND = 0xFF44EE88;
     private static final int COLOR_ERROR = 0xFFFF5555;
     private static final int COLOR_HINT = 0xFF888899;
-    private static final int COLOR_PROGRESS = 0xFF44AAFF;
 
     private final UILabel title;
     private final UILabel subtitle;
@@ -198,33 +198,6 @@ public class UIWelcomeFFmpegSlide extends UIElement
         this.downloadButton.label = downloading ? UIKeys.GENERAL_CANCEL : UIKeys.GENERAL_DOWNLOAD;
     }
 
-    private void renderProgressBar(UIContext context, int cx, int barY)
-    {
-        int barW = 240;
-        int barH = 5;
-        int barX = cx - barW / 2;
-
-        context.batcher.box(barX, barY, barX + barW, barY + barH, 0x44FFFFFF);
-
-        if (this.downloadProgress >= 0F)
-        {
-            int fillW = Math.round(barW * this.downloadProgress);
-
-            if (fillW > 0)
-            {
-                context.batcher.box(barX, barY, barX + fillW, barY + barH, COLOR_PROGRESS);
-            }
-        }
-        else
-        {
-            int sweepW = 60;
-            float phase = (System.currentTimeMillis() % 1200L) / 1200F;
-            int offset = Math.round((barW - sweepW) * phase);
-
-            context.batcher.box(barX + offset, barY, barX + offset + sweepW, barY + barH, COLOR_PROGRESS);
-        }
-    }
-
     @Override
     public void render(UIContext context)
     {
@@ -244,7 +217,7 @@ public class UIWelcomeFFmpegSlide extends UIElement
             String text = font.limitToWidth(this.statusMessage.get(), this.area.w - 30);
 
             context.batcher.text(text, cx - font.getWidth(text) / 2, statusY, Colors.WHITE, true);
-            this.renderProgressBar(context, cx, statusY + 18);
+            UIProgressBarRenderer.renderCentered(context, cx, statusY + 18, 240, this.downloadProgress);
         }
         else if (this.errorMessage != null)
         {

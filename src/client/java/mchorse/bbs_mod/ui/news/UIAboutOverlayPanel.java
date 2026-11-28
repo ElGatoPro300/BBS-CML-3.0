@@ -308,6 +308,7 @@ public final class UIAboutOverlayPanel extends UIWindowOverlayPanel
         }
 
         super.render(context);
+        UIImageLoadStatusBar.render(context, this.content.area, this.service);
     }
 
     /** Pill button matching the 3.0 welcome external link aesthetic. */
