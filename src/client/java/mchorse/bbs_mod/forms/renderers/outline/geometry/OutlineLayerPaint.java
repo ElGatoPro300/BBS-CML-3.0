@@ -99,10 +99,26 @@ final class OutlineLayerPaint
         return this;
     }
 
-    /** @return the silhouette of the atlas the glow is cut by when the layer asks for the transparency (a texture of the game with transparent texels), or 0 */
+    /**
+     * @return the silhouette the glow is cut by when the layer asks for the transparency, or 0: the one of the atlas (a texture of the game with transparent texels), or the one of the image of the
+     *         layer for the hull of a BOBJ mesh, which is the whole mesh pushed out and is not cut to the texels by its geometry (the shells of cubes are): without it the redraw of the glow and
+     *         of the luminous base painted the layers the image leaves empty (the invisible overlays of an emoticon), and their bloom stood out of the mesh
+     */
     private int glowSilhouette(OutlineGeometryStyle style)
     {
-        return style.alphaMask() && this.gameTexture > 0 && style.texture() == null ? OutlineSilhouette.ofGame(this.gameTexture) : 0;
+        if (!style.alphaMask())
+        {
+            return 0;
+        }
+
+        if (this.gameTexture > 0 && style.texture() == null)
+        {
+            return OutlineSilhouette.ofGame(this.gameTexture);
+        }
+
+        Link image = this.hull ? this.imageOf(style) : null;
+
+        return image == null ? 0 : OutlineSilhouette.of(image);
     }
 
     /** @return the gradient the geometry of the layer in course has to give its vertices, or {@code null} */
@@ -454,6 +470,14 @@ final class OutlineLayerPaint
             }
 
             OutlineGeometryPaint.plain(this.program);
+
+            /* The own program draws the sides of a mesh (the hull of a BOBJ model) from the colors of its vertices: inside a framebuffer form it writes those colors as emission too, as it does
+             * with the colors it paints itself (see OutlineGeometryPaint#emission) */
+            if (!this.pack && this.tint == null)
+            {
+                OutlineGeometryPaint.emission(this.program, style);
+                ownColors = true;
+            }
         }
         else if (this.vertices != null)
         {
