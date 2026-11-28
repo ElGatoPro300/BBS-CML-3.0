@@ -6,23 +6,31 @@ import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.misc.ValueVector4f;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Vector4f;
 
 public class BillboardForm extends Form
 {
+    public static final int CURVE_HORIZONTAL = 0;
+    public static final int CURVE_VERTICAL = 1;
+
     public final ValueLink texture = new ValueLink("texture", null);
     public final ValueBoolean billboard = new ValueBoolean("billboard", false);
     public final ValueBoolean linear = new ValueBoolean("linear", false);
     public final ValueBoolean mipmap = new ValueBoolean("mipmap", false);
     public final ValueVector4f crop = new ValueVector4f("crop", new Vector4f(0, 0, 0, 0));
-    public final ValueBoolean resizeCrop = new ValueBoolean( "resizeCrop", false);
+    public final ValueBoolean resizeCrop = new ValueBoolean("resizeCrop", false);
     public final ValueColor color = new ValueColor("color", Color.white());
     public final ValueFloat offsetX = new ValueFloat("offsetX", 0F);
     public final ValueFloat offsetY = new ValueFloat("offsetY", 0F);
     public final ValueFloat rotation = new ValueFloat("rotation", 0F);
     public final ValueBoolean shading = new ValueBoolean("shading", true);
+
+    public final ValueFloat curve = new ValueFloat("curve", 0F, -360F, 360F);
+    public final ValueInt curveAxis = new ValueInt("curve_axis", CURVE_HORIZONTAL, CURVE_HORIZONTAL, CURVE_VERTICAL);
+    public final ValueInt curveSegments = new ValueInt("curve_segments", 24, 4, 64);
 
     public BillboardForm()
     {
@@ -32,6 +40,8 @@ public class BillboardForm extends Form
         this.mipmap.invisible();
         this.resizeCrop.invisible();
         this.shading.invisible();
+        this.curveAxis.invisible();
+        this.curveSegments.invisible();
 
         this.add(this.texture);
         this.add(this.billboard);
@@ -44,6 +54,9 @@ public class BillboardForm extends Form
         this.add(this.offsetY);
         this.add(this.rotation);
         this.add(this.shading);
+        this.add(this.curve);
+        this.add(this.curveAxis);
+        this.add(this.curveSegments);
     }
 
     @Override

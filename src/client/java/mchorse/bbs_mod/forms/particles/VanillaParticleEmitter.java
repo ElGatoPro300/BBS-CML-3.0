@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.particles;
 
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.forms.forms.utils.ParticleShapeSampler;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -51,6 +52,10 @@ public final class VanillaParticleEmitter
     private long lastRender;
     private long seed;
     private boolean burst;
+    private boolean burstConfigured;
+    private boolean lastFormBurst;
+    private boolean worldBurstEmitted;
+    private final float[] sampledOffset = new float[3];
     private float scale = 1F;
     private float configuredScale = 1F;
     private int lifetime;
@@ -94,13 +99,15 @@ public final class VanillaParticleEmitter
     /** Configure a controller-owned timeline without changing ordinary form emitters. */
     public void configure(long seed, boolean burst, float scale, int lifetime)
     {
+        this.burstConfigured = true;
+
         if (this.seed != seed || this.burst != burst || this.configuredScale != scale || this.lifetime != lifetime)
         {
             this.clear();
             this.seed = seed;
             this.burst = burst;
-            this.scale = scale;
             this.configuredScale = scale;
+            this.scale = scale;
             this.lifetime = lifetime;
         }
     }
@@ -143,6 +150,19 @@ public final class VanillaParticleEmitter
             this.world = current;
             this.settingsKey = key;
             this.effect = VanillaParticleEffects.resolve(settings);
+        }
+
+        if (!this.burstConfigured)
+        {
+            boolean formBurst = this.form.burst.get();
+
+            if (formBurst != this.lastFormBurst)
+            {
+                this.lastFormBurst = formBurst;
+                this.burst = formBurst;
+                this.worldBurstEmitted = false;
+                this.clear();
+            }
         }
 
         this.position.set(position);
@@ -213,6 +233,18 @@ public final class VanillaParticleEmitter
     {
         if (!this.timeline && this.world != null && this.lastRender != 0L)
         {
+            if (this.burst)
+            {
+                if (!this.worldBurstEmitted)
+                {
+                    this.worldBurstEmitted = true;
+                    this.countdown = 0;
+                    this.emit(0);
+                }
+
+                return;
+            }
+
             this.emit(0);
         }
     }
@@ -342,28 +374,58 @@ public final class VanillaParticleEmitter
         Matrix3f scatter = new Matrix3f();
         int count = Math.min(Math.max(0, this.form.count.get()), MAX_PARTICLES - this.particles.size());
 
+        int shape = this.form.shape.get();
+        float shapeRadius = this.form.shapeRadius.get();
+        boolean shapeShell = this.form.shapeShell.get();
+        int velocityMode = this.form.velocityMode.get();
+
         for (int i = 0; i < count; i++)
         {
-            if (this.explicitVelocity)
-            {
-                velocity.set(this.velocityOverride);
-            }
-            else
-            {
-                this.rotation.transform(velocity.set(0F, 0F, this.form.velocity.get()));
-            }
-            scatter.identity()
-                .rotateY(MathUtils.toRad(this.form.scatteringYaw.get()) * (this.random.nextFloat() - 0.5F))
-                .rotateX(MathUtils.toRad(this.form.scatteringPitch.get()) * (this.random.nextFloat() - 0.5F))
-                .transform(velocity);
-            offset.set((this.random.nextFloat() * 2F - 1F) * this.form.offsetX.get(),
-                (this.random.nextFloat() * 2F - 1F) * this.form.offsetY.get(),
-                (this.random.nextFloat() * 2F - 1F) * this.form.offsetZ.get());
+            ParticleShapeSampler.sampleOffset(
+                shape, shapeRadius, shapeShell,
+                this.form.offsetX.get(), this.form.offsetY.get(), this.form.offsetZ.get(),
+                this.random, this.sampledOffset
+            );
+            offset.set(this.sampledOffset[0], this.sampledOffset[1], this.sampledOffset[2]);
 
             if (this.form.local.get())
             {
                 this.rotation.transform(offset);
             }
+
+            if (this.explicitVelocity)
+            {
+                velocity.set(this.velocityOverride);
+            }
+            else if (velocityMode == VanillaParticleForm.VELOCITY_RADIAL)
+            {
+                if (offset.lengthSquared() > 1.0E-6F)
+                {
+                    velocity.set(offset).normalize().mul(this.form.velocity.get());
+                }
+                else
+                {
+                    velocity.set(0F, this.form.velocity.get(), 0F);
+                }
+            }
+            else if (velocityMode == VanillaParticleForm.VELOCITY_VECTOR)
+            {
+                velocity.set(this.form.velX.get(), this.form.velY.get(), this.form.velZ.get());
+
+                if (this.form.local.get())
+                {
+                    this.rotation.transform(velocity);
+                }
+            }
+            else
+            {
+                this.rotation.transform(velocity.set(0F, 0F, this.form.velocity.get()));
+            }
+
+            scatter.identity()
+                .rotateY(MathUtils.toRad(this.form.scatteringYaw.get()) * (this.random.nextFloat() - 0.5F))
+                .rotateX(MathUtils.toRad(this.form.scatteringPitch.get()) * (this.random.nextFloat() - 0.5F))
+                .transform(velocity);
 
             Particle particle;
             long birthSeed = 0L;

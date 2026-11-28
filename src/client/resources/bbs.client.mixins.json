@@ -130,7 +130,10 @@
         "ChestBlockEntityAccessor",
         "EnderChestBlockEntityAccessor",
         "ChestLidAnimatorAccessor",
-        "ShulkerBoxBlockEntityAccessor"
+        "ShulkerBoxBlockEntityAccessor",
+        "LivingEntityLeaningAccessor",
+        "WolfCollarInvoker",
+        "CatCollarInvoker"
     ],
     "injectors": {
         "defaultRequire": 1
