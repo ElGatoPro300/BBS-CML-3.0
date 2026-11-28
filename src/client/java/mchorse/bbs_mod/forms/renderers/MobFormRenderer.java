@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
+import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.client.render.PreviewEntityIds;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -22,6 +23,7 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
+import mchorse.bbs_mod.forms.renderers.mob.MobDefaultTextureResolver;
 import mchorse.bbs_mod.forms.renderers.mob.MobDrawSpec;
 import mchorse.bbs_mod.forms.renderers.mob.MobEffectDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
@@ -47,6 +49,7 @@ import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -72,7 +75,6 @@ import org.joml.Matrix4f;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
@@ -169,6 +171,18 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         this.ensureEntity();
 
         return MobAnimationRenderScope.supports(this.entity, property);
+    }
+
+    public Link getDefaultTexture()
+    {
+        if (Minecraft.getInstance().level == null)
+        {
+            return null;
+        }
+
+        this.ensureEntity();
+
+        return MobDefaultTextureResolver.resolve(this.entity, this.form);
     }
 
     @Override
@@ -300,26 +314,19 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (!this.form.mobID.get().equals("minecraft:ender_dragon"))
         {
-            stack.mulPose(Axis.YP.rotation(MathUtils.PI));
+            stack.mulPose(com.mojang.math.Axis.YP.rotation(MathUtils.PI));
         }
 
         stack.last().normal().getScale(Vectors.EMPTY_3F);
         stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
-        boolean[] bound = {false};
+        Link customTexture = this.form.texture.get();
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            if (!bound[0])
+            if (customTexture != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
             {
-                Link link = this.form.texture.get();
-
-                if (link != null)
-                {
-                    BBSModClient.getTextures().bindTexture(link);
-                }
-
-                bound[0] = true;
+                BBSModClient.getTextures().bindTexture(customTexture);
             }
         });
 
@@ -334,7 +341,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
             {
-                EntityPreviewRenderHelper.renderEntity(this.entity, stack, context.getTransition(), LightTexture.FULL_BRIGHT);
+                MultiBufferSource uiConsumers = MobDefaultTextureResolver.filterProvider(consumers, customTexture);
+
+                EntityPreviewRenderHelper.renderEntityTo(this.entity, stack, context.getTransition(), LightTexture.FULL_BRIGHT, uiConsumers);
                 consumers.endBatch();
             }
             finally

@@ -94,8 +94,19 @@ public class FilmControlInteraction
         }
 
         BlockHitResult blockHit = (BlockHitResult) hit;
+        HitResult previous = client.hitResult;
 
-        client.gameMode.continueDestroyBlock(blockHit.getBlockPos(), blockHit.getDirection());
+        /* Mods hook these calls and read the crosshair target of the game as the block that is being hit (see attack) */
+        client.hitResult = blockHit;
+
+        try
+        {
+            client.gameMode.continueDestroyBlock(blockHit.getBlockPos(), blockHit.getDirection());
+        }
+        finally
+        {
+            client.hitResult = previous;
+        }
     }
 
     private void attack(Minecraft client)
@@ -103,16 +114,28 @@ public class FilmControlInteraction
         LocalPlayer player = client.player;
         MultiPlayerGameMode interactions = client.gameMode;
         HitResult hit = this.raycast(player, true);
+        HitResult previous = client.hitResult;
 
-        if (hit.getType() == HitResult.Type.ENTITY)
+        /* The ray of the film is not the crosshair of the game, and mods that hook these calls (Axiom casts the crosshair target of the game to a block hit) read the crosshair: it is set to the hit of the
+         * film while the call runs, or a block attack with the crosshair on an entity throws a ClassCastException */
+        client.hitResult = hit;
+
+        try
         {
-            interactions.attack(player, ((EntityHitResult) hit).getEntity());
+            if (hit.getType() == HitResult.Type.ENTITY)
+            {
+                interactions.attack(player, ((EntityHitResult) hit).getEntity());
+            }
+            else if (hit.getType() == HitResult.Type.BLOCK)
+            {
+                BlockHitResult blockHit = (BlockHitResult) hit;
+
+                interactions.startDestroyBlock(blockHit.getBlockPos(), blockHit.getDirection());
+            }
         }
-        else if (hit.getType() == HitResult.Type.BLOCK)
+        finally
         {
-            BlockHitResult blockHit = (BlockHitResult) hit;
-
-            interactions.startDestroyBlock(blockHit.getBlockPos(), blockHit.getDirection());
+            client.hitResult = previous;
         }
 
         player.swing(InteractionHand.MAIN_HAND);
@@ -123,7 +146,23 @@ public class FilmControlInteraction
         LocalPlayer player = client.player;
         MultiPlayerGameMode interactions = client.gameMode;
         HitResult hit = this.raycast(player, false);
+        HitResult previous = client.hitResult;
 
+        /* Same as in attack: the crosshair target of the game is the hit of the film while the interaction runs */
+        client.hitResult = hit;
+
+        try
+        {
+            this.interact(player, interactions, hit);
+        }
+        finally
+        {
+            client.hitResult = previous;
+        }
+    }
+
+    private void interact(LocalPlayer player, MultiPlayerGameMode interactions, HitResult hit)
+    {
         for (InteractionHand hand : InteractionHand.values())
         {
             if (hit.getType() == HitResult.Type.ENTITY)

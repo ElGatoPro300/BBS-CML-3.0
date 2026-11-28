@@ -2,6 +2,7 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -27,7 +28,8 @@ public final class VanillaFormColorPass
     /** @return whether the form is drawn into the world with a shader pack, whose programs take the effects instead of the ones of BBS */
     public static boolean usesPack()
     {
-        return BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !nativePrograms;
+        /* Inside a framebuffer form filled with its second attachment the pack draws nothing: the effects go through the programs of BBS, which write that attachment (see FramebufferEmission) */
+        return BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !nativePrograms && !FramebufferEmission.filling();
     }
 
     /**

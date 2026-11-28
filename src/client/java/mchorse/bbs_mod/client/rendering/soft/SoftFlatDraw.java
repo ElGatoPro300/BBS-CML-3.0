@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
@@ -10,7 +11,6 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -82,6 +82,12 @@ public final class SoftFlatDraw
      */
     public static boolean tryDeferPostComposite(float alpha, boolean flag, boolean ui, boolean picking, boolean depthWrite, boolean depthTest, DoubleSupplier distanceSq, Runnable draw)
     {
+        return tryDeferPostComposite(alpha, flag, ui, picking, depthWrite, depthTest, false, distanceSq, draw);
+    }
+
+    /** @param opaqueDepth whether the draw is tested against the opaque depth of the pack only, so it is still seen behind the soft forms (see {@link SoftDrawSpec#opaqueDepth()}) */
+    public static boolean tryDeferPostComposite(float alpha, boolean flag, boolean ui, boolean picking, boolean depthWrite, boolean depthTest, boolean opaqueDepth, DoubleSupplier distanceSq, Runnable draw)
+    {
         SoftTransparency soft = BBSModClient.getSoftTransparency();
 
         if (!soft.getGate().shouldDeferPostComposite(alpha, flag, ui, picking))
@@ -91,7 +97,7 @@ public final class SoftFlatDraw
 
         SoftTextureState textures = SoftTextureState.capture();
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest);
+        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), depthTest, opaqueDepth);
 
         soft.getPostComposite().submit(spec, () -> replay(textures, cull, draw));
 
@@ -134,7 +140,7 @@ public final class SoftFlatDraw
     /** Squared distance from the camera to the draw root, in eye space (valid for both shader paths). */
     public static double eyeDistanceSq(PoseStack stack)
     {
-        Vector3f position = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(stack.last().pose()).getTranslation(new Vector3f());
+        Vector3f position = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()).getTranslation(new Vector3f());
 
         return SoftSortKey.lengthSq(position.x, position.y, position.z);
     }
@@ -142,7 +148,7 @@ public final class SoftFlatDraw
     /** Same as {@link #eyeDistanceSq(PoseStack)} for a point given in the local space of the stack. */
     public static double eyeDistanceSq(PoseStack stack, float x, float y, float z)
     {
-        Vector3f position = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(stack.last().pose()).transformPosition(new Vector3f(x, y, z));
+        Vector3f position = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()).transformPosition(new Vector3f(x, y, z));
 
         return SoftSortKey.lengthSq(position.x, position.y, position.z);
     }

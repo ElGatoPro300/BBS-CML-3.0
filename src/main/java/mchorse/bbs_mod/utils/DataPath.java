@@ -117,6 +117,19 @@ public class DataPath
         return dataPath;
     }
 
+    /** Copy of this path without its first {@code levels} segments. */
+    public DataPath getFrom(int levels)
+    {
+        DataPath dataPath = this.copy();
+
+        for (int i = 0; i < levels && !dataPath.strings.isEmpty(); i++)
+        {
+            dataPath.strings.remove(0);
+        }
+
+        return dataPath;
+    }
+
     public boolean startsWith(DataPath path, int levels)
     {
         if (this.startsWith(path))

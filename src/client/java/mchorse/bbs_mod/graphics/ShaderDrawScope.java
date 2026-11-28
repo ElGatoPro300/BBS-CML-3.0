@@ -2,6 +2,7 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.iris.IrisLayerUnwrapper;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
@@ -242,6 +243,7 @@ public final class ShaderDrawScope implements AutoCloseable
             GL20.glUniformMatrix3fv(this.locations.viewRotationMat, false, InverseView.get().get(new float[9]));
         }
         this.irisProgram = BBSRendering.isIrisLoaded() && IrisUtils.setupProgram(shader, modelView);
+        FramebufferEmission.onProgram(shader);
     }
 
     private void bindTexture(int unit, GpuTextureView view)
@@ -305,6 +307,7 @@ public final class ShaderDrawScope implements AutoCloseable
     @Override
     public void close()
     {
+        FramebufferEmission.afterDraw();
         if (this.irisProgram)
         {
             IrisUtils.clearProgram(this.shader);

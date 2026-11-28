@@ -36,15 +36,21 @@ public final class IrisDepthBridge
      */
     public static SceneDepth sceneDepth()
     {
-        return sceneDepth(false);
+        return sceneDepth(false, false);
     }
 
     public static SceneDepth sceneDepthBeforeHands()
     {
-        return sceneDepth(true);
+        return sceneDepth(false, true);
     }
 
-    private static SceneDepth sceneDepth(boolean beforeHands)
+    /** Selects the opaque-only attachment when requested by a form pass. */
+    public static SceneDepth sceneDepth(boolean opaqueOnly)
+    {
+        return sceneDepth(opaqueOnly, false);
+    }
+
+    private static SceneDepth sceneDepth(boolean opaqueOnly, boolean beforeHands)
     {
         try
         {
@@ -63,7 +69,7 @@ public final class IrisDepthBridge
             }
 
             GpuTexture source = beforeHands ? targets.getDepthTextureNoHand() : targets.getDepthTexture();
-            int texture = source instanceof GlTexture gl ? gl.glId() : 0;
+            int texture = !opaqueOnly && source instanceof GlTexture gl ? gl.glId() : 0;
 
             if (texture <= 0)
             {

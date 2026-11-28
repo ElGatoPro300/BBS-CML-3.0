@@ -32,6 +32,7 @@ final class FilmWorkspace extends UIElement
         {
             case "main" -> UIKeys.FILM_WORKSPACE_CAMERA;
             case "replayTimeline" -> UIKeys.FILM_WORKSPACE_CHANNELS;
+            case UIFilmPanel.PANEL_POV_TIMELINE_ID -> UIKeys.POV.get("title");
             case "actionTimeline" -> UIKeys.FILM_WORKSPACE_ACTIONS;
             case UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID -> UIKeys.FILM_WORKSPACE_MODIFIERS;
             case UIFilmPanel.PANEL_VARIABLES_ID -> UIKeys.FILM_WORKSPACE_VARIABLES;
@@ -54,14 +55,17 @@ final class FilmWorkspace extends UIElement
     void mount()
     {
         UIElement replayTimeline = new UIElement();
+        UIElement povTimeline = new UIElement();
         UIElement actionTimeline = new UIElement();
 
         this.film.panelById.put("replayTimeline", replayTimeline);
+        this.film.panelById.put(UIFilmPanel.PANEL_POV_TIMELINE_ID, povTimeline);
         this.film.panelById.put("actionTimeline", actionTimeline);
         this.film.replayEditor.full(replayTimeline);
+        this.film.povEditor.full(povTimeline);
         this.film.actionEditor.full(actionTimeline);
-        this.add(this.film.main, replayTimeline, actionTimeline, this.film.editArea,
-            this.film.cameraEditor, this.film.replayEditor, this.film.actionEditor,
+        this.add(this.film.main, replayTimeline, povTimeline, actionTimeline, this.film.editArea,
+            this.film.cameraEditor, this.film.replayEditor, this.film.povEditor, this.film.actionEditor,
             this.film.preview, this.film.freeCamera, this.film.commitsView,
             this.film.replayEditor.replaysList, this.film.replayEditor.replayProperties);
 
@@ -220,7 +224,8 @@ final class FilmWorkspace extends UIElement
             IUIElement child = this.getChildren().get(i);
 
             if ((child == this.film.cameraEditor && selected != 0)
-                || (child == this.film.replayEditor && selected != 1)
+                || (child == this.film.replayEditor && (selected != 1 || this.film.editorModes.isPovEditOwner()))
+                || (child == this.film.povEditor && (selected != 1 || !this.film.editorModes.isPovEditOwner()))
                 || (child == this.film.actionEditor && selected != 2) || !child.isEnabled())
             {
                 continue;

@@ -2,7 +2,10 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.ui.framework.WindowCloseGuard;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
+
+import net.minecraft.client.Minecraft;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -152,6 +155,18 @@ public class WindowMixin
         if (window != null)
         {
             info.setReturnValue(Math.max(1, (int) Math.round(window.getViewport().scale())));
+        }
+    }
+
+    @Inject(method = "shouldClose", at = @At("HEAD"), cancellable = true)
+    public void onShouldClose(CallbackInfoReturnable<Boolean> info)
+    {
+        Window window = (Window) (Object) this;
+        Minecraft client = Minecraft.getInstance();
+
+        if (client != null && client.getWindow() == window && WindowCloseGuard.interceptClose(window.handle()))
+        {
+            info.setReturnValue(false);
         }
     }
 }

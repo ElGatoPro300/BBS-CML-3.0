@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.glint.render.GlintContext;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobPickingDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
@@ -15,6 +17,7 @@ import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -285,8 +288,14 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
                 /* 26.2 removed RenderType.draw, so per-layer hooks run here instead of a mixin. */
                 GlintLayers.beginDraw(layer);
 
-                try
+                boolean pbr = FramebufferEmission.filling() && this.pipelineOverride == null
+                    && FramebufferEmission.claimTexture(ShaderDrawScope.getLayerTextureId(layer));
+                try (LayerScope material = pbr ? this.withLayerState(BBSShaders.modelPipeline, null, null, true) : null)
                 {
+                    if (pbr)
+                    {
+                        FramebufferEmission.prepareMeshProgram(BBSShaders.getModel());
+                    }
                     drawLayer(layer);
 
                     /* The glint redraws are not part of the silhouette: their layers hold the glint of the form, not its geometry */
@@ -302,6 +311,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
                 }
                 finally
                 {
+                    FramebufferEmission.afterDraw();
                     GlintLayers.endDraw(layer);
                 }
             }

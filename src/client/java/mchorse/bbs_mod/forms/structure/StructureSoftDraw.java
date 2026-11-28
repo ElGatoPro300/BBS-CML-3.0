@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -13,7 +14,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 /**
@@ -52,8 +52,13 @@ public final class StructureSoftDraw
      */
     public void draw(BakedStructure baked, PoseStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint)
     {
+        this.draw(baked, stack, light, tint, noshading, blockEntities, color, glint, StructureFilter.NONE);
+    }
+
+    public void draw(BakedStructure baked, PoseStack stack, int light, int tint, boolean noshading, Runnable blockEntities, StructureColor color, Runnable glint, StructureFilter filter)
+    {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrixCopy());
+        Matrix4f view = new Matrix4f(BBSRendering.getModelViewMatrix());
 
         try (CustomVertexConsumerProvider.LayerScope layers = consumers.withLayerState(noshading ? BBSShaders.getModelCapturePipeline() : null, false, true, true))
         {
@@ -66,7 +71,7 @@ public final class StructureSoftDraw
                     this.prepareLayer(false, noshading, null);
                     hook.accept(layer);
                 });
-                baked.renderSoft(stack.last(), consumers, illumination, shade.getARGBColor(), view, false, color.active());
+                baked.renderSoft(stack.last(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
                 consumers.endBatch();
             }, (effect, shade, illumination) ->
             {
@@ -81,7 +86,7 @@ public final class StructureSoftDraw
                 try (CustomVertexConsumerProvider.LayerScope effectScope = effect == null ? null : consumers.withLayerState(BBSShaders.pipelineOf(effect), false, true, true))
                 {
                     CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect));
-                    baked.renderSoft(stack.last(), consumers, illumination, shade.getARGBColor(), view, false, color.active());
+                    baked.renderSoft(stack.last(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
                     consumers.endBatch();
                 }
                 finally
@@ -103,7 +108,7 @@ public final class StructureSoftDraw
                 try (CustomVertexConsumerProvider.LayerScope stamp = consumers.withLayerState(null, true, false, true))
                 {
                     GlStateManager._colorMask(0);
-                    baked.renderSoft(stack.last(), consumers, light, tint, view, true, true);
+                    baked.renderSoft(stack.last(), consumers, light, tint, view, true, true, filter);
                     consumers.endBatch();
                 }
                 GlStateManager._colorMask(15);
@@ -115,7 +120,7 @@ public final class StructureSoftDraw
             try (CustomVertexConsumerProvider.LayerScope stamp = consumers.withLayerState(null, true, false, true))
             {
                 GlStateManager._colorMask(0);
-                baked.renderSoft(stack.last(), consumers, light, tint, view, true, color.active());
+                baked.renderSoft(stack.last(), consumers, light, tint, view, true, color.active(), filter);
                 consumers.endBatch();
             }
         }

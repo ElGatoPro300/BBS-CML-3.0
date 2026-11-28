@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifierType;
 import mchorse.bbs_mod.modifiers.overlay.OverlayPoseModifierType;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTransformModifierType;
+import mchorse.bbs_mod.modifiers.pbr.PbrModifierType;
 import mchorse.bbs_mod.modifiers.step.StepModifierType;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
@@ -46,6 +47,7 @@ public final class BuiltInModifierTypes
         registry.register(new ColorAlphaModifierType());
         registry.register(new ColorMaskModifierType());
         registry.register(new GlintModifierType());
+        registry.register(new PbrModifierType());
         registry.register(new StepModifierType());
         registry.register(new OverlayTransformModifierType());
         registry.register(new OverlayPoseModifierType());

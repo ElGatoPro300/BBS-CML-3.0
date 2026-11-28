@@ -16,6 +16,7 @@ import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineTextGlow;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -92,6 +93,7 @@ public final class LabelGlowPass
 
                     try (CustomVertexConsumerProvider.LayerScope layers = FormUtilsClient.getProvider().withLayerState(effectPipeline, null, null, false))
                     {
+                        CustomVertexConsumerProvider.hijackVertexFormat((layer) -> FramebufferEmission.onProgram(effect));
                         draw.draw(false, base);
                     }
 
@@ -165,6 +167,7 @@ public final class LabelGlowPass
         finally
         {
             ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
+            FramebufferEmission.afterDraw();
 
             if (previous == null)
             {

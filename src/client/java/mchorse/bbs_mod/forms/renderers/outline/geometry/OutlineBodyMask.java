@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 
 import net.minecraft.client.Minecraft;
@@ -30,6 +33,9 @@ public final class OutlineBodyMask
      * another one draws its mask again.
      */
     public static final int SLOTS = 8;
+
+    /** The texture units of the game's shaders that the mask puts back (the texture, the overlay, the lightmap and the ones after them). */
+    private static final int SHADER_TEXTURES = 12;
 
     private static final int[] framebuffer = new int[SLOTS];
     private static final int[] texture = new int[SLOTS];
@@ -98,6 +104,15 @@ public final class OutlineBodyMask
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         GpuBufferSlice savedFog = RenderSystem.getShaderFog();
         OutlineGlState saved = OutlineGlState.capture();
+        int[] shaderTextures = new int[SHADER_TEXTURES];
+        float[] shaderColor = ShaderDrawScope.getColorArray();
+
+        /* The mask is made when a draw reads it, in the middle of the draw of a body: the textures the game hands the program, its color, and the lightmap and the overlay that the forms drawn into the mask leave off, are put back for it */
+        for (int i = 0; i < shaderTextures.length; i++)
+        {
+            shaderTextures[i] = ShaderDrawScope.getShaderTexture(i);
+        }
+
 
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
 
@@ -107,9 +122,13 @@ public final class OutlineBodyMask
             GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             GlStateManager._colorMask(15);
+            /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
+            FramebufferEmission.afterDraw();
 
             /* The cache of the game says the color mask is on already while the GL holds the one a shader pack set (nothing), so the call above does nothing: set it on the GL itself */
             GL11.glColorMask(true, true, true, true);
+            /* Inside a framebuffer form the extra attachments stay closed for what is not the program of the model (see FramebufferEmission) */
+            FramebufferEmission.afterDraw();
             GlStateManager._depthMask(false);
             GlStateManager._disableDepthTest();
             GlStateManager._disableBlend(0);
@@ -123,7 +142,9 @@ public final class OutlineBodyMask
 
             try
             {
-                body.run();
+                /* Drawn as an offscreen draw: under a shader pack the draws of the mask that use a program of the game (the picture of a framebuffer form) would otherwise be taken by the pack, which binds its own
+                 * framebuffer, as soon as a framebuffer form inside it gives the pack back the main target; the picking colours then landed on the screen and not in the mask */
+                BBSRendering.renderOffscreen(body);
             }
             finally
             {
@@ -142,6 +163,13 @@ public final class OutlineBodyMask
             }
 
             saved.restore();
+
+            for (int i = 0; i < shaderTextures.length; i++)
+            {
+                ShaderDrawScope.setShaderTexture(i, shaderTextures[i]);
+            }
+
+            ShaderDrawScope.setColor(shaderColor[0], shaderColor[1], shaderColor[2], shaderColor[3]);
         }
 
         return texture[slot];

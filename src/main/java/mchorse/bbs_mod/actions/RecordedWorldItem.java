@@ -9,4 +9,7 @@ public interface RecordedWorldItem
     void bbs$setRecorded(boolean value);
     void bbs$setRestoreData(CompoundTag data);
     void bbs$setRecordedAge(int age);
+
+    /** Between two recorded clips the item may move by the physics of the game; on the tick of a clip it stays where the clip put it. */
+    void bbs$setSimulating(boolean value);
 }

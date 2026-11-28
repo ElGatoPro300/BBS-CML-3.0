@@ -8,6 +8,8 @@ uniform sampler2D Sampler2;
 uniform sampler2D Sampler3;
 uniform int Radius;
 uniform int SceneSampleRadius;
+/* The pixels of the target per pixel of the film, on each axis (see outlineReach) */
+uniform vec2 Stretch;
 in vec2 uv;
 out vec4 fragColor;
 
@@ -48,11 +50,12 @@ void main()
     }
 
     int radius = outlineTileRadius(tile, Radius);
+    int reach = outlineReach(radius, Stretch).x;
     float occupied = 0.0;
     float different = 0.0;
     float selfId = texelFetch(Sampler0, pixel, 0).x;
 
-    for (int x = -radius; x <= radius; x++)
+    for (int x = -reach; x <= reach; x++)
     {
         ivec2 samplePixel = pixel + ivec2(x, 0);
 

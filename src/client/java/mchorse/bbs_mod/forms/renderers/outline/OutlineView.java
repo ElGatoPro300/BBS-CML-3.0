@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
 
 import com.mojang.blaze3d.opengl.GlProgram;
@@ -147,22 +148,22 @@ final class OutlineView implements AutoCloseable
             GlStateManager._disableCull();
             GlStateManager._colorMask(15);
             GL11.glDisable(GL11.GL_STENCIL_TEST);
-            this.buildTiles();
+
+            /* The film preview of a shader pack shows the target squeezed on one axis, and the outline is longer there by what the squeeze takes */
+            float[] stretch = BBSRendering.getPreviewStretch(this.targets.width, this.targets.height);
+
+            this.buildTiles(stretch);
             this.targets.horizontal.apply();
 
             GlProgram horizontal = BBSShaders.getOutlineHorizontal();
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(this.targets.mask.textures.get(1).id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE1);
-            GlStateManager._bindTexture(this.targets.mask.textures.get(2).id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE2);
-            GlStateManager._bindTexture(this.targets.sceneDepth.id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE3);
-            GlStateManager._bindTexture(this.targets.tilesNear.getMainTexture().id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            BBSShaders.uniformInt(horizontal, "SceneSampleRadius", this.sceneSampleRadius);
+            ShaderDrawScope.setShaderTexture(0, this.targets.mask.textures.get(1).id);
+            ShaderDrawScope.setShaderTexture(1, this.targets.mask.textures.get(2).id);
+            ShaderDrawScope.setShaderTexture(2, this.targets.sceneDepth.id);
+            ShaderDrawScope.setShaderTexture(3, this.targets.tilesNear.getMainTexture().id);
             BBSShaders.uniformInt(horizontal, "Radius", (int) Math.ceil(this.radius));
-            FullscreenPass.draw(BBSShaders.getOutlineHorizontalLayer());
+            BBSShaders.uniformInt(horizontal, "SceneSampleRadius", this.sceneSampleRadius);
+            BBSShaders.uniform(horizontal, "Stretch", stretch[0], stretch[1]);
+            FullscreenPass.draw(BBSShaders.outlineHorizontalPipeline, horizontal);
 
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
@@ -170,41 +171,38 @@ final class OutlineView implements AutoCloseable
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             GlProgram composite = BBSShaders.getOutlineComposite();
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(this.targets.mask.textures.get(0).id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE1);
-            GlStateManager._bindTexture(this.targets.mask.textures.get(1).id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE2);
-            GlStateManager._bindTexture(this.targets.mask.textures.get(2).id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE3);
-            GlStateManager._bindTexture(this.targets.sceneDepth.id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE4);
-            GlStateManager._bindTexture(this.targets.horizontal.getMainTexture().id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE5);
-            GlStateManager._bindTexture(this.targets.tilesNear.getMainTexture().id);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE6);
-            GlStateManager._bindTexture(this.gradients.isEmpty() ? this.targets.mask.textures.get(0).id : this.gradients.upload());
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            BBSShaders.uniformInt(composite, "SceneSampleRadius", this.sceneSampleRadius);
+            ShaderDrawScope.setShaderTexture(0, this.targets.mask.textures.get(0).id);
+            ShaderDrawScope.setShaderTexture(1, this.targets.mask.textures.get(1).id);
+            ShaderDrawScope.setShaderTexture(2, this.targets.mask.textures.get(2).id);
+            ShaderDrawScope.setShaderTexture(3, this.targets.sceneDepth.id);
+            ShaderDrawScope.setShaderTexture(4, this.targets.horizontal.getMainTexture().id);
+            ShaderDrawScope.setShaderTexture(5, this.targets.tilesNear.getMainTexture().id);
+            /* Without a gradient nothing reads the table: any texture fills the slot */
+            ShaderDrawScope.setShaderTexture(6, this.gradients.isEmpty() ? this.targets.mask.textures.get(0).id : this.gradients.upload());
             BBSShaders.uniformInt(composite, "Radius", (int) Math.ceil(this.radius));
+            BBSShaders.uniform(composite, "Stretch", stretch[0], stretch[1]);
             BBSShaders.uniform(composite, "Seconds", Float.isNaN(this.rainbowSeconds) ? seconds : this.rainbowSeconds);
-            FullscreenPass.draw(BBSShaders.getOutlineCompositeLayer());
+            FullscreenPass.draw(BBSShaders.outlineCompositePipeline, composite);
         }
     }
 
     /**
      * Maps where the mask holds something and how wide its outlines are: one pixel per tile, then dilated by a tile so that
-     * one fetch tells whether an outline (whose radius never exceeds a tile) can reach a pixel, and how far. The passes that
-     * follow skip every other pixel and search no farther than that.
+     * one fetch tells whether an outline (whose radius never exceeds the tiles of its reach) can reach a pixel, and how far.
+     * The passes that follow skip every other pixel and search no farther than that.
      */
-    private void buildTiles()
+    private void buildTiles(float[] stretch)
     {
         GlProgram tiles = BBSShaders.getOutlineTiles();
+        int radius = (int) Math.ceil(this.radius);
+        int reachX = (int) Math.ceil((radius + 0.5F) * stretch[0]) - 1;
+        int reachY = (int) Math.ceil((radius + 0.5F) * stretch[1]) - 1;
 
         this.targets.tiles.apply();
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(this.targets.mask.textures.get(1).id);
+        ShaderDrawScope.setShaderTexture(0, this.targets.mask.textures.get(1).id);
         BBSShaders.uniformInt(tiles, "Pass", 0);
+        BBSShaders.uniformInt(tiles, "TileReach", Math.max(1, (reachX + OutlineTargets.TILE - 1) / OutlineTargets.TILE),
+            Math.max(1, (reachY + OutlineTargets.TILE - 1) / OutlineTargets.TILE));
         FullscreenPass.draw(BBSShaders.outlineTilesPipeline, tiles);
 
         this.targets.tilesNear.apply();

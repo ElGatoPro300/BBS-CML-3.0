@@ -10,6 +10,7 @@ import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.views.FilmPreviewCanvas;
+import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
@@ -74,6 +75,26 @@ final class BBSRenderingFramebuffer
     boolean isCustomSize()
     {
         return this.customSize;
+    }
+
+    /**
+     * How the film preview of a shader pack differs from the film. It draws into the target of the window with the projection of the film, and then shows
+     * that target at the size of the film. What is measured in pixels (an outline) is measured in the pixels of the film without a pack, so with one it
+     * has to be as long, on screen, as that many pixels of the film: on each axis, the pixels of the target per pixel of the film.
+     *
+     * @return the pixels of the target per pixel of the film, on x and on y (1, 1 when the target is the film)
+     */
+    float[] previewStretch(int targetWidth, int targetHeight)
+    {
+        if (!this.customSize || targetWidth <= 0 || targetHeight <= 0 || !FilmPreviewCanvas.usesWindowTarget() || SecondarySceneRenderer.get().isRendering())
+        {
+            return new float[] {1F, 1F};
+        }
+
+        return new float[] {
+            targetWidth / (float) Math.max(1, this.getVideoWidth()),
+            targetHeight / (float) Math.max(1, this.getVideoHeight())
+        };
     }
 
     void setCustomSize(boolean customSize, int w, int h)

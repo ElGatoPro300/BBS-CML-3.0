@@ -3,6 +3,7 @@ package mchorse.bbs_mod.graphics.texture;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.thumbnails.FilmThumbnailLibrary;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.model.ModelPreviewCache;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.resources.AssetProvider;
@@ -19,14 +20,21 @@ import org.lwjgl.opengl.GL11;
 
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class TextureManager implements IWatchDogListener
 {
+    private static final int MAX_VARIANTS_PER_LINK = 16;
+
     public final Map<Link, Texture> textures = new HashMap<>();
     public final Map<Link, AnimatedTexture> animatedTextures = new HashMap<>();
     public AssetProvider provider;
+
+    private final Map<Link, LinkedHashMap<String, Texture>> variants = new HashMap<>();
 
     private Texture error;
     private TextureExtruder extruder = new TextureExtruder();
@@ -35,6 +43,7 @@ public class TextureManager implements IWatchDogListener
     private int tickOffset;
     private final FilmThumbnailLibrary filmThumbnails = new FilmThumbnailLibrary();
     private final ModelPreviewCache modelPreviews = new ModelPreviewCache();
+    private final AsyncTextureQueue asyncQueue = new AsyncTextureQueue();
 
     public ModelPreviewCache getModelPreviews()
     {
@@ -106,7 +115,15 @@ public class TextureManager implements IWatchDogListener
 
     public void bindTexture(Link texture, int unit)
     {
-        this.bindTexture(this.getTexture(texture), unit);
+        Texture bound = this.getTexture(texture);
+
+        this.bindTexture(bound, unit);
+
+        /* A framebuffer form being filled keeps the specular texture of what its models bind (see FramebufferEmission) */
+        if (unit == 0 && FramebufferEmission.filling())
+        {
+            FramebufferEmission.note(texture, bound);
+        }
     }
 
     public void bindTexture(Texture texture)
@@ -146,6 +163,8 @@ public class TextureManager implements IWatchDogListener
             texture.delete();
         }
 
+        this.asyncQueue.invalidate(link);
+
         AnimatedTexture animatedTexture = this.animatedTextures.remove(link);
 
         if (animatedTexture != null)
@@ -157,6 +176,89 @@ public class TextureManager implements IWatchDogListener
 
             animatedTexture.delete();
         }
+
+        this.deleteVariants(link);
+    }
+
+    /**
+     * Returns an independent GL copy of {@code link} keyed by {@code key} (used by procedural PBR
+     * modifiers so separate forms/materials get distinct Iris PBR holders). Uses an access-ordered
+     * LRU cache per link so animated or closed forms cannot leak VRAM.
+     */
+    public Texture getVariant(Link link, String key)
+    {
+        if (link == null || key == null)
+        {
+            return this.getError();
+        }
+
+        LinkedHashMap<String, Texture> byKey = this.variants.computeIfAbsent(link, (l) -> new LinkedHashMap<>(8, 0.75F, true));
+        Texture texture = byKey.get(key);
+
+        if (texture != null)
+        {
+            return texture;
+        }
+
+        Pixels pixels;
+
+        try
+        {
+            pixels = this.getPixels(link);
+        }
+        catch (Exception e)
+        {
+            pixels = null;
+        }
+
+        if (pixels == null)
+        {
+            return this.getError();
+        }
+
+        texture = Texture.textureFromPixels(pixels, GL11.GL_NEAREST);
+        byKey.put(key, texture);
+
+        Iterator<Texture> iterator = byKey.values().iterator();
+
+        while (byKey.size() > MAX_VARIANTS_PER_LINK && iterator.hasNext())
+        {
+            Texture evicted = iterator.next();
+
+            iterator.remove();
+            BBSRendering.untrackTexture(evicted);
+            evicted.delete();
+        }
+
+        return texture;
+    }
+
+    private void deleteVariants(Link link)
+    {
+        LinkedHashMap<String, Texture> byKey = this.variants.remove(link);
+
+        if (byKey != null)
+        {
+            for (Texture variant : byKey.values())
+            {
+                BBSRendering.untrackTexture(variant);
+                variant.delete();
+            }
+        }
+    }
+
+    private void deleteAllVariants()
+    {
+        for (LinkedHashMap<String, Texture> byKey : this.variants.values())
+        {
+            for (Texture variant : byKey.values())
+            {
+                BBSRendering.untrackTexture(variant);
+                variant.delete();
+            }
+        }
+
+        this.variants.clear();
     }
 
     public Texture createTexture(Link link)
@@ -196,6 +298,47 @@ public class TextureManager implements IWatchDogListener
         }
 
         return pixels;
+    }
+
+    public Texture getTextureAsync(Link link)
+    {
+        return this.getTextureAsync(link, GL11.GL_NEAREST);
+    }
+
+    /**
+     * Non-blocking texture lookup for UI banners and remote images.
+     * Returns {@code null} while decoding off-thread or waiting for a frame upload slot.
+     */
+    public Texture getTextureAsync(Link link, int filter)
+    {
+        if (link == null)
+        {
+            return null;
+        }
+
+        Texture texture = this.get(link);
+
+        if (texture != null)
+        {
+            return texture == this.error ? null : texture;
+        }
+
+        if (TextureTweenManager.isRuntimeLink(link))
+        {
+            return null;
+        }
+
+        return this.asyncQueue.pollOrRequest(link, filter, this);
+    }
+
+    public boolean isTextureLoading(Link link)
+    {
+        return link != null && this.asyncQueue.isPending(link);
+    }
+
+    public int getAsyncLoadingCount()
+    {
+        return this.asyncQueue.getPendingCount();
     }
 
     public Texture getTexture(Link link)
@@ -290,7 +433,8 @@ public class TextureManager implements IWatchDogListener
 
         this.modelPreviews.clear();
         this.filmThumbnails.clear();
-        for (Texture texture : this.textures.values())
+        this.asyncQueue.clear();
+        for (Texture texture : new ArrayList<>(this.textures.values()))
         {
             texture.delete();
         }
@@ -300,6 +444,7 @@ public class TextureManager implements IWatchDogListener
             animatedTexture.delete();
         }
 
+        this.deleteAllVariants();
         this.textures.clear();
         this.animatedTextures.clear();
         BBSRendering.clearTrackedTextures();
@@ -350,6 +495,8 @@ public class TextureManager implements IWatchDogListener
             texture.delete();
         }
 
+        this.asyncQueue.invalidate(link);
+
         AnimatedTexture remove = this.animatedTextures.remove(link);
 
         if (remove != null)
@@ -362,6 +509,7 @@ public class TextureManager implements IWatchDogListener
             remove.delete();
         }
 
+        this.deleteVariants(link);
         this.extruder.delete(link);
         TextureTweenManager.get().invalidateLink(link);
     }

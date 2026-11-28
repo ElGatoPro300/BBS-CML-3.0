@@ -912,6 +912,12 @@ public class UIElement implements IUIElement, IUndoElement, IUIFlexLayout
     public void collectUndoData(MapType data)
     {}
 
+    /** Applies the undo data again, only to the elements of the type (the ones that an undo rebuilt after the first pass get theirs this way) */
+    public <T extends IUndoElement> void applyAllUndoData(MapType data, Class<T> clazz)
+    {
+        UIElementTree.applyAllUndoData(this, data, clazz);
+    }
+
     public MapType collectAllUndoData()
     {
         return UIElementTree.collectAllUndoData(this);

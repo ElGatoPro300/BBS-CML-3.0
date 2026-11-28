@@ -403,6 +403,27 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         return true;
     }
 
+    public void scrollTo(Link link)
+    {
+        if (link == null)
+        {
+            return;
+        }
+
+        int index = this.links().indexOf(link);
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        BrowserGridLayout layout = this.geometry();
+
+        this.scroll.setSize(layout.height(this.browser.getEntries().size()));
+        this.ensureVisible(index);
+        this.scroll.clamp();
+    }
+
     private void ensureVisible(int index)
     {
         BrowserGridLayout layout = this.geometry();

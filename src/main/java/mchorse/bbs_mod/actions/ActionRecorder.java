@@ -256,7 +256,15 @@ public class ActionRecorder
 
         SpawnActionClip clip = entity instanceof Projectile ? new ProjectileActionClip()
             : entity instanceof ItemEntity ? new ItemDropActionClip() : new SpawnEntityActionClip();
-        clip.capture(entity);
+
+        if (entity instanceof Projectile)
+        {
+            clip.captureRelative(entity, this.entity);
+        }
+        else
+        {
+            clip.capture(entity);
+        }
 
         if (entity instanceof ItemEntity item)
         {
