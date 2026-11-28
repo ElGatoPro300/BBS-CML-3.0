@@ -620,6 +620,42 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.dock.activateDockStackTab(stack.getAnchorPanelId(), PANEL_EDIT_AREA_ID);
     }
 
+    /**
+     * Brings the replay timeline tab to the front of its dock stack and makes it the editor in use, so a pick in the viewport (a limb of a form, a replay) drives its pose keyframes
+     * and not the ones of a timeline that was in front. It does nothing when that timeline is already the active tab.
+     */
+    public void focusReplayTimelineTab()
+    {
+        if (this.dock.isDockPanelActive("replayTimeline"))
+        {
+            return;
+        }
+
+        this.editorModes.focusPanel("replayTimeline");
+        this.dock.activateDockStackTab("replayTimeline", "replayTimeline");
+    }
+
+    /**
+     * Brings the replays list tab (Actors) to the front of its dock stack, as 2.2 does after an Alt pick of a replay in the viewport. With Actors and Properties merged in one
+     * panel the list is that panel. It does nothing when the list is not in a stack with other tabs, is the active tab already or is in a window of its own.
+     */
+    public void focusReplaysListTab()
+    {
+        if (BBSModClient.getWindows().isDetached(this, PANEL_REPLAYS_LIST_ID))
+        {
+            return;
+        }
+
+        DockStackInfo stack = this.dock.getDockStackByPanelId().get(PANEL_REPLAYS_LIST_ID);
+
+        if (stack == null || !stack.isStacked() || PANEL_REPLAYS_LIST_ID.equals(stack.activePanelId))
+        {
+            return;
+        }
+
+        this.dock.activateDockStackTab(stack.getAnchorPanelId(), PANEL_REPLAYS_LIST_ID);
+    }
+
     public void pickClip(Clip clip, UIClipsPanel panel)
     {
         if (clip != null)
