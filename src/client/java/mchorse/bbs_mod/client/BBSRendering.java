@@ -54,8 +54,6 @@ public class BBSRendering
 
     public static int lastAction;
 
-    public static final Matrix4f camera = new Matrix4f();
-
     private static boolean iris;
     private static boolean sodium;
     private static boolean optifine;
@@ -369,6 +367,11 @@ public class BBSRendering
         return !shaderShadowEnabled && isIrisShadowPass();
     }
 
+    public static void setWorldDiffuseViewMatrix(Matrix4f view)
+    {
+        BBSRenderingWorldPass.setWorldDiffuseViewMatrix(view);
+    }
+
     public static void setupWorldLevelDiffuseLighting()
     {
         BBSRenderingWorldPass.setupWorldLevelDiffuseLighting();
@@ -377,6 +380,11 @@ public class BBSRendering
     public static void setupMatchingWorldDiffuseLighting()
     {
         BBSRenderingWorldPass.setupMatchingWorldDiffuseLighting();
+    }
+
+    public static void setupMatchingLocalDiffuseLighting()
+    {
+        BBSRenderingWorldPass.setupMatchingLocalDiffuseLighting();
     }
 
     public static int resolveEntityBlockLight(IEntity entity, int fallback)

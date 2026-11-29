@@ -162,7 +162,7 @@ final class ModelBlockWorldOverlay
 
         this.worldRenderContext = context;
         this.lastProjection.set(RenderSystem.getProjectionMatrix());
-        this.lastView.set(BBSRendering.camera);
+        this.lastView.set(context.matrixStack().peek().getPositionMatrix());
 
         Camera camera = context.camera();
         Vec3d pos = camera.getPos();

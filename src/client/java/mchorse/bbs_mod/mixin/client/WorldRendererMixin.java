@@ -6,6 +6,9 @@ import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -28,6 +31,15 @@ import org.lwjgl.opengl.GL11;
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin
 {
+    @Inject(method = "render", at = @At("HEAD"))
+    private void bbs$captureDiffuseView(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f projectionMatrix, CallbackInfo ci)
+    {
+        if (!BBSRendering.isIrisShadowPass())
+        {
+            BBSRendering.setWorldDiffuseViewMatrix(matrices.peek().getPositionMatrix());
+        }
+    }
+
     @Inject(method = "render", at = @At(value = "INVOKE",
         target = "Lcom/mojang/blaze3d/systems/RenderSystem;getModelViewStack()Lnet/minecraft/client/util/math/MatrixStack;"))
     private void bbs$restoreEntityViewport(CallbackInfo ci)

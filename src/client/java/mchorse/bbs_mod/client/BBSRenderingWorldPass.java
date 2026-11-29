@@ -58,6 +58,8 @@ final class BBSRenderingWorldPass
 {
     private static final Vector3f WORLD_LEVEL_LIGHT_0 = new Vector3f(0.2F, 1.0F, -0.7F).normalize();
     private static final Vector3f WORLD_LEVEL_LIGHT_1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
+    private static final Matrix4f IDENTITY_VIEW = new Matrix4f();
+    private static final Matrix4f worldDiffuseView = new Matrix4f();
 
     private BBSRenderingWorldPass()
     {}
@@ -104,6 +106,7 @@ final class BBSRenderingWorldPass
 
         if (!fb.isCustomSize())
         {
+            worldDiffuseView.identity();
             BBSRendering.renderingWorld = false;
 
             return;
@@ -117,6 +120,7 @@ final class BBSRenderingWorldPass
             ScreenOverlayRenderer.render(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
         }
 
+        worldDiffuseView.identity();
         BBSRendering.renderingWorld = false;
     }
 
@@ -258,23 +262,51 @@ final class BBSRenderingWorldPass
         }
     }
 
+    static void setWorldDiffuseViewMatrix(Matrix4f view)
+    {
+        if (view == null)
+        {
+            worldDiffuseView.identity();
+        }
+        else
+        {
+            worldDiffuseView.set(view);
+        }
+    }
+
     static void setupWorldLevelDiffuseLighting()
     {
-        RenderSystem.setupLevelDiffuseLighting(WORLD_LEVEL_LIGHT_0, WORLD_LEVEL_LIGHT_1, new Matrix4f());
+        setupWorldLevelDiffuseLighting(BBSRendering.isRenderingOffscreen() ? IDENTITY_VIEW : worldDiffuseView);
+    }
+
+    static void setupWorldLevelDiffuseLighting(Matrix4f view)
+    {
+        RenderSystem.setupLevelDiffuseLighting(WORLD_LEVEL_LIGHT_0, WORLD_LEVEL_LIGHT_1, view == null ? IDENTITY_VIEW : view);
     }
 
     static void setupMatchingWorldDiffuseLighting()
     {
+        setupMatchingWorldDiffuseLighting(BBSRendering.isRenderingOffscreen() ? IDENTITY_VIEW : worldDiffuseView);
+    }
+
+    static void setupMatchingLocalDiffuseLighting()
+    {
+        setupMatchingWorldDiffuseLighting(IDENTITY_VIEW);
+    }
+
+    static void setupMatchingWorldDiffuseLighting(Matrix4f view)
+    {
         MinecraftClient client = MinecraftClient.getInstance();
+        Matrix4f matrix = view == null ? IDENTITY_VIEW : view;
 
         if (client != null && client.world != null && client.world.getDimensionEffects().isDarkened())
         {
-            DiffuseLighting.enableForLevel(new Matrix4f());
+            DiffuseLighting.enableForLevel(matrix);
 
             return;
         }
 
-        setupWorldLevelDiffuseLighting();
+        setupWorldLevelDiffuseLighting(matrix);
     }
 
     static int resolveEntityBlockLight(IEntity entity, int fallback)

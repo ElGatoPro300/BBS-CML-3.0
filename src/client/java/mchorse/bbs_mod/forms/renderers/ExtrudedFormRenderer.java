@@ -94,8 +94,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             shading = true;
         }
 
+        Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(true)
+            ? GameRenderer::getRenderTypeEntityTranslucentProgram
+            : BBSShaders::getModel;
         Supplier<ShaderProgram> shader = this.getShader(context,
-            shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexLightmapColorProgram,
+            shading ? mainShader : GameRenderer::getPositionTexLightmapColorProgram,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 

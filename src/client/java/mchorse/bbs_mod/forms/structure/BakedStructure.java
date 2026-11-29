@@ -20,6 +20,7 @@ import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormatElement;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.block.BlockRenderManager;
 import net.minecraft.client.render.model.BakedModel;
@@ -675,7 +676,7 @@ public class BakedStructure
 
         built.release();
 
-        return new BakedBuffer(copy, count);
+        return copy == null ? null : new BakedBuffer(copy, count);
     }
 
     public static ByteBuffer normalize(ByteBuffer source, VertexFormat format, int count)
@@ -691,7 +692,57 @@ public class BakedStructure
             return copy;
         }
 
-        return null;
+        int posOffset = -1;
+        int colorOffset = -1;
+        int uvOffset = -1;
+        int lightOffset = -1;
+        int normalOffset = -1;
+        int offset = 0;
+
+        for (VertexFormatElement element : format.getElements())
+        {
+            if (element.getType() == VertexFormatElement.Type.POSITION)
+            {
+                posOffset = offset;
+            }
+            else if (element.getType() == VertexFormatElement.Type.COLOR)
+            {
+                colorOffset = offset;
+            }
+            else if (element.getType() == VertexFormatElement.Type.UV && element.getUvIndex() == 0)
+            {
+                uvOffset = offset;
+            }
+            else if (element.getType() == VertexFormatElement.Type.UV && element.getUvIndex() == 2)
+            {
+                lightOffset = offset;
+            }
+            else if (element.getType() == VertexFormatElement.Type.NORMAL)
+            {
+                normalOffset = offset;
+            }
+
+            offset += element.getByteLength();
+        }
+
+        if (posOffset < 0 || colorOffset < 0 || uvOffset < 0 || lightOffset < 0 || normalOffset < 0)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            int src = base + i * stride;
+            int dst = i * BakedBuffer.STRIDE;
+
+            copy.put(dst, source, src + posOffset, 12);
+            copy.put(dst + 12, source, src + colorOffset, 4);
+            copy.put(dst + 16, source, src + uvOffset, 8);
+            copy.put(dst + 24, source, src + lightOffset, 4);
+            copy.put(dst + 28, source, src + normalOffset, 3);
+        }
+
+        return copy;
     }
 
     private static void emitVertex(VertexConsumer out, float x, float y, float z, int r, int g, int b, int a,

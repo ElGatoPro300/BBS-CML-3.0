@@ -249,7 +249,7 @@ public abstract class UIModelRenderer extends UIElement
                 Matrix3f lightingNormals = new Matrix3f();
                 this.transform.normal(lightingNormals);
                 stack.peek().getNormalMatrix().set(lightingNormals);
-                BBSRendering.setupMatchingWorldDiffuseLighting();
+                BBSRendering.setupMatchingLocalDiffuseLighting();
                 if (this.grid)
                 {
                     this.renderGrid(context);
