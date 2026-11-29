@@ -15,6 +15,8 @@ import mchorse.bbs_mod.utils.resources.PbrLinks;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
+import net.minecraft.client.render.BufferRenderer;
 
 import org.joml.Matrix3f;
 
@@ -137,6 +139,37 @@ public final class FramebufferEmission
         {
             NORMAL_BY_ALBEDO.put(albedo.id, normal.id);
             found = true;
+        }
+    }
+
+    /**
+     * A variant of a texture with the PBR values of a Material modifier, bound by itself (not by its link) while the buffer is filled: its specular is the one Iris keeps for it (made from the values),
+     * and its normal the {@code _n} of the texture it was made from, only when that one has it. The normal Iris keeps for a variant with no {@code _n} is a wrapper of the default one, which counts as
+     * a normal and would make the model write its geometric normal instead of the flat one of a texture with no {@code _n}.
+     */
+    public static void claimVariant(int variantId, Link albedo)
+    {
+        int[] companions = IrisUtils.atlasCompanions(variantId);
+        Texture normal = companionOf(albedo, PbrLinks.NORMAL, NORMALS);
+
+        if (companions != null && companions[0] != 0)
+        {
+            BY_ALBEDO.put(variantId, companions[0]);
+            found = true;
+        }
+        else
+        {
+            BY_ALBEDO.remove(variantId);
+        }
+
+        if (normal != null)
+        {
+            NORMAL_BY_ALBEDO.put(variantId, normal.id);
+            found = true;
+        }
+        else
+        {
+            NORMAL_BY_ALBEDO.remove(variantId);
         }
     }
 
@@ -510,6 +543,41 @@ public final class FramebufferEmission
         {
             GL30.glEnablei(GL11.GL_BLEND, 1);
             blendFunc(1, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        }
+    }
+
+    /**
+     * Draws a mesh built on the CPU with the program set now (a model with shape keys, or one whose config keeps it off the VAOs: the parts of OBJ files often bring shape keys) with the hooks of the fill
+     * around it, as {@code ModelVAORenderer} does for the VAOs: without them the attachments stayed closed and the model wrote no emission, roughness, reflectance or normal inside a framebuffer form.
+     */
+    public static void drawCpuMesh(BuiltBuffer built)
+    {
+        ShaderProgram shader = RenderSystem.getShader();
+
+        /* The vertices built on the CPU carry their normals turned already: the program of the model must not turn them again with the matrix the last VAO left (only inside a fill, where its normal
+         * is written for the pack) */
+        if (active && shader != null && shader == BBSShaders.getModel())
+        {
+            GlUniform normals = shader.getUniform("NormalMat");
+
+            if (normals != null)
+            {
+                normals.set(new Matrix3f());
+            }
+        }
+
+        if (shader != null)
+        {
+            onProgram(shader);
+        }
+
+        try
+        {
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
+        finally
+        {
+            afterDraw();
         }
     }
 

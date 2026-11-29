@@ -193,7 +193,7 @@ public final class ModelFormWorldDraw
                 ColorPassPlan bodyPlan = ColorElementPlans.bodyOf(colorPlan);
 
                 color.a = bodyPlan.alphaOfForm(color.a);
-                poseAlphas = ColorLimbAlpha.apply(model.model, bodyPlan);
+                poseAlphas = ColorLimbAlpha.apply(model, bodyPlan);
             }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
