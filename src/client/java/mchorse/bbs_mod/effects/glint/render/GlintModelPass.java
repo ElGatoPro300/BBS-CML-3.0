@@ -447,12 +447,21 @@ public final class GlintModelPass
     }
 
     /** Runs a draw restricted to the limbs a layer names: the groups of a cubic model, the bones of a BOBJ one. */
+    /**
+     * @return the limb a group of a cubic model answers to: a group made by the split of the materials of an OBJ part ({@code <bone>/material_<n>}, a child of its bone) is the bone it came
+     *         from, which is the limb a modifier names
+     */
+    private static String limbOf(ModelGroup group)
+    {
+        return group.parent != null && group.meshes.size() > 0 && group.cubes.isEmpty() && group.id.startsWith(group.parent.id + "/material_") ? group.parent.id : group.id;
+    }
+
     private static void limbs(Set<String> limbs, Object model, Runnable draw)
     {
         if (model instanceof Model cubic)
         {
             ModelPoseSnapshot.capture(cubic.getAllGroups())
-                .restrictVisible((group) -> limbs.contains(LimbTarget.boneId(group.id)))
+                .restrictVisible((group) -> limbs.contains(LimbTarget.boneId(limbOf(group))))
                 .during(draw);
         }
         else if (model instanceof BOBJModel bobj && bobj.getVao() != null)

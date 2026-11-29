@@ -723,8 +723,12 @@ public final class OutlineGeometryRenderer
                 {
                     OutlineLayerPaint paint = this.meshPainter(group);
 
+                    /* The glint over the hull: the shells of cubes are cut to their texels by their geometry, so the walk of the glint draws them with no mask (see redraw); the hull of meshes is
+                     * the whole mesh pushed out, so its glint is cut by the image of its group, as the color of the hull is */
+                    Link image = this.redraw == Redraw.PLAIN ? OutlineMeshShellDraw.imageOf(this.instance, group, this.texture) : null;
+
                     paint.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
-                        GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces)), true, layer.style(), layer.inflate(), opacity);
+                        OutlineMeshShellDraw.glintMasked(program, image, () -> GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces))), true, layer.style(), layer.inflate(), opacity);
                 }
             }
         }

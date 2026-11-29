@@ -1,6 +1,6 @@
 # Outline (Geometry) on the OBJ meshes of cubic models — blueprint
 
-> **Status:** **Plan approved by the author (November 2026, P-OM1 to P-OM7 accepted). OM0 ✅ (reading, docs only), OM1 ✅ (compiled), OM2 ✅ (compiled; to be tested on a composite by the user who reported it), OM3 ✅ (compiled, same), OM4 ✅ (reviewed, no change needed), OM5 ✅ (compiled), OM6 ✅ (reviewed, no change needed); OM7 onwards not implemented.** One phase per request: implement a phase, stop, wait for the author to test and commit; each phase is marked ✅ here when it lands.
+> **Status:** **Plan approved by the author (November 2026, P-OM1 to P-OM7 accepted). OM0 ✅ (reading, docs only), OM1 ✅ (compiled), OM2 ✅ (compiled; to be tested on a composite by the user who reported it), OM3 ✅ (compiled, same), OM4 ✅ (reviewed, no change needed), OM5 ✅ (compiled), OM6 ✅ (reviewed, no change needed), OM7 ✅ (compiled); OM8 not implemented.** One phase per request: implement a phase, stop, wait for the author to test and commit; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (BOBJ hull OB1/OB1b, recorded hulls of blocks, items and structures), [framebuffer-pbr-blueprint.md](framebuffer-pbr-blueprint.md) (FP13 to FP18: the outline and the PBR inside a framebuffer form), [color-modifiers-blueprint.md](color-modifiers-blueprint.md).
 
 ## 1. Problem
@@ -52,7 +52,7 @@ Each `ModelMesh` of a group gets a hull built like `OutlineRecordedHull` (rest p
 | **OM4** ✅ | High | **Glow, halo and bloom.** The halo (capture with the own program for layers that vary), negative glow, luminous base; with a shader pack: the pack program route (`usesPackProgram`, `PackBodyMask`, `PackEmission` boost) as the cube shells get it. | Luminous and glowing outlines on an OBJ part, with and without a pack, every color mode |
 | **OM5** ✅ | High | **Color modifiers of the form.** The redraws `FIRST` (tint, paint, grade: the shells through the program of the effect, gradient in vertices), `PAINT` (luminous paint and glow of the form over the outline) on the mesh hull, with and without a pack. | A composite with a tint, a paint, a grade and a glow, and an outline on its OBJ part |
 | **OM6** ✅ | Medium | **Framebuffer form.** Everything of FP13 to FP16 on the mesh hull inside a buffer: own emission of layers that vary (scoped per draw), `OutlineEmission` of `model.fsh` for the `FIRST` redraw, the flat redraw of solid layers, the cut of the glow by the silhouette of the material image; the CPU path of a model with shape keys (FP18). | The same composite inside a framebuffer form with a pack: bloom in the colors of the outline, nothing outside the visible texels |
-| **OM7** | Medium | **Glint, translucency, body parts, soft queue.** Glint over the mesh hull (`Redraw.PLAIN`, mask by the material image), translucent forms (soft queue, `ModelFormSoftDraw`), premask of the group and body parts, UI previews; the outline must not show in the picking pass. | Glint on an OBJ part with an outline; a translucent composite; a composite as a body part of another form |
+| **OM7** ✅ | Medium | **Glint, translucency, body parts, soft queue.** Glint over the mesh hull (`Redraw.PLAIN`, mask by the material image), translucent forms (soft queue, `ModelFormSoftDraw`), premask of the group and body parts, UI previews; the outline must not show in the picking pass. | Glint on an OBJ part with an outline; a translucent composite; a composite as a body part of another form |
 | **OM8** | Low | **Closure.** Performance on large OBJ meshes (weld and push per width and per change of shape keys), limits written down, the coverage table of the outline blueprint updated. | — |
 
 ## 6. Risks and open questions
@@ -157,3 +157,19 @@ The hull of the meshes is painted by the same `OutlineLayerPaint` as the shells 
 **Limits.** Not seen in game (no composite at hand).
 
 **To test in game (shader pack):** a composite inside a framebuffer form with a luminous outline on its OBJ part in solid, gradient, rainbow over the model and Faces, with and without a glow, and with a tint: the bloom has the colors of the outline and stays on the opaque texels of the material.
+
+### OM7 ✅: glint, translucency, body parts and previews (compiled; test in game pending, on a composite)
+
+**Fixed: the glint over the hull covered the transparent texels of its material.** The walk of the glint over the shells (`Redraw.PLAIN`) runs with no mask and a white image in the slot of the mask for a cubic model (`OutlineGeometryRenderer#redraw`), because the shells of cubes are cut to their texels by their geometry. The hull of meshes is not (OM2), so its glint covered the layers its material leaves empty. `OutlineMeshShellDraw#glintMasked` draws the glint of each hull with the image of its group in the slot of the mask (read by the own program of the glint) and opens the mask by alpha of the glint program of a pack (`GlintAlphaMask`, where the patch reached it); the UV of the hull are the ones of the mesh.
+
+**Fixed: the glint in Limb scope did not reach the OBJ parts.** `GlintModelPass#limbs` keeps visible the groups whose id is a limb of the layer; a material group (`<bone>/material_<n>`, a child of its bone with meshes only) answers now to its bone (`limbOf`), as the color effects (OM5) and the outline (OM2) do. The Visual outline in Limb scope (`OutlineCaptureGroup`) has the same lookup and is left as it is (another modifier).
+
+**Reviewed (no change).**
+- **Translucent forms and limbs.** `ModelFormSoftDraw#deferBones` takes every group with cubes or meshes, the pieces of a limb include the one of its meshes (`CubicVAOBuilderRenderer`), and the outline of soft limbs goes through `shellPieces`, which walks the groups with meshes too. The alpha of a material group follows its bone (`ColorLimbAlpha`, OM5). The pose of the hulls is the one of the form drawn in the frame: the queue runs in the same frame.
+- **Body parts and the silhouette of the group.** The premask and the silhouette of the body draw the meshes in every path (OM0); a composite as a body part goes through the same pipeline.
+- **Picking.** The outline tables are null while a stencil map is drawn, so no hull is drawn in the picking pass.
+- **UI previews.** `ModelFormUiPreview` draws through `ModelFormDrawPipeline#renderModel`, which poses the hulls.
+
+**Limits.** (1) The hulls of a model shared by two forms with other shape keys take the pose of the form drawn last for draws queued after the frame (OM2, limit 1). (2) Not seen in game.
+
+**To test in game:** a composite with a glint over its outline (the glint stays on the opaque texels of the OBJ part); a glint in Limb scope on the bone of an OBJ part; a translucent composite and a translucent limb with an OBJ part, with an outline; a composite as a body part; the preview of the form editor.
