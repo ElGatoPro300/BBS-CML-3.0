@@ -124,6 +124,7 @@
         "IsolatedParticleSoundMixin",
         "IsolatedParticleMathMixin",
         "SecondaryCameraAccessor",
+        "ShaderProgramBlendMixin",
         "ShaderProgramWindowAccessor",
         "iris.IrisPipelineManagerAccessor",
         "iris.IrisSecondaryTerrainProgramsMixin",

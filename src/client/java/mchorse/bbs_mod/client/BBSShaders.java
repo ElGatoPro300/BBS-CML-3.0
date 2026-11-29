@@ -224,6 +224,15 @@ public class BBSShaders
         return softArmorGlint;
     }
 
+    /**
+     * Shaders whose blend state is controlled dynamically by the caller via {@code RenderSystem}
+     * (matching 1.21.1 behavior where {@code ShaderProgram#bind()} no longer applies {@code GlBlendState}).
+     */
+    public static boolean keepsCallerBlend(ShaderProgram program)
+    {
+        return program != null && (program == enchantGlint || program == softArmorGlint || program == particleMask);
+    }
+
     /** The program of the outline that writes the radiance of a halo, as the capture of a glow does (no blending of its own). */
     public static ShaderProgram getOutlineGeometryCapture()
     {
