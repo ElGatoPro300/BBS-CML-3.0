@@ -15,8 +15,8 @@ import mchorse.bbs_mod.utils.resources.PbrLinks;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
 import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.BuiltBuffer;
 
 import org.joml.Matrix3f;
 
