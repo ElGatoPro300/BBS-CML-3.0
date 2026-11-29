@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.render;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.resources.Link;
@@ -11,7 +12,6 @@ import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -86,7 +86,8 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
             builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             boolean result = this.renderer.renderGroup(builder, stack, group, model);
             BuiltBuffer buffer = builder.endNullable();
-            if (buffer != null) BufferRenderer.drawWithGlobalProgram(buffer);
+            /* With the hooks of a framebuffer form being filled: the texture of the material of the group is bound, so its _s and _n are found */
+            if (buffer != null) FramebufferEmission.drawCpuMesh(buffer);
 
             return result;
         }
