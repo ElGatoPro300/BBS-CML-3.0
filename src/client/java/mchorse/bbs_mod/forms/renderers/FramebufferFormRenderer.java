@@ -383,7 +383,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         if (bakeWorldLighting)
         {
-            BBSRendering.setupMatchingWorldDiffuseLighting();
+            BBSRendering.setupMatchingLocalDiffuseLighting();
         }
         else
         {
@@ -486,7 +486,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             if (bakeWorldLighting)
             {
-                BBSRendering.setupMatchingWorldDiffuseLighting();
+                BBSRendering.setupMatchingLocalDiffuseLighting();
             }
             else
             {
