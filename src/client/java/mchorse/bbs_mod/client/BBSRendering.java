@@ -22,6 +22,7 @@ import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.VertexConsumer;
@@ -172,6 +173,12 @@ public class BBSRendering
 
     public static void startTick()
     {
+        /* The client ticks while the game is paused but the world does not, so the model blocks would not be captured again: they are kept as they were (the shadows of their forms are drawn from this set) */
+        if (MinecraftClient.getInstance().isPaused())
+        {
+            return;
+        }
+
         capturedModelBlocks.clear();
     }
 
