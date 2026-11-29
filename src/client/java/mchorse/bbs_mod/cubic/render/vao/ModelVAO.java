@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
 import net.minecraft.client.render.VertexFormat;
@@ -484,7 +485,10 @@ public class ModelVAO implements IModelVAO
         if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         else GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
 
+        int[] glintBlend = GlintModelPass.beforeDraw();
+
         GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+        GlintModelPass.afterDraw(glintBlend);
 
         GL30.glBindVertexArray(0);
     }

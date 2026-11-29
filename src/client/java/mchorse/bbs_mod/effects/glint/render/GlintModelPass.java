@@ -542,9 +542,39 @@ public final class GlintModelPass
     }
 
     /**
+     * Called right before the geometry of a glint with the program of the game is drawn. Iris holds the blend while it draws a program of a translucent pass (a mixin of its on GlStateManager
+     * leaves the calls that change it with no effect), so the sum the glint sets before its draw does not stand: the draw gets alpha blending and replaces the color under it, weighted by its
+     * own alpha. The sum is set here with the call of OpenGL itself, which that hold does not reach.
+     *
+     * @return the blend to give back to {@link #afterDraw}, or {@code null} when nothing was changed
+     */
+    public static int[] beforeDraw()
+    {
+        if (!layerOfGame)
+        {
+            return null;
+        }
+
+        int[] saved = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+
+        GL14.glBlendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+
+        return saved;
+    }
+
+    public static void afterDraw(int[] saved)
+    {
+        if (saved != null)
+        {
+            GL14.glBlendFuncSeparate(saved[0], saved[1], saved[2], saved[3]);
+        }
+    }
+
+    /**
      * A flat bone has two faces in one plane, turned opposite ways: the glint draws both (the culling is off for it) and the one of the far side, whose texture is another part of the skin
      * (turned or mirrored), showed through the near one as a ghost. With the culling on only the face that looks at the viewer is drawn, as the closed cubes show their near faces.
      */
+
     private static void facing()
     {
         if (modelRoute)

@@ -641,7 +641,9 @@ public class BOBJModelVAO
 
         if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling)
         {
+            int[] glintBlend = GlintModelPass.beforeDraw();
             GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+            GlintModelPass.afterDraw(glintBlend);
             return;
         }
 
@@ -731,7 +733,9 @@ public class BOBJModelVAO
             else RenderSystem.disableCull();
         }
 
+        int[] glintBlend = GlintModelPass.beforeDraw();
         GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+        GlintModelPass.afterDraw(glintBlend);
 
         if (culling != MaterialCulling.MODEL)
         {
