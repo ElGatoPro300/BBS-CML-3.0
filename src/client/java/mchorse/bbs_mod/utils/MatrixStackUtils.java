@@ -19,6 +19,7 @@ public class MatrixStackUtils
 
     private static Matrix4f oldProjection = new Matrix4f();
     private static Matrix4f oldMV = new Matrix4f();
+    private static Matrix4f oldStackMV = new Matrix4f();
     private static Matrix3f oldInverse = new Matrix3f();
 
     public static void scaleStack(MatrixStack stack, float x, float y, float z)
@@ -55,10 +56,9 @@ public class MatrixStackUtils
 
         MatrixStack renderStack = RenderSystem.getModelViewStack();
 
-        renderStack.push();
+        oldStackMV.set(renderStack.peek().getPositionMatrix());
         renderStack.loadIdentity();
         RenderSystem.applyModelViewMatrix();
-        renderStack.pop();
     }
 
     public static void restoreMatrices()
@@ -69,11 +69,10 @@ public class MatrixStackUtils
 
         MatrixStack renderStack = RenderSystem.getModelViewStack();
 
-        renderStack.push();
         renderStack.loadIdentity();
-        MatrixStackUtils.multiply(renderStack, oldMV);
+        renderStack.peek().getPositionMatrix().set(oldMV);
         RenderSystem.applyModelViewMatrix();
-        renderStack.pop();
+        renderStack.peek().getPositionMatrix().set(oldStackMV);
     }
 
     public static void applyTransform(MatrixStack stack, Transform transform)
