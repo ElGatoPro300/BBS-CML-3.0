@@ -1,6 +1,6 @@
 # Outline (Geometry) on the OBJ meshes of cubic models — blueprint
 
-> **Status:** **Plan approved by the author (November 2026, P-OM1 to P-OM7 accepted). OM0 ✅ (reading, docs only), OM1 ✅ (compiled), OM2 ✅ (compiled; to be tested on a composite by the user who reported it), OM3 ✅ (compiled, same), OM4 ✅ (reviewed, no change needed), OM5 ✅ (compiled), OM6 ✅ (reviewed, no change needed), OM7 ✅ (compiled); OM8 not implemented.** One phase per request: implement a phase, stop, wait for the author to test and commit; each phase is marked ✅ here when it lands.
+> **Status:** **Plan approved by the author (November 2026, P-OM1 to P-OM7 accepted). OM0 ✅ (reading, docs only), OM1 ✅ (compiled), OM2 ✅ (compiled; to be tested on a composite by the user who reported it), OM3 ✅ (compiled, same), OM4 ✅ (reviewed, no change needed), OM5 ✅ (compiled), OM6 ✅ (reviewed, no change needed), OM7 ✅ (compiled), OM8 ✅ (closure). **The series is closed**; what is left is the test on a real composite.** One phase per request: implement a phase, stop, wait for the author to test and commit; each phase is marked ✅ here when it lands.
 > Related: [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) (BOBJ hull OB1/OB1b, recorded hulls of blocks, items and structures), [framebuffer-pbr-blueprint.md](framebuffer-pbr-blueprint.md) (FP13 to FP18: the outline and the PBR inside a framebuffer form), [color-modifiers-blueprint.md](color-modifiers-blueprint.md).
 
 ## 1. Problem
@@ -53,7 +53,7 @@ Each `ModelMesh` of a group gets a hull built like `OutlineRecordedHull` (rest p
 | **OM5** ✅ | High | **Color modifiers of the form.** The redraws `FIRST` (tint, paint, grade: the shells through the program of the effect, gradient in vertices), `PAINT` (luminous paint and glow of the form over the outline) on the mesh hull, with and without a pack. | A composite with a tint, a paint, a grade and a glow, and an outline on its OBJ part |
 | **OM6** ✅ | Medium | **Framebuffer form.** Everything of FP13 to FP16 on the mesh hull inside a buffer: own emission of layers that vary (scoped per draw), `OutlineEmission` of `model.fsh` for the `FIRST` redraw, the flat redraw of solid layers, the cut of the glow by the silhouette of the material image; the CPU path of a model with shape keys (FP18). | The same composite inside a framebuffer form with a pack: bloom in the colors of the outline, nothing outside the visible texels |
 | **OM7** ✅ | Medium | **Glint, translucency, body parts, soft queue.** Glint over the mesh hull (`Redraw.PLAIN`, mask by the material image), translucent forms (soft queue, `ModelFormSoftDraw`), premask of the group and body parts, UI previews; the outline must not show in the picking pass. | Glint on an OBJ part with an outline; a translucent composite; a composite as a body part of another form |
-| **OM8** | Low | **Closure.** Performance on large OBJ meshes (weld and push per width and per change of shape keys), limits written down, the coverage table of the outline blueprint updated. | — |
+| **OM8** ✅ | Low | **Closure.** Performance on large OBJ meshes (weld and push per width and per change of shape keys), limits written down, the coverage table of the outline blueprint updated. | — |
 
 ## 6. Risks and open questions
 
@@ -173,3 +173,17 @@ The hull of the meshes is painted by the same `OutlineLayerPaint` as the shells 
 **Limits.** (1) The hulls of a model shared by two forms with other shape keys take the pose of the form drawn last for draws queued after the frame (OM2, limit 1). (2) Not seen in game.
 
 **To test in game:** a composite with a glint over its outline (the glint stays on the opaque texels of the OBJ part); a glint in Limb scope on the bone of an OBJ part; a translucent composite and a translucent limb with an OBJ part, with an outline; a composite as a body part; the preview of the form editor.
+
+### OM8 ✅: closure
+
+**Cost.** Measured on no model (none at hand); by reading: the hull of a material group is made once (`OutlineHullLayout`: weld, miter, copies and walls, linear in the vertices), a width costs one push over its vertices, and a change of the shape keys one more per width kept (at most six widths per group, the oldest deleted). The drawing is one `renderRange` per group and layer, as the shells of cubes. The case to watch is a large OBJ with animated shape keys and an animated width together, which pushes every frame; no cap was added, since nothing measured asks for one.
+
+**Limits of the series (all of them, from the phases above).**
+1. A shape key that moves the UV does not move the UV of the hull: the cut by the texture follows the rest UV (OM1).
+2. The hulls belong to the `ModelInstance`, shared by every form of a model: two forms of one composite with other shape key values pose them twice a frame, and a draw queued after the frame takes the pose of the form drawn last (OM2).
+3. In a group with cubes and meshes, both kinds of shells are ordered among the groups as one size (OM2).
+4. A triangle whose U spans more than 1.5 crosses the code of a side of the program of the outline (OM3); the hull of a BOBJ mesh reads the U the same way and was not changed.
+5. The Visual outline in Limb scope (`OutlineCaptureGroup`) looks the material groups up by their own id (OM5, OM7): another modifier.
+6. Nothing of the series was seen in game: every phase has its test written in its section, to be run on a composite.
+
+**Coverage.** The table of section 1 of [outline-geometry-all-forms-blueprint.md](outline-geometry-all-forms-blueprint.md) has a row for the OBJ meshes of cubic models.
