@@ -29,8 +29,6 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
-import org.joml.Matrix4f;
-
 import java.io.File;
 import java.util.Collections;
 import java.util.HashSet;
@@ -53,8 +51,6 @@ public class BBSRendering
     public static boolean renderingWorld;
 
     public static int lastAction;
-
-    public static final Matrix4f camera = new Matrix4f();
 
     private static boolean iris;
     private static boolean sodium;
