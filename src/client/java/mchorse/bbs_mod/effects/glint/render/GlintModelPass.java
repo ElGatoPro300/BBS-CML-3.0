@@ -72,6 +72,10 @@ public final class GlintModelPass
     private static boolean maskedModel;
     /* Whether the glint being drawn is the one of a cubic model: a soft one (translucent) tests less or equal, so the depth of the body no longer cuts it to the texels the skin draws */
     private static boolean cubicModel;
+    /* Whether the glint being drawn is the one of a flat form (a billboard, an image): no model, its image is the texture the glint is cut by */
+    private static boolean flatForm;
+    /* The matrix the quad of a flat form is drawn with (its positions are written transformed), for the Form mapping made by the program of a pack when the glint is cut by the image */
+    private static Matrix4f flatRoot;
     /* Whether the glint being drawn is the one of a BOBJ model: with a pack its program cuts it by the alpha of the texture of the model and makes the Form mapping itself (see GlintAlphaMask) */
     private static boolean bobjModel;
     /* Whether the glint being drawn is the one over the hull of a recorded mesh (a block, an item, a structure): the UV of its vertices is the texel of the atlas, which the program of a pack
@@ -349,6 +353,8 @@ public final class GlintModelPass
          * exact test, which leaves the glint on the texels the body drew */
         modelRoute = hasFlatBones(model);
         cubicModel = model instanceof Model;
+        flatForm = model == null && modelTexture > 0;
+        flatRoot = flatForm ? new Matrix4f(root.peek().getPositionMatrix()) : null;
         bobjModel = model instanceof BOBJModel;
 
         try
@@ -376,6 +382,8 @@ public final class GlintModelPass
         {
             modelRoute = false;
             cubicModel = false;
+            flatForm = false;
+            flatRoot = null;
             bobjModel = false;
         }
     }
@@ -493,13 +501,24 @@ public final class GlintModelPass
         /* A BOBJ mesh: the texel of the vertices stays in the UV (the mask reads it) and the program makes the Form mapping itself, with the matrix that takes the positions of the mesh to the space of
          * the form (the mesh is drawn turned half a turn around Y); where the program was not patched the UV is the position projected on its face, as before */
         Matrix4f toForm = bobjModel && form ? new Matrix4f().rotateY((float) Math.PI) : recordedHull && form ? hullToForm != null ? new Matrix4f(hullToForm) : new Matrix4f() : null;
+        /* The glint of a translucent flat form is cut by its image: the quad keeps the texel of the image in its UV and the program makes the Form mapping with the matrix to the form of the quad
+         * (written with transformed positions, see withHullToForm); with the Form mapping and no such matrix the UV of the quad is the pattern, so the mask cannot read the image and is left out */
+        boolean flatMask = flatForm && SoftArmorPolicy.isSoft(opacity) && (!form || hullToForm != null || flatRoot != null);
+
+        if (flatMask && form)
+        {
+            /* The inverse of the matrix of the quad takes its positions back to the plane of the image, the plane the Form mapping of the quad reads (twice the position, as the program does) */
+            toForm = hullToForm != null ? new Matrix4f(hullToForm) : Math.abs(flatRoot.determinant()) > 1.0E-12F ? new Matrix4f(flatRoot).invert() : new Matrix4f();
+        }
 
         /* The silhouette of the body (the glint over the shells of a body that is translucent or hidden): the program of the pack, when the patch of ColorMaskShaderTransformer / GlintAlphaMask reached
          * it, leaves out what the silhouette covers, so the glint stays in the pass of the pack and the shells keep its bloom. The hull of a recorded mesh sets it by itself */
         ShaderProgram glintProgram = program.get();
         PackBodyMask hiddenBy = bodyMask != 0 && !recordedHull && PackBodyMask.supports(glintProgram) ? new PackBodyMask(glintProgram, bodyMask, 1) : null;
 
-        try (PackBodyMask hidden = hiddenBy; UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel || bobjModel || recordedHull || cubicModel && SoftArmorPolicy.isSoft(opacity) ? new GlintAlphaMask(program.get(), modelTexture, toForm) : null)
+        /* A translucent flat form writes no depth to be equal to, so its glint tests less or equal: without the mask by the alpha of its image the glint covered the whole quad, its
+         * transparent texels included */
+        try (PackBodyMask hidden = hiddenBy; UniformScope scope = new UniformScope(style); GlintAlphaMask mask = modelRoute || maskedModel || bobjModel || recordedHull || (cubicModel && SoftArmorPolicy.isSoft(opacity) || flatMask) ? new GlintAlphaMask(program.get(), modelTexture, toForm) : null)
         {
             facing();
             bindGlintTexture(style, family);
