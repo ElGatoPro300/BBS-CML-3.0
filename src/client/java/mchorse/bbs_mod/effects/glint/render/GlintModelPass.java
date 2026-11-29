@@ -1,11 +1,9 @@
 package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -13,7 +11,6 @@ import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
-import mchorse.bbs_mod.forms.renderers.model.BobjPoseSnapshot;
 import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -49,7 +46,6 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -66,9 +62,6 @@ import java.util.function.Supplier;
  */
 public final class GlintModelPass
 {
-    /** The opacity under which a form or a limb counts as translucent for the glint of a pack (see {@link #deferTranslucent}). */
-    private static final float OPAQUE = 0.999F;
-
     private static boolean formUv;
     private static boolean formUvSupported;
     private static boolean mirroringFormUv;
@@ -103,43 +96,6 @@ public final class GlintModelPass
 
     private GlintModelPass()
     {}
-
-    /** The scopes of this class a caller opened around a glint (the mapping, the matrices to the form, the explicit UV), captured for a glint drawn later from a queue. */
-    private record Scope(boolean formUvSupported, boolean mirroringFormUv, Matrix4f viewToFormOverride, boolean explicitUv, boolean derivedNormals, Matrix4f hullToForm, boolean beforeBody)
-    {
-        static Scope capture()
-        {
-            return new Scope(GlintModelPass.formUvSupported, GlintModelPass.mirroringFormUv, GlintModelPass.viewToFormOverride == null ? null : new Matrix4f(GlintModelPass.viewToFormOverride),
-                GlintModelPass.explicitUv, GlintModelPass.derivedNormals, GlintModelPass.hullToForm == null ? null : new Matrix4f(GlintModelPass.hullToForm), GlintModelPass.beforeBody);
-        }
-
-        void during(Runnable draw)
-        {
-            Scope previous = capture();
-
-            this.apply();
-
-            try
-            {
-                draw.run();
-            }
-            finally
-            {
-                previous.apply();
-            }
-        }
-
-        private void apply()
-        {
-            GlintModelPass.formUvSupported = this.formUvSupported;
-            GlintModelPass.mirroringFormUv = this.mirroringFormUv;
-            GlintModelPass.viewToFormOverride = this.viewToFormOverride;
-            GlintModelPass.explicitUv = this.explicitUv;
-            GlintModelPass.derivedNormals = this.derivedNormals;
-            GlintModelPass.hullToForm = this.hullToForm;
-            GlintModelPass.beforeBody = this.beforeBody;
-        }
-    }
 
     /**
      * Runs a glint whose own program discards the fragments that a mask of the silhouette of the body covers (the glint over the outline
@@ -389,11 +345,6 @@ public final class GlintModelPass
             return;
         }
 
-        if (deferTranslucent(table, opacity, family, model, root, modelTexture, light, draw))
-        {
-            return;
-        }
-
         /* A model with flat bones has two faces in the plane of the depth the body wrote: the route of a pack tests less or equal for it, as the glint of a mob does. The other models keep the
          * exact test, which leaves the glint on the texels the body drew */
         modelRoute = hasFlatBones(model);
@@ -427,93 +378,6 @@ public final class GlintModelPass
             cubicModel = false;
             bobjModel = false;
         }
-    }
-
-    /**
-     * Under a shader pack, queues the glint of a translucent surface (a form under full opacity, a cubic model with a limb that has an opacity of its own) to be drawn after the pack composed
-     * the frame, with the own program of the glint, as the glint of the particles is. The glint program of the packs drawn over a translucent surface shows its pattern dark or with inverted
-     * colors and at full strength, and the own program cannot draw in the pass of the pack (Iris locks the color of the programs that are not its own and the target is not the one of the
-     * pack). What the draw reads is captured now: the pose of the model (the instance is shared by the forms of a model), the matrices of the root and the scopes of this class. A glint with a
-     * silhouette of the body (the one over the outline) is not queued here: that silhouette belongs to this moment (see ModelFormShellPass#deferShellGlint). The glint drawn after the frame has
-     * no light nor bloom of the pack.
-     *
-     * @return whether it was queued
-     */
-    private static boolean deferTranslucent(GlintTable table, float opacity, GlintFamily family, Object model, MatrixStack root, int modelTexture, int light, ModelSurfaceColorPass.Draw draw)
-    {
-        boolean pack = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld() && !ownForced;
-
-        if (!pack || bodyMask != 0 || BBSShaders.getEnchantGlint() == null || !(opacity < OPAQUE || hasTranslucentLimbs(model)))
-        {
-            return false;
-        }
-
-        /* Without the depth of the scene after the frame the glint would show through everything */
-        if (BBSSettings.postCompositeDepth != null && !BBSSettings.postCompositeDepth.get())
-        {
-            return false;
-        }
-
-        Consumer<Runnable> pose = poseOf(model);
-        MatrixStack copy = SoftFlatDraw.copyOf(root);
-        Scope scope = Scope.capture();
-
-        return SoftFlatDraw.deferPostComposite(false, false, true, () -> SoftFlatDraw.eyeDistanceSq(copy), () -> pose.accept(() -> scope.during(() ->
-        {
-            GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
-
-            gameRenderer.getLightmapTextureManager().enable();
-            gameRenderer.getOverlayTexture().setupOverlayColor();
-
-            try
-            {
-                forcingOwnProgram(() -> render(table, opacity, family, model, copy, modelTexture, light, draw));
-            }
-            finally
-            {
-                gameRenderer.getOverlayTexture().teardownOverlayColor();
-                gameRenderer.getLightmapTextureManager().disable();
-            }
-        })));
-    }
-
-    /** @return what puts the pose the model has now back while a queued draw runs (the instance of a model is shared by its forms), or a draw as it is for anything else */
-    private static Consumer<Runnable> poseOf(Object model)
-    {
-        if (model instanceof Model cubic)
-        {
-            ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
-
-            return pose::during;
-        }
-
-        if (model instanceof BOBJModel bobj)
-        {
-            BobjPoseSnapshot pose = BobjPoseSnapshot.capture(bobj.getArmature());
-
-            return pose::during;
-        }
-
-        return Runnable::run;
-    }
-
-    /** @return whether a group of a cubic model with something to draw has an opacity of its own below 1 (a Color Alpha in Limb scope, a pose) */
-    private static boolean hasTranslucentLimbs(Object model)
-    {
-        if (!(model instanceof Model cubic))
-        {
-            return false;
-        }
-
-        for (ModelGroup group : cubic.getAllGroups())
-        {
-            if (group.visible && (!group.cubes.isEmpty() || !group.meshes.isEmpty()) && group.color.a < OPAQUE)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /** @return whether a cubic model has a cube with no thickness (two coplanar faces); kept per model */

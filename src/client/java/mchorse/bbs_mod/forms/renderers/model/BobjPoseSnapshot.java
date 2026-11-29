@@ -17,7 +17,7 @@ import java.util.List;
  * its own pose back first and leave the armature as it found it. The matrices and the skinned mesh are rebuilt
  * from the bones when the model renders, so the bones are all that has to be kept.
  */
-public final class BobjPoseSnapshot
+final class BobjPoseSnapshot
 {
     private final BOBJArmature armature;
     private final List<BoneState> states = new ArrayList<>();
@@ -32,13 +32,13 @@ public final class BobjPoseSnapshot
         }
     }
 
-    public static BobjPoseSnapshot capture(BOBJArmature armature)
+    static BobjPoseSnapshot capture(BOBJArmature armature)
     {
         return new BobjPoseSnapshot(armature);
     }
 
     /** Runs {@code draw} with this pose on the bones, then restores the pose they had before. */
-    public void during(Runnable draw)
+    void during(Runnable draw)
     {
         BobjPoseSnapshot previous = capture(this.armature);
 

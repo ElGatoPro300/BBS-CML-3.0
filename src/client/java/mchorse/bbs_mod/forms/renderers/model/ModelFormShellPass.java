@@ -454,20 +454,16 @@ final class ModelFormShellPass
      *
      * @return whether it was queued; otherwise the caller draws it now, as it did
      */
-    /**
-     * @param translucent whether the outline is translucent: its glint goes after the frame even where the programs of the pack could mask it in their pass (the glint program of the pack made a
-     *                    translucent outline dark), and also from an entry of the soft queue (a translucent limb or form is drawn from there; the queue after the frame is another one)
-     */
-    boolean deferShellGlint(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, int[] firstMask, int[] shellMask, Runnable glintOver, boolean translucent)
+    boolean deferShellGlint(ModelInstance model, MatrixStack stack, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials, int[] firstMask, int[] shellMask, Runnable glintOver)
     {
         Consumer<Runnable> pose = poseOf(model);
 
-        if (pose == null || !canDrawAfterPack() || SoftReplay.isPostComposite() || !translucent && (packGlintMasks() || PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram())))
+        if (pose == null || !canDrawAfterPack() || SoftReplay.isPostComposite() || packGlintMasks() || PackBodyMask.supports(GameRenderer.getRenderTypeEntityTranslucentCullProgram()))
         {
             return false;
         }
 
-        if (!translucent && BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
+        if (BBSModClient.getSoftTransparency().getQueue().isFlushing() || BBSModClient.getSoftTransparency().getPostComposite().isFlushing())
         {
             return false;
         }
