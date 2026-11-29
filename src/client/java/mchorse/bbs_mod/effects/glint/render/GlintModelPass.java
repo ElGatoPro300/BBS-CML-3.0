@@ -593,7 +593,7 @@ public final class GlintModelPass
      */
     public static int[] beforeDraw()
     {
-        if (!layerOfGame)
+        if (!layerOfGame && !GlintContext.isDrawing())
         {
             return null;
         }
