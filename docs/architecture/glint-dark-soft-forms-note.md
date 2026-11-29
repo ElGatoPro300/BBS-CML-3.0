@@ -1,6 +1,6 @@
 # Dark glint on soft forms under a shader pack — root cause and fixes
 
-Status: fixed for model forms (cubic), billboards/quads and the geometry outline of cubic models. Open: BOBJ models, CPU meshes, mobs, labels, recorded block/item hulls (see "Not covered yet").
+Status: fixed for model forms (cubic and BOBJ), billboards/quads and the geometry outline of both. Open: CPU meshes, mobs, labels, recorded block/item hulls (see "Not covered yet") and one known limitation (see "Known limitation").
 
 ## Symptom
 
@@ -39,9 +39,20 @@ Fix: `GlintModelPass.fadedByLimb(opacity, draw)` multiplies the strength by `Sof
 4. The own program of the glint (`own()`) is a plain `ShaderProgram`, not an Iris one; it is not affected by the lock and does not use these hooks.
 5. Diagnose with the `discard` test on the glint program of the pack and a log of the blend at the draw before changing the pipeline.
 
+## BOBJ models
+
+- The blend fix already covers `BOBJModelVAO` (`beforeDraw`/`afterDraw` around its `glDrawArrays`).
+- With a pack the program of the glint has the format `POSITION_TEXTURE`: no color slot, so the alpha of a bone never reaches it as vertex alpha. `BOBJModelVAO.drawTextures` draws the glint in runs of one bone (the ranges of `BoneTextureRanges`) and `drawRange` fades the strength with the alpha of the bone through `fadedByLimb`. The fade has to wrap `setupUniforms` and `bind()`: the uniform is uploaded there, a fade around the draw call alone does nothing.
+- Without a pack the own program (`enchant_glint`) already fades by the alpha of the vertices, but `VertexAlpha` was only switched on for cubic models; it is on for BOBJ too (`cubicModel || bobjModel`).
+- The glint over the shells of a BOBJ under a pack must not be cut by the silhouette mask of the body (`ModelFormMeshPass.glintMask`). With the mask the glint of the whole outline disappeared as soon as the form had a soft limb; without it the glint covers the outline. The cause of the mask failing there was not found (a resolution or coordinate mismatch with the pack is the suspect). Both places that apply the mask have to agree: the `withBodyMask` scope and the mask argument of `OutlineGeometryRenderer.redraw`; removing only the scope changes nothing, because the redraw applies it by itself.
+
+## Known limitation
+
+With a shader pack, the outline of a soft BOBJ limb (alpha above 0, below 1) stays fully opaque around the limb: the glint fades, the color of the outline does not. It was left open on purpose. It might be a limitation of BOBJ with packs; it needs its own investigation (log the opacity the shells of that limb are drawn with).
+
 ## Not covered yet
 
-BOBJ models (limb alpha is stored per bone and drawn by another renderer, so `fadedByLimb` is not applied), CPU meshes (`FramebufferEmission.drawCpuMesh`), mobs (vanilla layers), labels, and recorded block/item hulls. The draws that go through `_drawElements` or the two VAOs already get the blend fix; the limb fade is the open part. Verify each in game before closing.
+CPU meshes (`FramebufferEmission.drawCpuMesh`), mobs (vanilla layers), labels, and recorded block/item hulls. The draws that go through `_drawElements` or the two VAOs already get the blend fix; the limb fade is the open part. The hull of a BOBJ mesh (`OutlineBobjHull`) is not faded per bone: a fade there was tried and did nothing. Verify each in game before closing.
 
 ## Related
 
