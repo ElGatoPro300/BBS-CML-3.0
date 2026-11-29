@@ -370,6 +370,11 @@ public class BBSShaders
     /** Infers the vertex format of a program in 1.21.4 where {@link ShaderProgram} no longer exposes {@code getFormat()}. */
     public static VertexFormat formatOf(ShaderProgram shader)
     {
+        if (shader != null && shader == getPickerBillboardNoShadingProgram())
+        {
+            return VertexFormats.POSITION_TEXTURE_LIGHT_COLOR;
+        }
+
         if (isPositionTextureProgram(shader))
         {
             return VertexFormats.POSITION_TEXTURE;
