@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render;
 
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -86,7 +87,7 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
             boolean result = this.renderer.renderGroup(builder, stack, group, model);
             BuiltBuffer buffer = builder.endNullable();
             /* With the hooks of a framebuffer form being filled: the texture of the material of the group is bound, so its _s and _n are found */
-            if (buffer != null) FramebufferEmission.drawCpuMesh(buffer);
+            if (buffer != null) GlintModelPass.fadedByLimb(group.color.a, () -> FramebufferEmission.drawCpuMesh(buffer));
 
             return result;
         }
