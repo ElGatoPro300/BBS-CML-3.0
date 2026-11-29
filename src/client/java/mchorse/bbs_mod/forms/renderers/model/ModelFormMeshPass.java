@@ -447,11 +447,19 @@ final class ModelFormMeshPass
         {
             int hidden = shellMask[0] != 0 ? shellMask[0] : firstMask[0];
 
-            if (hidden != 0 && (!VanillaFormColorPass.usesPack() || ModelFormShellPass.packGlintMasks()))
+            /* Under a pack the glint program of the pack drawn over a translucent outline made the outline dark: the glint over it is drawn after the pack composed the frame, with the own
+             * program of the glint, cut by a silhouette of the body made then (see GlintModelPass#deferTranslucent for the body) */
+            boolean translucentPack = hidden != 0 && VanillaFormColorPass.usesPack() && (shellAlpha < 1F || ModelFormShellPass.translucentBones(model));
+
+            if (translucentPack && (shellGlintDeferred[0] || this.shellPass.deferShellGlint(model, newStack, overlay, shapeKeys, textures, originalMaterials, firstMask, shellMask, glintOver, true)))
+            {
+                shellGlintDeferred[0] = true;
+            }
+            else if (hidden != 0 && (!VanillaFormColorPass.usesPack() || ModelFormShellPass.packGlintMasks()))
             {
                 GlintModelPass.withBodyMask(hidden, glintOver);
             }
-            else if (hidden != 0 && (shellGlintDeferred[0] || this.shellPass.deferShellGlint(model, newStack, overlay, shapeKeys, textures, originalMaterials, firstMask, shellMask, glintOver)))
+            else if (hidden != 0 && (shellGlintDeferred[0] || this.shellPass.deferShellGlint(model, newStack, overlay, shapeKeys, textures, originalMaterials, firstMask, shellMask, glintOver, false)))
             {
                 shellGlintDeferred[0] = true;
             }
