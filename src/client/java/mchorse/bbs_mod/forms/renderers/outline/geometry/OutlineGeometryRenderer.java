@@ -17,6 +17,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -698,8 +699,11 @@ public final class OutlineGeometryRenderer
 
                         try
                         {
-                            ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay);
-                            this.drawWalls(program, shell.getWalls(), matrices, painted, byUv, faces, r, g, b, a, light, overlay);
+                            GlintModelPass.fadedByLimb(opacity, () ->
+                            {
+                                ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay);
+                                this.drawWalls(program, shell.getWalls(), matrices, painted, byUv, faces, r, g, b, a, light, overlay);
+                            });
                         }
                         finally
                         {
@@ -720,7 +724,7 @@ public final class OutlineGeometryRenderer
                     OutlineLayerPaint paint = this.meshPainter(group);
 
                     paint.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
-                        OutlineMeshShellDraw.draw(hull, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces), true, layer.style(), layer.inflate(), opacity);
+                        GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces)), true, layer.style(), layer.inflate(), opacity);
                 }
             }
         }

@@ -327,6 +327,39 @@ public final class GlintModelPass
      * @return whether the glint being drawn is the layer of the game (a shader pack's program) with the Form mapping: the form
      *         should give the position of each vertex, projected on its face, as its UV (see ModelVAOData#withFormUv)
      */
+    /** @return whether a glint with the program of the game is being drawn (the limbs fade it with their own alpha, see CubicVAORenderer) */
+    public static boolean isDrawingLayer()
+    {
+        return layerOfGame;
+    }
+
+    /**
+     * Runs a draw of a limb with the strength of the glint faded by the opacity of that limb, when a glint with the program of the game is being drawn. The glint reads its strength from one
+     * uniform, and the alpha a Color Alpha modifier or a pose gives to a limb only reaches it through the color of the vertices, which the program may not read.
+     */
+    public static void fadedByLimb(float opacity, Runnable draw)
+    {
+        if (!layerOfGame || opacity >= 1F)
+        {
+            draw.run();
+
+            return;
+        }
+
+        float strength = RenderSystem.getShaderGlintAlpha();
+
+        RenderSystem.setShaderGlintAlpha(strength * SoftArmorPolicy.glintFactor(Math.max(0F, opacity)));
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            RenderSystem.setShaderGlintAlpha(strength);
+        }
+    }
+
     public static boolean isFormUv()
     {
         return formUv;
@@ -544,7 +577,8 @@ public final class GlintModelPass
     /**
      * Called right before the geometry of a glint with the program of the game is drawn. Iris holds the blend while it draws a program of a translucent pass (a mixin of its on GlStateManager
      * leaves the calls that change it with no effect), so the sum the glint sets before its draw does not stand: the draw gets alpha blending and replaces the color under it, weighted by its
-     * own alpha. The sum is set here with the call of OpenGL itself, which that hold does not reach.
+     * own alpha. The sum is set here with the call of OpenGL itself, which that hold does not reach, and the blend is switched on in case the hold left it off. The draws of the game (quads,
+     * meshes) get it from {@code GlStateManagerMixin}, the ones of the mod from their own VAO.
      *
      * @return the blend to give back to {@link #afterDraw}, or {@code null} when nothing was changed
      */
@@ -555,8 +589,9 @@ public final class GlintModelPass
             return null;
         }
 
-        int[] saved = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA)};
+        int[] saved = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA), GL11.glIsEnabled(GL11.GL_BLEND) ? 1 : 0};
 
+        GL11.glEnable(GL11.GL_BLEND);
         GL14.glBlendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
 
         return saved;
@@ -567,6 +602,11 @@ public final class GlintModelPass
         if (saved != null)
         {
             GL14.glBlendFuncSeparate(saved[0], saved[1], saved[2], saved[3]);
+
+            if (saved[4] == 0)
+            {
+                GL11.glDisable(GL11.GL_BLEND);
+            }
         }
     }
 
