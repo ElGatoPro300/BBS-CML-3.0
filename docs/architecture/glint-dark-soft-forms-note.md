@@ -52,7 +52,7 @@ Models built on the CPU (shape keys, or a config that keeps them off the VAOs; t
 
 ## Known limitation
 
-With a shader pack, the outline of a soft BOBJ limb (alpha above 0, below 1) stays fully opaque around the limb: the glint fades, the color of the outline does not. It was left open on purpose. It might be a limitation of BOBJ with packs; it needs its own investigation (log the opacity the shells of that limb are drawn with).
+With a shader pack, the outline of a soft BOBJ limb (alpha above 0, below 1) stays fully opaque around the limb: the **color of the outline** does not take the alpha of the limb, and the glint over it does not fade per bone either. It is left open on purpose, as a limitation. What was tried without effect: a fade of the glint strength per run of a bone in `OutlineBobjHull#drawRun` (twice: before and after the fix of the clash of texture units). Not tried: logging the opacity and the alpha that the shells of the hull of that limb are drawn with, to see whether the alpha of the bone reaches `OutlineBobjHull#draw` (`armature.get(range.bone()).alpha`) at all under a pack, or the draw goes through another route (the soft queues, `ModelFormShellPass`). It might be a limit of the BOBJ with packs.
 
 ## Mobs and forms of vanilla (blocks, items)
 
@@ -80,7 +80,7 @@ Under a pack the glint of a label used to be drawn after the frame was composed,
 
 ## Not covered yet
 
-Recorded block/item hulls (`OutlineRecordedHulls`: by reading the blend is covered, the silhouette mask could cut the glint as it did on the BOBJ), text with geometry (`OutlineTextGeometry`) and extruded images with outline (`ExtrudedFormRenderer`, `OutlineFlatWalls`): not checked in game. The hull of a BOBJ mesh (`OutlineBobjHull`) is not faded per bone: a fade there was tried and did nothing.
+Recorded block/item hulls (`OutlineRecordedHulls`: by reading the blend is covered, the silhouette mask could cut the glint as it did on the BOBJ), text with geometry (`OutlineTextGeometry`) and extruded images with outline (`ExtrudedFormRenderer`, `OutlineFlatWalls`): not checked in game. The hull of a BOBJ mesh (`OutlineBobjHull`) is not faded per bone: a fade of the glint there (`GlintModelPass.fadedByLimb` around `renderRange` in `drawRun`) was tried twice, the second time with the silhouette mask fixed, and changed nothing (see the known limitation).
 
 ## Dead ends, so they are not tried again
 
