@@ -34,6 +34,8 @@ layout(location = 2) out vec4 specularColor;
    LabPBR format, with the ambient occlusion and the height of the normal map. Where the texture has no normal map it holds the default one (no change) */
 layout(location = 3) out vec4 normalColor;
 uniform float EmissionStrength;
+/* The format the shader pack reads the specular texture in (see PackPbrFormat): 0 is LabPBR (the emission is the alpha, 255 meaning none), 1 is SEUS (the emission is the blue, 0 meaning none) */
+uniform int SpecularSeus;
 /* The emission of an outline layer whose color varies over the model (a gradient, the rainbow over the model), drawn by this program when the form has a color effect: its final color, before the light,
    times its alpha and this strength, so it blooms in its own colors inside a framebuffer form; 0 for any other draw */
 uniform float OutlineEmission;
@@ -61,9 +63,9 @@ void main()
         discard;
     }
 
-    /* LabPBR: 0 to 254 is the emission, 255 means none */
+    /* LabPBR: 0 to 254 is the emission, 255 means none. SEUS: the blue is the emission, 0 to 255 */
     vec4 specular = texture(Sampler4, texCoord0);
-    float emission = specular.a;
+    float emission = SpecularSeus != 0 ? specular.b : (specular.a < 1.0 ? specular.a : 0.0);
 
     if (bbsMaterialActive)
     {
@@ -101,7 +103,7 @@ void main()
         normalColor = vec4(mapped.xy * NormalFlip * 0.5 + 0.5, map.b, map.a);
     }
 
-    float strength = emission < 1.0 ? emission * EmissionStrength : 0.0;
+    float strength = emission * EmissionStrength;
 
     emissionColor = vec4(color.rgb * strength, strength);
 

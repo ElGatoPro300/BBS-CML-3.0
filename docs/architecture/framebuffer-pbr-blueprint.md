@@ -259,7 +259,7 @@ Two mistakes of the spike that the real version must not repeat:
 **Limits, all of them.**
 1. **Only the model forms** (cubes and BOBJ, through the VAO path of the model program) write PBR in a framebuffer form. Billboard, video, extruded image, label, item, block, structure, mob and particles write none (they leave the attachments clean: no emission, default specular and normal). Proposed, not planned: FP7 to FP9 of section 5b.
 2. **Models drawn through the immediate path** of the model program (no VAO) do not open the mask and write no PBR; the tests used the VAO path.
-3. **LabPBR only**: the emission is the alpha of the `_s`; the SEUS format (emission in the blue) is not read.
+3. ~~**LabPBR only**~~ **Closed (FP19, section 24):** the emission is the alpha of the `_s` in LabPBR and the blue in SEUS, chosen by the format of the active pack.
 4. **The luminous outline (Geometry)** inside the buffer is not covered; neither a negative glow (it darkens, it emits nothing).
 5. **Normals are not verified visually** (section 16).
 6. **R1, deferred draws.** The `valid` flag of the holder and the attachments belong to the pooled buffer, not to a draw; a quad drawn later from a queue (soft form, after the frame) may find the buffer reused or the flag changed. Not seen in the tests; it is a risk, not a measured fault.
@@ -421,3 +421,17 @@ The same goes for the **positive glow** of a layer that varies: it is no longer 
 **Limits.** (1) The `_n` of a variant is the one of the texture as it is, without the relief of the modifier that Iris applies to it in the world. (2) Not seen in game (the author has no composite model; a build goes to the user who reported it).
 
 **To test in game (shader pack, LabPBR or SEUS mode):** a model with shape keys (or OBJ parts) whose texture has the test `_s`, inside a framebuffer form: the emission blooms and the metal shows, as for a model drawn with VAOs; a luminous paint and a glow on it bloom; a model with a Material modifier with PBR values inside a framebuffer form shows those values; the same models outside the buffer and without shaders as always.
+
+## 24. FP19: the SEUS format (the emission in the blue of the `_s`) (compiled; test in game pending)
+
+**Reported.** A user with a shader pack in SEUS mode saw no emission from the models of a framebuffer form: `model.fsh` read only the alpha of the `_s` (LabPBR).
+
+**What was built.**
+1. `PackPbrFormat#current` (`utils/iris`) tells the format the active pack reads: the option `RP_MODE` of the Complementary family (2 is seuspbr, any other value is LabPBR or has no resource pack PBR), and, for a pack without that option, a name that contains "seus". No pack, or one not recognized, gives LabPBR as before.
+2. `FramebufferEmission#begin` sets the new uniform `SpecularSeus` of the model program (0 again at `end`). With it, `model.fsh` takes the emission from the blue (0 to 255, 0 meaning none) instead of the alpha (0 to 254, 255 meaning none).
+3. Roughness and reflectance (red and green) needed no change: they are copied as they are and the pack reads them in its own format; blue and alpha of the third attachment stay 0.
+
+**Limits.** (1) Only `RP_MODE` and the name are recognized; another pack with its own option is read as LabPBR. (2) A Material modifier variant carries the format of the modifier, not the one of the pack. (3) Not seen in game.
+
+**To test in game:** the test pack with `RP_MODE=2` and a model whose `_s` has the emission in the blue: it blooms; with `RP_MODE=3` and a LabPBR `_s` as before.
+
