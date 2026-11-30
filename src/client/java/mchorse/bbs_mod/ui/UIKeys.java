@@ -2100,6 +2100,7 @@ public class UIKeys
     public static final IKey SHAPE_KEYS_CONTEXT_PASTE = L10n.lang("bbs.ui.shape_keys.context.paste");
     public static final IKey SHAPE_KEYS_CONTEXT_RESET = L10n.lang("bbs.ui.shape_keys.context.reset");
     public static final IKey SHAPE_KEYS_CONTEXT_SAVE = L10n.lang("bbs.ui.shape_keys.context.save");
+    public static final IKey SHAPE_KEYS_EMPTY = L10n.lang("bbs.ui.shape_keys.empty");
     public static final IKey SHAPE_KEYS_TITLE = L10n.lang("bbs.ui.shape_keys.title");
     public static final IKey SNOWSTORM_APPEARANCE_ANIMATED = L10n.lang("bbs.ui.snowstorm.appearance.animated");
     public static final IKey SNOWSTORM_APPEARANCE_FPS = L10n.lang("bbs.ui.snowstorm.appearance.fps");
