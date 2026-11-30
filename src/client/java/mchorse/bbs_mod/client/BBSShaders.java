@@ -361,10 +361,13 @@ public class BBSShaders
 
         ShaderLoader loader = MinecraftClient.getInstance().getShaderLoader();
 
-        return shader == loader.getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_GLINT)
-            || shader == loader.getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ARMOR_ENTITY_GLINT)
-            || shader == loader.getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_GLINT_TRANSLUCENT)
-            || shader == loader.getOrCreateProgram(ShaderProgramKeys.POSITION_TEX);
+        /* Iris aliases glint and entity keys to one entity-format program in the shadow pass. */
+        boolean glint = !BBSRendering.isIrisShadowPass()
+            && (shader == loader.getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_GLINT)
+                || shader == loader.getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ARMOR_ENTITY_GLINT)
+                || shader == loader.getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_GLINT_TRANSLUCENT));
+
+        return glint || shader == loader.getOrCreateProgram(ShaderProgramKeys.POSITION_TEX);
     }
 
     /** Infers the vertex format of a program in 1.21.4 where {@link ShaderProgram} no longer exposes {@code getFormat()}. */
