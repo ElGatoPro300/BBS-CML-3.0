@@ -3654,6 +3654,7 @@
     "bbs.ui.panels.modals.add_folder-title": "Adicionar pasta",
     "bbs.ui.panels.modals.dupe": "Digite um novo nome para a duplicada:",
     "bbs.ui.panels.modals.empty": "Valor vazio não é permitido!",
+    "bbs.ui.panels.modals.exists": "Já existe um projeto com esse nome (os nomes são compartilhados entre filmes, partículas e modelos).",
     "bbs.ui.panels.modals.remove": "Tens certeza de que desejas remover isto?",
     "bbs.ui.panels.modals.remove_folder": "Tens certeza de que desejas remover esta pasta? Somente pastas vazias podem ser removidas!",
     "bbs.ui.panels.modals.remove_folder-title": "Remover pasta",

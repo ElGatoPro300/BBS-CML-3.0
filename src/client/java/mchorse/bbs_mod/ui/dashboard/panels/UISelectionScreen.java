@@ -195,7 +195,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         super.render(context);
     }
 
-    /** The trail, newest first, minus anything that is no longer there to open. */
+    /** The trail, newest first, minus anything that is no longer there to open: the repository of its own type has to hold it (the same name in another one does not count). */
     private void fillRecent()
     {
         List<ContentType> types = this.getTypes();
@@ -205,7 +205,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         {
             ContentType type = ContentType.getType(entry.typeId());
 
-            if (type != null && types.contains(type) && this.known.contains(entry.id()))
+            if (type != null && types.contains(type) && this.catalog.holds(type, entry.id()))
             {
                 recent.add(entry.id());
                 /* The trail knows which repository it came from; trust it over the

@@ -3658,6 +3658,7 @@
     "bbs.ui.panels.modals.add_folder-title": "Añadir una carpeta",
     "bbs.ui.panels.modals.dupe": "Ingresa un nuevo nombre para un duplicado:",
     "bbs.ui.panels.modals.empty": "¡No se permiten valores vacíos!",
+    "bbs.ui.panels.modals.exists": "Ya existe un proyecto con ese nombre (los nombres se comparten entre películas, partículas y modelos).",
     "bbs.ui.panels.modals.remove": "¿Estás seguro/a de que quieres eliminar esto?",
     "bbs.ui.panels.modals.remove_folder": "¿Estás seguro/a de que quieres eliminar esta carpeta? ¡Solo se pueden eliminar las carpetas vacías!",
     "bbs.ui.panels.modals.remove_folder-title": "Eliminar esta carpeta",

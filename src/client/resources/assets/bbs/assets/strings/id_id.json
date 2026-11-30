@@ -3654,6 +3654,7 @@
     "bbs.ui.panels.modals.add_folder-title": "Tambahkan folder",
     "bbs.ui.panels.modals.dupe": "Ketik nama baru untuk duplikat:",
     "bbs.ui.panels.modals.empty": "Empty value isn't allowed!",
+    "bbs.ui.panels.modals.exists": "Proyek dengan nama itu sudah ada (nama dipakai bersama oleh film, partikel, dan model).",
     "bbs.ui.panels.modals.remove": "Apakah Anda yakin ingin menghapus ini?",
     "bbs.ui.panels.modals.remove_folder": "Apakah Anda yakin ingin menghapus folder ini? Hanya folder kosong yang dapat dihapus!",
     "bbs.ui.panels.modals.remove_folder-title": "Hapus folder ini",

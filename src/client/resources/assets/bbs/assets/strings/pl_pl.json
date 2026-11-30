@@ -3654,6 +3654,7 @@
     "bbs.ui.panels.modals.add_folder-title": "Dodaj folder",
     "bbs.ui.panels.modals.dupe": "Wpisz nową nazwę dla duplikatu:",
     "bbs.ui.panels.modals.empty": "Pusta wartość jest niedozwolona!",
+    "bbs.ui.panels.modals.exists": "Projekt o tej nazwie już istnieje (nazwy są wspólne dla filmów, cząsteczek i modeli).",
     "bbs.ui.panels.modals.remove": "Czy na pewno chcesz to usunąć?",
     "bbs.ui.panels.modals.remove_folder": "Czy na pewno chcesz usunąć ten folder? Usunąć można tylko puste foldery!",
     "bbs.ui.panels.modals.remove_folder-title": "Usuń ten folder",

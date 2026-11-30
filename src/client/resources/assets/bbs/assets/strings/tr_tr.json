@@ -3654,6 +3654,7 @@
     "bbs.ui.panels.modals.add_folder-title": "Bir klasör ekle",
     "bbs.ui.panels.modals.dupe": "Çoğaltma için yeni bir isim gir:",
     "bbs.ui.panels.modals.empty": "Boş değer giremezsin!",
+    "bbs.ui.panels.modals.exists": "Bu adda bir proje zaten var (adlar filmler, parçacıklar ve modeller arasında ortaktır).",
     "bbs.ui.panels.modals.remove": "Bunu silmek istediğinden emin misin?",
     "bbs.ui.panels.modals.remove_folder": "Bu klasörü silmek istediğinden emin misin? Sadece boş klasörler silinebilir!",
     "bbs.ui.panels.modals.remove_folder-title": "Bu klasörü sil",

@@ -174,6 +174,8 @@ public class SelectionCrudController<T extends ValueGroup>
 
         if (this.host.exists(name))
         {
+            this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
+
             return;
         }
 
@@ -325,6 +327,8 @@ public class SelectionCrudController<T extends ValueGroup>
 
         if (this.host.exists(to))
         {
+            this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
+
             return;
         }
 
@@ -475,6 +479,8 @@ public class SelectionCrudController<T extends ValueGroup>
 
         if (this.host.exists(to))
         {
+            this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
+
             return;
         }
 

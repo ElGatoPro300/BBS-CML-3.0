@@ -1983,6 +1983,7 @@ public class UIKeys
     public static final IKey PANELS_MODALS_ADD_FOLDER_TITLE = L10n.lang("bbs.ui.panels.modals.add_folder-title");
     public static final IKey PANELS_MODALS_DUPE = L10n.lang("bbs.ui.panels.modals.dupe");
     public static final IKey PANELS_MODALS_EMPTY = L10n.lang("bbs.ui.panels.modals.empty");
+    public static final IKey PANELS_MODALS_EXISTS = L10n.lang("bbs.ui.panels.modals.exists");
     public static final IKey PANELS_MODALS_REMOVE = L10n.lang("bbs.ui.panels.modals.remove");
     public static final IKey PANELS_MODALS_REMOVE_FOLDER = L10n.lang("bbs.ui.panels.modals.remove_folder");
     public static final IKey PANELS_MODALS_REMOVE_FOLDER_FULL = L10n.lang("bbs.ui.panels.modals.remove_folder_full");

@@ -3654,6 +3654,7 @@
     "bbs.ui.panels.modals.add_folder-title": "Mappa hozzáadása",
     "bbs.ui.panels.modals.dupe": "Írd be az új nevet a duplikátumhoz:",
     "bbs.ui.panels.modals.empty": "Üres érték nem megengedett!",
+    "bbs.ui.panels.modals.exists": "Már létezik ilyen nevű projekt (a nevek közösek a filmek, a részecskék és a modellek között).",
     "bbs.ui.panels.modals.remove": "Biztos, hogy ezt el akarod távolítani?",
     "bbs.ui.panels.modals.remove_folder": "Biztos, hogy el akarod távolítani ezt a mappát? Csak üres mappákat lehet törölni!",
     "bbs.ui.panels.modals.remove_folder-title": "A mappa eltávolítása",

@@ -3654,6 +3654,7 @@
     "bbs.ui.panels.modals.add_folder-title": "添加文件夾",
     "bbs.ui.panels.modals.dupe": "輸入複製後的新名稱：",
     "bbs.ui.panels.modals.empty": "值不允許為空！",
+    "bbs.ui.panels.modals.exists": "已存在同名專案（影片、粒子和模型共用名稱）。",
     "bbs.ui.panels.modals.remove": "您確定要移除嗎？",
     "bbs.ui.panels.modals.remove_folder": "您確定要移除此文件夾嗎？只有空文件夾可以移除！",
     "bbs.ui.panels.modals.remove_folder-title": "移除此文件夾",
