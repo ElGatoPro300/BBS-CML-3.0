@@ -437,33 +437,21 @@ final class ModelFormMeshPass
         }
     }
 
-    /**
-     * The silhouette of the body that the glint over the shells leaves out, or 0 for none. A BOBJ model has none under a shader pack: the mask cut the glint of the outline wherever the silhouette
-     * of a form with a soft limb was (it was seen in game: with the mask removed the glint covers the whole outline), where the color of the outline is hidden by the body itself.
-     */
-    private static int glintMask(ModelInstance model, int[] shellMask, int[] firstMask)
-    {
-        if (model.model instanceof BOBJModel && VanillaFormColorPass.usesPack())
-        {
-            return 0;
-        }
-
-        return shellMask[0] != 0 ? shellMask[0] : firstMask[0];
-    }
-
     private void renderShellGlint(ModelInstance model, MatrixStack newStack, OutlineGeometryTable shells, ColorElementPlans elements, float shellAlpha, int light, Link shellTexture, int overlay, ShapeKeys shapeKeys, Map<String, Link> textures, boolean originalMaterials, GlintTable glintTable, int modelTexture, boolean splitColor, boolean shellPlain, int[] firstMask, int[] shellMask, AtomicReference<Predicate<OutlineGeometryStyle>> liveLayers, AtomicReference<Runnable> glintFirst)
     {
         boolean[] shellGlintDeferred = {false};
         GlintElementViews overShells = GlintElementViews.of(glintTable, shells);
+        /* Under a pack the silhouette reaches the glint through the scope withBodyMask below, in a texture unit of its own. The redraw must not also set it as its argument: that puts it in the unit of the
+         * mask by alpha of the glint (GlintAlphaMask), which then reads the silhouette in place of the texture of the model and discards the whole glint of the outline of a soft form */
         Runnable glintOver = () -> GlintModelPass.beforeBody(() -> overShells.eachShellGroup((view, layers, membership) -> GlintModelPass.render(view, FlatShellRoutes.shellGlint(elements.opacityOf(membership, shellAlpha)), GlintFamily.ENTITY, model.model, newStack, modelTexture, light, (selected, tint, illumination) ->
-            OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, GlintElementViews.both(liveLayers.get(), layers), glintMask(model, shellMask, firstMask)))));
+            OutlineGeometryRenderer.redraw(model, newStack, shells, selected, tint, illumination, shellTexture, OutlineGeometryRenderer.Redraw.PLAIN, GlintElementViews.both(liveLayers.get(), layers), VanillaFormColorPass.usesPack() ? 0 : shellMask[0] != 0 ? shellMask[0] : firstMask[0]))));
         Runnable glintShell = () ->
         {
             int hidden = shellMask[0] != 0 ? shellMask[0] : firstMask[0];
 
             if (hidden != 0 && (!VanillaFormColorPass.usesPack() || ModelFormShellPass.packGlintMasks()))
             {
-                GlintModelPass.withBodyMask(glintMask(model, shellMask, firstMask), glintOver);
+                GlintModelPass.withBodyMask(hidden, glintOver);
             }
             else if (hidden != 0 && (shellGlintDeferred[0] || this.shellPass.deferShellGlint(model, newStack, overlay, shapeKeys, textures, originalMaterials, firstMask, shellMask, glintOver)))
             {

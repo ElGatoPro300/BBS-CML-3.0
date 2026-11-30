@@ -44,7 +44,7 @@ Fix: `GlintModelPass.fadedByLimb(opacity, draw)` multiplies the strength by `Sof
 - The blend fix already covers `BOBJModelVAO` (`beforeDraw`/`afterDraw` around its `glDrawArrays`).
 - With a pack the program of the glint has the format `POSITION_TEXTURE`: no color slot, so the alpha of a bone never reaches it as vertex alpha. `BOBJModelVAO.drawTextures` draws the glint in runs of one bone (the ranges of `BoneTextureRanges`) and `drawRange` fades the strength with the alpha of the bone through `fadedByLimb`. The fade has to wrap `setupUniforms` and `bind()`: the uniform is uploaded there, a fade around the draw call alone does nothing.
 - Without a pack the own program (`enchant_glint`) already fades by the alpha of the vertices, but `VertexAlpha` was only switched on for cubic models; it is on for BOBJ too (`cubicModel || bobjModel`).
-- The glint over the shells of a BOBJ under a pack must not be cut by the silhouette mask of the body (`ModelFormMeshPass.glintMask`). With the mask the glint of the whole outline disappeared as soon as the form had a soft limb; without it the glint covers the outline. The cause of the mask failing there was not found (a resolution or coordinate mismatch with the pack is the suspect). Both places that apply the mask have to agree: the `withBodyMask` scope and the mask argument of `OutlineGeometryRenderer.redraw`; removing only the scope changes nothing, because the redraw applies it by itself.
+- The glint of the outline of a soft form under a pack disappeared as soon as the form went soft. The silhouette mask was right (dumped as a picture: the body, nothing more); the cause was a **clash of texture units**. The glint program of a pack reads two masks by screen or texel: the mask by alpha of the model (`GlintAlphaMask`, last unit) and the silhouette of the body (`PackBodyMask` with `below = 1`, the unit before). The redraw of the outline (`OutlineGeometryRenderer#redraw`) also sets the mask it is given as an argument through a `PackBodyMask` with `below = 0`, the last unit, so the silhouette replaced the texture of the model there and the program discarded the glint wherever that texture was transparent, which is almost everywhere. Under a pack the redraw of the glint over the shells gets 0 as its mask and the silhouette comes only through the scope `GlintModelPass.withBodyMask` (`ModelFormMeshPass#renderShellGlint`). Without a pack the own program keeps the argument.
 
 ## CPU meshes
 
@@ -84,7 +84,7 @@ Recorded block/item hulls (`OutlineRecordedHulls`: by reading the blend is cover
 
 ## Dead ends, so they are not tried again
 
-- Removing the silhouette mask only from the scope `withBodyMask` changes nothing: the redraw of the outline applies the mask by itself through its mask argument. Both have to be removed (see `ModelFormMeshPass#glintMask`).
+- Removing the silhouette mask only from the scope `withBodyMask` changes nothing: the redraw of the outline applied the mask by itself through its mask argument, in the unit of the mask by alpha (see the clash of texture units above). Two things that look like one mask were two settings of the same uniform.
 - A depth test of `GL_ALWAYS` for the glint over the shells of a BOBJ did nothing: the cut was the mask, not the depth.
 - A fade of the strength around the draw call alone does nothing where the uniform is uploaded earlier (`setupUniforms` and `bind`): it has to wrap them.
 
