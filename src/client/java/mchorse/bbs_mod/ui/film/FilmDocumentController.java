@@ -174,8 +174,26 @@ final class FilmDocumentController
                 Clips newClips = new Clips("", BBSMod.getFactoryActionClips());
 
                 newClips.fromData(clips);
+
                 replay.actions.copyOver(newClips, tick);
+
             });
+        }
+
+        /* The server merged the replay of the recording (sent when it stopped, with no actions yet) into its copy of the film: the replay goes again, now with them, so the copy that the
+         * server plays and saves has them too */
+        if (film != null && film.getId().equals(filmId) && CollectionUtils.inRange(film.replays.getList(), replayId) && !CoopSessionClient.isInSession())
+        {
+            CollabRecordingSync.finishSessionData(filmId, replayId, film.replays.getList().get(replayId).toData().asMap());
+        }
+
+        /* A recording is sent to the server before its actions come back, so the save that follows them cannot wait for the end of the hold on full saves of CollabRecordingSync: without
+         * it the server plays a film with no actions in it. In a co-op take the saves stay held back, as the peers' edits are merged there */
+        if (CollabRecordingSync.shouldSuppressFullFilmSaveAfterRecording() && !CoopSessionClient.isInSession())
+        {
+            this.panel.forceSaveNow();
+
+            return;
         }
 
         this.panel.save();
