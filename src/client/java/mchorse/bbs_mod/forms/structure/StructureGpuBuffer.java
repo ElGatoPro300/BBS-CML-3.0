@@ -69,7 +69,6 @@ public class StructureGpuBuffer
 
                 try (RenderPassState state = new RenderPassState())
                 {
-                    ShaderDrawScope.setShaderTexture(0, ShaderDrawScope.getLayerTextureId(gpuLayer.target()));
                     GlStateManager._enableDepthTest();
                     GlStateManager._depthFunc(GL11.GL_LEQUAL);
                     GlStateManager._depthMask(true);
@@ -83,7 +82,7 @@ public class StructureGpuBuffer
                         GlStateManager._disableCull();
                     }
                     ShaderDrawScope.setColor(shade.r, shade.g, shade.b, shade.a);
-                    ImmediateDraw.draw(gpuLayer.vbo(), gpuLayer.target().getRenderPipeline(), shader, modelView);
+                    ImmediateDraw.draw(gpuLayer.vbo(), gpuLayer.target().getRenderPipeline(), shader, modelView, gpuLayer.target());
                 }
                 finally
                 {

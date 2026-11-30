@@ -8,6 +8,7 @@ import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlSampler;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.RenderLayer;
@@ -147,9 +148,17 @@ public final class ShaderDrawScope implements AutoCloseable
 
     public static int getLayerTextureId(RenderLayer layer)
     {
+        RenderSetup.Texture texture = getLayerTexture(layer);
+
+        return texture != null && texture.textureView() != null && texture.textureView().texture() instanceof GlTexture gl
+            ? gl.getGlId() : 0;
+    }
+
+    private static RenderSetup.Texture getLayerTexture(RenderLayer layer)
+    {
         if (layer == null)
         {
-            return 0;
+            return null;
         }
 
         if (BBSRendering.isIrisLoaded())
@@ -159,19 +168,23 @@ public final class ShaderDrawScope implements AutoCloseable
 
         RenderSetup setup = ((RenderLayerAccessor) layer).bbs$getRenderSetup();
 
-        if (setup == null)
+        return setup == null ? null : setup.resolveTextures().get("Sampler0");
+    }
+
+    /** Applies the layer's filtering after the scope clears inherited sampler bindings. */
+    public void bindLayerTexture(RenderLayer layer)
+    {
+        RenderSetup.Texture texture = getLayerTexture(layer);
+
+        if (texture != null && texture.textureView() != null)
         {
-            return 0;
+            this.bindTexture(0, texture.textureView());
+
+            if (texture.sampler() instanceof GlSampler sampler)
+            {
+                GL33.glBindSampler(0, sampler.getSamplerId());
+            }
         }
-
-        RenderSetup.Texture texture = setup.resolveTextures().get("Sampler0");
-
-        if (texture != null && texture.textureView() != null && texture.textureView().texture() instanceof GlTexture gl)
-        {
-            return gl.getGlId();
-        }
-
-        return 0;
     }
 
     public static Matrix4f readProjection()

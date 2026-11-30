@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.RenderLayer;
 
 import org.joml.Matrix4f;
 
@@ -120,6 +121,12 @@ public final class ImmediateDraw
     /** Draws retained geometry without re-uploading vertices or changing the render target. */
     public static void draw(Mesh mesh, RenderPipeline pipeline, ShaderProgram shader, Matrix4f modelView)
     {
+        draw(mesh, pipeline, shader, modelView, null);
+    }
+
+    /** Retained layer geometry keeps the layer's atlas sampler as well as its texture. */
+    public static void draw(Mesh mesh, RenderPipeline pipeline, ShaderProgram shader, Matrix4f modelView, RenderLayer layer)
+    {
         if (mesh.buffer == 0 || shader == null || shader == ShaderProgram.INVALID)
         {
             return;
@@ -127,6 +134,11 @@ public final class ImmediateDraw
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView))
         {
+            if (layer != null)
+            {
+                scope.bindLayerTexture(layer);
+            }
+
             int vao = GL30.glGenVertexArrays();
             try
             {
