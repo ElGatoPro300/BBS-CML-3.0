@@ -44,7 +44,7 @@ public class SelectionCrudController<T extends ValueGroup>
         for (DataPath path : this.host.snapshotSelected())
         {
             String id = path.toString();
-            ContentType type = this.host.typeOf(id);
+            ContentType type = this.host.typeOf(path);
 
             if (type != null)
             {
@@ -247,7 +247,7 @@ public class SelectionCrudController<T extends ValueGroup>
             UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
                 UIKeys.GENERAL_DUPE,
                 UIKeys.PANELS_MODALS_DUPE,
-                (str) -> this.dupeSelected(first.toString(), first.getParent().getChild(str).toString())
+                (str) -> this.dupeSelected(first, first.getParent().getChild(str).toString())
             );
 
             panel.text.setText(first.getLast());
@@ -263,7 +263,7 @@ public class SelectionCrudController<T extends ValueGroup>
         for (DataPath src : files)
         {
             String from = src.toString();
-            ContentType type = this.host.typeOf(from);
+            ContentType type = this.host.typeOf(src);
             String to = this.getNextDupeId(type, src);
 
             if (type == null)
@@ -317,7 +317,7 @@ public class SelectionCrudController<T extends ValueGroup>
         return candidate;
     }
 
-    private void dupeSelected(String from, String to)
+    private void dupeSelected(DataPath from, String to)
     {
         if (to.trim().isEmpty())
         {
@@ -335,7 +335,7 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        this.dupeData(type, from, to, this.host::refresh);
+        this.dupeData(type, from.toString(), to, this.host::refresh);
     }
 
     /** Copy a project. See {@link #renameFolder} for why this is reachable from outside. */
@@ -381,7 +381,7 @@ public class SelectionCrudController<T extends ValueGroup>
         DataPath first = selected.get(0);
         String full = first.toString();
 
-        if (!first.getLast().equals("..") && this.host.typeOf(full) == ContentType.FILMS
+        if (!first.getLast().equals("..") && this.host.typeOf(first) == ContentType.FILMS
             && !AssetLockUi.isFilmEditableInList(this.host.localOf(full), first.folder))
         {
             AssetLockUi.notifyFilmLocked(this.host.getContext());
@@ -394,7 +394,7 @@ public class SelectionCrudController<T extends ValueGroup>
             UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
                 UIKeys.PANELS_MODALS_RENAME_FOLDER_TITLE,
                 UIKeys.PANELS_MODALS_RENAME_FOLDER,
-                (str) -> this.renameFolder(first.toString(), str)
+                (str) -> this.renameFolder(first, str)
             );
 
             panel.text.setText(first.getLast());
@@ -407,7 +407,7 @@ public class SelectionCrudController<T extends ValueGroup>
             UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
                 UIKeys.GENERAL_RENAME,
                 UIKeys.PANELS_MODALS_RENAME,
-                (str) -> this.renameData(first.toString(), first.getParent().getChild(str).toString())
+                (str) -> this.renameData(first, first.getParent().getChild(str).toString())
             );
 
             panel.text.setText(first.getLast());
@@ -417,7 +417,7 @@ public class SelectionCrudController<T extends ValueGroup>
         }
     }
 
-    private void renameFolder(String from, String name)
+    private void renameFolder(DataPath from, String name)
     {
         if (name.trim().isEmpty())
         {
@@ -426,7 +426,7 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        this.renameFolder(this.host.typeOf(from), from, name, this.host::refresh);
+        this.renameFolder(this.host.typeOf(from), from.toString(), name, this.host::refresh);
     }
 
     /**
@@ -471,7 +471,7 @@ public class SelectionCrudController<T extends ValueGroup>
         });
     }
 
-    private void renameData(String from, String to)
+    private void renameData(DataPath from, String to)
     {
         if (to.trim().isEmpty())
         {
@@ -489,7 +489,7 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        this.renameData(type, from, to, this.host::refresh);
+        this.renameData(type, from.toString(), to, this.host::refresh);
     }
 
     /** Rename a project, with everything that hangs off it. See {@link #renameFolder}. */
@@ -535,7 +535,7 @@ public class SelectionCrudController<T extends ValueGroup>
         {
             String full = path.toString();
 
-            if (!path.getLast().equals("..") && this.host.typeOf(full) == ContentType.FILMS
+            if (!path.getLast().equals("..") && this.host.typeOf(path) == ContentType.FILMS
                 && !AssetLockUi.isFilmEditableInList(this.host.localOf(full), path.folder))
             {
                 AssetLockUi.notifyFilmLocked(this.host.getContext());
@@ -567,7 +567,7 @@ public class SelectionCrudController<T extends ValueGroup>
         for (DataPath dataPath : selected)
         {
             String full = dataPath.toString();
-            ContentType type = this.host.typeOf(full);
+            ContentType type = this.host.typeOf(dataPath);
             String local = this.host.localOf(full);
 
             if (type == null)

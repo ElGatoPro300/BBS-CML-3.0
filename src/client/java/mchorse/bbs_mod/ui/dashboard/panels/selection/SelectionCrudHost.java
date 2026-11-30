@@ -20,7 +20,7 @@ public interface SelectionCrudHost<T extends ValueGroup>
 
     UIDataDashboardPanel<T> panel();
 
-    ContentType typeOf(String path);
+    ContentType typeOf(DataPath path);
 
     String localOf(String path);
 

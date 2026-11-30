@@ -19,10 +19,21 @@ public final class FormPbrBinder
     private FormPbrBinder()
     {}
 
+    /**
+     * A draw with no texture to bind must not be left with whatever the unit held (the atlas of the text of a label drawn earlier in the frame showed up on a model): it gets the error
+     * texture, as binding a missing link always did before this class took the binding over.
+     */
+    private static void bindMissing()
+    {
+        BBSModClient.getTextures().bindTexture(BBSModClient.getTextures().getError());
+    }
+
     public static void bindTexture(Link link, MaterialTable table, int ownerId, String materialName, String boneName)
     {
         if (link == null)
         {
+            bindMissing();
+
             return;
         }
 
@@ -54,6 +65,8 @@ public final class FormPbrBinder
     {
         if (link == null)
         {
+            bindMissing();
+
             return;
         }
 

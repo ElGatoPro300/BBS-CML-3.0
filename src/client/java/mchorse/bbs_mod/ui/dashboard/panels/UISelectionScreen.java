@@ -33,10 +33,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Home selection orchestrator: wires listing, banner, card chrome, actions and CRUD.
@@ -59,16 +57,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     private boolean catalogReady;
     private long catalogGeneration;
 
-    /** Type of every entry that exists, rebuilt with each listing. */
-    private Map<String, ContentType> typeByPath = new HashMap<>();
-    /**
-     * Every project id in every type this home browses.
-     *
-     * <p>The home lists the recent trail rather than the repositories, but making,
-     * renaming and duplicating still have to know what is already taken, and the trail
-     * is only a handful of what is there.</p>
-     */
-    private final Set<String> known = new HashSet<>();
+    /** The type each folder of the listing is looked up by: a folder is shared by whatever lies under it, so it has the first type that put something in it. */
+    private final Map<String, ContentType> folderTypes = new HashMap<>();
 
     public UISelectionScreen(UIDataDashboardPanel<T> panel)
     {
@@ -133,20 +123,24 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
      * Which content type a listed path belongs to.
      *
      * <p>Everything is listed together rather than under a folder per type, so the type
-     * cannot be read off the path. It is recorded per entry while the listing is built,
-     * along with every ancestor folder so folder operations resolve too.</p>
+     * cannot be read off the text of the path: a file carries it (the same name can be a film
+     * and a model), and a folder, which is shared, is looked up among the ones the listing
+     * was built with.</p>
      */
     @Override
-    public ContentType typeOf(String path)
+    public ContentType typeOf(DataPath path)
     {
         if (!this.isUnified())
         {
             return this.panel.getType();
         }
 
-        String clean = path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+        if (path.tag != null)
+        {
+            return ContentType.getType(path.tag);
+        }
 
-        return this.typeByPath.get(clean);
+        return this.folderTypes.get(path.toString());
     }
 
     @Override
@@ -174,16 +168,13 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     public void render(UIContext context)
     {
         long generation = this.catalogGeneration;
-        this.catalog.update(this.getTypes(), owners -> context.defer(() ->
+        this.catalog.update(this.getTypes(), (unused) -> context.defer(() ->
         {
             if (generation != this.catalogGeneration)
             {
                 return;
             }
 
-            this.typeByPath = owners;
-            this.known.clear();
-            this.known.addAll(owners.keySet());
             this.fillRecent();
             this.catalogReady = true;
         }), exception -> context.defer(() ->
@@ -199,7 +190,9 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     private void fillRecent()
     {
         List<ContentType> types = this.getTypes();
-        List<String> recent = new ArrayList<>();
+        List<DataPath> recent = new ArrayList<>();
+
+        this.folderTypes.clear();
 
         for (ProjectTrail.Entry entry : ProjectTrail.get())
         {
@@ -207,14 +200,23 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
 
             if (type != null && types.contains(type) && this.catalog.holds(type, entry.id()))
             {
-                recent.add(entry.id());
-                /* The trail knows which repository it came from; trust it over the
-                 * listing, where two types can hold the same id */
-                this.typeByPath.put(entry.id(), type);
+                /* The trail knows which repository it came from: the path keeps it, so a film and a
+                 * model with the same name are two entries */
+                DataPath path = new DataPath(entry.id()).withTag(type.getId());
+
+                if (!recent.contains(path))
+                {
+                    recent.add(path);
+
+                    for (int levels = 1; levels < path.strings.size(); levels++)
+                    {
+                        this.folderTypes.putIfAbsent(path.getTo(levels).toString(), type);
+                    }
+                }
             }
         }
 
-        this.listing.namesList().fill(recent);
+        this.listing.namesList().fillPaths(recent);
         this.listing.namesList().deselect();
 
         if (this.listing.isMosaic())
@@ -224,9 +226,9 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     }
 
     @Override
-    public void openData(String path)
+    public void openData(DataPath path)
     {
-        this.panel.dashboard.openProject(this.typeOf(path), this.localOf(path));
+        this.panel.dashboard.openProject(this.typeOf(path), this.localOf(path.toString()));
     }
 
     @Override
@@ -239,7 +241,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
 
         if (this.isUnified())
         {
-            ContentType type = this.typeOf(path.toString());
+            ContentType type = this.typeOf(path);
 
             if (type != null)
             {
@@ -357,7 +359,6 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
          * Only the target repository's names are needed to avoid overwriting a project. */
         UIDataUtils.requestNames(type, names ->
         {
-            this.known.addAll(names);
             this.catalog.remember(type, names);
             action.run();
         });
@@ -420,7 +421,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     {
         return this.catalogReady && this.listing.snapshotSelected().stream().allMatch(path ->
         {
-            ContentType type = this.typeOf(path.toString());
+            ContentType type = this.typeOf(path);
             return type != null && type.canCreate();
         });
     }
