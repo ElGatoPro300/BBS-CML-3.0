@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.modifiers.pbr;
 
 /**
- * Target shader-pack PBR channel packing format for {@link PbrModifier}.
+ * Target shader-pack PBR channel packing format for {@link MaterialModifier}.
  */
 public enum PbrFormat
 {

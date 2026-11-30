@@ -1,14 +1,15 @@
-package mchorse.bbs_mod.modifiers.types.pbr;
+package mchorse.bbs_mod.modifiers.types.material;
 
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.material.MaterialCulling;
+import mchorse.bbs_mod.modifiers.material.MaterialModifier;
+import mchorse.bbs_mod.modifiers.material.MaterialModifierType;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
-import mchorse.bbs_mod.modifiers.pbr.PbrModifier;
-import mchorse.bbs_mod.modifiers.pbr.PbrModifierType;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -27,23 +28,25 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
- * Inspector for {@link PbrModifier}: exposes the five LabPBR procedural channels
+ * Inspector for {@link MaterialModifier}: exposes the five LabPBR procedural channels
  * (smoothness, metallic, SSS, emission, relief) and an optional material filter for
  * multi-material {@link ModelForm}s.
  */
-public class UIPbrModifierPanel extends UIModifierPanel
+public class UIMaterialModifierPanel extends UIModifierPanel
 {
-    public static final IKey SMOOTHNESS = L10n.lang("bbs.ui.forms.editors.modifiers.pbr.smoothness_label");
-    public static final IKey METALLIC = L10n.lang("bbs.ui.forms.editors.modifiers.pbr.metallic_label");
-    public static final IKey SSS = L10n.lang("bbs.ui.forms.editors.modifiers.pbr.sss_label");
-    public static final IKey EMISSION = L10n.lang("bbs.ui.forms.editors.modifiers.pbr.emission_label");
-    public static final IKey RELIEF = L10n.lang("bbs.ui.forms.editors.modifiers.pbr.relief_label");
-    public static final IKey FORMAT = L10n.lang("bbs.ui.forms.editors.modifiers.pbr.format");
-    public static final IKey MATERIAL = L10n.lang("bbs.ui.forms.editors.modifiers.pbr.material");
-    public static final IKey MATERIAL_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.pbr.material_all");
-    public static final IKey MATERIAL_PICK_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.pbr.material_pick_title");
+    public static final IKey SMOOTHNESS = L10n.lang("bbs.ui.forms.editors.modifiers.material.smoothness_label");
+    public static final IKey METALLIC = L10n.lang("bbs.ui.forms.editors.modifiers.material.metallic_label");
+    public static final IKey SSS = L10n.lang("bbs.ui.forms.editors.modifiers.material.sss_label");
+    public static final IKey EMISSION = L10n.lang("bbs.ui.forms.editors.modifiers.material.emission_label");
+    public static final IKey RELIEF = L10n.lang("bbs.ui.forms.editors.modifiers.material.relief_label");
+    public static final IKey FORMAT = L10n.lang("bbs.ui.forms.editors.modifiers.material.format");
+    public static final IKey CULLING = L10n.lang("bbs.ui.forms.editors.modifiers.material.culling");
+    public static final IKey MATERIAL = L10n.lang("bbs.ui.forms.editors.modifiers.material.target");
+    public static final IKey MATERIAL_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.material.target_all");
+    public static final IKey MATERIAL_PICK_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.material.target_pick_title");
 
     public final UICirculate format;
+    public final UICirculate culling;
     public final UITrackpad smoothness;
     public final UITrackpad metallic;
     public final UITrackpad sss;
@@ -53,21 +56,43 @@ public class UIPbrModifierPanel extends UIModifierPanel
     private final UIElement materialRow = new UIElement().h(20);
     private UIElement sssRow;
 
-    private PbrModifier pbr;
+    private MaterialModifier materialModifier;
 
-    public UIPbrModifierPanel()
+    public UIMaterialModifierPanel()
     {
         this.format = new UICirculate((b) ->
         {
-            if (this.pbr != null)
+            if (this.materialModifier != null)
             {
-                this.pbr.format.set(PbrFormat.values()[b.getValue()].id);
+                this.materialModifier.format.set(PbrFormat.values()[b.getValue()].id);
                 this.syncFormatVisibility(true);
             }
         });
-        this.format.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.pbr.format.labpbr"));
-        this.format.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.pbr.format.seus"));
-        this.format.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("pbr.format"));
+        this.format.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.format.labpbr"));
+        this.format.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.format.seus"));
+        this.format.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.format"));
+
+        this.culling = new UICirculate((b) ->
+        {
+            if (this.materialModifier == null)
+            {
+                return;
+            }
+
+            /* The index of the option is keyed as a step on a film, or stored */
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeFloat("culling", b.getValue());
+            }
+            else
+            {
+                this.materialModifier.culling.set((float) b.getValue());
+            }
+        });
+        this.culling.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.model"));
+        this.culling.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.on"));
+        this.culling.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.off"));
+        this.culling.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.culling"));
 
         this.smoothness = this.channelTrackpad("smoothness", (m, v) -> m.smoothness.set(v));
         this.metallic = this.channelTrackpad("metallic", (m, v) -> m.metallic.set(v));
@@ -75,24 +100,24 @@ public class UIPbrModifierPanel extends UIModifierPanel
         this.emission = this.channelTrackpad("emission", (m, v) -> m.emission.set(v));
         this.relief = this.channelTrackpad("relief", (m, v) -> m.relief.set(v));
 
-        this.smoothness.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("pbr.smoothness"));
-        this.metallic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("pbr.metallic"));
-        this.sss.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("pbr.sss"));
-        this.emission.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("pbr.emission"));
-        this.relief.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("pbr.relief"));
+        this.smoothness.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.smoothness"));
+        this.metallic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.metallic"));
+        this.sss.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.sss"));
+        this.emission.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.emission"));
+        this.relief.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.relief"));
 
         this.pickMaterial = new UIButton(MATERIAL_ALL, (b) -> this.openMaterialPicker(b));
-        this.pickMaterial.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("pbr.material"));
+        this.pickMaterial.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.target"));
 
         UIIcon clearMaterial = new UIIcon(Icons.CLOSE, (b) ->
         {
-            if (this.pbr != null)
+            if (this.materialModifier != null)
             {
-                this.pbr.material.set("");
+                this.materialModifier.material.set("");
                 this.syncMaterialLabel();
             }
         });
-        clearMaterial.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("pbr.clear_material"));
+        clearMaterial.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.clear_target"));
 
         this.pickMaterial.relative(this.materialRow).xy(0, 0).w(1F, -22).h(20);
         clearMaterial.relative(this.materialRow).x(1F, -20).y(0).wh(20, 20);
@@ -101,11 +126,11 @@ public class UIPbrModifierPanel extends UIModifierPanel
         this.mountLayout();
     }
 
-    private UITrackpad channelTrackpad(String param, BiConsumer<PbrModifier, Float> write)
+    private UITrackpad channelTrackpad(String param, BiConsumer<MaterialModifier, Float> write)
     {
         UITrackpad trackpad = new UITrackpad((v) ->
         {
-            if (this.pbr == null)
+            if (this.materialModifier == null)
             {
                 return;
             }
@@ -116,7 +141,7 @@ public class UIPbrModifierPanel extends UIModifierPanel
             }
             else
             {
-                write.accept(this.pbr, v.floatValue());
+                write.accept(this.materialModifier, v.floatValue());
             }
         });
 
@@ -129,7 +154,7 @@ public class UIPbrModifierPanel extends UIModifierPanel
 
     private void openMaterialPicker(UIButton button)
     {
-        if (this.pbr == null)
+        if (this.materialModifier == null)
         {
             return;
         }
@@ -138,9 +163,9 @@ public class UIPbrModifierPanel extends UIModifierPanel
 
         UIListOverlayPanel panel = new UIListOverlayPanel(MATERIAL_PICK_TITLE, (selected) ->
         {
-            if (this.pbr != null)
+            if (this.materialModifier != null)
             {
-                this.pbr.material.set(selected == null ? "" : selected);
+                this.materialModifier.material.set(selected == null ? "" : selected);
                 this.syncMaterialLabel();
             }
         });
@@ -148,7 +173,7 @@ public class UIPbrModifierPanel extends UIModifierPanel
         panel.addValues(names);
         panel.list.list.sort();
 
-        String current = this.pbr.material.get();
+        String current = this.materialModifier.material.get();
 
         if (current != null && !current.isEmpty())
         {
@@ -177,16 +202,16 @@ public class UIPbrModifierPanel extends UIModifierPanel
 
     private void syncMaterialLabel()
     {
-        String current = this.pbr == null ? "" : this.pbr.material.get();
+        String current = this.materialModifier == null ? "" : this.materialModifier.material.get();
 
         this.pickMaterial.label = current == null || current.isEmpty() ? MATERIAL_ALL : IKey.constant(current);
     }
 
     private void syncFormatVisibility(boolean relayout)
     {
-        if (this.sssRow != null && this.pbr != null)
+        if (this.sssRow != null && this.materialModifier != null)
         {
-            boolean showSss = PbrFormat.fromId(this.pbr.format.get()) == PbrFormat.LAB_PBR;
+            boolean showSss = PbrFormat.fromId(this.materialModifier.format.get()) == PbrFormat.LAB_PBR;
             boolean changed = this.sssRow.isVisible() != showSss;
 
             this.sssRow.setVisible(showSss);
@@ -204,13 +229,14 @@ public class UIPbrModifierPanel extends UIModifierPanel
         this.sssRow = UI.labelRow(SSS, this.sss);
 
         this.addTypeControl(UIModifierSections.section(
-            "pbr.channels", UIKeys.C_MODIFIER_TYPE.get(PbrModifierType.ID), true,
+            "material.channels", UIKeys.C_MODIFIER_TYPE.get(MaterialModifierType.ID), true,
             UI.labelRow(FORMAT, this.format),
             UI.labelRow(SMOOTHNESS, this.smoothness),
             UI.labelRow(METALLIC, this.metallic),
             this.sssRow,
             UI.labelRow(EMISSION, this.emission),
             UI.labelRow(RELIEF, this.relief),
+            UI.labelRow(CULLING, this.culling),
             UI.labelRow(MATERIAL, this.materialRow)
         ));
     }
@@ -218,24 +244,25 @@ public class UIPbrModifierPanel extends UIModifierPanel
     @Override
     public void fill(Modifier modifier)
     {
-        this.pbr = modifier instanceof PbrModifier ? (PbrModifier) modifier : null;
+        this.materialModifier = modifier instanceof MaterialModifier ? (MaterialModifier) modifier : null;
         super.fill(modifier);
     }
 
     @Override
     protected void fillTypeFields()
     {
-        if (this.pbr == null)
+        if (this.materialModifier == null)
         {
             return;
         }
 
-        this.format.setValue(PbrFormat.fromId(this.pbr.format.get()).ordinal());
-        this.smoothness.setValue(this.read("smoothness", this.pbr.smoothness.get()));
-        this.metallic.setValue(this.read("metallic", this.pbr.metallic.get()));
-        this.sss.setValue(this.read("sss", this.pbr.sss.get()));
-        this.emission.setValue(this.read("emission", this.pbr.emission.get()));
-        this.relief.setValue(this.read("relief", this.pbr.relief.get()));
+        this.format.setValue(PbrFormat.fromId(this.materialModifier.format.get()).ordinal());
+        this.smoothness.setValue(this.read("smoothness", this.materialModifier.smoothness.get()));
+        this.metallic.setValue(this.read("metallic", this.materialModifier.metallic.get()));
+        this.sss.setValue(this.read("sss", this.materialModifier.sss.get()));
+        this.emission.setValue(this.read("emission", this.materialModifier.emission.get()));
+        this.relief.setValue(this.read("relief", this.materialModifier.relief.get()));
+        this.culling.setValue(MaterialCulling.fromIndex(Math.round(this.read("culling", this.materialModifier.culling.get()))).ordinal());
         this.syncMaterialLabel();
         this.syncFormatVisibility(false);
     }

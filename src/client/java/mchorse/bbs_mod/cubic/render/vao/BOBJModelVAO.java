@@ -12,7 +12,8 @@ import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
-import mchorse.bbs_mod.modifiers.pbr.PbrTable;
+import mchorse.bbs_mod.modifiers.material.MaterialCulling;
+import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
@@ -30,6 +31,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 
@@ -635,10 +637,11 @@ public class BOBJModelVAO
 
     private void drawTextures(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials)
     {
-        PbrTable pbr = materials == null ? null : materials.pbr();
-        boolean perBonePbr = pbr != null && pbr.hasPerLimbOrMaterialEntries() && BBSRendering.isIrisShadersEnabled();
+        MaterialTable table = materials == null ? null : materials.table();
+        boolean perBonePbr = table != null && table.hasPerLimbOrMaterialEntries() && BBSRendering.isIrisShadersEnabled();
+        boolean perBoneCulling = table != null && table.hasCulling();
 
-        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr)
+        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling)
         {
             GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
             return;
@@ -653,6 +656,7 @@ public class BOBJModelVAO
         {
             Link active = null;
             PbrValues activePbr = PbrValues.EMPTY;
+            MaterialCulling activeCulling = MaterialCulling.MODEL;
             String activeBone = "";
             int first = 0;
             int count = 0;
@@ -661,7 +665,7 @@ public class BOBJModelVAO
                 /* A range of a bone the draw is not restricted to ends the run in progress */
                 if (!this.drawsBone(range.bone()))
                 {
-                    if (count > 0) this.drawRange(shader, stack, active, activePbr, activeBone, materials, original, first, count);
+                    if (count > 0) this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count);
                     count = 0;
                     continue;
                 }
@@ -669,19 +673,21 @@ public class BOBJModelVAO
                 String boneName = range.bone() >= 0 && range.bone() < this.armature.orderedBones.size()
                     ? this.armature.orderedBones.get(range.bone()).name : "";
                 Link texture = boneName.isEmpty() ? null : textures.get(boneName);
-                PbrValues bonePbr = perBonePbr ? pbr.resolve("", boneName) : PbrValues.EMPTY;
-                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr)))
+                PbrValues bonePbr = perBonePbr ? table.resolve("", boneName) : PbrValues.EMPTY;
+                MaterialCulling boneCulling = perBoneCulling ? table.resolveCulling("", boneName) : MaterialCulling.MODEL;
+                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr) || activeCulling != boneCulling))
                 {
-                    this.drawRange(shader, stack, active, activePbr, activeBone, materials, original, first, count);
+                    this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count);
                     count = 0;
                 }
                 if (count == 0) first = range.first();
                 active = texture;
                 activePbr = bonePbr;
+                activeCulling = boneCulling;
                 activeBone = boneName;
                 count += range.count();
             }
-            if (count > 0) this.drawRange(shader, stack, active, activePbr, activeBone, materials, original, first, count);
+            if (count > 0) this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count);
         }
         finally
         {
@@ -695,22 +701,22 @@ public class BOBJModelVAO
         return this.boneFilter == null || bone >= 0 && bone < this.boneFilter.length && this.boneFilter[bone];
     }
 
-    private void drawRange(ShaderProgram shader, MatrixStack stack, Link texture, PbrValues bonePbr, String boneName, MaterialDrawSettings materials, int original, int first, int count)
+    private void drawRange(ShaderProgram shader, MatrixStack stack, Link texture, PbrValues bonePbr, MaterialCulling culling, String boneName, MaterialDrawSettings materials, int original, int first, int count)
     {
         Link base = materials == null ? null : materials.baseTexture();
         Link resolved = texture != null ? texture : base;
 
         if (resolved != null && bonePbr != null && !bonePbr.isNeutral())
         {
-            FormPbrBinder.bindResolved(resolved, bonePbr, materials.pbrOwner(), "|" + boneName);
+            FormPbrBinder.bindResolved(resolved, bonePbr, materials.tableOwner(), "|" + boneName);
         }
         else if (texture == null)
         {
             RenderSystem.setShaderTexture(0, original);
         }
-        else if (materials != null && materials.pbr() != null)
+        else if (materials != null && materials.table() != null)
         {
-            FormPbrBinder.bindTexture(texture, materials.pbr(), materials.pbrOwner(), "", boneName);
+            FormPbrBinder.bindTexture(texture, materials.table(), materials.tableOwner(), "", boneName);
         }
         else
         {
@@ -719,7 +725,24 @@ public class BOBJModelVAO
         ModelVAORenderer.setupUniforms(stack, shader);
         shader.bind();
         ModelVAORenderer.bindTexture();
+
+        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        /* The face culling of the Material modifier holds only for the draw of this run of bones */
+        if (culling != MaterialCulling.MODEL)
+        {
+            if (culling.resolve(previousCulling)) RenderSystem.enableCull();
+            else RenderSystem.disableCull();
+        }
+
         GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+
+        if (culling != MaterialCulling.MODEL)
+        {
+            if (previousCulling) RenderSystem.enableCull();
+            else RenderSystem.disableCull();
+        }
+
         FramebufferEmission.afterDraw();
     }
 }

@@ -141,6 +141,21 @@ final class ModelFormShellPass
      */
     static boolean translucentBones(ModelInstance model)
     {
+        if (model.model instanceof Model cubic)
+        {
+            /* A limb of a cubic model with an opacity of its own (a Color Alpha in Limb scope, a pose): the faces of the outline inside it show through it unless the silhouette of the body hides them,
+             * as for a translucent form */
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (group.visible && (!group.cubes.isEmpty() || !group.meshes.isEmpty()) && group.color.a < 1F)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         return model.model instanceof BOBJModel bobj && bobj.getVao() != null && bobj.getVao().updateVertexAlpha() < 1F;
     }
 
@@ -429,7 +444,7 @@ final class ModelFormShellPass
         ModelSurfaceColorPass.Draw added = (selected, tint, illumination) -> withBodyMask(selected, mask, () ->
             OutlineGeometryRenderer.redraw(model, stack, shells, selected, tint, illumination, texture, OutlineGeometryRenderer.Redraw.PAINT, limit, mask));
 
-        ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(plan, color.a), (limbs) -> ModelSurfaceColorPass.render(limbs, bounds, false, stack, program, color, light, first, added));
+        ColorLimbDraw.run(model, SoftTransparencyBrightness.plan(plan, color.a), (limbs) -> ModelSurfaceColorPass.render(limbs, bounds, false, stack, program, color, light, first, added));
 
         return mask;
     }

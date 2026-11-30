@@ -185,7 +185,7 @@ final class ModelFormMeshPass
         {
             ColorPassPlan glows = SoftTransparencyBrightness.isOnlyGlow() ? colorPlan.glowOnly() : ColorPassPlan.EMPTY;
 
-            ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(glows, color.a), (plan) -> ModelSurfaceColorPass.renderAddedPasses(plan, colorBounds, newStack, program, color, draw));
+            ColorLimbDraw.run(model, SoftTransparencyBrightness.plan(glows, color.a), (plan) -> ModelSurfaceColorPass.renderAddedPasses(plan, colorBounds, newStack, program, color, draw));
 
             return;
         }
@@ -276,7 +276,7 @@ final class ModelFormMeshPass
             this.renderSplitColorBeforeBody(model, newStack, program, color, light, colorBounds, groups, shellFirstDraw, shellOnlyDraw, glintFirst);
         }
 
-        ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
+        ColorLimbDraw.run(model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
         {
             if (shellFirst && !splitColor)
             {
@@ -296,7 +296,7 @@ final class ModelFormMeshPass
 
                     groupTint.a = group.opacity();
 
-                    ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(group.plan(), group.opacity()), (plan) ->
+                    ColorLimbDraw.run(model, SoftTransparencyBrightness.plan(group.plan(), group.opacity()), (plan) ->
                         ModelSurfaceColorPass.renderAddedPasses(plan, colorBounds, newStack, program, groupTint, shellOnlyDraw.apply(group)));
                 }
             }
@@ -345,7 +345,7 @@ final class ModelFormMeshPass
 
     private void renderSurfacesOnly(UnaryOperator<Runnable> geometry, ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ColorPassPlan colorPlan, ColorBounds colorBounds, GlintTable glintTable, ShapeKeys shapeKeys, int modelTexture, ModelSurfaceColorPass.Draw draw)
     {
-        ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
+        ColorLimbDraw.run(model, SoftTransparencyBrightness.plan(colorPlan, color.a), (plan) ->
             ModelSurfaceColorPass.render(plan, colorBounds, false, newStack, program, color, light, draw, draw));
 
         if (glintTable != null)
@@ -491,7 +491,7 @@ final class ModelFormMeshPass
 
             boolean coloured = !group.plan().shaderSteps().isEmpty();
 
-            ColorLimbDraw.run(model.model, SoftTransparencyBrightness.plan(group.plan(), group.opacity()), (plan) ->
+            ColorLimbDraw.run(model, SoftTransparencyBrightness.plan(group.plan(), group.opacity()), (plan) ->
             {
                 if (coloured && SoftReplay.drawsShell())
                 {

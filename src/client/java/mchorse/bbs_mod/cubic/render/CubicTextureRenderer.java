@@ -4,13 +4,14 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
+import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
@@ -18,6 +19,8 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -58,9 +61,9 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         {
             RenderSystem.setShaderTexture(0, this.original);
         }
-        else if (texture != null || this.materials.pbr() != null)
+        else if (texture != null || this.materials.table() != null)
         {
-            FormPbrBinder.bindTexture(active, this.materials.pbr(), this.materials.pbrOwner(), materialName, group.id);
+            FormPbrBinder.bindTexture(active, this.materials.table(), this.materials.tableOwner(), materialName, group.id);
         }
         else
         {
@@ -68,13 +71,23 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         }
 
         MaterialDrawSettings.Entry material = this.materials.get(materialName);
+        MaterialCulling culling = this.materials.table() == null ? MaterialCulling.MODEL : this.materials.table().resolveCulling(materialName, group.id);
+        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        /* The face culling of the Material modifier holds only for the draw of this group */
+        if (culling != MaterialCulling.MODEL)
+        {
+            this.setCulling(culling.resolve(previousCulling));
+        }
+
         try (MaterialUniformScope scope = new MaterialUniformScope(this.shader.get(), material.normal(), material.specular()))
         {
             if (this.vao) return this.renderer.renderGroup(null, stack, group, model);
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             boolean result = this.renderer.renderGroup(builder, stack, group, model);
             BuiltBuffer buffer = builder.endNullable();
-            if (buffer != null) BufferRenderer.drawWithGlobalProgram(buffer);
+            /* With the hooks of a framebuffer form being filled: the texture of the material of the group is bound, so its _s and _n are found */
+            if (buffer != null) FramebufferEmission.drawCpuMesh(buffer);
 
             return result;
         }
@@ -82,6 +95,23 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         {
             RenderSystem.setShaderTexture(0, this.original);
             ModelVAORenderer.bindTexture();
+
+            if (culling != MaterialCulling.MODEL)
+            {
+                this.setCulling(previousCulling);
+            }
+        }
+    }
+
+    private void setCulling(boolean culling)
+    {
+        if (culling)
+        {
+            RenderSystem.enableCull();
+        }
+        else
+        {
+            RenderSystem.disableCull();
         }
     }
 }
