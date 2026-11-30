@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "Çoxalma üçün yeni bir ad daxil et:",
     "bbs.ui.panels.modals.empty": "Boş dəyər daxil edə bilməzsən!",
     "bbs.ui.panels.modals.exists": "Bu adda layihə artıq mövcuddur.",
+    "bbs.ui.panels.modals.load_failed": "\"%s\" açıla bilmədi: layihə tapılmır və ya oxuna bilmir.",
     "bbs.ui.panels.modals.remove": "Bunu silmək istədiyinizdən əminsinizmi?",
     "bbs.ui.panels.modals.remove_folder": "Bu qovluğu silmək istədiyinizdən əminsinizmi? Yalnız boş qovluqlar silinə bilər!",
     "bbs.ui.panels.modals.remove_folder-title": "Bu qovluğu sil",

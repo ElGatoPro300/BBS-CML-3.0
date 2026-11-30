@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "Entrez un nom pour dupliquer:",
     "bbs.ui.panels.modals.empty": "La valeur vide n'est pas autorisée!",
     "bbs.ui.panels.modals.exists": "Un projet portant ce nom existe déjà.",
+    "bbs.ui.panels.modals.load_failed": "Impossible d'ouvrir « %s » : le projet est introuvable ou illisible.",
     "bbs.ui.panels.modals.remove": "Êtes vous sur de vouloir supprimer ça?",
     "bbs.ui.panels.modals.remove_folder": "Êtes vous sur de voulour retirer ce dossier? Seulement les dossiers vide peuvent etre retiré!",
     "bbs.ui.panels.modals.remove_folder-title": "Retirer ce dossier",

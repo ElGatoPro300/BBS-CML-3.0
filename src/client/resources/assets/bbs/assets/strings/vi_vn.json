@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "Nhập tên mới cho bản sao:",
     "bbs.ui.panels.modals.empty": "Giá trị trống không được phép!",
     "bbs.ui.panels.modals.exists": "Đã có một dự án với tên đó.",
+    "bbs.ui.panels.modals.load_failed": "Không thể mở \"%s\": dự án không tồn tại hoặc không đọc được.",
     "bbs.ui.panels.modals.remove": "Bạn có chắc chắn muốn xóa cái này?",
     "bbs.ui.panels.modals.remove_folder": "Bạn có chắc chắn muốn xóa thư mục này? Chỉ có thể xóa thư mục rỗng!",
     "bbs.ui.panels.modals.remove_folder-title": "Xóa thư mục này",

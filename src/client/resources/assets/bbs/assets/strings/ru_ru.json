@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "Введите новое имя для дубликата:",
     "bbs.ui.panels.modals.empty": "Пустое значение не дозволено!",
     "bbs.ui.panels.modals.exists": "Проект с таким именем уже существует.",
+    "bbs.ui.panels.modals.load_failed": "Не удалось открыть «%s»: проект отсутствует или не читается.",
     "bbs.ui.panels.modals.remove": "Вы уверены, что хотите удалить это?",
     "bbs.ui.panels.modals.remove_folder": "Вы уверены, что хотите удалить эту папку? Только пустые папки могут быть удалены!",
     "bbs.ui.panels.modals.remove_folder-title": "Удалить эту папку",

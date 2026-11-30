@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "اكتب اسمًا جديدًا للنسخة المكررة:",
     "bbs.ui.panels.modals.empty": "القيمة الفارغة غير مسموح بها!",
     "bbs.ui.panels.modals.exists": "يوجد مشروع بهذا الاسم بالفعل.",
+    "bbs.ui.panels.modals.load_failed": "تعذّر فتح \"%s\": المشروع مفقود أو لا يمكن قراءته.",
     "bbs.ui.panels.modals.remove": "هل أنت متأكد من أنك تريد إزالة هذا؟",
     "bbs.ui.panels.modals.remove_folder": "هل أنت متأكد من أنك تريد إزالة هذا المجلد؟ يمكن فقط إزالة المجلدات الفارغة!",
     "bbs.ui.panels.modals.remove_folder-title": "إزالة هذا المجلد",

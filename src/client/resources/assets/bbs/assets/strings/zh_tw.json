@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "輸入複製後的新名稱：",
     "bbs.ui.panels.modals.empty": "值不允許為空！",
     "bbs.ui.panels.modals.exists": "已存在同名專案。",
+    "bbs.ui.panels.modals.load_failed": "無法開啟「%s」：專案不存在或無法讀取。",
     "bbs.ui.panels.modals.remove": "您確定要移除嗎？",
     "bbs.ui.panels.modals.remove_folder": "您確定要移除此文件夾嗎？只有空文件夾可以移除！",
     "bbs.ui.panels.modals.remove_folder-title": "移除此文件夾",

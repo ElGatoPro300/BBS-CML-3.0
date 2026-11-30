@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "הקלד שם חדש לשכפול:",
     "bbs.ui.panels.modals.empty": "ערך ריק אינו מותר!",
     "bbs.ui.panels.modals.exists": "כבר קיים פרויקט בשם הזה.",
+    "bbs.ui.panels.modals.load_failed": "לא ניתן לפתוח את \"%s\": הפרויקט חסר או שאי אפשר לקרוא אותו.",
     "bbs.ui.panels.modals.remove": "האם אתה בטוח שברצונך להסיר את זה?",
     "bbs.ui.panels.modals.remove_folder": "האם אתה בטוח שברצונך להסיר את התיקיה הזו?",
     "bbs.ui.panels.modals.remove_folder-title": "הסר את התיקיה הזו",

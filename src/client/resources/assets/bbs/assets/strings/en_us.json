@@ -3659,6 +3659,7 @@
     "bbs.ui.panels.modals.dupe": "Type in a new name for a duplicate:",
     "bbs.ui.panels.modals.empty": "Empty value isn't allowed!",
     "bbs.ui.panels.modals.exists": "A project with that name already exists.",
+    "bbs.ui.panels.modals.load_failed": "Could not open \"%s\": the project is missing or cannot be read.",
     "bbs.ui.panels.modals.remove": "Are you sure you want to remove this?",
     "bbs.ui.panels.modals.remove_folder": "Are you sure you want to remove this folder?",
     "bbs.ui.panels.modals.remove_folder-title": "Remove this folder",

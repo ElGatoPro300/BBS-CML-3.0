@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "نقل کے لیے نیا نام درج کریں:",
     "bbs.ui.panels.modals.empty": "خالی قدر کی اجازت نہیں!",
     "bbs.ui.panels.modals.exists": "اس نام کا پروجیکٹ پہلے سے موجود ہے۔",
+    "bbs.ui.panels.modals.load_failed": "\"%s\" کھولا نہیں جا سکا: پروجیکٹ موجود نہیں یا پڑھا نہیں جا سکتا۔",
     "bbs.ui.panels.modals.remove": "کیا آپ واقعی اسے ہٹانا چاہتے ہیں؟",
     "bbs.ui.panels.modals.remove_folder": "کیا آپ واقعی اس فولڈر کو ہٹانا چاہتے ہیں؟ صرف خالی فولڈر ہٹائے جا سکتے ہیں!",
     "bbs.ui.panels.modals.remove_folder-title": "یہ فولڈر ہٹائیں",

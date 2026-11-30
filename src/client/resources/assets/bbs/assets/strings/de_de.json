@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "Gebe einen neuen Namen für das Duplikat ein:",
     "bbs.ui.panels.modals.empty": "Leerer Wert ist nicht erlaubt!",
     "bbs.ui.panels.modals.exists": "Ein Projekt mit diesem Namen existiert bereits.",
+    "bbs.ui.panels.modals.load_failed": "„%s“ konnte nicht geöffnet werden: Das Projekt fehlt oder ist nicht lesbar.",
     "bbs.ui.panels.modals.remove": "Bist du dir sicher das du dies entfernen möchtest?",
     "bbs.ui.panels.modals.remove_folder": "Bist du dir sicher das du diesen Ordner entfernen möchtest? Nur leere Ordner können entfern werden!",
     "bbs.ui.panels.modals.remove_folder-title": "Entferne diesen Ordner",

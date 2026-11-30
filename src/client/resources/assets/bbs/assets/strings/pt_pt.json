@@ -3655,6 +3655,7 @@
     "bbs.ui.panels.modals.dupe": "Digite um novo nome para a duplicada:",
     "bbs.ui.panels.modals.empty": "Valor vazio não é permitido!",
     "bbs.ui.panels.modals.exists": "Já existe um projeto com esse nome.",
+    "bbs.ui.panels.modals.load_failed": "Não foi possível abrir \"%s\": o projeto não existe ou não pode ser lido.",
     "bbs.ui.panels.modals.remove": "Tem certeza de que deseja remover isto?",
     "bbs.ui.panels.modals.remove_folder": "Tem certeza de que deseja remover essa pasta? Somente pastas vazias podem ser removidas!",
     "bbs.ui.panels.modals.remove_folder-title": "Remover pasta",
