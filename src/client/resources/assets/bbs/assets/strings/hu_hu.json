@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "Sebesség",
     "bbs.config.editor.speed-comment": "Repülési sebesség a kamera mozgatásakor",
     "bbs.config.editor.title": "Kamera szerkesztő",
+    "bbs.config.editor.undo_focuses_tab": "A visszavonás a módosítás fülére lép",
+    "bbs.config.editor.undo_focuses_tab-comment": "Bekapcsolva a visszavonás vagy az ismétlés előtérbe hozza azt az idővonal-fület, ahol a módosítás történt, ha látható és nem az éppen használt. Kikapcsolva a használatban lévő fül marad elöl.",
     "bbs.config.editor.tooltip": "Konfigurációs beállítások, amelyeket a kamera szerkesztőben használnak",
     "bbs.config.entity_selectors.title": "Entitásválasztók  ",
     "bbs.config.entity_selectors.tooltip": "Az entitásválasztókkal kapcsolatos beállítások",

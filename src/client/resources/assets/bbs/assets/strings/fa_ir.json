@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "سرعت",
     "bbs.config.editor.speed-comment": "سرعت پرواز هنگام حرکت دادن دوربین",
     "bbs.config.editor.title": "ویرایشگر دوربین",
+    "bbs.config.editor.undo_focuses_tab": "بازگشت به زبانه‌ی تغییر هنگام واگرد",
+    "bbs.config.editor.undo_focuses_tab-comment": "در صورت فعال بودن، واگرد یا ازنو زبانه‌ی خط زمانی‌ای را که تغییر در آن انجام شده جلو می‌آورد، به شرط آنکه نمایان باشد و همان زبانه‌ی در حال استفاده نباشد. در صورت غیرفعال بودن، زبانه‌ی در حال استفاده در جلو می‌ماند.",
     "bbs.config.editor.tooltip": "گزینه‌های پیکربندی مورد استفاده در ویرایشگر دوربین",
     "bbs.config.entity_selectors.title": "انتخابگرهای موجودیت",
     "bbs.config.entity_selectors.tooltip": "گزینه‌های مربوط به انتخابگرهای موجودیت",

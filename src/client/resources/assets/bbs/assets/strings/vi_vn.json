@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "Tốc độ",
     "bbs.config.editor.speed-comment": "Tốc độ bay khi di chuyển camera xung quanh",
     "bbs.config.editor.title": "Trình chỉnh sửa máy ảnh",
+    "bbs.config.editor.undo_focuses_tab": "Hoàn tác quay về tab của thay đổi",
+    "bbs.config.editor.undo_focuses_tab-comment": "Khi bật, hoàn tác hoặc làm lại sẽ đưa tab dòng thời gian nơi thay đổi được thực hiện lên trước, nếu tab đó đang hiển thị và chưa phải là tab đang dùng. Khi tắt, tab đang dùng vẫn ở phía trước.",
     "bbs.config.editor.tooltip": "Các tùy chọn cấu hình được sử dụng trong trình chỉnh sửa máy ảnh",
     "bbs.config.entity_selectors.title": "Bộ chọn entity/mob",
     "bbs.config.entity_selectors.tooltip": "Tùy chọn liên quan đến bộ chọn entity/mob",

@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "Скорость",
     "bbs.config.editor.speed-comment": "Скорость полёта во время управления камеры",
     "bbs.config.editor.title": "Редактор камеры",
+    "bbs.config.editor.undo_focuses_tab": "Отмена возвращает на вкладку изменения",
+    "bbs.config.editor.undo_focuses_tab-comment": "Если включено, отмена или повтор выводят вперёд вкладку временной шкалы, на которой было сделано изменение, если она видима и не является уже используемой. Если выключено, используемая вкладка остаётся на переднем плане.",
     "bbs.config.editor.tooltip": "Настройки редактора камеры",
     "bbs.config.entity_selectors.title": "Селектора сущностей",
     "bbs.config.entity_selectors.tooltip": "Настройки связанные с селекторами сущностей, механизм для замены сущностей формами",

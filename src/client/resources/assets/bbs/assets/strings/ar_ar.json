@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "السرعة",
     "bbs.config.editor.speed-comment": "سرعة الطيران عند تحريك الكاميرا حولها",
     "bbs.config.editor.title": "محرر الكاميرا",
+    "bbs.config.editor.undo_focuses_tab": "التراجع يعيد إلى تبويب التغيير",
+    "bbs.config.editor.undo_focuses_tab-comment": "عند التفعيل، يعرض التراجع أو الإعادة تبويب الخط الزمني الذي أُجري فيه التغيير، إن كان ظاهرًا وليس هو المستخدم حاليًا. عند التعطيل يبقى التبويب المستخدم في المقدمة.",
     "bbs.config.editor.tooltip": "خيارات التكوين التي يتم استخدامها داخل محرر الكاميرا",
     "bbs.config.entity_selectors.title": "محددات الكيانات",
     "bbs.config.entity_selectors.tooltip": "الخيارات المتعلقة بمحددات الكيانات",

@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "מהירות",
     "bbs.config.editor.speed-comment": "מהירות טיסה בעת הזזת המצלמה",
     "bbs.config.editor.title": "עורך מצלמה",
+    "bbs.config.editor.undo_focuses_tab": "ביטול חוזר ללשונית של השינוי",
+    "bbs.config.editor.undo_focuses_tab-comment": "כשמופעל, ביטול או חזרה מציגים את לשונית ציר הזמן שבה בוצע השינוי, אם היא גלויה ואינה כבר הלשונית בשימוש. כשמבוטל, הלשונית בשימוש נשארת בחזית.",
     "bbs.config.editor.tooltip": "אפשרויות תצורה המשמשות בתוך עורך המצלמה",
     "bbs.config.entity_selectors.title": "בוררי ישויות",
     "bbs.config.entity_selectors.tooltip": "אפשרויות הקשורות לבוררי ישויות",

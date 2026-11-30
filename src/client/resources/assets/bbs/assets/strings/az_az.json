@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "Sürət",
     "bbs.config.editor.speed-comment": "Kameranı hərəkət etdirərkən uçuş sürəti",
     "bbs.config.editor.title": "Kamera redaktoru",
+    "bbs.config.editor.undo_focuses_tab": "Geri qaytarma dəyişikliyin sekmesinə qayıdır",
+    "bbs.config.editor.undo_focuses_tab-comment": "Aktiv olduqda, geri qaytarma və ya təkrar dəyişikliyin edildiyi zaman xətti sekmesini, əgər görünürsə və artıq istifadədə deyilsə, önə çıxarır. Deaktiv olduqda istifadədə olan sekme önündə qalır.",
     "bbs.config.editor.tooltip": "Kamera redaktorunda istifadə olunan konfiqurasiya seçimləri",
     "bbs.config.entity_selectors.title": "Entity seçiciləri",
     "bbs.config.entity_selectors.tooltip": "Entity seçiciləri haqqında parametrlər",

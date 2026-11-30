@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "Hız",
     "bbs.config.editor.speed-comment": "Kamerayı hareket ettirirkenki uçuş hızı",
     "bbs.config.editor.title": "Kamera düzenleyicisi",
+    "bbs.config.editor.undo_focuses_tab": "Geri alma değişikliğin sekmesine döner",
+    "bbs.config.editor.undo_focuses_tab-comment": "Etkinse, geri alma veya yineleme, değişikliğin yapıldığı zaman çizelgesi sekmesini görünür ve zaten kullanımda değilse öne getirir. Devre dışıysa kullanımdaki sekme önde kalır.",
     "bbs.config.editor.tooltip": "Kamera düzenleyicide kullanılan seçenekler",
     "bbs.config.entity_selectors.title": "Entity seçicileri",
     "bbs.config.entity_selectors.tooltip": "Entity seçicileri hakkındaki ayarlar",

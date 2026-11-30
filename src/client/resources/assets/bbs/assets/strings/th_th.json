@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "ความเร็ว",
     "bbs.config.editor.speed-comment": "ความเร็วการเคลื่อนที่เมื่อหมุนกล้อง",
     "bbs.config.editor.title": "ตัวแก้ไขกล้อง",
+    "bbs.config.editor.undo_focuses_tab": "ย้อนกลับไปยังแท็บที่แก้ไข",
+    "bbs.config.editor.undo_focuses_tab-comment": "เมื่อเปิดใช้ การเลิกทำหรือทำซ้ำจะนำแท็บไทม์ไลน์ที่ทำการแก้ไขขึ้นมาด้านหน้า หากแท็บนั้นมองเห็นอยู่และไม่ใช่แท็บที่ใช้งานอยู่แล้ว เมื่อปิดใช้ แท็บที่ใช้งานอยู่จะอยู่ด้านหน้าต่อไป",
     "bbs.config.editor.tooltip": "ตัวเลือกการตั้งค่าที่ใช้ภายในตัวแก้ไขกล้อง",
     "bbs.config.entity_selectors.title": "ตัวเลือกเอนทิตี",
     "bbs.config.entity_selectors.tooltip": "ตัวเลือกที่เกี่ยวข้องกับตัวเลือกเอนทิตี",

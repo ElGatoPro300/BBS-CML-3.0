@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "رفتار",
     "bbs.config.editor.speed-comment": "کیمرہ حرکت دیتے وقت پرواز کی رفتار",
     "bbs.config.editor.title": "کیمرہ ایڈیٹر",
+    "bbs.config.editor.undo_focuses_tab": "واپسی تبدیلی والے ٹیب پر جاتی ہے",
+    "bbs.config.editor.undo_focuses_tab-comment": "فعال ہونے پر، واپس کرنے یا دوبارہ کرنے سے وہ ٹائم لائن ٹیب سامنے آتا ہے جہاں تبدیلی کی گئی تھی، بشرطیکہ وہ نظر آ رہا ہو اور پہلے سے استعمال میں نہ ہو۔ غیر فعال ہونے پر استعمال میں موجود ٹیب سامنے رہتا ہے۔",
     "bbs.config.editor.tooltip": "وہ کنفیگ اختیارات جو کیمرہ ایڈیٹر میں استعمال ہوتے ہیں",
     "bbs.config.entity_selectors.title": "اینٹیٹی سلیکٹرز",
     "bbs.config.entity_selectors.tooltip": "اینٹیٹی سلیکٹرز سے متعلق اختیارات",

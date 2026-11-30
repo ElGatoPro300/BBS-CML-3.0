@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "速度",
     "bbs.config.editor.speed-comment": "飞行时相机的移动速度",
     "bbs.config.editor.title": "相机编辑器",
+    "bbs.config.editor.undo_focuses_tab": "撤销时回到更改所在的标签页",
+    "bbs.config.editor.undo_focuses_tab-comment": "启用后，撤销或重做会将进行更改的时间轴标签页置于前台（该标签页可见且不是当前使用的标签页时）。禁用时，保持当前使用的标签页在前。",
     "bbs.config.editor.tooltip": "相机编辑器中使用的配置选项",
     "bbs.config.entity_selectors.title": "实体选择器",
     "bbs.config.entity_selectors.tooltip": "与实体选择器相关的选项",

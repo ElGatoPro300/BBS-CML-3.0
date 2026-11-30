@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "Prędkość",
     "bbs.config.editor.speed-comment": "Prędkość lotu podczas poruszania kamerą",
     "bbs.config.editor.title": "Edytor kamery",
+    "bbs.config.editor.undo_focuses_tab": "Cofnij wraca do karty zmiany",
+    "bbs.config.editor.undo_focuses_tab-comment": "Po włączeniu cofnięcie lub ponowienie wysuwa na wierzch kartę osi czasu, na której wprowadzono zmianę, jeśli jest widoczna i nie jest już używaną kartą. Po wyłączeniu używana karta pozostaje na wierzchu.",
     "bbs.config.editor.tooltip": "Konfiguracja opcji które są używane w edytorze kamery",
     "bbs.config.entity_selectors.title": "Selektor istot",
     "bbs.config.entity_selectors.tooltip": "Opcje związane z selektorami istot",

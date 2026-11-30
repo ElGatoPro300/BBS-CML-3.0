@@ -190,6 +190,8 @@ public class BBSSettings {
 	public static ValueBoolean editorCrosshair;
 	public static ValueInt editorDisplayTime;
 	public static ValueInt editorPeriodicSave;
+	/** An undo or a redo brings forward the timeline tab where the change was made; OFF keeps the tab that is in use. */
+	public static ValueBoolean editorUndoFocusesTab;
 	public static ValueBoolean editorHorizontalFlight;
 	public static ValueBoolean editorFlightFreeLook;
 	public static ValueBoolean editorRotation2;
@@ -698,6 +700,7 @@ public class BBSSettings {
 		editorHorizontalClipEditor = builder.getBoolean("horizontal_clip_editor", true);
 		editorMinutesBackup = builder.getBoolean("minutes_backup", true);
 		editorMergeReplayProperties = builder.getBoolean("merge_replay_properties", false);
+		editorUndoFocusesTab = builder.getBoolean("undo_focuses_tab", true);
 		editorPreviewSizeMode = builder.getInt("preview_size_mode", 0, 0, 2);
 		editorPreviewCustomWidth = builder.getInt("preview_custom_width", 1280, 2, 16384);
 		editorPreviewCustomHeight = builder.getInt("preview_custom_height", 720, 2, 16384);

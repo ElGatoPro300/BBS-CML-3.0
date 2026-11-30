@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "Geschwindigkeit",
     "bbs.config.editor.speed-comment": "Flug Geschwindigkeit wenn die Kamera bewegt wird",
     "bbs.config.editor.title": "Kamera-Editor",
+    "bbs.config.editor.undo_focuses_tab": "Rückgängig wechselt zum Tab der Änderung",
+    "bbs.config.editor.undo_focuses_tab-comment": "Wenn aktiviert, bringt ein Rückgängig oder Wiederholen den Zeitleisten-Tab nach vorn, in dem die Änderung vorgenommen wurde, sofern er sichtbar und nicht schon der aktive ist. Wenn deaktiviert, bleibt der aktuelle Tab vorn.",
     "bbs.config.editor.tooltip": "Config-Optionen welche im Kamera-Editor verwendet werden",
     "bbs.config.entity_selectors.title": "Entity Selektoren",
     "bbs.config.entity_selectors.tooltip": "Optionen für Entity Selektoren",

@@ -383,6 +383,8 @@
     "bbs.config.editor.speed": "Kecepatan",
     "bbs.config.editor.speed-comment": "Kecepatan terbang saat memindahkan kamera",
     "bbs.config.editor.title": "Editor",
+    "bbs.config.editor.undo_focuses_tab": "Urungkan kembali ke tab perubahan",
+    "bbs.config.editor.undo_focuses_tab-comment": "Jika diaktifkan, urungkan atau ulangi akan menampilkan tab lini masa tempat perubahan dibuat, jika tab itu terlihat dan belum menjadi tab yang sedang digunakan. Jika dinonaktifkan, tab yang sedang digunakan tetap di depan.",
     "bbs.config.editor.tooltip": "Opsi yang memengaruhi editor film dan panel editor lainnya",
     "bbs.config.entity_selectors.title": "Pemilih Entitas",
     "bbs.config.entity_selectors.tooltip": "Opsi terkait pemilih entitas",
