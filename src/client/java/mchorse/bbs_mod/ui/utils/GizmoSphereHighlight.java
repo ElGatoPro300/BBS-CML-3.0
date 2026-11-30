@@ -185,7 +185,7 @@ final class GizmoSphereHighlight
         {
             int color = BBSSettings.stencilHighlightColor != null ? BBSSettings.stencilHighlightColor.get() : Colors.ACTIVE;
 
-            context.batcher.drawPickerPreview(texture, Gizmo.STENCIL_TRACKBALL, color, rectX, rectY, rw, rh);
+            context.batcher.drawPickerPreview(texture, Gizmo.STENCIL_TRACKBALL, color, rectX, rectY, rw, rh, pw, ph);
         }
     }
 

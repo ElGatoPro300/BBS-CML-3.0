@@ -21,6 +21,8 @@ public record PickerPreviewRenderState(
     int y,
     int width,
     int height,
+    float uMax,
+    float vMax,
     int index,
     int highlightColor,
     @Nullable ScreenRect scissorArea,
@@ -39,6 +41,23 @@ public record PickerPreviewRenderState(
         @Nullable ScreenRect scissorArea
     )
     {
+        this(textureSetup, matrices, x, y, width, height, 1F, 1F, index, highlightColor, scissorArea);
+    }
+
+    public PickerPreviewRenderState(
+        TextureSetup textureSetup,
+        Matrix3x2fStack matrices,
+        int x,
+        int y,
+        int width,
+        int height,
+        float uMax,
+        float vMax,
+        int index,
+        int highlightColor,
+        @Nullable ScreenRect scissorArea
+    )
+    {
         this(
             textureSetup,
             new Matrix4f(
@@ -51,6 +70,8 @@ public record PickerPreviewRenderState(
             y,
             width,
             height,
+            uMax,
+            vMax,
             index,
             highlightColor,
             scissorArea,
@@ -85,8 +106,8 @@ public record PickerPreviewRenderState(
         float y2 = this.y + this.height;
 
         vertices.vertex(this.matrix, x1, y2, 0F).texture(0F, 0F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
-        vertices.vertex(this.matrix, x2, y2, 0F).texture(1F, 0F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
-        vertices.vertex(this.matrix, x2, y1, 0F).texture(1F, 1F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
-        vertices.vertex(this.matrix, x1, y1, 0F).texture(0F, 1F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
+        vertices.vertex(this.matrix, x2, y2, 0F).texture(this.uMax, 0F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
+        vertices.vertex(this.matrix, x2, y1, 0F).texture(this.uMax, this.vMax).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
+        vertices.vertex(this.matrix, x1, y1, 0F).texture(0F, this.vMax).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
     }
 }
