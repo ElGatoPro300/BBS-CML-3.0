@@ -28,11 +28,18 @@ public class Framebuffer
 
     public static void bindMinecraft(net.minecraft.client.gl.Framebuffer framebuffer)
     {
-        GlTexture color = (GlTexture) framebuffer.getColorAttachment();
-        GlBackend backend = (GlBackend) RenderSystem.getDevice();
-        int target = color.getOrCreateFramebuffer(backend.getBufferManager(), framebuffer.getDepthAttachment());
+        int target = getMinecraftId(framebuffer);
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         GlStateManager._viewport(0, 0, framebuffer.textureWidth, framebuffer.textureHeight);
+    }
+
+    /** Resolves the engine target without changing GL bindings or the viewport. */
+    public static int getMinecraftId(net.minecraft.client.gl.Framebuffer framebuffer)
+    {
+        GlTexture color = (GlTexture) framebuffer.getColorAttachment();
+        GlBackend backend = (GlBackend) RenderSystem.getDevice();
+
+        return color.getOrCreateFramebuffer(backend.getBufferManager(), framebuffer.getDepthAttachment());
     }
 
     public Framebuffer()
