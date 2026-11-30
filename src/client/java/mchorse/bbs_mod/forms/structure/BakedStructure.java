@@ -17,6 +17,7 @@ import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
@@ -381,12 +382,18 @@ public class BakedStructure
             return getEntityLayer(blockLayer);
         }
 
+        return getBlockLayer(blockLayer);
+    }
+
+    /** Baked vertex colors already contain face shading; vanilla block layers only add the lightmap. */
+    static RenderLayer getBlockLayer(BlockRenderLayer blockLayer)
+    {
         if (blockLayer.isTranslucent())
         {
-            return TexturedRenderLayers.getItemTranslucentCull();
+            return RenderLayers.translucentMovingBlock();
         }
 
-        return TexturedRenderLayers.getEntityCutout();
+        return blockLayer == BlockRenderLayer.SOLID ? RenderLayers.solid() : RenderLayers.cutout();
     }
 
     /**
@@ -565,17 +572,13 @@ public class BakedStructure
      */
     private static RenderLayer softTarget(BlockRenderLayer blockLayer, boolean entityLayers)
     {
-        if (blockLayer == BlockRenderLayer.TRANSLUCENT)
-        {
-            return TexturedRenderLayers.getItemTranslucentCull();
-        }
-
         if (usesEntityLayers() || entityLayers)
         {
-            return TexturedRenderLayers.getEntityCutout();
+            return getEntityLayer(blockLayer);
         }
 
-        return TexturedRenderLayers.getItemTranslucentCull();
+        /* Fading cutout blocks must keep their baked lighting without the cutout alpha threshold. */
+        return blockLayer == BlockRenderLayer.SOLID ? RenderLayers.solid() : RenderLayers.translucentMovingBlock();
     }
 
     public void renderOverlay(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, float strength)

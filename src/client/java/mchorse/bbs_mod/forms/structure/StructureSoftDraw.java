@@ -72,7 +72,7 @@ public final class StructureSoftDraw
                     this.prepareLayer(false, noshading, null);
                     hook.accept(layer);
                 });
-                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
+                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, noshading || color.active(), filter);
                 consumers.draw();
             }, (effect, shade, illumination) ->
             {
@@ -87,7 +87,7 @@ public final class StructureSoftDraw
                 try (CustomVertexConsumerProvider.LayerScope effectScope = effect == null ? null : consumers.withLayerState(BBSShaders.pipelineOf(effect), false, true, true))
                 {
                     CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect));
-                    baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
+                    baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, noshading || color.active(), filter);
                     consumers.draw();
                 }
                 finally
@@ -121,7 +121,7 @@ public final class StructureSoftDraw
             try (CustomVertexConsumerProvider.LayerScope stamp = consumers.withLayerState(null, true, false, true))
             {
                 GlStateManager._colorMask(false, false, false, false);
-                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, color.active(), filter);
+                baked.renderSoft(stack.peek(), consumers, light, tint, view, true, noshading || color.active(), filter);
                 consumers.draw();
             }
         }

@@ -12,7 +12,6 @@ import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
@@ -132,9 +131,7 @@ public class StructureGpuBuffer
                 continue;
             }
 
-            RenderLayer target = BakedStructure.isTranslucentLayer(layer.layer())
-                ? TexturedRenderLayers.getItemTranslucentCull()
-                : TexturedRenderLayers.getEntityCutout();
+            RenderLayer target = BakedStructure.getBlockLayer(layer.layer());
 
             BuiltBuffer built = buildLayerBuffer(target, layer, contextBlock, contextSky, skyOccluded);
 
