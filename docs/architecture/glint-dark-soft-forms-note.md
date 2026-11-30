@@ -54,9 +54,39 @@ Models built on the CPU (shape keys, or a config that keeps them off the VAOs; t
 
 With a shader pack, the outline of a soft BOBJ limb (alpha above 0, below 1) stays fully opaque around the limb: the glint fades, the color of the outline does not. It was left open on purpose. It might be a limitation of BOBJ with packs; it needs its own investigation (log the opacity the shells of that limb are drawn with).
 
+## Mobs and forms of vanilla (blocks, items)
+
+Mobs, blocks and items draw their glint through `GlintVanillaPass` and `GlintContext`, not through `GlintModelPass.vanilla()`, so `layerOfGame` is never true for them and the blend hook did not act. `GlintContext.isDrawing()` is true between the `begin` and the `end` of a glint layer (they are the texturing phase of the layer, around its draw), and `GlintModelPass.beforeDraw` acts when either is true. The fade by limb stays tied to `layerOfGame`: a mob already fades per group of bones, because the tint of each group carries the alpha of its limbs (`MobMotionSync` computes `plan.alphaOfLimb`), and `MobEffectDraw#drawGlint` reads `draw.tint().a`.
+
+## Soft items and blocks
+
+A soft form writes no depth where the glint could find it, so its glint layer tests less or equal, and on an item that covered the whole quad, transparent texels included. The glint of a soft item is drawn through `GlintLayers.withMasks` (`ItemFormRenderer`): the layers carry the mask by alpha of the texture of the item. Under a pack the mask is the one of the pack program (`GlintAlphaMask`); without a pack `GlintLayers#buildSoftItem` builds a layer with the program `soft_armor_glint` of BBS, which samples the texture of the item in the second sampler as a mask, with the blend, the matrix (item family) and the strength of the glint of vanilla, so the pattern and the intensity match the opaque item.
+
+**Tried and dropped:** the own program of the glint (the one of the models) for the soft item without a pack, through `GlintAtlasPass`. It read the form space, where the scale of the item family made the pattern far too dense, and with the entity family the intensity and the pattern did not match the opaque item (the own program has another blend and another pattern than the layer of vanilla). Blocks and structures keep that route (`GlintAtlasPass`): the own program without a pack, the masked layers with one.
+
+**Held items:** `renderHeldItem` passes a null root stack, so anything that needs it has to fall back to the stack of the item (a crash came from there).
+
+## Structure forms
+
+They draw the glint through `GlintAtlasPass` like blocks, so they get the same fixes; checked in game.
+
+## Labels: the bloom of the pack on the glint (fixed)
+
+Under a pack the glint of a label used to be drawn after the frame was composed, with the own program of the glint (`OutlineTextGlint`, through `SoftFlatDraw.deferPostComposite` and `forcingOwnProgram`). The bloom of a pack is made by its composite passes from what the frame holds, so a draw made after them can never bloom, while the other forms draw their glint with the program of the pack inside the pass. The deferral existed because the vanilla glint layer has no mask of its own and stayed on the letters only by the depth test for an equal value, and the two programs round a vertex differently, so some pixels failed at random.
+
+`LabelOutlinePass#drawGlint` now draws the glint in the pass: `OutlineTextGlint.draw` without forcing the own program, inside `GlintModelPass.withModelMask`, so the program of the pack discards by the alpha of the atlas of the glyphs (the patch of `GlintAlphaMask`) instead of relying on the depth test. Seen in game: the glint blooms and stays on the letters.
+
+**A label with No shading** is drawn after the frame (`OutlineAfterComposite`), where `usesPackProgram()` is false: that case goes through the branch of "no pack", which did not force the own program, so under Iris the glint was drawn with the program of the pack with no frame to draw in and came out where it did not belong. `afterFrame` (a pack active in the world and the draw after the frame) forces the own program there, as the screen projection does.
+
 ## Not covered yet
 
-mobs (vanilla layers), labels, and recorded block/item hulls. The draws that go through `_drawElements` or the two VAOs already get the blend fix; the limb fade is the open part. The hull of a BOBJ mesh (`OutlineBobjHull`) is not faded per bone: a fade there was tried and did nothing. Verify each in game before closing.
+Recorded block/item hulls (`OutlineRecordedHulls`: by reading the blend is covered, the silhouette mask could cut the glint as it did on the BOBJ), text with geometry (`OutlineTextGeometry`) and extruded images with outline (`ExtrudedFormRenderer`, `OutlineFlatWalls`): not checked in game. The hull of a BOBJ mesh (`OutlineBobjHull`) is not faded per bone: a fade there was tried and did nothing.
+
+## Dead ends, so they are not tried again
+
+- Removing the silhouette mask only from the scope `withBodyMask` changes nothing: the redraw of the outline applies the mask by itself through its mask argument. Both have to be removed (see `ModelFormMeshPass#glintMask`).
+- A depth test of `GL_ALWAYS` for the glint over the shells of a BOBJ did nothing: the cut was the mask, not the depth.
+- A fade of the strength around the draw call alone does nothing where the uniform is uploaded earlier (`setupUniforms` and `bind`): it has to wrap them.
 
 ## Related
 
