@@ -7,6 +7,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.windows.DetachedPanelMenu;
+import mchorse.bbs_mod.utils.ProjectedSphere;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
@@ -66,39 +67,12 @@ final class GizmoSphereHighlight
             return 0F;
         }
 
-        Vector2f center = new Vector2f();
-
-        if (!this.computeScreenCenter(hasLastSphereMatrix, lastSphereMatrix, projection, areaX, areaY, areaW, areaH, center))
+        if (projection == null)
         {
             return 0F;
         }
 
-        float r = lastSphereLocalRadius;
-        float[] xs = {r, 0F, 0F};
-        float[] ys = {0F, r, 0F};
-        float[] zs = {0F, 0F, r};
-        float maxSq = 0F;
-
-        for (int i = 0; i < 3; i++)
-        {
-            Vector2f edge = new Vector2f();
-
-            if (!this.projectSpherePoint(hasLastSphereMatrix, lastSphereMatrix, projection, areaX, areaY, areaW, areaH, xs[i], ys[i], zs[i], edge))
-            {
-                continue;
-            }
-
-            float dx = edge.x - center.x;
-            float dy = edge.y - center.y;
-            float d = dx * dx + dy * dy;
-
-            if (d > maxSq)
-            {
-                maxSq = d;
-            }
-        }
-
-        return (float) Math.sqrt(maxSq);
+        return ProjectedSphere.screenRadius(new Matrix4f(projection).mul(lastSphereMatrix), lastSphereLocalRadius, areaW, areaH);
     }
 
     void renderHighlight(
@@ -126,10 +100,10 @@ final class GizmoSphereHighlight
         }
 
         int margin = 4;
-        int rectX = Math.max(area.x, (int) Math.floor(center.x - radius) - margin);
-        int rectY = Math.max(area.y, (int) Math.floor(center.y - radius) - margin);
-        int rectEndX = Math.min(area.ex(), (int) Math.ceil(center.x + radius) + margin);
-        int rectEndY = Math.min(area.ey(), (int) Math.ceil(center.y + radius) + margin);
+        int rectX = Float.isFinite(radius) ? Math.max(area.x, (int) Math.floor(center.x - radius) - margin) : area.x;
+        int rectY = Float.isFinite(radius) ? Math.max(area.y, (int) Math.floor(center.y - radius) - margin) : area.y;
+        int rectEndX = Float.isFinite(radius) ? Math.min(area.ex(), (int) Math.ceil(center.x + radius) + margin) : area.ex();
+        int rectEndY = Float.isFinite(radius) ? Math.min(area.ey(), (int) Math.ceil(center.y + radius) + margin) : area.ey();
         int rw = rectEndX - rectX;
         int rh = rectEndY - rectY;
 
