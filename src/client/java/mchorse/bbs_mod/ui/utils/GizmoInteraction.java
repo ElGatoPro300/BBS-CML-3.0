@@ -69,6 +69,8 @@ public class GizmoInteraction
             return false;
         }
 
+        this.updateSphereHover(context);
+
         if (!this.sphereHovered || !Gizmo.INSTANCE.isSphereInteractive())
         {
             return false;
@@ -148,11 +150,11 @@ public class GizmoInteraction
                 if (projection != null && area != null && area.isInside(context)
                     && Gizmo.INSTANCE.computeScreenCenter(projection, area.x, area.y, area.w, area.h, this.sphereScreenCenter))
                 {
-                    float radius = Math.max(SPHERE_PICK_MIN_RADIUS_PX, Gizmo.INSTANCE.computeScreenRadius(projection, area.x, area.y, area.w, area.h));
                     float dx = context.mouseX - this.sphereScreenCenter.x;
                     float dy = context.mouseY - this.sphereScreenCenter.y;
 
-                    hover = dx * dx + dy * dy <= radius * radius;
+                    hover = Gizmo.INSTANCE.containsSpherePoint(projection, area, context.mouseX, context.mouseY)
+                        || dx * dx + dy * dy <= SPHERE_PICK_MIN_RADIUS_PX * SPHERE_PICK_MIN_RADIUS_PX;
                 }
             }
         }
