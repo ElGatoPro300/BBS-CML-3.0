@@ -83,6 +83,7 @@ public class BBSSettings {
 	public static ValueInt outlineStructureBlockEntities;
 	public static ValueBoolean outlineFaintAfterFrame;
 	public static ValueBoolean framebufferEmission;
+	public static ValueInt framebufferPbrFormatFallback;
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueInt modifiersCompactPickerLetters;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
@@ -738,6 +739,7 @@ public class BBSSettings {
 		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 6400, 0, 65536);
 		outlineFaintAfterFrame = builder.getBoolean("outline_faint_after_frame", false);
 		framebufferEmission = builder.getBoolean("framebuffer_emission", true);
+		framebufferPbrFormatFallback = builder.getInt("framebuffer_pbr_format_fallback", 0, 0, 1);
 
 		builder.category("variables");
 		variablesRemoveGroupDeletesVariables = builder.getBoolean("remove_group_deletes_variables", true);

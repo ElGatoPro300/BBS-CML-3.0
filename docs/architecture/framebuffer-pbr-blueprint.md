@@ -431,7 +431,7 @@ The same goes for the **positive glow** of a layer that varies: it is no longer 
 2. `FramebufferEmission#begin` sets the new uniform `SpecularSeus` of the model program (0 again at `end`). With it, `model.fsh` takes the emission from the blue (0 to 255, 0 meaning none) instead of the alpha (0 to 254, 255 meaning none).
 3. Roughness and reflectance (red and green) needed no change: they are copied as they are and the pack reads them in its own format; blue and alpha of the third attachment stay 0.
 
-**Limits.** (1) Only `RP_MODE` and the name are recognized; another pack with its own option is read as LabPBR. (2) A Material modifier variant carries the format of the modifier, not the one of the pack. (3) Not seen in game.
+**Limits.** (1) Only `RP_MODE` and the name are recognized; for any other pack the setting `framebuffer_pbr_format_fallback` (Modifiers; LabPBR by default, or SEUS) says the format, in the 22 languages. A pack that has `RP_MODE` is never overridden by it. (2) A Material modifier variant carries the format of the modifier, not the one of the pack. (3) Not seen in game.
 
 **To test in game:** the test pack with `RP_MODE=2` and a model whose `_s` has the emission in the blue: it blooms; with `RP_MODE=3` and a LabPBR `_s` as before.
 

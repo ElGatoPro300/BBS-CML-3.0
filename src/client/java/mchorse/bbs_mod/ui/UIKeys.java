@@ -591,6 +591,8 @@ public class UIKeys
     public static final IKey ENGINE_KEYSTROKES_POSITION_BOTTOM_RIGHT = L10n.lang("bbs.keystrokes_position.bottom_right");
     public static final IKey ENGINE_KEYSTROKES_POSITION_TOP_LEFT = L10n.lang("bbs.keystrokes_position.top_left");
     public static final IKey ENGINE_KEYSTROKES_POSITION_TOP_RIGHT = L10n.lang("bbs.keystrokes_position.top_right");
+    public static final IKey CONFIG_MODIFIERS_FRAMEBUFFER_PBR_FORMAT_FALLBACK_LABPBR = L10n.lang("bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr");
+    public static final IKey CONFIG_MODIFIERS_FRAMEBUFFER_PBR_FORMAT_FALLBACK_SEUS = L10n.lang("bbs.config.modifiers.framebuffer_pbr_format_fallback.seus");
     public static final IKey ENGINE_ROTATE_3D_SPHERE_MODE_ARCBALL = L10n.lang("bbs.rotate_3d_sphere_mode.arcball");
     public static final IKey ENGINE_ROTATE_3D_SPHERE_MODE_TRACKBALL = L10n.lang("bbs.rotate_3d_sphere_mode.trackball");
     public static final IKey ENGINE_TASK_BAR_BOTTOM = L10n.lang("bbs.task_bar_position.bottom");

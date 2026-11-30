@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.iris;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 
 import net.irisshaders.iris.Iris;
@@ -13,7 +14,8 @@ import java.util.Optional;
 /**
  * The format of the specular textures (the {@code _s}) the active shader pack reads: LabPBR or SEUS. A pack does not declare it in a way every pack shares, so it is asked
  * from what the pack exposes: the option of resource pack support of the Complementary family ({@code RP_MODE}: 2 is seuspbr, 3 is labPBR), and the name of the packs that are
- * SEUS themselves. A pack that is not recognized, or no pack at all, gives LabPBR, which the textures of the mod have always been read as.
+ * SEUS themselves. A pack that is not recognized takes the format of the setting {@code framebuffer_pbr_format_fallback} (LabPBR by default, which the textures of the mod have always been
+ * read as); no pack at all gives LabPBR.
  */
 public final class PackPbrFormat
 {
@@ -44,7 +46,13 @@ public final class PackPbrFormat
 
             String name = Iris.getCurrentPackName();
 
-            return name != null && name.toLowerCase(Locale.ROOT).contains("seus") ? PbrFormat.SEUS_PBR : PbrFormat.LAB_PBR;
+            if (name != null && name.toLowerCase(Locale.ROOT).contains("seus"))
+            {
+                return PbrFormat.SEUS_PBR;
+            }
+
+            /* Not recognized: the format the user chose for the packs the mod cannot tell */
+            return BBSSettings.framebufferPbrFormatFallback != null && BBSSettings.framebufferPbrFormatFallback.get() == 1 ? PbrFormat.SEUS_PBR : PbrFormat.LAB_PBR;
         }
         catch (RuntimeException | LinkageError e)
         {
