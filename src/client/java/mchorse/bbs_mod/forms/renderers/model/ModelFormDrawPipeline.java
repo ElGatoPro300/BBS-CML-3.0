@@ -10,7 +10,7 @@ import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
 import mchorse.bbs_mod.effects.color.render.ModelColorBounds;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
-import mchorse.bbs_mod.effects.pbr.render.PbrModifierPlans;
+import mchorse.bbs_mod.effects.material.render.MaterialModifierPlans;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
@@ -23,8 +23,8 @@ import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
-import mchorse.bbs_mod.modifiers.pbr.PbrTable;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
@@ -133,8 +133,8 @@ public final class ModelFormDrawPipeline
 
         Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
         Link baseTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
-        PbrTable pbrTable = stencilMap == null ? PbrModifierPlans.tableOf(this.form) : null;
-        MaterialDrawSettings materials = MaterialDrawSettings.capture(this.form).withPbr(baseTexture, pbrTable, System.identityHashCode(this.form));
+        MaterialTable materialTable = stencilMap == null ? MaterialModifierPlans.tableOf(this.form) : null;
+        MaterialDrawSettings materials = MaterialDrawSettings.capture(this.form).withTable(baseTexture, materialTable, System.identityHashCode(this.form));
         boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
         ColorPassPlan formPlan = ColorModifierPlans.planOf(this.form);
         ColorBounds colorBounds = formPlan.isEmpty() ? null : ModelColorBounds.of(model.model);
@@ -142,6 +142,12 @@ public final class ModelFormDrawPipeline
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
 
         OutlineGeometryTable shells = stencilMap == null ? OutlineGeometryModifiers.tableOf(this.form) : null;
+
+        /* The hulls of the meshes (the OBJ parts) follow the shape keys of this form */
+        if (shells != null)
+        {
+            model.poseMeshHulls(shapeKeys);
+        }
         boolean shelled = shells != null && OutlineGeometryRenderer.supports(model);
         Link shellTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
         ColorElementPlans elements = ColorElementPlans.of(formPlan, colorBounds, shelled ? shells : null, formOpacity, color.a, poseAlphas);

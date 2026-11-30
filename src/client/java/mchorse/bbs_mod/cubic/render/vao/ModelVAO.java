@@ -483,9 +483,10 @@ public class ModelVAO implements IModelVAO
     public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
         boolean hasShaders = isShadersEnabled();
-        /* A program that takes position and texture only (the glint) has its own layout, with or without a shader pack */
+        /* Match the program layout even when Iris is installed: simple programs do not use entity attribute slots. */
         boolean positionTexture = format == VertexFormats.POSITION_TEXTURE;
-        int vao = !positionTexture && (hasShaders || format == VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL) ? this.vao : this.vao2;
+        boolean positionTextureColor = format == VertexFormats.POSITION_TEXTURE_COLOR;
+        int vao = positionTexture || positionTextureColor || format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR ? this.vao2 : this.vao;
 
         GL30.glBindVertexArray(vao);
 
@@ -495,7 +496,11 @@ public class ModelVAO implements IModelVAO
             GL30.glVertexAttribI2i(Attributes.OVERLAY_UV, overlay & '\uffff', overlay >> 16 & '\uffff');
             GL30.glVertexAttribI2i(Attributes.LIGHTMAP_UV, light & '\uffff', light >> 16 & '\uffff');
         }
-        else
+        else if (positionTextureColor)
+        {
+            GL30.glVertexAttrib4f(2, r, g, b, a);
+        }
+        else if (!positionTexture)
         {
             GL30.glVertexAttribI2i(2, light & '\uffff', light >> 16 & '\uffff');
             GL30.glVertexAttrib4f(3, r, g, b, a);

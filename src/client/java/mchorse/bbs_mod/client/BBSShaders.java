@@ -823,6 +823,7 @@ public class BBSShaders
         }
 
         return colorEffectsLayer;
+
     }
 
     public static RenderLayer getOutlineHorizontalLayer()

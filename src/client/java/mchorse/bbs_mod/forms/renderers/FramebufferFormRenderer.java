@@ -272,70 +272,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         try
         {
-            float halfX = FramebufferView.extent(this.form.viewExtentX.get());
-            float halfY = FramebufferView.extent(this.form.viewExtentY.get());
-
-            FramebufferEmission.enterFill();
-
-            if (emissive)
-            {
-                FramebufferEmission.begin(framebuffer);
-            }
-
-            try (OffscreenScope scope = new OffscreenScope(context, framebuffer, halfX, halfY, bakeWorldLighting, this.lookAt))
-            {
-                /* The forms inside are drawn into the framebuffer, apart from the group of the form that holds this one: their silhouette is not on its screen. The quad is not inside: it is a part of that group and its
-                 * outline is cut by the silhouette of the whole group like the one of any other form */
-                Runnable fill = () ->
-                {
-                    /* The second attachment was cleared by the scope: from here only the program of the model may write it */
-                    FramebufferEmission.startFill();
-
-                    /* The translucent forms inside are queued as in the world, but into a queue of this buffer: they are drawn back to front over the rest when it is filled, not in the frame of the world,
-                     * where they would end up behind everything */
-                    SoftTransparency soft = BBSModClient.getSoftTransparency();
-                    boolean nested = !soft.getQueue().isFlushing();
-                    List<SoftBatch.Entry<SoftDrawEntry>> held = nested ? soft.getQueue().hold() : null;
-
-                    try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
-                    {
-                        if (context.isPicking())
-                        {
-                            StencilFormFramebuffer.withTarget(framebuffer, () -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
-                        }
-                        else
-                        {
-                        ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
-                        }
-                    }
-                    finally
-                    {
-                        if (nested)
-                        {
-                            soft.getScheduler().flushNested();
-                            soft.getQueue().restore(held);
-                        }
-                    }
-                };
-
-                if (bakeWorldLighting)
-                {
-                    BBSRendering.renderOffscreen(fill);
-                }
-                else
-                {
-                    BBSRendering.runFramebufferContentUnlit(() -> BBSRendering.renderOffscreen(fill));
-                }
-            }
-            finally
-            {
-                FramebufferEmission.exitFill();
-
-                if (emissive)
-                {
-                    FramebufferEmission.end(framebuffer);
-                }
-            }
+            this.fillFramebuffer(context, framebuffer, bakeWorldLighting, emissive);
 
             VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
             Supplier<ShaderProgram> shader = context.isPicking()
@@ -383,6 +320,78 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
 
             GL11.glCullFace(savedCullFace);
+        }
+    }
+
+    /** Restores the caller's GL state after emission cleanup, before drawing the buffer in the world. */
+    private void fillFramebuffer(FormRenderingContext context, Framebuffer framebuffer, boolean bakeWorldLighting, boolean emissive)
+    {
+        try (RenderPassState state = new RenderPassState(BBSRendering.isIrisShadersEnabled()))
+        {
+            float halfX = FramebufferView.extent(this.form.viewExtentX.get());
+            float halfY = FramebufferView.extent(this.form.viewExtentY.get());
+
+            FramebufferEmission.enterFill();
+
+            if (emissive)
+            {
+                FramebufferEmission.begin(framebuffer);
+            }
+
+            try (OffscreenScope scope = new OffscreenScope(context, framebuffer, halfX, halfY, bakeWorldLighting, this.lookAt))
+            {
+                /* The forms inside are drawn into the framebuffer, apart from the group of the form that holds this one: their silhouette is not on its screen. The quad is not inside: it is a part of that group and its
+                 * outline is cut by the silhouette of the whole group like the one of any other form */
+                Runnable fill = () ->
+                {
+                    /* The second attachment was cleared by the scope: from here only the program of the model may write it */
+                    FramebufferEmission.startFill();
+
+                    /* The translucent forms inside are queued as in the world, but into a queue of this buffer: they are drawn back to front over the rest when it is filled, not in the frame of the world,
+                     * where they would end up behind everything */
+                    SoftTransparency soft = BBSModClient.getSoftTransparency();
+                    boolean nested = !soft.getQueue().isFlushing();
+                    List<SoftBatch.Entry<SoftDrawEntry>> held = nested ? soft.getQueue().hold() : null;
+
+                    try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
+                    {
+                        if (context.isPicking())
+                        {
+                            StencilFormFramebuffer.withTarget(framebuffer, () -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                        }
+                        else
+                        {
+                            ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                        }
+                    }
+                    finally
+                    {
+                        if (nested)
+                        {
+                            soft.getScheduler().flushNested();
+                            soft.getQueue().restore(held);
+                        }
+                    }
+                };
+
+                if (bakeWorldLighting)
+                {
+                    BBSRendering.renderOffscreen(fill);
+                }
+                else
+                {
+                    BBSRendering.runFramebufferContentUnlit(() -> BBSRendering.renderOffscreen(fill));
+                }
+            }
+            finally
+            {
+                FramebufferEmission.exitFill();
+
+                if (emissive)
+                {
+                    FramebufferEmission.end(framebuffer);
+                }
+            }
         }
     }
 
@@ -503,6 +512,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GlStateManager._disableScissorTest();
             RenderSystem.disableScissorForRenderTypeDraws();
             GlStateManager._colorMask(true, true, true, true);
+            /* Clear uses the indexed mask even if Minecraft cached the scalar mask as open. */
+            GL11.glColorMask(true, true, true, true);
             GlStateManager._depthMask(true);
             GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
             GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
@@ -525,6 +536,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager._enableDepthTest();
             GlStateManager._depthFunc(GL11.GL_LEQUAL);
+
         }
 
         @Override
@@ -532,6 +544,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             this.context.light = this.prevLight;
             this.context.stack.pop();
+
             RenderSystem.getModelViewStack().popMatrix();
             GL11.glCullFace(this.cullFace);
             this.state.close();

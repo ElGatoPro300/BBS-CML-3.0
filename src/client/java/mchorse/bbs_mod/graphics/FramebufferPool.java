@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
@@ -54,7 +55,7 @@ public class FramebufferPool
         int previousRead = GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         Framebuffer framebuffer = new Framebuffer();
 
-        try
+        try (TextureUploadState textures = new TextureUploadState())
         {
             Texture texture = new Texture();
 

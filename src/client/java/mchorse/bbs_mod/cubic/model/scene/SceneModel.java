@@ -12,6 +12,7 @@ import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
 import mchorse.bbs_mod.models.scene.ModelScene;
 import mchorse.bbs_mod.models.scene.SceneMeshCompiler;
 import mchorse.bbs_mod.models.scene.SceneRig;
+import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -241,21 +242,18 @@ public final class SceneModel extends BOBJModel
 
                 if (activeTexture != null)
                 {
-                    FormPbrBinder.bindTexture(activeTexture, settings.pbr(), settings.pbrOwner(), materialName, boneName);
+                    FormPbrBinder.bindTexture(activeTexture, settings.table(), settings.tableOwner(), materialName, boneName);
                 }
                 else
                 {
                     GlStateManager._bindTexture(texture);
                 }
 
-                if (material >= 0 && this.scene.materials().get(material).doubleSided() || !culling)
-                {
-                    GlStateManager._disableCull();
-                }
-                else
-                {
-                    GlStateManager._enableCull();
-                }
+                boolean modelCulls = !(material >= 0 && this.scene.materials().get(material).doubleSided() || !culling);
+                MaterialCulling override = settings.table() == null ? MaterialCulling.MODEL : settings.table().resolveCulling(materialName, boneName);
+
+                if (override.resolve(modelCulls)) GlStateManager._enableCull();
+                else GlStateManager._disableCull();
 
                 ShaderProgram program = shader.get();
                 try (MaterialUniformScope uniforms = new MaterialUniformScope(program, entry.normal(), entry.specular()))

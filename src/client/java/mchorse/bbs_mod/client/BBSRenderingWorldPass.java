@@ -34,6 +34,7 @@ import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -71,6 +72,8 @@ final class BBSRenderingWorldPass
 
     static void onWorldRenderBegin(BBSRenderingFramebuffer fb)
     {
+        ShaderCurves.endFrame();
+
         MinecraftClient mc = MinecraftClient.getInstance();
 
         BBSModClient.getFilms().startRenderFrame(mc.getRenderTickCounter().getTickProgress(false));
@@ -96,6 +99,8 @@ final class BBSRenderingWorldPass
 
     static void onWorldRenderEnd(BBSRenderingFramebuffer fb, UIEffectsRenderer effectsRenderer)
     {
+        ShaderCurves.endFrame();
+
         MinecraftClient mc = MinecraftClient.getInstance();
 
         BBSModClient.getSoftTransparency().getScheduler().onWorldRenderEnd();

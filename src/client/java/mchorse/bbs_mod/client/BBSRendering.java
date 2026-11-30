@@ -192,6 +192,12 @@ public class BBSRendering
 
     public static void startTick()
     {
+        /* The client ticks while the game is paused but the world does not, so the model blocks would not be captured again: they are kept as they were (the shadows of their forms are drawn from this set) */
+        if (MinecraftClient.getInstance().isPaused())
+        {
+            return;
+        }
+
         capturedModelBlocks.clear();
     }
 

@@ -29,6 +29,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
+import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineShellSet;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
@@ -105,6 +106,10 @@ public class ModelInstance implements IModelInstance
     /** The shells of the Outline (Geometry): made when a form of this model is drawn with one, deleted with the model. */
     private final OutlineShellSet outlineShells = new OutlineShellSet();
     private OutlineBobjHull bobjHull;
+    /** The hulls of the meshes of the groups (the OBJ parts), made on the first request; a group with no mesh keeps {@code null} (see OutlineMeshHull). */
+    private final Map<ModelGroup, OutlineMeshHull> meshHulls = new HashMap<>();
+    /** The shape keys of the form drawn last, which the hulls of the meshes are posed by (a hull made later in the frame takes them too). */
+    private ShapeKeys meshHullKeys;
 
     public ModelInstance(String id, IModel model, Animations animations, Link texture)
     {
@@ -176,6 +181,46 @@ public class ModelInstance implements IModelInstance
     public OutlineShellSet getOutlineShells()
     {
         return this.outlineShells;
+    }
+
+    /**
+     * Poses the hulls of the meshes with the shape keys of the form about to be drawn (see OutlineMeshHull#pose), before the outline of its meshes is drawn. The instance is shared by the forms of
+     * a model, so each form poses them for itself.
+     */
+    public void poseMeshHulls(ShapeKeys keys)
+    {
+        this.meshHullKeys = keys;
+
+        for (OutlineMeshHull hull : this.meshHulls.values())
+        {
+            if (hull != null)
+            {
+                hull.pose(keys);
+            }
+        }
+    }
+
+    /** @return the hull of the meshes of a group of the cubic model (made on the first request), or {@code null} when the group has none; render thread only */
+    public OutlineMeshHull getMeshHull(ModelGroup group)
+    {
+        if (!(this.model instanceof Model cubic))
+        {
+            return null;
+        }
+
+        if (!this.meshHulls.containsKey(group))
+        {
+            OutlineMeshHull hull = OutlineMeshHull.of(cubic, group);
+
+            if (hull != null)
+            {
+                hull.pose(this.meshHullKeys);
+            }
+
+            this.meshHulls.put(group, hull);
+        }
+
+        return this.meshHulls.get(group);
     }
 
     public Map<ModelGroup, ModelVAO> getVaos()
@@ -386,6 +431,16 @@ public class ModelInstance implements IModelInstance
             this.bobjHull.delete();
             this.bobjHull = null;
         }
+
+        for (OutlineMeshHull hull : this.meshHulls.values())
+        {
+            if (hull != null)
+            {
+                hull.delete();
+            }
+        }
+
+        this.meshHulls.clear();
     }
 
     /* Rendering */
@@ -531,7 +586,7 @@ public class ModelInstance implements IModelInstance
                 Link texture = materials.get(entry.getValue()).texture();
                 if (texture != null) resolvedTextures.putIfAbsent(entry.getKey(), texture);
             }
-            boolean textured = materials.pbr() != null && materials.pbr().hasPerLimbOrMaterialEntries() || !resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty();
+            boolean textured = materials.table() != null && materials.table().needsPerGroup() || !resolvedTextures.isEmpty() || !this.materialNames.isEmpty() || originalMaterials && !this.materialTextures.isEmpty();
             ICubicRenderer selected = textured
                 ? new CubicTextureRenderer(renderProcessor, resolvedTextures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, surfacePass, materials, this.materialNames)
                 : renderProcessor;
@@ -565,6 +620,7 @@ public class ModelInstance implements IModelInstance
                     {
                         ImmediateDraw.draw(built, BBSShaders.modelPipeline);
                     }
+
                 }
             }
         }

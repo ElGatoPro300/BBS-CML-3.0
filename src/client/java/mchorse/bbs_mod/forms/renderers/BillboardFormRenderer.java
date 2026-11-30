@@ -74,6 +74,7 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
         }
 
         VertexFormat format = shading || !context.isPicking() ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_LIGHT_COLOR;
+
         Supplier<ShaderProgram> shader = this.getShader(context,
             shading ? BBSShaders.vanilla(BBSShaders.modelPipeline) : BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE),
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram

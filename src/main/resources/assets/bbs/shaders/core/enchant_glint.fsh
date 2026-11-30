@@ -15,6 +15,8 @@ uniform int Mapping;
 uniform int ExplicitUv;
 /* 1: the plane of the Form mapping is the one of the face (the derivatives of its position), not the normal of the vertices: a flat form that faces the camera has no normal that fits */
 uniform int DerivedNormal;
+/* 1: the glint fades with the alpha of the vertices, which carries the opacity of each limb of a cubic model (a Color Alpha in Limb scope, a pose); the opacity of the whole form is in GlintAlpha */
+uniform int VertexAlpha;
 
 in float sphericalVertexDistance;
 in float cylindricalVertexDistance;
@@ -23,6 +25,7 @@ in vec2 maskCoord;
 in vec3 formPosition;
 in vec3 formNormal;
 in vec4 lightColor;
+in float vertexAlpha;
 
 out vec4 fragColor;
 
@@ -91,7 +94,8 @@ void main()
         discard;
     }
 
-    float fade = (1.0 - total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd)) * GlintAlpha;
+    float fade = (1.0 - total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd)) * GlintAlpha * (VertexAlpha != 0 ? clamp(vertexAlpha, 0.0, 1.0) : 1.0);
+
     vec3 light = mix(lightColor.rgb, vec3(1.0), Darkness);
 
     fragColor = vec4(color.rgb * fade * light, color.a);
