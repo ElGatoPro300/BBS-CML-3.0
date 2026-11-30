@@ -66,10 +66,8 @@ public final class TexturedQuadPass
 {
     /* Pulls the sort key of a face toward the camera so a soft mesh nearly coplanar with it is drawn before it. */
     private static final double SOFT_FACE_NEAR_BIAS = 0.05D;
-    /* The same two faces as one quad each (the corners in the winding of the two triangles they replace: 4, 2, 0 and 4, 6, 2 for the front, 0, 2, 4 and 2, 6, 4 for the back): a shader pack gets mc_midTexCoord and at_tangent from Iris per polygon, and for two triangles the
-     * middle of the texture came out as the centroid of each triangle instead of the center of the image, which the pack takes as the bounds of the sprite it samples its PBR in */
-    private static final int[] FRONT_QUAD = {0, 4, 6, 2};
-    private static final int[] BACK_QUAD = {0, 2, 6, 4};
+    private static final int[] FRONT = {4, 2, 0, 4, 6, 2};
+    private static final int[] BACK = {0, 2, 4, 2, 6, 4};
 
     public static void submit(Spec spec)
     {
@@ -271,15 +269,15 @@ public final class TexturedQuadPass
         RenderSystem.setShader(program);
 
         VertexFormat format = program.get().getFormat();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, format);
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
         boolean formUv = GlintModelPass.isFormUv();
 
-        for (int i : FRONT_QUAD)
+        for (int i : FRONT)
         {
             fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, formUv ? quadXY[i] * 2F : uvXY[i], formUv ? quadXY[i + 1] * 2F : uvXY[i + 1], overlay, light, entry, 1F);
         }
 
-        for (int i : BACK_QUAD)
+        for (int i : BACK)
         {
             fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, formUv ? quadXY[i] * 2F : uvXY[i], formUv ? quadXY[i + 1] * 2F : uvXY[i + 1], overlay, light, entry, -1F);
         }
@@ -510,14 +508,14 @@ public final class TexturedQuadPass
         float backNz = -frontNz;
         Matrix4f matrix = matrices.peek().getPositionMatrix();
         MatrixStack.Entry entry = matrices.peek();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, format);
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
-        for (int i : FRONT_QUAD)
+        for (int i : FRONT)
         {
             fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, frontNz);
         }
 
-        for (int i : BACK_QUAD)
+        for (int i : BACK)
         {
             fill(format, builder, matrix, quadXY[i], quadXY[i + 1], color, uvXY[i], uvXY[i + 1], overlay, light, entry, backNz);
         }
