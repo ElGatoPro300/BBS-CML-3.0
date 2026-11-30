@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.renderers.utils.TexturedQuadPass;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -44,6 +45,7 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -73,8 +75,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     }
 
     /**
-     * Maps a point from offscreen ortho space ({@code setOrtho(-1, 1, 1, -1, …)}) to the
-     * textured quad's local XY used in {@link #renderModel} — must match gizmo origins.
+     * Maps a point from offscreen ortho space ({@code setOrtho(-1, 1, 1, -1, â€¦)}) to the
+     * textured quad's local XY used in {@link #renderModel} â€” must match gizmo origins.
      */
     private Matrix4f createFboToQuadLocalMatrix()
     {
@@ -245,6 +247,60 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         try
         {
+            this.fillFramebuffer(context, framebuffer, bakeWorldLighting, emissive);
+
+            VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
+            Supplier<ShaderProgram> shader = shading ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT) : BBSShaders.vanilla(ShaderProgramKeys.POSITION_TEX_COLOR);
+            /* The sign of the front normal is the one of the program that lights the quad: the entity program of the pack (shading under a pack) takes 1, and a program of BBS takes -1 for a body part. With
+             * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
+            boolean packLit = shading && irisPack;
+            /* With the PBR of the buffer given to the pack (roughness, reflectance, normals) the quad is drawn with one face at each pixel: its two faces lie at the same depth and the pack lights each with its own
+             * frame of the normal map (mirrored on the back one), so drawn both they fought where the surface was reflective */
+            boolean pbr = emissive && FramebufferEmission.found();
+            QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && (asBodyPart || pbr));
+            Texture emission = null;
+
+            /* The roughness and the reflectance of what was just written reach the pack through the holder of the buffer; a fill with no second attachment leaves them out */
+            if (irisPack)
+            {
+                FramebufferEmission.publish(framebuffer, emissive && FramebufferEmission.found());
+            }
+
+            if (emissive)
+            {
+                if (FramebufferEmission.found())
+                {
+                    emission = FramebufferEmission.texture(framebuffer);
+                }
+                else
+                {
+                    /* Nothing inside has a specular texture: the form goes on without the second attachment for a while */
+                    this.emissionRetryAt = FramebufferEmission.nextProbe();
+                }
+            }
+
+            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission);
+        }
+        finally
+        {
+            if (savedCullEnabled)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
+
+            GL11.glCullFace(savedCullFace);
+        }
+    }
+
+    /** Restores the caller's GL state after emission cleanup, before drawing the buffer in the world. */
+    private void fillFramebuffer(FormRenderingContext context, Framebuffer framebuffer, boolean bakeWorldLighting, boolean emissive)
+    {
+        try (RenderPassState state = new RenderPassState(BBSRendering.isIrisShadersEnabled()))
+        {
             float halfX = FramebufferView.extent(this.form.viewExtentX.get());
             float halfY = FramebufferView.extent(this.form.viewExtentY.get());
 
@@ -302,51 +358,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                     FramebufferEmission.end(framebuffer);
                 }
             }
-
-            VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
-            Supplier<ShaderProgram> shader = shading ? BBSShaders.vanilla(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT) : BBSShaders.vanilla(ShaderProgramKeys.POSITION_TEX_COLOR);
-            /* The sign of the front normal is the one of the program that lights the quad: the entity program of the pack (shading under a pack) takes 1, and a program of BBS takes -1 for a body part. With
-             * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
-            boolean packLit = shading && irisPack;
-            /* With the PBR of the buffer given to the pack (roughness, reflectance, normals) the quad is drawn with one face at each pixel: its two faces lie at the same depth and the pack lights each with its own
-             * frame of the normal map (mirrored on the back one), so drawn both they fought where the surface was reflective */
-            boolean pbr = emissive && FramebufferEmission.found();
-            QuadLighting lighting = new QuadLighting(asBodyPart && !packLit ? -1F : 1F, packLit && (asBodyPart || pbr));
-            Texture emission = null;
-
-            /* The roughness and the reflectance of what was just written reach the pack through the holder of the buffer; a fill with no second attachment leaves them out */
-            if (irisPack)
-            {
-                FramebufferEmission.publish(framebuffer, emissive && FramebufferEmission.found());
-            }
-
-            if (emissive)
-            {
-                if (FramebufferEmission.found())
-                {
-                    emission = FramebufferEmission.texture(framebuffer);
-                }
-                else
-                {
-                    /* Nothing inside has a specular texture: the form goes on without the second attachment for a while */
-                    this.emissionRetryAt = FramebufferEmission.nextProbe();
-                }
-            }
-
-            this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.ui, context.isPicking(), lighting, emission);
-        }
-        finally
-        {
-            if (savedCullEnabled)
-            {
-                RenderSystem.enableCull();
-            }
-            else
-            {
-                RenderSystem.disableCull();
-            }
-
-            GL11.glCullFace(savedCullFace);
         }
     }
 
@@ -501,7 +512,6 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             framebuffer.apply();
             RenderSystem.disableScissor();
             RenderSystem.clearColor(0F, 0F, 0F, 0F);
-            framebuffer.clear();
 
             context.stack.push();
             context.stack.peek().getPositionMatrix().identity();
@@ -522,9 +532,13 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             RenderSystem.defaultBlendFunc();
             RenderSystem.enableBlend();
             RenderSystem.colorMask(true, true, true, true);
+            /* Indexed pack masks may differ even when Minecraft's scalar mask is already open. */
+            GL11.glColorMask(true, true, true, true);
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            /* Clear honors write masks, so enable writes before discarding the previous fill. */
+            framebuffer.clear();
         }
 
         @Override
@@ -537,8 +551,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             this.context.stack.pop();
 
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.prevDraw);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.prevRead);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.prevDraw);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.prevRead);
             RenderSystem.viewport(this.viewportX, this.viewportY, this.viewportW, this.viewportH);
 
             if (this.scissorEnabled)

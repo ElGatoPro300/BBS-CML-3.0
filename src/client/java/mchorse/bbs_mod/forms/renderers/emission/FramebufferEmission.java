@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
@@ -20,6 +21,7 @@ import net.minecraft.client.render.BuiltBuffer;
 
 import org.joml.Matrix3f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
@@ -296,26 +298,29 @@ public final class FramebufferEmission
             int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
-            while (framebuffer.textures.size() < ATTACHMENTS)
+            try (TextureUploadState textures = new TextureUploadState())
             {
-                Texture texture = new Texture();
-
-                /* The second attachment holds emission that can be brighter than 1 (a glow of intensity past 1), so it is half-float; the others are data in 8 bits */
-                if (framebuffer.textures.size() == 1)
+                while (framebuffer.textures.size() < ATTACHMENTS)
                 {
-                    texture.setFormat(TextureFormat.RGBA_F16);
+                    Texture texture = new Texture();
+
+                    /* The second attachment holds emission that can be brighter than 1 (a glow of intensity past 1), so it is half-float; the others are data in 8 bits */
+                    if (framebuffer.textures.size() == 1)
+                    {
+                        texture.setFormat(TextureFormat.RGBA_F16);
+                    }
+
+                    texture.setSize(main.width, main.height);
+                    texture.setFilter(GL11.GL_NEAREST);
+                    texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+                    texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
+
+                    framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0 + framebuffer.textures.size());
                 }
-
-                texture.setSize(main.width, main.height);
-                texture.setFilter(GL11.GL_NEAREST);
-                texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-                texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-
-                framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0 + framebuffer.textures.size());
             }
 
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
 
             /* The pack reads the roughness and the reflectance of the quad from the third attachment and its normal from the fourth (see FramebufferSpecularTexture) */
             IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id, framebuffer.textures.get(3).id);
@@ -692,7 +697,7 @@ public final class FramebufferEmission
 
         framebuffer.bind();
         framebuffer.attachments(attachments);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
     }
 }
