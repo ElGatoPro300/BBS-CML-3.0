@@ -296,7 +296,10 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             BBSShaders.uniform(effect, "NoDiffuse", 1F);
         }
 
-        try (CustomVertexConsumerProvider.LayerScope scope = effect == null ? null : consumers.withLayerState(BBSShaders.pipelineOf(effect), null, null, true))
+        /* The picker must write encoded object IDs instead of the layer's shaded block colors. */
+        try (CustomVertexConsumerProvider.LayerScope scope = picking
+            ? consumers.withLayerState(BBSShaders.pickerModelsPipeline, null, null, false)
+            : effect == null ? null : consumers.withLayerState(BBSShaders.pipelineOf(effect), null, null, true))
         {
             this.baked.render(stack.peek(), consumers, illumination, (effectGain == 1F ? shade : MobPackColorPass.unitOf(shade, effectGain)).getARGBColor(), picking, active, filter);
             consumers.draw();

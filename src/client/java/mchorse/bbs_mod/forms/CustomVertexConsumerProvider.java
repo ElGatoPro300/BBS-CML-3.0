@@ -274,7 +274,9 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         try (RenderPassState state = new RenderPassState())
         {
             this.drawState = state;
-            if (MobPoseRenderContext.isPicking())
+            /* Use the exact picker program whose Target was set by the form's layer hook.
+             * A native layer variant may compile a different program with an unset Target. */
+            if (MobPoseRenderContext.isPicking() || this.pipelineOverride != null && this.pipelineOverride == BBSShaders.pickerModelsPipeline)
             {
                 MobPickingDraw.draw(layer, buffer);
             }
