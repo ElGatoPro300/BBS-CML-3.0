@@ -30,6 +30,18 @@ public final class SelectionProjectCatalog
         return this.byType.getOrDefault(type, Set.of()).contains(name);
     }
 
+    /** Keeps the names of one repository that were asked for on their own, before the full scan was ready. */
+    public void remember(ContentType type, Collection<String> names)
+    {
+        Map<ContentType, Set<String>> merged = new HashMap<>(this.byType);
+        Set<String> own = new HashSet<>(merged.getOrDefault(type, Set.of()));
+
+        own.addAll(names);
+        merged.put(type, own);
+
+        this.byType = merged;
+    }
+
     public void request()
     {
         this.requested = true;

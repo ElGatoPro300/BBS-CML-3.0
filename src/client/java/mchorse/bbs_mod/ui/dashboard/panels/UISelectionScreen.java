@@ -358,6 +358,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         UIDataUtils.requestNames(type, names ->
         {
             this.known.addAll(names);
+            this.catalog.remember(type, names);
             action.run();
         });
     }
@@ -505,9 +506,9 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     }
 
     @Override
-    public boolean exists(String id)
+    public boolean exists(ContentType type, String id)
     {
-        return this.known.contains(id);
+        return this.catalog.holds(type, id);
     }
 
     @Override

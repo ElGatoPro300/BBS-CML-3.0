@@ -3654,7 +3654,7 @@
     "bbs.ui.panels.modals.add_folder-title": "افزودن یک پوشه",
     "bbs.ui.panels.modals.dupe": "یک نام جدید برای کپی تایپ کنید:",
     "bbs.ui.panels.modals.empty": "مقدار خالی مجاز نیست!",
-    "bbs.ui.panels.modals.exists": "پروژه‌ای با این نام از قبل وجود دارد (نام‌ها بین فیلم‌ها، ذرات و مدل‌ها مشترک است).",
+    "bbs.ui.panels.modals.exists": "پروژه‌ای با این نام از قبل وجود دارد.",
     "bbs.ui.panels.modals.remove": "آیا مطمئن هستید که می‌خواهید این را حذف کنید؟",
     "bbs.ui.panels.modals.remove_folder": "آیا مطمئن هستید که می‌خواهید این پوشه را حذف کنید؟ فقط پوشه‌های خالی قابل حذف هستند!",
     "bbs.ui.panels.modals.remove_folder-title": "حذف این پوشه",

@@ -3654,7 +3654,7 @@
     "bbs.ui.panels.modals.add_folder-title": "Додати теку",
     "bbs.ui.panels.modals.dupe": "Введіть нове ім'я для дубліката:",
     "bbs.ui.panels.modals.empty": "Порожнє значення не допускається!",
-    "bbs.ui.panels.modals.exists": "Проєкт із такою назвою вже існує (назви спільні для фільмів, частинок і моделей).",
+    "bbs.ui.panels.modals.exists": "Проєкт із такою назвою вже існує.",
     "bbs.ui.panels.modals.remove": "Ви впевнені, що хочете видалити це?",
     "bbs.ui.panels.modals.remove_folder": "Ви впевнені, що хочете видалити цю теку? Тільки порожні теки можуть бути видалені!",
     "bbs.ui.panels.modals.remove_folder-title": "Видалити цю теку",

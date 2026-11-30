@@ -60,7 +60,7 @@ public class SelectionCrudController<T extends ValueGroup>
     {
         if (Window.isShiftPressed())
         {
-            this.addNewData(this.getNextAutoId(DataPath.EMPTY), null);
+            this.addNewData(this.getNextAutoId(this.getCreateType(), DataPath.EMPTY), null);
         }
         else
         {
@@ -103,7 +103,7 @@ public class SelectionCrudController<T extends ValueGroup>
         /* Shift is the shortcut BBS has always had: no window, next free number */
         if (Window.isShiftPressed())
         {
-            this.createNamed(type, this.getNextAutoId(into));
+            this.createNamed(type, this.getNextAutoId(type, into));
 
             return;
         }
@@ -128,7 +128,7 @@ public class SelectionCrudController<T extends ValueGroup>
     }
 
     /** The lowest number not taken in a folder: 1, then 2, then 3, as BBS always did. */
-    private String getNextAutoId(DataPath folder)
+    private String getNextAutoId(ContentType type, DataPath folder)
     {
         int i = 1;
 
@@ -136,7 +136,7 @@ public class SelectionCrudController<T extends ValueGroup>
         {
             String candidate = folder.getChild(String.valueOf(i)).toString();
 
-            if (!this.host.exists(candidate))
+            if (!this.host.exists(type, candidate))
             {
                 return candidate;
             }
@@ -172,19 +172,20 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        if (this.host.exists(name))
-        {
-            this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
-
-            return;
-        }
-
         /* Creation is told its type by the row that started it, and a paste always
          * goes back to the repository it came from */
         ContentType type = mapType != null && this.pasteType != null ? this.pasteType : this.getCreateType();
 
         if (type == null)
         {
+            return;
+        }
+
+        /* The names of a type are its own: a model with that name does not stop a film from having it */
+        if (this.host.exists(type, name))
+        {
+            this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
+
             return;
         }
 
@@ -262,8 +263,8 @@ public class SelectionCrudController<T extends ValueGroup>
         for (DataPath src : files)
         {
             String from = src.toString();
-            String to = this.getNextDupeId(src);
             ContentType type = this.host.typeOf(from);
+            String to = this.getNextDupeId(type, src);
 
             if (type == null)
             {
@@ -298,7 +299,7 @@ public class SelectionCrudController<T extends ValueGroup>
         }
     }
 
-    private String getNextDupeId(DataPath source)
+    private String getNextDupeId(ContentType type, DataPath source)
     {
         String base = source.getLast();
         DataPath parent = source.getParent();
@@ -307,7 +308,7 @@ public class SelectionCrudController<T extends ValueGroup>
         String candidate = prefix + base + "_copy";
         int i = 2;
 
-        while (this.host.exists(candidate))
+        while (this.host.exists(type, candidate))
         {
             candidate = prefix + base + "_copy" + i;
             i += 1;
@@ -325,14 +326,16 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        if (this.host.exists(to))
+        ContentType type = this.host.typeOf(from);
+
+        if (this.host.exists(type, to))
         {
             this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
 
             return;
         }
 
-        this.dupeData(this.host.typeOf(from), from, to, this.host::refresh);
+        this.dupeData(type, from, to, this.host::refresh);
     }
 
     /** Copy a project. See {@link #renameFolder} for why this is reachable from outside. */
@@ -477,14 +480,16 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        if (this.host.exists(to))
+        ContentType type = this.host.typeOf(from);
+
+        if (this.host.exists(type, to))
         {
             this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
 
             return;
         }
 
-        this.renameData(this.host.typeOf(from), from, to, this.host::refresh);
+        this.renameData(type, from, to, this.host::refresh);
     }
 
     /** Rename a project, with everything that hangs off it. See {@link #renameFolder}. */
