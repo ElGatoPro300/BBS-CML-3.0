@@ -529,14 +529,16 @@ final class ModelFormShellPass
         boolean translucent = opacity < 1F || bodyAlpha < 1F || translucentBones(model) || this.bodyHidden;
         boolean afterFrame = this.bodyHidden && glint != null && !glint.isEmpty() && VanillaFormColorPass.usesPack() && !packGlintMasks() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
         boolean faint = opacity > 0F && opacity < PACK_ALPHA_TEST && FlatShellRoutes.faintAfterFrame() && VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && poseOf(model) != null && canDrawAfterPack();
-        boolean inPassMask = translucent && !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL));
+        boolean inPassMask = !afterFrame && !faint && VanillaFormColorPass.usesPack() && PackBodyMask.supports(BBSShaders.program(RenderPipelines.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL));
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);
         boolean solid = solidLimbs;
+        /* A luminous contour with no requested halo stays sharp instead of acquiring the pack's automatic bloom and antialiasing. */
+        boolean crisp = shells.hasLuminous() && !shells.hasGlow();
 
         Consumer<Runnable> pose = poseOf(model);
 
-        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && pose != null && (shells.hasLuminous() || deferAll) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || deferAll))
+        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && pose != null && (shells.hasLuminous() || deferAll) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || deferAll || crisp))
         {
             MatrixStack copy = SoftFlatDraw.copyOf(stack);
             ShapeKeys frozen = keys.copy();
@@ -587,7 +589,8 @@ final class ModelFormShellPass
             mask = union;
             maskOut[0] = mask;
         }
-        else if (translucent && (!VanillaFormColorPass.usesPack() || inPassMask))
+        /* The pack's body pass does not hide every shell fragment as the native body does, including opaque skins with cutout overlays. */
+        else if (inPassMask || translucent && !VanillaFormColorPass.usesPack())
         {
             mask = bodySilhouette(model, stack, overlay, keys, textures, originalMaterials);
             maskOut[0] = mask;
