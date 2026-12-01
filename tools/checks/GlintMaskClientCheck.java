@@ -4,6 +4,11 @@ import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.animation.Animations;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.render.CubicVAORenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAOData;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
@@ -15,6 +20,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureUploadState;
+import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.modifiers.glint.GlintBlend;
 import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
@@ -59,6 +65,7 @@ import java.util.Set;
 public final class GlintMaskClientCheck implements BBSAddonMod
 {
     private static final Link WHITE = Link.bbs("__fluid_check/white.png");
+    private static final Link PATTERN = Link.bbs("__glint_check/bands.png");
     private boolean started;
     private int frames;
     private int phase;
@@ -90,9 +97,30 @@ public final class GlintMaskClientCheck implements BBSAddonMod
         }
     }
 
+    private static void patternTexture()
+    {
+        try (TextureUploadState state = new TextureUploadState())
+        {
+            Texture texture = BBSModClient.getTextures().createTexture(PATTERN);
+            texture.bind();
+            Pixels pixels = Pixels.fromSize(64, 64);
+            for (int y = 0; y < 64; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                {
+                    float value = (x % 8) < 4 ? 1F : 0F;
+                    pixels.setColor(x, y, new Color().set(value, value, value, 1F));
+                }
+            }
+            pixels.rewindBuffer();
+            texture.uploadTexture(pixels);
+        }
+    }
+
     private static void check()
     {
         whiteTexture();
+        patternTexture();
         Texture mask;
         try (TextureUploadState upload = new TextureUploadState())
         {
@@ -115,7 +143,10 @@ public final class GlintMaskClientCheck implements BBSAddonMod
         {
             for (GlintMapping mapping : GlintMapping.values())
             {
-                drawGlint(mesh, mask.id, mapping);
+                drawGlint(mesh, mask.id, mapping, false, false);
+                drawGlint(mesh, mask.id, mapping, false, true);
+                drawGlint(mesh, mask.id, mapping, true, false);
+                drawGlint(mesh, mask.id, mapping, true, true);
             }
             System.out.println("PASS: glint cuts transparent texels in UV and Form mappings; shaders=" + BBSRendering.isIrisShadersEnabled());
         }
@@ -127,7 +158,7 @@ public final class GlintMaskClientCheck implements BBSAddonMod
     }
 
     private static void drawGlint(ModelVAO mesh, int mask,
-        GlintMapping mapping)
+        GlintMapping mapping, boolean shared, boolean pattern)
     {
         SimpleFramebuffer caller = new SimpleFramebuffer("glint caller", 64, 64, true);
         boolean pack = BBSRendering.isIrisShadersEnabled();
@@ -157,15 +188,14 @@ public final class GlintMaskClientCheck implements BBSAddonMod
                 Framebuffer.bindMinecraft(caller);
                 GlintStyle style = new GlintStyle(
                     1F, 0F, 1F, 0F, 0F, 0xFFFFFFFF, 0F, false, 0F, true, 0F, 1F,
-                    GlintBlend.VANILLA, mapping, WHITE);
+                    GlintBlend.VANILLA, mapping, pattern ? PATTERN : WHITE);
                 GlintTable table = new GlintTable();
                 table.contribute(style, Set.of(), true, false);
                 MatrixStack stack = new MatrixStack();
                 GlintModelPass.withModelMask(() ->
                     GlintModelPass.render(table, 0.5F,
                         GlintFamily.ENTITY, null, stack, mask,
-                        LightmapTextureManager.MAX_LIGHT_COORDINATE, (selected, color, light) ->
-                            ModelVAORenderer.render(selected.get(), mesh, stack, color.r, color.g, color.b, color.a, light, OverlayTexture.DEFAULT_UV)));
+                        LightmapTextureManager.MAX_LIGHT_COORDINATE, (selected, color, light) -> drawMesh(selected.get(), mesh, stack, color, light, shared)));
                 GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, output);
                 GL11.glReadBuffer(GL30.GL_COLOR_ATTACHMENT0);
                 ByteBuffer pixels = BufferUtils.createByteBuffer(64 * 64 * 4);
@@ -175,11 +205,19 @@ public final class GlintMaskClientCheck implements BBSAddonMod
                 }
                 int left = 0;
                 int right = 0;
+                int minimum = 255;
+                int maximum = 0;
                 for (int y = 12; y < 52; y++)
                 {
                     for (int x = 12; x < 52; x++)
                     {
                         int i = (y * 64 + x) * 4;
+                        if (x > 36)
+                        {
+                            int red = Byte.toUnsignedInt(pixels.get(i));
+                            minimum = Math.min(minimum, red);
+                            maximum = Math.max(maximum, red);
+                        }
                         if (Byte.toUnsignedInt(pixels.get(i)) > 16)
                         {
                             if (x < 28) left++;
@@ -187,8 +225,9 @@ public final class GlintMaskClientCheck implements BBSAddonMod
                         }
                     }
                 }
-                System.out.println("GLINT mapping=" + mapping + " shaders=" + pack + " transparent=" + left + " opaque=" + right);
+                System.out.println("GLINT mapping=" + mapping + " shared=" + shared + " pattern=" + pattern + " shaders=" + pack + " transparent=" + left + " opaque=" + right);
                 require(left == 0 && right > 100, "Glint alpha mask did not match the skin");
+                require(!pattern || maximum - minimum > 16 && minimum < 8, "Glint bands collapsed into a uniform tint");
             }
             finally
             {
@@ -198,6 +237,29 @@ public final class GlintMaskClientCheck implements BBSAddonMod
         finally
         {
             caller.delete();
+        }
+    }
+
+    private static void drawMesh(ShaderProgram program, ModelVAO mesh, MatrixStack stack, Color color, int light, boolean shared)
+    {
+        if (!shared)
+        {
+            ModelVAORenderer.render(program, mesh, stack, color.r, color.g, color.b, color.a, light, OverlayTexture.DEFAULT_UV);
+            return;
+        }
+        MolangParser parser = new MolangParser();
+        Model model = new Model(parser);
+        ModelGroup group = new ModelGroup("glint-check");
+        ModelInstance instance = new ModelInstance("glint-check", model,
+            new Animations(parser), WHITE);
+        instance.getVaos().put(group, mesh);
+        CubicVAORenderer renderer = new CubicVAORenderer(
+            program, instance, light, OverlayTexture.DEFAULT_UV, null, null);
+        renderer.setColor(color.r, color.g, color.b, color.a);
+        try (ShaderDrawScope scope = new ShaderDrawScope(program, new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
+        {
+            renderer.setDrawScope(scope);
+            renderer.renderGroup(null, stack, group, model);
         }
     }
 
