@@ -146,6 +146,7 @@
         "SecondaryCameraAccessor",
         "iris.IrisPipelineManagerAccessor",
         "iris.IrisSecondaryPipelineMixin",
+        "iris.IrisStructurePipelineMixin",
         "MinecraftClientFontAccessor",
         "FontManagerAccessor",
         "ChestBlockEntityAccessor",
