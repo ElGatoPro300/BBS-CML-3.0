@@ -449,3 +449,13 @@ The same goes for the **positive glow** of a layer that varies: it is no longer 
 **Limits.** (1) A pack that does not read the emission of the specular texture for the entity program, or has its custom emission intensity at 0, shows no emission of the `_s` inside the buffer (as it shows none outside). (2) The overlay is still drawn when only a `_s` was found (it holds nothing then). (3) Not seen in game.
 
 **To test in game (Complementary with `RP_MODE=2` or 3):** the same billboard with the `_s` inside and outside a framebuffer form: the same brightness; changing "Custom Emission Intensity" changes both; luminous paint and glow inside the buffer as before; if the head no longer glows inside the buffer at all, the pack ignores the holder for emission and the overlay has to come back.
+
+## 26. FP21: the images inside a framebuffer form are flat albedo under a pack (compiled; test in game pending)
+
+**Reported.** A billboard inside a framebuffer form looked slightly darker than the same billboard outside it, with shaders, at night, with or without an `_s`.
+
+**Cause.** The contents of the buffer are meant to be flat albedo: the pack lights the quad that shows the buffer, and `OffscreenScope` sets the light of the contents to `MAX_LIGHT_COORDINATE`. Two things lit them anyway: (1) a billboard or an extruded image with no `_s` or `_n` was drawn with the vanilla entity program, which applies the lightmap at (15,15) (the warm tint of the block light, dimmer at night) and the diffuse; (2) one with an `_s` went through the model program, but `TexturedQuadPass#drawQuad` set its `Unlit` to 0 for every draw, so it applied the same lightmap and diffuse. The image was lit twice: once by the buffer, once by the pack.
+
+**What was built.** Under a pack (`inFill` and `isFramebufferContentUnlit`) a billboard and an extruded image always draw with the program of the model, and `drawQuad` sets `Unlit` to 1 for that program while a buffer is filled. `FramebufferEmission#hasCompanions` was removed (nothing used it any more). Without a pack nothing changes.
+
+**To test in game (shader pack, at night and by day):** the same billboard inside and outside a framebuffer form, with and without `_s`: the same brightness; an extruded image the same; without a pack as always.
