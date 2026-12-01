@@ -49,6 +49,7 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTextureView;
 
 import joptsimple.internal.Strings;
 
@@ -275,13 +276,27 @@ public class IrisUtils
         try
         {
             RenderSystem.getModelViewStack().set(modelView);
-            program.iris$setupState(null);
+            AbstractTexture texture = TextureTracker.INSTANCE.getTexture(ShaderDrawScope.getShaderTexture(0));
+            GpuTextureView albedo = texture == null ? null : texture.getGlTextureView();
+
+            updateAlbedo(albedo);
+            program.iris$setupState(albedo);
         }
         finally
         {
             RenderSystem.getModelViewStack().popMatrix();
         }
         return true;
+    }
+
+    /** Raw BBS draws bypass the command encoder that normally selects Iris's PBR companions. */
+    public static void updateAlbedo(GpuTextureView albedo)
+    {
+        if (Iris.getPipelineManager().getPipelineNullable() instanceof IrisRenderingPipeline pipeline)
+        {
+            /* Untracked textures have no companions; clear the previous material instead of inheriting it. */
+            pipeline.onSetAlbedoTex(albedo == null ? pipeline.getWhitePixel().getGlTextureView() : albedo);
+        }
     }
 
     public static ShaderProgram getTexturedProgram()

@@ -180,6 +180,11 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             this.bindTexture(0, texture.textureView());
 
+            if (this.irisProgram)
+            {
+                IrisUtils.updateAlbedo(texture.textureView());
+            }
+
             if (texture.sampler() instanceof GlSampler sampler)
             {
                 GL33.glBindSampler(0, sampler.getSamplerId());

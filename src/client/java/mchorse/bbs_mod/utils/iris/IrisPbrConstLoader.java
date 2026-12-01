@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.iris;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.modifiers.pbr.LabPbrMath;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
@@ -18,6 +19,7 @@ import net.irisshaders.iris.pbr.texture.PBRType;
 import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -165,7 +167,16 @@ public class IrisPbrConstLoader implements PBRTextureLoader<AbstractTexture>
 
             normal.rewindBuffer();
 
-            return Texture.textureFromPixels(normal, GL11.GL_NEAREST);
+            try (TextureUploadState state = new TextureUploadState())
+            {
+                Texture texture = Texture.textureFromPixels(normal, GL11.GL_NEAREST);
+
+                /* Iris supplies a mipmapped sampler, but procedural relief only defines the base image. */
+                texture.bind();
+                texture.setParameter(GL12.GL_TEXTURE_MAX_LEVEL, 0);
+
+                return texture;
+            }
         }
         catch (Exception e)
         {

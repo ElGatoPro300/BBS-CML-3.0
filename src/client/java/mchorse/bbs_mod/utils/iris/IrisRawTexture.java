@@ -6,6 +6,7 @@ import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import net.minecraft.client.gl.GpuSampler;
 import net.minecraft.client.texture.AbstractTexture;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 
@@ -39,7 +40,7 @@ public abstract class IrisRawTexture extends AbstractTexture
 
         try (RenderPassState state = new RenderPassState())
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+            GlStateManager._bindTexture(id);
             int width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
             int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
             this.borrowed = AdoptedTexture.borrow(id, width, height);

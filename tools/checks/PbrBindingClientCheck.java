@@ -1,0 +1,199 @@
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.api.Subscribe;
+import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
+import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisPbrConstWrapper;
+import mchorse.bbs_mod.utils.resources.Pixels;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
+import net.minecraft.resource.DataConfiguration;
+import net.minecraft.resource.featuretoggle.FeatureFlags;
+import net.minecraft.util.Identifier;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.gen.GeneratorOptions;
+import net.minecraft.world.gen.WorldPresets;
+import net.minecraft.world.level.LevelInfo;
+import net.minecraft.world.rule.GameRules;
+
+import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.pbr.TextureTracker;
+import net.irisshaders.iris.pbr.texture.PBRTextureHolder;
+import net.irisshaders.iris.pbr.texture.PBRTextureManager;
+import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
+import net.irisshaders.iris.pipeline.programs.IrisProgram;
+
+import org.joml.Matrix4f;
+
+import org.lwjgl.opengl.GL20;
+
+/** Checks the maps selected by a live Iris world program, including material changes. */
+public final class PbrBindingClientCheck implements BBSAddonMod
+{
+    private static final Link WHITE = Link.assets("models/player/steve/steve.png");
+    private boolean started;
+    private int frames;
+    private int phase;
+    private boolean prepared;
+
+    private static void require(boolean condition, String message)
+    {
+        if (!condition)
+        {
+            throw new AssertionError(message);
+        }
+    }
+
+    private static void whiteTexture()
+    {
+        try (TextureUploadState state = new TextureUploadState())
+        {
+            Texture texture = BBSModClient.getTextures().createTexture(WHITE);
+            texture.bind();
+            Pixels pixels = Pixels.fromSize(4, 4);
+            for (int x = 0; x < 4; x++)
+            {
+                for (int y = 0; y < 4; y++)
+                {
+                    pixels.setColor(x, y, Color.white());
+                }
+            }
+            pixels.rewindBuffer();
+            texture.uploadTexture(pixels);
+        }
+    }
+
+    private static void check()
+    {
+        require(BBSRendering.isIrisShadersEnabled(), "PBR check needs a live shader pack");
+        IrisRenderingPipeline pipeline =
+            (IrisRenderingPipeline) Iris.getPipelineManager().getPipelineNullable();
+        ShaderProgram program = BBSRendering.getEntityTranslucentProgram();
+        require(program instanceof IrisProgram, "PBR check bypassed Iris");
+        PbrValues[] variants = {
+            new PbrValues(1F, 1F, 0F, 0F, 1F),
+            new PbrValues(0.2F, 0F, 0.5F, 1F, 0F),
+            PbrValues.EMPTY
+        };
+        for (int repeat = 0; repeat < 2; repeat++)
+        {
+            for (int index = 0; index < variants.length; index++)
+            {
+                FormPbrBinder.bindResolved(WHITE, variants[index], 731, "test" + index);
+                int albedo = ShaderDrawScope.getShaderTexture(0);
+                require(index == 2 || TextureTracker.INSTANCE.getTexture(albedo) instanceof IrisPbrConstWrapper,
+                    "Fixture did not bind a procedural material variant");
+                PBRTextureHolder holder = PBRTextureManager.INSTANCE.getOrLoadHolder(albedo);
+                int normal = ShaderDrawScope.getTextureGlId(holder.normalTexture());
+                int specular = ShaderDrawScope.getTextureGlId(holder.specularTexture());
+                if (repeat == 0 && index == 0)
+                {
+                    try (RenderPassState legacy = new RenderPassState(true))
+                    {
+                        ((IrisProgram) program).iris$setupState(null);
+                        require(pipeline.getCurrentSpecularTexture() != specular, "Legacy reproduction unexpectedly selected the new material");
+                        ((IrisProgram) program).iris$clearState();
+                        System.out.println("REPRODUCED: legacy raw draw retained the previous specular map");
+                    }
+                }
+                try (ShaderDrawScope scope = new ShaderDrawScope(program, new Matrix4f()))
+                {
+                    System.out.println("PBR variant=" + index + " normal=" + pipeline.getCurrentNormalTexture() + "/" + normal
+                        + " specular=" + pipeline.getCurrentSpecularTexture() + "/" + specular);
+                    require(pipeline.getCurrentNormalTexture() == normal, "Iris normal map does not follow the bound albedo");
+                    require(pipeline.getCurrentSpecularTexture() == specular, "Iris specular map does not follow the bound albedo");
+                    int location = GL20.glGetUniformLocation(program.getGlRef(), "specular");
+                    require(location >= 0, "Shader pack has no specular sampler; enable LabPBR");
+                    int unit = GL20.glGetUniformi(program.getGlRef(), location);
+                    require(ShaderDrawScope.getShaderTexture(unit) == specular, "Specular sampler is bound to the wrong map");
+                    int normalLocation = GL20.glGetUniformLocation(program.getGlRef(), "normals");
+                    require(normalLocation >= 0, "Shader pack has no normal sampler");
+                    int normalUnit = GL20.glGetUniformi(program.getGlRef(), normalLocation);
+                    require(ShaderDrawScope.getShaderTexture(normalUnit) == normal, "Normal sampler is bound to the wrong map");
+                    if (index == 0)
+                    {
+                        RenderLayer layer = RenderLayers.entityTranslucent(
+                            Identifier.of("minecraft", "textures/entity/chicken/temperate_chicken.png"));
+                        scope.bindLayerTexture(layer);
+                        int layerAlbedo = ShaderDrawScope.getLayerTextureId(layer);
+                        int layerSpecular = ShaderDrawScope.getTextureGlId(PBRTextureManager.INSTANCE.getOrLoadHolder(layerAlbedo).specularTexture());
+                        require(pipeline.getCurrentSpecularTexture() == layerSpecular, "Layer texture change retained procedural PBR");
+                        require(ShaderDrawScope.getShaderTexture(unit) == layerSpecular, "Layer change did not refresh live specular sampler");
+                    }
+                }
+            }
+        }
+        System.out.println("PASS: procedural PBR normal/specular maps, material changes and neutral reset");
+    }
+
+    @Subscribe
+    public void ready(BBSClientReadyEvent event)
+    {
+        ClientTickEvents.END_CLIENT_TICK.register(client ->
+        {
+            if (!this.started && client.getOverlay() == null)
+            {
+                require(client.runDirectory.getName().equals("pbr-binding-run"), "Use a disposable pbr-binding-run directory");
+                this.started = true;
+                client.createIntegratedServerLoader().createAndStart("pbr-binding-" + System.currentTimeMillis(),
+                    new LevelInfo("PBR binding", GameMode.CREATIVE, false, Difficulty.PEACEFUL, true,
+                        new GameRules(FeatureFlags.DEFAULT_ENABLED_FEATURES), DataConfiguration.SAFE_MODE),
+                    new GeneratorOptions(1L, false, false), WorldPresets::createDemoOptions, client.currentScreen);
+            }
+            else if (this.phase == 1)
+            {
+                BBSRendering.toggleIrisShaders();
+                this.phase = 2;
+                this.frames = 0;
+            }
+            else if (this.phase == 3)
+            {
+                client.scheduleStop();
+            }
+        });
+        WorldRenderEvents.AFTER_ENTITIES.register(context ->
+        {
+            if (++this.frames < 90 || this.phase == 1 || this.phase == 3)
+            {
+                return;
+            }
+            try (RenderPassState state = new RenderPassState(true))
+            {
+                if (!this.prepared)
+                {
+                    whiteTexture();
+                    PbrValues[] variants = {new PbrValues(1F, 1F, 0F, 0F, 1F), new PbrValues(0.2F, 0F, 0.5F, 1F, 0F), PbrValues.EMPTY};
+                    for (int index = 0; index < variants.length; index++)
+                    {
+                        FormPbrBinder.bindResolved(WHITE, variants[index], 731, "test" + index);
+                        PBRTextureManager.INSTANCE.getOrLoadHolder(ShaderDrawScope.getShaderTexture(0));
+                    }
+                    this.prepared = true;
+                    this.frames = 85;
+                    return;
+                }
+                check();
+                this.phase = 3;
+            }
+            catch (Throwable failure)
+            {
+                failure.printStackTrace();
+                this.phase = 3;
+            }
+        });
+    }
+}
