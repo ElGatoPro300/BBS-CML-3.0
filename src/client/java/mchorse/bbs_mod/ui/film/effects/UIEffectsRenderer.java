@@ -31,6 +31,7 @@ public class UIEffectsRenderer
     private final LetterboxPass letterboxPass = new LetterboxPass();
 
     private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader();
+    private final ScreenBlurShader screenBlurShader = new ScreenBlurShader();
     private final BloomShader bloomShader = new BloomShader();
     private final OpticalDistortionShader opticalDistortionShader = new OpticalDistortionShader();
     private final ColorGradeShader colorGradeShader = new ColorGradeShader();
@@ -46,6 +47,7 @@ public class UIEffectsRenderer
     public void delete()
     {
         this.cinematicDepthShader.delete();
+        this.screenBlurShader.delete();
         this.bloomShader.delete();
         this.opticalDistortionShader.delete();
         this.colorGradeShader.delete();
@@ -184,6 +186,7 @@ public class UIEffectsRenderer
         {
             /* 1. GPU Post-processing shader passes (all sharing one scratch texture) */
             this.cinematicDepthShader.apply(values, colorValues, sceneDepthId, screenCapture);
+            this.screenBlurShader.apply(values, screenCapture);
             this.bloomShader.apply(values, screenCapture);
             this.opticalDistortionShader.apply(values, screenCapture);
             this.colorGradeShader.apply(values, colorValues, screenCapture);
