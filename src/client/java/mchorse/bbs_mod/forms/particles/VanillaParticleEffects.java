@@ -24,6 +24,7 @@ import net.minecraft.util.Identifier;
 import com.mojang.serialization.JsonOps;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -50,9 +51,7 @@ public final class VanillaParticleEffects
         {
             if (args.startsWith("{"))
             {
-                MinecraftClient client = MinecraftClient.getInstance();
-                return type.getCodec().codec().parse(client.world == null ? JsonOps.INSTANCE : client.world.getRegistryManager().getOps(JsonOps.INSTANCE),
-                    JsonParser.parseString(args)).result().orElse(null);
+                return decode(type, JsonParser.parseString(args));
             }
 
             if (args.isEmpty())
@@ -60,20 +59,32 @@ public final class VanillaParticleEffects
                 if (type == ParticleTypes.DUST) return DustParticleEffect.DEFAULT;
                 if (type == ParticleTypes.DUST_COLOR_TRANSITION) return DustColorTransitionParticleEffect.DEFAULT;
                 if (type == ParticleTypes.ENTITY_EFFECT) return TintedParticleEffect.create(ParticleTypes.ENTITY_EFFECT, -1);
+                if (type == ParticleTypes.FLASH) return TintedParticleEffect.create(ParticleTypes.FLASH, -1);
+                if (type == ParticleTypes.TINTED_LEAVES) return TintedParticleEffect.create(ParticleTypes.TINTED_LEAVES, -1);
                 if (type == ParticleTypes.SCULK_CHARGE) return new SculkChargeParticleEffect(0F);
                 if (type == ParticleTypes.SHRIEK) return new ShriekParticleEffect(0);
                 if (type == ParticleTypes.ITEM) return new ItemStackParticleEffect(ParticleTypes.ITEM, new ItemStack(Items.STONE));
+
+                /* Some formerly simple effects now carry optional parameters. Let Minecraft supply their defaults. */
+                ParticleEffect defaults = decode(type, new JsonObject());
+
+                if (defaults != null)
+                {
+                    return defaults;
+                }
             }
 
             Identifier id = Identifier.tryParse(args);
 
-            if (type == ParticleTypes.BLOCK || type == ParticleTypes.BLOCK_MARKER || type == ParticleTypes.FALLING_DUST || type == ParticleTypes.DUST_PILLAR)
+            if (type == ParticleTypes.BLOCK || type == ParticleTypes.BLOCK_MARKER || type == ParticleTypes.FALLING_DUST
+                || type == ParticleTypes.DUST_PILLAR || type == ParticleTypes.BLOCK_CRUMBLE)
             {
                 if (args.isEmpty() || id != null && Registries.BLOCK.containsId(id))
                 {
                     ParticleType<BlockStateParticleEffect> blockType = type == ParticleTypes.BLOCK ? ParticleTypes.BLOCK
                         : type == ParticleTypes.BLOCK_MARKER ? ParticleTypes.BLOCK_MARKER
-                        : type == ParticleTypes.FALLING_DUST ? ParticleTypes.FALLING_DUST : ParticleTypes.DUST_PILLAR;
+                        : type == ParticleTypes.FALLING_DUST ? ParticleTypes.FALLING_DUST
+                        : type == ParticleTypes.DUST_PILLAR ? ParticleTypes.DUST_PILLAR : ParticleTypes.BLOCK_CRUMBLE;
 
                     return new BlockStateParticleEffect(blockType, args.isEmpty() ? Blocks.STONE.getDefaultState() : Registries.BLOCK.get(id).getDefaultState());
                 }
@@ -92,6 +103,14 @@ public final class VanillaParticleEffects
         {
             return null;
         }
+    }
+
+    private static ParticleEffect decode(ParticleType<?> type, JsonElement arguments)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        return type.getCodec().codec().parse(client.world == null ? JsonOps.INSTANCE : client.world.getRegistryManager().getOps(JsonOps.INSTANCE),
+            arguments).result().orElse(null);
     }
 
     public static Link texture(Identifier particle)
