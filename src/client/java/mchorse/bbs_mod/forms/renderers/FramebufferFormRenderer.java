@@ -36,6 +36,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -44,7 +45,9 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.world.dimension.DimensionType;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
@@ -86,6 +89,25 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withCull(false)
             .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
             .build());
+    /* The quad already emits opposite normals for its two sides. Vanilla's PER_FACE_LIGHTING would invert the back side a second time. */
+    private static final RenderPipeline LIT_COMPOSITE = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/framebuffer_lit"))
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withSampler("Sampler1")
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withCull(false)
+            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
+            .build());
+
+    private static final RenderPipeline UNLIT_COMPOSITE = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.POSITION_TEX_COLOR_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/framebuffer_unlit"))
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withCull(false)
+            .withVertexFormat(VertexFormats.POSITION_TEXTURE_COLOR, VertexFormat.DrawMode.TRIANGLES)
+            .build());
+
     private IEntity entity = new StubEntity();
 
     /** When the second attachment is tried again after a fill whose models had no specular texture (see FramebufferEmission). */
@@ -274,10 +296,12 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             this.fillFramebuffer(context, framebuffer, bakeWorldLighting, emissive);
 
-            VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
+            VertexFormat format = shading || context.isPicking()
+                ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
             Supplier<ShaderProgram> shader = context.isPicking()
                 ? BBSShaders.vanilla(PICK_COMPOSITE)
-                : (shading ? BBSShaders.vanilla(COMPOSITE) : BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE));
+                : shading ? BBSShaders.vanilla(irisPack ? COMPOSITE : LIT_COMPOSITE)
+                : BBSShaders.vanilla(UNLIT_COMPOSITE);
             /* The sign of the front normal is the one of the program that lights the quad: the entity program of the pack (shading under a pack) takes 1, and a program of BBS takes -1 for a body part. With
              * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
             boolean packLit = shading && irisPack;
@@ -408,7 +432,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         for (BodyPart part : this.form.parts.getAllTyped())
         {
-            this.prepareContentLighting(bakeWorldLighting);
+            prepareContentLighting(bakeWorldLighting, this.lookAt);
 
             try
             {
@@ -420,16 +444,29 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
         }
 
-        this.prepareContentLighting(bakeWorldLighting);
+        prepareContentLighting(bakeWorldLighting, this.lookAt);
     }
 
-    private void prepareContentLighting(boolean bakeWorldLighting)
+    private static void prepareContentLighting(boolean bakeWorldLighting, FramebufferLookAtState lookAt)
     {
         BBSRendering.prepareVanillaEntityLighting();
 
         if (bakeWorldLighting)
         {
-            BBSRendering.setupMatchingWorldDiffuseLighting();
+            Matrix3f view = lookAt.contentViewRotation();
+
+            if (view == null)
+            {
+                BBSRendering.setupMatchingWorldDiffuseLighting();
+            }
+            else
+            {
+                MinecraftClient client = MinecraftClient.getInstance();
+                boolean darkened = client.world != null
+                    && client.world.getDimension().cardinalLightType() == DimensionType.CardinalLightType.NETHER;
+
+                FormLighting.get().world(view, darkened);
+            }
         }
         else
         {
@@ -495,14 +532,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             GL30.glCullFace(GL30.GL_FRONT);
 
-            if (bakeWorldLighting)
-            {
-                BBSRendering.setupMatchingWorldDiffuseLighting();
-            }
-            else
-            {
-                FormLighting.get().framebuffer();
-            }
+            prepareContentLighting(bakeWorldLighting, lookAt);
 
             BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(-halfX, halfX, halfY, -halfY, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix();

@@ -200,7 +200,10 @@ public final class OutlineFlatPass
         }
 
         /* The world's light, whatever was set last (the previews of the forms list set theirs, turned by the cursor): the form, the shell and the sheet are lit with it */
-        BBSRendering.setupMatchingWorldDiffuseLighting();
+        if (!BBSRendering.isRenderingOffscreen())
+        {
+            BBSRendering.setupMatchingWorldDiffuseLighting();
+        }
 
         OutlineFlatImage image = texture == null ? null : OutlineFlatImage.of(texture);
         List<OutlineGeometryLayer> own = OutlineImmediateLayers.layersOf(form, false);

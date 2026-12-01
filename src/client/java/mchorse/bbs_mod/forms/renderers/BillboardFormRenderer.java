@@ -87,7 +87,8 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             shader = BBSShaders::getModel;
         }
 
-        else if (context.captureAlbedo && !context.isPicking())
+        /* A framebuffer's unlit fill must not inherit diffuse lighting from the native entity program. */
+        else if ((context.captureAlbedo || BBSRendering.isFramebufferContentUnlit()) && !context.isPicking())
         {
             shader = BBSShaders::getModelCapture;
         }
