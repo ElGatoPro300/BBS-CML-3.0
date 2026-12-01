@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.iris.IrisLayerUnwrapper;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
@@ -250,7 +251,11 @@ public final class ShaderDrawScope implements AutoCloseable
         if (lightingTextures)
         {
             MinecraftClient client = MinecraftClient.getInstance();
-            this.bindTexture(1, client.gameRenderer.getOverlayTexture().getTextureView());
+            /* The own glint program uses this slot for the skin alpha mask, not the vanilla overlay. */
+            if (BBSShaders.pipelineOf(shader) != BBSShaders.enchantGlintPipeline)
+            {
+                this.bindTexture(1, client.gameRenderer.getOverlayTexture().getTextureView());
+            }
             this.bindTexture(2, client.gameRenderer.getLightmapTextureManager().getGlTextureView());
         }
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);

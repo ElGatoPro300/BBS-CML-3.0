@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.UniformLocations;
 
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
@@ -46,11 +46,11 @@ public class ModelVAORenderer
 
             if (piece >= 0 && modelVAO instanceof ModelVAO limb)
             {
-                limb.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay, piece);
+                limb.render(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay, piece);
             }
             else
             {
-                modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
+                modelVAO.render(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay);
             }
         }
     }
@@ -88,7 +88,7 @@ public class ModelVAORenderer
                 GL11.glColorMask(true, true, true, true);
             }
 
-            limb.renderRange(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay, first, count);
+            limb.renderRange(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay, first, count);
         }
     }
 
