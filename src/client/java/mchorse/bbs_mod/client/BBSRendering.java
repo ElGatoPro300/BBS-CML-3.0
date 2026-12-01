@@ -615,7 +615,7 @@ public class BBSRendering
 
             if (path.equals("pipeline/trail"))
             {
-                ShaderProgram shader = IrisUtils.getTexturedProgram();
+                ShaderProgram shader = IrisUtils.getProgram(pipeline);
 
                 if (shader != null)
                 {

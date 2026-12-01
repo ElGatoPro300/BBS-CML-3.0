@@ -11,13 +11,13 @@ import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.utils.TrailSpline;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
-import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.interps.Lerps;
+import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.render.BufferBuilder;
@@ -66,6 +66,14 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
     private int tick;
     private final Map<FormRenderType, ArrayDeque<Trail>> record = new HashMap<>();
 
+    static
+    {
+        if (BBSRendering.isIrisLoaded())
+        {
+            IrisFormPipelines.register(TRAIL_PIPELINE, null);
+        }
+    }
+
     public TrailFormRenderer(TrailForm form)
     {
         super(form);
@@ -113,8 +121,9 @@ public class TrailFormRenderer extends FormRenderer<TrailForm> implements ITicka
         }
 
         MatrixStack stack = context.stack;
-        Matrix4f camInverse = new Matrix4f(InverseView.get());
         Camera camera = context.camera;
+        /* UI previews and earlier world passes may have replaced the shared inverse view. */
+        Matrix4f camInverse = new Matrix4f(camera.view);
         double baseX = camera.position.x;
         double baseY = camera.position.y;
         double baseZ = camera.position.z;
