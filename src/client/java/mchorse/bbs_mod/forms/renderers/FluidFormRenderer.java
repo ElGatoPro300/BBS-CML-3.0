@@ -21,6 +21,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -237,10 +238,12 @@ public class FluidFormRenderer extends FormRenderer<FluidForm> implements ITicka
         }
         else
         {
-            shader = RenderBackend::entityShader;
+            shader = BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT);
         }
 
-        this.draw(surface, context.stack, shader, context.overlay, context.light, context.color, context.isPicking(), !context.ui);
+        int light = context.isPicking() ? context.getPickingIndex() : context.light;
+
+        this.draw(surface, context.stack, shader, context.overlay, light, context.color, context.isPicking(), !context.ui);
     }
 
     @Override
