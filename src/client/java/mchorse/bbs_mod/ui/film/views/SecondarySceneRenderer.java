@@ -243,7 +243,11 @@ public final class SecondarySceneRenderer implements AutoCloseable
         RenderBackend.bindFramebuffer(view.framebuffer);
         RenderBackend.modelView(new Matrix4f());
         RenderBackend.applyModelView();
-        SceneRenderBackend.renderWorld(this.camera, projection);
+        try (SceneWorldPass pass = new SceneWorldPass())
+        {
+            SceneRenderBackend.renderWorld(this.camera, projection);
+            pass.finish();
+        }
 
         if (view.overlay != null && view.frame != null)
         {

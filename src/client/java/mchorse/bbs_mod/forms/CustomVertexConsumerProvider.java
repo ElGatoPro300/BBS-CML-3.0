@@ -126,7 +126,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
     public void restoreDrawTarget()
     {
-        if (this.drawState != null && (!BBSRendering.isIrisWorldShadersEnabled() || BBSRendering.isRenderingOffscreen()))
+        if (this.drawState != null && (!BBSRendering.isIrisWorldShadersEnabled() || BBSRendering.isRenderingIsolatedContent()))
         {
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawState.draw);
             this.drawState.restoreViewport();

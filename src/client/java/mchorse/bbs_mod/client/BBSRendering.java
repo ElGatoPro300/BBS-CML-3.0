@@ -579,7 +579,7 @@ public class BBSRendering
 
     public static ShaderProgram getEntityTranslucentProgram()
     {
-        if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingOffscreen())
+        if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingIsolatedContent())
         {
             ShaderProgram shader = IrisUtils.getEntityProgram();
 
@@ -594,7 +594,7 @@ public class BBSRendering
 
     public static ShaderProgram getImmediateProgram(RenderPipeline pipeline)
     {
-        if (isIrisWorldShadersEnabled() && !isRenderingOffscreen())
+        if (isIrisWorldShadersEnabled() && !isRenderingIsolatedContent())
         {
             String path = pipeline.getLocation().getPath();
 
@@ -665,7 +665,13 @@ public class BBSRendering
 
     public static boolean isRenderingOffscreen()
     {
-        return FormRenderCommands.get().isOffscreen() || SecondarySceneRenderer.get().isRendering() || iris && IrisUtils.isRenderingOffscreen();
+        return isRenderingIsolatedContent() || SecondarySceneRenderer.get().isRendering();
+    }
+
+    /** A form capture bypasses world shaders; a secondary world view retains its own Iris pipeline. */
+    public static boolean isRenderingIsolatedContent()
+    {
+        return FormRenderCommands.get().isOffscreen() || iris && IrisUtils.isRenderingOffscreen();
     }
 
     public static void setMainBound(boolean bound)
