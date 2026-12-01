@@ -435,3 +435,17 @@ The same goes for the **positive glow** of a layer that varies: it is no longer 
 
 **To test in game:** the test pack with `RP_MODE=2` and a model whose `_s` has the emission in the blue: it blooms; with `RP_MODE=3` and a LabPBR `_s` as before.
 
+
+## 25. FP20: the emission of the `_s` goes through the holder, computed by the pack (compiled; test in game pending)
+
+**Reported.** A billboard with an `_s` glowed less inside a framebuffer form than outside it (Complementary r5.9.3, `RP_MODE=2`).
+
+**Cause.** Outside the buffer the pack computes `emission = e * 0.03 * CUSTOM_EMISSION_INTENSITY` (`customEmission.glsl`; 3e with the default 100) and adds `pow2(emission)` to the light of the texel (`mainLighting.glsl`), about 9e². Inside the buffer the overlay (`TexturedQuadPass#drawEmission`) wrote `albedo * e` and the pack added it with `bbsEmission = 1`, which is `pow2(1)`: linear in `e`, with no intensity of the pack. At e = 0.78 that is about 0.8x of the albedo against 5.5x outside.
+
+**What was built.** `model.fsh` writes the emission of the `_s` in the third attachment (the one the holder gives the pack as its specular texture), in the channel the pack reads: the blue in SEUS, the alpha in LabPBR (`SpecularSeus`); 0 means none in both. The second attachment no longer holds the emission of the `_s`, only the luminous paints, glows and outlines, so nothing is added twice. The pack then lights the quad with its own formula and its own intensity, for any pack that reads custom emission from the specular texture of an entity.
+
+**Why FP0 may have failed (section 9).** The pack may have been in `RP_MODE` 1 (integrated PBR), which ignores the custom `_s` (limit 9 of section 17). Not verified.
+
+**Limits.** (1) A pack that does not read the emission of the specular texture for the entity program, or has its custom emission intensity at 0, shows no emission of the `_s` inside the buffer (as it shows none outside). (2) The overlay is still drawn when only a `_s` was found (it holds nothing then). (3) Not seen in game.
+
+**To test in game (Complementary with `RP_MODE=2` or 3):** the same billboard with the `_s` inside and outside a framebuffer form: the same brightness; changing "Custom Emission Intensity" changes both; luminous paint and glow inside the buffer as before; if the head no longer glows inside the buffer at all, the pack ignores the holder for emission and the overlay has to come back.

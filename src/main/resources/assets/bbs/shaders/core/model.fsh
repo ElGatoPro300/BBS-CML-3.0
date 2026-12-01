@@ -28,7 +28,7 @@ layout(location = 0) out vec4 fragColor;
 /* The second attachment of a framebuffer form (see FramebufferEmission): the color of the albedo times its emission, and the emission as alpha (premultiplied, so a luminous paint or a glow drawn over it
    composes with the over operator). Where no second attachment is drawn to it is not written */
 layout(location = 1) out vec4 emissionColor;
-/* The third attachment (see FramebufferEmission): the roughness and the reflectance of the specular texture, for the pack to read as it does for any texture with an _s. Blue (porosity) and alpha (emission) stay 0 */
+/* The third attachment (see FramebufferEmission): the roughness, the reflectance and the emission of the specular texture, for the pack to read as it does for any texture with an _s. The porosity stays 0 */
 layout(location = 2) out vec4 specularColor;
 /* The fourth attachment (see FramebufferEmission): the normal in the tangent space of the quad that shows the buffer (the view space of the buffer: x to the right, y up, z to the viewer), in the
    LabPBR format, with the ambient occlusion and the height of the normal map. Where the texture has no normal map it holds the default one (no change) */
@@ -72,7 +72,9 @@ void main()
         specular.rg = clamp(specular.rg * bbsMaterialIntensity.y, 0.0, 1.0);
     }
 
-    specularColor = vec4(specular.rg, 0.0, 0.0);
+    /* The emission of the _s goes to the specular attachment in the channel the pack reads it from (the blue in SEUS, the alpha in LabPBR), so the pack computes the emission of the quad with its own
+       formula and its own intensity, as it does for any texture with an _s. 0 is no emission in both formats */
+    specularColor = vec4(specular.rg, SpecularSeus != 0 ? emission : 0.0, SpecularSeus != 0 ? 0.0 : emission);
 
     normalColor = vec4(0.5, 0.5, 1.0, 1.0);
 
@@ -103,9 +105,8 @@ void main()
         normalColor = vec4(mapped.xy * NormalFlip * 0.5 + 0.5, map.b, map.a);
     }
 
-    float strength = emission * EmissionStrength;
-
-    emissionColor = vec4(color.rgb * strength, strength);
+    /* The emission of the _s is read by the pack from the specular attachment: the second attachment holds only what the effects and the outlines add */
+    emissionColor = vec4(0.0);
 
     color *= vertexColor * ColorModulator;
 
