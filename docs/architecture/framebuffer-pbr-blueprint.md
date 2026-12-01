@@ -259,7 +259,7 @@ Two mistakes of the spike that the real version must not repeat:
 **Limits, all of them.**
 1. **Only the model forms** (cubes and BOBJ, through the VAO path of the model program) write PBR in a framebuffer form. Billboard, video, extruded image, label, item, block, structure, mob and particles write none (they leave the attachments clean: no emission, default specular and normal). Proposed, not planned: FP7 to FP9 of section 5b.
 2. **Models drawn through the immediate path** of the model program (no VAO) do not open the mask and write no PBR; the tests used the VAO path.
-3. **LabPBR only**: the emission is the alpha of the `_s`; the SEUS format (emission in the blue) is not read.
+3. ~~**LabPBR only**~~ **Closed (FP19, section 24):** the emission is the alpha of the `_s` in LabPBR and the blue in SEUS, chosen by the format of the active pack.
 4. **The luminous outline (Geometry)** inside the buffer is not covered; neither a negative glow (it darkens, it emits nothing).
 5. **Normals are not verified visually** (section 16).
 6. **R1, deferred draws.** The `valid` flag of the holder and the attachments belong to the pooled buffer, not to a draw; a quad drawn later from a queue (soft form, after the frame) may find the buffer reused or the flag changed. Not seen in the tests; it is a risk, not a measured fault.
@@ -421,3 +421,41 @@ The same goes for the **positive glow** of a layer that varies: it is no longer 
 **Limits.** (1) The `_n` of a variant is the one of the texture as it is, without the relief of the modifier that Iris applies to it in the world. (2) Not seen in game (the author has no composite model; a build goes to the user who reported it).
 
 **To test in game (shader pack, LabPBR or SEUS mode):** a model with shape keys (or OBJ parts) whose texture has the test `_s`, inside a framebuffer form: the emission blooms and the metal shows, as for a model drawn with VAOs; a luminous paint and a glow on it bloom; a model with a Material modifier with PBR values inside a framebuffer form shows those values; the same models outside the buffer and without shaders as always.
+
+## 24. FP19: the SEUS format (the emission in the blue of the `_s`) (compiled; test in game pending)
+
+**Reported.** A user with a shader pack in SEUS mode saw no emission from the models of a framebuffer form: `model.fsh` read only the alpha of the `_s` (LabPBR).
+
+**What was built.**
+1. `PackPbrFormat#current` (`utils/iris`) tells the format the active pack reads: the option `RP_MODE` of the Complementary family (2 is seuspbr, any other value is LabPBR or has no resource pack PBR), and, for a pack without that option, a name that contains "seus". No pack, or one not recognized, gives LabPBR as before.
+2. `FramebufferEmission#begin` sets the new uniform `SpecularSeus` of the model program (0 again at `end`). With it, `model.fsh` takes the emission from the blue (0 to 255, 0 meaning none) instead of the alpha (0 to 254, 255 meaning none).
+3. Roughness and reflectance (red and green) needed no change: they are copied as they are and the pack reads them in its own format; blue and alpha of the third attachment stay 0.
+
+**Limits.** (1) Only `RP_MODE` and the name are recognized; for any other pack the setting `framebuffer_pbr_format_fallback` (Modifiers; LabPBR by default, or SEUS) says the format, in the 22 languages. A pack that has `RP_MODE` is never overridden by it. (2) A Material modifier variant carries the format of the modifier, not the one of the pack. (3) Not seen in game.
+
+**To test in game:** the test pack with `RP_MODE=2` and a model whose `_s` has the emission in the blue: it blooms; with `RP_MODE=3` and a LabPBR `_s` as before.
+
+
+## 25. FP20: the emission of the `_s` goes through the holder, computed by the pack (compiled; test in game pending)
+
+**Reported.** A billboard with an `_s` glowed less inside a framebuffer form than outside it (Complementary r5.9.3, `RP_MODE=2`).
+
+**Cause.** Outside the buffer the pack computes `emission = e * 0.03 * CUSTOM_EMISSION_INTENSITY` (`customEmission.glsl`; 3e with the default 100) and adds `pow2(emission)` to the light of the texel (`mainLighting.glsl`), about 9e². Inside the buffer the overlay (`TexturedQuadPass#drawEmission`) wrote `albedo * e` and the pack added it with `bbsEmission = 1`, which is `pow2(1)`: linear in `e`, with no intensity of the pack. At e = 0.78 that is about 0.8x of the albedo against 5.5x outside.
+
+**What was built.** `model.fsh` writes the emission of the `_s` in the third attachment (the one the holder gives the pack as its specular texture), in the channel the pack reads: the blue in SEUS, the alpha in LabPBR (`SpecularSeus`); 0 means none in both. The second attachment no longer holds the emission of the `_s`, only the luminous paints, glows and outlines, so nothing is added twice. The pack then lights the quad with its own formula and its own intensity, for any pack that reads custom emission from the specular texture of an entity.
+
+**Why FP0 may have failed (section 9).** The pack may have been in `RP_MODE` 1 (integrated PBR), which ignores the custom `_s` (limit 9 of section 17). Not verified.
+
+**Limits.** (1) A pack that does not read the emission of the specular texture for the entity program, or has its custom emission intensity at 0, shows no emission of the `_s` inside the buffer (as it shows none outside). (2) The overlay is still drawn when only a `_s` was found (it holds nothing then). (3) Not seen in game.
+
+**To test in game (Complementary with `RP_MODE=2` or 3):** the same billboard with the `_s` inside and outside a framebuffer form: the same brightness; changing "Custom Emission Intensity" changes both; luminous paint and glow inside the buffer as before; if the head no longer glows inside the buffer at all, the pack ignores the holder for emission and the overlay has to come back.
+
+## 26. FP21: the images inside a framebuffer form are flat albedo under a pack (compiled; test in game pending)
+
+**Reported.** A billboard inside a framebuffer form looked slightly darker than the same billboard outside it, with shaders, at night, with or without an `_s`.
+
+**Cause.** The contents of the buffer are meant to be flat albedo: the pack lights the quad that shows the buffer, and `OffscreenScope` sets the light of the contents to `MAX_LIGHT_COORDINATE`. Two things lit them anyway: (1) a billboard or an extruded image with no `_s` or `_n` was drawn with the vanilla entity program, which applies the lightmap at (15,15) (the warm tint of the block light, dimmer at night) and the diffuse; (2) one with an `_s` went through the model program, but `TexturedQuadPass#drawQuad` set its `Unlit` to 0 for every draw, so it applied the same lightmap and diffuse. The image was lit twice: once by the buffer, once by the pack.
+
+**What was built.** Under a pack (`inFill` and `isFramebufferContentUnlit`) a billboard and an extruded image always draw with the program of the model, and `drawQuad` sets `Unlit` to 1 for that program while a buffer is filled. `FramebufferEmission#hasCompanions` was removed (nothing used it any more). Without a pack nothing changes.
+
+**To test in game (shader pack, at night and by day):** the same billboard inside and outside a framebuffer form, with and without `_s`: the same brightness; an extruded image the same; without a pack as always.

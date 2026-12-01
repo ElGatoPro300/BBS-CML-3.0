@@ -394,7 +394,10 @@ public final class TexturedQuadPass
 
         if (drawn != null && drawn.getUniform("Unlit") != null)
         {
-            drawn.getUniform("Unlit").set(0F);
+            /* The image drawn into the buffer of a framebuffer form under a pack is flat albedo: the pack lights the quad that shows the buffer, so the lightmap and the diffuse must not be applied here too */
+            boolean flat = drawn == BBSShaders.getModel() && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit();
+
+            drawn.getUniform("Unlit").set(flat ? 1F : 0F);
         }
 
         if (!spec.framebufferMode())

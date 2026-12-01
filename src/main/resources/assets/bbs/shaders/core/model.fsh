@@ -28,12 +28,14 @@ layout(location = 0) out vec4 fragColor;
 /* The second attachment of a framebuffer form (see FramebufferEmission): the color of the albedo times its emission, and the emission as alpha (premultiplied, so a luminous paint or a glow drawn over it
    composes with the over operator). Where no second attachment is drawn to it is not written */
 layout(location = 1) out vec4 emissionColor;
-/* The third attachment (see FramebufferEmission): the roughness and the reflectance of the specular texture, for the pack to read as it does for any texture with an _s. Blue (porosity) and alpha (emission) stay 0 */
+/* The third attachment (see FramebufferEmission): the roughness, the reflectance and the emission of the specular texture, for the pack to read as it does for any texture with an _s. The porosity stays 0 */
 layout(location = 2) out vec4 specularColor;
 /* The fourth attachment (see FramebufferEmission): the normal in the tangent space of the quad that shows the buffer (the view space of the buffer: x to the right, y up, z to the viewer), in the
    LabPBR format, with the ambient occlusion and the height of the normal map. Where the texture has no normal map it holds the default one (no change) */
 layout(location = 3) out vec4 normalColor;
 uniform float EmissionStrength;
+/* The format the shader pack reads the specular texture in (see PackPbrFormat): 0 is LabPBR (the emission is the alpha, 255 meaning none), 1 is SEUS (the emission is the blue, 0 meaning none) */
+uniform int SpecularSeus;
 /* The emission of an outline layer whose color varies over the model (a gradient, the rainbow over the model), drawn by this program when the form has a color effect: its final color, before the light,
    times its alpha and this strength, so it blooms in its own colors inside a framebuffer form; 0 for any other draw */
 uniform float OutlineEmission;
@@ -61,16 +63,18 @@ void main()
         discard;
     }
 
-    /* LabPBR: 0 to 254 is the emission, 255 means none */
+    /* LabPBR: 0 to 254 is the emission, 255 means none. SEUS: the blue is the emission, 0 to 255 */
     vec4 specular = texture(Sampler4, texCoord0);
-    float emission = specular.a;
+    float emission = SpecularSeus != 0 ? specular.b : (specular.a < 1.0 ? specular.a : 0.0);
 
     if (bbsMaterialActive)
     {
         specular.rg = clamp(specular.rg * bbsMaterialIntensity.y, 0.0, 1.0);
     }
 
-    specularColor = vec4(specular.rg, 0.0, 0.0);
+    /* The emission of the _s goes to the specular attachment in the channel the pack reads it from (the blue in SEUS, the alpha in LabPBR), so the pack computes the emission of the quad with its own
+       formula and its own intensity, as it does for any texture with an _s. 0 is no emission in both formats */
+    specularColor = vec4(specular.rg, SpecularSeus != 0 ? emission : 0.0, SpecularSeus != 0 ? 0.0 : emission);
 
     normalColor = vec4(0.5, 0.5, 1.0, 1.0);
 
@@ -101,9 +105,8 @@ void main()
         normalColor = vec4(mapped.xy * NormalFlip * 0.5 + 0.5, map.b, map.a);
     }
 
-    float strength = emission < 1.0 ? emission * EmissionStrength : 0.0;
-
-    emissionColor = vec4(color.rgb * strength, strength);
+    /* The emission of the _s is read by the pack from the specular attachment: the second attachment holds only what the effects and the outlines add */
+    emissionColor = vec4(0.0);
 
     color *= vertexColor * ColorModulator;
 

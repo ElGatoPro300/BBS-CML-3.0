@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.label;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorModifierPlans;
@@ -145,9 +146,13 @@ public class LabelOutlinePass
         Matrix4f matrix = new Matrix4f(context.stack.peek().getPositionMatrix());
         boolean pack = OutlineAfterComposite.usesPackProgram();
 
+        /* A label with No shading is drawn after the frame of the pack was composed (see OutlineAfterComposite): the program of the glint of the pack has no frame to draw in then, and drawn with it the
+         * glint came out in places where it does not belong, so it is the own program of the glint, as without a pack */
+        boolean afterFrame = !pack && BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld();
+
         if (!pack || LabelGlowPass.isScreen())
         {
-            if (pack)
+            if (pack || afterFrame)
             {
                 VanillaFormColorPass.forcingNativePrograms(() -> GlintModelPass.forcingOwnProgram(() -> OutlineTextGlint.draw(table, this.glintQuads, root, matrix, opacity, light)));
             }
@@ -160,6 +165,15 @@ public class LabelOutlinePass
         }
 
         List<OutlineTextGrid.Quad> quads = this.glintQuads;
+
+        /* In the pass of the pack, with the program of its glint and the atlas of the glyphs as the mask by alpha, so the bloom of the pack reaches the glint (a draw after the frame cannot bloom) */
+        if (!quads.isEmpty())
+        {
+            GlintModelPass.withModelMask(() -> OutlineTextGlint.draw(table, quads, root, matrix, opacity, light));
+
+            return;
+        }
+
         MatrixStack kept = SoftFlatDraw.copyOf(context.stack);
         MatrixStack keptRoot = SoftFlatDraw.copyOf(root);
 

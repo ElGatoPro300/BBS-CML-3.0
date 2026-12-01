@@ -873,6 +873,17 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.documentController.afterForceSave();
     }
 
+    /**
+     * Saves the film in full at once, even in the short time after a recording in which full saves are held back. The actions of a recording reach the editor after the recording was sent
+     * to the server (they are captured there), and that was sent without them: held back, the film that the server plays never got them.
+     */
+    public void forceSaveNow()
+    {
+        this.documentController.beforeForceSave();
+        super.forceSave();
+        this.documentController.afterForceSave();
+    }
+
     void persistThumbnail(Film film, String encoded)
     {
         if (this.data == film && !film.thumbnail.get().equals(encoded))

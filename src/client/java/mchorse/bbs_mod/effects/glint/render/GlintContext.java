@@ -18,6 +18,7 @@ public final class GlintContext
     private static GlintStyle current;
     private static Predicate<String> hostFilter;
     private static float previousAlpha;
+    private static boolean drawing;
     private static float[] previousColor;
 
     private GlintContext()
@@ -71,6 +72,12 @@ public final class GlintContext
         }
     }
 
+    /** @return whether a glint layer of the game (a vanilla form, a mob) is between its begin and its end: its draws need the blend of the glint set after the bind (see GlintModelPass#beforeDraw) */
+    public static boolean isDrawing()
+    {
+        return drawing;
+    }
+
     /** Called when a glint layer begins to draw: the texture matrix, the image, the strength and the tint of the style. */
     static void begin(GlintFamily family)
     {
@@ -83,6 +90,7 @@ public final class GlintContext
 
         int tint = GlintUniforms.tint(style);
 
+        drawing = true;
         previousAlpha = RenderSystem.getShaderGlintAlpha();
         previousColor = RenderSystem.getShaderColor().clone();
 
@@ -101,6 +109,7 @@ public final class GlintContext
     /** Called when a glint layer is done: puts back what {@link #begin} changed. */
     static void end()
     {
+        drawing = false;
         RenderSystem.resetTextureMatrix();
 
         if (previousColor != null)

@@ -37,6 +37,7 @@
         { "name": "NoDiffuse", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "UseBodyMask", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "EmissionStrength", "type": "float", "count": 1, "values": [ 0.0 ] },
+        { "name": "SpecularSeus", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "OutlineEmission", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "HasNormal", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "NormalFlip", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },

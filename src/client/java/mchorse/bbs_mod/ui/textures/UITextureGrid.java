@@ -387,9 +387,13 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         }
         else if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
+            /* Escape only stops a gesture in progress (marquee or drag); otherwise it goes on to close the picker */
+            boolean gesture = this.marquee || this.browser.drag.isDragging();
+
             this.clearSelection();
             this.browser.drag.cancel();
-            return true;
+
+            return gesture;
         }
         else
         {

@@ -37,6 +37,27 @@ float hash(vec2 p)
     return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
+float interleavedGradientNoise(vec2 coord)
+{
+    return fract(52.9829189 * fract(dot(coord, vec2(0.06711056, 0.00583715))));
+}
+
+vec3 toLinear(vec3 color)
+{
+    vec3 mag = abs(color);
+    vec3 lin = mix(pow((mag + 0.055) / 1.055, vec3(2.4)), mag / 12.92, lessThanEqual(mag, vec3(0.04045)));
+
+    return sign(color) * lin;
+}
+
+vec3 toSRGB(vec3 color)
+{
+    vec3 mag = abs(color);
+    vec3 srgb = mix(1.055 * pow(mag, vec3(1.0 / 2.4)) - 0.055, mag * 12.92, lessThanEqual(mag, vec3(0.0031308)));
+
+    return sign(color) * srgb;
+}
+
 float heatNoise(vec2 p)
 {
     vec2 i = floor(p);
@@ -220,17 +241,27 @@ void main()
         rgb = acc / max(weightSum, vec3(1.0e-4));
     }
 
-    /* 6. Radial Blur */
+    /* 6. Radial Blur (20-tap IGN-jittered linear-space radial streak) */
     if (u_radialBlur > 0.001)
     {
-        vec2 blurDir = (distortedUV - vec2(0.5)) * u_radialBlur * 0.12;
-        vec3 blurRGB = vec3(0.0);
-        blurRGB += texture(u_sampler, clamp(distortedUV - blurDir * 2.0, 0.0, 1.0)).rgb;
-        blurRGB += texture(u_sampler, clamp(distortedUV - blurDir, 0.0, 1.0)).rgb;
-        blurRGB += rgb;
-        blurRGB += texture(u_sampler, clamp(distortedUV + blurDir, 0.0, 1.0)).rgb;
-        blurRGB += texture(u_sampler, clamp(distortedUV + blurDir * 2.0, 0.0, 1.0)).rgb;
-        rgb = blurRGB / 5.0;
+        const int RADIAL_SAMPLES = 20;
+        vec2 radialSpan = (distortedUV - vec2(0.5)) * clamp(u_radialBlur, 0.0, 1.0) * 0.24;
+        float jitter = interleavedGradientNoise(gl_FragCoord.xy) - 0.5;
+        vec3 acc = max(toLinear(rgb), vec3(0.0)) * 1.15;
+        float weightSum = 1.15;
+
+        for (int i = 0; i < RADIAL_SAMPLES; i++)
+        {
+            float normalized = ((float(i) + 0.5 + jitter) / float(RADIAL_SAMPLES)) * 2.0 - 1.0;
+            float w = 1.0 - 0.65 * abs(normalized);
+            vec2 sampleUV = clamp(distortedUV + radialSpan * normalized, vec2(0.0005), vec2(0.9995));
+            vec3 sampleLin = max(toLinear(texture(u_sampler, sampleUV).rgb), vec3(0.0));
+
+            acc += sampleLin * w;
+            weightSum += w;
+        }
+
+        rgb = toSRGB(acc / max(1.0e-4, weightSum));
     }
 
     /* 7. Lens Sharpen */
