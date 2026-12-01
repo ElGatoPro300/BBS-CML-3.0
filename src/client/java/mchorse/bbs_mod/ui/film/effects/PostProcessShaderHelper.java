@@ -184,6 +184,7 @@ public final class PostProcessShaderHelper
         return tempTex;
     }
 
+    /** Copies the current viewport's depth, or deletes the previous snapshot and returns null when the source has no usable depth. */
     public static Texture captureCurrentDepth(Texture depthTex)
     {
         int drawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
@@ -196,9 +197,20 @@ public final class PostProcessShaderHelper
         int w = viewport[2];
         int h = viewport[3];
 
-        if (w <= 0 || h <= 0)
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, drawFbo);
+        boolean hasDepth = drawFbo != 0
+            && GL30.glGetFramebufferAttachmentParameteri(GL30.GL_READ_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) != GL11.GL_NONE
+            && GL30.glCheckFramebufferStatus(GL30.GL_READ_FRAMEBUFFER) == GL30.GL_FRAMEBUFFER_COMPLETE;
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFbo);
+
+        if (w <= 0 || h <= 0 || !hasDepth)
         {
-            return depthTex;
+            if (depthTex != null)
+            {
+                depthTex.delete();
+            }
+
+            return null;
         }
 
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
