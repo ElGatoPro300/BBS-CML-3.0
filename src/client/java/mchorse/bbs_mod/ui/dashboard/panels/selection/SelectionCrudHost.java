@@ -20,11 +20,12 @@ public interface SelectionCrudHost<T extends ValueGroup>
 
     UIDataDashboardPanel<T> panel();
 
-    ContentType typeOf(String path);
+    ContentType typeOf(DataPath path);
 
     String localOf(String path);
 
-    boolean exists(String id);
+    /** Whether the repository of a type already holds a project with this name: the names of a type are its own. */
+    boolean exists(ContentType type, String id);
 
     void refresh();
 

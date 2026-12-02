@@ -674,6 +674,13 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         {
             if (generation == this.loadGeneration && (!this.tabsEnabled || this.getCurrentDataTab() == tab))
             {
+                /* A project that cannot be loaded (deleted from outside, corrupt, or listed by the trail of another world) used to leave the screen as it was, with no word */
+                if (data == null && id != null && this.getContext() != null)
+                {
+                    this.getContext().notifyError(UIKeys.PANELS_MODALS_LOAD_FAILED.format(id));
+                    ProjectTrail.remove(this.getType().getId(), id);
+                }
+
                 this.fill((T) data);
             }
         });

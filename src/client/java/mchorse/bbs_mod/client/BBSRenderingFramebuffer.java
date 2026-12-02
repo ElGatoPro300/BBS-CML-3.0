@@ -6,6 +6,7 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -26,7 +27,7 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.logging.LogUtils;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL30;
 
 import org.slf4j.Logger;
 
@@ -223,35 +224,47 @@ final class BBSRenderingFramebuffer
 
     void onRenderBeforeScreen()
     {
-        try (RenderPassState state = new RenderPassState())
-        {
-            RenderTarget source = this.toggleFramebuffer ? this.framebuffer : Minecraft.getInstance().gameRenderer.mainRenderTarget();
-            Texture tex = this.getTexture();
-            VideoRecorder recorder = BBSModClient.getVideoRecorder();
-            boolean resize = tex.width != source.width || tex.height != source.height;
-            boolean copy = this.customSize || UIScreen.getCurrentMenu() != null || recorder.isRecording();
+        Texture tex = this.getTexture();
+        VideoRecorder recorder = BBSModClient.getVideoRecorder();
+        RenderTarget source = this.toggleFramebuffer ? this.framebuffer : Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        int textureWidth = source.width;
+        int textureHeight = source.height;
+        boolean resize = tex.width != textureWidth || tex.height != textureHeight;
+        boolean copy = this.customSize || UIScreen.getCurrentMenu() != null || recorder.isRecording();
 
-            if (resize || copy)
+        if (resize || copy)
+        {
+            try (TextureUploadState textures = new TextureUploadState())
             {
-                Framebuffer.bindMinecraft(source);
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
                 tex.bind();
 
                 if (resize)
                 {
-                    tex.setSize(source.width, source.height);
+                    tex.setSize(textureWidth, textureHeight);
                 }
 
                 if (copy)
                 {
-                    GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, source.width, source.height);
-                }
-            }
+                    int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
-            if (recorder.isRecording() && BBSRendering.canRender)
-            {
-                recorder.recordFrame();
+                    try
+                    {
+                        /* Render passes may leave another target bound for reading, including the previous GUI frame. */
+                        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, Framebuffer.getMinecraftId(source));
+                        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, textureWidth, textureHeight);
+                    }
+                    finally
+                    {
+                        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+                    }
+                }
+
             }
+        }
+
+        if (recorder.isRecording() && BBSRendering.canRender)
+        {
+            recorder.recordFrame();
         }
 
         this.toggleFramebuffer(false);

@@ -11,12 +11,17 @@ import com.mojang.blaze3d.systems.GpuDeviceBackend;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
+import org.lwjgl.opengl.ARBDrawBuffersBlend;
+import org.lwjgl.opengl.EXTBlendColor;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL33;
+import org.lwjgl.opengl.GL40;
 
 import java.nio.ByteBuffer;
 
@@ -32,7 +37,9 @@ public final class RenderPassState implements AutoCloseable
     public final int[] viewport = new int[4];
     private final int[] scissorBox = new int[4];
     private final int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-    private final int[] textures = new int[7];
+    private final int[] textures;
+    private final int[] samplers;
+
     private final Depth depth = new Depth();
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -58,6 +65,7 @@ public final class RenderPassState implements AutoCloseable
     private final int arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
     private final boolean[] colorMask = new boolean[4];
+    private final ColorBuffers colorBuffers;
 
     /**
      * The command encoder caches the last program and pipeline independently of GlStateManager,
@@ -86,6 +94,16 @@ public final class RenderPassState implements AutoCloseable
 
     public RenderPassState()
     {
+        this(false);
+    }
+
+    /** @param shaderPack whether to preserve the pack's texture units and per-buffer color state */
+    public RenderPassState(boolean shaderPack)
+    {
+        int units = shaderPack ? GL11.glGetInteger(GL20.GL_MAX_TEXTURE_IMAGE_UNITS) : 7;
+        this.textures = new int[units];
+        this.samplers = new int[units];
+        this.colorBuffers = shaderPack ? new ColorBuffers() : null;
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, this.viewport);
         GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, this.scissorBox);
         ByteBuffer mask = BufferUtils.createByteBuffer(4);
@@ -100,6 +118,7 @@ public final class RenderPassState implements AutoCloseable
         {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
             this.textures[i] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            this.samplers[i] = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, i);
         }
 
         GlStateManager._activeTexture(this.activeTexture);
@@ -170,11 +189,16 @@ public final class RenderPassState implements AutoCloseable
         BBSRendering.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
         GlStateManager._blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
         GL20.glBlendEquationSeparate(this.equationRgb, this.equationAlpha);
+        if (this.colorBuffers != null)
+        {
+            this.colorBuffers.close();
+        }
 
         for (int i = 0; i < this.textures.length; i++)
         {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
             GlStateManager._bindTexture(this.textures[i]);
+            GL33.glBindSampler(i, this.samplers[i]);
         }
 
         GlStateManager._activeTexture(this.activeTexture);
@@ -196,6 +220,80 @@ public final class RenderPassState implements AutoCloseable
         else
         {
             GlStateManager._disableScissorTest();
+        }
+    }
+
+    /** Indexed color state is context-wide, not owned by the framebuffer bound during the pass. */
+    private static final class ColorBuffers implements AutoCloseable
+    {
+        private final boolean separateBlend = GL.getCapabilities().OpenGL40 || GL.getCapabilities().GL_ARB_draw_buffers_blend;
+        private final boolean[] enabled = new boolean[GL11.glGetInteger(GL20.GL_MAX_DRAW_BUFFERS)];
+        private final boolean[][] masks = new boolean[this.enabled.length][4];
+        private final int[][] factors = new int[this.enabled.length][6];
+        private final float[] blendColor = new float[4];
+
+        private ColorBuffers()
+        {
+            GL11.glGetFloatv(EXTBlendColor.GL_BLEND_COLOR_EXT, this.blendColor);
+            ByteBuffer mask = BufferUtils.createByteBuffer(4);
+
+            for (int i = 0; i < this.enabled.length; i++)
+            {
+                this.enabled[i] = GL30.glIsEnabledi(GL11.GL_BLEND, i);
+                GL30.glGetBooleani_v(GL11.GL_COLOR_WRITEMASK, i, mask);
+
+                for (int channel = 0; channel < 4; channel++)
+                {
+                    this.masks[i][channel] = mask.get(channel) != 0;
+                }
+
+                if (this.separateBlend)
+                {
+                    this.factors[i][0] = GL30.glGetIntegeri(GL14.GL_BLEND_SRC_RGB, i);
+                    this.factors[i][1] = GL30.glGetIntegeri(GL14.GL_BLEND_DST_RGB, i);
+                    this.factors[i][2] = GL30.glGetIntegeri(GL14.GL_BLEND_SRC_ALPHA, i);
+                    this.factors[i][3] = GL30.glGetIntegeri(GL14.GL_BLEND_DST_ALPHA, i);
+                    this.factors[i][4] = GL30.glGetIntegeri(GL20.GL_BLEND_EQUATION_RGB, i);
+                    this.factors[i][5] = GL30.glGetIntegeri(GL20.GL_BLEND_EQUATION_ALPHA, i);
+                }
+            }
+        }
+
+        @Override
+        public void close()
+        {
+            GL14.glBlendColor(this.blendColor[0], this.blendColor[1], this.blendColor[2], this.blendColor[3]);
+
+            for (int i = 0; i < this.enabled.length; i++)
+            {
+                if (this.enabled[i])
+                {
+                    GL30.glEnablei(GL11.GL_BLEND, i);
+                }
+                else
+                {
+                    GL30.glDisablei(GL11.GL_BLEND, i);
+                }
+
+                boolean[] mask = this.masks[i];
+                GL30.glColorMaski(i, mask[0], mask[1], mask[2], mask[3]);
+
+                if (this.separateBlend)
+                {
+                    int[] values = this.factors[i];
+
+                    if (GL.getCapabilities().OpenGL40)
+                    {
+                        GL40.glBlendFuncSeparatei(i, values[0], values[1], values[2], values[3]);
+                        GL40.glBlendEquationSeparatei(i, values[4], values[5]);
+                    }
+                    else
+                    {
+                        ARBDrawBuffersBlend.glBlendFuncSeparateiARB(i, values[0], values[1], values[2], values[3]);
+                        ARBDrawBuffersBlend.glBlendEquationSeparateiARB(i, values[4], values[5]);
+                    }
+                }
+            }
         }
     }
 

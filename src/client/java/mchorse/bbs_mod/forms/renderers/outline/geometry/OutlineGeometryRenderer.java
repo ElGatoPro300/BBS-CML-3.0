@@ -18,6 +18,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -44,6 +45,7 @@ import com.mojang.math.Axis;
 import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -550,6 +552,10 @@ public final class OutlineGeometryRenderer
         private final Matrix4f base;
         /** Paints the layers on the shells (see {@link OutlineLayerPaint}). */
         private final OutlineLayerPaint painter;
+        /** Paints the layers on the hulls of the meshes (the OBJ parts), one per image they are cut by: a hull is not cut to the texels by its geometry (see {@link OutlineMeshShellDraw}). */
+        private final Map<Link, OutlineLayerPaint> meshPainters = new HashMap<>();
+        private final GlProgram paintProgram;
+        private final int paintLight;
 
         private ShellRenderer(GlProgram program, boolean pack, ModelInstance instance, Model model, OutlineGeometryTable table, float opacity, int light, boolean color, PoseStack stack, Link texture, Color tint, Redraw redraw, Predicate<OutlineGeometryStyle> only, int mask)
         {
@@ -568,6 +574,16 @@ public final class OutlineGeometryRenderer
             this.opacity = opacity;
             this.color = color;
             this.painter = new OutlineLayerPaint(program, pack, instance == null ? null : ModelColorBounds.of(instance.model), color, tint, redraw, mask, light, texture, 0, this.base, instance != null && instance.model instanceof BOBJModel);
+            this.paintProgram = program;
+            this.paintLight = light;
+        }
+
+        /** @return the paint of the hull of the meshes of a group, cut by the image the body draws that group with */
+        private OutlineLayerPaint meshPainter(ModelGroup group)
+        {
+            Link image = OutlineMeshShellDraw.imageOf(this.instance, group, this.texture);
+
+            return this.meshPainters.computeIfAbsent(image, (key) -> new OutlineLayerPaint(this.paintProgram, this.pack, ModelColorBounds.of(this.instance.model), this.color, this.tint, this.redraw, this.mask, this.paintLight, key, 0, this.base, true));
         }
 
         /**
@@ -577,14 +593,18 @@ public final class OutlineGeometryRenderer
         @Override
         public boolean renderGroup(BufferBuilder builder, PoseStack stack, ModelGroup group, Model model)
         {
-            if (group.cubes.isEmpty())
+            /* The meshes of a group (the OBJ parts, each material a group of its own) have a hull of their own */
+            OutlineMeshHull hull = this.instance == null ? null : this.instance.getMeshHull(group);
+
+            if (group.cubes.isEmpty() && hull == null)
             {
                 return false;
             }
 
             Matrix4f position = new Matrix4f(stack.last().pose());
+            float volume = Math.max(volumeOf(group), hull == null ? 0F : hull.volume());
 
-            this.pending.add(new PendingGroup(group, position, new Matrix3f(stack.last().normal()), (float) Math.abs(position.determinant()) * volumeOf(group)));
+            this.pending.add(new PendingGroup(group, position, new Matrix3f(stack.last().normal()), (float) Math.abs(position.determinant()) * volume));
 
             return false;
         }
@@ -629,7 +649,9 @@ public final class OutlineGeometryRenderer
 
         private void drawGroup(PoseStack stack, ModelGroup group)
         {
-            String limb = LimbTarget.boneId(group.id);
+            /* A group of a material of an OBJ part takes the layers of the bone it came from */
+            String limb = LimbTarget.boneId(OutlineMeshShellDraw.limbOf(this.instance, group));
+            OutlineMeshHull hull = this.instance == null ? null : this.instance.getMeshHull(group);
             /* The depth too is written by every layer, the nearest winning per pixel: an effect that tests against it reaches each ring */
             List<OutlineGeometryLayer> layers = this.table.drawOrder(limb);
 
@@ -679,8 +701,11 @@ public final class OutlineGeometryRenderer
 
                         try
                         {
-                            ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay);
-                            this.drawWalls(program, shell.getWalls(), matrices, painted, byUv, faces, r, g, b, a, light, overlay);
+                            GlintModelPass.fadedByLimb(opacity, () ->
+                            {
+                                ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay);
+                                this.drawWalls(program, shell.getWalls(), matrices, painted, byUv, faces, r, g, b, a, light, overlay);
+                            });
                         }
                         finally
                         {
@@ -694,6 +719,18 @@ public final class OutlineGeometryRenderer
                             }
                         }
                     }, false, layer.style(), layer.inflate(), opacity);
+                }
+
+                if (hull != null)
+                {
+                    OutlineLayerPaint paint = this.meshPainter(group);
+
+                    /* The glint over the hull: the shells of cubes are cut to their texels by their geometry, so the walk of the glint draws them with no mask (see redraw); the hull of meshes is
+                     * the whole mesh pushed out, so its glint is cut by the image of its group, as the color of the hull is */
+                    Link image = this.redraw == Redraw.PLAIN ? OutlineMeshShellDraw.imageOf(this.instance, group, this.texture) : null;
+
+                    paint.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
+                        OutlineMeshShellDraw.glintMasked(program, image, () -> GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces))), true, layer.style(), layer.inflate(), opacity);
                 }
             }
         }

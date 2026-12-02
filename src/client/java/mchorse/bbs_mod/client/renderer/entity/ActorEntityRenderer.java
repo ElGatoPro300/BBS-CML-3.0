@@ -63,7 +63,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     @Override
     protected float getShadowRadius(ActorEntityRenderState state)
     {
-        if ((state.actor != null && ActorReplayPresentation.find(state.actor, state.tickDelta) != null) || BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen())
+        if ((state.actor != null && ActorReplayPresentation.find(state.actor, state.tickDelta) != null) || BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingIsolatedContent())
         {
             return 0F;
         }

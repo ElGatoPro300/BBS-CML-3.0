@@ -13,7 +13,8 @@ import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
-import mchorse.bbs_mod.modifiers.pbr.PbrTable;
+import mchorse.bbs_mod.modifiers.material.MaterialCulling;
+import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
@@ -609,7 +610,7 @@ public class BOBJModelVAO
 
             if (perVertexColor) GL30.glEnableVertexAttribArray(Attributes.COLOR);
 
-            this.drawTextures(shader, stack, textures, materials, original);
+            this.drawTextures(shader, stack, scope, textures, materials, original);
 
             if (perVertexColor || positionTexture) GL30.glDisableVertexAttribArray(Attributes.COLOR);
 
@@ -631,14 +632,20 @@ public class BOBJModelVAO
         }
     }
 
-    private void drawTextures(GlProgram shader, PoseStack stack, Map<String, Link> textures, MaterialDrawSettings materials, int original)
+    private void drawTextures(GlProgram shader, PoseStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original)
     {
-        PbrTable pbr = materials == null ? null : materials.pbr();
-        boolean perBonePbr = pbr != null && pbr.hasPerLimbOrMaterialEntries() && BBSRendering.isIrisShadersEnabled();
+        MaterialTable table = materials == null ? null : materials.table();
+        boolean perBonePbr = table != null && table.hasPerLimbOrMaterialEntries() && BBSRendering.isIrisShadersEnabled();
+        boolean perBoneCulling = table != null && table.hasCulling();
 
-        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr)
+        /* The program of the glint has no color slot, so the alpha of the bones cannot reach it per vertex: each run of a bone is drawn with the strength faded by the alpha of the bone */
+        boolean fading = GlintModelPass.isDrawingLayer() && this.vertexAlphaActive && !this.solidAlpha && this.boneAlphas != null;
+
+        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading)
         {
+            int[] glintBlend = GlintModelPass.beforeDraw();
             GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+            GlintModelPass.afterDraw(glintBlend);
             return;
         }
 
@@ -650,7 +657,9 @@ public class BOBJModelVAO
         {
             Link active = null;
             PbrValues activePbr = PbrValues.EMPTY;
+            MaterialCulling activeCulling = MaterialCulling.MODEL;
             String activeBone = "";
+            float activeAlpha = 1F;
             int first = 0;
             int count = 0;
             for (BoneTextureRanges.Range range : this.textureRanges)
@@ -658,7 +667,7 @@ public class BOBJModelVAO
                 /* A range of a bone the draw is not restricted to ends the run in progress */
                 if (!this.drawsBone(range.bone()))
                 {
-                    if (count > 0) this.drawRange(shader, stack, active, activePbr, activeBone, materials, original, first, count);
+                    if (count > 0) this.drawRange(shader, stack, scope, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
                     count = 0;
                     continue;
                 }
@@ -666,19 +675,24 @@ public class BOBJModelVAO
                 String boneName = range.bone() >= 0 && range.bone() < this.armature.orderedBones.size()
                     ? this.armature.orderedBones.get(range.bone()).name : "";
                 Link texture = boneName.isEmpty() ? null : textures.get(boneName);
-                PbrValues bonePbr = perBonePbr ? pbr.resolve("", boneName) : PbrValues.EMPTY;
-                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr)))
+                PbrValues bonePbr = perBonePbr ? table.resolve("", boneName) : PbrValues.EMPTY;
+                MaterialCulling boneCulling = perBoneCulling ? table.resolveCulling("", boneName) : MaterialCulling.MODEL;
+                float boneAlpha = fading && range.bone() >= 0 && range.bone() < this.boneAlphas.length ? this.boneAlphas[range.bone()] : 1F;
+
+                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr) || activeCulling != boneCulling || activeAlpha != boneAlpha))
                 {
-                    this.drawRange(shader, stack, active, activePbr, activeBone, materials, original, first, count);
+                    this.drawRange(shader, stack, scope, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
                     count = 0;
                 }
                 if (count == 0) first = range.first();
                 active = texture;
                 activePbr = bonePbr;
+                activeCulling = boneCulling;
                 activeBone = boneName;
+                activeAlpha = boneAlpha;
                 count += range.count();
             }
-            if (count > 0) this.drawRange(shader, stack, active, activePbr, activeBone, materials, original, first, count);
+            if (count > 0) this.drawRange(shader, stack, scope, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
         }
         finally
         {
@@ -691,26 +705,59 @@ public class BOBJModelVAO
         return this.boneFilter == null || bone >= 0 && bone < this.boneFilter.length && this.boneFilter[bone];
     }
 
-    private void drawRange(GlProgram shader, PoseStack stack, Link texture, PbrValues bonePbr, String boneName, MaterialDrawSettings materials, int original, int first, int count)
+    private void drawRange(GlProgram shader, PoseStack stack, ShaderDrawScope scope, Link texture, PbrValues bonePbr, MaterialCulling culling, String boneName, MaterialDrawSettings materials, int original, int first, int count, float alpha)
     {
         Link base = materials == null ? null : materials.baseTexture();
         Link resolved = texture != null ? texture : base;
 
         if (resolved != null && bonePbr != null && !bonePbr.isNeutral())
         {
-            FormPbrBinder.bindResolved(resolved, bonePbr, materials.pbrOwner(), "|" + boneName);
+            FormPbrBinder.bindResolved(resolved, bonePbr, materials.tableOwner(), "|" + boneName);
         }
         else if (texture == null)
         {
             ShaderDrawScope.setShaderTexture(0, original);
         }
-        else if (materials != null && materials.pbr() != null)
+        else if (materials != null && materials.table() != null)
         {
-            FormPbrBinder.bindTexture(texture, materials.pbr(), materials.pbrOwner(), "", boneName);
+            FormPbrBinder.bindTexture(texture, materials.table(), materials.tableOwner(), "", boneName);
         }
         else BBSModClient.getTextures().bindTexture(texture);
         ModelVAORenderer.setupUniforms(stack, shader);
-        GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+
+        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        /* The face culling of the Material modifier holds only for the draw of this run of bones */
+        if (culling != MaterialCulling.MODEL)
+        {
+            if (culling.resolve(previousCulling)) GlStateManager._enableCull();
+            else GlStateManager._disableCull();
+        }
+
+        GlintModelPass.fadedByLimb(alpha, () ->
+        {
+            if (GlintModelPass.isDrawingLayer())
+            {
+                scope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
+            }
+
+            int[] glintBlend = GlintModelPass.beforeDraw();
+            try
+            {
+                GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+            }
+            finally
+            {
+                GlintModelPass.afterDraw(glintBlend);
+            }
+        });
+
+        if (culling != MaterialCulling.MODEL)
+        {
+            if (previousCulling) GlStateManager._enableCull();
+            else GlStateManager._disableCull();
+        }
+
         FramebufferEmission.afterDraw();
     }
 }

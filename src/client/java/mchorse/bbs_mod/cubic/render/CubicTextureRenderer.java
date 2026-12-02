@@ -6,18 +6,23 @@ import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
+import mchorse.bbs_mod.modifiers.material.MaterialCulling;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+
+import org.lwjgl.opengl.GL11;
 
 import java.util.Map;
 
@@ -59,9 +64,9 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         {
             ModelVAORenderer.bindTexture(this.original);
         }
-        else if (texture != null || this.materials.pbr() != null)
+        else if (texture != null || this.materials.table() != null)
         {
-            FormPbrBinder.bindTexture(active, this.materials.pbr(), this.materials.pbrOwner(), materialName, group.id);
+            FormPbrBinder.bindTexture(active, this.materials.table(), this.materials.tableOwner(), materialName, group.id);
         }
         else
         {
@@ -69,6 +74,15 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         }
 
         MaterialDrawSettings.Entry material = this.materials.get(materialName);
+        MaterialCulling culling = this.materials.table() == null ? MaterialCulling.MODEL : this.materials.table().resolveCulling(materialName, group.id);
+        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        /* The face culling of the Material modifier holds only for the draw of this group */
+        if (culling != MaterialCulling.MODEL)
+        {
+            this.setCulling(culling.resolve(previousCulling));
+        }
+
         try (MaterialUniformScope scope = new MaterialUniformScope(this.program, material.normal(), material.specular()))
         {
             if (this.vao) return this.renderer.renderGroup(null, stack, group, model);
@@ -77,14 +91,21 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
             MeshData buffer = builder.build();
             if (buffer != null)
             {
-                if (BBSRendering.isRenderingOffscreen() || this.surfacePass)
+                GlintModelPass.fadedByLimb(group.color.a, () ->
                 {
-                    ImmediateDraw.draw(buffer, BBSShaders.modelPipeline, this.program, this.surfacePass);
-                }
-                else
-                {
-                    ImmediateDraw.draw(buffer, BBSShaders.modelPipeline);
-                }
+                    if (GlintModelPass.isDrawingLayer())
+                    {
+                        ImmediateDraw.draw(buffer, BBSShaders.pipelineOf(this.program), this.program, true);
+                    }
+                    else if (BBSRendering.isRenderingOffscreen() || this.surfacePass)
+                    {
+                        ImmediateDraw.draw(buffer, BBSShaders.modelPipeline, this.program, this.surfacePass);
+                    }
+                    else
+                    {
+                        ImmediateDraw.draw(buffer, BBSShaders.modelPipeline);
+                    }
+                });
             }
 
             return result;
@@ -92,6 +113,23 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
         finally
         {
             ModelVAORenderer.bindTexture(this.original);
+
+            if (culling != MaterialCulling.MODEL)
+            {
+                this.setCulling(previousCulling);
+            }
+        }
+    }
+
+    private void setCulling(boolean culling)
+    {
+        if (culling)
+        {
+            GlStateManager._enableCull();
+        }
+        else
+        {
+            GlStateManager._disableCull();
         }
     }
 }

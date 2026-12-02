@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.iris.IrisLayerUnwrapper;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
@@ -148,9 +149,17 @@ public final class ShaderDrawScope implements AutoCloseable
 
     public static int getLayerTextureId(RenderType layer)
     {
+        PreparedRenderType.Texture texture = getLayerTexture(layer);
+
+        return texture != null && texture.textureView() != null && texture.textureView().texture() instanceof GlTexture gl
+            ? gl.glId() : 0;
+    }
+
+    private static PreparedRenderType.Texture getLayerTexture(RenderType layer)
+    {
         if (layer == null)
         {
-            return 0;
+            return null;
         }
 
         if (BBSRendering.isIrisLoaded())
@@ -160,13 +169,34 @@ public final class ShaderDrawScope implements AutoCloseable
 
         for (PreparedRenderType.Texture texture : LayerTextures.of(layer))
         {
-            if ("Sampler0".equals(texture.name()) && texture.textureView() != null && texture.textureView().texture() instanceof GlTexture gl)
+            if ("Sampler0".equals(texture.name()))
             {
-                return gl.glId();
+                return texture;
             }
         }
 
-        return 0;
+        return null;
+    }
+
+    /** Applies the layer's filtering after the scope clears inherited sampler bindings. */
+    public void bindLayerTexture(RenderType layer)
+    {
+        PreparedRenderType.Texture texture = getLayerTexture(layer);
+
+        if (texture != null && texture.textureView() != null)
+        {
+            this.bindTexture(0, texture.textureView());
+
+            if (this.irisProgram)
+            {
+                IrisUtils.updateAlbedo(texture.textureView());
+            }
+
+            if (texture.sampler() instanceof GlSampler sampler)
+            {
+                GL33.glBindSampler(0, sampler.getId());
+            }
+        }
     }
 
     public static Matrix4f readProjection()
@@ -234,7 +264,12 @@ public final class ShaderDrawScope implements AutoCloseable
         if (lightingTextures)
         {
             Minecraft client = Minecraft.getInstance();
-            this.bindTexture(1, client.gameRenderer.overlayTexture().getTextureView());
+            /* The own glint program uses this slot for the skin alpha mask, not the vanilla overlay. */
+            if (BBSShaders.pipelineOf(shader) != BBSShaders.enchantGlintPipeline
+                && !BBSShaders.pipelineOf(shader).getFragmentShader().equals(BBSShaders.getSoftArmorGlintPipeline().getFragmentShader()))
+            {
+                this.bindTexture(1, client.gameRenderer.overlayTexture().getTextureView());
+            }
             this.bindTexture(2, client.gameRenderer.lightmap());
         }
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);

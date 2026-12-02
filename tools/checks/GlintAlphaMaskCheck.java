@@ -51,6 +51,16 @@ public class GlintAlphaMaskCheck
         check(GlintAlphaMaskAdapter.fragment("uniform sampler2D tex;\nvoid main() { }") == null, "a fragment shader that does not use texCoord is not recognized");
         check(GlintAlphaMaskAdapter.vertex("texCoord = (iris_TextureMat * vec4(iris_UV0, 0.0f, 1.0f)).xy;\nvoid main() { }") == null, "the line must be inside main");
 
+        String transforms = "layout(std140) uniform iris_DynamicTransforms { mat4 TextureMat; } iris_transforms;\n";
+        String modernVertex = VERTEX.replace("uniform mat4 iris_TextureMat;", transforms).replace("iris_TextureMat *", "iris_transforms.TextureMat *");
+        String modernFragment = FRAGMENT.replace("uniform sampler2D tex;", transforms + "uniform sampler2D tex;");
+        String patchedModernVertex = GlintAlphaMaskAdapter.vertex(modernVertex);
+        String patchedModernFragment = GlintAlphaMaskAdapter.fragment(modernFragment);
+
+        check(patchedModernVertex != null && patchedModernFragment != null, "the Iris 1.21.11 transform block is recognized");
+        check(patchedModernFragment != null && patchedModernFragment.contains("return (iris_transforms.TextureMat *")
+            && !patchedModernFragment.contains("uniform mat4 iris_TextureMat;"), "Form mapping uses the live transform block");
+
         if (failures > 0)
         {
             System.out.println(failures + " failures");

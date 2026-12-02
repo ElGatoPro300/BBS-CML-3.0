@@ -2,14 +2,15 @@ package mchorse.bbs_mod.effects.pbr.render;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
-import mchorse.bbs_mod.modifiers.pbr.PbrTable;
+import mchorse.bbs_mod.modifiers.material.MaterialTable;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.resources.Link;
 
 /**
- * Shared client adapter that binds an Iris-tracked PBR albedo variant whenever a {@link PbrTable}
+ * Shared client adapter that binds an Iris-tracked PBR albedo variant whenever a {@link MaterialTable}
  * resolves non-neutral LabPBR channels and an Iris shader pack is active. Zero overhead when
  * shaders are off or PBR values are neutral.
  */
@@ -18,10 +19,21 @@ public final class FormPbrBinder
     private FormPbrBinder()
     {}
 
-    public static void bindTexture(Link link, PbrTable table, int ownerId, String materialName, String boneName)
+    /**
+     * A draw with no texture to bind must not be left with whatever the unit held (the atlas of the text of a label drawn earlier in the frame showed up on a model): it gets the error
+     * texture, as binding a missing link always did before this class took the binding over.
+     */
+    private static void bindMissing()
+    {
+        BBSModClient.getTextures().bindTexture(BBSModClient.getTextures().getError());
+    }
+
+    public static void bindTexture(Link link, MaterialTable table, int ownerId, String materialName, String boneName)
     {
         if (link == null)
         {
+            bindMissing();
+
             return;
         }
 
@@ -53,6 +65,8 @@ public final class FormPbrBinder
     {
         if (link == null)
         {
+            bindMissing();
+
             return;
         }
 
@@ -77,5 +91,12 @@ public final class FormPbrBinder
 
         BBSRendering.trackPbrVariant(variant, link, values);
         textures.bindTexture(variant);
+
+        /* A framebuffer form being filled finds the PBR of what is bound by the link of the texture (TextureManager#bindTexture), and a variant is bound by itself: its specular and normal are the
+         * ones Iris now keeps for it (the values of the Material modifier) and the _n of the texture, so the buffer takes those */
+        if (FramebufferEmission.filling())
+        {
+            FramebufferEmission.claimVariant(variant.id, link);
+        }
     }
 }

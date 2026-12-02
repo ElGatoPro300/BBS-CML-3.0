@@ -12,8 +12,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -54,6 +61,7 @@ public class PlaceBlockActionClip extends BlockActionClip
         else
         {
             player.level().setBlockAndUpdate(pos, this.state.get());
+            this.placeOtherHalf(player.level(), pos, this.state.get());
 
             if (!this.blockEntityData.get().isEmpty())
             {
@@ -69,6 +77,32 @@ public class PlaceBlockActionClip extends BlockActionClip
                 }
                 catch (CommandSyntaxException exception)
                 {}
+            }
+        }
+    }
+
+    /**
+     * A block of two halves (a door, a tall plant, a bed) is placed by the game in one go, with the second half put by the block itself when it is placed. The recording keeps the state of
+     * the half that was placed (the lower one, the foot), so playing it back put only that one: the other half comes here.
+     */
+    private void placeOtherHalf(Level world, BlockPos pos, BlockState placed)
+    {
+        if (placed.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && placed.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER)
+        {
+            BlockPos upper = pos.above();
+
+            if (world.getBlockState(upper).canBeReplaced() || world.getBlockState(upper).isAir())
+            {
+                world.setBlock(upper, placed.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+            }
+        }
+        else if (placed.getBlock() instanceof BedBlock && placed.hasProperty(BedBlock.PART) && placed.getValue(BedBlock.PART) == BedPart.FOOT)
+        {
+            BlockPos head = pos.relative(placed.getValue(BedBlock.FACING));
+
+            if (world.getBlockState(head).canBeReplaced() || world.getBlockState(head).isAir())
+            {
+                world.setBlock(head, placed.setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_ALL);
             }
         }
     }

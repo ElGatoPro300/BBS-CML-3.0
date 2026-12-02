@@ -30,7 +30,8 @@ def run_fixture(name, client=False, game_dir=None):
     args = output / "compile.args"
     mod_manifest = json.loads((root / "src/main/resources/fabric.mod.json").read_text(encoding="utf-8"))
     java_release = mod_manifest["depends"]["java"].removeprefix(">=")
-    sources = sorted([*source.parent.glob(name + "*.java"), *source.parent.glob("PovClientCheck*.java")])
+    helpers = list(source.parent.glob("PovClientCheck*.java")) if name.startswith("Pov") else []
+    sources = sorted({*source.parent.glob(name + "*.java"), *helpers})
     command = ["--release", java_release, "-encoding", "UTF-8", "-cp", workspace_classpath(root),
                "-d", str(classes), *map(str, sources)]
     args.write_text("\n".join('"' + item.replace("\\", "/") + '"' for item in command), encoding="utf-8")

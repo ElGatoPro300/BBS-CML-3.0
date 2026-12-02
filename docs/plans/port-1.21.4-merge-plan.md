@@ -90,3 +90,29 @@ ScreenClipResolutionCheck, FramebufferOutlineClientCheck,
 FormNullableUndoClientCheck, TextureBrowserLiveCheck, PoseBoneFilterClientCheck,
 BodyPartTrackCollapseCheck, PoseEditorLayoutCheck, ClipboardClientCheck and
 FilmProjectAssetsClientCheck. Imports and staged whitespace checks pass.
+
+## Master 3eeb77968 into 1.21.4 (2026-12-01)
+
+Resolve the three conflicts in CubicTextureRenderer, BOBJModelVAO and
+FramebufferEmission by retaining the 1.21.4 texture binding and upload-state
+adapters alongside master's limb glint fade and PBR format handling. The new
+soft item glint layer uses SOFT_ARMOR_GLINT_KEY, matching the existing 1.21.4
+armor layer rather than the older supplier-based shader phase constructor.
+
+Build, remapping and access-widener validation pass. GlintCheck,
+GlintAlphaMaskCheck, FilmProjectCheck and the client SelectionCatalogCheck pass.
+An isolated 1.21.4 world checks framebuffer allocation, clearing and texture-unit
+restoration, the new linear-space blur, shared bloom pyramid, DoF and native soft
+item glint shader selection. The rendering checks pass without shaders and with
+Complementary Reimagined; the blurred test pixel is 182/255 in both modes, with
+no OpenGL errors. Temporary fixture sources and logs are retained under
+build/master-1214-validation, outside the shipped sources.
+
+All nine added translation keys exist in all 22 locales, placeholder checks and
+global key parity pass, and no non-English value is an English fallback copy
+(excluding the technical names LabPBR and SEUS). These are structural checks;
+they do not establish a full visual or linguistic review of all 22 languages.
+
+Gradle configuration and the other branches are unchanged. Leave this merge
+staged until a commit is requested, then propagate it in order from 1.21.4 to
+1.21.11, 26.1, 26.2 and 26.3.
