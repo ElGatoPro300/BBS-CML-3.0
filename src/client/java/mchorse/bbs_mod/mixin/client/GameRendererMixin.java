@@ -115,6 +115,11 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     @Unique
     private void bbs$cullTerrain(Minecraft client, Camera camera)
     {
+        if (client.levelRenderer.sectionOcclusionGraph().expectedChunks().isEmpty())
+        {
+            return;
+        }
+
         client.levelRenderer.clearVisibleSections();
         client.levelRenderer.sectionOcclusionGraph().addSectionsInFrustum(
             camera.getCullFrustum(),

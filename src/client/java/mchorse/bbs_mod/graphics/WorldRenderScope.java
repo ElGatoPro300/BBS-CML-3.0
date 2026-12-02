@@ -21,7 +21,7 @@ public final class WorldRenderScope implements AutoCloseable
 
     public WorldRenderScope()
     {
-        if (!BBSRendering.isRenderingOffscreen() && RenderSystem.outputColorTextureOverride != null)
+        if (!BBSRendering.isRenderingIsolatedContent() && RenderSystem.outputColorTextureOverride != null)
         {
             GlTexture color = (GlTexture) RenderSystem.outputColorTextureOverride.texture();
             GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
@@ -43,7 +43,7 @@ public final class WorldRenderScope implements AutoCloseable
                 GlStateManager._disableScissorTest();
             }
         }
-        else if (!BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen())
+        else if (!BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingIsolatedContent())
         {
             Framebuffer.bindMinecraft(Minecraft.getInstance().gameRenderer.mainRenderTarget());
         }
