@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.RenderClock;
 import mchorse.bbs_mod.effects.color.render.PackBodyMask;
@@ -25,7 +26,7 @@ import java.util.function.Supplier;
 final class OutlineGeometryPaint
 {
     /** A texture that is white everywhere: the vanilla program multiplies it by the color of the vertices. */
-    static final Identifier WHITE = Identifier.withDefaultNamespace("textures/misc/white.png");
+    static final Identifier WHITE = Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "textures/block/white.png");
 
     private OutlineGeometryPaint()
     {}

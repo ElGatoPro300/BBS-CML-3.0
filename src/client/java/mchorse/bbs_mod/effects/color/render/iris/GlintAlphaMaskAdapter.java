@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 public final class GlintAlphaMaskAdapter
 {
     /** The line of the vertex shader that makes the coordinate of the glint image from the one of the model. */
-    private static final Pattern TEX_COORD = Pattern.compile("(?m)^[^\\n]*\\btexCoord\\s*=\\s*\\(\\s*iris_TextureMat\\s*\\*\\s*vec4\\(\\s*iris_UV0\\b[^\\n]*$");
+    private static final Pattern TEX_COORD = Pattern.compile("(?m)^[^\\n]*\\btexCoord\\s*=\\s*\\(\\s*(?:iris_TextureMat|iris_transforms\\s*\\.\\s*TextureMat)\\s*\\*\\s*vec4\\(\\s*iris_UV0\\b[^\\n]*$");
     /** The sample of the glint image in the fragment shader of the pack. */
     private static final Pattern SAMPLE = Pattern.compile("texture\\(\\s*tex\\s*,\\s*texCoord\\s*\\)");
     private static final Pattern MAIN = Pattern.compile("void\\s+main\\s*\\(\\s*\\)\\s*\\{");
@@ -107,12 +107,14 @@ public final class GlintAlphaMaskAdapter
 
         /* The silhouette of the body: the fragments it covers are discarded while bbsUseMask is on (the glint over the outline of a translucent form, where the faces of the outline that must stay hidden
          * have no glint either); the same uniforms the entity programs have, so one scope (PackBodyMask) sets them */
+        boolean transformsBlock = source.contains("iris_transforms");
+        String textureMatrix = transformsBlock ? "iris_transforms.TextureMat" : "iris_TextureMat";
         String declarations = "in vec2 bbsTexel;\nin vec3 bbsFormPos;\nuniform sampler2D bbsMask;\nuniform int bbsMaskOn;\nuniform int bbsFormOn;\nuniform sampler2D bbsBodyMask;\nuniform int bbsUseMask;\n"
-            + (source.contains("uniform mat4 iris_TextureMat") ? "" : "uniform mat4 iris_TextureMat;\n")
+            + (transformsBlock || source.contains("uniform mat4 iris_TextureMat") ? "" : "uniform mat4 iris_TextureMat;\n")
             + "vec2 bbsGlintCoord(vec2 coord)\n{\nif (bbsFormOn == 0) { return coord; }\n"
             + "vec3 n = abs(cross(dFdx(bbsFormPos), dFdy(bbsFormPos)));\n"
             + "vec2 plane = (n.x >= n.y && n.x >= n.z) ? bbsFormPos.yz : (n.y >= n.z ? bbsFormPos.xz : bbsFormPos.xy);\n"
-            + "return (iris_TextureMat * vec4(plane * 2.0, 0.0, 1.0)).xy;\n}\n\n";
+            + "return (" + textureMatrix + " * vec4(plane * 2.0, 0.0, 1.0)).xy;\n}\n\n";
 
         patched.insert(main.start(), declarations);
 

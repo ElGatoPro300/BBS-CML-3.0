@@ -1,42 +1,47 @@
-package mchorse.bbs_mod.modifiers.pbr;
+package mchorse.bbs_mod.modifiers.material;
 
-import mchorse.bbs_mod.modifiers.effects.IPbrModifier;
+import mchorse.bbs_mod.modifiers.effects.IMaterialModifier;
+import mchorse.bbs_mod.modifiers.effects.MaterialTarget;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.effects.PbrTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
+import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 /**
- * Procedural LabPBR material modifier: drives smoothness, metallic, SSS, emission and
- * albedo-derived relief normals without requiring external {@code _s}/{@code _n} texture files.
+ * Material modifier: procedural LabPBR channels (smoothness, metallic, SSS, emission and
+ * albedo-derived relief normals, without external {@code _s}/{@code _n} texture files) and the face culling of the materials it reaches.
  */
-public class PbrModifier extends Modifier implements IPbrModifier
+public class MaterialModifier extends Modifier implements IMaterialModifier
 {
     public final ValueFloat smoothness = new ValueFloat("smoothness", 0F, 0F, 1F);
     public final ValueFloat metallic = new ValueFloat("metallic", 0F, 0F, 1F);
     public final ValueFloat sss = new ValueFloat("sss", 0F, 0F, 1F);
     public final ValueFloat emission = new ValueFloat("emission", 0F, 0F, 1F);
     public final ValueFloat relief = new ValueFloat("relief", 0F, 0F, 1F);
+    /** The index of a {@link MaterialCulling}: the faces the material draws. It is keyed as a step (no blending). */
+    public final ValueFloat culling = new ValueFloat("culling", 0F, 0F, 2F);
     /** Not keyed. Target shader-pack PBR format ({@link PbrFormat}). */
     public final ValueString format = new ValueString("format", PbrFormat.LAB_PBR.id);
     /** Not keyed. Empty = all materials of the model; non-empty = only that material name. */
     public final ValueString material = new ValueString("material", "");
 
-    public PbrModifier()
+    public MaterialModifier()
     {
         this.add(this.smoothness);
         this.add(this.metallic);
         this.add(this.sss);
         this.add(this.emission);
         this.add(this.relief);
+        this.add(this.culling);
         this.add(this.format);
         this.add(this.material);
     }
@@ -44,7 +49,7 @@ public class PbrModifier extends Modifier implements IPbrModifier
     @Override
     public Link getType()
     {
-        return PbrModifierType.ID;
+        return MaterialModifierType.ID;
     }
 
     public PbrValues values(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
@@ -67,8 +72,24 @@ public class PbrModifier extends Modifier implements IPbrModifier
         ).weighted(envWeight);
     }
 
+    /** @return the face culling at the tick: the keyed or stored index, or "model" when the envelope of the modifier is off */
+    public MaterialCulling culling(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    {
+        String id = this.instanceId.get();
+        float envWeight = ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "envelope", tick, this.envelope.get());
+
+        if (envWeight <= 0F)
+        {
+            return MaterialCulling.MODEL;
+        }
+
+        return MaterialCulling.fromIndex(ModifierParamResolver.resolveEnum(
+            keyContext, maps, maps == null ? null : maps.getEvaluationOverrides(), id, "culling", tick, Math.round(this.culling.get()), MaterialCulling.OPTIONS.size()
+        ));
+    }
+
     @Override
-    public void contributePbr(PbrTarget target, ModifierEnv env)
+    public void contributeMaterial(MaterialTarget target, ModifierEnv env)
     {
         boolean enabled = !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
             env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()
@@ -80,15 +101,17 @@ public class PbrModifier extends Modifier implements IPbrModifier
         }
 
         PbrValues resolved = this.values(env.keyContext(), env.maps(), env.tick());
+        MaterialCulling culling = this.culling(env.keyContext(), env.maps(), env.tick());
 
-        if (resolved.isNeutral())
+        /* A culling alone is a contribution: the PBR channels being neutral does not leave the modifier with nothing to do */
+        if (resolved.isNeutral() && culling == MaterialCulling.MODEL)
         {
             return;
         }
 
         if (env.maps() == null || env.keyContext() == ModifierKeyframeContext.FORM_DEFAULTS)
         {
-            this.contribute(target, resolved, LimbReach.of(this, env, target.prefix()));
+            this.contribute(target, resolved, culling, LimbReach.of(this, env, target.prefix()));
 
             return;
         }
@@ -99,20 +122,21 @@ public class PbrModifier extends Modifier implements IPbrModifier
 
         if (formWeight > epsilon)
         {
-            this.contribute(target, resolved.weighted(formWeight), LimbReach.of(this, env, target.prefix(), ModifierScope.FORM));
+            /* The culling is a step, not a value to scale: the weight of the scope only decides whether it reaches */
+            this.contribute(target, resolved.weighted(formWeight), culling, LimbReach.of(this, env, target.prefix(), ModifierScope.FORM));
         }
 
         if (limbWeight > epsilon)
         {
-            this.contribute(target, resolved.weighted(limbWeight), LimbReach.of(this, env, target.prefix(), ModifierScope.LIMB));
+            this.contribute(target, resolved.weighted(limbWeight), culling, LimbReach.of(this, env, target.prefix(), ModifierScope.LIMB));
         }
     }
 
-    private void contribute(PbrTarget target, PbrValues values, LimbReach reach)
+    private void contribute(MaterialTarget target, PbrValues values, MaterialCulling culling, LimbReach reach)
     {
         if (!reach.isNone())
         {
-            target.table().contribute(values, reach.limbs(), reach.whole(), this.material.get());
+            target.table().contribute(values, culling, reach.limbs(), reach.whole(), this.material.get());
         }
     }
 }

@@ -37,10 +37,13 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.CardinalLighting;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
@@ -87,6 +90,28 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withCull(false)
             .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.TRIANGLES)
             .build());
+    /* The quad already emits opposite normals for its two sides. Vanilla's PER_FACE_LIGHTING would invert the back side a second time. */
+    private static final RenderPipeline LIT_COMPOSITE = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer_lit"))
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withSampler("Sampler1")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.TRIANGLES)
+            .build());
+
+    private static final RenderPipeline UNLIT_COMPOSITE = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/framebuffer_unlit"))
+            .withVertexShader("core/position_tex_color")
+            .withFragmentShader("core/position_tex_color")
+            .withSampler("Sampler0")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.TRIANGLES)
+            .build());
+
     private IEntity entity = new StubEntity();
 
     /** When the second attachment is tried again after a fill whose models had no specular texture (see FramebufferEmission). */
@@ -273,75 +298,14 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         try
         {
-            float halfX = FramebufferView.extent(this.form.viewExtentX.get());
-            float halfY = FramebufferView.extent(this.form.viewExtentY.get());
+            this.fillFramebuffer(context, framebuffer, bakeWorldLighting, emissive);
 
-            FramebufferEmission.enterFill();
-
-            if (emissive)
-            {
-                FramebufferEmission.begin(framebuffer);
-            }
-
-            try (OffscreenScope scope = new OffscreenScope(context, framebuffer, halfX, halfY, bakeWorldLighting, this.lookAt))
-            {
-                /* The forms inside are drawn into the framebuffer, apart from the group of the form that holds this one: their silhouette is not on its screen. The quad is not inside: it is a part of that group and its
-                 * outline is cut by the silhouette of the whole group like the one of any other form */
-                Runnable fill = () ->
-                {
-                    /* The second attachment was cleared by the scope: from here only the program of the model may write it */
-                    FramebufferEmission.startFill();
-
-                    /* The translucent forms inside are queued as in the world, but into a queue of this buffer: they are drawn back to front over the rest when it is filled, not in the frame of the world,
-                     * where they would end up behind everything */
-                    SoftTransparency soft = BBSModClient.getSoftTransparency();
-                    boolean nested = !soft.getQueue().isFlushing();
-                    List<SoftBatch.Entry<SoftDrawEntry>> held = nested ? soft.getQueue().hold() : null;
-
-                    try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
-                    {
-                        if (context.isPicking())
-                        {
-                            StencilFormFramebuffer.withTarget(framebuffer, () -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
-                        }
-                        else
-                        {
-                        ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
-                        }
-                    }
-                    finally
-                    {
-                        if (nested)
-                        {
-                            soft.getScheduler().flushNested();
-                            soft.getQueue().restore(held);
-                        }
-                    }
-                };
-
-                if (bakeWorldLighting)
-                {
-                    BBSRendering.renderOffscreen(fill);
-                }
-                else
-                {
-                    BBSRendering.runFramebufferContentUnlit(() -> BBSRendering.renderOffscreen(fill));
-                }
-            }
-            finally
-            {
-                FramebufferEmission.exitFill();
-
-                if (emissive)
-                {
-                    FramebufferEmission.end(framebuffer);
-                }
-            }
-
-            VertexFormat format = shading ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.POSITION_TEX_COLOR;
+            VertexFormat format = shading || context.isPicking()
+                ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.POSITION_TEX_COLOR;
             Supplier<GlProgram> shader = context.isPicking()
                 ? BBSShaders.vanilla(PICK_COMPOSITE)
-                : (shading ? BBSShaders.vanilla(COMPOSITE) : BBSShaders.vanilla(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE));
+                : shading ? BBSShaders.vanilla(irisPack ? COMPOSITE : LIT_COMPOSITE)
+                : BBSShaders.vanilla(UNLIT_COMPOSITE);
             /* The sign of the front normal is the one of the program that lights the quad: the entity program of the pack (shading under a pack) takes 1, and a program of BBS takes -1 for a body part. With
              * No shading under a pack the quad is drawn after the frame with the program of BBS, so it takes the sign of that one and not the one of the pack */
             boolean packLit = shading && irisPack;
@@ -387,6 +351,78 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
     }
 
+    /** Restores the caller's GL state after emission cleanup, before drawing the buffer in the world. */
+    private void fillFramebuffer(FormRenderingContext context, Framebuffer framebuffer, boolean bakeWorldLighting, boolean emissive)
+    {
+        try (RenderPassState state = new RenderPassState(BBSRendering.isIrisShadersEnabled()))
+        {
+            float halfX = FramebufferView.extent(this.form.viewExtentX.get());
+            float halfY = FramebufferView.extent(this.form.viewExtentY.get());
+
+            FramebufferEmission.enterFill();
+
+            if (emissive)
+            {
+                FramebufferEmission.begin(framebuffer);
+            }
+
+            try (OffscreenScope scope = new OffscreenScope(context, framebuffer, halfX, halfY, bakeWorldLighting, this.lookAt))
+            {
+                /* The forms inside are drawn into the framebuffer, apart from the group of the form that holds this one: their silhouette is not on its screen. The quad is not inside: it is a part of that group and its
+                 * outline is cut by the silhouette of the whole group like the one of any other form */
+                Runnable fill = () ->
+                {
+                    /* The second attachment was cleared by the scope: from here only the program of the model may write it */
+                    FramebufferEmission.startFill();
+
+                    /* The translucent forms inside are queued as in the world, but into a queue of this buffer: they are drawn back to front over the rest when it is filled, not in the frame of the world,
+                     * where they would end up behind everything */
+                    SoftTransparency soft = BBSModClient.getSoftTransparency();
+                    boolean nested = !soft.getQueue().isFlushing();
+                    List<SoftBatch.Entry<SoftDrawEntry>> held = nested ? soft.getQueue().hold() : null;
+
+                    try (OutlineGroupShells.Scope shells = OutlineGroupShells.isolate())
+                    {
+                        if (context.isPicking())
+                        {
+                            StencilFormFramebuffer.withTarget(framebuffer, () -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                        }
+                        else
+                        {
+                            ModelOutlineRenderer.get().renderTarget(() -> this.renderIsolatedBodyParts(context, bakeWorldLighting));
+                        }
+                    }
+                    finally
+                    {
+                        if (nested)
+                        {
+                            soft.getScheduler().flushNested();
+                            soft.getQueue().restore(held);
+                        }
+                    }
+                };
+
+                if (bakeWorldLighting)
+                {
+                    BBSRendering.renderOffscreen(fill);
+                }
+                else
+                {
+                    BBSRendering.runFramebufferContentUnlit(() -> BBSRendering.renderOffscreen(fill));
+                }
+            }
+            finally
+            {
+                FramebufferEmission.exitFill();
+
+                if (emissive)
+                {
+                    FramebufferEmission.end(framebuffer);
+                }
+            }
+        }
+    }
+
     /**
      * Draws the body parts one by one, putting the lighting and the state of the world back around each: an offscreen draw leaves the lightmap
      * off, and under a pack or a loader the next part would sample a dead one and come out black.
@@ -400,7 +436,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         for (BodyPart part : this.form.parts.getAllTyped())
         {
-            this.prepareContentLighting(bakeWorldLighting);
+            prepareContentLighting(bakeWorldLighting, this.lookAt);
 
             try
             {
@@ -412,16 +448,29 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
         }
 
-        this.prepareContentLighting(bakeWorldLighting);
+        prepareContentLighting(bakeWorldLighting, this.lookAt);
     }
 
-    private void prepareContentLighting(boolean bakeWorldLighting)
+    private static void prepareContentLighting(boolean bakeWorldLighting, FramebufferLookAtState lookAt)
     {
         BBSRendering.prepareVanillaEntityLighting();
 
         if (bakeWorldLighting)
         {
-            BBSRendering.setupMatchingWorldDiffuseLighting();
+            Matrix3f view = lookAt.contentViewRotation();
+
+            if (view == null)
+            {
+                BBSRendering.setupMatchingWorldDiffuseLighting();
+            }
+            else
+            {
+                Minecraft client = Minecraft.getInstance();
+                boolean darkened = client.level != null
+                    && client.level.dimensionType().cardinalLightType() == CardinalLighting.Type.NETHER;
+
+                FormLighting.get().world(view, darkened);
+            }
         }
         else
         {
@@ -487,14 +536,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             GL30.glCullFace(GL30.GL_FRONT);
 
-            if (bakeWorldLighting)
-            {
-                BBSRendering.setupMatchingWorldDiffuseLighting();
-            }
-            else
-            {
-                FormLighting.get().framebuffer();
-            }
+            prepareContentLighting(bakeWorldLighting, lookAt);
 
             BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(-halfX, halfX, halfY, -halfY, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix();
@@ -504,6 +546,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GlStateManager._disableScissorTest();
             RenderSystem.disableScissorForRenderTypeDraws();
             GlStateManager._colorMask(15);
+            /* Clear uses the indexed mask even if Minecraft cached the scalar mask as open. */
+            GL11.glColorMask(true, true, true, true);
             GlStateManager._depthMask(true);
             GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
             GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
@@ -526,6 +570,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
             GlStateManager._enableDepthTest();
             GlStateManager._depthFunc(GL11.GL_LEQUAL);
+
         }
 
         @Override

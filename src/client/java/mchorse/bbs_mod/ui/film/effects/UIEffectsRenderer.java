@@ -31,6 +31,7 @@ public class UIEffectsRenderer
     private final LetterboxPass letterboxPass = new LetterboxPass();
 
     private final CinematicDepthShader cinematicDepthShader = new CinematicDepthShader();
+    private final ScreenBlurShader screenBlurShader = new ScreenBlurShader();
     private final BloomShader bloomShader = new BloomShader();
     private final OpticalDistortionShader opticalDistortionShader = new OpticalDistortionShader();
     private final ColorGradeShader colorGradeShader = new ColorGradeShader();
@@ -38,14 +39,15 @@ public class UIEffectsRenderer
     private final ImpactFrameShader impactShader = new ImpactFrameShader();
 
     private Texture screenScratchTex;
-    private Texture sceneDepthTex;
-    private Texture terrainDepthTex;
+    private final EffectsDepthCapture sceneDepth = new EffectsDepthCapture();
+    private final EffectsDepthCapture terrainDepth = new EffectsDepthCapture();
     private boolean hasSceneDepth;
     private boolean hasTerrainDepth;
 
     public void delete()
     {
         this.cinematicDepthShader.delete();
+        this.screenBlurShader.delete();
         this.bloomShader.delete();
         this.opticalDistortionShader.delete();
         this.colorGradeShader.delete();
@@ -57,16 +59,8 @@ public class UIEffectsRenderer
             this.screenScratchTex.delete();
             this.screenScratchTex = null;
         }
-        if (this.sceneDepthTex != null)
-        {
-            this.sceneDepthTex.delete();
-            this.sceneDepthTex = null;
-        }
-        if (this.terrainDepthTex != null)
-        {
-            this.terrainDepthTex.delete();
-            this.terrainDepthTex = null;
-        }
+        this.sceneDepth.delete();
+        this.terrainDepth.delete();
 
         this.hasSceneDepth = false;
         this.hasTerrainDepth = false;
@@ -85,8 +79,7 @@ public class UIEffectsRenderer
     {
         if (this.isImpactActive(context))
         {
-            this.terrainDepthTex = PostProcessShaderHelper.captureCurrentDepth(this.terrainDepthTex);
-            this.hasTerrainDepth = this.terrainDepthTex != null;
+            this.hasTerrainDepth = this.terrainDepth.capture();
         }
     }
 
@@ -94,8 +87,7 @@ public class UIEffectsRenderer
     {
         if (this.needsSceneDepth(context))
         {
-            this.sceneDepthTex = PostProcessShaderHelper.captureCurrentDepth(this.sceneDepthTex);
-            this.hasSceneDepth = this.sceneDepthTex != null;
+            this.hasSceneDepth = this.sceneDepth.capture();
         }
     }
 
@@ -132,9 +124,9 @@ public class UIEffectsRenderer
 
     private int resolveSceneDepthTexId()
     {
-        if (this.hasSceneDepth && this.sceneDepthTex != null)
+        if (this.hasSceneDepth && this.sceneDepth.texture() != null)
         {
-            return this.sceneDepthTex.id;
+            return this.sceneDepth.texture().id;
         }
 
         if (BBSRendering.isIrisShadersEnabled())
@@ -175,7 +167,7 @@ public class UIEffectsRenderer
         }
 
         int sceneDepthId = this.resolveSceneDepthTexId();
-        int terrainDepthId = (this.hasTerrainDepth && this.terrainDepthTex != null) ? this.terrainDepthTex.id : sceneDepthId;
+        int terrainDepthId = this.hasTerrainDepth && this.terrainDepth.texture() != null ? this.terrainDepth.texture().id : sceneDepthId;
 
         Supplier<Texture> screenCapture = this::captureScreen;
 
@@ -184,6 +176,7 @@ public class UIEffectsRenderer
         {
             /* 1. GPU Post-processing shader passes (all sharing one scratch texture) */
             this.cinematicDepthShader.apply(values, colorValues, sceneDepthId, screenCapture);
+            this.screenBlurShader.apply(values, screenCapture);
             this.bloomShader.apply(values, screenCapture);
             this.opticalDistortionShader.apply(values, screenCapture);
             this.colorGradeShader.apply(values, colorValues, screenCapture);

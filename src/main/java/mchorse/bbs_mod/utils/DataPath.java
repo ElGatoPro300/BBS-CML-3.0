@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class DataPath
 {
@@ -9,6 +10,11 @@ public class DataPath
 
     public List<String> strings = new ArrayList<>();
     public boolean folder;
+    /**
+     * What the path belongs to, when the same path can belong to more than one thing (a film and a model with the same name, in a list of both). It takes part in the identity
+     * of a file, and never in its text. A folder has none: a folder is shared by whatever lies under it.
+     */
+    public String tag;
 
     public DataPath(List<String> strings)
     {
@@ -66,6 +72,17 @@ public class DataPath
         DataPath dataPath = new DataPath(this.folder);
 
         dataPath.strings.addAll(this.strings);
+        dataPath.tag = this.tag;
+
+        return dataPath;
+    }
+
+    /** @return a copy of this path that belongs to the given tag */
+    public DataPath withTag(String tag)
+    {
+        DataPath dataPath = this.copy();
+
+        dataPath.tag = tag;
 
         return dataPath;
     }
@@ -76,6 +93,7 @@ public class DataPath
         this.strings.addAll(path.strings);
 
         this.folder = path.folder;
+        this.tag = path.tag;
 
         return this;
     }
@@ -90,6 +108,7 @@ public class DataPath
         }
 
         dataPath.folder = true;
+        dataPath.tag = null;
 
         return dataPath;
     }
@@ -100,6 +119,7 @@ public class DataPath
         DataPath child = new DataPath(name);
 
         dataPath.combine(child);
+        dataPath.tag = null;
 
         return dataPath;
     }
@@ -112,6 +132,7 @@ public class DataPath
         {
             dataPath.strings.remove(dataPath.strings.size() - 1);
             dataPath.folder = true;
+            dataPath.tag = null;
         }
 
         return dataPath;
@@ -170,7 +191,7 @@ public class DataPath
         {
             DataPath dataPath = (DataPath) obj;
 
-            return this.toString().equals(dataPath.toString());
+            return this.toString().equals(dataPath.toString()) && Objects.equals(this.tag, dataPath.tag);
         }
 
         return false;
@@ -202,6 +223,6 @@ public class DataPath
             code = 37 * code + string.hashCode();
         }
 
-        return code;
+        return this.tag == null ? code : 37 * code + this.tag.hashCode();
     }
 }

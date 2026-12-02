@@ -6,7 +6,6 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
@@ -69,7 +68,6 @@ public class StructureGpuBuffer
 
                 try (RenderPassState state = new RenderPassState())
                 {
-                    ShaderDrawScope.setShaderTexture(0, ShaderDrawScope.getLayerTextureId(gpuLayer.target()));
                     GlStateManager._enableDepthTest();
                     GlStateManager._depthFunc(GL11.GL_LEQUAL);
                     GlStateManager._depthMask(true);
@@ -83,7 +81,7 @@ public class StructureGpuBuffer
                         GlStateManager._disableCull();
                     }
                     ShaderDrawScope.setColor(shade.r, shade.g, shade.b, shade.a);
-                    ImmediateDraw.draw(gpuLayer.vbo(), gpuLayer.target().pipeline(), shader, modelView);
+                    ImmediateDraw.draw(gpuLayer.vbo(), gpuLayer.target().pipeline(), shader, modelView, gpuLayer.target());
                 }
                 finally
                 {
@@ -133,9 +131,7 @@ public class StructureGpuBuffer
                 continue;
             }
 
-            RenderType target = BakedStructure.isTranslucentLayer(layer.layer())
-                ? Sheets.translucentItemSheet()
-                : Sheets.cutoutBlockSheet();
+            RenderType target = BakedStructure.getBlockLayer(layer.layer());
 
             MeshData built = buildLayerBuffer(target, layer, contextBlock, contextSky, skyOccluded);
 

@@ -385,7 +385,7 @@ public final class CollabPresenceServer
 
                         if (TRACKED_DAMAGE_WORLDS.putIfAbsent(worldKey, Boolean.TRUE) == null)
                         {
-                            BBSMod.getActions().trackDamage(world);
+                            BBSMod.getActions().trackSession(world);
                         }
                     }
                 }
@@ -527,7 +527,7 @@ public final class CollabPresenceServer
 
         for (ServerLevel world : server.getAllLevels())
         {
-            BBSMod.getActions().resetDamage(world);
+            BBSMod.getActions().resetSession(world);
         }
 
         TRACKED_DAMAGE_WORLDS.clear();

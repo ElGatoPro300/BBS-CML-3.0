@@ -1,4 +1,4 @@
-package mchorse.bbs_mod.modifiers.pbr;
+package mchorse.bbs_mod.modifiers.material;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
@@ -15,13 +15,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Type of {@link PbrModifier}: category Shaders, scopes Form and Limb (with Include body parts),
+ * Type of {@link MaterialModifier}, the Material modifier (id {@code bbs:material}): category Appearance, scopes Form and Limb (with Include body parts),
  * and envelope scaling. Currently active on {@code bbs:model} forms (advisory on others so
  * parent forms can still target model body parts).
  */
-public class PbrModifierType implements IModifierType
+public class MaterialModifierType implements IModifierType
 {
-    public static final Link ID = Link.bbs("pbr");
+    public static final Link ID = Link.bbs("material");
     public static final String MODEL_FORM_TYPE_ID = "bbs:model";
 
     @Override
@@ -33,7 +33,7 @@ public class PbrModifierType implements IModifierType
     @Override
     public ModifierUiCategory getUiCategory()
     {
-        return ModifierUiCategory.SHADERS;
+        return ModifierUiCategory.APPEARANCE;
     }
 
     @Override
@@ -45,7 +45,7 @@ public class PbrModifierType implements IModifierType
     @Override
     public Modifier create()
     {
-        return new PbrModifier();
+        return new MaterialModifier();
     }
 
     @Override
@@ -59,7 +59,7 @@ public class PbrModifierType implements IModifierType
     {
         List<String> ids = new ArrayList<>();
 
-        for (ExposedVariable variable : PbrVariables.ALL)
+        for (ExposedVariable variable : MaterialVariables.ALL)
         {
             ids.add(variable.id());
         }
@@ -81,7 +81,7 @@ public class PbrModifierType implements IModifierType
     @Override
     public List<ExposedVariable> getExposedVariables()
     {
-        return PbrVariables.ALL;
+        return MaterialVariables.ALL;
     }
 
     @Override

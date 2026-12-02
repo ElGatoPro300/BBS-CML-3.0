@@ -29,11 +29,18 @@ public class Framebuffer
 
     public static void bindMinecraft(RenderTarget framebuffer)
     {
-        GlTexture color = (GlTexture) framebuffer.getColorTexture();
-        GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
-        int target = color.getFbo(backend.directStateAccess(), framebuffer.getDepthTexture());
+        int target = getMinecraftId(framebuffer);
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         GlStateManager._viewport(0, 0, framebuffer.width, framebuffer.height);
+    }
+
+    /** Resolves the engine target without changing GL bindings or the viewport. */
+    public static int getMinecraftId(RenderTarget framebuffer)
+    {
+        GlTexture color = (GlTexture) framebuffer.getColorTexture();
+        GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
+
+        return color.getFbo(backend.directStateAccess(), framebuffer.getDepthTexture());
     }
 
     public Framebuffer()

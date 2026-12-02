@@ -70,6 +70,17 @@ public class ShaderCurves
     public static void finishLoading()
     {}
 
+    /**
+     * Clear per-frame uniform overrides after all camera passes of the frame have read them.
+     */
+    public static void endFrame()
+    {
+        for (ShaderVariable variable : VARIABLE_MAP.values())
+        {
+            variable.value = null;
+        }
+    }
+
     public static String processSource(String source)
     {
         if (!BBSSettings.shaderCurvesEnabled.get())
@@ -363,16 +374,7 @@ public class ShaderCurves
 
         public float getValue()
         {
-            if (this.value == null)
-            {
-                return this.defaultValue;
-            }
-
-            float v = this.value;
-
-            this.value = null;
-
-            return v;
+            return this.value == null ? this.defaultValue : this.value;
         }
     }
 }

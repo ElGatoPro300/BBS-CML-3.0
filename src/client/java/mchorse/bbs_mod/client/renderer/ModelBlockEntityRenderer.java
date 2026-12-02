@@ -82,7 +82,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         entity.yOld = y;
         entity.zOld = z;
 
-        if (BBSRendering.isIrisShadowPass() || (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen()) || radius <= 0F || opacity <= 0F)
+        if (BBSRendering.isIrisShadowPass() || (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingIsolatedContent()) || radius <= 0F || opacity <= 0F)
         {
             return;
         }

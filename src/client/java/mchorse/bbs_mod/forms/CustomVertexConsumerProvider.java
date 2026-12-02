@@ -126,7 +126,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 
     public void restoreDrawTarget()
     {
-        if (this.drawState != null && (!BBSRendering.isIrisWorldShadersEnabled() || BBSRendering.isRenderingOffscreen()))
+        if (this.drawState != null && (!BBSRendering.isIrisWorldShadersEnabled() || BBSRendering.isRenderingIsolatedContent()))
         {
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.drawState.draw);
             this.drawState.restoreViewport();
@@ -275,7 +275,9 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         try (RenderPassState state = new RenderPassState())
         {
             this.drawState = state;
-            if (MobPoseRenderContext.isPicking())
+            /* Use the exact picker program whose Target was set by the form's layer hook.
+             * A native layer variant may compile a different program with an unset Target. */
+            if (MobPoseRenderContext.isPicking() || this.pipelineOverride != null && this.pipelineOverride == BBSShaders.pickerModelsPipeline)
             {
                 MobPickingDraw.draw(layer, buffer);
             }

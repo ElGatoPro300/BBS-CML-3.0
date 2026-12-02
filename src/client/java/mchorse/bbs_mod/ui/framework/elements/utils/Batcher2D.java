@@ -865,6 +865,13 @@ public class Batcher2D
 
     public void drawPickerPreview(Texture texture, int index, int highlightColor, int x, int y, int w, int h)
     {
+        this.drawPickerPreview(texture, index, highlightColor, x, y, w, h,
+            texture == null ? 0 : texture.width, texture == null ? 0 : texture.height);
+    }
+
+    /** Draws the used lower-left region of a reusable picking texture, flipped for GUI coordinates. */
+    public void drawPickerPreview(Texture texture, int index, int highlightColor, int x, int y, int w, int h, int sourceWidth, int sourceHeight)
+    {
         if (texture == null || !texture.isValid())
         {
             return;
@@ -874,11 +881,17 @@ public class Batcher2D
 
         if (view != null)
         {
-            this.drawPickerPreview(view, index, highlightColor, x, y, w, h);
+            this.drawPickerPreview(view, index, highlightColor, x, y, w, h,
+                sourceWidth / (float) texture.width, sourceHeight / (float) texture.height);
         }
     }
 
     public void drawPickerPreview(GpuTextureView texture, int index, int highlightColor, int x, int y, int w, int h)
+    {
+        this.drawPickerPreview(texture, index, highlightColor, x, y, w, h, 1F, 1F);
+    }
+
+    public void drawPickerPreview(GpuTextureView texture, int index, int highlightColor, int x, int y, int w, int h, float uMax, float vMax)
     {
         if (texture == null || texture.isClosed() || index <= 0 || w <= 0 || h <= 0)
         {
@@ -893,7 +906,7 @@ public class Batcher2D
             highlightColor = 0xff0080ff;
         }
         PickerPreviewRenderState state = new PickerPreviewRenderState(setup, this.context.pose(),
-            x, y, w, h, index, highlightColor, this.context.scissorStack.peek());
+            x, y, w, h, uMax, vMax, index, highlightColor, this.context.scissorStack.peek());
 
         if (state.bounds() != null)
         {
