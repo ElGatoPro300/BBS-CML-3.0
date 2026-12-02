@@ -678,7 +678,7 @@ public final class GlintModelPass
             /* The glint tests less or equal against the depth the body wrote with another program, which rounds a vertex differently: on a flat bone (two coplanar faces) that left the glint at
              * random pixels, as a z-fighting. A little pull toward the viewer, as the glint of a label has, makes it pass where the body is */
             GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-OWN_PULL_SLOPE, -OWN_PULL_UNITS);
+            DepthConvention.pullTowardCamera(OWN_PULL_SLOPE, OWN_PULL_UNITS);
 
             try
             {

@@ -163,7 +163,7 @@ final class OutlineRecordedHullEffects
             boolean offset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
 
             GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(-1F, -128F);
+            DepthConvention.pullTowardCamera(1F, 128F);
 
             if (hiddenUniform != null)
             {

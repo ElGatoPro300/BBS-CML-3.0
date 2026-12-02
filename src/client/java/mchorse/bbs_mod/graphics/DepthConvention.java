@@ -37,6 +37,12 @@ public final class DepthConvention
         GlStateManager._depthFunc(CLOSER_OR_EQUAL);
     }
 
+    /** Pulls coplanar decals (glints, overlays) slightly toward the camera under reverse-Z. */
+    public static void pullTowardCamera(float slope, float units)
+    {
+        GlStateManager._polygonOffset(slope, units);
+    }
+
     /** Clears the bound depth buffer to the farthest depth. */
     public static void clearDepth()
     {

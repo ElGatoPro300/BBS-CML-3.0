@@ -76,7 +76,7 @@ public final class OutlineTextGlint
         GlStateManager._enableDepthTest();
         GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         GlStateManager._enablePolygonOffset();
-        GlStateManager._polygonOffset(-PULL_SLOPE, -PULL_UNITS);
+        DepthConvention.pullTowardCamera(PULL_SLOPE, PULL_UNITS);
 
         try
         {
