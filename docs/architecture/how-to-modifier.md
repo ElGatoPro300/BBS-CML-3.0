@@ -390,6 +390,17 @@ Every option of a modifier panel (toggle, trackpad, color, circulate, button tha
 - The tips are translated like any other string (see the localization rule of `AGENTS.md`).
 - Review: `grep -L "\.tooltip(" UI*ModifierPanel.java` is not enough (a panel can have some tips and not all); compare the controls of the panel with its tips.
 
+## Group the parameters of the panel (rule)
+
+From now on, a type with several parameters that belong to **different categories or uses** shows them in **titled foldable groups**, never as one long column.
+
+- Use `UIModifierSections.section("<type>.<group>", title, expanded, rows...)`: the shared look, with the open or closed state remembered per id.
+- Group by what the user is doing (for example *Transition*, *Flash and glow*, *Wave origin*), not by the type of the control. Open the groups needed for first use; leave the optional ones closed.
+- A single option, or what the type inherits from a simpler one, may stay outside the groups.
+- Titles are localization keys in every language (`...<type>.section.<group>`).
+- Rows that appear and disappear are rebuilt inside their section (a hidden row keeps its room), only when what they show changes, and then `relayoutInspectorKeepingScroll()`.
+- Examples: `UIArrayModifierPanel`, `UITrailModifierPanel`, `UITransitionTextureModifierPanel`.
+
 ## Reference difficulty notes (catalog sketch)
 
 Use as **starting labels**; revise when implementation proves otherwise.

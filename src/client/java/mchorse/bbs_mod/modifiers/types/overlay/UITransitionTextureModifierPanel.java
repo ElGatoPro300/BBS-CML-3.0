@@ -9,9 +9,11 @@ import mchorse.bbs_mod.modifiers.overlay.TransitionTextureMode;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureVariables;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -49,7 +51,9 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private final UIButton poseRest;
     private final UICirculate originSource;
     private final UIButton originReplay;
-    private final UIElement replayBox = UI.column();
+    private UISection originSection;
+    private boolean replayShown;
+    private boolean replayMissing;
 
     /* The picker reports the color it is shown too, which is not a change */
     private boolean showingColor;
@@ -95,25 +99,54 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UI.labelRow(label("mode"), this.mode));
-        this.addTypeControl(this.reverse);
-        this.addTypeControl(UI.labelRow(label("block_size"), this.blockSize));
-        this.addTypeControl(this.flash);
-        this.addTypeControl(UI.labelRow(label("flash_color"), this.flashColor));
-        this.addTypeControl(this.pbrGlow);
-        this.addTypeControl(UI.labelRow(label("pbr_glow_strength"), this.pbrGlowStrength));
-        this.addTypeControl(UI.labelRow(label("pbr_format"), this.pbrFormat));
-
-        this.addTypeControl(this.replace);
-        this.addTypeControl(UI.labelRow(label("edge_hardness"), this.edgeHardness));
-        this.addTypeControl(UI.labelRow(label("origin_source"), this.originSource));
-        this.addTypeControl(this.replayBox);
-        this.addTypeControl(this.pickOrigin);
-        this.addTypeControl(UI.row(this.originX, this.originY, this.originZ));
-        this.addTypeControl(this.poseCapture);
-        this.addTypeControl(this.poseRest);
-
+        /* What the overlay it is has to say goes first, outside the groups */
         super.addTypeControls();
+
+        this.addTypeControl(section("transition", true,
+            UI.labelRow(label("mode"), this.mode),
+            UI.labelRow(label("block_size"), this.blockSize),
+            this.reverse,
+            this.replace,
+            UI.labelRow(label("edge_hardness"), this.edgeHardness)
+        ));
+        this.addTypeControl(section("flash", false,
+            this.flash,
+            UI.labelRow(label("flash_color"), this.flashColor),
+            this.pbrGlow,
+            UI.labelRow(label("pbr_glow_strength"), this.pbrGlowStrength),
+            UI.labelRow(label("pbr_format"), this.pbrFormat)
+        ));
+        this.originSection = section("origin", true);
+        this.addTypeControl(this.originSection);
+        this.addTypeControl(section("layout", false, this.poseCapture, this.poseRest));
+        this.rebuildOriginSection(false, false);
+    }
+
+    private static UISection section(String id, boolean expanded, UIElement... rows)
+    {
+        return UIModifierSections.section("transition_texture." + id, label("section." + id), expanded, rows);
+    }
+
+    /** The rows are put together again: a hidden one would keep its room in the column. */
+    private void rebuildOriginSection(boolean replay, boolean missing)
+    {
+        this.replayShown = replay;
+        this.replayMissing = missing;
+        this.originSection.fields.removeAll();
+        this.originSection.fields.add(UI.labelRow(label("origin_source"), this.originSource));
+
+        if (replay)
+        {
+            if (missing)
+            {
+                this.originSection.fields.add(new UIText().text(label("origin_replay_notice")).color(Colors.ORANGE, true));
+            }
+
+            this.originSection.fields.add(this.originReplay);
+        }
+
+        /* The numbers stay with a replay too: they are used when it cannot be found */
+        this.originSection.fields.add(this.pickOrigin, UI.row(this.originX, this.originY, this.originZ));
     }
 
     @Override
@@ -188,13 +221,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private void updateReplayControls(TransitionTextureModifier transition)
     {
         boolean shown = this.readChoice("origin_source", transition.originSource.get()) == 1;
-
-        if (!shown && this.replayBox.getChildren().isEmpty())
-        {
-            return;
-        }
-
-        this.replayBox.removeAll();
+        boolean missing = false;
 
         if (shown)
         {
@@ -202,16 +229,15 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             String uid = this.animatableSink == null ? transition.originReplay.get() : this.animatableSink.readString("origin_replay", transition.originReplay.get());
 
             this.originReplay.label = ReplayChoice.label(film, uid);
-
-            if (ReplayChoice.find(film, uid) == null)
-            {
-                this.replayBox.add(new UIText().text(label("origin_replay_notice")).color(Colors.ORANGE, true));
-            }
-
-            this.replayBox.add(this.originReplay);
+            missing = ReplayChoice.find(film, uid) == null;
         }
 
-        this.relayoutInspectorKeepingScroll();
+        /* Only when they change, so a trackpad that is being dragged is left where it is */
+        if (shown != this.replayShown || missing != this.replayMissing)
+        {
+            this.rebuildOriginSection(shown, missing);
+            this.relayoutInspectorKeepingScroll();
+        }
     }
 
     /** A button that keys the pose snapshot track at the playhead. */
