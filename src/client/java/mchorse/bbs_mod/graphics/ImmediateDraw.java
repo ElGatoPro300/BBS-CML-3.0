@@ -28,6 +28,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
@@ -153,42 +154,82 @@ public final class ImmediateDraw
             {
                 return;
             }
-            try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView, buffer.drawState().format().contains("UV2"), textureMatrix))
+            boolean blendEnabled = !preserveBlend && GL11.glIsEnabled(GL11.GL_BLEND);
+            int srcRgb = preserveBlend ? 0 : GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
+            int dstRgb = preserveBlend ? 0 : GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+            int srcAlpha = preserveBlend ? 0 : GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
+            int dstAlpha = preserveBlend ? 0 : GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+            try
             {
-                LayerTextures.bind(textures);
-                int normal = GL20.glGetUniformLocation(shader.getProgramId(), "NormalMat");
-                if (normal >= 0)
+                /* Apply pipeline blend and layer Sampler0 before ShaderDrawScope so Iris locks the
+                 * pipeline's blend state and binds PBR companions for the layer's actual albedo. */
+                if (!preserveBlend)
                 {
-                    GL20.glUniformMatrix3fv(normal, false, new float[] {1F, 0F, 0F, 0F, 1F, 0F, 0F, 0F, 1F});
+                    applyBlend(pipeline);
                 }
-                if (!preserveBlend && pipeline.getColorTargetState() != null && pipeline.getColorTargetState().blendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
+                if (!textures.isEmpty())
                 {
-                    BlendFunction blend = pipeline.getColorTargetState().blendFunction().get();
-                    GlStateManager._enableBlend(0);
-                    GlStateManager._blendFuncSeparate(
-                        GlConst.toGl(blend.color().sourceFactor()), GlConst.toGl(blend.color().destFactor()),
-                        GlConst.toGl(blend.alpha().sourceFactor()), GlConst.toGl(blend.alpha().destFactor()));
+                    LayerTextures.bind(textures);
                 }
-                else if (!preserveBlend)
+                try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView, buffer.drawState().format().contains("UV2"), textureMatrix))
                 {
-                    GlStateManager._disableBlend(0);
-                }
-                MeshData.DrawState parameters = buffer.drawState();
-                VertexFormat format = parameters.format();
-                int vao = GL30.glGenVertexArrays();
-                try (GpuBuffer vbo = RenderSystem.getDevice().createBuffer(() -> "bbs:immediate", GpuBuffer.USAGE_VERTEX, buffer.vertexBuffer()))
-                {
-                    GL30.glBindVertexArray(vao);
-                    int vertexBuffer = ((GlGpuBufferAccessor) vbo).bbs$getId();
-                    GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
-                    bindAttributes(shader, format);
-                    drawElements(parameters);
-                }
-                finally
-                {
-                    GL30.glDeleteVertexArrays(vao);
+                    if (!textures.isEmpty())
+                    {
+                        LayerTextures.bind(textures);
+                    }
+                    int normal = GL20.glGetUniformLocation(shader.getProgramId(), "NormalMat");
+                    if (normal >= 0)
+                    {
+                        GL20.glUniformMatrix3fv(normal, false, new float[] {1F, 0F, 0F, 0F, 1F, 0F, 0F, 0F, 1F});
+                    }
+                    MeshData.DrawState parameters = buffer.drawState();
+                    VertexFormat format = parameters.format();
+                    int vao = GL30.glGenVertexArrays();
+                    try (GpuBuffer vbo = RenderSystem.getDevice().createBuffer(() -> "bbs:immediate", GpuBuffer.USAGE_VERTEX, buffer.vertexBuffer()))
+                    {
+                        GL30.glBindVertexArray(vao);
+                        int vertexBuffer = ((GlGpuBufferAccessor) vbo).bbs$getId();
+                        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
+                        bindAttributes(shader, format);
+                        drawElements(parameters);
+                    }
+                    finally
+                    {
+                        GL30.glDeleteVertexArrays(vao);
+                    }
                 }
             }
+            finally
+            {
+                if (!preserveBlend)
+                {
+                    if (blendEnabled)
+                    {
+                        GlStateManager._enableBlend(0);
+                    }
+                    else
+                    {
+                        GlStateManager._disableBlend(0);
+                    }
+                    GlStateManager._blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
+                }
+            }
+        }
+    }
+
+    private static void applyBlend(RenderPipeline pipeline)
+    {
+        if (pipeline.getColorTargetState() != null && pipeline.getColorTargetState().blendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
+        {
+            BlendFunction blend = pipeline.getColorTargetState().blendFunction().get();
+            GlStateManager._enableBlend(0);
+            GlStateManager._blendFuncSeparate(
+                GlConst.toGl(blend.color().sourceFactor()), GlConst.toGl(blend.color().destFactor()),
+                GlConst.toGl(blend.alpha().sourceFactor()), GlConst.toGl(blend.alpha().destFactor()));
+        }
+        else
+        {
+            GlStateManager._disableBlend(0);
         }
     }
 
