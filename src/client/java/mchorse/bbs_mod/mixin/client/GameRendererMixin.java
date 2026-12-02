@@ -83,10 +83,17 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         DeltaTracker ticks = client.getDeltaTracker();
         float delta = ticks.getGameTimeDeltaPartialTick(false);
         Camera primary = this.mainCamera;
+        /* Terrain is culled once per frame for the primary camera; shader packs re-cull per pass through Iris. */
+        boolean recull = !BBSRendering.isIrisShadersEnabled();
         this.mainCamera = secondary;
 
         try
         {
+            if (recull)
+            {
+                this.bbs$cullTerrain(client, secondary);
+            }
+
             this.extractCamera(ticks, delta, secondary.getCameraEntityPartialTicks(ticks));
             client.levelRenderer.extractLevel(ticks, secondary, delta);
             ((GameRenderer) (Object) this).renderLevel(ticks);
@@ -94,7 +101,21 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         finally
         {
             this.mainCamera = primary;
+
+            if (recull)
+            {
+                /* The primary pass must not draw the section lists culled for the secondary view. */
+                this.bbs$cullTerrain(client, primary);
+            }
         }
+    }
+
+    @Unique
+    private void bbs$cullTerrain(Minecraft client, Camera camera)
+    {
+        boolean spectator = client.player != null && client.player.isSpectator();
+
+        ((LevelRendererCullInvoker) client.levelRenderer).bbs$cullTerrain(camera, camera.getCullFrustum(), spectator);
     }
 
     @Inject(method = "extract", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
