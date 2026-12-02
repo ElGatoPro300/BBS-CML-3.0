@@ -12,9 +12,15 @@ import org.joml.Matrix4f;
  *                 not to be changed once given
  * @param reach    the distance in that space the wave covers from its start to its end, or {@code 0} for the diagonal of the
  *                 box, which is what the tweens of the texture track take
+ * @param flat     the quad of a flat form that crosses a shared wave, or {@code null}
  */
-public record TextureSurface(String model, String material, Matrix4f toSpace, float reach)
+public record TextureSurface(String model, String material, Matrix4f toSpace, float reach, FlatShape flat)
 {
+    public TextureSurface(String model, String material, Matrix4f toSpace, float reach)
+    {
+        this(model, material, toSpace, reach, null);
+    }
+
     /** The plane of an image, whose farthest corner from the origin is where the wave ends. */
     public static TextureSurface plane(float originX, float originY)
     {

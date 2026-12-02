@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
@@ -221,11 +222,25 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             {
                 String material = target.material().isEmpty() ? "" : OverlayTextureTracks.materialName(target.material());
 
-                targets.add(new SurfaceTarget(id, target.chain(), material));
+                targets.add(new SurfaceTarget(id, target.chain(), material, imageOf(channel)));
             }
         }
 
         return TextureTweenBridge.surfaces(root, targets, style.originX(), style.originY(), style.originZ());
+    }
+
+    /** The first image a texture track has: it gives a flat form its shape, the same all along the track. */
+    private static Link imageOf(KeyframeChannel<?> channel)
+    {
+        for (Keyframe<?> key : channel.getKeyframes())
+        {
+            if (key.getValue() instanceof Link link)
+            {
+                return link;
+            }
+        }
+
+        return null;
     }
 
     private static TextureTransition side(TextureTweenStyle style, TransitionWindow window, int step, Link cut, TextureSurface surface)

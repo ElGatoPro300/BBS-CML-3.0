@@ -2,20 +2,27 @@ package mchorse.bbs_mod.graphics.texture.tween;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.VideoForm;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureTracks;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
+import mchorse.bbs_mod.utils.keyframes.texture.FlatShape;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,7 +32,7 @@ import java.util.Map;
 
 /**
  * The space a wave shared by the textures of a tree of forms is measured in: the box of the model of the owner at rest. Every
- * body part that is a model is placed in it by the rest layout of the tree (the frames of the bones at rest, the transforms of
+ * body part that is a model, a billboard or an extruded image is placed in it by the rest layout of the tree (the frames of the bones at rest, the transforms of
  * the body parts and of their forms as stored), and all of them are given the same reach, the farthest face from the origin, so
  * they end together. It only reads data: no pose of a model is touched, so it may run in the middle of a draw.
  *
@@ -36,7 +43,7 @@ final class TextureWaveSpaces
 {
     private static final int KEPT = 64;
 
-    private record Placed(SurfaceTarget target, String model, ModelBindingGeometry.ExtractedGeometry geometry, Matrix4f toOwner)
+    private record Placed(SurfaceTarget target, String model, ModelBindingGeometry.ExtractedGeometry geometry, Matrix4f toOwner, FlatShape flat)
     {
     }
 
@@ -58,12 +65,23 @@ final class TextureWaveSpaces
         }
     };
 
+    /* Kept so that the geometry of one quad is the same object from pass to pass, as the key of a reach asks */
+    private final Map<FlatShape, ModelBindingGeometry.ExtractedGeometry> quads = new LinkedHashMap<>(KEPT, 0.75F, true)
+    {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<FlatShape, ModelBindingGeometry.ExtractedGeometry> eldest)
+        {
+            return this.size() > KEPT;
+        }
+    };
+
     void clear()
     {
         this.reaches.clear();
+        this.quads.clear();
     }
 
-    /** @return the surface of each target whose form is a model; the others cross the plane of their image */
+    /** @return the surface of each target whose form is a model or flat; the others cross the plane of their image */
     Map<String, TextureSurface> of(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ)
     {
         Map<String, Matrix4f> layout = layoutOf(root);
@@ -80,7 +98,16 @@ final class TextureWaveSpaces
 
                 if (geometry != null)
                 {
-                    placed.add(new Placed(target, model.model.get(), geometry, toOwner));
+                    placed.add(new Placed(target, model.model.get(), geometry, toOwner, null));
+                }
+            }
+            else if (toOwner != null && target.material().isEmpty())
+            {
+                FlatShape shape = shapeOf(form, target.image());
+
+                if (shape != null)
+                {
+                    placed.add(new Placed(target, null, this.quads.computeIfAbsent(shape, TextureWaveSpaces::quadOf), toOwner, shape));
                 }
             }
         }
@@ -105,7 +132,7 @@ final class TextureWaveSpaces
         {
             Placed surface = placed.get(i);
 
-            surfaces.put(surface.target().id(), new TextureSurface(surface.model(), surface.target().material(), faces.get(i).toSpace(), reach));
+            surfaces.put(surface.target().id(), new TextureSurface(surface.model(), surface.target().material(), faces.get(i).toSpace(), reach, surface.flat()));
         }
 
         return surfaces;
@@ -225,6 +252,46 @@ final class TextureWaveSpaces
         matrix.translate(-transform.pivot.x, -transform.pivot.y, -transform.pivot.z);
     }
 
+    /**
+     * The quad of a billboard or an extruded form showing an image, as their renderers make it; a billboard that turns to the
+     * camera or is curved counts as the flat quad it is at rest. {@code null} for other forms, or while there is no image.
+     */
+    private static FlatShape shapeOf(Form form, Link image)
+    {
+        boolean billboard = form instanceof BillboardForm && !(form instanceof VideoForm);
+        Texture texture = image != null && (billboard || form instanceof ExtrudedForm) ? BBSModClient.getTextures().getTexture(image) : null;
+
+        if (texture == null || texture.width <= 0 || texture.height <= 0)
+        {
+            return null;
+        }
+
+        float width = texture.width;
+        float height = texture.height;
+        BillboardForm flat = billboard ? (BillboardForm) form : null;
+        Vector4f crop = flat == null ? new Vector4f() : flat.crop.get();
+        boolean resize = flat != null && flat.resizeCrop.get();
+        float shownWidth = resize ? width - crop.x - crop.z : width;
+        float shownHeight = resize ? height - crop.y - crop.w : height;
+        float halfWidth = shownHeight > shownWidth ? shownWidth / shownHeight : 1F;
+        float halfHeight = shownWidth > shownHeight ? shownHeight / shownWidth : 1F;
+        float offsetU = flat == null ? 0F : flat.offsetX.get() / width;
+        float offsetV = flat == null ? 0F : flat.offsetY.get() / height;
+        float rotation = flat == null ? 0F : flat.rotation.get();
+
+        return new FlatShape(halfWidth, halfHeight, resize, crop.x / width, crop.y / height, 1F - crop.z / width, 1F - crop.w / height, offsetU, offsetV, rotation);
+    }
+
+    private static ModelBindingGeometry.ExtractedGeometry quadOf(FlatShape shape)
+    {
+        return ModelBindingGeometry.quad(
+            PlaneTextureCoordinates.onQuad(shape, shape.left(), shape.top(), new Vector3f()),
+            PlaneTextureCoordinates.onQuad(shape, shape.right(), shape.top(), new Vector3f()),
+            PlaneTextureCoordinates.onQuad(shape, shape.right(), shape.bottom(), new Vector3f()),
+            PlaneTextureCoordinates.onQuad(shape, shape.left(), shape.bottom(), new Vector3f())
+        );
+    }
+
     private static ModelBindingGeometry.ExtractedGeometry geometryOf(ModelForm form)
     {
         ModelInstance instance = BBSModClient.getModels().getModel(form.model.get());
@@ -266,7 +333,17 @@ final class TextureWaveSpaces
             }
         }
 
-        Vector3f extent = max.sub(min, new Vector3f()).max(new Vector3f(1.0E-5F));
+        Vector3f extent = max.sub(min, new Vector3f());
+
+        /* A side with no size, as the depth of billboards alone, is one block with what there is in its middle */
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (extent.get(axis) < 1.0E-4F)
+            {
+                extent.setComponent(axis, 1F);
+                min.setComponent(axis, min.get(axis) - 0.5F);
+            }
+        }
 
         return new Matrix4f().scale(1F / extent.x, 1F / extent.y, 1F / extent.z).translate(-min.x, -min.y, -min.z);
     }

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.FilmModifierPlayback;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
@@ -179,6 +180,7 @@ public class TextureWaveCheck implements BBSAddonMod
             checkShared();
             checkBones();
             checkMaterials();
+            checkFlat();
             checkCopies();
         }
         finally
@@ -218,7 +220,7 @@ public class TextureWaveCheck implements BBSAddonMod
         setup.track(partId);
         setup.origin(0.5F, 0F, 0.5F);
 
-        Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", ""), new SurfaceTarget(partId, "bp/" + part.getUid() + "/", "")), 0.5F, 0F, 0.5F);
+        Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(partId, "bp/" + part.getUid() + "/", "", red)), 0.5F, 0F, 0.5F);
         TextureSurface low = surfaces.get("self");
         TextureSurface high = surfaces.get(partId);
 
@@ -250,7 +252,7 @@ public class TextureWaveCheck implements BBSAddonMod
 
         part.bone.set("head");
 
-        TextureSurface surface = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("a", "", ""), new SurfaceTarget("b", chain, "")), 0F, 0F, 0F).get("b");
+        TextureSurface surface = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("a", "", "", red), new SurfaceTarget("b", chain, "", red)), 0F, 0F, 0F).get("b");
         ModelBindingGeometry.Bounds bounds = ModelBindingGeometry.extract(BBSModClient.getModels().getModel("player/steve")).bounds();
         /* Where the part stands, back in blocks of the owner */
         float height = surface == null ? 0F : bounds.denormalizeY(surface.toSpace().transformPosition(new Vector3f()).y);
@@ -293,6 +295,54 @@ public class TextureWaveCheck implements BBSAddonMod
         int over = count(material(form, "high"), GREEN);
 
         check(below > over, "each material has a map of its own: the lower one is reached first (" + below + ", " + over + ")");
+    }
+
+    /** A billboard and an extruded image above a model join its wave: one reach, the model first, then their lower side. */
+    private static void checkFlat()
+    {
+        for (boolean extruded : new boolean[] {false, true})
+        {
+            Form flat = extruded ? new ExtrudedForm() : new BillboardForm();
+            ModelForm owner = steve();
+            BodyPart part = part(owner, flat, 0F, 3F);
+            String chain = "bp/" + part.getUid() + "/";
+            String name = flat.getClass().getSimpleName();
+            Setup setup = new Setup(owner);
+
+            setup.track("self");
+            setup.track(chain + "self");
+            setup.origin(0.5F, 0F, 0.5F);
+
+            Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(chain + "self", chain, "", red)), 0.5F, 0F, 0.5F);
+            TextureSurface low = surfaces.get("self");
+            TextureSurface high = surfaces.get(chain + "self");
+
+            check(low != null && high != null && high.flat() != null && low.reach() == high.reach(), name + ": shares the reach of the model");
+
+            setup.pass(8F);
+
+            int early = count(texels(shown(flat)), GREEN);
+
+            check(count(texture(owner), GREEN) > 0 && early == 0, name + ": the wave has not got to it while it crosses the model (" + early + ")");
+            setup.pass(18F);
+
+            int[] texels = texels(shown(flat));
+            int lower = 0;
+
+            for (int i = texels.length / 2; i < texels.length; i++)
+            {
+                lower += texels[i] == GREEN ? 1 : 0;
+            }
+
+            int all = count(texels, GREEN);
+
+            check(lower > all - lower, name + ": and gets to its lower side first (" + lower + " of " + all + ")");
+        }
+    }
+
+    private static Link shown(Form flat)
+    {
+        return flat instanceof BillboardForm billboard ? billboard.texture.get() : ((ExtrudedForm) flat).texture.get();
     }
 
     /** What the film draws for each copy of an Array: the properties and the modifiers of the replay read at the time of the copy. */

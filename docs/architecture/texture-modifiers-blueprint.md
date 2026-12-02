@@ -1,6 +1,6 @@
 # Texture modifiers (Texture Overlay, Texture Transition) — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4, TX5-0 answered and TX5a implemented (✅ in the table of section 6), nothing checked visually in game; TX5b onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4, TX5-0 answered, TX5a and TX5b implemented (✅ in the table of section 6), nothing checked visually in game; TX5c onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
 > Related: [overlay-modifiers-blueprint.md](overlay-modifiers-blueprint.md) (the Overlay category, per-target tracks, limb selector without bones), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the universal `time` target), [color-mask-replay-space-blueprint.md](color-mask-replay-space-blueprint.md) (a volume placed at the position of a replay), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md).
 > Reference code: BBSPPP (`https://github.com/Gbeic/BBSPPP`, MIT, credited in `src/main/resources/licenses/BBSPPP.md`). It was read in full: it has **no tween parameter that 3.0 lacks** (3.0 added `replace`, `edge hardness`, the PBR format and block sizes 1–64 on top of it). The only thing the fork has and 3.0 does not is the audio `.srt` export, which is unrelated and not part of this blueprint.
 
@@ -73,7 +73,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | **TX4** ✅ | **M** | medium | **Dissipation on model forms (own space).** Dissipation, flash, reverse, replace, edge hardness, PBR glow; origin numbers, keyed; origin quantization and cached thresholds; the picker as a helper. Uses the map of each model form as today. | A dissipation on the owner form and on a body part that is a model form, each on its own box. |
 | **TX5-0** ✅ | **M** (read-only) | medium | Settle P-F: how to get the `partToOwner` of every part **at a given tick without drawing** (candidates: the form/pose evaluation the Trail freeze already runs at a shifted tick, `TrailCopies.ShiftedFrames`; or a capture made in the editor when the snapshot key is added and stored in the key). Also read how mesh materials reach `ModelBindingGeometry`. Findings written here. | P-F answered with the code that backs it. |
 | **TX5a** ✅ | **VH** | xhigh | **Shared space for model forms.** The **reach fix** (shared farthest texel across targets), the rest-pose chain (bone binding, `BodyPart.transform`, form transform) into the owner box, origin numbers beyond 0..1, body parts that are model forms; the **per-material maps** (material on `SurfaceTriangle`, map per model + material + size) and the material tracks; a map for **scene models** (glTF, FBX). | One origin makes a wave that crosses the owner form and its body parts, materials included, and ends at the end of the segment (not at 55 %). |
-| **TX5b** | **M** | medium | `PlaneTextureCoordinates` for billboard and extruded forms in the same space. | A billboard part joins the wave. |
+| **TX5b** ✅ | **M** | medium | `PlaneTextureCoordinates` for billboard and extruded forms in the same space. | A billboard part joins the wave. |
 | **TX5c** | **H** | high | The **Pose snapshot** track (D-X12): keys re-capture the matrices, held between keys, cached; editor affordance to add a snapshot at the playhead. | Keys change where the wave places each part; scrubbing and export give the same frames. |
 | **TX5d** | **H** (optional, can follow later) | high | A mob adapter (vanilla `ModelPart` cubes). Forms with no provider keep the 2D fallback, documented. | A mob part joins the wave. |
 | **TX6** | **M** | medium | **Remove the tween from the texture track:** `TextureTweenSettings` out of `Keyframe`, the hooks in `KeyframeSegment`, `KeyframeChannel`, `FormProperties`, `UILinkKeyframeFactory`, `UITextureTweenControls`, `TextureTweenBridge`; the track is a plain Link property again. No migration (D-X9). | The texture track keys have no tween fields; build and old films load. |
@@ -174,6 +174,15 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 - **Not covered:** body parts of a mob form hang from its origin, without bones; what is inside a framebuffer form does not take part; the 3D picker shows the owner only; animated body-part transforms are not followed (TX5c).
 - **Times of Array and Trail copies** (asked by the user): in the film copy pass, a tween of the texture track and a Texture Transition placed before the generator run at the time of each copy; after it, at the present unless "later modifiers use the copy's time". Two limits were older than this series; the first is fixed since (see section 9).
 - **Check:** `python tools/check_texture_wave.py` (in the client; it also writes a small glTF and deletes it).
+
+### TX5b as built
+
+- **Billboard and extruded forms** (owner or body part) are in the shared wave: same space, same reach. `FlatShape` (domain, in shares of the image) is part of the `TextureSurface`; `PlaneTextureCoordinates` places each texel on the quad.
+- **The quad** follows the renderers: shape of the image, and for a billboard its crop, resize crop, offset and rotation. The shape comes from the first image of the track.
+- **Y goes up**, as on models. Without any model the box is that of the quads (a side with no size counts as one block, the quad in its middle), so on a lone billboard origin Y 0 is now its lower edge; TX4 measured it from the top of the image.
+- **Counted as the flat quad at rest:** a billboard that faces the camera or is curved; the thickness of an extrusion is left out.
+- **Still on the plane of their own image:** video, label and the other forms.
+- **Check:** `python tools/check_texture_wave.py` (a billboard and an extruded part above a model).
 
 ## 7. Open points
 

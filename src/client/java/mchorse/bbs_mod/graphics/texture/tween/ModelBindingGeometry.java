@@ -90,6 +90,25 @@ public final class ModelBindingGeometry
         }
     }
 
+    /** The two faces of a flat quad, given its corners in order around it. */
+    static ExtractedGeometry quad(Vector3f a, Vector3f b, Vector3f c, Vector3f d)
+    {
+        Vector3f min = new Vector3f(a).min(b).min(c).min(d);
+        Vector3f max = new Vector3f(a).max(b).max(c).max(d);
+        List<SurfaceTriangle> faces = List.of(face(a, b, c), face(a, c, d));
+
+        return new ExtractedGeometry(faces, new Bounds(
+            min.x, min.y, min.z, max.x, max.y, max.z,
+            Math.max(1.0E-5F, max.x - min.x), Math.max(1.0E-5F, max.y - min.y), Math.max(1.0E-5F, max.z - min.z)
+        ));
+    }
+
+    /* Only the positions of a flat face are read: its texels are placed by PlaneTextureCoordinates */
+    private static SurfaceTriangle face(Vector3f a, Vector3f b, Vector3f c)
+    {
+        return new SurfaceTriangle(a.x, a.y, a.z, 0F, 0F, b.x, b.y, b.z, 0F, 0F, c.x, c.y, c.z, 0F, 0F, "");
+    }
+
     public record ExtractedGeometry(List<SurfaceTriangle> triangles, Bounds bounds)
     {
         /* By identity, so a key that holds a geometry does not walk all of its faces each time it is looked up */

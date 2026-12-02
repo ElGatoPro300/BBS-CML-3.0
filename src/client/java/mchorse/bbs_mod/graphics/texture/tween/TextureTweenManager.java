@@ -410,7 +410,11 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     {
         ModelTextureCoordinateMap map = surface == null || surface.model() == null ? null
             : this.coordinateCache.get(surface.model(), surface.material(), width, height);
-        TextureCoordinates placed = map == null ? null : this.place(map, surface);
+        TextureCoordinates modelled = map == null ? null : this.place(map, surface);
+
+        TextureCoordinates placed = surface == null || surface.flat() == null ? modelled
+            : new PlaneTextureCoordinates(surface.flat(), surface.toSpace(), width, height);
+
         /* While a model is not there yet, its wave is not the one it will have */
         TextureSurface known = surface == null || (surface.model() != null && placed == null) ? null : surface;
         WaveKey key = new WaveKey(known, width, height, style.originX(), style.originY(), style.originZ(), style.blockSize(), seed, style.reverse() && style.replace());
