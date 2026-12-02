@@ -12,11 +12,13 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.overlay.OverlayTextureLayers;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.step.StepProperties;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
 
 import java.util.Collection;
 import java.util.List;
@@ -72,6 +74,11 @@ public final class FilmModifierPlayback
         }
 
         form.modifierPlayback.clear();
+
+        for (ValueLink.Layer layer : ValueLink.Layer.values())
+        {
+            OverlayTextureLayers.clearOwn(form, layer);
+        }
 
         for (BodyPart part : form.parts.getAllTyped())
         {

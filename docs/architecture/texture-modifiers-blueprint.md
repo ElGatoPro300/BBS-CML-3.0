@@ -1,6 +1,6 @@
 # Texture modifiers (Texture Overlay, Texture Transition) — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-01); nothing implemented.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-01). TX1 implemented (2026-12-02), not checked visually in game; TX2 onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
 > Related: [overlay-modifiers-blueprint.md](overlay-modifiers-blueprint.md) (the Overlay category, per-target tracks, limb selector without bones), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the universal `time` target), [color-mask-replay-space-blueprint.md](color-mask-replay-space-blueprint.md) (a volume placed at the position of a replay), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md).
 > Reference code: BBSPPP (`https://github.com/Gbeic/BBSPPP`, MIT, credited in `src/main/resources/licenses/BBSPPP.md`). It was read in full: it has **no tween parameter that 3.0 lacks** (3.0 added `replace`, `edge hardness`, the PBR format and block sizes 1–64 on top of it). The only thing the fork has and 3.0 does not is the audio `.srt` export, which is unrelated and not part of this blueprint.
 
@@ -49,7 +49,7 @@ The texture track of the form goes back to being **only a texture property** (as
 ## 5. Design
 
 **Domain (`src/main`, no `net.minecraft`).**
-- `TextureOverlayModifier` / `TextureTransitionModifier` and their types in `modifiers/overlay/` (registered in `BuiltInModifierTypes`, `supportsStack(REPLAY, STATE)`, `readsOwnTime()` default). Common parameters `enabled`, `envelope` (opacity of the layer, keyed) and, per target, the keyed Link track. Transition parameters (keyed, held where discrete): `mode`, `origin_x/y/z`, `flash`, `flash_color`, `reverse`, `replace`, `block_size`, `edge_hardness`, `pbr_glow`, `pbr_glow_strength`, `pbr_format`, `use_below`, plus `origin_source` and `origin_replay` (TX7).
+- `OverlayTextureModifier` (TX1, id `bbs:overlay_texture`) / the Transition (TX3) and their types in `modifiers/overlay/` (registered in `BuiltInModifierTypes`, `supportsStack(REPLAY, STATE)`, `readsOwnTime()` default). Common parameters `enabled`, `envelope` (opacity of the layer, keyed) and, per target, the keyed Link track. Transition parameters (keyed, held where discrete): `mode`, `origin_x/y/z`, `flash`, `flash_color`, `reverse`, `replace`, `block_size`, `edge_hardness`, `pbr_glow`, `pbr_glow_strength`, `pbr_format`, `use_below`, plus `origin_source` and `origin_replay` (TX7).
 - `TextureLayer` (pure record: target id, `Link` image `a`, `b`, segment progress, settings snapshot) and `TextureRecipe` (ordered layers of one target + shared space). Pure maths of composition (alpha-over, replace, PBR companions following the winning layer) in a domain helper with a check script.
 - `TransitionSpace` (domain): origin, reach, and the mapping from a target's texel to a point in the shared space. Implemented over `TextureCoordinates`.
 
@@ -67,7 +67,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 
 | Phase | Level | Claude effort | Content | Done when |
 |---|---|---|---|---|
-| **TX1** | **H** | high | **Texture Overlay, replace composition.** Category entry, type, per-form and per-material keyed Link tracks (`texture/<targetId>[/<material>]`), Form and Limb scopes (no bones), the Link layer hook in the property pass, last-non-null-wins per target, `envelope` as a gate (>= 0.5, as the pose overlay texture), strings (22 languages), `time` check, gate check. No pixels generated. | A texture track of a modifier changes the texture of the owner form and of a body part, in a film and in an animation state; the base track under it still works when the modifier is off. |
+| **TX1** ✅ | **H** | high | **Texture Overlay, replace composition.** Category entry, type, per-form and per-material keyed Link tracks (`texture/<targetId>[/<material>]`), Form and Limb scopes (no bones), the Link layer hook in the property pass, last-non-null-wins per target, `envelope` as a gate (>= 0.5, as the pose overlay texture), strings (22 languages), `time` check, gate check. No pixels generated. | A texture track of a modifier changes the texture of the owner form and of a body part, in a film and in an animation state; the base track under it still works when the modifier is off. |
 | **TX2** | **VH** | xhigh | **Composition in one pass.** `TextureLayer` / `TextureRecipe`, alpha-over with `envelope` as opacity, `use_below`, PBR companions, recipe-keyed slots, pixels only when needed, runtime-link sources solved by the recipe. Pure check of the composition. | Two layers composite with alpha; a plain replace layer costs no pixels; no texture leak across many frames. |
 | **TX3** | **H** | high | **Texture Transition (non-spatial modes).** The modifier with the keyed parameters; color blend and pixel dissolve over the segment window of its own tracks; held-dissipation rule moved from `KeyframeSegment`; duration follows the keys. | Moving two keys changes the transition length; two Transitions stacked behave as D-X2; Variables can drive a parameter. |
 | **TX4** | **M** | medium | **Dissipation on model forms (own space).** Dissipation, flash, reverse, replace, edge hardness, PBR glow; origin numbers, keyed; origin quantization and cached thresholds; the picker as a helper. Uses the map of each model form as today. | A dissipation on the owner form and on a body part that is a model form, each on its own box. |
@@ -80,6 +80,17 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | **TX7** | **H** | high | **Origin = position of a replay** (D-X8c): keyed `origin_replay`, world to root-space conversion with `FilmReplayPlaces`, quantized origin, per-instance slots, notice outside films or with a missing replay. | A dissipation grows from another actor's position; cost stays bounded while that replay moves. |
 | **TX8** | **L** | low | Closure: how-to, rows in `how-to-modifier.md`, README line, checklist (section 8), table of limits. | Checklist verified in game. |
 
+### TX1 as built
+
+- **Classes** (`modifiers/overlay/`): `OverlayTextureModifier`, `OverlayTextureModifierType` (`bbs:overlay_texture`, Overlay category, Form and Limb scopes), `OverlayTextureTracks` (ids, paths, sampling), `OverlayTextureApplier`, `OverlayTextureLayers`, `OverlayTextureVariables`. Client: descriptor, panel without controls of its own, `ModifierTextureTrackSheets`.
+- **Layer hook:** `ValueLink` has two transient layer slots (REPLAY, STATE; the state one wins) that `get()` reads above the runtime and stored value. Nothing is written to the value, so switching the modifier off brings the base track back. A film pass clears its slot before walking the stack; animation states stack (`stackPropertyOverlays`) and `StatePlayer#resetValues` clears their slot, except while a Trail copy holds the form. TX2 replaces what is put in the slot (a generated image), not the slot.
+- **Track ids:** the `self` id of the form (`self`, `bp/<uid>/self`), plus `/<ValueMaterials.key(material)>` for a material.
+- **Pass-through (P-D):** no keys, before the first key, or a key with no image leaves what is below. An inserted key starts with no image.
+- **Gate:** `weight × envelope × state blend >= 0.5`. The last layer of the stack with an image wins for each texture.
+- **Advisory:** a form with no texture of its own shows the type-specific incompatibility notice; its body parts can still be reached.
+- **Check:** `python tools/check_overlay_texture.py` (runs inside the client; Gradle exits 0 either way, so read the PASS / FAIL line).
+- **Not covered by TX1:** alpha composition and `envelope` as opacity (TX2); the texture track of the form still has its tween options until TX6.
+
 ## 7. Open points
 
 | # | Question | Recommendation |
@@ -89,7 +100,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | P-C | ~~Normalization.~~ **Settled: the rest box of the owner model**, as the outline gradient does; parts may lie outside 0..1. | Written (D-X7). |
 | P-F | **How the matrices of a snapshot are obtained.** **Decided (user): try option 1 first** (evaluate from the film at the key's tick, nothing stored in the key); TX5-0 checks it, and capturing in the editor and storing in the key is the fallback if it is not viable. | Written. |
 | P-G | Origin range beyond the box. | Allow about -2 to 3 in the box's units (a part can be above or beside the owner). |
-| P-D | Layer image before the first key or with an empty link. | The layer passes `R` through. |
+| P-D | Layer image before the first key or with an empty link. | **Applied in TX1 as recommended:** the layer passes `R` through. |
 | P-E | How PBR companions (`_n`, `_s`) follow a composition. | The layer wins where its alpha is non-zero; with `use_below`, `R` fills the rest. Check with a shader pack. |
 
 ## 8. Verification list (to refine)
