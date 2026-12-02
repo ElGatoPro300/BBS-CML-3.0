@@ -34,6 +34,8 @@ public final class TransitionTextureVariables
         origin("origin_y"),
         origin("origin_z"),
         variable("edge_hardness", ValueType.FLOAT, 0D),
+        /* A rule only switches off, or back on, what a key of the track holds */
+        ExposedVariable.instance("pose_snapshot", ValueType.BOOL, 0D, NAME + "pose_snapshot", PREFIX + "pose_capture.description"),
         OverlayTextureVariables.USE_BELOW,
         ExposedVariable.instance("enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.enabled", PREFIX + "param.description")
     );

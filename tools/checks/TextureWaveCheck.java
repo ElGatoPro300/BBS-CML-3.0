@@ -1,4 +1,9 @@
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.utils.pose.Transform;
+import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.BBSAddonMod;
@@ -181,6 +186,7 @@ public class TextureWaveCheck implements BBSAddonMod
             checkBones();
             checkMaterials();
             checkFlat();
+            checkSnapshot();
             checkCopies();
         }
         finally
@@ -220,7 +226,7 @@ public class TextureWaveCheck implements BBSAddonMod
         setup.track(partId);
         setup.origin(0.5F, 0F, 0.5F);
 
-        Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(partId, "bp/" + part.getUid() + "/", "", red)), 0.5F, 0F, 0.5F);
+        Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(partId, "bp/" + part.getUid() + "/", "", red)), 0.5F, 0F, 0.5F, null);
         TextureSurface low = surfaces.get("self");
         TextureSurface high = surfaces.get(partId);
 
@@ -252,7 +258,7 @@ public class TextureWaveCheck implements BBSAddonMod
 
         part.bone.set("head");
 
-        TextureSurface surface = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("a", "", "", red), new SurfaceTarget("b", chain, "", red)), 0F, 0F, 0F).get("b");
+        TextureSurface surface = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("a", "", "", red), new SurfaceTarget("b", chain, "", red)), 0F, 0F, 0F, null).get("b");
         ModelBindingGeometry.Bounds bounds = ModelBindingGeometry.extract(BBSModClient.getModels().getModel("player/steve")).bounds();
         /* Where the part stands, back in blocks of the owner */
         float height = surface == null ? 0F : bounds.denormalizeY(surface.toSpace().transformPosition(new Vector3f()).y);
@@ -313,7 +319,7 @@ public class TextureWaveCheck implements BBSAddonMod
             setup.track(chain + "self");
             setup.origin(0.5F, 0F, 0.5F);
 
-            Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(chain + "self", chain, "", red)), 0.5F, 0F, 0.5F);
+            Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(chain + "self", chain, "", red)), 0.5F, 0F, 0.5F, null);
             TextureSurface low = surfaces.get("self");
             TextureSurface high = surfaces.get(chain + "self");
 
@@ -338,6 +344,98 @@ public class TextureWaveCheck implements BBSAddonMod
 
             check(lower > all - lower, name + ": and gets to its lower side first (" + lower + " of " + all + ")");
         }
+    }
+
+    /** A body part the film lifts: the rest layout leaves it at the feet, a snapshot places it where the film has it. */
+    @SuppressWarnings("unchecked")
+    private static void checkSnapshot()
+    {
+        Film film = new Film();
+        Replay replay = new Replay("0");
+        ModelForm owner = steve();
+        ModelForm lifted = steve();
+        BodyPart part = part(owner, lifted, 0F, 0F);
+        String chain = "bp/" + part.getUid() + "/";
+
+        film.replays.add(replay);
+        replay.form.set(owner);
+
+        Form played = replay.form.get();
+        Form child = played.parts.getAllTyped().get(0).getForm();
+        KeyframeChannel<Transform> rise = (KeyframeChannel<Transform>) replay.properties.getOrCreate(played, FormUtils.getPropertyPath(child.transform));
+        Transform up = new Transform();
+
+        up.translate.y = 3F;
+        rise.insert(0F, new Transform());
+        rise.insert(10F, up);
+
+        List<SurfaceTarget> targets = List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(chain + "self", chain, "", red));
+        float rest = height(played, targets, chain, null);
+        float posed = height(played, targets, chain, new PoseSnapshot(replay, 10F));
+
+        check(posed > rest + 1F, "a snapshot places the part where the film has it at its tick (" + rest + " -> " + posed + ")");
+        check(height(played, targets, chain, new PoseSnapshot(replay, 10F)) == posed, "and gives the same each time");
+
+        up.translate.y = 6F;
+        rise.get(1).setValue(up.copy(), true);
+        rise.preNotify();
+        rise.postNotify();
+
+        float edited = height(played, targets, chain, new PoseSnapshot(replay, 10F));
+
+        check(edited > posed + 0.5F, "an edit of the film is looked at again (" + posed + " -> " + edited + ")");
+
+        TransitionTextureModifier transition = new TransitionTextureModifier();
+        String id = transition.instanceId.get();
+        ModifierKeyframeBank bank = replay.modifierKeyframes.getActiveBank(id);
+
+        transition.mode.set((float) TransitionTextureMode.DISSIPATION.ordinal());
+        transition.replace.set(true);
+        transition.edgeHardness.set(1F);
+        transition.originY.set(0F);
+        replay.contextModifiers.addModifier(transition);
+
+        for (String track : new String[] {"self", chain + "self"})
+        {
+            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) replay.modifierKeyframes.getOrCreate(OverlayTextureTracks.pathOf(id, bank, track), KeyframeFactories.LINK);
+
+            channel.insert(0F, red);
+            channel.insert(20F, green);
+        }
+
+        int still = reached(played, child, replay);
+        KeyframeChannel<Boolean> snapshot = (KeyframeChannel<Boolean>) replay.modifierKeyframes.getOrCreate(ModifierKeyframePaths.path(id, bank, "pose_snapshot"), KeyframeFactories.BOOLEAN);
+
+        snapshot.insert(10F, true);
+        check(reached(played, child, replay) == still, "before its first key the wave is on the rest layout");
+
+        snapshot.removeAll();
+        snapshot.insert(5F, false);
+        snapshot.insert(6F, true);
+        rise.insert(6F, up.copy());
+
+        int moved = reached(played, child, replay);
+
+        check(moved < still, "from a snapshot key on, the wave gets to the lifted part later (" + still + " -> " + moved + ")");
+    }
+
+    private static float height(Form form, List<SurfaceTarget> targets, String chain, PoseSnapshot snapshot)
+    {
+        TextureSurface surface = TextureTweenBridge.surfaces(form, targets, 0.5F, 0F, 0.5F, snapshot).get(chain + "self");
+
+        return surface == null ? 0F : surface.toSpace().transformPosition(new Vector3f()).y;
+    }
+
+    /** How many texels of the part the wave has turned at tick 8 of the film. */
+    private static int reached(Form form, Form part, Replay replay)
+    {
+        FilmModifierPlayback.apply(form, replay, 8F);
+
+        int count = count(texture(part), GREEN);
+
+        FilmModifierPlayback.clearTree(form);
+
+        return count;
     }
 
     private static Link shown(Form flat)

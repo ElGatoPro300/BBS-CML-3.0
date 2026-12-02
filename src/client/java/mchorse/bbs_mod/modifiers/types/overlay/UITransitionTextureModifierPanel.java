@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.types.overlay;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureMode;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureVariables;
@@ -39,6 +40,8 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private final UITrackpad originZ;
     private final UIButton pickOrigin;
     private final UITrackpad edgeHardness;
+    private final UIButton poseCapture;
+    private final UIButton poseRest;
 
     /* The picker reports the color it is shown too, which is not a change */
     private boolean showingColor;
@@ -71,6 +74,9 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.wireAnimatableTrackpad(this.edgeHardness, "edge_hardness");
         this.edgeHardness.tooltip(description("edge_hardness"));
 
+        this.poseCapture = this.pose("pose_capture", true);
+        this.poseRest = this.pose("pose_rest", false);
+
         this.mountLayout();
     }
 
@@ -90,6 +96,8 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.addTypeControl(UI.labelRow(label("edge_hardness"), this.edgeHardness));
         this.addTypeControl(this.pickOrigin);
         this.addTypeControl(UI.row(this.originX, this.originY, this.originZ));
+        this.addTypeControl(this.poseCapture);
+        this.addTypeControl(this.poseRest);
 
         super.addTypeControls();
     }
@@ -104,6 +112,11 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             return;
         }
 
+        /* Only a film can be looked at, at another tick */
+        boolean film = this.animatableSink != null && this.animatableSink.getKeyContext() == ModifierKeyframeContext.FILM_REPLAY;
+
+        this.poseCapture.setEnabled(film);
+        this.poseRest.setEnabled(film);
         this.mode.setValue(this.readChoice("mode", transition.mode.get()));
         this.reverse.setValue(this.readFlag("reverse", transition.reverse.get()));
         this.blockSize.setValue(Math.round(this.read("block_size", transition.blockSize.get())));
@@ -131,6 +144,22 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         {
             this.showingColor = false;
         }
+    }
+
+    /** A button that keys the pose snapshot track at the playhead. */
+    private UIButton pose(String id, boolean capture)
+    {
+        UIButton button = new UIButton(label(id), (b) ->
+        {
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("pose_snapshot", capture);
+            }
+        });
+
+        button.tooltip(description(id));
+
+        return button;
     }
 
     /** A choice among options, kept as the index of the option. */

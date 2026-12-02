@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.overlay.OverlayTextureTracks;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.utils.keyframes.texture.FlatShape;
+import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -75,16 +76,25 @@ final class TextureWaveSpaces
         }
     };
 
+    private final TexturePoseSnapshots poses = new TexturePoseSnapshots();
+
     void clear()
     {
+        this.poses.clear();
         this.reaches.clear();
         this.quads.clear();
     }
 
     /** @return the surface of each target whose form is a model or flat; the others cross the plane of their image */
-    Map<String, TextureSurface> of(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ)
+    Map<String, TextureSurface> of(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ, PoseSnapshot snapshot)
     {
         Map<String, Matrix4f> layout = layoutOf(root);
+
+        if (snapshot != null && root != null)
+        {
+            layout.putAll(this.poses.layout(root, snapshot));
+        }
+
         List<Placed> placed = new ArrayList<>();
 
         for (SurfaceTarget target : targets)

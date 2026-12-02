@@ -27,7 +27,7 @@ public final class TextureTweenBridge
         TextureResult compose(ValueLink target, Link below, List<TextureLayer> layers);
 
         /** What a wave shared by several textures of a tree of forms crosses, by the id of each target. */
-        Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ);
+        Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ, PoseSnapshot snapshot);
     }
 
     private TextureTweenBridge()
@@ -118,9 +118,9 @@ public final class TextureTweenBridge
      * What a wave shared by the textures of a tree of forms crosses. A target with no entry crosses the plane of its image,
      * which is every one without an evaluator.
      */
-    public static Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ)
+    public static Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ, PoseSnapshot snapshot)
     {
-        return evaluator == null ? Map.of() : evaluator.surfaces(root, targets, originX, originY, originZ);
+        return evaluator == null ? Map.of() : evaluator.surfaces(root, targets, originX, originY, originZ, snapshot);
     }
 
     public static Link getTween(Link a, Link b, float x, Keyframe<?> keyframe)

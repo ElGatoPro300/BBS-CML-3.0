@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -42,6 +43,8 @@ public final class ModifierPlaybackFrame
     private float blend = 1F;
     /* A Trail copy is drawn with the frame it was given: the animation states do not arm it again while it is held. */
     private boolean held;
+    /* The replay of a film pass, for what has to look at the film at another tick; reset by set / clear. */
+    private Replay replay;
     /* Cached between calls; revalidated against the tree shape, never serialized. */
     private ModifierHostChain hostChain;
 
@@ -64,6 +67,7 @@ public final class ModifierPlaybackFrame
         this.explicit = true;
         this.blend = 1F;
         this.realTick = Float.NaN;
+        this.replay = null;
         this.modifierTicks = null;
         this.resultSide = null;
         this.poseResultSide = null;
@@ -79,6 +83,7 @@ public final class ModifierPlaybackFrame
         this.explicit = false;
         this.blend = 1F;
         this.realTick = Float.NaN;
+        this.replay = null;
         this.modifierTicks = null;
         this.resultSide = null;
         this.poseResultSide = null;
@@ -176,6 +181,17 @@ public final class ModifierPlaybackFrame
         }
 
         return chain;
+    }
+
+    /** The replay the frame is of; call it after {@link #set}. */
+    public void setReplay(Replay replay)
+    {
+        this.replay = replay;
+    }
+
+    public Replay getReplay()
+    {
+        return this.replay;
     }
 
     public void setRealTick(float realTick)

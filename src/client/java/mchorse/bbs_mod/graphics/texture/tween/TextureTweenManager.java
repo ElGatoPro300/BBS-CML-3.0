@@ -7,6 +7,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.texture.DissipationActivations;
+import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureCoordinates;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
@@ -438,9 +439,9 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     }
 
     @Override
-    public Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ)
+    public Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ, PoseSnapshot snapshot)
     {
-        return this.spaces.of(root, targets, originX, originY, originZ);
+        return this.spaces.of(root, targets, originX, originY, originZ, snapshot);
     }
 
     private Pixels nothing()

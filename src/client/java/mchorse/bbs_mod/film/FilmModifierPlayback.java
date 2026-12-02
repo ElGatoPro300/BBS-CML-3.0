@@ -459,6 +459,7 @@ public final class FilmModifierPlayback
             tick,
             replay.contextModifiers
         );
+        target.modifierPlayback.setReplay(replay);
 
         for (BodyPart part : target.parts.getAllTyped())
         {

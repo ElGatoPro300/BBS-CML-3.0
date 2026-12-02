@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.overlay;
 
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
@@ -58,6 +60,12 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     /** How sharp the edge of a dissipation is, from soft (0) to pixel-hard (1). */
     public final ValueFloat edgeHardness = new ValueFloat("edge_hardness", 0F, 0F, 1F);
 
+    /*
+     * Keyed only: a key that is on takes the layout of the body parts for the shared wave from the film at its tick, until the
+     * next key; one that is off goes back to the rest layout
+     */
+    public final ValueBoolean poseSnapshot = new ValueBoolean("pose_snapshot", false);
+
     public TransitionTextureModifier()
     {
         this.add(this.mode);
@@ -75,6 +83,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         this.add(this.originY);
         this.add(this.originZ);
         this.add(this.edgeHardness);
+        this.add(this.poseSnapshot);
     }
 
     /**
@@ -108,7 +117,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     {
         Styles styles = this.styles(context, maps, tick);
         TrackReader plain = super.reader(context, maps, tick, root, paths);
-        Map<String, TextureSurface> surfaces = styles.dissipates() ? this.surfaces(maps, root, paths, styles.style()) : Map.of();
+        Map<String, TextureSurface> surfaces = styles.dissipates() ? this.surfaces(maps, root, paths, styles.style(), this.snapshotAt(maps, root, tick)) : Map.of();
 
         return (path, node, opacity, useBelow) ->
         {
@@ -208,7 +217,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     /**
      * What the wave of this pass crosses, for every texture with keys: they share one origin and one reach, so they end together.
      */
-    private Map<String, TextureSurface> surfaces(ModifierKeyframeMaps maps, Form root, List<String> paths, TextureTweenStyle style)
+    private Map<String, TextureSurface> surfaces(ModifierKeyframeMaps maps, Form root, List<String> paths, TextureTweenStyle style, PoseSnapshot snapshot)
     {
         List<SurfaceTarget> targets = new ArrayList<>();
 
@@ -226,7 +235,46 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             }
         }
 
-        return TextureTweenBridge.surfaces(root, targets, style.originX(), style.originY(), style.originZ());
+        return TextureTweenBridge.surfaces(root, targets, style.originX(), style.originY(), style.originZ(), snapshot);
+    }
+
+    /** The snapshot the wave of a film pass is on at a tick, or {@code null} for the rest layout. */
+    private PoseSnapshot snapshotAt(ModifierKeyframeMaps maps, Form root, float tick)
+    {
+        Replay replay = root == null ? null : root.modifierPlayback.getReplay();
+        String id = this.instanceId.get();
+        KeyframeChannel<?> channel = replay == null ? null
+            : maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), this.poseSnapshot.getId()));
+
+        if (channel == null)
+        {
+            return null;
+        }
+
+        Keyframe<?> held = null;
+
+        for (Keyframe<?> key : channel.getKeyframes())
+        {
+            if (key.getTick() <= tick)
+            {
+                held = key;
+            }
+        }
+
+        if (held == null)
+        {
+            return null;
+        }
+
+        double on = Boolean.TRUE.equals(held.getValue()) ? 1D : 0D;
+        ModifierOverrides rules = maps.getEvaluationOverrides();
+
+        if (rules != null)
+        {
+            on = rules.apply(id, this.poseSnapshot.getId(), ValueType.BOOL, on);
+        }
+
+        return on >= 0.5D ? new PoseSnapshot(replay, held.getTick()) : null;
     }
 
     /** The first image a texture track has: it gives a flat form its shape, the same all along the track. */
