@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.overlay;
 
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureMode;
@@ -7,12 +8,16 @@ import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureVariables;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UITextureTweenOrigin3DPicker;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -28,6 +33,12 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private final UIToggle pbrGlow;
     private final UITrackpad pbrGlowStrength;
     private final UICirculate pbrFormat;
+    private final UIToggle replace;
+    private final UITrackpad originX;
+    private final UITrackpad originY;
+    private final UITrackpad originZ;
+    private final UIButton pickOrigin;
+    private final UITrackpad edgeHardness;
 
     /* The picker reports the color it is shown too, which is not a change */
     private boolean showingColor;
@@ -48,6 +59,17 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.pbrGlowStrength = this.trackpad("pbr_glow_strength", (m) -> m.pbrGlowStrength);
         this.pbrGlowStrength.limit(0D, 2D).values(0.05D, 0.01D, 0.1D);
         this.pbrFormat = this.choice("pbr_format", TransitionTextureVariables.PBR_FORMATS.toArray(String[]::new), (m) -> m.pbrFormat);
+        this.replace = this.toggle("replace", (m, v) -> m.replace.set(v));
+        this.originX = this.origin("origin_x", (m) -> m.originX);
+        this.originY = this.origin("origin_y", (m) -> m.originY);
+        this.originZ = this.origin("origin_z", (m) -> m.originZ);
+        this.pickOrigin = new UIButton(label("origin"), (b) -> this.openPicker());
+        this.pickOrigin.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
+        /* In percent, as the tween controls of the texture track show it */
+        this.edgeHardness = new UITrackpad((v) -> this.writeFloat("edge_hardness", v.floatValue() / 100F, (m) -> m.edgeHardness));
+        this.edgeHardness.integer().limit(0D, 100D).values(5D, 1D, 10D);
+        this.wireAnimatableTrackpad(this.edgeHardness, "edge_hardness");
+        this.edgeHardness.tooltip(description("edge_hardness"));
 
         this.mountLayout();
     }
@@ -63,6 +85,11 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.addTypeControl(this.pbrGlow);
         this.addTypeControl(UI.labelRow(label("pbr_glow_strength"), this.pbrGlowStrength));
         this.addTypeControl(UI.labelRow(label("pbr_format"), this.pbrFormat));
+
+        this.addTypeControl(this.replace);
+        this.addTypeControl(UI.labelRow(label("edge_hardness"), this.edgeHardness));
+        this.addTypeControl(this.pickOrigin);
+        this.addTypeControl(UI.row(this.originX, this.originY, this.originZ));
 
         super.addTypeControls();
     }
@@ -84,6 +111,11 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.pbrGlow.setValue(this.readFlag("pbr_glow", transition.pbrGlow.get()));
         this.pbrGlowStrength.setValue(this.read("pbr_glow_strength", transition.pbrGlowStrength.get()));
         this.pbrFormat.setValue(this.readChoice("pbr_format", transition.pbrFormat.get()));
+        this.replace.setValue(this.readFlag("replace", transition.replace.get()));
+        this.originX.setValue(this.read("origin_x", transition.originX.get()));
+        this.originY.setValue(this.read("origin_y", transition.originY.get()));
+        this.originZ.setValue(this.read("origin_z", transition.originZ.get()));
+        this.edgeHardness.setValue(Math.round(this.read("edge_hardness", transition.edgeHardness.get()) * 100F));
 
         this.showingColor = true;
 
@@ -124,6 +156,46 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         trackpad.tooltip(description(param));
 
         return trackpad;
+    }
+
+    private UITrackpad origin(String param, Function<TransitionTextureModifier, ValueFloat> value)
+    {
+        UITrackpad trackpad = new UITrackpad((v) -> this.writeFloat(param, v.floatValue(), value));
+
+        this.wireAnimatableTrackpad(trackpad, param);
+        trackpad.limit(0D, 1D).values(0.05D, 0.01D, 0.1D);
+        trackpad.tooltip(label(param));
+
+        return trackpad;
+    }
+
+    /** The 3D helper that writes the origin: it needs the model of the form the modifier is on. */
+    private void openPicker()
+    {
+        if (!(this.modifier instanceof TransitionTextureModifier transition))
+        {
+            return;
+        }
+
+        ModelForm model = this.form instanceof ModelForm found ? found : null;
+
+        UITextureTweenOrigin3DPicker.openOverlay(
+            this.getContext(),
+            () -> model,
+            () -> null,
+            () -> new TextureTweenStyle(
+                TextureTweenMode.DISSIPATION, false, 1, this.readFlag("flash", transition.flash.get()), this.flashColor.picker.color.getRGBColor(),
+                false, 0F, 0F, 0F, false,
+                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F
+            ),
+            (picked) ->
+            {
+                this.writeFloat("origin_x", picked.x, (m) -> m.originX);
+                this.writeFloat("origin_y", picked.y, (m) -> m.originY);
+                this.writeFloat("origin_z", picked.z, (m) -> m.originZ);
+                this.fillTypeFields();
+            }
+        );
     }
 
     private UIToggle toggle(String param, BiConsumer<TransitionTextureModifier, Boolean> write)

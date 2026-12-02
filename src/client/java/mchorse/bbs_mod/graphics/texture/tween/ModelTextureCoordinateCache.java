@@ -1,8 +1,7 @@
 package mchorse.bbs_mod.graphics.texture.tween;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureCoordinates;
 
 import java.util.HashMap;
@@ -16,14 +15,13 @@ public final class ModelTextureCoordinateCache
 
     private final Map<Key, ModelTextureCoordinateMap> cache = new HashMap<>();
 
-    public synchronized TextureCoordinates getForModel(ModelForm modelForm, int width, int height)
+    /** @return the surface of the model for images of a size, or {@code null} while the model is not there */
+    public synchronized TextureCoordinates getForModel(String modelId, int width, int height)
     {
-        if (modelForm == null || width <= 0 || height <= 0)
+        if (width <= 0 || height <= 0)
         {
             return null;
         }
-
-        String modelId = modelForm.model.get();
 
         if (modelId == null || modelId.isEmpty())
         {
@@ -37,7 +35,14 @@ public final class ModelTextureCoordinateCache
             return this.cache.get(key);
         }
 
-        ModelInstance modelInstance = ModelFormRenderer.getModel(modelForm);
+        /* Not through the renderer of a form: that makes its material values, which may be being read right now */
+        ModelInstance modelInstance = BBSModClient.getModels().getModel(modelId);
+
+        if (modelInstance == null)
+        {
+            return null;
+        }
+
         ModelTextureCoordinateMap built = ModelTextureCoordinateMap.build(modelInstance, width, height);
 
         this.cache.put(key, built);

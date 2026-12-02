@@ -54,6 +54,11 @@ public class TransitionTextureModifierClientDescriptor extends OverlayTextureMod
             case "pbr_glow":
             case "pbr_glow_strength":
             case "pbr_format":
+            case "replace":
+            case "origin_x":
+            case "origin_y":
+            case "origin_z":
+            case "edge_hardness":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRANSITION_TEXTURE.get(paramId);
             default:
                 return super.getAnimatableParamLabel(paramId);

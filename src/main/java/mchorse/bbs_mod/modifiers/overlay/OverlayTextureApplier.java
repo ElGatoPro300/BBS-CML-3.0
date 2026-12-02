@@ -84,9 +84,9 @@ public final class OverlayTextureApplier
                 continue;
             }
 
-            TextureLayer laid = reader.read(path, opacity, useBelow);
-            Form node = laid == null ? null : OverlayTextureTracks.formAt(form, target.chain());
-            ValueLink value = node == null ? null : OverlayTextureTracks.valueOf(node, target.material());
+            Form node = OverlayTextureTracks.formAt(form, target.chain());
+            TextureLayer laid = node == null ? null : reader.read(path, node, opacity, useBelow);
+            ValueLink value = laid == null ? null : OverlayTextureTracks.valueOf(node, target.material());
 
             if (value != null)
             {

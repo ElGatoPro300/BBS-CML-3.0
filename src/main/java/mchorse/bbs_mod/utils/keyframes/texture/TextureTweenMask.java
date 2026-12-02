@@ -38,6 +38,39 @@ public final class TextureTweenMask
             && coordinates.height() == height
             && coordinates.isMapped(sampleX, sampleY);
 
+        DissipationActivations kept = coordinates instanceof DissipationActivations cache && cache.width() == width && cache.height() == height ? cache : null;
+        float activation = kept == null ? Float.NaN : kept.get(x, y);
+
+        if (Float.isNaN(activation))
+        {
+            activation = computeActivation(sampleX, sampleY, width, height, style, seed, coordinates, use3D);
+
+            if (kept != null)
+            {
+                kept.keep(x, y, activation);
+            }
+        }
+
+        float band = dissipationBand(style);
+        float wavePosition = clamp01(progress) * (1F + 2F * band) - band;
+        float signed = wavePosition - activation;
+
+        return clamp01((signed + band) / (band * 2F));
+    }
+
+    /** When the wave reaches a block, from 0 to 1. */
+    private static float computeActivation(
+        int sampleX,
+        int sampleY,
+        int width,
+        int height,
+        TextureTweenStyle style,
+        int seed,
+        TextureCoordinates coordinates,
+        boolean use3D
+    )
+    {
+        int blockSize = style.blockSize();
         float normalizedDistance = computeNormalizedDistance(
             sampleX,
             sampleY,
@@ -57,11 +90,7 @@ public final class TextureTweenMask
             activation = 1F - activation;
         }
 
-        float band = dissipationBand(style);
-        float wavePosition = clamp01(progress) * (1F + 2F * band) - band;
-        float signed = wavePosition - activation;
-
-        return clamp01((signed + band) / (band * 2F));
+        return activation;
     }
 
     public static float computePixelDissolveThreshold(int x, int y, TextureTweenStyle style, int seed)

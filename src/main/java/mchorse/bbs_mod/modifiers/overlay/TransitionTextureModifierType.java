@@ -15,12 +15,16 @@ public class TransitionTextureModifierType extends OverlayTextureModifierType
     /** The group of tracks of the color of the flash. */
     public static final String GROUP_FLASH_COLOR = "flash_color";
 
+    /** The group of tracks of the origin of a dissipation. */
+    public static final String GROUP_ORIGIN = "origin";
+
+    private static final List<String> ORIGIN = List.of("origin_x", "origin_y", "origin_z");
     private static final List<String> FLASH_COLOR = List.of("flash_r", "flash_g", "flash_b");
     private static final List<String> DOPE_TRACKS = List.of(
         "envelope", "mode", "reverse", "block_size", "flash", "flash_r", "flash_g", "flash_b",
-        "pbr_glow", "pbr_glow_strength", "pbr_format", "use_below"
+        "pbr_glow", "pbr_glow_strength", "pbr_format", "replace", "origin_x", "origin_y", "origin_z", "edge_hardness", "use_below"
     );
-    private static final List<DopeParamGroup> GROUPS = List.of(new DopeParamGroup(GROUP_FLASH_COLOR, FLASH_COLOR));
+    private static final List<DopeParamGroup> GROUPS = List.of(new DopeParamGroup(GROUP_FLASH_COLOR, FLASH_COLOR), new DopeParamGroup(GROUP_ORIGIN, ORIGIN));
 
     @Override
     public Link getId()

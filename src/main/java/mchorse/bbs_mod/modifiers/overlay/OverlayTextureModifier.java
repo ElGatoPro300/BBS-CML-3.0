@@ -22,8 +22,8 @@ public class OverlayTextureModifier extends Modifier implements IChannelModifier
     /** What the tracks lay at the tick of one pass. */
     public interface TrackReader
     {
-        /** @return the layer of the track at {@code path}, or {@code null} to let what is below through */
-        TextureLayer read(String path, int opacity, boolean useBelow);
+        /** @return the layer of the track at {@code path}, of the form {@code node}, or {@code null} to let what is below through */
+        TextureLayer read(String path, Form node, int opacity, boolean useBelow);
     }
 
     public OverlayTextureModifier()
@@ -34,7 +34,7 @@ public class OverlayTextureModifier extends Modifier implements IChannelModifier
     /** Reads the parameters of a pass once and gives what each track lays: here, the image of the track. */
     public TrackReader reader(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return (path, opacity, useBelow) ->
+        return (path, node, opacity, useBelow) ->
         {
             Link image = OverlayTextureTracks.sample(context, maps, path, tick);
 

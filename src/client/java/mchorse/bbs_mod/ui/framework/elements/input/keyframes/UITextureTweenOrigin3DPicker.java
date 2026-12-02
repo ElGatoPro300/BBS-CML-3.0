@@ -19,7 +19,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.BufferBuilder;
@@ -54,7 +54,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
 
     private final Supplier<ModelForm> modelFormSupplier;
     private final Supplier<Link> textureSupplier;
-    private final Supplier<TextureTweenSettings> settingsSupplier;
+    private final Supplier<TextureTweenStyle> styleSupplier;
     private final Consumer<Vector3f> onPick;
     private final boolean expandable;
 
@@ -76,18 +76,18 @@ public class UITextureTweenOrigin3DPicker extends UIElement
     public UITextureTweenOrigin3DPicker(
         Supplier<ModelForm> modelFormSupplier,
         Supplier<Link> textureSupplier,
-        Supplier<TextureTweenSettings> settingsSupplier,
+        Supplier<TextureTweenStyle> styleSupplier,
         Consumer<Vector3f> onPick
     )
     {
-        this(modelFormSupplier, textureSupplier, settingsSupplier, onPick, true);
+        this(modelFormSupplier, textureSupplier, styleSupplier, onPick, true);
     }
 
     public static void openOverlay(
         UIContext context,
         Supplier<ModelForm> modelFormSupplier,
         Supplier<Link> textureSupplier,
-        Supplier<TextureTweenSettings> settingsSupplier,
+        Supplier<TextureTweenStyle> styleSupplier,
         Consumer<Vector3f> onPick
     )
     {
@@ -95,7 +95,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         UITextureTweenOrigin3DPicker picker = new UITextureTweenOrigin3DPicker(
             modelFormSupplier,
             textureSupplier,
-            settingsSupplier,
+            styleSupplier,
             onPick,
             false
         );
@@ -110,14 +110,14 @@ public class UITextureTweenOrigin3DPicker extends UIElement
     private UITextureTweenOrigin3DPicker(
         Supplier<ModelForm> modelFormSupplier,
         Supplier<Link> textureSupplier,
-        Supplier<TextureTweenSettings> settingsSupplier,
+        Supplier<TextureTweenStyle> styleSupplier,
         Consumer<Vector3f> onPick,
         boolean expandable
     )
     {
         this.modelFormSupplier = modelFormSupplier;
         this.textureSupplier = textureSupplier;
-        this.settingsSupplier = settingsSupplier;
+        this.styleSupplier = styleSupplier;
         this.onPick = onPick;
         this.expandable = expandable;
 
@@ -257,7 +257,7 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         UITextureTweenOrigin3DPicker expanded = new UITextureTweenOrigin3DPicker(
             this.modelFormSupplier,
             this.textureSupplier,
-            this.settingsSupplier,
+            this.styleSupplier,
             this.onPick,
             false
         );
@@ -471,21 +471,21 @@ public class UITextureTweenOrigin3DPicker extends UIElement
 
     private void renderOriginMarker3D(Matrix4f view, ModelBindingGeometry.Bounds bounds)
     {
-        TextureTweenSettings settings = this.settingsSupplier.get();
+        TextureTweenStyle style = this.styleSupplier.get();
 
-        if (settings == null)
+        if (style == null)
         {
             return;
         }
 
-        float wx = bounds.denormalizeX(settings.getOriginX());
-        float wy = bounds.denormalizeY(settings.getOriginY());
-        float wz = bounds.denormalizeZ(settings.getOriginZ());
+        float wx = bounds.denormalizeX(style.originX());
+        float wy = bounds.denormalizeY(style.originY());
+        float wz = bounds.denormalizeZ(style.originZ());
         float maxExtent = Math.max(0.5F, Math.max(bounds.extentX(), Math.max(bounds.extentY(), bounds.extentZ())));
         float coreRadius = Math.max(0.03F, maxExtent * 0.032F);
         float ringRadius = coreRadius * 2.4F;
 
-        int accentRgb = settings.isFlash() ? settings.getFlashColor() : DEFAULT_MARKER_COLOR;
+        int accentRgb = style.flash() ? style.flashColor() : DEFAULT_MARKER_COLOR;
         float r = ((accentRgb >>> 16) & 0xFF) / 255F;
         float g = ((accentRgb >>> 8) & 0xFF) / 255F;
         float b = (accentRgb & 0xFF) / 255F;
@@ -555,16 +555,16 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         );
         context.batcher.icon(Icons.REFRESH, this.resetHitbox.mx() - 8, this.resetHitbox.my() - 8);
 
-        TextureTweenSettings settings = this.settingsSupplier.get();
+        TextureTweenStyle style = this.styleSupplier.get();
 
-        if (settings != null)
+        if (style != null)
         {
             String coords = String.format(
                 Locale.ROOT,
                 "%.2f  %.2f  %.2f",
-                settings.getOriginX(),
-                settings.getOriginY(),
-                settings.getOriginZ()
+                style.originX(),
+                style.originY(),
+                style.originZ()
             );
             int width = context.batcher.getFont().getWidth(coords);
 

@@ -11,20 +11,27 @@ import mchorse.bbs_mod.resources.Link;
  * @param style how it goes; with no tween ({@link TextureTweenMode#DIRECT_REPLACEMENT}) it shows {@code from} as it is
  * @param into  the same change made another way, which this one is fading into, or {@code null}
  * @param mix   how far into it, from 0 to {@link TextureLayer#FULL}
+ * @param model the id of the model whose surface a dissipation crosses, or {@code null} for the plane of the image
  */
-public record TextureTransition(Link from, Link to, int step, TextureTweenStyle style, TextureTransition into, int mix)
+public record TextureTransition(Link from, Link to, int step, TextureTweenStyle style, TextureTransition into, int mix, String model)
 {
     public static final int STEPS = 240;
 
     public TextureTransition(Link from, Link to, int step, TextureTweenStyle style)
     {
-        this(from, to, step, style, null, 0);
+        this(from, to, step, style, null, 0, null);
     }
 
     /** This transition fading into another one. */
     public TextureTransition into(TextureTransition other, int how)
     {
-        return new TextureTransition(this.from, this.to, this.step, this.style, other, how);
+        return new TextureTransition(this.from, this.to, this.step, this.style, other, how, this.model);
+    }
+
+    /** This transition over the surface of a model. */
+    public TextureTransition over(String id)
+    {
+        return new TextureTransition(this.from, this.to, this.step, this.style, this.into, this.mix, id);
     }
 
     /** The step of a progress that goes from 0 to 1. */

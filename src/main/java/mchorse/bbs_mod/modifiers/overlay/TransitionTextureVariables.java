@@ -29,6 +29,11 @@ public final class TransitionTextureVariables
         variable("pbr_glow", ValueType.BOOL, 0D),
         variable("pbr_glow_strength", ValueType.FLOAT, 1D),
         ExposedVariable.instanceEnum("pbr_format", PBR_FORMATS, 2, NAME + "pbr_format", PREFIX + "pbr_format.description"),
+        variable("replace", ValueType.BOOL, 0D),
+        origin("origin_x"),
+        origin("origin_y"),
+        origin("origin_z"),
+        variable("edge_hardness", ValueType.FLOAT, 0D),
         OverlayTextureVariables.USE_BELOW,
         ExposedVariable.instance("enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.enabled", PREFIX + "param.description")
     );
@@ -40,6 +45,11 @@ public final class TransitionTextureVariables
     private static ExposedVariable variable(String id, ValueType type, double defaultValue)
     {
         return ExposedVariable.instance(id, type, defaultValue, NAME + id, PREFIX + id + ".description");
+    }
+
+    private static ExposedVariable origin(String id)
+    {
+        return ExposedVariable.instance(id, ValueType.FLOAT, 0.5D, NAME + id, PREFIX + "origin.description");
     }
 
     private static ExposedVariable channel(String id)

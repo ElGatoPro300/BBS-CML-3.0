@@ -6,6 +6,7 @@ import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -165,6 +166,8 @@ public class TextureTransitionCheck implements BBSAddonMod
             checkDissolve();
             checkStack();
             checkBlockPerForm();
+            checkDissipation();
+            checkSurface();
             checkParameters();
             checkModeChange();
             checkFormatChange();
@@ -301,6 +304,92 @@ public class TextureTransitionCheck implements BBSAddonMod
         int[] parts = texels(child.texture.get());
 
         check(count(own, own[0]) < SIDE * SIDE && count(parts, parts[0]) == SIDE * SIDE, "a body part with a block of its own dissolves with it, the others with the one of the modifier");
+    }
+
+    private static void checkDissipation()
+    {
+        Setup setup = new Setup();
+        TransitionTextureModifier transition = setup.add(new TransitionTextureModifier());
+
+        setup.track(transition).insert(0F, red);
+        setup.track(transition).insert(20F, green);
+        transition.mode.set((float) TransitionTextureMode.DISSIPATION.ordinal());
+        transition.useBelow.set(false);
+        transition.edgeHardness.set(1F);
+
+        int[] half = texels(setup.pass(5F));
+        int left = count(half, RED);
+
+        check(left > 0 && count(half, 0) > 0 && count(half, GREEN) == 0, "a dissipation leaves some texels of the image and empties the others (" + left + ")");
+        check(count(texels(setup.pass(20F)), 0) == SIDE * SIDE, "after it the image stays gone");
+
+        transition.useBelow.set(true);
+        check(blue.equals(setup.pass(30F)), "gone over what is below shows that");
+        check(count(texels(setup.pass(5F)), BLUE) > 0, "and through the holes of a dissipation too");
+        transition.useBelow.set(false);
+
+        transition.reverse.set(true);
+
+        int[] coming = texels(setup.pass(5F));
+
+        check(count(coming, GREEN) > 0 && count(coming, 0) > 0 && count(coming, RED) == 0, "reversed, the next image comes out of nothing");
+        transition.reverse.set(false);
+
+        transition.replace.set(true);
+
+        int[] replaced = texels(setup.pass(5F));
+
+        check(count(replaced, RED) > 0 && count(replaced, GREEN) > 0 && count(replaced, 0) == 0, "replacing, each block turns into the next image");
+        check(green.equals(setup.pass(30F)), "and nothing stays gone");
+
+        transition.originX.set(0F);
+        transition.originY.set(0F);
+        check(!java.util.Arrays.equals(replaced, texels(setup.pass(5F))), "the wave starts at the origin");
+
+        transition.originX.set(0.5F);
+        transition.originY.set(0.5F);
+        check(java.util.Arrays.equals(replaced, texels(setup.pass(5F))), "and the same origin makes the same wave");
+
+        transition.edgeHardness.set(0F);
+
+        int[] soft = texels(setup.pass(5F));
+
+        check(count(soft, RED) + count(soft, GREEN) < SIDE * SIDE, "a soft edge blends the texels of the wave");
+    }
+
+    /** The wave crosses the surface of a model, on the owner form and on a body part that is one. */
+    @SuppressWarnings("unchecked")
+    private static void checkSurface()
+    {
+        BBSModClient.getModels().loadModel("player/steve");
+
+        Setup flat = new Setup();
+        TransitionTextureModifier transition = flat.add(new TransitionTextureModifier());
+        ModelForm model = new ModelForm();
+        BodyPart part = new BodyPart("");
+
+        model.model.set("player/steve");
+        part.setForm(model);
+        flat.form.parts.addBodyPart(part);
+        transition.mode.set((float) TransitionTextureMode.DISSIPATION.ordinal());
+        transition.replace.set(true);
+        transition.edgeHardness.set(1F);
+
+        String id = transition.instanceId.get();
+        ModifierKeyframeBank bank = flat.maps.getActiveBank(id);
+
+        for (String track : new String[] {"self", "bp/" + part.getUid() + "/self"})
+        {
+            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) flat.maps.getOrCreate(OverlayTextureTracks.pathOf(id, bank, track), KeyframeFactories.LINK);
+
+            channel.insert(0F, red);
+            channel.insert(20F, green);
+        }
+
+        int[] plane = texels(flat.pass(5F));
+        int[] surface = texels(model.texture.get());
+
+        check(count(surface, RED) > 0 && count(surface, GREEN) > 0 && !java.util.Arrays.equals(plane, surface), "a body part that is a model dissolves along its surface, a billboard along its image");
     }
 
     private static void checkStack()

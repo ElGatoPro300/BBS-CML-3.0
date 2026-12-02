@@ -189,7 +189,7 @@ public final class UITextureTweenControls
                 b.getContext(),
                 () -> resolveTargetModelForm(editor, keyframe),
                 keyframe::getValue,
-                () -> TextureTweenSettings.of(keyframe),
+                () -> TextureTweenSettings.of(keyframe) == null ? null : TextureTweenSettings.of(keyframe).style(),
                 (picked) ->
                 {
                     originX.setValue(picked.x);

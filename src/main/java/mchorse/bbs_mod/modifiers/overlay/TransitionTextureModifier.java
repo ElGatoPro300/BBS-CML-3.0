@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.overlay;
 
+import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -37,6 +38,15 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     /** One of {@link TextureTweenPbrFormat}. Between two keys, the glow moves from one channel to the other. */
     public final ValueFloat pbrFormat = new ValueFloat("pbr_format", (float) TextureTweenPbrFormat.BOTH, 0F, (float) TextureTweenPbrFormat.BOTH);
 
+    /** Whether a dissipation turns each block into the next image instead of leaving it empty. */
+    public final ValueBoolean replace = new ValueBoolean("replace", false);
+    /* Where the wave of a dissipation starts, in the box of the model (the plane of the image without one) */
+    public final ValueFloat originX = new ValueFloat("origin_x", 0.5F, 0F, 1F);
+    public final ValueFloat originY = new ValueFloat("origin_y", 0.5F, 0F, 1F);
+    public final ValueFloat originZ = new ValueFloat("origin_z", 0.5F, 0F, 1F);
+    /** How sharp the edge of a dissipation is, from soft (0) to pixel-hard (1). */
+    public final ValueFloat edgeHardness = new ValueFloat("edge_hardness", 0F, 0F, 1F);
+
     public TransitionTextureModifier()
     {
         this.add(this.mode);
@@ -49,6 +59,11 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         this.add(this.pbrGlow);
         this.add(this.pbrGlowStrength);
         this.add(this.pbrFormat);
+        this.add(this.replace);
+        this.add(this.originX);
+        this.add(this.originY);
+        this.add(this.originZ);
+        this.add(this.edgeHardness);
     }
 
     /**
@@ -78,8 +93,9 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         Styles styles = this.styles(context, maps, tick);
         TrackReader plain = super.reader(context, maps, tick);
 
-        return (path, opacity, useBelow) ->
+        return (path, node, opacity, useBelow) ->
         {
+            String model = node instanceof ModelForm form ? form.model.get() : null;
             int block = this.blockOf(maps, path, tick, styles.style().blockSize());
             KeyframeChannel<Link> channel = (KeyframeChannel<Link>) maps.get(path);
             TransitionWindow window = TransitionWindow.at(channel, tick);
@@ -88,15 +104,15 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             {
                 int step = TextureTransition.stepOf(window.progress());
 
-                if (window.changes() && step > 0 && step < TextureTransition.STEPS)
+                if (runs(styles, window, step))
                 {
                     /* What a side with no tween shows: the track as an overlay reads it */
                     Link cut = OverlayTextureTracks.sample(context, maps, path, tick);
-                    TextureTransition transition = side(styles.style().withBlockSize(block), window, step, cut);
+                    TextureTransition transition = side(styles.style().withBlockSize(block), window, step, cut, model);
 
                     if (styles.into() != null)
                     {
-                        transition = transition.into(side(styles.into().withBlockSize(block), window, step, cut), styles.mix());
+                        transition = transition.into(side(styles.into().withBlockSize(block), window, step, cut, model), styles.mix());
                     }
 
                     return new TextureLayer(null, opacity, useBelow, transition);
@@ -113,7 +129,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
                 return useBelow ? null : new TextureLayer(null, opacity, false, new TextureTransition(null, null, 0, styles.style()));
             }
 
-            return plain.read(path, opacity, useBelow);
+            return plain.read(path, node, opacity, useBelow);
         };
     }
 
@@ -145,11 +161,35 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         return (int) Math.round(overrides == null ? keyed : overrides.apply(id, "block_size", ValueType.INT, keyed));
     }
 
-    private static TextureTransition side(TextureTweenStyle style, TransitionWindow window, int step, Link cut)
+    /**
+     * Whether texels have to be made at a step between two keys. A dissipation that replaces nothing runs even between two keys
+     * of one image, and one of its ends is empty instead of an image.
+     */
+    private static boolean runs(Styles styles, TransitionWindow window, int step)
+    {
+        TextureTweenStyle style = styles.style();
+
+        if (styles.into() == null && style.isForwardDissipation())
+        {
+            return step > 0 && window.from() != null;
+        }
+
+        if (styles.into() == null && style.isReverseDissipation())
+        {
+            return step < TextureTransition.STEPS && window.to() != null;
+        }
+
+        return window.changes() && step > 0 && step < TextureTransition.STEPS;
+    }
+
+    private static TextureTransition side(TextureTweenStyle style, TransitionWindow window, int step, Link cut, String model)
     {
         if (style.mode() != TextureTweenMode.DIRECT_REPLACEMENT)
         {
-            return new TextureTransition(window.from(), window.to(), step, style);
+            TextureTransition made = new TextureTransition(window.from(), window.to(), step, style);
+
+            /* Only a dissipation looks at the surface: the other modes share their textures between models */
+            return style.mode() == TextureTweenMode.DISSIPATION ? made.over(model) : made;
         }
 
         /* The other image only tells the size of a transparent side */
@@ -191,9 +231,18 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             ModifierParamResolver.resolveFloatHost(context, maps, id, "pbr_glow_strength", tick, this.pbrGlowStrength.get()),
             lab,
             seus,
-            /* The dissipation, which these are for, is not one of the transitions yet */
-            false, 0.5F, 0.5F, 0.5F, 0F
+            ModifierParamResolver.resolveBooleanHost(context, maps, id, "replace", tick, this.replace.get()),
+            this.origin(context, maps, "origin_x", tick, this.originX.get()),
+            this.origin(context, maps, "origin_y", tick, this.originY.get()),
+            this.origin(context, maps, "origin_z", tick, this.originZ.get()),
+            ModifierParamResolver.resolveFloatHost(context, maps, id, "edge_hardness", tick, this.edgeHardness.get())
         );
+    }
+
+    /** An origin in hundredths, so a moving one makes a bounded number of waves. */
+    private float origin(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String param, float tick, float stored)
+    {
+        return Math.round(ModifierParamResolver.resolveFloatHost(context, maps, this.instanceId.get(), param, tick, stored) * 100F) / 100F;
     }
 
     private int channel(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String param, float tick, float stored)

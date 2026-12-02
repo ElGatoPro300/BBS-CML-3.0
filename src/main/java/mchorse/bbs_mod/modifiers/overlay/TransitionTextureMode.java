@@ -13,9 +13,10 @@ public enum TransitionTextureMode
     /** No transition: the image changes at the key, as in a Texture Overlay. */
     OFF("off", TextureTweenMode.DIRECT_REPLACEMENT),
     COLOR("color", TextureTweenMode.COLOR_BLEND),
-    PIXEL_DISSOLVE("pixel_dissolve", TextureTweenMode.PIXEL_DISSOLVE);
+    PIXEL_DISSOLVE("pixel_dissolve", TextureTweenMode.PIXEL_DISSOLVE),
+    DISSIPATION("dissipation", TextureTweenMode.DISSIPATION);
 
-    public static final List<String> OPTIONS = List.of(OFF.id, COLOR.id, PIXEL_DISSOLVE.id);
+    public static final List<String> OPTIONS = List.of(OFF.id, COLOR.id, PIXEL_DISSOLVE.id, DISSIPATION.id);
 
     public final String id;
     /** The mode of {@link TextureTweenMode} the generator runs. */
