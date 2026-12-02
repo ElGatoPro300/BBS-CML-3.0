@@ -172,7 +172,7 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 - **Origin** from -2 to 3 in the units of the box (P-G); the dot of the picker may leave the model.
 - **Untouched:** the reach of the tweens of the texture track (finding 2), which go away in TX6.
 - **Not covered:** body parts of a mob form hang from its origin, without bones; what is inside a framebuffer form does not take part; the 3D picker shows the owner only; animated body-part transforms are not followed (TX5c).
-- **Times of Array and Trail copies** (asked by the user): in the film copy pass, a tween of the texture track and a Texture Transition placed before the generator run at the time of each copy; after it, at the present unless "later modifiers use the copy's time". Two limits are older than this series and stay (see section 9).
+- **Times of Array and Trail copies** (asked by the user): in the film copy pass, a tween of the texture track and a Texture Transition placed before the generator run at the time of each copy; after it, at the present unless "later modifiers use the copy's time". Two limits were older than this series; the first is fixed since (see section 9).
 - **Check:** `python tools/check_texture_wave.py` (in the client; it also writes a small glTF and deletes it).
 
 ## 7. Open points
@@ -206,7 +206,7 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 - **Runtime textures** are per recipe; leaks and slot churn are the usual risk (the 64-slot LRU stays). A keyed intensity makes a new mix on each of its 255 steps.
 - **Replay-position origin** breaks the sharing of slots between instances (finding 4).
 - **Mob forms** stay 2D until TX5d.
-- **Array with a delay that does not delay the position** (the default): the modifiers after the Array run at the time of each copy whether or not "later modifiers use the copy's time" is on. `CopyTiming` leaves them out of its map (the copy has no age of its own) and the draw gives them the time of the pose. It is a matter of the Array, for every modifier, not changed here.
+- **Array with a delay that does not delay the position** (fixed after TX5a, for every modifier): the modifiers after the Array ran at the time of each copy whatever "later modifiers use the copy's time" said. `CopyTiming` now writes down every modifier after the generator of such a copy. Films that relied on the old behaviour need the option on.
 - **Previews of animation states** (form editor, live morphs): the copies re-run the modifiers at their own time, not the property tracks of the state, so a tween of the texture track shows the same moment in every copy there. A Texture Transition follows.
 - **Animated body-part transforms** are followed only at the snapshot keys (D-X12); between them the wave uses the last snapshot (the rest pose before the first). Unlike the outline gradient, which follows the live matrices, the tween texture is generated before the draw.
 - **Material tracks** multiply the number of tracks (forms x materials); only meshes have materials, cubic models have none.

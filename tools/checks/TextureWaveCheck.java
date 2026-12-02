@@ -342,11 +342,18 @@ public class TextureWaveCheck implements BBSAddonMod
         replay.contextModifiers.removeModifier(transition);
         replay.contextModifiers.addModifier(transition);
 
-        /*
-         * With the delay of the position, a modifier after the Array runs at the present unless the Array asks for the time of the
-         * copy. Without it, CopyTiming leaves it at the time of each copy either way: that is older than this check, which does
-         * not hold it.
-         */
+        /* A modifier after the Array runs at the present unless the Array asks for the time of the copy, delayed position or not */
+        List<Integer> posed = copies(replay, 15F);
+
+        check(posed.size() == 2 && posed.get(0).equals(posed.get(1)), "after an Array that only delays the pose it runs at the present " + posed);
+
+        array.laterUseCopyTime.set(true);
+
+        List<Integer> wanted = copies(replay, 15F);
+
+        check(wanted.size() == 2 && !wanted.get(0).equals(wanted.get(1)), "and at the time of each copy when it says so " + wanted);
+
+        array.laterUseCopyTime.set(false);
         array.delayPosition.set(true);
 
         List<Integer> after = copies(replay, 15F);

@@ -1,3 +1,6 @@
+import java.util.Map;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
+import mchorse.bbs_mod.modifiers.trail.CopyTiming;
 import mchorse.bbs_mod.modifiers.array.ArrayFitType;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -215,6 +218,24 @@ public class ArrayModifierCheck
             check(near(copy.time(), NOW) && copy.livePose() && near(copy.poseLag(), 3D * k) && near(copy.poseTime(NOW), NOW - 3D * k), "delay: the pose of the copy " + k + " runs " + 3 * k + " ticks behind");
             check(!copy.frozen() && copy.ages().isEmpty(), "delay: the copy " + k + " is not a stamp");
         }
+
+        /* The time of the modifiers of those copies: the ones before the Array at the delay, the ones after at the present unless asked */
+        VariablesModifier above = new VariablesModifier();
+        VariablesModifier below = new VariablesModifier();
+        ArrayModifier timed = new ArrayModifier();
+        List<Modifier> ordered = List.of(above, timed, below);
+        CopyInstance second = lagged.get(2);
+        Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, List.of(timed), second, NOW);
+
+        check(near(ticks.get(above), NOW - 6D) && near(ticks.get(below), NOW), "delay: before the Array at the copy's time, after it at the present");
+
+        timed.laterUseCopyTime.set(true);
+        ticks = CopyTiming.modifierTicks(ordered, List.of(timed), second, NOW);
+        check(near(ticks.get(above), NOW - 6D) && near(ticks.get(below), NOW - 6D), "delay: after the Array at the copy's time when it says so");
+
+        /* Under a Step the copies are planned a little behind the present: the option still gives the time their pose is shown at */
+        ticks = CopyTiming.modifierTicks(ordered, List.of(timed), second, NOW + 2D);
+        check(near(ticks.get(below), second.poseTime(NOW)), "delay: and under a Step it is the time of the pose");
 
         /* The delay of the position: the copy is the form as it was */
         List<CopyInstance> train = ArrayPlanner.plan(settings(ArrayFitType.FIXED_COUNT, 4, 0D, 1D, 0D, ArraySpace.LOCAL, 3D, true), host(id, null, null, null), NOW);
