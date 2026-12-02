@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Verschiebt diese Kopie entlang Y (Welt).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Verschiebung Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Verschiebt diese Kopie entlang Z (Welt).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Seitenlänge in Texeln der Blöcke, die bei einer Pixelauflösung gemeinsam wechseln (1 bis 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Seitenlänge in Texeln der Blöcke, die bei einer Pixelauflösung gemeinsam wechseln (1 bis 64). Jede Form kann in ihrer Spur der Zeitleiste einen eigenen Block haben.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Ob die gerade wechselnden Texel in der Blitzfarbe aufleuchten (1) oder nicht (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Farbe des Blitzes, jeder Kanal von 0 bis 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Wie aus einem Bild das nächste wird: aus (0, Wechsel am Keyframe), Farbe (1) oder Pixelauflösung (2). Zwischen zwei Keyframes dieses Werts blendet die eine Art in die andere über, gemäß der Interpolation des Keyframes.",

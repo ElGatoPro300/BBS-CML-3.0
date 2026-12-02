@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Memindahkan salinan ini sepanjang Y (dunia).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Geser Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Memindahkan salinan ini sepanjang Z (dunia).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Sisi dalam texel dari blok yang berganti bersama pada pelarutan piksel (1 sampai 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Sisi dalam texel dari blok yang berganti bersama pada pelarutan piksel (1 sampai 64). Setiap bentuk dapat memiliki bloknya sendiri pada treknya di linimasa.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Apakah texel yang sedang berubah menyala dengan warna kilatan (1) atau tidak (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Warna kilatan, tiap kanal dari 0 sampai 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Cara satu gambar berubah menjadi berikutnya: nonaktif (0, berganti di keyframe), warna (1), atau pelarutan piksel (2). Di antara dua keyframe nilai ini, satu cara melebur ke cara lainnya mengikuti interpolasi keyframe.",

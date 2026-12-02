@@ -42,6 +42,15 @@ public record TextureTweenStyle(
         edgeHardness = unit(edgeHardness);
     }
 
+    /** This style with blocks of another side. */
+    public TextureTweenStyle withBlockSize(int side)
+    {
+        return side == this.blockSize ? this : new TextureTweenStyle(
+            this.mode, this.reverse, side, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
+            this.labEmission, this.seusEmission, this.replace, this.originX, this.originY, this.originZ, this.edgeHardness
+        );
+    }
+
     /** A dissipation that leaves nothing of its first image instead of turning it into the second. */
     public boolean isForwardDissipation()
     {

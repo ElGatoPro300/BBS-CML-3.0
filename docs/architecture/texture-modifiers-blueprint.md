@@ -119,6 +119,14 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 - **Not in TX3:** the dissipation mode, `replace`, edge hardness and the origin (TX4). The panel shows every control whatever the mode. The texture track keeps its tween options until TX6.
 - **Checks:** `python tools/check_transition_window.py` (plain Java) and `python tools/check_texture_transition.py` (in the client: moving a key, blend, dissolve, empty side, two transitions stacked, mode and PBR format between keys, flash, rules, no leak).
 
+### Pixel block per form (after TX3, user request)
+
+- Textures of other resolutions need other blocks to look alike, so each form (owner and body parts) has a **Pixel block track** in its subgroup, path `instances/<id>/<bank>/block/<formId>`. With no keys the form takes `block_size` of the modifier; a new key starts with it. Rules on `block_size` reach both.
+- The materials of a form use the block of their form.
+- It is keyed only (like the images): the panel edits the shared value.
+- TX4 and TX5 must read the block per form too, in the shared space as well.
+- **Kept shared, on purpose:** mode, reverse, flash, PBR glow and format (a second Texture Transition with the Limb scope covers a form that needs another); timing is already per track and intensity per target; the origin is one for all (D-X7); edge hardness is a distance, not texels.
+
 ## 7. Open points
 
 | # | Question | Recommendation |

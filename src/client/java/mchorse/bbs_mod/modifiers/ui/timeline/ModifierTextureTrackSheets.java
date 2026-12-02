@@ -13,8 +13,10 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureTracks;
+import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -29,7 +31,7 @@ import java.util.TreeMap;
 
 /**
  * The tracks of a Texture Overlay in the timeline, under the group of the modifier, in a subgroup per form: the texture of the
- * form and one track per material of its model. The scope decides which forms there are: the Form scope lists the owner and every
+ * form and one track per material of its model; a Texture Transition adds the pixel block of the form. The scope decides which forms there are: the Form scope lists the owner and every
  * body part; the Limb scope the ones ticked in the list of the inspector. A track that has keys is always listed, so switching the
  * scope never hides data.
  */
@@ -62,6 +64,12 @@ final class ModifierTextureTrackSheets
 
             part.collapsed = layout != null && layout.isModifierTrackFolded(part.foldKey(), false);
             entry.getValue().forEach((id) -> part.add(sheet(maps, instanceId, bank, id, node, color)));
+
+            if (modifier instanceof TransitionTextureModifier transition)
+            {
+                part.add(blockSheet(maps, transition, bank, chain, color));
+            }
+
             group.add(part);
         }
     }
@@ -108,7 +116,36 @@ final class ModifierTextureTrackSheets
             }
         });
 
+        String blocks = ModifierKeyframePaths.bankPrefix(modifier.instanceId.get(), bank);
+
+        /* A form with keys of its block is listed too */
+        maps.forEachPath((path) ->
+        {
+            if (path.startsWith(blocks) && ModifierKeyframePaths.isBlockTrackPath(path) && !maps.get(path).isEmpty())
+            {
+                OverlayTextureTracks.Target form = OverlayTextureTracks.parse(ModifierKeyframePaths.extractBlockTrackTarget(path));
+
+                if (form != null)
+                {
+                    byChain.computeIfAbsent(form.chain(), (key) -> new LinkedHashSet<>());
+                }
+            }
+        });
+
         return byChain;
+    }
+
+    /** The pixel block of one form: with no keys the form takes the one of the modifier, which a new key starts with. */
+    private static UIKeyframeSheet blockSheet(ModifierKeyframeMaps maps, TransitionTextureModifier modifier, ModifierKeyframeBank bank, String chain, int color)
+    {
+        String path = ModifierKeyframePaths.blockTrackPath(modifier.instanceId.get(), bank, chain + LimbTarget.SELF_SEGMENT);
+        ValueFloat start = new ValueFloat(path, modifier.blockSize.get(), 1F, 64F);
+
+        start.setParent(modifier.blockSize);
+
+        return new UIKeyframeSheet(
+            path, UIKeys.FORMS_EDITORS_MODIFIERS_TRANSITION_TEXTURE.get("block_size"), color, false, maps.getOrCreate(path, KeyframeFactories.FLOAT), start
+        );
     }
 
     private static void addTree(Map<String, Set<String>> byChain, Form form, String chain)

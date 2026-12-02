@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Mozgatja ezt a másolatot Y mentén (világ).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Eltolás Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Mozgatja ezt a másolatot Z mentén (világ).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "A pixelfeloldásban együtt váltó blokkok oldalhossza texelben (1–64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "A pixelfeloldásban együtt váltó blokkok oldalhossza texelben (1–64). Minden alaknak lehet saját blokkja az idővonal sávjában.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Az éppen változó texelek felvillanjanak-e a villanás színével (1), vagy sem (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "A villanás színe, csatornánként 0 és 1 között.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Hogyan alakul egy kép a következővé: kikapcsolva (0, a kulcskockánál vált), szín (1) vagy pixelfeloldás (2). Az érték két kulcskockája között az egyik mód átúszik a másikba a kulcskocka interpolációja szerint.",

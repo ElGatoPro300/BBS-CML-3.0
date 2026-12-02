@@ -3115,7 +3115,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Desplaza esta copia en Y (mundo).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Traslación Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Desplaza esta copia en Z (mundo).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Lado en téxeles de los bloques que cambian a la vez en una disolución de píxeles (1 a 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Lado en téxeles de los bloques que cambian a la vez en una disolución de píxeles (1 a 64). Cada forma puede tener su propio bloque en su pista de la línea de tiempo.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Si los téxeles que están cambiando se iluminan con el color del destello (1) o no (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Color del destello, cada canal de 0 a 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Cómo una imagen se convierte en la siguiente: desactivada (0, cambia en el keyframe), color (1) o disolución de píxeles (2). Entre dos keyframes de este valor, una forma se funde con la otra siguiendo la interpolación del keyframe.",

@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Move esta cópia ao longo de Y (mundo).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Translação Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Move esta cópia ao longo de Z (mundo).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Lado em texels dos blocos que mudam em conjunto numa dissolução de píxeis (1 a 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Lado em texels dos blocos que mudam em conjunto numa dissolução de píxeis (1 a 64). Cada forma pode ter o seu próprio bloco na sua faixa da linha temporal.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Se os texels que estão a mudar se iluminam com a cor do flash (1) ou não (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Cor do flash, cada canal de 0 a 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Como uma imagem se transforma na seguinte: desativada (0, muda no keyframe), cor (1) ou dissolução de píxeis (2). Entre dois keyframes deste valor, um modo funde-se no outro segundo a interpolação do keyframe.",

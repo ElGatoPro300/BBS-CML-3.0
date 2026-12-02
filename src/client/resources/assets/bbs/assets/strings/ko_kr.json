@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "이 복사본을 Y축을 따라 이동합니다(월드).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "이동 Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "이 복사본을 Z축을 따라 이동합니다(월드).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "픽셀 디졸브에서 함께 바뀌는 블록의 한 변 길이(텍셀, 1~64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "픽셀 디졸브에서 함께 바뀌는 블록의 한 변 길이(텍셀, 1~64). 형태마다 타임라인의 자기 트랙에 별도의 블록을 둘 수 있습니다.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "바뀌는 중인 텍셀이 섬광 색으로 빛날지(1) 아닐지(0)를 정합니다.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "섬광의 색이며 각 채널은 0에서 1까지입니다.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "한 이미지가 다음 이미지로 변하는 방식입니다. 끄기(0, 키프레임에서 바뀜), 색상(1), 픽셀 디졸브(2). 이 값의 두 키프레임 사이에서는 키프레임의 보간에 따라 한 방식이 다른 방식으로 서서히 겹쳐 바뀝니다.",

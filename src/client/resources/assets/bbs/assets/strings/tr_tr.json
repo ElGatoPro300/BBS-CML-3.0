@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Bu kopyayı Y boyunca (dünya) taşır.",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Öteleme Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Bu kopyayı Z boyunca (dünya) taşır.",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Piksel çözünmesinde birlikte değişen blokların teksel cinsinden kenarı (1–64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Piksel çözünmesinde birlikte değişen blokların teksel cinsinden kenarı (1–64). Her form, zaman çizelgesindeki hattında kendi bloğuna sahip olabilir.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Değişmekte olan teksellerin parlama rengiyle aydınlanıp aydınlanmayacağı (1) ya da aydınlanmayacağı (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Parlamanın rengi, her kanal 0 ile 1 arasında.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Bir görüntünün sonrakine nasıl dönüştüğü: kapalı (0, anahtar karede değişir), renk (1) veya piksel çözünmesi (2). Bu değerin iki anahtar karesi arasında bir yöntem, karenin aradeğerlemesine göre diğerine karışır.",

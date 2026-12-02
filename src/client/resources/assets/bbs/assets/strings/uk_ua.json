@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Зсуває цю копію вздовж Y (світ).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Зсув Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Зсуває цю копію вздовж Z (світ).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Сторона в текселях блоків, що змінюються разом під час розчинення пікселів (від 1 до 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Сторона в текселях блоків, що змінюються разом під час розчинення пікселів (від 1 до 64). Кожна форма може мати власний блок на своїй доріжці часової шкали.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Чи підсвічуються тексели, що змінюються, кольором спалаху (1) чи ні (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Колір спалаху, кожен канал від 0 до 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Як одне зображення перетворюється на наступне: вимкнено (0, зміна на ключовому кадрі), колір (1) або розчинення пікселів (2). Між двома ключовими кадрами цього значення один спосіб плавно переходить в інший за інтерполяцією кадру.",

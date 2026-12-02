@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -163,6 +164,7 @@ public class TextureTransitionCheck implements BBSAddonMod
             checkEmptySide();
             checkDissolve();
             checkStack();
+            checkBlockPerForm();
             checkParameters();
             checkModeChange();
             checkFormatChange();
@@ -266,6 +268,39 @@ public class TextureTransitionCheck implements BBSAddonMod
         int[] block = texels(setup.pass(10F));
 
         check(count(block, block[0]) == SIDE * SIDE, "a block of the size of the image changes as one");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void checkBlockPerForm()
+    {
+        Setup setup = new Setup();
+        TransitionTextureModifier transition = setup.add(new TransitionTextureModifier());
+        BillboardForm child = new BillboardForm();
+        BodyPart part = new BodyPart("");
+
+        child.texture.set(blue);
+        part.setForm(child);
+        setup.form.parts.addBodyPart(part);
+        transition.mode.set((float) TransitionTextureMode.PIXEL_DISSOLVE.ordinal());
+
+        String id = transition.instanceId.get();
+        ModifierKeyframeBank bank = setup.maps.getActiveBank(id);
+        String formId = "bp/" + part.getUid() + "/self";
+
+        for (String track : new String[] {"self", formId})
+        {
+            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) setup.maps.getOrCreate(OverlayTextureTracks.pathOf(id, bank, track), KeyframeFactories.LINK);
+
+            channel.insert(0F, red);
+            channel.insert(20F, green);
+        }
+
+        ((KeyframeChannel<Float>) setup.maps.getOrCreate(ModifierKeyframePaths.blockTrackPath(id, bank, formId), KeyframeFactories.FLOAT)).insert(0F, (float) SIDE);
+
+        int[] own = texels(setup.pass(10F));
+        int[] parts = texels(child.texture.get());
+
+        check(count(own, own[0]) < SIDE * SIDE && count(parts, parts[0]) == SIDE * SIDE, "a body part with a block of its own dissolves with it, the others with the one of the modifier");
     }
 
     private static void checkStack()

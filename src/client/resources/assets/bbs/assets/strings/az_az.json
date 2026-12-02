@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Bu nüsxəni Y boyunca (dünya) hərəkət etdirir.",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Sürüşdür Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Bu nüsxəni Z boyunca (dünya) hərəkət etdirir.",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Piksel həllolmasında birlikdə dəyişən blokların teksellə tərəfi (1–64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Piksel həllolmasında birlikdə dəyişən blokların teksellə tərəfi (1–64). Hər formanın zaman xəttindəki zolağında öz bloku ola bilər.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Dəyişməkdə olan tekselların parıltı rəngi ilə işıqlanıb-işıqlanmaması (1 və ya 0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Parıltının rəngi, hər kanal 0-dan 1-ə qədər.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Bir şəklin növbətisinə necə çevrildiyi: söndürülüb (0, açar kadrda dəyişir), rəng (1) və ya piksel həllolması (2). Bu dəyərin iki açar kadrı arasında bir üsul kadrın interpolyasiyasına uyğun olaraq digərinə qarışır.",

@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "يحرّك هذه النسخة على طول Y (العالم).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "إزاحة Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "يحرّك هذه النسخة على طول Z (العالم).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "طول ضلع الكتل التي تتبدل معًا في إذابة البكسلات بالتكسل (من 1 إلى 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "طول ضلع الكتل التي تتبدل معًا في إذابة البكسلات بالتكسل (من 1 إلى 64). يمكن أن يكون لكل شكل كتلته الخاصة في مساره على الخط الزمني.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "هل تضيء التكسلات المتغيرة بلون الوميض (1) أم لا (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "لون الوميض، كل قناة من 0 إلى 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "كيف تتحول الصورة إلى التالية: معطّل (0، تتبدل عند الإطار المفتاحي)، لون (1) أو إذابة البكسلات (2). بين إطارين مفتاحيين لهذه القيمة تتلاشى طريقة في الأخرى وفق استيفاء الإطار المفتاحي.",

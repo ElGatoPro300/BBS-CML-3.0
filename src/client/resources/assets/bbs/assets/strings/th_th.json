@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "ย้ายสำเนานี้ตาม Y (โลก)",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "เลื่อน Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "ย้ายสำเนานี้ตาม Z (โลก)",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "ความยาวด้านเป็นเท็กเซลของบล็อกที่เปลี่ยนพร้อมกันในการละลายพิกเซล (1 ถึง 64)",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "ความยาวด้านเป็นเท็กเซลของบล็อกที่เปลี่ยนพร้อมกันในการละลายพิกเซล (1 ถึง 64) แต่ละฟอร์มมีบล็อกของตัวเองได้ในแทร็กของมันบนไทม์ไลน์",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "เท็กเซลที่กำลังเปลี่ยนจะสว่างด้วยสีแสงวาบ (1) หรือไม่ (0)",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "สีของแสงวาบ แต่ละช่องตั้งแต่ 0 ถึง 1",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "วิธีที่รูปหนึ่งกลายเป็นรูปถัดไป: ปิด (0 เปลี่ยนที่คีย์เฟรม) สี (1) หรือละลายพิกเซล (2) ระหว่างคีย์เฟรมสองอันของค่านี้ วิธีหนึ่งจะจางเข้าสู่อีกวิธีตามการอินเทอร์โพเลตของคีย์เฟรม",

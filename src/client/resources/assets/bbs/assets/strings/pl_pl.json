@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Przesuwa tę kopię wzdłuż Y (świat).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Przesunięcie Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Przesuwa tę kopię wzdłuż Z (świat).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Bok w tekselach bloków, które zmieniają się razem przy rozpuszczaniu pikseli (od 1 do 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Bok w tekselach bloków, które zmieniają się razem przy rozpuszczaniu pikseli (od 1 do 64). Każda forma może mieć własny blok na swojej ścieżce osi czasu.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Czy zmieniające się teksele rozświetlają się kolorem błysku (1), czy nie (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Kolor błysku, każdy kanał od 0 do 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Jak obraz zmienia się w następny: wyłączone (0, zmiana na klatce kluczowej), kolor (1) lub rozpuszczanie pikseli (2). Między dwiema klatkami kluczowymi tej wartości jeden sposób przenika w drugi zgodnie z interpolacją klatki.",

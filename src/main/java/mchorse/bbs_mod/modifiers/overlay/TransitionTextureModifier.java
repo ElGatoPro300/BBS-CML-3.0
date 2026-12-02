@@ -80,6 +80,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
 
         return (path, opacity, useBelow) ->
         {
+            int block = this.blockOf(maps, path, tick, styles.style().blockSize());
             KeyframeChannel<Link> channel = (KeyframeChannel<Link>) maps.get(path);
             TransitionWindow window = TransitionWindow.at(channel, tick);
 
@@ -91,11 +92,11 @@ public class TransitionTextureModifier extends OverlayTextureModifier
                 {
                     /* What a side with no tween shows: the track as an overlay reads it */
                     Link cut = OverlayTextureTracks.sample(context, maps, path, tick);
-                    TextureTransition transition = side(styles.style(), window, step, cut);
+                    TextureTransition transition = side(styles.style().withBlockSize(block), window, step, cut);
 
                     if (styles.into() != null)
                     {
-                        transition = transition.into(side(styles.into(), window, step, cut), styles.mix());
+                        transition = transition.into(side(styles.into().withBlockSize(block), window, step, cut), styles.mix());
                     }
 
                     return new TextureLayer(null, opacity, useBelow, transition);
@@ -114,6 +115,34 @@ public class TransitionTextureModifier extends OverlayTextureModifier
 
             return plain.read(path, opacity, useBelow);
         };
+    }
+
+    /**
+     * The pixel block of the form a texture track belongs to: the keys of the block track of the form, with what the rules write
+     * over the block size, or {@code shared}, the one of the modifier, while the form has none. Textures of other resolutions
+     * need other blocks to look alike.
+     */
+    private int blockOf(ModifierKeyframeMaps maps, String path, float tick, int shared)
+    {
+        OverlayTextureTracks.Target target = OverlayTextureTracks.parse(ModifierKeyframePaths.extractTextureTrackTarget(path));
+
+        if (target == null)
+        {
+            return shared;
+        }
+
+        String id = this.instanceId.get();
+        KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.blockTrackPath(id, maps.getActiveBank(id), target.formId()));
+
+        if (channel == null || channel.isEmpty())
+        {
+            return shared;
+        }
+
+        double keyed = ((Number) channel.interpolate(tick)).doubleValue();
+        ModifierOverrides overrides = maps.getEvaluationOverrides();
+
+        return (int) Math.round(overrides == null ? keyed : overrides.apply(id, "block_size", ValueType.INT, keyed));
     }
 
     private static TextureTransition side(TextureTweenStyle style, TransitionWindow window, int step, Link cut)

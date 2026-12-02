@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "این نسخه را در امتداد Y (جهان) حرکت می‌دهد.",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "جابه‌جایی Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "این نسخه را در امتداد Z (جهان) حرکت می‌دهد.",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "طول ضلع بلوک‌هایی که در حل‌شدن پیکسل‌ها با هم عوض می‌شوند، بر حسب تکسل (1 تا 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "طول ضلع بلوک‌هایی که در حل‌شدن پیکسل‌ها با هم عوض می‌شوند، بر حسب تکسل (1 تا 64). هر شکل می‌تواند در ترک خودش روی خط زمان بلوک جداگانه داشته باشد.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "این‌که تکسل‌های در حال تغییر با رنگ درخشش روشن شوند (1) یا نه (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "رنگ درخشش، هر کانال از 0 تا 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "این‌که یک تصویر چگونه به بعدی تبدیل می‌شود: خاموش (0، روی کلیدفریم عوض می‌شود)، رنگ (1) یا حل‌شدن پیکسل‌ها (2). میان دو کلیدفریم این مقدار، یک شیوه با درون‌یابی کلیدفریم در شیوهٔ دیگر محو می‌شود.",

@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "沿 Y（世界）移动此副本。",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "平移 Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "沿 Z（世界）移动此副本。",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "像素溶解中一起切换的像素块边长（以纹素计，1 到 64）。",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "像素溶解中一起切换的像素块边长（以纹素计，1 到 64）。每个形态可以在时间轴中自己的轨道上使用单独的像素块。",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "正在变化的纹素是否以闪光颜色亮起（1 是，0 否）。",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "闪光颜色，每个通道从 0 到 1。",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "图像变为下一张的方式：关闭（0，在关键帧处切换）、颜色（1）或像素溶解（2）。在该数值的两个关键帧之间，按关键帧的插值从一种方式渐变为另一种方式。",

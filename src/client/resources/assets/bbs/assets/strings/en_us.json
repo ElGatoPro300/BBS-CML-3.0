@@ -3115,7 +3115,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Moves this copy along Y (world).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Translate Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Moves this copy along Z (world).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Side in texels of the blocks that change together in a pixel dissolve (1 to 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Side in texels of the blocks that change together in a pixel dissolve (1 to 64). Each form can have its own block in its track of the timeline.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Whether the texels that are changing light up with the color of the flash (1) or not (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Color of the flash, each channel from 0 to 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "How an image turns into the next: off (0, it changes at the key), color (1) or pixel dissolve (2). Between two keys of this value, one way fades into the other, following the interpolation of the key.",

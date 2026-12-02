@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "Déplace cette copie le long de Y (monde).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "Translation Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "Déplace cette copie le long de Z (monde).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Côté en texels des blocs qui changent ensemble dans une dissolution des pixels (1 à 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "Côté en texels des blocs qui changent ensemble dans une dissolution des pixels (1 à 64). Chaque forme peut avoir son propre bloc dans sa piste de la ligne de temps.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Si les texels qui changent s'illuminent de la couleur du flash (1) ou non (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Couleur du flash, chaque canal de 0 à 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Comment une image devient la suivante : désactivée (0, elle change sur l'image clé), couleur (1) ou dissolution des pixels (2). Entre deux images clés de cette valeur, un mode se fond dans l'autre en suivant l'interpolation de l'image clé.",

@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "اس نقل کو Y کے ساتھ (دنیا) حرکت دیتا ہے۔",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "منتقل کریں Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "اس نقل کو Z کے ساتھ (دنیا) حرکت دیتا ہے۔",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "پکسل تحلیل میں ایک ساتھ بدلنے والے بلاکس کی ضلع کی لمبائی ٹیکسلز میں (1 سے 64)۔",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "پکسل تحلیل میں ایک ساتھ بدلنے والے بلاکس کی ضلع کی لمبائی ٹیکسلز میں (1 سے 64)۔ ہر شکل ٹائم لائن پر اپنے ٹریک میں اپنا الگ بلاک رکھ سکتی ہے۔",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "بدلتے ہوئے ٹیکسلز چمک کے رنگ سے روشن ہوں (1) یا نہیں (0)۔",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "چمک کا رنگ، ہر چینل 0 سے 1 تک۔",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "ایک تصویر اگلی میں کیسے بدلتی ہے: بند (0، کی فریم پر بدلتی ہے)، رنگ (1) یا پکسل تحلیل (2)۔ اس قدر کے دو کی فریمز کے درمیان ایک طریقہ کی فریم کی انٹرپولیشن کے مطابق دوسرے میں گھل جاتا ہے۔",

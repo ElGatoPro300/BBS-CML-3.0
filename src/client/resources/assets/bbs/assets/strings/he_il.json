@@ -3111,7 +3111,7 @@
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_y.description": "מזיז את העותק הזה לאורך Y (עולם).",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z": "הזזה Z",
     "bbs.ui.forms.editors.modifiers.var.trail.transform.translate_z.description": "מזיז את העותק הזה לאורך Z (עולם).",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "אורך הצלע בטקסלים של הבלוקים שמתחלפים יחד בהמסת פיקסלים (1 עד 64).",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.block_size.description": "אורך הצלע בטקסלים של הבלוקים שמתחלפים יחד בהמסת פיקסלים (1 עד 64). לכל צורה יכול להיות בלוק משלה במסלול שלה בציר הזמן.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "האם הטקסלים שמשתנים נדלקים בצבע ההבזק (1) או לא (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "צבע ההבזק, כל ערוץ מ־0 עד 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "איך תמונה הופכת לבאה: כבוי (0, מתחלפת בפריים המפתח), צבע (1) או המסה של פיקסלים (2). בין שני פריימי מפתח של הערך הזה, שיטה אחת נמוגה אל האחרת לפי האינטרפולציה של פריים המפתח.",

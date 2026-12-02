@@ -40,6 +40,7 @@ public final class ModifierKeyframePaths
     private static final String BINDINGS_SEGMENT = "bindings";
     private static final String VAR_SEGMENT = "var";
     private static final String POSE_SEGMENT = "pose";
+    private static final String BLOCK_SEGMENT = "block";
     private static final String TEXTURE_SEGMENT = "texture";
     public static final String SCOPE_FORM = "form";
     public static final String SCOPE_LIMB = "limb";
@@ -487,7 +488,8 @@ public final class ModifierKeyframePaths
     {
         return MASK_SEGMENT.equals(segment) || SCOPE_SEGMENT.equals(segment)
             || TARGETS_SEGMENT.equals(segment) || REPLAY_SEGMENT.equals(segment)
-            || VAR_SEGMENT.equals(segment) || POSE_SEGMENT.equals(segment) || TEXTURE_SEGMENT.equals(segment);
+            || VAR_SEGMENT.equals(segment) || POSE_SEGMENT.equals(segment) || TEXTURE_SEGMENT.equals(segment)
+            || BLOCK_SEGMENT.equals(segment);
     }
 
     /**
@@ -553,13 +555,32 @@ public final class ModifierKeyframePaths
         return isTextureTrackPath(path) ? extractParamId(path).substring(TEXTURE_SEGMENT.length() + 1) : "";
     }
 
+    /** The pixel block of one form of a Texture Transition: {@code …/block/&lt;formId&gt;}. */
+    public static String blockTrackPath(String instanceId, ModifierKeyframeBank bank, String formId)
+    {
+        return formId == null || formId.isEmpty() ? "" : path(instanceId, bank, BLOCK_SEGMENT + SEPARATOR + formId);
+    }
+
+    public static boolean isBlockTrackPath(String path)
+    {
+        String relative = extractParamId(path);
+
+        return relative.startsWith(BLOCK_SEGMENT + SEPARATOR) && relative.length() > BLOCK_SEGMENT.length() + 1;
+    }
+
+    /** Form id of a {@code block/<formId>} channel, or an empty string. */
+    public static String extractBlockTrackTarget(String path)
+    {
+        return isBlockTrackPath(path) ? extractParamId(path).substring(BLOCK_SEGMENT.length() + 1) : "";
+    }
+
     /**
-     * A track of its own under an Overlay (a pose or a texture track): edited with the plain editor of its factory, and not
+     * A track of its own under an Overlay (a pose, a texture or a block track): edited with the plain editor of its factory, and not
      * part of the column of the package row.
      */
     public static boolean isOverlayTrackPath(String path)
     {
-        return isPoseTrackPath(path) || isTextureTrackPath(path);
+        return isPoseTrackPath(path) || isTextureTrackPath(path) || isBlockTrackPath(path);
     }
 
     /**
