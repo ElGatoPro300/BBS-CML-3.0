@@ -178,6 +178,19 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         return MobDefaultTextureResolver.resolve(this.entity, this.form);
     }
 
+    /** The main texture the mob has on its own, found without drawing it, or {@code null}. */
+    public Link getPrimaryTexture()
+    {
+        if (MinecraftClient.getInstance().world == null)
+        {
+            return null;
+        }
+
+        this.ensureEntity();
+
+        return this.entity == null ? null : MobDefaultTextureResolver.primary(this.entity);
+    }
+
     @Override
     public List<String> getBones()
     {

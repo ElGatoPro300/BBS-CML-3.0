@@ -143,10 +143,10 @@ public class OverlayTextureCheck implements BBSAddonMod
 
         overlay.envelope.set(0.49F);
         setup.pass(6F);
-        check(BASE.equals(setup.owner.texture.get()), "under half intensity the layer does not show");
+        check(BASE.equals(setup.owner.texture.get()), "an image that cannot be mixed does not show under half intensity");
         overlay.envelope.set(0.5F);
         setup.pass(6F);
-        check(FIRST.equals(setup.owner.texture.get()), "from half intensity it shows");
+        check(FIRST.equals(setup.owner.texture.get()), "and shows whole from half intensity");
         overlay.envelope.set(1F);
 
         setup.lay(overlay, "self", 10F, ModifierLinks.NONE);

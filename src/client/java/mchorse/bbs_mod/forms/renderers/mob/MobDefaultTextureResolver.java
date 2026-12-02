@@ -69,7 +69,7 @@ public final class MobDefaultTextureResolver
 
         if (captured.isEmpty())
         {
-            return resolvePrimaryFallback(entity);
+            return primary(entity);
         }
 
         if (captured.size() == 1)
@@ -166,8 +166,9 @@ public final class MobDefaultTextureResolver
         return id;
     }
 
+    /** The texture the renderer of the entity gives for it. */
     @SuppressWarnings("unchecked")
-    private static Link resolvePrimaryFallback(Entity entity)
+    public static Link primary(Entity entity)
     {
         try
         {

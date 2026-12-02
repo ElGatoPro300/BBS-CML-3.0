@@ -2,7 +2,10 @@ package mchorse.bbs_mod.utils.keyframes.texture;
 
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+
+import java.util.List;
 
 public final class TextureTweenBridge
 {
@@ -17,6 +20,9 @@ public final class TextureTweenBridge
         Link getTween(Link a, Link b, float x, Keyframe<?> keyframe, ModelForm activeForm);
 
         Link recoverPersistentSource(Link link, Link preferred, Link fallback);
+
+        /** The texture of a value with layers over it. */
+        TextureResult compose(ValueLink target, Link below, List<TextureLayer> layers);
     }
 
     private TextureTweenBridge()
@@ -81,6 +87,26 @@ public final class TextureTweenBridge
         }
 
         return null;
+    }
+
+    /**
+     * The texture of a value with layers over it. Without an evaluator nothing can be mixed: a layer that covers everything, or
+     * else the topmost one from half opacity up, is shown whole.
+     *
+     * @param below  what the value holds under the layers
+     * @param layers bottom first
+     */
+    public static TextureResult compose(ValueLink target, Link below, List<TextureLayer> layers)
+    {
+        if (evaluator != null)
+        {
+            return evaluator.compose(target, below, layers);
+        }
+
+        TextureRecipe recipe = TextureRecipe.of(below, layers, (link) -> false);
+        Link shown = recipe.isPlain() ? recipe.base() : recipe.fallback();
+
+        return new TextureResult(shown, shown);
     }
 
     public static Link getTween(Link a, Link b, float x, Keyframe<?> keyframe)

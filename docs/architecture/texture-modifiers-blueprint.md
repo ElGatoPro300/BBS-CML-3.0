@@ -1,6 +1,6 @@
 # Texture modifiers (Texture Overlay, Texture Transition) — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-01). TX1 implemented (2026-12-02), not checked visually in game; TX2 onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-01). TX1 and TX2 implemented (2026-12-02), not checked visually in game; TX3 onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
 > Related: [overlay-modifiers-blueprint.md](overlay-modifiers-blueprint.md) (the Overlay category, per-target tracks, limb selector without bones), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the universal `time` target), [color-mask-replay-space-blueprint.md](color-mask-replay-space-blueprint.md) (a volume placed at the position of a replay), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md).
 > Reference code: BBSPPP (`https://github.com/Gbeic/BBSPPP`, MIT, credited in `src/main/resources/licenses/BBSPPP.md`). It was read in full: it has **no tween parameter that 3.0 lacks** (3.0 added `replace`, `edge hardness`, the PBR format and block sizes 1–64 on top of it). The only thing the fork has and 3.0 does not is the audio `.srt` export, which is unrelated and not part of this blueprint.
 
@@ -68,7 +68,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | Phase | Level | Claude effort | Content | Done when |
 |---|---|---|---|---|
 | **TX1** ✅ | **H** | high | **Texture Overlay, replace composition.** Category entry, type, per-form and per-material keyed Link tracks (`texture/<targetId>[/<material>]`), Form and Limb scopes (no bones), the Link layer hook in the property pass, last-non-null-wins per target, `envelope` as a gate (>= 0.5, as the pose overlay texture), strings (22 languages), `time` check, gate check. No pixels generated. | A texture track of a modifier changes the texture of the owner form and of a body part, in a film and in an animation state; the base track under it still works when the modifier is off. |
-| **TX2** | **VH** | xhigh | **Composition in one pass.** `TextureLayer` / `TextureRecipe`, alpha-over with `envelope` as opacity, `use_below`, PBR companions, recipe-keyed slots, pixels only when needed, runtime-link sources solved by the recipe. Pure check of the composition. | Two layers composite with alpha; a plain replace layer costs no pixels; no texture leak across many frames. |
+| **TX2** ✅ | **VH** | xhigh | **Composition in one pass.** `TextureLayer` / `TextureRecipe`, alpha-over with `envelope` as opacity, `use_below`, PBR companions, recipe-keyed slots, pixels only when needed, runtime-link sources solved by the recipe. Pure check of the composition. | Two layers composite with alpha; a plain replace layer costs no pixels; no texture leak across many frames. |
 | **TX3** | **H** | high | **Texture Transition (non-spatial modes).** The modifier with the keyed parameters; color blend and pixel dissolve over the segment window of its own tracks; held-dissipation rule moved from `KeyframeSegment`; duration follows the keys. | Moving two keys changes the transition length; two Transitions stacked behave as D-X2; Variables can drive a parameter. |
 | **TX4** | **M** | medium | **Dissipation on model forms (own space).** Dissipation, flash, reverse, replace, edge hardness, PBR glow; origin numbers, keyed; origin quantization and cached thresholds; the picker as a helper. Uses the map of each model form as today. | A dissipation on the owner form and on a body part that is a model form, each on its own box. |
 | **TX5-0** | **M** (read-only) | medium | Settle P-F: how to get the `partToOwner` of every part **at a given tick without drawing** (candidates: the form/pose evaluation the Trail freeze already runs at a shifted tick, `TrailCopies.ShiftedFrames`; or a capture made in the editor when the snapshot key is added and stored in the key). Also read how mesh materials reach `ModelBindingGeometry`. Findings written here. | P-F answered with the code that backs it. |
@@ -86,10 +86,26 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 - **Layer hook:** `ValueLink` has two transient layer slots (REPLAY, STATE; the state one wins) that `get()` reads above the runtime and stored value. Nothing is written to the value, so switching the modifier off brings the base track back. A film pass clears its slot before walking the stack; animation states stack (`stackPropertyOverlays`) and `StatePlayer#resetValues` clears their slot, except while a Trail copy holds the form. TX2 replaces what is put in the slot (a generated image), not the slot.
 - **Track ids:** the `self` id of the form (`self`, `bp/<uid>/self`), plus `/<ValueMaterials.key(material)>` for a material.
 - **Pass-through (P-D):** no keys, before the first key, or a key with no image leaves what is below. An inserted key starts with no image.
-- **Gate:** `weight × envelope × state blend >= 0.5`. The last layer of the stack with an image wins for each texture.
+- **Gate (replaced by TX2, see below):** `weight × envelope × state blend >= 0.5`; the last layer of the stack with an image won.
 - **Advisory:** a form with no texture of its own shows the type-specific incompatibility notice; its body parts can still be reached.
 - **Check:** `python tools/check_overlay_texture.py` (runs inside the client; Gradle exits 0 either way, so read the PASS / FAIL line).
 - **Not covered by TX1:** alpha composition and `envelope` as opacity (TX2); the texture track of the form still has its tween options until TX6.
+
+### TX2 as built
+
+- **Domain** (`utils/keyframes/texture/`): `TextureLayer` (image, opacity in 255 steps, `useBelow`), `TextureLayerStack` (film layers under state layers, one per modifier, so laying twice in a frame adds nothing), `TextureRecipe` (drops what cannot be seen), `TextureComposition` (texel maths and the one-pass loop), `TextureResult` (what to draw with, and the **foundation** it is a variant of). `TextureTweenBridge.Evaluator#compose` is the way to the client.
+- **When it happens:** `ValueLink` keeps the layers and mixes **when the texture is read** (`get()`), so the image underneath is the one of that moment, a tween of the base track included.
+- **Client** (`graphics/texture/tween/`): `TextureRuntimeSlots` (the 64-slot pool, now shared by tweens and mixes; a dropped slot also drops the extruded mesh), `TextureLayerComposer` (one slot per recipe), `TextureLayerFallbacks`.
+- **Parameter `use_below`** (keyed, Variables target), **on by default**: an Overlay paints over. On: transparent texels show what is below. Off: the image takes its place, transparency included, and an intensity under 1 fades from one to the other.
+- **`envelope`** (times scope weight and state blend) is the opacity.
+- **No texels made** when a layer is full and either `use_below` is off or the image has no transparent texel: the image's own link is returned.
+- **Nothing underneath** (a texture the form does not set): the model's texture, the material's own, or the mob's main texture; other forms are transparent there.
+- **Materials of a model:** a mix on the main texture leaves them with their own textures (D-X6); an image that covers everything counts as the texture, as a key of the texture track does.
+- **PBR companions (P-E):** each layer takes of `_n` / `_s` the share of the resulting color that comes from it, which is "the layer wins where it is opaque" and blends in between. To check with a shader pack.
+- **Size:** the shape of the bottom image at the finest resolution of all, so a billboard keeps its shape.
+- **Cannot be mixed** (missing file, animated image with `.mcmeta`, video, call off the render thread): the topmost layer from half intensity up is shown whole.
+- **Runtime-link sources:** `TextureManager#getPixels` reads them from their slot (extruded forms and outlines read composed textures too); a runtime link that reaches the texture track is turned back into its base, as tween links were.
+- **Checks:** `python tools/check_texture_composition.py` (plain Java) and `python tools/check_texture_layers.py` (in the client, real images: two layers with alpha, no texels for a covering layer, no leak over 500 frames, tweens still made, a model's default texture underneath). Material and mob fallbacks have no check.
 
 ## 7. Open points
 
@@ -101,7 +117,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | P-F | **How the matrices of a snapshot are obtained.** **Decided (user): try option 1 first** (evaluate from the film at the key's tick, nothing stored in the key); TX5-0 checks it, and capturing in the editor and storing in the key is the fallback if it is not viable. | Written. |
 | P-G | Origin range beyond the box. | Allow about -2 to 3 in the box's units (a part can be above or beside the owner). |
 | P-D | Layer image before the first key or with an empty link. | **Applied in TX1 as recommended:** the layer passes `R` through. |
-| P-E | How PBR companions (`_n`, `_s`) follow a composition. | The layer wins where its alpha is non-zero; with `use_below`, `R` fills the rest. Check with a shader pack. |
+| P-E | How PBR companions (`_n`, `_s`) follow a composition. | **Applied in TX2:** by the share of the color that comes from each layer (see "TX2 as built"). Still to check with a shader pack. |
 
 ## 8. Verification list (to refine)
 
@@ -118,7 +134,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 ## 9. Risks and limits
 
 - **CPU cost** grows with layers x texels; mitigated by "pixels only when needed", quantized steps and cached thresholds. To measure with 3 layers on a 256x256 texture and 8 body parts.
-- **Runtime textures** are per recipe; leaks and slot churn are the usual risk (the 64-slot LRU stays).
+- **Runtime textures** are per recipe; leaks and slot churn are the usual risk (the 64-slot LRU stays). A keyed intensity makes a new mix on each of its 255 steps.
 - **Replay-position origin** breaks the sharing of slots between instances (finding 4).
 - **Mob forms** stay 2D until TX5c.
 - **Animated body-part transforms** are followed only at the snapshot keys (D-X12); between them the wave uses the last snapshot (the rest pose before the first). Unlike the outline gradient, which follows the live matrices, the tween texture is generated before the draw.

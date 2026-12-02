@@ -134,7 +134,8 @@ public class FormEditorBodyPartActions
             BodyPart facePart = new BodyPart("");
             BodyPart eyesPart = new BodyPart("");
 
-            face.texture.set(parent.texture.get());
+            /* The stored one: what is shown may be a runtime texture, which must not be saved */
+            face.texture.set(parent.texture.getOriginalValue());
 
             if (face.texture.get() == null)
             {

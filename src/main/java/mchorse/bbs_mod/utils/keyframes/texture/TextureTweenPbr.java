@@ -266,7 +266,7 @@ public final class TextureTweenPbr
         return out;
     }
 
-    private static int interpolateNormalPixel(int rgbaA, int rgbaB, float t, int albedoAlpha)
+    static int interpolateNormalPixel(int rgbaA, int rgbaB, float t, int albedoAlpha)
     {
         float clampedT = TextureTweenMask.clamp01(t);
 
@@ -307,7 +307,7 @@ public final class TextureTweenPbr
         return (outR << 24) | (outG << 16) | (outB << 8) | outA;
     }
 
-    private static int lerpRawRgba(int rgbaA, int rgbaB, float t)
+    static int lerpRawRgba(int rgbaA, int rgbaB, float t)
     {
         float clampedT = TextureTweenMask.clamp01(t);
         int aR = (rgbaA >>> 24) & 0xFF;
@@ -328,7 +328,7 @@ public final class TextureTweenPbr
         return (outR << 24) | (outG << 16) | (outB << 8) | outA;
     }
 
-    private static int sanitizeLabPbrEmissive(int alpha)
+    static int sanitizeLabPbrEmissive(int alpha)
     {
         return alpha == 255 ? 0 : clampByte(alpha);
     }

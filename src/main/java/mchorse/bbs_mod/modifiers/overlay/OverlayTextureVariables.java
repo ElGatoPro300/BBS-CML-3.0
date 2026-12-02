@@ -6,8 +6,8 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import java.util.List;
 
 /**
- * The variables a Texture Overlay exposes: the intensity (the layer shows from one half up) and the switch. The images are
- * keys, which no rule can write.
+ * The variables a Texture Overlay exposes: the intensity (the opacity of its images), whether it uses what is below and the
+ * switch. The images are keys, which no rule can write.
  */
 public final class OverlayTextureVariables
 {
@@ -23,7 +23,11 @@ public final class OverlayTextureVariables
         "enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.enabled", DESCRIPTION
     );
 
-    public static final List<ExposedVariable> ALL = List.of(ENVELOPE, ENABLED);
+    public static final ExposedVariable USE_BELOW = ExposedVariable.instance(
+        "use_below", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.use_below", PREFIX + "use_below.description"
+    );
+
+    public static final List<ExposedVariable> ALL = List.of(ENVELOPE, USE_BELOW, ENABLED);
 
     private OverlayTextureVariables()
     {

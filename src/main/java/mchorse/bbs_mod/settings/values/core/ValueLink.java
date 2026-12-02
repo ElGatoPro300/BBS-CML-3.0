@@ -3,6 +3,9 @@ package mchorse.bbs_mod.settings.values.core;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureLayerStack;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 
 public class ValueLink extends BaseKeyframeFactoryValue<Link>
 {
@@ -12,9 +15,8 @@ public class ValueLink extends BaseKeyframeFactoryValue<Link>
         REPLAY, STATE
     }
 
-    /* Images a Texture Overlay shows instead of the value for the length of a frame; never stored, never copied */
-    private transient Link replayLayer;
-    private transient Link stateLayer;
+    /* Images a Texture Overlay lays over the value for the length of a frame; never stored, never copied */
+    private transient TextureLayerStack layers;
 
     public ValueLink(String id, Link defaultValue)
     {
@@ -22,30 +24,55 @@ public class ValueLink extends BaseKeyframeFactoryValue<Link>
     }
 
     /**
-     * Lays an image over the value, or takes it away with {@code null}. The value and the runtime value of its tracks stay as they
-     * are underneath.
+     * Lays an image over the value. The value and the runtime value of its tracks stay as they are underneath. A later layer of
+     * the same kind goes on top; laying again for the same {@code owner} changes its layer.
      */
-    public void setLayer(Layer layer, Link link)
+    public void putLayer(Layer kind, Object owner, TextureLayer layer)
     {
-        if (layer == Layer.STATE)
+        if (this.layers == null)
         {
-            this.stateLayer = link;
+            this.layers = new TextureLayerStack();
         }
-        else
+
+        this.layers.put(kind == Layer.STATE, owner, layer);
+    }
+
+    /** Takes away every layer of one kind. */
+    public void clearLayers(Layer kind)
+    {
+        if (this.layers != null)
         {
-            this.replayLayer = link;
+            this.layers.clear(kind == Layer.STATE);
         }
     }
 
     @Override
     public Link get()
     {
-        if (this.stateLayer != null)
+        Link below = super.get();
+
+        if (this.layers == null || this.layers.isEmpty())
         {
-            return this.stateLayer;
+            return below;
         }
 
-        return this.replayLayer != null ? this.replayLayer : super.get();
+        return TextureTweenBridge.compose(this, below, this.layers.layers()).link();
+    }
+
+    /**
+     * The image {@link #get()} is a variant of: the one that covers everything when a single one does, else what is under the
+     * layers that mix. Without layers it is the value.
+     */
+    public Link getFoundation()
+    {
+        Link below = super.get();
+
+        if (this.layers == null || this.layers.isEmpty())
+        {
+            return below;
+        }
+
+        return TextureTweenBridge.compose(this, below, this.layers.layers()).foundation();
     }
 
     @Override

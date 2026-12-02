@@ -287,7 +287,11 @@ public class TextureManager implements IWatchDogListener
     {
         Pixels pixels;
 
-        if (link instanceof MultiLink)
+        if (TextureTweenManager.isRuntimeLink(link))
+        {
+            pixels = TextureTweenManager.get().copyPixels(link);
+        }
+        else if (link instanceof MultiLink)
         {
             pixels = MultiLinkThread.getStreamForMultiLink((MultiLink) link);
         }

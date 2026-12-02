@@ -11,20 +11,18 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * What a Texture Overlay does in the property pass: each of its tracks that has an image at the tick lays it over the texture it
- * names, when the form of that texture is in scope. A texture cannot be half shown here, so the layer acts from a strength of one
- * half up, as the texture of a pose overlay does. Modifiers run in stack order and a later one lays over an earlier one.
+ * names, when the form of that texture is in scope, as opaque as the scope weight times the intensity says. The layers are mixed
+ * when the texture is read. Modifiers run in stack order and a later one lays over an earlier one.
  */
 public final class OverlayTextureApplier
 {
-    /** The strength (scope weight times intensity) a layer needs to show its image. */
-    public static final float GATE = 0.5F;
-
     private OverlayTextureApplier()
     {
     }
@@ -52,7 +50,7 @@ public final class OverlayTextureApplier
         float envelope = Math.min(1F, ModifierParamResolver.resolveFloatHost(context, maps, instanceId, "envelope", tick, overlay.envelope.get()))
             * form.modifierPlayback.getBlend();
 
-        if (envelope < GATE)
+        if (envelope <= 0F)
         {
             return;
         }
@@ -61,6 +59,7 @@ public final class OverlayTextureApplier
         ValueLink.Layer layer = context == ModifierKeyframeContext.ANIMATION_STATE ? ValueLink.Layer.STATE : ValueLink.Layer.REPLAY;
         float formStrength = ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, overlay.targetFilter);
         float limbStrength = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, overlay.targetFilter);
+        boolean useBelow = ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "use_below", tick, overlay.useBelow.get());
 
         for (String path : trackPaths(maps, instanceId, bank))
         {
@@ -78,7 +77,9 @@ public final class OverlayTextureApplier
                 weight += limbStrength * ModifierTargetWeights.resolve(context, maps, instanceId, target.formId(), tick, overlay.targetFilter.targets.get());
             }
 
-            if (Math.min(1F, weight) * envelope < GATE)
+            int opacity = TextureLayer.opacityOf(Math.min(1F, weight) * envelope);
+
+            if (opacity == 0)
             {
                 continue;
             }
@@ -89,7 +90,7 @@ public final class OverlayTextureApplier
 
             if (value != null)
             {
-                value.setLayer(layer, link);
+                value.putLayer(layer, overlay, new TextureLayer(link, opacity, useBelow));
             }
         }
     }

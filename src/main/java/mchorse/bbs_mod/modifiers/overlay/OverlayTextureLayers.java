@@ -8,7 +8,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 
 /**
- * Takes away the images laid over the textures of a tree of forms. A pass of the modifiers starts from nothing, so a layer that
+ * Takes away the layers laid over the textures of a tree of forms. A pass of the modifiers starts from nothing, so a layer that
  * stops acting (disabled, removed, before its first key) leaves what was below.
  */
 public final class OverlayTextureLayers
@@ -40,7 +40,7 @@ public final class OverlayTextureLayers
 
         if (texture != null)
         {
-            texture.setLayer(layer, null);
+            texture.clearLayers(layer);
         }
 
         if (form instanceof ModelForm model)
@@ -49,7 +49,7 @@ public final class OverlayTextureLayers
             {
                 if (value instanceof FormMaterial material)
                 {
-                    material.texture.setLayer(layer, null);
+                    material.texture.clearLayers(layer);
                 }
             }
         }

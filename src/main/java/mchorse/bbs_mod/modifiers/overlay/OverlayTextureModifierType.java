@@ -17,8 +17,8 @@ public class OverlayTextureModifierType implements IModifierType
 {
     public static final Link ID = Link.bbs("overlay_texture");
 
-    private static final List<String> ANIMATABLE = List.of("envelope", "enabled");
-    private static final List<String> DOPE_TRACKS = List.of("envelope");
+    private static final List<String> ANIMATABLE = List.of("envelope", "use_below", "enabled");
+    private static final List<String> DOPE_TRACKS = List.of("envelope", "use_below");
 
     @Override
     public Link getId()
