@@ -112,7 +112,7 @@ public class ScreenBlurShader
         float frac = Math.max(0F, Math.min(1F, level - (topLevel - 1)));
 
         Minecraft mc = Minecraft.getInstance();
-        RenderTarget fb = mc.getMainRenderTarget();
+        RenderTarget fb = mc.gameRenderer.mainRenderTarget();
         int fbW = Math.max(1, fb.width);
         int fbH = Math.max(1, fb.height);
 
@@ -123,7 +123,7 @@ public class ScreenBlurShader
         GlStateManager._depthMask(false);
         GlStateManager._disableDepthTest();
         GlStateManager._disableCull();
-        GlStateManager._disableBlend();
+        GlStateManager._disableBlend(0);
         GlStateManager._glUseProgram(this.program);
 
         /* 1. Downsample chain up to active topLevel */
@@ -159,7 +159,7 @@ public class ScreenBlurShader
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         screenTex.unbind();
-        GlStateManager._enableBlend();
+        GlStateManager._enableBlend(0);
 
         return true;
     }

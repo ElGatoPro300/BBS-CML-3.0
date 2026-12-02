@@ -45,11 +45,11 @@ public class ModelVAORenderer
 
             if (piece >= 0 && modelVAO instanceof ModelVAO limb)
             {
-                limb.render(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay, piece);
+                limb.render(BBSShaders.pipelineOf(shader).getVertexFormatBinding(0), r, g, b, a, light, overlay, piece);
             }
             else
             {
-                modelVAO.render(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay);
+                modelVAO.render(BBSShaders.pipelineOf(shader).getVertexFormatBinding(0), r, g, b, a, light, overlay);
             }
         }
     }
@@ -87,7 +87,7 @@ public class ModelVAORenderer
                 GL11.glColorMask(true, true, true, true);
             }
 
-            limb.renderRange(BBSShaders.pipelineOf(shader).getVertexFormat(), r, g, b, a, light, overlay, first, count);
+            limb.renderRange(BBSShaders.pipelineOf(shader).getVertexFormatBinding(0), r, g, b, a, light, overlay, first, count);
         }
     }
 

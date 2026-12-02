@@ -1,16 +1,17 @@
 package mchorse.bbs_mod.cubic.render;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.function.Supplier;
@@ -37,7 +38,7 @@ public final class CubicGlintFadeRenderer extends CubicCubeRenderer
     @Override
     public boolean renderGroup(BufferBuilder ignored, PoseStack stack, ModelGroup group, Model model)
     {
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, this.format);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, this.format);
         boolean result = this.renderer.renderGroup(builder, stack, group, model);
         MeshData built = builder.build();
 

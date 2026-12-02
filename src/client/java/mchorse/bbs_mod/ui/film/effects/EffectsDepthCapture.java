@@ -28,7 +28,7 @@ final class EffectsDepthCapture
 
     boolean capture()
     {
-        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         int depth = main.getDepthTexture() instanceof GlTexture nativeDepth ? nativeDepth.glId() : 0;
         int width = main.width;
         int height = main.height;

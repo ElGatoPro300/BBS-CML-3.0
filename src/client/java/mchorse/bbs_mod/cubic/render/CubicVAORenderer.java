@@ -72,7 +72,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
                 {
                     this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
                     ModelVAORenderer.setupUniforms(stack, this.program);
-                    modelVAO.render(BBSShaders.pipelineOf(this.program).getVertexFormat(), r, g, b, a, lit, this.overlay, group.piece);
+                    modelVAO.render(BBSShaders.pipelineOf(this.program).getVertexFormatBinding(0), r, g, b, a, lit, this.overlay, group.piece);
                 }
                 else
                 {
