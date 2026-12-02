@@ -115,9 +115,12 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     @Unique
     private void bbs$cullTerrain(Minecraft client, Camera camera)
     {
-        boolean spectator = client.player != null && client.player.isSpectator();
-
-        ((LevelRendererCullInvoker) client.levelRenderer).bbs$cullTerrain(camera, camera.getCullFrustum(), spectator);
+        client.levelRenderer.clearVisibleSections();
+        client.levelRenderer.sectionOcclusionGraph().addSectionsInFrustum(
+            camera.getCullFrustum(),
+            client.levelRenderer.visibleSections(),
+            client.levelRenderer.nearbyVisibleSections()
+        );
     }
 
     @Inject(method = "extract", at = @At(value = "INVOKE", shift = At.Shift.AFTER,

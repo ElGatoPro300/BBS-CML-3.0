@@ -26,7 +26,6 @@
         "SoundSystemCaptureMixin",
         "SoundListenerMixin",
         "GameRendererMixin",
-        "LevelRendererCullInvoker",
         "FilmCameraProjectionMixin",
         "HeldItemRendererMixin",
         "PovHeldItemAccessor",
