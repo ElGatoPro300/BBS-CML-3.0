@@ -90,6 +90,32 @@ public final class ModelBindingGeometry
         }
     }
 
+    /** A geometry of faces taken from somewhere else, with the box they fill. */
+    static ExtractedGeometry of(List<SurfaceTriangle> faces)
+    {
+        Vector3f min = new Vector3f(Float.POSITIVE_INFINITY);
+        Vector3f max = new Vector3f(Float.NEGATIVE_INFINITY);
+        Vector3f point = new Vector3f();
+
+        for (SurfaceTriangle face : faces)
+        {
+            point.set(face.x0(), face.y0(), face.z0());
+            min.min(point);
+            max.max(point);
+            point.set(face.x1(), face.y1(), face.z1());
+            min.min(point);
+            max.max(point);
+            point.set(face.x2(), face.y2(), face.z2());
+            min.min(point);
+            max.max(point);
+        }
+
+        return new ExtractedGeometry(faces, new Bounds(
+            min.x, min.y, min.z, max.x, max.y, max.z,
+            Math.max(1.0E-5F, max.x - min.x), Math.max(1.0E-5F, max.y - min.y), Math.max(1.0E-5F, max.z - min.z)
+        ));
+    }
+
     /** The two faces of a flat quad, given its corners in order around it. */
     static ExtractedGeometry quad(Vector3f a, Vector3f b, Vector3f c, Vector3f d)
     {

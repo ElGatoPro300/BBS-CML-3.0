@@ -132,7 +132,7 @@ public final class MobDefaultTextureResolver
         };
     }
 
-    private static Identifier entitySkinTexture(RenderLayer layer)
+    static Identifier entitySkinTexture(RenderLayer layer)
     {
         if (layer == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {

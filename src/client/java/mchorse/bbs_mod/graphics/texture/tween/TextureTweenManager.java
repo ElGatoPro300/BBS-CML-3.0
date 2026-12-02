@@ -40,10 +40,11 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private static final TextureTweenManager INSTANCE = new TextureTweenManager();
 
     private final TextureTweenSourceCache sourceCache = new TextureTweenSourceCache();
-    private final ModelTextureCoordinateCache coordinateCache = new ModelTextureCoordinateCache();
     private final TextureRuntimeSlots slots = new TextureRuntimeSlots();
     private final TextureFrames frames = new TextureFrames(this.sourceCache, this.slots);
-    private final TextureWaveSpaces spaces = new TextureWaveSpaces();
+    private final MobGeometries mobs = new MobGeometries();
+    private final ModelTextureCoordinateCache coordinateCache = new ModelTextureCoordinateCache(this.mobs);
+    private final TextureWaveSpaces spaces = new TextureWaveSpaces(this.mobs);
     private final TextureLayerComposer composer = new TextureLayerComposer(this.sourceCache, this.slots, this.frames);
 
     public record SourcePair(Link sourceA, Link sourceB)

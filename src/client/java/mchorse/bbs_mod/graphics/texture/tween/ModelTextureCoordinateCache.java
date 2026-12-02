@@ -13,6 +13,12 @@ public final class ModelTextureCoordinateCache
     {}
 
     private final Map<Key, ModelTextureCoordinateMap> cache = new HashMap<>();
+    private final MobGeometries mobs;
+
+    ModelTextureCoordinateCache(MobGeometries mobs)
+    {
+        this.mobs = mobs;
+    }
 
     /**
      * @param material which faces, as {@link ModelBindingGeometry#facesOf} takes it
@@ -37,6 +43,19 @@ public final class ModelTextureCoordinateCache
             return this.cache.get(key);
         }
 
+        if (MobGeometries.isMob(modelId))
+        {
+            ModelBindingGeometry.ExtractedGeometry mob = this.mobs.known(modelId);
+            ModelTextureCoordinateMap map = mob == null ? null : ModelTextureCoordinateMap.build(mob.triangles(), width, height);
+
+            if (map != null)
+            {
+                this.cache.put(key, map);
+            }
+
+            return map;
+        }
+
         /* Not through the renderer of a form: that makes its material values, which may be being read right now */
         ModelInstance modelInstance = BBSModClient.getModels().getModel(modelId);
 
@@ -57,6 +76,7 @@ public final class ModelTextureCoordinateCache
     {
         this.cache.clear();
         ModelBindingGeometry.clearCache();
+        this.mobs.clear();
     }
 
     public synchronized void invalidateModel(String modelId)

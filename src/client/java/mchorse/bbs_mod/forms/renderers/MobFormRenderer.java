@@ -261,29 +261,39 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
+        this.entity = createEntity(this.form);
+    }
+
+    /** A new entity of the mob of a form, with its data, or {@code null} when there is none to make. */
+    public static Entity createEntity(MobForm form)
+    {
+        String id = form.mobID.get();
+        boolean slim = form.slim.get();
         NbtCompound compound = new NbtCompound();
 
         try
         {
-            compound = (new StringNbtReader(new StringReader(nbt))).parseCompound();
+            compound = (new StringNbtReader(new StringReader(form.mobNBT.get()))).parseCompound();
         }
         catch (Exception e)
         {}
 
-        this.entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world);
+        Entity entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world);
 
-        if (this.entity == null && this.form.isPlayer())
+        if (entity == null && form.isPlayer())
         {
-            this.entity = new PlayerAnimationEntity(MinecraftClient.getInstance().world, slim ? SLIM : WIDE);
-            this.entity.getDataTracker().set(PlayerUtils.ProtectedAccess.getModelParts(), (byte) 0b1111111);
+            entity = new PlayerAnimationEntity(MinecraftClient.getInstance().world, slim ? SLIM : WIDE);
+            entity.getDataTracker().set(PlayerUtils.ProtectedAccess.getModelParts(), (byte) 0b1111111);
         }
 
-        if (this.entity != null)
+        if (entity != null)
         {
             compound.putString("id", id);
-            this.entity.readNbt(compound);
-            this.entity.noClip = true;
+            entity.readNbt(compound);
+            entity.noClip = true;
         }
+
+        return entity;
     }
 
     @Override

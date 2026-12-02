@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -33,7 +34,7 @@ import java.util.Map;
 
 /**
  * The space a wave shared by the textures of a tree of forms is measured in: the box of the model of the owner at rest. Every
- * body part that is a model, a billboard or an extruded image is placed in it by the rest layout of the tree (the frames of the bones at rest, the transforms of
+ * body part that is a model, a mob, a billboard or an extruded image is placed in it by the rest layout of the tree (the frames of the bones at rest, the transforms of
  * the body parts and of their forms as stored), and all of them are given the same reach, the farthest face from the origin, so
  * they end together. It only reads data: no pose of a model is touched, so it may run in the middle of a draw.
  *
@@ -78,6 +79,13 @@ final class TextureWaveSpaces
 
     private final TexturePoseSnapshots poses = new TexturePoseSnapshots();
 
+    private final MobGeometries mobs;
+
+    TextureWaveSpaces(MobGeometries mobs)
+    {
+        this.mobs = mobs;
+    }
+
     void clear()
     {
         this.poses.clear();
@@ -109,6 +117,15 @@ final class TextureWaveSpaces
                 if (geometry != null)
                 {
                     placed.add(new Placed(target, model.model.get(), geometry, toOwner, null));
+                }
+            }
+            else if (form instanceof MobForm mob && toOwner != null && target.material().isEmpty())
+            {
+                ModelBindingGeometry.ExtractedGeometry geometry = this.mobs.of(mob);
+
+                if (geometry != null)
+                {
+                    placed.add(new Placed(target, MobGeometries.idOf(mob), geometry, toOwner, null));
                 }
             }
             else if (toOwner != null && target.material().isEmpty())
@@ -313,9 +330,10 @@ final class TextureWaveSpaces
      * What takes a position of the model space of the owner into the box of its model at rest, which body parts do not make
      * bigger. An owner that is not a model has the box of what the wave crosses.
      */
-    private static Matrix4f boxOf(Form root, List<Placed> placed)
+    private Matrix4f boxOf(Form root, List<Placed> placed)
     {
-        ModelBindingGeometry.ExtractedGeometry own = root instanceof ModelForm model ? geometryOf(model) : null;
+        ModelBindingGeometry.ExtractedGeometry own = root instanceof ModelForm model ? geometryOf(model)
+            : root instanceof MobForm mob ? this.mobs.of(mob) : null;
 
         if (own != null)
         {

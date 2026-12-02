@@ -1,4 +1,12 @@
 import mchorse.bbs_mod.BBSMod;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.client.model.TexturedModelData;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.model.Dilation;
+import mchorse.bbs_mod.forms.renderers.mob.MobRestFaces;
+import mchorse.bbs_mod.forms.renderers.mob.MobFaceRecorder;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -187,6 +195,7 @@ public class TextureWaveCheck implements BBSAddonMod
             checkMaterials();
             checkFlat();
             checkSnapshot();
+            checkMobFaces();
             checkCopies();
         }
         finally
@@ -436,6 +445,37 @@ public class TextureWaveCheck implements BBSAddonMod
         FilmModifierPlayback.clearTree(form);
 
         return count;
+    }
+
+    /* No world on the title screen, so no mob: the faces of a vanilla model part go the way those of a mob do */
+    private static void checkMobFaces()
+    {
+        ModelPart root = TexturedModelData.of(BipedEntityModel.getModelData(Dilation.NONE, 0F), 64, 64).createModel();
+        MobFaceRecorder recorder = new MobFaceRecorder();
+
+        root.render(new MatrixStack(), recorder, 0, 0);
+
+        List<float[]> quads = recorder.quads();
+
+        check(quads.size() == 42, "the recorder keeps the quads of the seven cubes of a biped (" + quads.size() + ")");
+
+        float low = Float.POSITIVE_INFINITY;
+        float high = Float.NEGATIVE_INFINITY;
+        boolean inside = true;
+
+        for (float[] quad : quads)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                low = Math.min(low, quad[i * MobFaceRecorder.CORNER + 1]);
+                high = Math.max(high, quad[i * MobFaceRecorder.CORNER + 1]);
+                inside &= quad[i * MobFaceRecorder.CORNER + 3] >= 0F && quad[i * MobFaceRecorder.CORNER + 3] <= 1F
+                    && quad[i * MobFaceRecorder.CORNER + 4] >= 0F && quad[i * MobFaceRecorder.CORNER + 4] <= 1F;
+            }
+        }
+
+        check(high - low > 1.9F && inside, "in blocks, with coordinates of the image (" + (high - low) + ")");
+        check(MobRestFaces.of(new MobForm()).isEmpty(), "and a mob with no world gives none, without failing");
     }
 
     private static Link shown(Form flat)
