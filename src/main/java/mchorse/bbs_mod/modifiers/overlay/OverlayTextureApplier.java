@@ -59,9 +59,10 @@ public final class OverlayTextureApplier
         float formStrength = ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, overlay.targetFilter);
         float limbStrength = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, overlay.targetFilter);
         boolean useBelow = ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "use_below", tick, overlay.useBelow.get());
-        OverlayTextureModifier.TrackReader reader = overlay.reader(context, maps, tick);
+        List<String> paths = trackPaths(maps, instanceId, bank);
+        OverlayTextureModifier.TrackReader reader = overlay.reader(context, maps, tick, form, paths);
 
-        for (String path : trackPaths(maps, instanceId, bank))
+        for (String path : paths)
         {
             OverlayTextureTracks.Target target = OverlayTextureTracks.parse(ModifierKeyframePaths.extractTextureTrackTarget(path));
 

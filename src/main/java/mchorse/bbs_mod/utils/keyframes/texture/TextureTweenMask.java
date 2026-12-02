@@ -71,6 +71,7 @@ public final class TextureTweenMask
     )
     {
         int blockSize = style.blockSize();
+        float reach = coordinates instanceof DissipationActivations wave ? wave.reach() : 0F;
         float normalizedDistance = computeNormalizedDistance(
             sampleX,
             sampleY,
@@ -80,7 +81,8 @@ public final class TextureTweenMask
             style.originY(),
             style.originZ(),
             coordinates,
-            use3D
+            use3D,
+            reach
         );
         float jitter = (blockNoise(sampleX / blockSize, sampleY / blockSize, seed) - 0.5F) * 0.14F;
         float activation = clamp01(normalizedDistance * 0.88F + jitter);
@@ -203,7 +205,8 @@ public final class TextureTweenMask
         float originY,
         float originZ,
         TextureCoordinates coordinates,
-        boolean use3D
+        boolean use3D,
+        float reach
     )
     {
         if (use3D)
@@ -212,7 +215,7 @@ public final class TextureTweenMask
             float dy = coordinates.v(sampleX, sampleY) - originY;
             float dz = coordinates.z(sampleX, sampleY) - originZ;
 
-            return (float) Math.sqrt(dx * dx + dy * dy + dz * dz) / MAX_DIST_3D;
+            return (float) Math.sqrt(dx * dx + dy * dy + dz * dz) / (reach > 0F ? reach : MAX_DIST_3D);
         }
 
         float nx = width <= 1 ? 0.5F : (sampleX + 0.5F) / (float) width;
@@ -220,6 +223,6 @@ public final class TextureTweenMask
         float dx = nx - originX;
         float dy = ny - originY;
 
-        return (float) Math.sqrt(dx * dx + dy * dy) / MAX_DIST_2D;
+        return (float) Math.sqrt(dx * dx + dy * dy) / (reach > 0F ? reach : MAX_DIST_2D);
     }
 }

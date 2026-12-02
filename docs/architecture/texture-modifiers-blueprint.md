@@ -1,6 +1,6 @@
 # Texture modifiers (Texture Overlay, Texture Transition) — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4 implemented and TX5-0 answered (✅ in the table of section 6), nothing checked visually in game; TX5a onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4, TX5-0 answered and TX5a implemented (✅ in the table of section 6), nothing checked visually in game; TX5b onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
 > Related: [overlay-modifiers-blueprint.md](overlay-modifiers-blueprint.md) (the Overlay category, per-target tracks, limb selector without bones), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the universal `time` target), [color-mask-replay-space-blueprint.md](color-mask-replay-space-blueprint.md) (a volume placed at the position of a replay), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md).
 > Reference code: BBSPPP (`https://github.com/Gbeic/BBSPPP`, MIT, credited in `src/main/resources/licenses/BBSPPP.md`). It was read in full: it has **no tween parameter that 3.0 lacks** (3.0 added `replace`, `edge hardness`, the PBR format and block sizes 1–64 on top of it). The only thing the fork has and 3.0 does not is the audio `.srt` export, which is unrelated and not part of this blueprint.
 
@@ -72,7 +72,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | **TX3** ✅ | **H** | high | **Texture Transition (non-spatial modes).** The modifier with the keyed parameters; color blend and pixel dissolve over the segment window of its own tracks; held-dissipation rule moved from `KeyframeSegment`; duration follows the keys. | Moving two keys changes the transition length; two Transitions stacked behave as D-X2; Variables can drive a parameter. |
 | **TX4** ✅ | **M** | medium | **Dissipation on model forms (own space).** Dissipation, flash, reverse, replace, edge hardness, PBR glow; origin numbers, keyed; origin quantization and cached thresholds; the picker as a helper. Uses the map of each model form as today. | A dissipation on the owner form and on a body part that is a model form, each on its own box. |
 | **TX5-0** ✅ | **M** (read-only) | medium | Settle P-F: how to get the `partToOwner` of every part **at a given tick without drawing** (candidates: the form/pose evaluation the Trail freeze already runs at a shifted tick, `TrailCopies.ShiftedFrames`; or a capture made in the editor when the snapshot key is added and stored in the key). Also read how mesh materials reach `ModelBindingGeometry`. Findings written here. | P-F answered with the code that backs it. |
-| **TX5a** | **VH** | xhigh | **Shared space for model forms.** The **reach fix** (shared farthest texel across targets), the rest-pose chain (bone binding, `BodyPart.transform`, form transform) into the owner box, origin numbers beyond 0..1, body parts that are model forms; the **per-material maps** (material on `SurfaceTriangle`, map per model + material + size) and the material tracks. | One origin makes a wave that crosses the owner form and its body parts, materials included, and ends at the end of the segment (not at 55 %). |
+| **TX5a** ✅ | **VH** | xhigh | **Shared space for model forms.** The **reach fix** (shared farthest texel across targets), the rest-pose chain (bone binding, `BodyPart.transform`, form transform) into the owner box, origin numbers beyond 0..1, body parts that are model forms; the **per-material maps** (material on `SurfaceTriangle`, map per model + material + size) and the material tracks; a map for **scene models** (glTF, FBX). | One origin makes a wave that crosses the owner form and its body parts, materials included, and ends at the end of the segment (not at 55 %). |
 | **TX5b** | **M** | medium | `PlaneTextureCoordinates` for billboard and extruded forms in the same space. | A billboard part joins the wave. |
 | **TX5c** | **H** | high | The **Pose snapshot** track (D-X12): keys re-capture the matrices, held between keys, cached; editor affordance to add a snapshot at the playhead. | Keys change where the wave places each part; scrubbing and export give the same frames. |
 | **TX5d** | **H** (optional, can follow later) | high | A mob adapter (vanilla `ModelPart` cubes). Forms with no provider keep the 2D fallback, documented. | A mob part joins the wave. |
@@ -154,11 +154,26 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 **Materials in the texel map.**
 
 - Cubic models: `CubicMaterialLoader` moves the meshes of each material into a child group `owner/material_N`, and `ModelInstance#materialNames` maps group id to material name. `ModelBindingGeometry#extractCubicModel` only has to look the group up and put the name on `SurfaceTriangle` (cubes and unnamed meshes: empty).
-- **New finding:** `ModelBindingGeometry#extract` handles `Model` and `BOBJModel` only. **Scene models** (`SceneModel`: glTF, FBX and the like), which carry a material index per primitive, have no map at all today and dissipate over the plane of the image. TX5a needs an extractor for them.
+- **Scene models** (`SceneModel`: glTF, FBX and the like) carry a material index per primitive and had no map of their own. *Corrected in TX5a:* this finding first said they had no map at all; `SceneModel` extends `BOBJModel`, so they got its map, made of their first primitive only and not placed by its node.
 - `BOBJModel` has one surface and no materials.
 - The maps are cached by (model, size); with materials the key becomes (model, material, size).
 
 **Suggested change to the phases:** the scene model extractor goes into TX5a, and the "compute outside the draw, cache" rule applies from TX5a (rest layout), not only from TX5c.
+
+### TX5a as built
+
+- **Surface** (`utils/keyframes/texture/`): `TextureSurface` (model, material, matrix to the space of the origin, reach) replaces the model id on a `TextureTransition` and is part of the slot and wave keys; `SurfaceTarget` is what a track asks for (track id, chain of body parts, material).
+- **Space** (`TextureWaveSpaces`): the box of the owner model's geometry at rest, which body parts do not make bigger; an owner that is not a model has the box of what the wave crosses.
+- **Rest layout from data alone**, not with `collectMatrices` as TX5-0 suggested: the bone frames at rest (`ModelBindingGeometry#restBones`), then `BodyPart.transform`, the stored transforms of the child form, its model scale and the half turn of models. Nothing is posed, so it is safe in the middle of a draw. TX5c still needs the sampler for its snapshots.
+- **Reach:** the farthest face from the origin among every model target that has keys, so all end together at the end of the segment; a track the scope leaves out still counts, so ticking forms does not change the timing. Kept for 64 layouts and origins.
+- **Forms without a model** keep their own wave over the plane of the image (until TX5b), now with the reach of that plane.
+- **Maps** per model, material and texture size. The main texture of a model whose faces all have a material covers all of them. **Scene models** have their own extractor (every primitive, placed by its node or skin).
+- **Maps of `BOBJModel` were a half turn away** from how the model is drawn; fixed, which also changes the dissipations of the texture track on BOBJ and scene models.
+- **Origin** from -2 to 3 in the units of the box (P-G); the dot of the picker may leave the model.
+- **Untouched:** the reach of the tweens of the texture track (finding 2), which go away in TX6.
+- **Not covered:** body parts of a mob form hang from its origin, without bones; what is inside a framebuffer form does not take part; the 3D picker shows the owner only; animated body-part transforms are not followed (TX5c).
+- **Times of Array and Trail copies** (asked by the user): in the film copy pass, a tween of the texture track and a Texture Transition placed before the generator run at the time of each copy; after it, at the present unless "later modifiers use the copy's time". Two limits are older than this series and stay (see section 9).
+- **Check:** `python tools/check_texture_wave.py` (in the client; it also writes a small glTF and deletes it).
 
 ## 7. Open points
 
@@ -168,7 +183,7 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 | P-B | ~~Rest pose or animated space.~~ **Settled (user): rest by default plus a keyed Pose snapshot track** (D-X12). | Written; the catalog says the wave follows the layout of the last snapshot, not the live animation. |
 | P-C | ~~Normalization.~~ **Settled: the rest box of the owner model**, as the outline gradient does; parts may lie outside 0..1. | Written (D-X7). |
 | P-F | **How the matrices of a snapshot are obtained.** | **Answered in TX5-0:** evaluate from the film on private copies, nothing stored in the key (see "TX5-0 findings"). |
-| P-G | Origin range beyond the box. | Allow about -2 to 3 in the box's units (a part can be above or beside the owner). |
+| P-G | Origin range beyond the box. | **Applied in TX5a:** -2 to 3 in the box's units (a part can be above or beside the owner). |
 | P-D | Layer image before the first key or with an empty link. | **Applied in TX1 as recommended:** the layer passes `R` through. |
 | P-H | Mixing animated textures (`.mcmeta`). | **Done 2026-12-02:** mixes and tweens take the frame shown now (`TextureFrames` cuts it, and the same place of the `_n` / `_s` strips, into a runtime slot; a map that is a single image is taken whole). An image that covers everything is still shown as it is. Applies to the tweens of the texture track too. The frame follows the clock of the animated textures, Step offset included; the `interpolate` flag of `.mcmeta` is not read, as before. |
 | P-E | How PBR companions (`_n`, `_s`) follow a composition. | **Applied in TX2:** by the share of the color that comes from each layer (see "TX2 as built"). Still to check with a shader pack. |
@@ -190,7 +205,9 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 - **CPU cost** grows with layers x texels; mitigated by "pixels only when needed", quantized steps and cached thresholds. To measure with 3 layers on a 256x256 texture and 8 body parts.
 - **Runtime textures** are per recipe; leaks and slot churn are the usual risk (the 64-slot LRU stays). A keyed intensity makes a new mix on each of its 255 steps.
 - **Replay-position origin** breaks the sharing of slots between instances (finding 4).
-- **Mob forms** stay 2D until TX5c.
+- **Mob forms** stay 2D until TX5d.
+- **Array with a delay that does not delay the position** (the default): the modifiers after the Array run at the time of each copy whether or not "later modifiers use the copy's time" is on. `CopyTiming` leaves them out of its map (the copy has no age of its own) and the draw gives them the time of the pose. It is a matter of the Array, for every modifier, not changed here.
+- **Previews of animation states** (form editor, live morphs): the copies re-run the modifiers at their own time, not the property tracks of the state, so a tween of the texture track shows the same moment in every copy there. A Texture Transition follows.
 - **Animated body-part transforms** are followed only at the snapshot keys (D-X12); between them the wave uses the last snapshot (the rest pose before the first). Unlike the outline gradient, which follows the live matrices, the tween texture is generated before the draw.
 - **Material tracks** multiply the number of tracks (forms x materials); only meshes have materials, cubic models have none.
 - **Translations**: every new key in the 22 languages with real translations, parity script, reviewed per language; the least certain ones are reported at each phase.

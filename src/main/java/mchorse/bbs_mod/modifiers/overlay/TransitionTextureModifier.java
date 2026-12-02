@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.modifiers.overlay;
 
-import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -12,11 +12,18 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTransition;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbrFormat;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * A Texture Overlay whose tracks do not jump from one key to the next: between two keys of a track the image is made by a
@@ -40,10 +47,13 @@ public class TransitionTextureModifier extends OverlayTextureModifier
 
     /** Whether a dissipation turns each block into the next image instead of leaving it empty. */
     public final ValueBoolean replace = new ValueBoolean("replace", false);
-    /* Where the wave of a dissipation starts, in the box of the model (the plane of the image without one) */
-    public final ValueFloat originX = new ValueFloat("origin_x", 0.5F, 0F, 1F);
-    public final ValueFloat originY = new ValueFloat("origin_y", 0.5F, 0F, 1F);
-    public final ValueFloat originZ = new ValueFloat("origin_z", 0.5F, 0F, 1F);
+    /*
+     * Where the wave of a dissipation starts, in the box of the model of the owner at rest, which every body part that is a model
+     * shares (a form without one has its own wave over the plane of its image); outside of 0 to 1 it starts outside the box
+     */
+    public final ValueFloat originX = new ValueFloat("origin_x", 0.5F, TextureTweenStyle.ORIGIN_MIN, TextureTweenStyle.ORIGIN_MAX);
+    public final ValueFloat originY = new ValueFloat("origin_y", 0.5F, TextureTweenStyle.ORIGIN_MIN, TextureTweenStyle.ORIGIN_MAX);
+    public final ValueFloat originZ = new ValueFloat("origin_z", 0.5F, TextureTweenStyle.ORIGIN_MIN, TextureTweenStyle.ORIGIN_MAX);
     /** How sharp the edge of a dissipation is, from soft (0) to pixel-hard (1). */
     public final ValueFloat edgeHardness = new ValueFloat("edge_hardness", 0F, 0F, 1F);
 
@@ -75,6 +85,11 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     public record Styles(TextureTweenStyle style, TextureTweenStyle into, int mix)
     {
         /** Whether any of the two makes something between the keys of a track. */
+        private boolean dissipates()
+        {
+            return this.style.mode() == TextureTweenMode.DISSIPATION || (this.into != null && this.into.mode() == TextureTweenMode.DISSIPATION);
+        }
+
         private boolean tweens()
         {
             return tweens(this.style) || (this.into != null && tweens(this.into));
@@ -88,14 +103,21 @@ public class TransitionTextureModifier extends OverlayTextureModifier
 
     @Override
     @SuppressWarnings("unchecked")
-    public TrackReader reader(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    public TrackReader reader(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, Form root, List<String> paths)
     {
         Styles styles = this.styles(context, maps, tick);
-        TrackReader plain = super.reader(context, maps, tick);
+        TrackReader plain = super.reader(context, maps, tick, root, paths);
+        Map<String, TextureSurface> surfaces = styles.dissipates() ? this.surfaces(maps, root, paths, styles.style()) : Map.of();
 
         return (path, node, opacity, useBelow) ->
         {
-            String model = node instanceof ModelForm form ? form.model.get() : null;
+            TextureSurface surface = surfaces.get(ModifierKeyframePaths.extractTextureTrackTarget(path));
+
+            if (surface == null)
+            {
+                surface = TextureSurface.plane(styles.style().originX(), styles.style().originY());
+            }
+
             int block = this.blockOf(maps, path, tick, styles.style().blockSize());
             KeyframeChannel<Link> channel = (KeyframeChannel<Link>) maps.get(path);
             TransitionWindow window = TransitionWindow.at(channel, tick);
@@ -108,11 +130,11 @@ public class TransitionTextureModifier extends OverlayTextureModifier
                 {
                     /* What a side with no tween shows: the track as an overlay reads it */
                     Link cut = OverlayTextureTracks.sample(context, maps, path, tick);
-                    TextureTransition transition = side(styles.style().withBlockSize(block), window, step, cut, model);
+                    TextureTransition transition = side(styles.style().withBlockSize(block), window, step, cut, surface);
 
                     if (styles.into() != null)
                     {
-                        transition = transition.into(side(styles.into().withBlockSize(block), window, step, cut, model), styles.mix());
+                        transition = transition.into(side(styles.into().withBlockSize(block), window, step, cut, surface), styles.mix());
                     }
 
                     return new TextureLayer(null, opacity, useBelow, transition);
@@ -182,14 +204,38 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         return window.changes() && step > 0 && step < TextureTransition.STEPS;
     }
 
-    private static TextureTransition side(TextureTweenStyle style, TransitionWindow window, int step, Link cut, String model)
+    /**
+     * What the wave of this pass crosses, for every texture with keys: they share one origin and one reach, so they end together.
+     */
+    private Map<String, TextureSurface> surfaces(ModifierKeyframeMaps maps, Form root, List<String> paths, TextureTweenStyle style)
+    {
+        List<SurfaceTarget> targets = new ArrayList<>();
+
+        for (String path : paths)
+        {
+            KeyframeChannel<?> channel = maps.get(path);
+            String id = ModifierKeyframePaths.extractTextureTrackTarget(path);
+            OverlayTextureTracks.Target target = OverlayTextureTracks.parse(id);
+
+            if (channel != null && !channel.isEmpty() && target != null)
+            {
+                String material = target.material().isEmpty() ? "" : OverlayTextureTracks.materialName(target.material());
+
+                targets.add(new SurfaceTarget(id, target.chain(), material));
+            }
+        }
+
+        return TextureTweenBridge.surfaces(root, targets, style.originX(), style.originY(), style.originZ());
+    }
+
+    private static TextureTransition side(TextureTweenStyle style, TransitionWindow window, int step, Link cut, TextureSurface surface)
     {
         if (style.mode() != TextureTweenMode.DIRECT_REPLACEMENT)
         {
             TextureTransition made = new TextureTransition(window.from(), window.to(), step, style);
 
             /* Only a dissipation looks at the surface: the other modes share their textures between models */
-            return style.mode() == TextureTweenMode.DISSIPATION ? made.over(model) : made;
+            return style.mode() == TextureTweenMode.DISSIPATION ? made.over(surface) : made;
         }
 
         /* The other image only tells the size of a transparent side */

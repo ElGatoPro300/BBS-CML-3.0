@@ -10,6 +10,8 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
 
+import java.util.List;
+
 /**
  * A layer on the textures of a form and of its body parts, as keyed tracks: one per texture a form uses (see
  * {@link OverlayTextureTracks}). The images are keys in the keyframe maps of the host.
@@ -31,8 +33,13 @@ public class OverlayTextureModifier extends Modifier implements IChannelModifier
         this.add(this.useBelow);
     }
 
-    /** Reads the parameters of a pass once and gives what each track lays: here, the image of the track. */
-    public TrackReader reader(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    /**
+     * Reads the parameters of a pass once and gives what each track lays: here, the image of the track.
+     *
+     * @param root  the owner of the stack the modifier is in
+     * @param paths the paths of the texture tracks of the modifier
+     */
+    public TrackReader reader(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, Form root, List<String> paths)
     {
         return (path, node, opacity, useBelow) ->
         {

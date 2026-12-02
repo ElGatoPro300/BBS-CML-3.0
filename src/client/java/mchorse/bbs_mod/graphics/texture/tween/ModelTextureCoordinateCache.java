@@ -2,7 +2,6 @@ package mchorse.bbs_mod.graphics.texture.tween;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureCoordinates;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -10,13 +9,16 @@ import java.util.Objects;
 
 public final class ModelTextureCoordinateCache
 {
-    private record Key(String modelId, int width, int height)
+    private record Key(String modelId, String material, int width, int height)
     {}
 
     private final Map<Key, ModelTextureCoordinateMap> cache = new HashMap<>();
 
-    /** @return the surface of the model for images of a size, or {@code null} while the model is not there */
-    public synchronized TextureCoordinates getForModel(String modelId, int width, int height)
+    /**
+     * @param material which faces, as {@link ModelBindingGeometry#facesOf} takes it
+     * @return where on the model each texel of an image of a size is, or {@code null} while the model is not there
+     */
+    public synchronized ModelTextureCoordinateMap get(String modelId, String material, int width, int height)
     {
         if (width <= 0 || height <= 0)
         {
@@ -28,7 +30,7 @@ public final class ModelTextureCoordinateCache
             return null;
         }
 
-        Key key = new Key(modelId, width, height);
+        Key key = new Key(modelId, material, width, height);
 
         if (this.cache.containsKey(key))
         {
@@ -43,7 +45,8 @@ public final class ModelTextureCoordinateCache
             return null;
         }
 
-        ModelTextureCoordinateMap built = ModelTextureCoordinateMap.build(modelInstance, width, height);
+        ModelBindingGeometry.ExtractedGeometry geometry = ModelBindingGeometry.extract(modelInstance);
+        ModelTextureCoordinateMap built = geometry == null ? null : ModelTextureCoordinateMap.build(ModelBindingGeometry.facesOf(geometry, material), width, height);
 
         this.cache.put(key, built);
 

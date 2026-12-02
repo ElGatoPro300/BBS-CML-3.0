@@ -3123,7 +3123,7 @@
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "האם הטקסלים שמשתנים נדלקים בצבע ההבזק (1) או לא (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "צבע ההבזק, כל ערוץ מ־0 עד 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "איך תמונה הופכת לבאה: כבוי (0, מתחלפת בפריים המפתח), צבע (1) או המסה של פיקסלים (2). בין שני פריימי מפתח של הערך הזה, שיטה אחת נמוגה אל האחרת לפי האינטרפולציה של פריים המפתח. התפוגגות היא 3.",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "היכן מתחיל גל ההתפוגגות, מ־0 עד 1 לרוחב המודל, או לרוחב התמונה כשאין מודל.",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "היכן מתחיל גל ההתפוגגות: מ־0 עד 1 לרוחב התיבה של המודל הבעלים, המשותפת לחלקי הגוף שלו, או לרוחב התמונה כשאין מודל. ערכים מעבר ל־0 ול־1 מתחילים אותו מבחוץ.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.param.description": "שולט בכל מעבר המרקמים: המתג מפעיל ומכבה אותו, והעוצמה קובעת את האטימות של התמונות שלו, מבלתי נראות ב־0 ועד מלאות ב־1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_format.description": "ערוצי מפת ההחזר שאליהם נכתבת הפליטה: LabPBR (0), SEUS PBR (1) או שניהם (2). בין שני פריימי מפתח של הערך הזה, הפליטה עוברת בהדרגה מאחד לאחר.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_glow.description": "האם ההבזק גם פולט אור עם חבילת שיידרים שתומכת בפליטת PBR (1) או לא (0). דורש את ההבזק.",

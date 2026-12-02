@@ -3123,7 +3123,7 @@
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "바뀌는 중인 텍셀이 섬광 색으로 빛날지(1) 아닐지(0)를 정합니다.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "섬광의 색이며 각 채널은 0에서 1까지입니다.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "한 이미지가 다음 이미지로 변하는 방식입니다. 끄기(0, 키프레임에서 바뀜), 색상(1), 픽셀 디졸브(2). 이 값의 두 키프레임 사이에서는 키프레임의 보간에 따라 한 방식이 다른 방식으로 서서히 겹쳐 바뀝니다. 소산은 3입니다.",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "소산 파동이 시작되는 위치입니다. 모델 전체에서, 모델이 없으면 이미지 전체에서 0~1입니다.",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "소산 파동이 시작되는 위치입니다. 신체 부위와 함께 쓰는 소유자 모델의 상자 전체에서, 모델이 없으면 이미지 전체에서 0~1입니다. 0~1을 벗어난 값은 바깥에서 시작합니다.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.param.description": "텍스처 전환 전체를 제어합니다. 스위치로 켜고 끄며, 강도는 이미지의 불투명도를 정합니다. 0이면 보이지 않고 1이면 완전히 보입니다.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_format.description": "발광을 기록할 스페큘러 맵 채널: LabPBR(0), SEUS PBR(1), 둘 다(2). 이 값의 두 키프레임 사이에서는 발광이 한쪽에서 다른 쪽으로 서서히 옮겨 갑니다.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_glow.description": "PBR 발광을 지원하는 셰이더 팩에서 섬광이 빛도 낼지(1) 아닐지(0)를 정합니다. 섬광이 필요합니다.",

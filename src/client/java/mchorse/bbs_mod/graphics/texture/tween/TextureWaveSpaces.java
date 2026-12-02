@@ -1,0 +1,273 @@
+package mchorse.bbs_mod.graphics.texture.tween;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.overlay.OverlayMath;
+import mchorse.bbs_mod.modifiers.overlay.OverlayTextureTracks;
+import mchorse.bbs_mod.settings.values.core.ValueTransform;
+import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The space a wave shared by the textures of a tree of forms is measured in: the box of the model of the owner at rest. Every
+ * body part that is a model is placed in it by the rest layout of the tree (the frames of the bones at rest, the transforms of
+ * the body parts and of their forms as stored), and all of them are given the same reach, the farthest face from the origin, so
+ * they end together. It only reads data: no pose of a model is touched, so it may run in the middle of a draw.
+ *
+ * <p>It is asked for in every pass of every copy of a form, so the reach, which looks at every face, is kept by what it comes
+ * from.
+ */
+final class TextureWaveSpaces
+{
+    private static final int KEPT = 64;
+
+    private record Placed(SurfaceTarget target, String model, ModelBindingGeometry.ExtractedGeometry geometry, Matrix4f toOwner)
+    {
+    }
+
+    /* The geometry is compared by identity: a model that is loaded again has another one */
+    private record Face(ModelBindingGeometry.ExtractedGeometry geometry, String material, Matrix4f toSpace)
+    {
+    }
+
+    private record ReachKey(List<Face> faces, float x, float y, float z)
+    {
+    }
+
+    private final Map<ReachKey, Float> reaches = new LinkedHashMap<>(KEPT, 0.75F, true)
+    {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<ReachKey, Float> eldest)
+        {
+            return this.size() > KEPT;
+        }
+    };
+
+    void clear()
+    {
+        this.reaches.clear();
+    }
+
+    /** @return the surface of each target whose form is a model; the others cross the plane of their image */
+    Map<String, TextureSurface> of(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ)
+    {
+        Map<String, Matrix4f> layout = layoutOf(root);
+        List<Placed> placed = new ArrayList<>();
+
+        for (SurfaceTarget target : targets)
+        {
+            Form form = OverlayTextureTracks.formAt(root, target.chain());
+            Matrix4f toOwner = layout.get(target.chain());
+
+            if (form instanceof ModelForm model && toOwner != null)
+            {
+                ModelBindingGeometry.ExtractedGeometry geometry = geometryOf(model);
+
+                if (geometry != null)
+                {
+                    placed.add(new Placed(target, model.model.get(), geometry, toOwner));
+                }
+            }
+        }
+
+        if (placed.isEmpty())
+        {
+            return Map.of();
+        }
+
+        Matrix4f box = boxOf(root, placed);
+        List<Face> faces = new ArrayList<>(placed.size());
+
+        for (Placed surface : placed)
+        {
+            faces.add(new Face(surface.geometry(), surface.target().material(), new Matrix4f(box).mul(surface.toOwner())));
+        }
+
+        float reach = this.reaches.computeIfAbsent(new ReachKey(faces, originX, originY, originZ), TextureWaveSpaces::reachOf);
+        Map<String, TextureSurface> surfaces = new HashMap<>();
+
+        for (int i = 0; i < placed.size(); i++)
+        {
+            Placed surface = placed.get(i);
+
+            surfaces.put(surface.target().id(), new TextureSurface(surface.model(), surface.target().material(), faces.get(i).toSpace(), reach));
+        }
+
+        return surfaces;
+    }
+
+    /** The distance from the origin to the farthest corner of a face: where the shared wave ends. */
+    private static float reachOf(ReachKey key)
+    {
+        Vector3f origin = new Vector3f(key.x(), key.y(), key.z());
+        Vector3f point = new Vector3f();
+        float reach = 0F;
+
+        for (Face surface : key.faces())
+        {
+            Matrix4f toSpace = surface.toSpace();
+
+            for (ModelBindingGeometry.SurfaceTriangle face : ModelBindingGeometry.facesOf(surface.geometry(), surface.material()))
+            {
+                reach = Math.max(reach, toSpace.transformPosition(face.x0(), face.y0(), face.z0(), point).distance(origin));
+                reach = Math.max(reach, toSpace.transformPosition(face.x1(), face.y1(), face.z1(), point).distance(origin));
+                reach = Math.max(reach, toSpace.transformPosition(face.x2(), face.y2(), face.z2(), point).distance(origin));
+            }
+        }
+
+        return reach;
+    }
+
+    /**
+     * Where the model space of every form of the tree stands at rest, in the model space of the owner, by the chain of body parts
+     * to it. It follows what the draw of the forms does with their body parts.
+     */
+    static Map<String, Matrix4f> layoutOf(Form root)
+    {
+        Map<String, Matrix4f> layout = new HashMap<>();
+
+        if (root != null)
+        {
+            place(layout, root, "", new Matrix4f());
+        }
+
+        return layout;
+    }
+
+    private static void place(Map<String, Matrix4f> layout, Form form, String chain, Matrix4f space)
+    {
+        layout.put(chain, space);
+
+        /* What is inside a framebuffer is drawn into its image, not around it */
+        if (form instanceof FramebufferForm)
+        {
+            return;
+        }
+
+        ModelInstance model = form instanceof ModelForm modelForm ? BBSModClient.getModels().getModel(modelForm.model.get()) : null;
+        Map<String, Matrix4f> bones = model == null ? Map.of() : ModelBindingGeometry.restBones(model);
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            Form child = part.getForm();
+
+            if (child == null)
+            {
+                continue;
+            }
+
+            Matrix4f at = new Matrix4f(space);
+
+            if (form instanceof ModelForm)
+            {
+                Matrix4f bone = bones.get(part.bone.get());
+
+                at.mul(bone != null ? bone : new Matrix4f().rotateY((float) Math.PI));
+            }
+
+            apply(at, part.transform.getOriginalValue());
+            apply(at, restTransform(child));
+
+            if (child instanceof ModelForm childModel)
+            {
+                ModelInstance instance = BBSModClient.getModels().getModel(childModel.model.get());
+
+                if (instance != null)
+                {
+                    at.scale(instance.scale);
+                }
+
+                /* Every model is drawn a half turn away from its form */
+                at.rotateY((float) Math.PI);
+            }
+
+            place(layout, child, LimbTarget.childPrefix(chain, part.getUid()), at);
+        }
+    }
+
+    /** The transform of a form as stored, with no keys and no modifiers. */
+    private static Transform restTransform(Form form)
+    {
+        Transform transform = new Transform();
+
+        transform.copy(form.transform.getOriginalValue());
+        OverlayMath.add(transform, form.transformOverlay.getOriginalValue());
+
+        for (ValueTransform additional : form.additionalTransforms)
+        {
+            OverlayMath.add(transform, additional.getOriginalValue());
+        }
+
+        return transform;
+    }
+
+    private static void apply(Matrix4f matrix, Transform transform)
+    {
+        matrix.translate(transform.translate.x, transform.translate.y, transform.translate.z);
+        matrix.translate(transform.pivot.x, transform.pivot.y, transform.pivot.z);
+        matrix.rotate(transform.createRotation());
+        matrix.scale(transform.scale);
+        matrix.translate(-transform.pivot.x, -transform.pivot.y, -transform.pivot.z);
+    }
+
+    private static ModelBindingGeometry.ExtractedGeometry geometryOf(ModelForm form)
+    {
+        ModelInstance instance = BBSModClient.getModels().getModel(form.model.get());
+
+        return instance == null ? null : ModelBindingGeometry.extract(instance);
+    }
+
+    /**
+     * What takes a position of the model space of the owner into the box of its model at rest, which body parts do not make
+     * bigger. An owner that is not a model has the box of what the wave crosses.
+     */
+    private static Matrix4f boxOf(Form root, List<Placed> placed)
+    {
+        ModelBindingGeometry.ExtractedGeometry own = root instanceof ModelForm model ? geometryOf(model) : null;
+
+        if (own != null)
+        {
+            return own.bounds().normalization();
+        }
+
+        Vector3f min = new Vector3f(Float.POSITIVE_INFINITY);
+        Vector3f max = new Vector3f(Float.NEGATIVE_INFINITY);
+        Vector3f point = new Vector3f();
+
+        for (Placed surface : placed)
+        {
+            ModelBindingGeometry.Bounds bounds = surface.geometry().bounds();
+
+            for (int corner = 0; corner < 8; corner++)
+            {
+                surface.toOwner().transformPosition(
+                    (corner & 1) == 0 ? bounds.minX() : bounds.maxX(),
+                    (corner & 2) == 0 ? bounds.minY() : bounds.maxY(),
+                    (corner & 4) == 0 ? bounds.minZ() : bounds.maxZ(),
+                    point
+                );
+                min.min(point);
+                max.max(point);
+            }
+        }
+
+        Vector3f extent = max.sub(min, new Vector3f()).max(new Vector3f(1.0E-5F));
+
+        return new Matrix4f().scale(1F / extent.x, 1F / extent.y, 1F / extent.z).translate(-min.x, -min.y, -min.z);
+    }
+}

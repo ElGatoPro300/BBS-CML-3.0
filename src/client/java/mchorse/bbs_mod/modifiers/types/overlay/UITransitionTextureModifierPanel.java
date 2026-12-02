@@ -163,7 +163,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         UITrackpad trackpad = new UITrackpad((v) -> this.writeFloat(param, v.floatValue(), value));
 
         this.wireAnimatableTrackpad(trackpad, param);
-        trackpad.limit(0D, 1D).values(0.05D, 0.01D, 0.1D);
+        trackpad.limit(TextureTweenStyle.ORIGIN_MIN, TextureTweenStyle.ORIGIN_MAX).values(0.05D, 0.01D, 0.1D);
         trackpad.tooltip(label(param));
 
         return trackpad;

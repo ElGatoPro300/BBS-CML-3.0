@@ -1,13 +1,17 @@
 package mchorse.bbs_mod.graphics.texture.tween;
 
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.texture.DissipationActivations;
+import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureCoordinates;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureResult;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTransition;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBlender;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
@@ -16,6 +20,8 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.resources.Pixels;
+
+import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -36,16 +42,17 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private final ModelTextureCoordinateCache coordinateCache = new ModelTextureCoordinateCache();
     private final TextureRuntimeSlots slots = new TextureRuntimeSlots();
     private final TextureFrames frames = new TextureFrames(this.sourceCache, this.slots);
+    private final TextureWaveSpaces spaces = new TextureWaveSpaces();
     private final TextureLayerComposer composer = new TextureLayerComposer(this.sourceCache, this.slots, this.frames);
 
     public record SourcePair(Link sourceA, Link sourceB)
     {}
 
-    private record SlotKey(Link a, Link b, TextureTweenStyle style, String modelId, int step)
+    private record SlotKey(Link a, Link b, TextureTweenStyle style, TextureSurface surface, int step)
     {}
 
     /* What the activations of a dissipation depend on: not the step, which is what changes from frame to frame */
-    private record WaveKey(String modelId, int width, int height, float x, float y, float z, int block, int seed, boolean inwards)
+    private record WaveKey(TextureSurface surface, int width, int height, float x, float y, float z, int block, int seed, boolean inwards)
     {}
 
     private static final int MAX_WAVES = 16;
@@ -160,7 +167,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     {
         if (transition.style().mode() != TextureTweenMode.DIRECT_REPLACEMENT)
         {
-            return this.generate(transition.from(), transition.to(), transition.step(), transition.style(), transition.model());
+            return this.generate(transition.from(), transition.to(), transition.step(), transition.style(), transition.surface());
         }
 
         /* A tween with no mode writes nothing: its texture, of the size of the other image, stays transparent */
@@ -277,7 +284,8 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
             }
         }
 
-        Link made = this.generate(a, b, TextureTransition.stepOf(progress), settings.style(), activeForm == null ? null : activeForm.model.get());
+        TextureSurface own = activeForm == null || activeForm.model.get().isEmpty() ? null : new TextureSurface(activeForm.model.get(), null, null, 0F);
+        Link made = this.generate(a, b, TextureTransition.stepOf(progress), settings.style(), own);
 
         return made != null ? made : (progress >= 1F ? b : a);
     }
@@ -287,10 +295,10 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
      *
      * @param a    the image it leaves, or {@code null} for a transparent one
      * @param b    the image it goes to, or {@code null} for a transparent one
-     * @param model the id of the model whose surface a dissipation crosses, or {@code null}
+     * @param surface what a dissipation crosses, or {@code null} for the plane of the image
      * @return {@code null} when an image cannot be read
      */
-    private Link generate(Link a, Link b, int step, TextureTweenStyle style, String model)
+    private Link generate(Link a, Link b, int step, TextureTweenStyle style, TextureSurface surface)
     {
         /* The noise of a dissolve follows the images, not the frame they show, or it would jump with every frame */
         int seed = Objects.hash(a, b);
@@ -308,8 +316,8 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         int mode = style.mode();
         float progress = step / (float) TextureTransition.STEPS;
-        String modelId = mode == TextureTweenMode.DISSIPATION && model != null ? model : "";
-        SlotKey key = new SlotKey(shownA, shownB, style, modelId, step);
+        TextureSurface crossed = mode == TextureTweenMode.DISSIPATION ? surface : null;
+        SlotKey key = new SlotKey(shownA, shownB, style, crossed, step);
         TextureRuntimeSlots.Slot slot = this.slots.acquire(key, Arrays.asList(shownA, shownB), new SourcePair(a, b));
 
         if (this.slots.isUploaded(slot))
@@ -332,7 +340,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         slot.ensureScratch(width, height, needNormal, needSpecular);
 
-        TextureCoordinates coordinates = mode == TextureTweenMode.DISSIPATION ? this.wave(modelId, width, height, style, seed) : null;
+        TextureCoordinates coordinates = mode == TextureTweenMode.DISSIPATION ? this.wave(crossed, width, height, style, seed) : null;
 
         if (mode == TextureTweenMode.COLOR_BLEND)
         {
@@ -398,15 +406,37 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     }
 
     /** The surface a dissipation crosses, with when its wave reaches each texel kept for the next steps. */
-    private DissipationActivations wave(String modelId, int width, int height, TextureTweenStyle style, int seed)
+    private DissipationActivations wave(TextureSurface surface, int width, int height, TextureTweenStyle style, int seed)
     {
-        TextureCoordinates surface = modelId.isEmpty() ? null : this.coordinateCache.getForModel(modelId, width, height);
-        WaveKey key = new WaveKey(
-            surface == null ? "" : modelId, width, height, style.originX(), style.originY(), style.originZ(),
-            style.blockSize(), seed, style.reverse() && style.replace()
-        );
+        ModelTextureCoordinateMap map = surface == null || surface.model() == null ? null
+            : this.coordinateCache.get(surface.model(), surface.material(), width, height);
+        TextureCoordinates placed = map == null ? null : this.place(map, surface);
+        /* While a model is not there yet, its wave is not the one it will have */
+        TextureSurface known = surface == null || (surface.model() != null && placed == null) ? null : surface;
+        WaveKey key = new WaveKey(known, width, height, style.originX(), style.originY(), style.originZ(), style.blockSize(), seed, style.reverse() && style.replace());
 
-        return this.waves.computeIfAbsent(key, (k) -> new DissipationActivations(surface, width, height));
+        return this.waves.computeIfAbsent(key, (k) -> new DissipationActivations(placed, width, height, known == null ? 0F : known.reach()));
+    }
+
+    /** The positions of the model in the space of the origin: the one of the surface, or else the box of the model itself. */
+    private TextureCoordinates place(ModelTextureCoordinateMap map, TextureSurface surface)
+    {
+        Matrix4f toSpace = surface.toSpace();
+
+        if (toSpace == null)
+        {
+            ModelBindingGeometry.ExtractedGeometry geometry = ModelBindingGeometry.extract(BBSModClient.getModels().getModel(surface.model()));
+
+            toSpace = geometry.bounds().normalization();
+        }
+
+        return new SpaceCoordinates(map, toSpace);
+    }
+
+    @Override
+    public Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ)
+    {
+        return this.spaces.of(root, targets, originX, originY, originZ);
     }
 
     private Pixels nothing()
@@ -443,6 +473,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         this.sourceCache.clear();
         this.coordinateCache.clear();
         this.waves.clear();
+        this.spaces.clear();
         this.composer.clear();
         this.frames.clear();
         this.slots.clear();

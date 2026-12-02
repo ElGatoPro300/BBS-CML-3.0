@@ -9,7 +9,8 @@ package mchorse.bbs_mod.utils.keyframes.texture;
  * @param flashColor   RGB
  * @param labEmission  how much of the glow of the flash goes to the LabPBR channel, from 0 to 1
  * @param seusEmission the same for the SEUS PBR channel; a format of {@link TextureTweenPbrFormat} is one or both at 1
- * @param originX      where the dissipation starts, from 0 to 1 on each axis
+ * @param originX      where the dissipation starts, from 0 to 1 across the box it is measured in on each axis; beyond them it
+ *                     starts outside
  */
 public record TextureTweenStyle(
     int mode,
@@ -28,6 +29,10 @@ public record TextureTweenStyle(
     float edgeHardness
 )
 {
+    /* An origin can lie well outside the box: a body part may be above or beside the owner */
+    public static final float ORIGIN_MIN = -2F;
+    public static final float ORIGIN_MAX = 3F;
+
     public TextureTweenStyle
     {
         mode = TextureTweenMode.clamp(mode);
@@ -36,9 +41,9 @@ public record TextureTweenStyle(
         pbrGlowStrength = Math.max(0F, Math.min(2F, pbrGlowStrength));
         labEmission = unit(labEmission);
         seusEmission = unit(seusEmission);
-        originX = unit(originX);
-        originY = unit(originY);
-        originZ = unit(originZ);
+        originX = origin(originX);
+        originY = origin(originY);
+        originZ = origin(originZ);
         edgeHardness = unit(edgeHardness);
     }
 
@@ -61,6 +66,11 @@ public record TextureTweenStyle(
     public boolean isReverseDissipation()
     {
         return this.mode == TextureTweenMode.DISSIPATION && !this.replace && this.reverse;
+    }
+
+    private static float origin(float value)
+    {
+        return Math.max(ORIGIN_MIN, Math.min(ORIGIN_MAX, value));
     }
 
     private static float unit(float value)

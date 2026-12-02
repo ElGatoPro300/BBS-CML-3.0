@@ -3123,7 +3123,7 @@
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Các texel đang đổi có sáng lên bằng màu chớp sáng (1) hay không (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Màu của chớp sáng, mỗi kênh từ 0 đến 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Cách một ảnh biến thành ảnh kế tiếp: tắt (0, đổi tại keyframe), màu (1) hoặc hòa tan điểm ảnh (2). Giữa hai keyframe của giá trị này, cách này hòa dần sang cách kia theo nội suy của keyframe. Tan biến là 3.",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "Nơi sóng tan biến bắt đầu, từ 0 đến 1 trải qua model, hoặc qua ảnh nếu không có model.",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "Nơi sóng tan biến bắt đầu: từ 0 đến 1 trải qua hộp bao của model chủ, dùng chung với các bộ phận cơ thể, hoặc qua ảnh nếu không có model. Giá trị ngoài khoảng 0 và 1 khiến sóng bắt đầu từ bên ngoài.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.param.description": "Điều khiển toàn bộ chuyển tiếp texture: công tắc bật và tắt nó, còn cường độ đặt độ đục của ảnh, từ vô hình ở 0 đến đầy đủ ở 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_format.description": "Các kênh của bản đồ phản xạ nơi ghi phát quang: LabPBR (0), SEUS PBR (1) hoặc cả hai (2). Giữa hai keyframe của giá trị này, phát quang chuyển dần từ bên này sang bên kia.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_glow.description": "Chớp sáng có phát ra ánh sáng với shader pack hỗ trợ phát quang PBR (1) hay không (0). Cần bật chớp sáng.",

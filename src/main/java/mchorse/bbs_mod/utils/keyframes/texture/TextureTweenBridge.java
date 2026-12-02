@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.utils.keyframes.texture;
 
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.List;
+import java.util.Map;
 
 public final class TextureTweenBridge
 {
@@ -23,6 +25,9 @@ public final class TextureTweenBridge
 
         /** The texture of a value with layers over it. */
         TextureResult compose(ValueLink target, Link below, List<TextureLayer> layers);
+
+        /** What a wave shared by several textures of a tree of forms crosses, by the id of each target. */
+        Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ);
     }
 
     private TextureTweenBridge()
@@ -107,6 +112,15 @@ public final class TextureTweenBridge
         Link shown = recipe.isPlain() ? recipe.base() : recipe.fallback();
 
         return new TextureResult(shown, shown);
+    }
+
+    /**
+     * What a wave shared by the textures of a tree of forms crosses. A target with no entry crosses the plane of its image,
+     * which is every one without an evaluator.
+     */
+    public static Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ)
+    {
+        return evaluator == null ? Map.of() : evaluator.surfaces(root, targets, originX, originY, originZ);
     }
 
     public static Link getTween(Link a, Link b, float x, Keyframe<?> keyframe)

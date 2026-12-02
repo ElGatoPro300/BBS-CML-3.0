@@ -3123,7 +3123,7 @@
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "正在变化的纹素是否以闪光颜色亮起（1 是，0 否）。",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "闪光颜色，每个通道从 0 到 1。",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "图像变为下一张的方式：关闭（0，在关键帧处切换）、颜色（1）或像素溶解（2）。在该数值的两个关键帧之间，按关键帧的插值从一种方式渐变为另一种方式。消散为 3。",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "消散波的起点，沿模型从 0 到 1；没有模型时沿图像计算。",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "消散波的起点：沿所有者模型的包围盒从 0 到 1（与其身体部位共用）；没有模型时沿图像计算。超出 0 和 1 的值会让消散波从外部开始。",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.param.description": "控制整个纹理过渡：开关用于启用或停用，强度决定图像的不透明度，0 为完全不可见，1 为完全显示。",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_format.description": "写入自发光的高光贴图通道：LabPBR（0）、SEUS PBR（1）或两者（2）。在该数值的两个关键帧之间，自发光会从一种通道逐渐过渡到另一种。",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_glow.description": "使用支持 PBR 自发光的光影包时，闪光是否同时发光（1 是，0 否）。需要启用闪光。",

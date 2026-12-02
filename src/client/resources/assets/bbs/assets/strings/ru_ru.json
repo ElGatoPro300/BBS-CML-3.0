@@ -3123,7 +3123,7 @@
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash.description": "Подсвечиваются ли меняющиеся тексели цветом вспышки (1) или нет (0).",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.flash_color.description": "Цвет вспышки, каждый канал от 0 до 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.mode.description": "Как одно изображение превращается в следующее: выключено (0, смена на ключевом кадре), цвет (1) или растворение пикселей (2). Между двумя ключевыми кадрами этого значения один способ плавно переходит в другой по интерполяции кадра. Рассеивание — 3.",
-    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "Где начинается волна рассеивания, от 0 до 1 по модели или по изображению, если модели нет.",
+    "bbs.ui.forms.editors.modifiers.var.transition_texture.origin.description": "Где начинается волна рассеивания: от 0 до 1 по коробке модели владельца, общей с её частями тела, или по изображению, если модели нет. Значения за пределами 0 и 1 начинают волну снаружи.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.param.description": "Управляет всем переходом текстур: переключатель включает и выключает его, а интенсивность задаёт непрозрачность изображений — от невидимых при 0 до полных при 1.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_format.description": "Каналы карты отражений, в которые записывается свечение: LabPBR (0), SEUS PBR (1) или оба (2). Между двумя ключевыми кадрами этого значения свечение постепенно переходит из одного в другой.",
     "bbs.ui.forms.editors.modifiers.var.transition_texture.pbr_glow.description": "Излучает ли вспышка свет с шейдерпаком, поддерживающим PBR-свечение (1), или нет (0). Нужна вспышка.",
