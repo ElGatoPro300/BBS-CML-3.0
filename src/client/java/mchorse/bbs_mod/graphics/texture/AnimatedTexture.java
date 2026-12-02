@@ -117,11 +117,16 @@ public class AnimatedTexture
             return null;
         }
 
-        KeyframeSegment<Integer> segment = this.index.find(tick % this.length);
-        int frame = segment == null ? 0 : segment.a.getValue();
-        Texture texture = CollectionUtils.getSafe(this.textures, frame);
+        return this.textures.get(this.getFrame(tick));
+    }
 
-        return texture == null ? CollectionUtils.getSafe(this.textures, 0) : texture;
+    /** The place in the strip of the frame shown at a tick. */
+    public int getFrame(int tick)
+    {
+        KeyframeSegment<Integer> segment = this.length == 0 ? null : this.index.find(tick % this.length);
+        int frame = segment == null ? 0 : segment.a.getValue();
+
+        return CollectionUtils.getSafe(this.textures, frame) == null ? 0 : frame;
     }
 
     public void delete()

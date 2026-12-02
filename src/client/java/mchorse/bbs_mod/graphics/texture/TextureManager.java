@@ -457,6 +457,12 @@ public class TextureManager implements IWatchDogListener
         this.extruder.deleteAll();
     }
 
+    /** The tick the animated textures show their frame of. */
+    public int getAnimationTick()
+    {
+        return this.tick + this.tickOffset;
+    }
+
     public int getTickOffset()
     {
         return this.tickOffset;

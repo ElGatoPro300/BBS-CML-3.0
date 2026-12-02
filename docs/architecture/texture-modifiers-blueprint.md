@@ -103,7 +103,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 - **Materials of a model:** a mix on the main texture leaves them with their own textures (D-X6); an image that covers everything counts as the texture, as a key of the texture track does.
 - **PBR companions (P-E):** each layer takes of `_n` / `_s` the share of the resulting color that comes from it, which is "the layer wins where it is opaque" and blends in between. To check with a shader pack.
 - **Size:** the shape of the bottom image at the finest resolution of all, so a billboard keeps its shape.
-- **Cannot be mixed** (missing file, animated image with `.mcmeta`, video, call off the render thread): the topmost layer from half intensity up is shown whole.
+- **Cannot be mixed** (missing file, video, call off the render thread): the topmost layer from half intensity up is shown whole.
 - **Runtime-link sources:** `TextureManager#getPixels` reads them from their slot (extruded forms and outlines read composed textures too); a runtime link that reaches the texture track is turned back into its base, as tween links were.
 - **Checks:** `python tools/check_texture_composition.py` (plain Java) and `python tools/check_texture_layers.py` (in the client, real images: two layers with alpha, no texels for a covering layer, no leak over 500 frames, tweens still made, a model's default texture underneath). Material and mob fallbacks have no check.
 
@@ -129,7 +129,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | P-F | **How the matrices of a snapshot are obtained.** **Decided (user): try option 1 first** (evaluate from the film at the key's tick, nothing stored in the key); TX5-0 checks it, and capturing in the editor and storing in the key is the fallback if it is not viable. | Written. |
 | P-G | Origin range beyond the box. | Allow about -2 to 3 in the box's units (a part can be above or beside the owner). |
 | P-D | Layer image before the first key or with an empty link. | **Applied in TX1 as recommended:** the layer passes `R` through. |
-| P-H | Mixing animated textures (`.mcmeta`): today they show whole from half intensity up. | **To look at later (user, 2026-12-02):** whether their current frame can be mixed. Not part of a phase yet. |
+| P-H | Mixing animated textures (`.mcmeta`). | **Done 2026-12-02:** mixes and tweens take the frame shown now (`TextureFrames` cuts it, and the same place of the `_n` / `_s` strips, into a runtime slot; a map that is a single image is taken whole). An image that covers everything is still shown as it is. Applies to the tweens of the texture track too. The frame follows the clock of the animated textures, Step offset included; the `interpolate` flag of `.mcmeta` is not read, as before. |
 | P-E | How PBR companions (`_n`, `_s`) follow a composition. | **Applied in TX2:** by the share of the color that comes from each layer (see "TX2 as built"). Still to check with a shader pack. |
 
 ## 8. Verification list (to refine)

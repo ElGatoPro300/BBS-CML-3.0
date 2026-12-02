@@ -7,6 +7,7 @@ import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.graphics.texture.TextureManager;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -31,6 +32,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -116,6 +118,7 @@ public class TextureLayersCheck implements BBSAddonMod
             checkRuntimeSources(base, half, other);
             checkModifier(base, half);
             checkModelBelow(half);
+            checkAnimated(folder, half);
             checkTween(base, blue, half);
             checkLeaks(base, blue);
         }
@@ -261,6 +264,53 @@ public class TextureLayersCheck implements BBSAddonMod
         overlay.muted.set(true);
         ModifierReplayOverlay.applyPropertyOverlays(form, ModifierKeyframeContext.FILM_REPLAY, maps, 0F, stack);
         check(base.equals(form.texture.get()), "muted: nothing is laid");
+    }
+
+    /** An animated image is mixed with the frame it shows, and goes on animating. */
+    private static void checkAnimated(File folder, Link half) throws Exception
+    {
+        /* Two frames of two texels, one above the other: red, then blue */
+        Link strip = image(folder, "strip", 2, 2, RED, RED, BLUE, BLUE);
+
+        try (FileWriter writer = new FileWriter(new File(folder, "strip.png.mcmeta")))
+        {
+            writer.write("{\"animation\": {\"frametime\": 1, \"height\": 1, \"width\": 2}}");
+        }
+
+        TextureManager textures = BBSModClient.getTextures();
+        ValueLink alone = value(half);
+
+        lay(alone, "a", strip, 255, true);
+        check(strip.equals(alone.get()), "an animated image that covers everything is shown as it is");
+
+        ValueLink value = value(strip);
+
+        lay(value, "a", half, 255, true);
+
+        int offset = textures.getTickOffset();
+        int start = textures.getAnimationTick() - offset;
+
+        textures.setTickOffset(-start);
+        check(texels(value.get(), GREEN, RED), "a mix over an animated image takes its first frame");
+        textures.setTickOffset(1 - start);
+        check(texels(value.get(), GREEN, BLUE), "and the second one when it is the one shown");
+
+        Keyframe<Link> keyframe = new Keyframe<>("0", KeyframeFactories.LINK, 0F, strip);
+
+        keyframe.getTextureTweenSettings().setMode(TextureTweenMode.COLOR_BLEND);
+
+        Link tween = TextureTweenBridge.getTween(strip, half, 0.5F, keyframe);
+        Pixels pixels = TextureTweenManager.get().copyPixels(tween);
+
+        check(pixels != null && pixels.height == 1, "a tween of an animated image takes a frame, not the strip");
+
+        if (pixels != null)
+        {
+            pixels.delete();
+        }
+
+        check(strip.equals(TextureTweenBridge.recoverPersistentSource(tween, null, null)), "and turns back into the image when stored");
+        textures.setTickOffset(offset);
     }
 
     /** A model form that sets no texture shows the one of its model, so that is what a layer is mixed over. */
