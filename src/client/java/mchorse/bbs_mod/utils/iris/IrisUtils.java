@@ -41,6 +41,7 @@ import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 import net.irisshaders.iris.uniforms.custom.cached.FloatCachedUniform;
 import net.irisshaders.iris.uniforms.custom.cached.IntCachedUniform;
 import net.irisshaders.iris.vertices.ImmediateState;
+import net.irisshaders.iris.vertices.IrisVertexFormats;
 import net.irisshaders.iris.vertices.NormI8;
 import net.irisshaders.iris.vertices.NormalHelper;
 import net.irisshaders.iris.vertices.views.TriView;
@@ -50,6 +51,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import joptsimple.internal.Strings;
@@ -310,6 +312,16 @@ public class IrisUtils
     public static boolean isIrisProgram(GlProgram shader)
     {
         return shader instanceof IrisProgram;
+    }
+
+    /** Whether the format is one Iris extends vanilla formats into while a shader pack is active. */
+    public static boolean isExtendedVertexFormat(VertexFormat format)
+    {
+        return format == IrisVertexFormats.ENTITY
+            || format == IrisVertexFormats.GLYPH
+            || format == IrisVertexFormats.TERRAIN
+            || format == IrisVertexFormats.ENTITY_GLINT_SPECIAL
+            || format == IrisVertexFormats.CLOUDS;
     }
 
     /** Runs a pipeline lookup without Iris intercepting or logging missing custom-pipeline overrides. */

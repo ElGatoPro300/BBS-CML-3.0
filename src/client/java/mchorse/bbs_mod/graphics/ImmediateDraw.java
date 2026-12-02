@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
@@ -303,10 +304,23 @@ public final class ImmediateDraw
      * The engine's vertex array for the pipeline when the shader is that pipeline's program.
      * Since 26.3 attribute locations depend on the shader's defines (e.g. item shaders move
      * Normal after UV3), so only the engine's own reflection binds them reliably.
+     *
+     * <p>Not for a BBS pipeline whose binding a shader pack extended (Iris swaps ENTITY for its
+     * own format while the pack is active): that array does not match the attributes of the BBS
+     * program, which then reads garbage vertices (a flat form drawn edge-on, as thin slivers).
+     * Binding by name from the mesh's own format is correct there.</p>
      */
     private static VertexArray engineVertexArray(RenderPipeline pipeline, GlProgram shader)
     {
         if (BBSRendering.isIrisLoaded() && IrisUtils.isIrisProgram(shader))
+        {
+            return null;
+        }
+
+        if (BBSRendering.isIrisLoaded()
+            && BBSMod.MOD_ID.equals(pipeline.getLocation().getNamespace())
+            && !pipeline.getVertexFormatBindings().isEmpty()
+            && IrisUtils.isExtendedVertexFormat(pipeline.getVertexFormatBinding(0)))
         {
             return null;
         }
