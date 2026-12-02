@@ -26,6 +26,7 @@ import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3f;
@@ -504,7 +505,7 @@ public final class GlintModelPass
             return BBSModClient.getTextures().getTexture(style.texture()).id;
         }
 
-        Identifier id = family == GlintFamily.ITEM ? Identifier.withDefaultNamespace("textures/misc/enchanted_glint_item.png") : Identifier.withDefaultNamespace("textures/misc/enchanted_glint_entity.png");
+        Identifier id = family == GlintFamily.ITEM ? ItemFeatureRenderer.ENCHANTED_GLINT_ITEM : ItemFeatureRenderer.ENCHANTED_GLINT_ARMOR;
 
         return ShaderDrawScope.getTextureGlId(id);
     }
@@ -759,7 +760,7 @@ public final class GlintModelPass
             return;
         }
 
-        Identifier id = family == GlintFamily.ITEM ? Identifier.withDefaultNamespace("textures/misc/enchanted_glint_item.png") : Identifier.withDefaultNamespace("textures/misc/enchanted_glint_entity.png");
+        Identifier id = family == GlintFamily.ITEM ? ItemFeatureRenderer.ENCHANTED_GLINT_ITEM : ItemFeatureRenderer.ENCHANTED_GLINT_ARMOR;
 
         ShaderDrawScope.setShaderTexture(0, ShaderDrawScope.getTextureGlId(id));
     }

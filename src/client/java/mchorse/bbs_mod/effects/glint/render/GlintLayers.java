@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.feature.ItemFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -187,7 +188,7 @@ public final class GlintLayers
         RenderPipeline pipeline = RenderPipelines.register(PipelineVariants.copy(BBSShaders.getSoftArmorGlintPipeline(), Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/bbs_soft_item_glint_" + texture))
             .withCull(true).build());
         RenderType layer = RenderType.create("bbs_soft_item_glint_" + texture, RenderSetup.builder(pipeline)
-            .withTexture("Sampler0", Identifier.withDefaultNamespace("textures/misc/enchanted_glint_item.png"))
+            .withTexture("Sampler0", ItemFeatureRenderer.ENCHANTED_GLINT_ITEM)
             .withTexture("Sampler1", mask)
             .setTextureTransform(new TextureTransform("bbs_soft_item_glint", () -> GlintContext.textureMatrix(GlintFamily.ITEM)))
             .bufferSize(1536).createRenderSetup());
@@ -224,7 +225,7 @@ public final class GlintLayers
         boolean item = family == GlintFamily.ITEM;
         String name = (item ? "bbs_enchant_item" : "bbs_enchant_entity") + (soft ? "_soft" : "") + (maskTexture == 0 ? "" : "_masked_" + maskTexture);
         RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(glintPipeline(soft, maskTexture != 0))
-            .withTexture("Sampler0", item ? Identifier.withDefaultNamespace("textures/misc/enchanted_glint_item.png") : Identifier.withDefaultNamespace("textures/misc/enchanted_glint_entity.png"))
+            .withTexture("Sampler0", item ? ItemFeatureRenderer.ENCHANTED_GLINT_ITEM : ItemFeatureRenderer.ENCHANTED_GLINT_ARMOR)
             .setTextureTransform(new TextureTransform(name + "_texturing", () -> GlintContext.textureMatrix(family)))
             .bufferSize(1536);
 
