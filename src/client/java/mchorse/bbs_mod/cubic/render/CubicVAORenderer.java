@@ -5,6 +5,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -53,7 +54,9 @@ public class CubicVAORenderer extends CubicCubeRenderer
                 light = u | v << 16;
             }
 
-            ModelVAORenderer.render(this.program, modelVAO, stack, r, g, b, a, light, this.overlay, group.piece);
+            int lit = light;
+
+            GlintModelPass.fadedByLimb(group.color.a, () -> ModelVAORenderer.render(this.program, modelVAO, stack, r, g, b, a, lit, this.overlay, group.piece));
         }
 
         return false;

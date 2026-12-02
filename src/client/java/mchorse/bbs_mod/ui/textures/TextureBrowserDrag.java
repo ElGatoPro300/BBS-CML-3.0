@@ -40,6 +40,11 @@ public final class TextureBrowserDrag
         this.startY = context.mouseY;
     }
 
+    public boolean isDragging()
+    {
+        return this.dragging;
+    }
+
     public boolean wasDropped()
     {
         return this.dropped;

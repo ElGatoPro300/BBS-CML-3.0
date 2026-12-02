@@ -44,7 +44,7 @@ public class SelectionCrudController<T extends ValueGroup>
         for (DataPath path : this.host.snapshotSelected())
         {
             String id = path.toString();
-            ContentType type = this.host.typeOf(id);
+            ContentType type = this.host.typeOf(path);
 
             if (type != null)
             {
@@ -60,7 +60,7 @@ public class SelectionCrudController<T extends ValueGroup>
     {
         if (Window.isShiftPressed())
         {
-            this.addNewData(this.getNextAutoId(DataPath.EMPTY), null);
+            this.addNewData(this.getNextAutoId(this.getCreateType(), DataPath.EMPTY), null);
         }
         else
         {
@@ -103,7 +103,7 @@ public class SelectionCrudController<T extends ValueGroup>
         /* Shift is the shortcut BBS has always had: no window, next free number */
         if (Window.isShiftPressed())
         {
-            this.createNamed(type, this.getNextAutoId(into));
+            this.createNamed(type, this.getNextAutoId(type, into));
 
             return;
         }
@@ -128,7 +128,7 @@ public class SelectionCrudController<T extends ValueGroup>
     }
 
     /** The lowest number not taken in a folder: 1, then 2, then 3, as BBS always did. */
-    private String getNextAutoId(DataPath folder)
+    private String getNextAutoId(ContentType type, DataPath folder)
     {
         int i = 1;
 
@@ -136,7 +136,7 @@ public class SelectionCrudController<T extends ValueGroup>
         {
             String candidate = folder.getChild(String.valueOf(i)).toString();
 
-            if (!this.host.exists(candidate))
+            if (!this.host.exists(type, candidate))
             {
                 return candidate;
             }
@@ -172,17 +172,20 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        if (this.host.exists(name))
-        {
-            return;
-        }
-
         /* Creation is told its type by the row that started it, and a paste always
          * goes back to the repository it came from */
         ContentType type = mapType != null && this.pasteType != null ? this.pasteType : this.getCreateType();
 
         if (type == null)
         {
+            return;
+        }
+
+        /* The names of a type are its own: a model with that name does not stop a film from having it */
+        if (this.host.exists(type, name))
+        {
+            this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
+
             return;
         }
 
@@ -244,7 +247,7 @@ public class SelectionCrudController<T extends ValueGroup>
             UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
                 UIKeys.GENERAL_DUPE,
                 UIKeys.PANELS_MODALS_DUPE,
-                (str) -> this.dupeSelected(first.toString(), first.getParent().getChild(str).toString())
+                (str) -> this.dupeSelected(first, first.getParent().getChild(str).toString())
             );
 
             panel.text.setText(first.getLast());
@@ -260,8 +263,8 @@ public class SelectionCrudController<T extends ValueGroup>
         for (DataPath src : files)
         {
             String from = src.toString();
-            String to = this.getNextDupeId(src);
-            ContentType type = this.host.typeOf(from);
+            ContentType type = this.host.typeOf(src);
+            String to = this.getNextDupeId(type, src);
 
             if (type == null)
             {
@@ -296,7 +299,7 @@ public class SelectionCrudController<T extends ValueGroup>
         }
     }
 
-    private String getNextDupeId(DataPath source)
+    private String getNextDupeId(ContentType type, DataPath source)
     {
         String base = source.getLast();
         DataPath parent = source.getParent();
@@ -305,7 +308,7 @@ public class SelectionCrudController<T extends ValueGroup>
         String candidate = prefix + base + "_copy";
         int i = 2;
 
-        while (this.host.exists(candidate))
+        while (this.host.exists(type, candidate))
         {
             candidate = prefix + base + "_copy" + i;
             i += 1;
@@ -314,7 +317,7 @@ public class SelectionCrudController<T extends ValueGroup>
         return candidate;
     }
 
-    private void dupeSelected(String from, String to)
+    private void dupeSelected(DataPath from, String to)
     {
         if (to.trim().isEmpty())
         {
@@ -323,12 +326,16 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        if (this.host.exists(to))
+        ContentType type = this.host.typeOf(from);
+
+        if (this.host.exists(type, to))
         {
+            this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
+
             return;
         }
 
-        this.dupeData(this.host.typeOf(from), from, to, this.host::refresh);
+        this.dupeData(type, from.toString(), to, this.host::refresh);
     }
 
     /** Copy a project. See {@link #renameFolder} for why this is reachable from outside. */
@@ -374,7 +381,7 @@ public class SelectionCrudController<T extends ValueGroup>
         DataPath first = selected.get(0);
         String full = first.toString();
 
-        if (!first.getLast().equals("..") && this.host.typeOf(full) == ContentType.FILMS
+        if (!first.getLast().equals("..") && this.host.typeOf(first) == ContentType.FILMS
             && !AssetLockUi.isFilmEditableInList(this.host.localOf(full), first.folder))
         {
             AssetLockUi.notifyFilmLocked(this.host.getContext());
@@ -387,7 +394,7 @@ public class SelectionCrudController<T extends ValueGroup>
             UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
                 UIKeys.PANELS_MODALS_RENAME_FOLDER_TITLE,
                 UIKeys.PANELS_MODALS_RENAME_FOLDER,
-                (str) -> this.renameFolder(first.toString(), str)
+                (str) -> this.renameFolder(first, str)
             );
 
             panel.text.setText(first.getLast());
@@ -400,7 +407,7 @@ public class SelectionCrudController<T extends ValueGroup>
             UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
                 UIKeys.GENERAL_RENAME,
                 UIKeys.PANELS_MODALS_RENAME,
-                (str) -> this.renameData(first.toString(), first.getParent().getChild(str).toString())
+                (str) -> this.renameData(first, first.getParent().getChild(str).toString())
             );
 
             panel.text.setText(first.getLast());
@@ -410,7 +417,7 @@ public class SelectionCrudController<T extends ValueGroup>
         }
     }
 
-    private void renameFolder(String from, String name)
+    private void renameFolder(DataPath from, String name)
     {
         if (name.trim().isEmpty())
         {
@@ -419,7 +426,7 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        this.renameFolder(this.host.typeOf(from), from, name, this.host::refresh);
+        this.renameFolder(this.host.typeOf(from), from.toString(), name, this.host::refresh);
     }
 
     /**
@@ -464,7 +471,7 @@ public class SelectionCrudController<T extends ValueGroup>
         });
     }
 
-    private void renameData(String from, String to)
+    private void renameData(DataPath from, String to)
     {
         if (to.trim().isEmpty())
         {
@@ -473,12 +480,16 @@ public class SelectionCrudController<T extends ValueGroup>
             return;
         }
 
-        if (this.host.exists(to))
+        ContentType type = this.host.typeOf(from);
+
+        if (this.host.exists(type, to))
         {
+            this.host.getContext().notifyError(UIKeys.PANELS_MODALS_EXISTS);
+
             return;
         }
 
-        this.renameData(this.host.typeOf(from), from, to, this.host::refresh);
+        this.renameData(type, from.toString(), to, this.host::refresh);
     }
 
     /** Rename a project, with everything that hangs off it. See {@link #renameFolder}. */
@@ -524,7 +535,7 @@ public class SelectionCrudController<T extends ValueGroup>
         {
             String full = path.toString();
 
-            if (!path.getLast().equals("..") && this.host.typeOf(full) == ContentType.FILMS
+            if (!path.getLast().equals("..") && this.host.typeOf(path) == ContentType.FILMS
                 && !AssetLockUi.isFilmEditableInList(this.host.localOf(full), path.folder))
             {
                 AssetLockUi.notifyFilmLocked(this.host.getContext());
@@ -556,7 +567,7 @@ public class SelectionCrudController<T extends ValueGroup>
         for (DataPath dataPath : selected)
         {
             String full = dataPath.toString();
-            ContentType type = this.host.typeOf(full);
+            ContentType type = this.host.typeOf(dataPath);
             String local = this.host.localOf(full);
 
             if (type == null)

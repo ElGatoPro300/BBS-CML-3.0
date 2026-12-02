@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.effects.glint.render;
 
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.render.iris.IrisLayerUnwrapper;
 import mchorse.bbs_mod.mixin.client.RenderLayerMultiPhaseAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerParametersAccessor;
@@ -107,8 +109,19 @@ public final class GlintLayers
     {
         Optional<Identifier> texture = textureOf(original);
 
-        if (texture.isEmpty() || !GlintAlphaMask.supports(GlintAlphaMask.programOf(family)))
+        if (texture.isEmpty())
         {
+            return layerOf(family, soft);
+        }
+
+        if (!GlintAlphaMask.supports(GlintAlphaMask.programOf(family)))
+        {
+            /* Without a pack the program of the glint of vanilla has no mask: a soft item gets the program of BBS that samples the texture of the item as one, with the look of the glint of vanilla */
+            if (family == GlintFamily.ITEM && soft && !BBSRendering.isIrisShadersEnabled() && BBSShaders.getSoftArmorGlint() != null)
+            {
+                return MASKED.computeIfAbsent(List.of(family, soft, texture.get(), "bbs"), (key) -> buildSoftItem(texture.get()));
+            }
+
             return layerOf(family, soft);
         }
 
@@ -139,6 +152,23 @@ public final class GlintLayers
         Object texture = ((RenderLayerParametersAccessor) (Object) phases).bbs$texture();
 
         return texture instanceof RenderPhaseTextureInvoker invoker ? invoker.bbs$id() : Optional.empty();
+    }
+
+    /** The glint of a soft item without a pack: the program of BBS, which only draws where the texture of the item (the second sampler) is not transparent, with the blend and the matrix of the glint of vanilla. */
+    private static RenderLayer buildSoftItem(Identifier mask)
+    {
+        String name = "bbs_enchant_item_soft_mask_" + mask;
+        RenderLayer.MultiPhaseParameters parameters = RenderLayer.MultiPhaseParameters.builder()
+            .program(new RenderPhase.ShaderProgram(BBSShaders::getSoftArmorGlint))
+            .texture(RenderPhase.Textures.create().add(ItemRenderer.ITEM_ENCHANTMENT_GLINT, true, false).add(mask, false, false).build())
+            .writeMaskState(RenderPhase.COLOR_MASK)
+            .cull(RenderPhase.ENABLE_CULLING)
+            .depthTest(RenderPhase.LEQUAL_DEPTH_TEST)
+            .transparency(RenderPhase.GLINT_TRANSPARENCY)
+            .texturing(new RenderPhase.Texturing(name + "_texturing", () -> GlintContext.begin(GlintFamily.ITEM), GlintContext::end))
+            .build(false);
+
+        return RenderLayer.of(name, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS, 1536, parameters);
     }
 
     private static RenderLayer build(GlintFamily family, boolean soft)

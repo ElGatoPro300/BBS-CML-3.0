@@ -46,6 +46,10 @@ public final class PackShadowPatches
     /** Complementary: the shadow program that ends with the natural shadow calculation. */
     private static final class Complementary implements PackShadowPatch
     {
+        private static final Pattern SATURATED_OUTPUT = Pattern.compile(
+            "gl_FragData\\[0\\]\\s*=\\s*vec4\\(\\s*saturateColors\\(\\s*color1\\.rgb\\s*,\\s*\\w*SHADOW_SATURATION\\s*\\)\\s*,\\s*color1\\.a\\s*\\)\\s*;"
+        );
+
         @Override
         public String pack()
         {
@@ -71,6 +75,14 @@ public final class PackShadowPatches
             if (patched.contains("shadowColor = color1;"))
             {
                 return patched.replace("shadowColor = color1;", dither + "    shadowColor = color1;");
+            }
+
+            /* The Euphoria Patches build: the color goes out saturated, in one expression. By the time the patch runs the shader curves of BBS may have prefixed the option (bbs_SHADOW_SATURATION) */
+            Matcher saturated = SATURATED_OUTPUT.matcher(patched);
+
+            if (saturated.find())
+            {
+                return saturated.replaceFirst(Matcher.quoteReplacement(dither + "    " + saturated.group()));
             }
 
             return source;

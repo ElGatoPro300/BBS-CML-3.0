@@ -41,7 +41,7 @@ public final class ProjectedSphere
             return false;
         }
 
-        double t = Math.clamp(-((double) near.x * direction.x + (double) near.y * direction.y
+        double t = MathUtils.clamp(-((double) near.x * direction.x + (double) near.y * direction.y
             + (double) near.z * direction.z) / lengthSquared, 0D, 1D);
         double x = near.x + t * direction.x;
         double y = near.y + t * direction.y;

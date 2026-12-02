@@ -9,8 +9,10 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
+import mchorse.bbs_mod.utils.iris.PackPbrFormat;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 
 import net.minecraft.client.gl.GlUniform;
@@ -238,15 +240,6 @@ public final class FramebufferEmission
         }
     }
 
-    /**
-     * @return whether an image has a specular or a normal texture of its own: a billboard or an extruded image with one is drawn with the program of the model while a framebuffer form is filled, so
-     *         the attachments get its PBR (the forms with none keep the program they always had)
-     */
-    public static boolean hasCompanions(Link link)
-    {
-        return link != null && (companionOf(link, PbrLinks.SPECULAR, SPECULARS) != null || companionOf(link, PbrLinks.NORMAL, NORMALS) != null);
-    }
-
     private static Texture companionOf(Link link, String suffix, Map<Link, Entry> cache)
     {
         if (link == null)
@@ -323,6 +316,7 @@ public final class FramebufferEmission
 
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_COLOR_ATTACHMENT1, GL30.GL_COLOR_ATTACHMENT2, GL30.GL_COLOR_ATTACHMENT3);
         setStrength(1F);
+        setSpecularFormat(PackPbrFormat.current() == PbrFormat.SEUS_PBR);
         setNormalFlip();
         BY_ALBEDO.clear();
         NORMAL_BY_ALBEDO.clear();
@@ -345,6 +339,7 @@ public final class FramebufferEmission
         GL30.glColorMaski(2, true, true, true, true);
         GL30.glColorMaski(3, true, true, true, true);
         setStrength(0F);
+        setSpecularFormat(false);
         RenderSystem.setShaderTexture(SLOT, 0);
         RenderSystem.setShaderTexture(NORMAL_SLOT, 0);
     }
@@ -670,6 +665,18 @@ public final class FramebufferEmission
             alphaProtected = protect;
 
             GL30.glColorMaski(0, true, true, true, !protect);
+        }
+    }
+
+    /** The format the pack reads its specular textures in: with SEUS the emission is the blue of the {@code _s} (see PackPbrFormat), with LabPBR its alpha. */
+    private static void setSpecularFormat(boolean seus)
+    {
+        ShaderProgram model = BBSShaders.getModel();
+        GlUniform uniform = model == null ? null : model.getUniform("SpecularSeus");
+
+        if (uniform != null)
+        {
+            uniform.set(seus ? 1 : 0);
         }
     }
 

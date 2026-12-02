@@ -150,6 +150,35 @@ public class FilmEditorModeController
         return this.panels.indexOf(this.selectedMainEditorPanel);
     }
 
+    /** @return the id of the dock tab of the editor in use (the replay editor is the one of the owner of its inspector: Channels, POV, Modifiers or Variables), or {@code null} before there is one */
+    public String selectedTabId()
+    {
+        UIElement selected = this.selectedMainEditorPanel;
+
+        if (selected == this.host.cameraEditor())
+        {
+            return "main";
+        }
+
+        if (selected == this.host.actionEditor())
+        {
+            return "actionTimeline";
+        }
+
+        if (selected != this.host.replayEditor())
+        {
+            return null;
+        }
+
+        return switch (this.replayEditOwner)
+        {
+            case POV -> UIFilmPanel.PANEL_POV_TIMELINE_ID;
+            case MODIFIERS -> UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID;
+            case VARIABLES -> UIFilmPanel.PANEL_VARIABLES_ID;
+            default -> "replayTimeline";
+        };
+    }
+
     public void focusPanel(String panelId)
     {
         UIElement selected = switch (panelId)

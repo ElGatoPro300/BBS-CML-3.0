@@ -591,6 +591,8 @@ public class UIKeys
     public static final IKey ENGINE_KEYSTROKES_POSITION_BOTTOM_RIGHT = L10n.lang("bbs.keystrokes_position.bottom_right");
     public static final IKey ENGINE_KEYSTROKES_POSITION_TOP_LEFT = L10n.lang("bbs.keystrokes_position.top_left");
     public static final IKey ENGINE_KEYSTROKES_POSITION_TOP_RIGHT = L10n.lang("bbs.keystrokes_position.top_right");
+    public static final IKey CONFIG_MODIFIERS_FRAMEBUFFER_PBR_FORMAT_FALLBACK_LABPBR = L10n.lang("bbs.config.modifiers.framebuffer_pbr_format_fallback.labpbr");
+    public static final IKey CONFIG_MODIFIERS_FRAMEBUFFER_PBR_FORMAT_FALLBACK_SEUS = L10n.lang("bbs.config.modifiers.framebuffer_pbr_format_fallback.seus");
     public static final IKey ENGINE_ROTATE_3D_SPHERE_MODE_ARCBALL = L10n.lang("bbs.rotate_3d_sphere_mode.arcball");
     public static final IKey ENGINE_ROTATE_3D_SPHERE_MODE_TRACKBALL = L10n.lang("bbs.rotate_3d_sphere_mode.trackball");
     public static final IKey ENGINE_TASK_BAR_BOTTOM = L10n.lang("bbs.task_bar_position.bottom");
@@ -1983,6 +1985,8 @@ public class UIKeys
     public static final IKey PANELS_MODALS_ADD_FOLDER_TITLE = L10n.lang("bbs.ui.panels.modals.add_folder-title");
     public static final IKey PANELS_MODALS_DUPE = L10n.lang("bbs.ui.panels.modals.dupe");
     public static final IKey PANELS_MODALS_EMPTY = L10n.lang("bbs.ui.panels.modals.empty");
+    public static final IKey PANELS_MODALS_EXISTS = L10n.lang("bbs.ui.panels.modals.exists");
+    public static final IKey PANELS_MODALS_LOAD_FAILED = L10n.lang("bbs.ui.panels.modals.load_failed");
     public static final IKey PANELS_MODALS_REMOVE = L10n.lang("bbs.ui.panels.modals.remove");
     public static final IKey PANELS_MODALS_REMOVE_FOLDER = L10n.lang("bbs.ui.panels.modals.remove_folder");
     public static final IKey PANELS_MODALS_REMOVE_FOLDER_FULL = L10n.lang("bbs.ui.panels.modals.remove_folder_full");
@@ -2098,6 +2102,7 @@ public class UIKeys
     public static final IKey SHAPE_KEYS_CONTEXT_PASTE = L10n.lang("bbs.ui.shape_keys.context.paste");
     public static final IKey SHAPE_KEYS_CONTEXT_RESET = L10n.lang("bbs.ui.shape_keys.context.reset");
     public static final IKey SHAPE_KEYS_CONTEXT_SAVE = L10n.lang("bbs.ui.shape_keys.context.save");
+    public static final IKey SHAPE_KEYS_EMPTY = L10n.lang("bbs.ui.shape_keys.empty");
     public static final IKey SHAPE_KEYS_TITLE = L10n.lang("bbs.ui.shape_keys.title");
     public static final IKey SNOWSTORM_APPEARANCE_ANIMATED = L10n.lang("bbs.ui.snowstorm.appearance.animated");
     public static final IKey SNOWSTORM_APPEARANCE_FPS = L10n.lang("bbs.ui.snowstorm.appearance.fps");

@@ -166,9 +166,13 @@ public class UIModifierAllCategoriesView extends UIScrollView
 
         FontRenderer font = context.batcher.getFont();
         ContextAction shown = this.hovered instanceof CompactAction compact ? compact.full : this.hovered;
-        int width = shown.getWidth(font);
+        String name = shown.label.get();
 
-        if (width <= this.hoveredW)
+        /* A label cut short is restored even when the full text fits the column, as "..." can be wider than the letters it hides */
+        boolean cut = this.compact && !compactLabel(name, this.letters).equals(name);
+        int width = Math.max(shown.getWidth(font), this.hoveredW);
+
+        if (!cut && width <= this.hoveredW)
         {
             return;
         }

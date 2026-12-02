@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -40,6 +41,12 @@ public class ActionManager
     private List<ActionPlayer> players = new ArrayList<>();
     private Map<ServerPlayerEntity, ActionRecorder> recorders = new HashMap<>();
     private Map<ServerWorld, DamageControl> dc = new HashMap<>();
+    /**
+     * What the film editors keep track of while they are open, apart from the playbacks: the world they changed is brought back when the last one closes. It is a control of its own because a
+     * playback, with its own, restores the world when it stops (the restart of the actions): sharing one made every stop of a playback a nested level that never restored anything until the
+     * editor closed.
+     */
+    private final Map<ServerWorld, DamageControl> session = new HashMap<>();
     private final Deque<Execution> executions = new ArrayDeque<>();
 
     private record Execution(ServerWorld world, ActionClip clip, RecordedActionSession session)
@@ -124,9 +131,13 @@ public class ActionManager
         }
     }
 
+    public boolean isTracking()
+    {
+        return (!this.dc.isEmpty() || !this.session.isEmpty()) && (BBSSettings.damageControl == null || BBSSettings.damageControl.get());
+    }
     public boolean isTracking(ServerWorld world)
     {
-        return this.dc.containsKey(world) && (BBSSettings.damageControl == null || BBSSettings.damageControl.get());
+        return (this.dc.containsKey(world) || this.session.containsKey(world)) && (BBSSettings.damageControl == null || BBSSettings.damageControl.get());
     }
 
     public void reset()
@@ -134,6 +145,7 @@ public class ActionManager
         this.players.clear();
         this.recorders.clear();
         this.dc.clear();
+        this.session.clear();
         this.executions.clear();
     }
 
@@ -371,17 +383,59 @@ public class ActionManager
 
     public void changedBlock(ServerWorld world, BlockPos pos, BlockState state, BlockEntity blockEntity)
     {
-        DamageControl control = this.dc.get(world);
+        this.controls(world, (control) -> control.addBlock(pos, state, blockEntity));
+    }
+
+    /** Runs something on the damage controls that follow a world: the one of the playbacks and the one of the editors. */
+    private void controls(Object world, Consumer<DamageControl> action)
+    {
+        DamageControl playbacks = this.dc.get(world);
+        DamageControl editors = this.session.get(world);
+
+        if (playbacks != null)
+        {
+            action.accept(playbacks);
+        }
+
+        if (editors != null)
+        {
+            action.accept(editors);
+        }
+    }
+
+    /** Starts following a world for the film editors that are open (see {@link #session}); it does nothing if it already does. */
+    public void trackSession(ServerWorld world)
+    {
+        this.session.computeIfAbsent(world, DamageControl::new);
+    }
+
+    /** Brings a world back to what it was when {@link #trackSession} started following it, and stops. */
+    public void resetSession(ServerWorld world)
+    {
+        DamageControl control = this.session.remove(world);
 
         if (control != null)
         {
-            control.addBlock(pos, state, blockEntity);
+            for (ActionPlayer player : this.players)
+            {
+                if (player.getWorld() == world)
+                {
+                    player.returnCollectedItems();
+                }
+            }
+
+            control.restore();
         }
     }
 
     public void spawnedEntity(Entity entity)
     {
         for (DamageControl control : this.dc.values())
+        {
+            control.addEntity(entity);
+        }
+
+        for (DamageControl control : this.session.values())
         {
             control.addEntity(entity);
         }
@@ -403,12 +457,7 @@ public class ActionManager
 
     public void pickedUpItem(ItemEntity item)
     {
-        DamageControl control = this.dc.get(item.getWorld());
-
-        if (control != null)
-        {
-            control.pickedUpItem(item);
-        }
+        this.controls(item.getWorld(), (control) -> control.pickedUpItem(item));
     }
 
     public void changedEntity(Entity entity)
@@ -418,12 +467,7 @@ public class ActionManager
             return;
         }
 
-        DamageControl control = this.dc.get(entity.getWorld());
-
-        if (control != null)
-        {
-            control.changedEntity(entity);
-        }
+        this.controls(entity.getWorld(), (control) -> control.changedEntity(entity));
     }
 
     public boolean isFirstPersonReplayPlayer(ServerPlayerEntity entity)

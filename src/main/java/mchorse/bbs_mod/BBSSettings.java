@@ -83,6 +83,7 @@ public class BBSSettings {
 	public static ValueInt outlineStructureBlockEntities;
 	public static ValueBoolean outlineFaintAfterFrame;
 	public static ValueBoolean framebufferEmission;
+	public static ValueInt framebufferPbrFormatFallback;
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueInt modifiersCompactPickerLetters;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
@@ -190,6 +191,8 @@ public class BBSSettings {
 	public static ValueBoolean editorCrosshair;
 	public static ValueInt editorDisplayTime;
 	public static ValueInt editorPeriodicSave;
+	/** An undo or a redo brings forward the timeline tab where the change was made; OFF keeps the tab that is in use. */
+	public static ValueBoolean editorUndoFocusesTab;
 	public static ValueBoolean editorHorizontalFlight;
 	public static ValueBoolean editorFlightFreeLook;
 	public static ValueBoolean editorRotation2;
@@ -683,7 +686,7 @@ public class BBSSettings {
 		editorRuleOfThirds = builder.getBoolean("rule_of_thirds", false);
 		editorCenterLines = builder.getBoolean("center_lines", false);
 		editorCrosshair = builder.getBoolean("crosshair", false);
-		editorDisplayTime = builder.getInt("display_time", 1, 0, 2);
+		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);
 		editorFlightFreeLook = builder.getBoolean("flight_free_look", false);
@@ -698,6 +701,7 @@ public class BBSSettings {
 		editorHorizontalClipEditor = builder.getBoolean("horizontal_clip_editor", true);
 		editorMinutesBackup = builder.getBoolean("minutes_backup", true);
 		editorMergeReplayProperties = builder.getBoolean("merge_replay_properties", false);
+		editorUndoFocusesTab = builder.getBoolean("undo_focuses_tab", true);
 		editorPreviewSizeMode = builder.getInt("preview_size_mode", 0, 0, 2);
 		editorPreviewCustomWidth = builder.getInt("preview_custom_width", 1280, 2, 16384);
 		editorPreviewCustomHeight = builder.getInt("preview_custom_height", 720, 2, 16384);
@@ -735,6 +739,7 @@ public class BBSSettings {
 		outlineStructureBlockEntities = builder.getInt("outline_structure_block_entities", 6400, 0, 65536);
 		outlineFaintAfterFrame = builder.getBoolean("outline_faint_after_frame", false);
 		framebufferEmission = builder.getBoolean("framebuffer_emission", true);
+		framebufferPbrFormatFallback = builder.getInt("framebuffer_pbr_format_fallback", 0, 0, 1);
 
 		builder.category("variables");
 		variablesRemoveGroupDeletesVariables = builder.getBoolean("remove_group_deletes_variables", true);
