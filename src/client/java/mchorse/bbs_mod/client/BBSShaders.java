@@ -8,6 +8,7 @@ import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -468,6 +469,22 @@ public class BBSShaders
         return ColorLimits.compiled();
     }
 
+    /** Resolves a pipeline's own compiled state without triggering Iris's shader-override redirect. */
+    public static CompiledRenderPipeline getCompiledPipeline(RenderPipeline pipeline)
+    {
+        if (pipeline == null)
+        {
+            return null;
+        }
+
+        if (BBSRendering.isIrisLoaded())
+        {
+            return IrisUtils.withoutShaderOverride(() -> RenderSystem.getCompiledPipelineNullable(pipeline));
+        }
+
+        return RenderSystem.getCompiledPipelineNullable(pipeline);
+    }
+
     public static GlProgram getProgram(RenderPipeline pipeline)
     {
         if (pipeline == null)
@@ -475,7 +492,7 @@ public class BBSShaders
             return null;
         }
 
-        CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(pipeline);
+        CompiledRenderPipeline compiled = getCompiledPipeline(pipeline);
 
         if (compiled instanceof FrontendRenderPipeline frontendPipeline
             && frontendPipeline.backendRenderPipeline() instanceof GlRenderPipeline shaderPipeline)

@@ -40,6 +40,7 @@ import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 import net.irisshaders.iris.uniforms.custom.cached.FloatCachedUniform;
 import net.irisshaders.iris.uniforms.custom.cached.IntCachedUniform;
+import net.irisshaders.iris.vertices.ImmediateState;
 import net.irisshaders.iris.vertices.NormI8;
 import net.irisshaders.iris.vertices.NormalHelper;
 import net.irisshaders.iris.vertices.views.TriView;
@@ -60,6 +61,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 public class IrisUtils
 {
@@ -308,6 +310,22 @@ public class IrisUtils
     public static boolean isIrisProgram(GlProgram shader)
     {
         return shader instanceof IrisProgram;
+    }
+
+    /** Runs a pipeline lookup without Iris intercepting or logging missing custom-pipeline overrides. */
+    public static <T> T withoutShaderOverride(Supplier<T> supplier)
+    {
+        boolean previous = ImmediateState.bypass;
+        ImmediateState.bypass = true;
+
+        try
+        {
+            return supplier.get();
+        }
+        finally
+        {
+            ImmediateState.bypass = previous;
+        }
     }
 
     public static void clearProgram(GlProgram shader)

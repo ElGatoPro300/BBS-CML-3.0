@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
@@ -310,7 +311,7 @@ public final class ImmediateDraw
             return null;
         }
 
-        CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(pipeline);
+        CompiledRenderPipeline compiled = BBSShaders.getCompiledPipeline(pipeline);
 
         if (compiled instanceof FrontendRenderPipeline frontend
             && frontend.backendRenderPipeline() instanceof GlRenderPipeline gl

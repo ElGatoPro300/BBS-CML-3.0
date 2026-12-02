@@ -148,7 +148,6 @@
         "IsolatedParticleRandomMixin",
         "PovParticleManagerMixin",
         "IsolatedParticleSoundMixin",
-        "IsolatedParticleMathMixin",
         "SecondaryCameraAccessor",
         "iris.IrisPipelineManagerAccessor",
         "iris.IrisSecondaryPipelineMixin",
