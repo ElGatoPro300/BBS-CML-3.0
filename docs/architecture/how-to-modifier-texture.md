@@ -13,7 +13,7 @@ Both are modifiers of the **Overlay** category: they live in the stack of a **fi
 | Control | What it does |
 |---|---|
 | **Envelope** | Opacity of the layer. |
-| **Use what is below** (on by default) | On: transparent texels show the textures below. Off: the image takes their place, transparency included. |
+| **Hide underlying textures** (off by default) | Off: transparent texels show the textures below. On: the image takes their place, transparency included; with the envelope under 1 they fade out gradually. |
 | **Scope** | *Form* reaches the form and its body parts; *Limbs* only the ticked ones. |
 
 **Order.** The stack is walked top first and each layer is laid over what the ones before it made. A transition under an opaque layer keeps playing; it shows where the layer lets it.
@@ -50,7 +50,7 @@ A modifier **above** an Array or a Trail runs at the time of each copy. One **be
 
 ## Example
 
-Two Transitions: the lower one a Color blend between a red and a blue skin, the upper one a Dissipation to an empty key with **Use what is below** on. Where the wave of the upper one has made holes, the lower blend shows as it is at that tick.
+Two Transitions: the lower one a Color blend between a red and a blue skin, the upper one a Dissipation to an empty key with **Hide underlying textures** off. Where the wave of the upper one has made holes, the lower blend shows as it is at that tick.
 
 ## Limits
 

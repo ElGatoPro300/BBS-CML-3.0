@@ -255,7 +255,7 @@ public class TextureLayersCheck implements BBSAddonMod
         check(TextureTweenBridge.isRuntimeLink(form.texture.get()), "the modifier mixes its image over the texture of the form");
         check(base.equals(form.texture.getOriginalValue()), "the stored texture is not touched");
 
-        overlay.useBelow.set(false);
+        overlay.hideBelow.set(true);
         ModifierReplayOverlay.applyPropertyOverlays(form, ModifierKeyframeContext.FILM_REPLAY, maps, 0F, stack);
         check(half.equals(form.texture.get()), "without what is below, the image takes the place of the texture");
 

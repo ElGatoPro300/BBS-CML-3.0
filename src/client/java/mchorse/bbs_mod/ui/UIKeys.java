@@ -1240,7 +1240,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TRACKS = L10n.lang("bbs.ui.forms.editors.modifiers.tracks");
     public static final IKey FORMS_EDITORS_MODIFIERS_POSE_BASE = L10n.lang("bbs.ui.forms.editors.modifiers.pose_base");
     public static final IKey FORMS_EDITORS_MODIFIERS_TEXTURE_BASE = L10n.lang("bbs.ui.forms.editors.modifiers.texture_base");
-    public static final IKey FORMS_EDITORS_MODIFIERS_USE_BELOW = L10n.lang("bbs.ui.forms.editors.modifiers.use_below");
+    public static final IKey FORMS_EDITORS_MODIFIERS_HIDE_BELOW = L10n.lang("bbs.ui.forms.editors.modifiers.hide_below");
     /** The labels of the parameters of a Texture Transition and of their options. */
     public static final KeyCollection FORMS_EDITORS_MODIFIERS_TRANSITION_TEXTURE = new KeyCollection("bbs.ui.forms.editors.modifiers.transition_texture.^");
     public static final IKey FORMS_EDITORS_MODIFIERS_ACTIONS_OVERRIDE = L10n.lang("bbs.ui.forms.editors.modifiers.actions_overlay.override");

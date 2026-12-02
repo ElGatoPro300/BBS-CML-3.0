@@ -6,7 +6,7 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import java.util.List;
 
 /**
- * The variables a Texture Transition exposes: the ones of the overlay it is (intensity, use of what is below, switch) and every
+ * The variables a Texture Transition exposes: the ones of the overlay it is (intensity, hiding of what is below, switch) and every
  * parameter of the transition. The images are keys, which no rule can write.
  */
 public final class TransitionTextureVariables
@@ -37,7 +37,7 @@ public final class TransitionTextureVariables
         ExposedVariable.instanceEnum("origin_source", List.of("numbers", "replay"), 0, NAME + "origin_source", PREFIX + "origin_source.description"),
         /* A rule only switches off, or back on, what a key of the track holds */
         ExposedVariable.instance("pose_snapshot", ValueType.BOOL, 0D, NAME + "pose_snapshot", PREFIX + "pose_capture.description"),
-        OverlayTextureVariables.USE_BELOW,
+        OverlayTextureVariables.HIDE_BELOW,
         ExposedVariable.instance("enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.enabled", PREFIX + "param.description")
     );
 

@@ -18,8 +18,8 @@ import java.util.List;
  */
 public class OverlayTextureModifier extends Modifier implements IChannelModifier
 {
-    /** Whether the transparent parts of the images show what is below, or the images take its place. */
-    public final ValueBoolean useBelow = new ValueBoolean("use_below", true);
+    /** Whether the images take the place of what is below, transparency included, instead of showing it through them. */
+    public final ValueBoolean hideBelow = new ValueBoolean("hide_below", false);
 
     /** What the tracks lay at the tick of one pass. */
     public interface TrackReader
@@ -30,7 +30,7 @@ public class OverlayTextureModifier extends Modifier implements IChannelModifier
 
     public OverlayTextureModifier()
     {
-        this.add(this.useBelow);
+        this.add(this.hideBelow);
     }
 
     /**

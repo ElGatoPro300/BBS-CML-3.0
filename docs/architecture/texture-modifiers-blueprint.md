@@ -226,6 +226,10 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 - Operator guide with the table of limits: [how-to-modifier-texture.md](how-to-modifier-texture.md); a paragraph in `how-to-modifier.md` and the README rows.
 - Section 8 is now a checklist. **The "done when" of this phase (checklist verified in game) is not met yet:** the documentation is done, the verification is the user's.
 
+### Parameter renamed (after TX8, user request)
+
+`use_below` (on by default) is now **`hide_below`**, "Hide underlying textures", **off by default** with the opposite value; same behaviour. The sections above keep the old name as it was when written. No migration: a saved or keyed `use_below` is ignored. The composition code still calls a layer's flag `useBelow`; `OverlayTextureApplier` inverts it.
+
 ## 7. Open points
 
 | # | Question | Recommendation |
@@ -244,7 +248,7 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 Automated checks cover the numbers; none of this was looked at on screen. Tick each one when verified.
 
 - [ ] **1. Layers.** Texture Overlay on a model and a body part, film and animation state; the texture track shows under it and comes back when the modifier is muted.
-- [ ] **2. Stacking.** Color blend below, dissipation to an empty key with *use what is below* above: the holes show the live blend. Swap the order.
+- [ ] **2. Stacking.** Color blend below, dissipation to an empty key with *hide underlying textures* off above: the holes show the live blend. Swap the order.
 - [ ] **3. Timing and parameters.** Moving two keys changes the length; `reverse`, `replace`, flash and mode keyed.
 - [ ] **4. Variables.** A rule on a Transition parameter and on `time`.
 - [ ] **5. Shared wave.** Model with body parts, origin at the feet and at the centre: one wave that ends with the segment.

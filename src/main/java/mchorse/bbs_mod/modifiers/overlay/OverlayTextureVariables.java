@@ -23,11 +23,11 @@ public final class OverlayTextureVariables
         "enabled", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.enabled", DESCRIPTION
     );
 
-    public static final ExposedVariable USE_BELOW = ExposedVariable.instance(
-        "use_below", ValueType.BOOL, 1D, "bbs.ui.forms.editors.modifiers.use_below", PREFIX + "use_below.description"
+    public static final ExposedVariable HIDE_BELOW = ExposedVariable.instance(
+        "hide_below", ValueType.BOOL, 0D, "bbs.ui.forms.editors.modifiers.hide_below", PREFIX + "hide_below.description"
     );
 
-    public static final List<ExposedVariable> ALL = List.of(ENVELOPE, USE_BELOW, ENABLED);
+    public static final List<ExposedVariable> ALL = List.of(ENVELOPE, HIDE_BELOW, ENABLED);
 
     private OverlayTextureVariables()
     {

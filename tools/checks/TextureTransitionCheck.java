@@ -242,7 +242,7 @@ public class TextureTransitionCheck implements BBSAddonMod
         check(blue.equals(setup.pass(0F)), "a key with no image lets the texture through");
         check(all(setup.pass(10F), 0x00807FFF), "from no image the next one fades in over what is below");
 
-        transition.useBelow.set(false);
+        transition.hideBelow.set(true);
         check(all(setup.pass(10F), 0x00FF0080), "without what is below it fades in out of nothing");
     }
 
@@ -314,7 +314,7 @@ public class TextureTransitionCheck implements BBSAddonMod
         setup.track(transition).insert(0F, red);
         setup.track(transition).insert(20F, green);
         transition.mode.set((float) TransitionTextureMode.DISSIPATION.ordinal());
-        transition.useBelow.set(false);
+        transition.hideBelow.set(true);
         transition.edgeHardness.set(1F);
 
         int[] half = texels(setup.pass(5F));
@@ -323,10 +323,10 @@ public class TextureTransitionCheck implements BBSAddonMod
         check(left > 0 && count(half, 0) > 0 && count(half, GREEN) == 0, "a dissipation leaves some texels of the image and empties the others (" + left + ")");
         check(count(texels(setup.pass(20F)), 0) == SIDE * SIDE, "after it the image stays gone");
 
-        transition.useBelow.set(true);
+        transition.hideBelow.set(false);
         check(blue.equals(setup.pass(30F)), "gone over what is below shows that");
         check(count(texels(setup.pass(5F)), BLUE) > 0, "and through the holes of a dissipation too");
-        transition.useBelow.set(false);
+        transition.hideBelow.set(true);
 
         transition.reverse.set(true);
 
@@ -412,9 +412,9 @@ public class TextureTransitionCheck implements BBSAddonMod
 
         check(later[SIDE - 1] == 0x40BF00FF, "and it keeps changing with its own keys");
 
-        upper.useBelow.set(false);
+        upper.hideBelow.set(true);
         check(sides(setup.pass(10F), 0x0000FF80, 0), "without what is below, the one above takes the place of what it covers");
-        upper.useBelow.set(true);
+        upper.hideBelow.set(false);
 
         setup.stack.removeModifier(lower);
         setup.stack.addModifier(lower);
