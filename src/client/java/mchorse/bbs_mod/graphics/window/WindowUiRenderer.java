@@ -26,14 +26,24 @@ public final class WindowUiRenderer
     public static void render(DetachedPanelMenu menu, WindowViewport viewport, Framebuffer target)
     {
         MinecraftClient client = MinecraftClient.getInstance();
-        DrawContext graphics = new DrawContext(client, new GuiRenderState(), viewport.width(), viewport.height());
+        GuiRenderState guiState = client.gameRenderer.guiState;
+        DrawContext graphics = new DrawContext(client, guiState, viewport.width(), viewport.height());
         UIRenderingContext context = new UIRenderingContext(graphics);
 
-        menu.context.setup(context);
-        menu.context.setTransition(SceneRenderBackend.delta());
-        menu.prepareFrame();
-        menu.renderMenu(context, menu.context.mouseX, menu.context.mouseY);
-        context.executeRunnables();
+        guiState.clear();
+
+        try
+        {
+            menu.context.setup(context);
+            menu.context.setTransition(SceneRenderBackend.delta());
+            menu.prepareFrame();
+            menu.renderMenu(context, menu.context.mouseX, menu.context.mouseY);
+            context.executeRunnables();
+        }
+        finally
+        {
+            guiState.clear();
+        }
     }
 
     public static MatrixStack thumbnailStack(UIContext context)
