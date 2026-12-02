@@ -68,6 +68,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.blockSize.integer().limit(1D, 64D).values(1D, 1D, 4D);
         this.flash = this.toggle("flash", (m, v) -> m.flash.set(v));
         this.flashColor = new UIColor(this::writeColor);
+        this.flashColor.picker.gesture(this::beginGesture, this::endGesture);
         this.flashColor.direction(Direction.LEFT);
         this.flashColor.tooltip(description("flash_color"));
         this.pbrGlow = this.toggle("pbr_glow", (m, v) -> m.pbrGlow.set(v));
@@ -321,11 +322,16 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             ),
             (picked) ->
             {
-                this.writeFloat("origin_x", picked.x, (m) -> m.originX);
-                this.writeFloat("origin_y", picked.y, (m) -> m.originY);
-                this.writeFloat("origin_z", picked.z, (m) -> m.originZ);
+                this.oneStep(() ->
+                {
+                    this.writeFloat("origin_x", picked.x, (m) -> m.originX);
+                    this.writeFloat("origin_y", picked.y, (m) -> m.originY);
+                    this.writeFloat("origin_z", picked.z, (m) -> m.originZ);
+                });
                 this.fillTypeFields();
-            }
+            },
+            this::beginGesture,
+            this::endGesture
         );
     }
 
@@ -377,9 +383,51 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             return;
         }
 
-        this.writeFloat("flash_r", (rgb >> 16 & 255) / 255F, (m) -> m.flashR);
-        this.writeFloat("flash_g", (rgb >> 8 & 255) / 255F, (m) -> m.flashG);
-        this.writeFloat("flash_b", (rgb & 255) / 255F, (m) -> m.flashB);
+        this.oneStep(() ->
+        {
+            this.writeFloat("flash_r", (rgb >> 16 & 255) / 255F, (m) -> m.flashR);
+            this.writeFloat("flash_g", (rgb >> 8 & 255) / 255F, (m) -> m.flashG);
+            this.writeFloat("flash_b", (rgb & 255) / 255F, (m) -> m.flashB);
+        });
+    }
+
+    private void beginGesture()
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.beginEdit();
+        }
+    }
+
+    private void endGesture()
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.endEdit();
+        }
+    }
+
+    /** Several keys written at once are one step of the history; inside a drag, they are part of the step of the drag. */
+    private void oneStep(Runnable writes)
+    {
+        boolean own = this.animatableSink != null && !this.animatableSink.isEditing();
+
+        if (own)
+        {
+            this.beginGesture();
+        }
+
+        try
+        {
+            writes.run();
+        }
+        finally
+        {
+            if (own)
+            {
+                this.endGesture();
+            }
+        }
     }
 
     private float read(String param, float stored)

@@ -11,6 +11,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUITreeEventListener;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
@@ -44,7 +45,7 @@ import java.util.function.Supplier;
 
 /** Interactive 3D surface origin picker for texture dissipation tweening.
  * Adapted from BBSPPP, Copyright (c) 2026 Gbeic, MIT; see licenses/BBSPPP.md. */
-public class UITextureTweenOrigin3DPicker extends UIElement
+public class UITextureTweenOrigin3DPicker extends UIElement implements IUITreeEventListener
 {
     private static final float FOV_RADIANS = (float) Math.toRadians(40D);
     private static final float NEAR_PLANE = 0.05F;
@@ -66,6 +67,8 @@ public class UITextureTweenOrigin3DPicker extends UIElement
     private boolean orbiting;
     private boolean panning;
     private boolean pickingDrag;
+    private Runnable gestureStarted;
+    private Runnable gestureEnded;
     private int lastMouseX;
     private int lastMouseY;
     private String initializedModelId;
@@ -88,7 +91,9 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         Supplier<ModelForm> modelFormSupplier,
         Supplier<Link> textureSupplier,
         Supplier<TextureTweenStyle> styleSupplier,
-        Consumer<Vector3f> onPick
+        Consumer<Vector3f> onPick,
+        Runnable gestureStarted,
+        Runnable gestureEnded
     )
     {
         UIOverlayPanel panel = new UIOverlayPanel(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN);
@@ -100,6 +105,8 @@ public class UITextureTweenOrigin3DPicker extends UIElement
             false
         );
 
+        picker.gestureStarted = gestureStarted;
+        picker.gestureEnded = gestureEnded;
         picker.full(panel.content);
         picker.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
 
@@ -175,9 +182,12 @@ public class UITextureTweenOrigin3DPicker extends UIElement
         }
         else if (context.mouseButton == 1)
         {
-            if (this.pickSurfacePoint(context.mouseX, context.mouseY))
+            /* The pick of the press and of the drag after it are one gesture */
+            this.startPicking();
+
+            if (!this.pickSurfacePoint(context.mouseX, context.mouseY))
             {
-                this.pickingDrag = true;
+                this.stopPicking();
             }
 
             return true;
@@ -215,9 +225,52 @@ public class UITextureTweenOrigin3DPicker extends UIElement
     {
         this.orbiting = false;
         this.panning = false;
-        this.pickingDrag = false;
+        this.stopPicking();
 
         return super.subMouseReleased(context);
+    }
+
+    /* An element above it was removed: onRemove only tells the one that is taken out */
+    @Override
+    public void onAddedToTree(UIElement element)
+    {
+    }
+
+    @Override
+    public void onRemovedFromTree(UIElement element)
+    {
+        this.stopPicking();
+    }
+
+    @Override
+    protected void onRemove(UIElement parent)
+    {
+        this.stopPicking();
+
+        super.onRemove(parent);
+    }
+
+    private void startPicking()
+    {
+        this.stopPicking();
+        this.pickingDrag = true;
+
+        if (this.gestureStarted != null)
+        {
+            this.gestureStarted.run();
+        }
+    }
+
+    private void stopPicking()
+    {
+        boolean picking = this.pickingDrag;
+
+        this.pickingDrag = false;
+
+        if (picking && this.gestureEnded != null)
+        {
+            this.gestureEnded.run();
+        }
     }
 
     @Override
@@ -262,6 +315,8 @@ public class UITextureTweenOrigin3DPicker extends UIElement
             false
         );
 
+        expanded.gestureStarted = this.gestureStarted;
+        expanded.gestureEnded = this.gestureEnded;
         expanded.yaw = this.yaw;
         expanded.pitch = this.pitch;
         expanded.distance = this.distance;

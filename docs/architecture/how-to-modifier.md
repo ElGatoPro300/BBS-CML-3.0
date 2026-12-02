@@ -378,8 +378,18 @@ UI-only work does not change domain `evaluate()` semantics.
 - [ ] Fold package vs unfolded multi-track for animatable params.
 - [ ] Old film/replay without modifier: no behavior change.
 - [ ] Export/preview if the modifier affects pixels (copy state or a draw effect).
+- [ ] `Ctrl+Z` / `Ctrl+Y` after every action of the panel and of its tracks (see *One action, one undo step*).
 
 ---
+
+## One action, one undo step (rule)
+
+Whatever the user does in a modifier is **one step of undo and redo**, and undoing it leaves everything as it was before.
+
+- A single write (button, toggle, choice) through `ModifierAnimatableSink` is already one step; a value of the modifier itself is changed with `preNotify` / `postNotify` (`BaseValue.edit`).
+- **Several values written by one action** (the channels of a color, the three of a position) go between `beginEdit()` and `endEdit()`.
+- **A drag** is one step from the press to the release: `wireAnimatableTrackpad` does it for trackpads, `UIColorPicker#gesture` for color pickers, `UIGradientBar#dragStarted` / `dragEnded` for gradients. A control of your own offers the same pair and also ends it if it is removed in the middle of a drag, or the edit is left open.
+- Anything worked out from the film and kept (a cache) is dropped when the film notifies, which undo does too.
 
 ## A tip on every option (found with the Outline series)
 
