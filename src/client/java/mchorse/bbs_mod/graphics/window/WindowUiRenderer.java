@@ -27,14 +27,24 @@ public final class WindowUiRenderer
     public static void render(DetachedPanelMenu menu, WindowViewport viewport, RenderTarget target)
     {
         Minecraft client = Minecraft.getInstance();
-        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, new GuiRenderState(), viewport.width(), viewport.height());
+        GuiRenderState guiState = client.gameRenderer.getGameRenderState().guiRenderState;
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, guiState, viewport.width(), viewport.height());
         UIRenderingContext context = new UIRenderingContext(graphics);
 
-        menu.context.setup(context);
-        menu.context.setTransition(SceneRenderBackend.delta());
-        menu.prepareFrame();
-        menu.renderMenu(context, menu.context.mouseX, menu.context.mouseY);
-        context.executeRunnables();
+        guiState.reset();
+
+        try
+        {
+            menu.context.setup(context);
+            menu.context.setTransition(SceneRenderBackend.delta());
+            menu.prepareFrame();
+            menu.renderMenu(context, menu.context.mouseX, menu.context.mouseY);
+            context.executeRunnables();
+        }
+        finally
+        {
+            guiState.reset();
+        }
     }
 
     public static PoseStack thumbnailStack(UIContext context)
