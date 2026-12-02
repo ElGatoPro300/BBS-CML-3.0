@@ -32,6 +32,7 @@ public class TransitionWindowCheck
         checkWindow();
         checkGone();
         checkChoice();
+        checkFirstImage();
 
         System.out.println(failures > 0 ? "FAIL TransitionWindowCheck: " + failures + " failure(s)" : "PASS TransitionWindowCheck ok");
 
@@ -130,6 +131,18 @@ public class TransitionWindowCheck
     private static boolean near(float a, float b)
     {
         return Math.abs(a - b) < 1.0E-4F;
+    }
+
+    private static void checkFirstImage()
+    {
+        KeyframeChannel<Link> channel = new KeyframeChannel<>("texture/self", KeyframeFactories.LINK);
+
+        check(TransitionWindow.firstImage(channel) == null, "a track with no keys has no image");
+        channel.insert(0F, ModifierLinks.NONE);
+        check(TransitionWindow.firstImage(channel) == null, "nor one whose keys have none");
+        channel.insert(10F, FIRST);
+        channel.insert(20F, SECOND);
+        check(FIRST.equals(TransitionWindow.firstImage(channel)), "an image that appears out of nothing gives the shape, not the empty key before it");
     }
 
     private static void check(boolean condition, String name)

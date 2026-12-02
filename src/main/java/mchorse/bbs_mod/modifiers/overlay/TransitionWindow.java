@@ -44,6 +44,27 @@ public record TransitionWindow(Link from, Link to, float progress, boolean betwe
         );
     }
 
+    /**
+     * The first image a texture track has, which gives a flat form its shape, the same all along the track. A key with no image
+     * (every key is inserted so) is passed over.
+     *
+     * @return {@code null} when no key has one
+     */
+    public static Link firstImage(KeyframeChannel<?> channel)
+    {
+        for (Keyframe<?> key : channel.getKeyframes())
+        {
+            Link image = key.getValue() instanceof Link link ? ModifierLinks.normalize(link) : null;
+
+            if (image != null)
+            {
+                return image;
+            }
+        }
+
+        return null;
+    }
+
     public boolean changes()
     {
         return !Objects.equals(this.from, this.to);

@@ -48,7 +48,7 @@ Model, mob, billboard and extruded forms take part. Other forms dissolve over th
 
 ### Copies
 
-A modifier **above** an Array or a Trail runs at the time of each copy. One **below** runs at the present unless **later modifiers use the copy's time** is on.
+A modifier **above** an Array or a Trail runs at the time of each copy. One **below** runs at the present unless **later modifiers use the copy's time** is on. A modifier that is added after the Array or the Trail goes below it: move it above for each copy to have its own time.
 
 ## Example
 
@@ -69,4 +69,5 @@ Two Transitions: the lower one a Color blend between a red and a blue skin, the 
 | Replay origin | Feet of the replay; anchors and movement modifiers are not seen. From far away the wave arrives late in the segment. |
 | Textures that cannot be mixed (missing file, video) | The topmost layer from half opacity up is shown whole. |
 | Animated textures | The frame shown now is mixed; `.mcmeta` frame interpolation is not read. |
-| Cost | Textures are made on the CPU: it grows with layers, texture size and body parts. A replay origin that moves makes new waves. |
+| Replay origin and copies | The copies of an Array aim the wave as the original does: their own offset and turn are not counted. |
+| Cost | Textures are made on the CPU: it grows with layers, texture size, body parts and copies that are at different times. A replay origin that moves makes new waves. |

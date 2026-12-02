@@ -230,6 +230,12 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 
 `use_below` (on by default) is now **`hide_below`**, "Hide underlying textures", **off by default** with the opposite value; same behaviour. The sections above keep the old name as it was when written. No migration: a saved or keyed `use_below` is ignored. The composition code still calls a layer's flag `useBelow`; `OverlayTextureApplier` inverts it.
 
+### Fixes from the review before release (after TX8)
+
+- The shape of a billboard or extruded form in the wave came from the first key of its track even when it had no image (every key is inserted so), which gave the square of the error texture. Now it is the first key with an image (`TransitionWindow#firstImage`).
+- A mob that gave no faces was made and drawn again in every pass; it is remembered now until the textures are let go of.
+- `python tools/check_copy_dissipation.py` (plain Java): the step of each copy of an Array and a Trail, for the form and a body part, above and below the generator. Not looked at on screen.
+
 ## 7. Open points
 
 | # | Question | Recommendation |

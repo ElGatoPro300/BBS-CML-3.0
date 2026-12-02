@@ -250,7 +250,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             {
                 String material = target.material().isEmpty() ? "" : OverlayTextureTracks.materialName(target.material());
 
-                targets.add(new SurfaceTarget(id, target.chain(), material, imageOf(channel)));
+                targets.add(new SurfaceTarget(id, target.chain(), material, TransitionWindow.firstImage(channel)));
             }
         }
 
@@ -323,20 +323,6 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         }
 
         return on >= 0.5D ? new PoseSnapshot(replay, held.getTick()) : null;
-    }
-
-    /** The first image a texture track has: it gives a flat form its shape, the same all along the track. */
-    private static Link imageOf(KeyframeChannel<?> channel)
-    {
-        for (Keyframe<?> key : channel.getKeyframes())
-        {
-            if (key.getValue() instanceof Link link)
-            {
-                return link;
-            }
-        }
-
-        return null;
     }
 
     private static TextureTransition side(TextureTweenStyle style, TransitionWindow window, int step, Link cut, TextureSurface surface)

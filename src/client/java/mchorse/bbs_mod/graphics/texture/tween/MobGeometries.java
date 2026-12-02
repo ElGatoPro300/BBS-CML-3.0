@@ -4,6 +4,8 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobFaceRecorder;
 import mchorse.bbs_mod.forms.renderers.mob.MobRestFaces;
 
+import net.minecraft.client.MinecraftClient;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -11,7 +13,8 @@ import java.util.Map;
 
 /**
  * The faces of the mobs a wave has crossed, taken once from their renderers. A mob is known by an id no model has, which the
- * maps of its texels are asked for by.
+ * maps of its texels are asked for by. A mob that gives none is remembered as well, until the textures are let go of: asking
+ * again means making an entity and drawing it, and a wave asks in every pass.
  */
 final class MobGeometries
 {
@@ -29,21 +32,20 @@ final class MobGeometries
         return id.startsWith(PREFIX);
     }
 
-    /** @return the geometry of the mob of a form, drawn the first time; {@code null} while it cannot be */
+    /** @return the geometry of the mob of a form, drawn the first time; {@code null} while there is no world or when it has none */
     synchronized ModelBindingGeometry.ExtractedGeometry of(MobForm form)
     {
         String id = idOf(form);
-        ModelBindingGeometry.ExtractedGeometry geometry = this.geometries.get(id);
 
-        if (geometry == null)
+        /* With no world there is no entity to make: that says nothing about the mob, so it is not remembered */
+        if (this.geometries.containsKey(id) || MinecraftClient.getInstance().world == null)
         {
-            geometry = geometryOf(MobRestFaces.of(form));
-
-            if (geometry != null)
-            {
-                this.geometries.put(id, geometry);
-            }
+            return this.geometries.get(id);
         }
+
+        ModelBindingGeometry.ExtractedGeometry geometry = geometryOf(MobRestFaces.of(form));
+
+        this.geometries.put(id, geometry);
 
         return geometry;
     }
