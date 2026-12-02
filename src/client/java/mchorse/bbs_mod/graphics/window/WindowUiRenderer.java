@@ -9,6 +9,8 @@ import mchorse.bbs_mod.utils.window.WindowViewport;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.state.GameRenderState;
+import net.minecraft.client.renderer.state.WindowRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 
 import org.joml.Matrix3x2fStack;
@@ -27,10 +29,18 @@ public final class WindowUiRenderer
     public static void render(DetachedPanelMenu menu, WindowViewport viewport, RenderTarget target)
     {
         Minecraft client = Minecraft.getInstance();
-        GuiRenderState guiState = client.gameRenderer.getGameRenderState().guiRenderState;
+        GameRenderState gameState = client.gameRenderer.getGameRenderState();
+        GuiRenderState guiState = gameState.guiRenderState;
+        WindowRenderState windowState = gameState.windowRenderState;
+        int prevWidth = windowState.width;
+        int prevHeight = windowState.height;
+        int prevGuiScale = windowState.guiScale;
         GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, guiState, viewport.width(), viewport.height());
         UIRenderingContext context = new UIRenderingContext(graphics);
 
+        windowState.width = viewport.pixelWidth();
+        windowState.height = viewport.pixelHeight();
+        windowState.guiScale = Math.max(1, (int) Math.round(viewport.scale()));
         guiState.reset();
 
         try
@@ -44,6 +54,9 @@ public final class WindowUiRenderer
         finally
         {
             guiState.reset();
+            windowState.width = prevWidth;
+            windowState.height = prevHeight;
+            windowState.guiScale = prevGuiScale;
         }
     }
 
