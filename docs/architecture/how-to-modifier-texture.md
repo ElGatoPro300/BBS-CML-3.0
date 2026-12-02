@@ -32,6 +32,8 @@ The same tracks and controls. The **segment between two keys of a track** is the
 | **Replace with next texture** | Dissipation turns each block into the next image instead of removing it. Without it the form stays gone until a later segment. |
 | **Edge hardness** | From a soft edge to a pixel-hard one. |
 
+**Transition** and **PBR Format** hold: their first key gets a constant interpolation, and a later key takes the one of the key before it. Give a key another interpolation to blend into the next choice.
+
 Every parameter can be keyed and is a Variables target; a rule on **Time** moves the tick the modifier reads its own keys at.
 
 ### One wave over the whole form (Dissipation)

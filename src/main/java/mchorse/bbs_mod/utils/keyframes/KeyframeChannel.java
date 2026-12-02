@@ -2,6 +2,8 @@ package mchorse.bbs_mod.utils.keyframes;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueList;
@@ -274,6 +276,31 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         }
     }
 
+    /** Whether this is a track of choices that hold unless a key is told otherwise (see {@link ModifierKeyframePaths#isHeldChoicePath}). */
+    public boolean holdsChoices()
+    {
+        return this.factory == KeyframeFactories.FLOAT && this.getParent() instanceof ModifierKeyframeMaps
+            && ModifierKeyframePaths.isHeldChoicePath(this.getId());
+    }
+
+    /** A new key of such a track holds when it is the first one, and else goes as the key next to it does. */
+    private void holdChoice(Keyframe<T> added, Keyframe<T> neighbour)
+    {
+        if (!this.holdsChoices())
+        {
+            return;
+        }
+
+        if (neighbour == null)
+        {
+            added.getInterpolation().setInterp(Interpolations.CONST);
+        }
+        else
+        {
+            added.getInterpolation().copy(neighbour.getInterpolation());
+        }
+    }
+
     /**
      * Insert a keyframe at given tick with given value
      *
@@ -309,7 +336,10 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
             if (tick < prev.getTick())
             {
-                this.add(0, new Keyframe<>("", this.factory, tick, value));
+                Keyframe<T> first = new Keyframe<>("", this.factory, tick, value);
+
+                this.holdChoice(first, prev);
+                this.add(0, first);
                 this.sort();
 
                 if (notify)
@@ -347,7 +377,10 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
             prev = frame;
         }
 
-        this.add(index, new Keyframe<T>("", this.factory, tick, value));
+        Keyframe<T> added = new Keyframe<T>("", this.factory, tick, value);
+
+        this.holdChoice(added, index > 0 ? this.list.get(index - 1) : null);
+        this.add(index, added);
         this.sort();
 
         if (notify)

@@ -66,6 +66,17 @@ public final class ModifierKeyframePaths
         return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment + SEPARATOR + paramId;
     }
 
+    /**
+     * Whether {@code path} is the track of a choice whose first key holds: the way a Texture Transition goes and the format of its
+     * maps. Between two of their keys the choices blend, which is only wanted when it is asked for.
+     */
+    public static boolean isHeldChoicePath(String path)
+    {
+        String param = extractParamId(path);
+
+        return param.equals("mode") || param.equals("pbr_format");
+    }
+
     public static String maskPath(String instanceId, ModifierKeyframeBank bank, String componentId)
     {
         if (instanceId == null || instanceId.isEmpty() || bank == null
