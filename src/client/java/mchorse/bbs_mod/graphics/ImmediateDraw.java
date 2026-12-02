@@ -391,6 +391,11 @@ public final class ImmediateDraw
             return;
         }
 
+        if (layer != null)
+        {
+            LayerTextures.bindSampler0(layer);
+        }
+
         try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView))
         {
             if (layer != null)

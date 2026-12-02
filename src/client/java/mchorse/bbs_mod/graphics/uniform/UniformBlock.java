@@ -29,6 +29,7 @@ public final class UniformBlock
     private final Map<String, Integer> offsets;
     private final ByteBuffer data;
     private GpuBufferSlice slice;
+    private int sliceGeneration = -1;
 
     public static Builder builder(String name)
     {
@@ -190,12 +191,13 @@ public final class UniformBlock
         }
     }
 
-    /** Uploaded contents, streamed again only after a change. */
+    /** Uploaded contents, streamed again after a change or after the ring wraps over its slice. */
     public GpuBufferSlice getSlice()
     {
-        if (this.slice == null || this.slice.buffer().isClosed())
+        if (this.slice == null || this.slice.buffer().isClosed() || this.sliceGeneration != UniformRing.generation())
         {
             this.slice = UniformRing.upload(this.data.duplicate().clear());
+            this.sliceGeneration = UniformRing.generation();
         }
 
         return this.slice;

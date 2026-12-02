@@ -242,15 +242,25 @@ public final class BBSUniforms
 
         ProgramBindings bindings = ProgramBindings.get(program);
 
-        for (UniformBlock block : BLOCKS.values())
+        for (int attempt = 0; attempt < 2; attempt++)
         {
-            int binding = bindings.block(block.getName());
+            int generation = UniformRing.generation();
 
-            if (binding >= 0)
+            for (UniformBlock block : BLOCKS.values())
             {
-                GpuBufferSlice slice = block.getSlice();
+                int binding = bindings.block(block.getName());
 
-                GL30.glBindBufferRange(GL31.GL_UNIFORM_BUFFER, binding, UniformRing.id(slice.buffer()), slice.offset(), slice.length());
+                if (binding >= 0)
+                {
+                    GpuBufferSlice slice = block.getSlice();
+
+                    GL30.glBindBufferRange(GL31.GL_UNIFORM_BUFFER, binding, UniformRing.id(slice.buffer()), slice.offset(), slice.length());
+                }
+            }
+
+            if (UniformRing.generation() == generation)
+            {
+                return;
             }
         }
     }
@@ -322,13 +332,23 @@ public final class BBSUniforms
     /** Hands the pipeline's BBS blocks to an engine render pass before it validates a draw. */
     public static void apply(RenderPass pass, List<BindGroupLayout.UniformDescription> uniforms)
     {
-        for (BindGroupLayout.UniformDescription uniform : uniforms)
+        for (int attempt = 0; attempt < 2; attempt++)
         {
-            UniformBlock block = BLOCKS.get(uniform.name());
+            int generation = UniformRing.generation();
 
-            if (block != null)
+            for (BindGroupLayout.UniformDescription uniform : uniforms)
             {
-                pass.setUniform(block.getName(), block.getSlice());
+                UniformBlock block = BLOCKS.get(uniform.name());
+
+                if (block != null)
+                {
+                    pass.setUniform(block.getName(), block.getSlice());
+                }
+            }
+
+            if (UniformRing.generation() == generation)
+            {
+                return;
             }
         }
     }

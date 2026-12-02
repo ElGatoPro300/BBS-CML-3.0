@@ -26,6 +26,12 @@ public final class UniformRing
     private static GpuBuffer buffer;
     private static long cursor;
     private static int alignment;
+    private static int generation;
+
+    public static int generation()
+    {
+        return generation;
+    }
 
     public static GpuBufferSlice upload(ByteBuffer data)
     {
@@ -36,6 +42,7 @@ public final class UniformRing
             buffer = RenderSystem.getDevice().createBuffer(() -> "BBS uniform blocks", GpuBuffer.USAGE_UNIFORM, SIZE);
             alignment = Math.max(16, RenderSystem.getDevice().getDeviceInfo().limits().minUniformOffsetAlignment());
             cursor = 0L;
+            generation++;
         }
 
         long offset = (cursor + alignment - 1L) / alignment * alignment;
@@ -43,6 +50,7 @@ public final class UniformRing
         if (offset + length > SIZE)
         {
             offset = 0L;
+            generation++;
         }
 
         cursor = offset + length;
