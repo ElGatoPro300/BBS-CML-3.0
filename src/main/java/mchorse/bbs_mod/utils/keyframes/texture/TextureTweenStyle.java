@@ -32,6 +32,8 @@ public record TextureTweenStyle(
     /* An origin can lie well outside the box: a body part may be above or beside the owner */
     public static final float ORIGIN_MIN = -2F;
     public static final float ORIGIN_MAX = 3F;
+    /* The numbers of a user stay between the two above; an origin taken from a replay may be much farther */
+    private static final float ORIGIN_FAR = 1024F;
 
     public TextureTweenStyle
     {
@@ -56,6 +58,14 @@ public record TextureTweenStyle(
         );
     }
 
+    public TextureTweenStyle withOrigin(float x, float y, float z)
+    {
+        return new TextureTweenStyle(
+            this.mode, this.reverse, this.blockSize, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
+            this.labEmission, this.seusEmission, this.replace, x, y, z, this.edgeHardness
+        );
+    }
+
     /** A dissipation that leaves nothing of its first image instead of turning it into the second. */
     public boolean isForwardDissipation()
     {
@@ -70,7 +80,7 @@ public record TextureTweenStyle(
 
     private static float origin(float value)
     {
-        return Math.max(ORIGIN_MIN, Math.min(ORIGIN_MAX, value));
+        return Math.max(-ORIGIN_FAR, Math.min(ORIGIN_FAR, value));
     }
 
     private static float unit(float value)

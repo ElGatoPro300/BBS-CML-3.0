@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -23,6 +24,8 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbrFormat;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +69,14 @@ public class TransitionTextureModifier extends OverlayTextureModifier
      */
     public final ValueBoolean poseSnapshot = new ValueBoolean("pose_snapshot", false);
 
+    /** Where the origin comes from: 0 the numbers, 1 the position of a replay of the film. */
+    public final ValueFloat originSource = new ValueFloat("origin_source", 0F, 0F, 1F);
+    /*
+     * The uid of the replay the wave starts from (see Replay#uid). Keyed, between two keys the position goes from one replay
+     * to the other. Without a film or a replay the numbers are used.
+     */
+    public final ValueString originReplay = new ValueString("origin_replay", "");
+
     public TransitionTextureModifier()
     {
         this.add(this.mode);
@@ -84,6 +95,8 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         this.add(this.originZ);
         this.add(this.edgeHardness);
         this.add(this.poseSnapshot);
+        this.add(this.originSource);
+        this.add(this.originReplay);
     }
 
     /**
@@ -115,7 +128,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     @SuppressWarnings("unchecked")
     public TrackReader reader(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, Form root, List<String> paths)
     {
-        Styles styles = this.styles(context, maps, tick);
+        Styles styles = this.fromReplay(this.styles(context, maps, tick), context, maps, tick, root, paths);
         TrackReader plain = super.reader(context, maps, tick, root, paths);
         Map<String, TextureSurface> surfaces = styles.dissipates() ? this.surfaces(maps, root, paths, styles.style(), this.snapshotAt(maps, root, tick)) : Map.of();
 
@@ -219,6 +232,12 @@ public class TransitionTextureModifier extends OverlayTextureModifier
      */
     private Map<String, TextureSurface> surfaces(ModifierKeyframeMaps maps, Form root, List<String> paths, TextureTweenStyle style, PoseSnapshot snapshot)
     {
+        return TextureTweenBridge.surfaces(root, targets(maps, paths), style.originX(), style.originY(), style.originZ(), snapshot);
+    }
+
+    /** What a wave has to cross: every texture with keys. */
+    private static List<SurfaceTarget> targets(ModifierKeyframeMaps maps, List<String> paths)
+    {
         List<SurfaceTarget> targets = new ArrayList<>();
 
         for (String path : paths)
@@ -235,7 +254,36 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             }
         }
 
-        return TextureTweenBridge.surfaces(root, targets, style.originX(), style.originY(), style.originZ(), snapshot);
+        return targets;
+    }
+
+    /** The styles with the origin moved to the replay it comes from, when it does and there is one. */
+    private Styles fromReplay(Styles styles, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick, Form root, List<String> paths)
+    {
+        Replay owner = root == null || !styles.dissipates() ? null : root.modifierPlayback.getReplay();
+        String id = this.instanceId.get();
+
+        if (owner == null || ModifierParamResolver.resolveInt(context, maps, maps.getEvaluationOverrides(), id, this.originSource.getId(), tick, Math.round(this.originSource.get())) != 1)
+        {
+            return styles;
+        }
+
+        String path = ModifierKeyframePaths.path(id, maps.getActiveBank(id), this.originReplay.getId());
+        ModifierKeyframeResolver.StringBlend replay = ModifierKeyframeResolver.resolveStringBlend(context, maps, path, tick, this.originReplay.get());
+        Vector3f offset = ReplayOrigin.offset(owner, replay.from(), replay.to(), replay.mix(), tick);
+        Vector3f origin = offset == null ? null : TextureTweenBridge.originInBox(root, targets(maps, paths), offset);
+
+        if (origin == null)
+        {
+            return styles;
+        }
+
+        /* In steps of a twentieth of the box, so a replay that moves makes a bounded number of waves */
+        float x = Math.round(origin.x * 20F) / 20F;
+        float y = Math.round(origin.y * 20F) / 20F;
+        float z = Math.round(origin.z * 20F) / 20F;
+
+        return new Styles(styles.style().withOrigin(x, y, z), styles.into() == null ? null : styles.into().withOrigin(x, y, z), styles.mix());
     }
 
     /** The snapshot the wave of a film pass is on at a tick, or {@code null} for the rest layout. */

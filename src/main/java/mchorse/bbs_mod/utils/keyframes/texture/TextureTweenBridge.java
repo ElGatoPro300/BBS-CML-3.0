@@ -4,6 +4,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 
+import org.joml.Vector3f;
+
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +20,9 @@ public final class TextureTweenBridge
     {
         Link recoverPersistentSource(Link link, Link preferred, Link fallback);
 
+        /** A position of the frame of the replay of {@code root}, in the box the origin of a shared wave is given in, or {@code null}. */
+        Vector3f originInBox(Form root, List<SurfaceTarget> targets, Vector3f inReplay);
+
         /** The texture of a value with layers over it. */
         TextureResult compose(ValueLink target, Link below, List<TextureLayer> layers);
 
@@ -31,6 +36,15 @@ public final class TextureTweenBridge
     public static void setEvaluator(Evaluator newEvaluator)
     {
         evaluator = newEvaluator;
+    }
+
+    /**
+     * @param inReplay a position in blocks in the frame of the replay that plays {@code root}
+     * @return it in the box the origin of a shared wave is given in, or {@code null} when that cannot be told
+     */
+    public static Vector3f originInBox(Form root, List<SurfaceTarget> targets, Vector3f inReplay)
+    {
+        return evaluator == null ? null : evaluator.originInBox(root, targets, inReplay);
     }
 
     public static boolean isRuntimeLink(Link link)

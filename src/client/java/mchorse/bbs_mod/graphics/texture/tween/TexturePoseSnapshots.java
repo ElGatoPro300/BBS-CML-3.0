@@ -166,7 +166,7 @@ final class TexturePoseSnapshots
     }
 
     /** The chain of uids and the path of indices from {@code form} to {@code wanted}, or {@code null}. */
-    private static String[] chainOf(Form form, Form wanted, String chain, String path)
+    static String[] chainOf(Form form, Form wanted, String chain, String path)
     {
         if (form == wanted)
         {

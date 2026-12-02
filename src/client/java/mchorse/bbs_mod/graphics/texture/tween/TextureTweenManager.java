@@ -18,6 +18,8 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
+import org.joml.Vector3f;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
@@ -351,6 +353,12 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private TextureCoordinates place(ModelTextureCoordinateMap map, TextureSurface surface)
     {
         return new SpaceCoordinates(map, surface.toSpace());
+    }
+
+    @Override
+    public Vector3f originInBox(Form root, List<SurfaceTarget> targets, Vector3f inReplay)
+    {
+        return this.spaces.originInBox(root, targets, inReplay);
     }
 
     @Override

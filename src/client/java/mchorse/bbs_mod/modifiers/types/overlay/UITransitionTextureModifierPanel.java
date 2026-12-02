@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.overlay;
 
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -7,16 +8,20 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureMode;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureVariables;
+import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UITextureTweenOrigin3DPicker;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 
@@ -42,6 +47,9 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private final UITrackpad edgeHardness;
     private final UIButton poseCapture;
     private final UIButton poseRest;
+    private final UICirculate originSource;
+    private final UIButton originReplay;
+    private final UIElement replayBox = UI.column();
 
     /* The picker reports the color it is shown too, which is not a change */
     private boolean showingColor;
@@ -77,6 +85,10 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.poseCapture = this.pose("pose_capture", true);
         this.poseRest = this.pose("pose_rest", false);
 
+        this.originSource = this.choice("origin_source", new String[] {"numbers", "replay"}, (m) -> m.originSource);
+        this.originReplay = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickReplay());
+        this.originReplay.tooltip(description("origin_replay"));
+
         this.mountLayout();
     }
 
@@ -94,6 +106,8 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
 
         this.addTypeControl(this.replace);
         this.addTypeControl(UI.labelRow(label("edge_hardness"), this.edgeHardness));
+        this.addTypeControl(UI.labelRow(label("origin_source"), this.originSource));
+        this.addTypeControl(this.replayBox);
         this.addTypeControl(this.pickOrigin);
         this.addTypeControl(UI.row(this.originX, this.originY, this.originZ));
         this.addTypeControl(this.poseCapture);
@@ -117,6 +131,8 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
 
         this.poseCapture.setEnabled(film);
         this.poseRest.setEnabled(film);
+        this.originSource.setValue(this.readChoice("origin_source", transition.originSource.get()));
+        this.updateReplayControls(transition);
         this.mode.setValue(this.readChoice("mode", transition.mode.get()));
         this.reverse.setValue(this.readFlag("reverse", transition.reverse.get()));
         this.blockSize.setValue(Math.round(this.read("block_size", transition.blockSize.get())));
@@ -146,6 +162,58 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         }
     }
 
+    private void pickReplay()
+    {
+        if (!(this.modifier instanceof TransitionTextureModifier transition))
+        {
+            return;
+        }
+
+        ReplayChoice.open(this.getContext(), ReplayChoice.filmOf(this.getContext()), (uid) ->
+        {
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeString("origin_replay", uid);
+            }
+            else
+            {
+                transition.originReplay.set(uid);
+            }
+
+            this.updateReplayControls(transition);
+        });
+    }
+
+    /** The chooser of the replay the wave starts from, only while that is the source, and why the numbers are used instead. */
+    private void updateReplayControls(TransitionTextureModifier transition)
+    {
+        boolean shown = this.readChoice("origin_source", transition.originSource.get()) == 1;
+
+        if (!shown && this.replayBox.getChildren().isEmpty())
+        {
+            return;
+        }
+
+        this.replayBox.removeAll();
+
+        if (shown)
+        {
+            Film film = ReplayChoice.filmOf(this.getContext());
+            String uid = this.animatableSink == null ? transition.originReplay.get() : this.animatableSink.readString("origin_replay", transition.originReplay.get());
+
+            this.originReplay.label = ReplayChoice.label(film, uid);
+
+            if (ReplayChoice.find(film, uid) == null)
+            {
+                this.replayBox.add(new UIText().text(label("origin_replay_notice")).color(Colors.ORANGE, true));
+            }
+
+            this.replayBox.add(this.originReplay);
+        }
+
+        this.relayoutInspectorKeepingScroll();
+    }
+
     /** A button that keys the pose snapshot track at the playhead. */
     private UIButton pose(String id, boolean capture)
     {
@@ -165,7 +233,15 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     /** A choice among options, kept as the index of the option. */
     private UICirculate choice(String param, String[] options, Function<TransitionTextureModifier, ValueFloat> value)
     {
-        UICirculate button = new UICirculate((b) -> this.writeFloat(param, b.getValue(), value));
+        UICirculate button = new UICirculate((b) ->
+        {
+            this.writeFloat(param, b.getValue(), value);
+
+            if (param.equals("origin_source") && this.modifier instanceof TransitionTextureModifier transition)
+            {
+                this.updateReplayControls(transition);
+            }
+        });
 
         for (String option : options)
         {

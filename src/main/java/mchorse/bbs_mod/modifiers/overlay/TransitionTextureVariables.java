@@ -34,6 +34,7 @@ public final class TransitionTextureVariables
         origin("origin_y"),
         origin("origin_z"),
         variable("edge_hardness", ValueType.FLOAT, 0D),
+        ExposedVariable.instanceEnum("origin_source", List.of("numbers", "replay"), 0, NAME + "origin_source", PREFIX + "origin_source.description"),
         /* A rule only switches off, or back on, what a key of the track holds */
         ExposedVariable.instance("pose_snapshot", ValueType.BOOL, 0D, NAME + "pose_snapshot", PREFIX + "pose_capture.description"),
         OverlayTextureVariables.USE_BELOW,

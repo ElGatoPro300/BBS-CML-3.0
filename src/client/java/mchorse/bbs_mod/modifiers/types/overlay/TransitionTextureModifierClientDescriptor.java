@@ -60,6 +60,8 @@ public class TransitionTextureModifierClientDescriptor extends OverlayTextureMod
             case "origin_z":
             case "edge_hardness":
             case "pose_snapshot":
+            case "origin_source":
+            case "origin_replay":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRANSITION_TEXTURE.get(paramId);
             default:
                 return super.getAnimatableParamLabel(paramId);

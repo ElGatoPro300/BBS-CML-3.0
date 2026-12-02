@@ -103,6 +103,37 @@ final class TextureWaveSpaces
             layout.putAll(this.poses.layout(root, snapshot));
         }
 
+        List<Placed> placed = this.placed(root, targets, layout);
+
+        if (placed.isEmpty())
+        {
+            return Map.of();
+        }
+
+        Matrix4f box = boxOf(root, placed);
+        List<Face> faces = new ArrayList<>(placed.size());
+
+        for (Placed surface : placed)
+        {
+            faces.add(new Face(surface.geometry(), surface.target().material(), new Matrix4f(box).mul(surface.toOwner())));
+        }
+
+        float reach = this.reaches.computeIfAbsent(new ReachKey(faces, originX, originY, originZ), TextureWaveSpaces::reachOf);
+        Map<String, TextureSurface> surfaces = new HashMap<>();
+
+        for (int i = 0; i < placed.size(); i++)
+        {
+            Placed surface = placed.get(i);
+
+            surfaces.put(surface.target().id(), new TextureSurface(surface.model(), surface.target().material(), faces.get(i).toSpace(), reach, surface.flat()));
+        }
+
+        return surfaces;
+    }
+
+    /** The targets that have a surface to cross, each where the layout has its form. */
+    private List<Placed> placed(Form root, List<SurfaceTarget> targets, Map<String, Matrix4f> layout)
+    {
         List<Placed> placed = new ArrayList<>();
 
         for (SurfaceTarget target : targets)
@@ -139,30 +170,69 @@ final class TextureWaveSpaces
             }
         }
 
+        return placed;
+    }
+
+    /**
+     * Takes a position of the frame of the replay that plays {@code root} (its place and body yaw) into the box the origin is
+     * given in: through the transforms the form has in this pass and, for a body part that owns the stack, its rest place.
+     *
+     * @return {@code null} when there is nothing for a shared wave to cross
+     */
+    Vector3f originInBox(Form root, List<SurfaceTarget> targets, Vector3f inReplay)
+    {
+        List<Placed> placed = root == null ? List.of() : this.placed(root, targets, layoutOf(root));
+
         if (placed.isEmpty())
         {
-            return Map.of();
+            return null;
         }
 
-        Matrix4f box = boxOf(root, placed);
-        List<Face> faces = new ArrayList<>(placed.size());
+        Form top = root;
 
-        for (Placed surface : placed)
+        while (top.getParentForm() != null)
         {
-            faces.add(new Face(surface.geometry(), surface.target().material(), new Matrix4f(box).mul(surface.toOwner())));
+            top = top.getParentForm();
         }
 
-        float reach = this.reaches.computeIfAbsent(new ReachKey(faces, originX, originY, originZ), TextureWaveSpaces::reachOf);
-        Map<String, TextureSurface> surfaces = new HashMap<>();
+        String[] own = TexturePoseSnapshots.chainOf(top, root, "", "");
+        Matrix4f at = own == null ? null : layoutOf(top).get(own[0]);
 
-        for (int i = 0; i < placed.size(); i++)
+        if (at == null)
         {
-            Placed surface = placed.get(i);
-
-            surfaces.put(surface.target().id(), new TextureSurface(surface.model(), surface.target().material(), faces.get(i).toSpace(), reach, surface.flat()));
+            return null;
         }
 
-        return surfaces;
+        Matrix4f frame = new Matrix4f();
+        Transform transform = new Transform();
+
+        transform.copy(top.transform.get());
+        OverlayMath.add(transform, top.transformOverlay.get());
+
+        for (ValueTransform additional : top.additionalTransforms)
+        {
+            OverlayMath.add(transform, additional.get());
+        }
+
+        apply(frame, transform);
+
+        if (top instanceof ModelForm model)
+        {
+            ModelInstance instance = BBSModClient.getModels().getModel(model.model.get());
+
+            if (instance != null)
+            {
+                frame.scale(instance.scale);
+            }
+
+            frame.rotateY((float) Math.PI);
+        }
+
+        Vector3f point = frame.mul(at).invert().transformPosition(new Vector3f(inReplay));
+        Vector3f origin = this.boxOf(root, placed).transformPosition(point);
+
+        /* A form scaled to nothing has no way back */
+        return origin.isFinite() ? origin : null;
     }
 
     /** The distance from the origin to the farthest corner of a face: where the shared wave ends. */
