@@ -13,6 +13,7 @@ import mchorse.bbs_mod.cubic.model.View;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
+import mchorse.bbs_mod.cubic.render.CubicGlintFadeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.CubicTextureRenderer;
@@ -24,6 +25,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
@@ -588,6 +590,14 @@ public class ModelInstance implements IModelInstance
             else
             {
                 RenderSystem.setShader(program);
+
+                /* The glint takes its strength from one uniform and has no color slot: each group is drawn with the strength faded by its own alpha */
+                if (GlintModelPass.isDrawingLayer())
+                {
+                    CubicRenderer.processRenderModel(new CubicGlintFadeRenderer(renderProcessor, program, formatOf(program)), null, stack, model);
+
+                    return;
+                }
 
                 BufferBuilder builder = Tessellator.getInstance().getBuffer();
 

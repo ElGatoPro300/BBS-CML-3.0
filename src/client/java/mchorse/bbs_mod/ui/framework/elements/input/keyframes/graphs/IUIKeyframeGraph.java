@@ -227,6 +227,17 @@ public interface IUIKeyframeGraph
         if (batch)
         {
             view.submitKeyframes();
+
+            /* The submit loads the channel again, so the keyframe made above is gone from it: the one that stays is the same index of the loaded channel. The editor held the old one,
+             * and what it edited (an anchor, the shape keys) never reached the track until the keyframe was picked again */
+            Keyframe loaded = sheet.channel.get(index);
+
+            if (loaded != null)
+            {
+                keyframe = loaded;
+
+                this.pickKeyframe(keyframe);
+            }
         }
 
         return keyframe;

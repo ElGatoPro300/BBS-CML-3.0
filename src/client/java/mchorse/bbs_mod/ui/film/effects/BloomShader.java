@@ -1,12 +1,10 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -33,10 +31,7 @@ public class BloomShader
     private int vao;
     private int vbo;
 
-    private final Framebuffer[] mips = new Framebuffer[MIP_COUNT];
-    private final Framebuffer[] upMips = new Framebuffer[MIP_COUNT - 1];
-    private int cachedW;
-    private int cachedH;
+    private final PostProcessMipPyramid pyramid = new PostProcessMipPyramid(MIP_COUNT);
 
     private int uSampler0;
     private int uSampler1;
@@ -72,45 +67,6 @@ public class BloomShader
         this.vao = quadHandles[0];
         this.vbo = quadHandles[1];
         this.initialized = true;
-    }
-
-    private void ensureMips(int width, int height)
-    {
-        if (this.mips[0] != null && this.cachedW == width && this.cachedH == height)
-        {
-            return;
-        }
-
-        this.deleteMips();
-        this.cachedW = width;
-        this.cachedH = height;
-
-        int w = Math.max(1, width / 2);
-        int h = Math.max(1, height / 2);
-
-        for (int i = 0; i < MIP_COUNT; i++)
-        {
-            this.mips[i] = this.createMipFbo(w, h);
-
-            if (i < MIP_COUNT - 1)
-            {
-                this.upMips[i] = this.createMipFbo(w, h);
-            }
-
-            w = Math.max(1, w / 2);
-            h = Math.max(1, h / 2);
-        }
-    }
-
-    private Framebuffer createMipFbo(int width, int height)
-    {
-        Framebuffer fbo = new Framebuffer().deleteTextures();
-        Texture tex = OffscreenTextures.create(width, height, TextureFormat.RGBA_F16, GL11.GL_LINEAR);
-
-        fbo.attach(tex, GL30.GL_COLOR_ATTACHMENT0);
-        fbo.unbind();
-
-        return fbo;
     }
 
     private void drawQuad(int tex0, int tex1, int mode, float strength, float threshold, float radius)
@@ -155,13 +111,13 @@ public class BloomShader
         }
 
         MinecraftClient mc = MinecraftClient.getInstance();
-        net.minecraft.client.gl.Framebuffer fb = mc.getFramebuffer();
+        Framebuffer fb = mc.getFramebuffer();
         int fbW = Math.max(1, fb.textureWidth);
         int fbH = Math.max(1, fb.textureHeight);
         float threshold = values.getOrDefault(EffectsClip.BLOOM_THRESHOLD, 0.8D).floatValue();
         float radius = values.getOrDefault(EffectsClip.BLOOM_RADIUS, 0.65D).floatValue();
 
-        this.ensureMips(fbW, fbH);
+        this.pyramid.ensure(fbW, fbH);
         Texture screenTex = screenCapture.get();
 
         RenderSystem.disableScissor();
@@ -176,19 +132,19 @@ public class BloomShader
 
         for (int i = 0; i < MIP_COUNT; i++)
         {
-            this.mips[i].apply();
+            this.pyramid.getDown(i).apply();
             this.drawQuad(sourceTex, 0, i == 0 ? 0 : 1, strength, threshold, radius);
-            sourceTex = this.mips[i].getMainTexture().id;
+            sourceTex = this.pyramid.getDown(i).getMainTexture().id;
         }
 
         /* 2. Progressive tent upsample chain */
-        int currentUp = this.mips[MIP_COUNT - 1].getMainTexture().id;
+        int currentUp = this.pyramid.getDown(MIP_COUNT - 1).getMainTexture().id;
 
         for (int i = MIP_COUNT - 2; i >= 0; i--)
         {
-            this.upMips[i].apply();
-            this.drawQuad(currentUp, this.mips[i].getMainTexture().id, 2, strength, threshold, radius);
-            currentUp = this.upMips[i].getMainTexture().id;
+            this.pyramid.getUp(i).apply();
+            this.drawQuad(currentUp, this.pyramid.getDown(i).getMainTexture().id, 2, strength, threshold, radius);
+            currentUp = this.pyramid.getUp(i).getMainTexture().id;
         }
 
         /* 3. Final composite onto main framebuffer */
@@ -205,26 +161,9 @@ public class BloomShader
         return true;
     }
 
-    private void deleteMips()
-    {
-        for (int i = 0; i < MIP_COUNT; i++)
-        {
-            if (this.mips[i] != null)
-            {
-                this.mips[i].delete();
-                this.mips[i] = null;
-            }
-            if (i < MIP_COUNT - 1 && this.upMips[i] != null)
-            {
-                this.upMips[i].delete();
-                this.upMips[i] = null;
-            }
-        }
-    }
-
     public void delete()
     {
-        this.deleteMips();
+        this.pyramid.delete();
 
         if (this.program != 0)
         {
@@ -240,7 +179,6 @@ public class BloomShader
         }
 
         this.program = this.vao = this.vbo = 0;
-        this.cachedW = this.cachedH = 0;
         this.initialized = this.failed = false;
     }
 }

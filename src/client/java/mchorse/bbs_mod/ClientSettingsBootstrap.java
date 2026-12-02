@@ -93,6 +93,11 @@ final class ClientSettingsBootstrap
             UIKeys.ENGINE_KEYSTROKES_POSITION_TOP_LEFT
         );
 
+        BBSSettings.framebufferPbrFormatFallback.modes(
+            UIKeys.CONFIG_MODIFIERS_FRAMEBUFFER_PBR_FORMAT_FALLBACK_LABPBR,
+            UIKeys.CONFIG_MODIFIERS_FRAMEBUFFER_PBR_FORMAT_FALLBACK_SEUS
+        );
+
         BBSSettings.rotate3dSphereMode.modes(
             UIKeys.ENGINE_ROTATE_3D_SPHERE_MODE_TRACKBALL,
             UIKeys.ENGINE_ROTATE_3D_SPHERE_MODE_ARCBALL

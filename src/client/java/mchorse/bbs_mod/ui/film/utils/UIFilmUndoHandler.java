@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.ui.film.utils;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -28,6 +30,8 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     private Timer actionsTimer = new Timer(100);
     private Set<BaseValue> syncData = new HashSet<>();
     private final Set<DataPath> undoPaths = new LinkedHashSet<>();
+    /** An undo or a redo took actions out of the film or put them back: the server plays it again from its start, with the film it was just given, so the world goes back to what it was */
+    private boolean restartPlayback;
 
     public UIFilmUndoHandler(UIFilmPanel panel)
     {
@@ -74,8 +78,42 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
                     this.undoPaths.add(valueChange.getName().copy());
                     this.actionsTimer.mark();
                 }
+                else if (value instanceof Film && !this.isWorkMetadata(value))
+                {
+                    /* A change of the whole film (a recording is applied as one: its keyframes and its actions at once) is none of the paths above, so the server kept playing the actions that the
+                     * undo took out of the film */
+                    this.undoPaths.add(new DataPath("replays"));
+                    this.actionsTimer.mark();
+                }
+
+                if (value != null && this.touchesActions(value))
+                {
+                    this.restartPlayback = true;
+                    this.actionsTimer.mark();
+                }
             }
         }
+    }
+
+    /** @return whether a change reaches the actions of the film: the film itself, a replay of it, or the clips of the actions */
+    private boolean touchesActions(BaseValue value)
+    {
+        if (value instanceof Film || value instanceof Replay)
+        {
+            return true;
+        }
+
+        while (value != null)
+        {
+            if (value instanceof Clips clips && clips.getFactory() == BBSMod.getFactoryActionClips())
+            {
+                return true;
+            }
+
+            value = value.getParent();
+        }
+
+        return false;
     }
 
     private boolean isWorkMetadata(BaseValue value)
@@ -126,6 +164,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         {
             if (RemoteSyncGuard.isApplyingRemoteSync())
             {
+                this.restartPlayback = false;
                 this.syncData.clear();
                 this.undoPaths.clear();
                 CollabEditSyncQueue.clear();
@@ -153,8 +192,14 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
                 }
 
                 CollabEditSyncQueue.flush(panel);
+
+                if (this.restartPlayback)
+                {
+                    panel.notifyServer(ActionState.RESTART);
+                }
             }
 
+            this.restartPlayback = false;
             this.syncData.clear();
             this.undoPaths.clear();
         }

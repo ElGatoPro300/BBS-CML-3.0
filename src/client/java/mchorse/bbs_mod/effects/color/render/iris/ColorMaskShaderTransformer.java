@@ -201,8 +201,11 @@ public final class ColorMaskShaderTransformer
         return new Sources(vertexParser.transform(vertex), patchedFragment);
     }
 
-    /** The declaration of the color as the (patched) sample followed by a statement that multiplies it by the color of the vertices: {@code color = fx(sample); color *= glColor;}. */
-    private static final Pattern SAMPLE_THEN_VERTEX_COLOR = Pattern.compile("\\b(color|albedo)(\\s*=\\s*)bbsApplyColorMask\\(((?:[^;]|;(?!\\s*\\1\\s*\\*=))*?)\\)(\\s*;\\s*)\\1\\s*\\*=\\s*([^;]+);");
+    /**
+     * The declaration of the color as the (patched) sample followed by a statement that multiplies it by the color of the vertices: {@code color = fx(sample); color *= glColor;}.
+     * The sample is a plain run of characters without a semicolon (a call has none): an alternation inside a lazy loop recurses once per character and overflows the stack on a long pack program.
+     */
+    private static final Pattern SAMPLE_THEN_VERTEX_COLOR = Pattern.compile("\\b(color|albedo)(\\s*=\\s*)bbsApplyColorMask\\(([^;]*)\\)(\\s*;\\s*)\\1\\s*\\*=\\s*([^;]+);");
 
     /**
      * For the program of the text, whose texture is white and whose color is the one of the vertices: the effects go after the multiplication, on the color of the glyphs
