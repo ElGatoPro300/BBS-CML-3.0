@@ -305,6 +305,11 @@ public class IrisUtils
         return pipeline instanceof IrisRenderingPipeline shaders ? shaders.getShaderMap().getShader(ShaderKey.TEXTURED) : null;
     }
 
+    public static boolean isIrisProgram(GlProgram shader)
+    {
+        return shader instanceof IrisProgram;
+    }
+
     public static void clearProgram(GlProgram shader)
     {
         if (shader instanceof IrisProgram program)

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
 import mchorse.bbs_mod.mixin.client.RenderSetupAccessor;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.StagedVertexBuffer;
@@ -304,6 +305,11 @@ public final class ImmediateDraw
      */
     private static VertexArray engineVertexArray(RenderPipeline pipeline, GlProgram shader)
     {
+        if (BBSRendering.isIrisLoaded() && IrisUtils.isIrisProgram(shader))
+        {
+            return null;
+        }
+
         CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(pipeline);
 
         if (compiled instanceof FrontendRenderPipeline frontend

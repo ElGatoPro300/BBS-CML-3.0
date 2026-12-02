@@ -94,6 +94,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withBindGroupLayout(BBSUniforms.PAINT.getLayout())
             .withBindGroupLayout(BBSUniforms.COLOR_FX_LAYOUT)
             .withBindGroupLayout(PipelineSnippets.BBS_MASK_TEXTURE)
+            .withBindGroupLayout(PipelineSnippets.FRAMEBUFFER_MATERIAL_TEXTURES)
             .withBindGroupLayout(PipelineSnippets.SAMPLER0_TO_SAMPLER3)
             .withShaderDefine("BBS_FRAMEBUFFER")
             .withShaderDefine("BBS_FX_DEF", BBSShaders.getColorLimits().shaderEffects())
