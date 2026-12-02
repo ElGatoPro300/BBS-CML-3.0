@@ -15,6 +15,7 @@ import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -42,6 +43,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4fc;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -315,6 +317,8 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     @Inject(at = @At("HEAD"), method = "renderLevel")
     private void onWorldRenderBegin(DeltaTracker tickCounter, CallbackInfo callbackInfo)
     {
+        InverseView.set(new Matrix3f().rotation(this.mainCamera.rotation()));
+
         if (this.bbs$secondaryViews.isRendering())
         {
             return;
