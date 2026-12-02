@@ -29,7 +29,7 @@ public final class WindowUiRenderer
     public static void render(DetachedPanelMenu menu, WindowViewport viewport, RenderTarget target)
     {
         Minecraft client = Minecraft.getInstance();
-        GameRenderState gameState = client.gameRenderer.getGameRenderState();
+        GameRenderState gameState = client.gameRenderer.gameRenderState();
         GuiRenderState guiState = gameState.guiRenderState;
         WindowRenderState windowState = gameState.windowRenderState;
         int prevWidth = windowState.width;
