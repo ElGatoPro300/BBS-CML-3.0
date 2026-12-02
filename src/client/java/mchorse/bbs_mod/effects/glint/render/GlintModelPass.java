@@ -325,6 +325,40 @@ public final class GlintModelPass
      * @return whether the glint being drawn is the layer of the game (a shader pack's program) with the Form mapping: the form
      *         should give the position of each vertex, projected on its face, as its UV (see ModelVAOData#withFormUv)
      */
+    /** @return whether a glint with the program of the game is being drawn (the limbs fade it with their own alpha, see CubicVAORenderer) */
+    public static boolean isDrawingLayer()
+    {
+        return layerOfGame;
+    }
+
+    /**
+     * Runs a draw of a limb with the strength of the glint faded by the opacity of that limb, when a glint with the program of the game is being drawn. The glint reads its strength from one
+     * uniform, and the alpha a Color Alpha modifier or a pose gives to a limb only reaches it through the color of the vertices, which the program may not read.
+     */
+    public static void fadedByLimb(float opacity, Runnable draw)
+    {
+        if (!layerOfGame || opacity >= 1F)
+        {
+            draw.run();
+
+            return;
+        }
+
+        float[] color = ShaderDrawScope.getColorArray();
+        float factor = SoftArmorPolicy.glintFactor(Math.max(0F, opacity));
+
+        ShaderDrawScope.setColor(color[0] * factor, color[1] * factor, color[2] * factor, color[3]);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            ShaderDrawScope.setColor(color[0], color[1], color[2], color[3]);
+        }
+    }
+
     public static boolean isFormUv()
     {
         return formUv;
@@ -412,12 +446,21 @@ public final class GlintModelPass
     }
 
     /** Runs a draw restricted to the limbs a layer names: the groups of a cubic model, the bones of a BOBJ one. */
+    /**
+     * @return the limb a group of a cubic model answers to: a group made by the split of the materials of an OBJ part ({@code <bone>/material_<n>}, a child of its bone) is the bone it came
+     *         from, which is the limb a modifier names
+     */
+    private static String limbOf(ModelGroup group)
+    {
+        return group.parent != null && group.meshes.size() > 0 && group.cubes.isEmpty() && group.id.startsWith(group.parent.id + "/material_") ? group.parent.id : group.id;
+    }
+
     private static void limbs(Set<String> limbs, Object model, Runnable draw)
     {
         if (model instanceof Model cubic)
         {
             ModelPoseSnapshot.capture(cubic.getAllGroups())
-                .restrictVisible((group) -> limbs.contains(LimbTarget.boneId(group.id)))
+                .restrictVisible((group) -> limbs.contains(LimbTarget.boneId(limbOf(group))))
                 .during(draw);
         }
         else if (model instanceof BOBJModel bobj && bobj.getVao() != null)
@@ -540,9 +583,46 @@ public final class GlintModelPass
     }
 
     /**
+     * Called right before the geometry of a glint with the program of the game is drawn. Iris holds the blend while it draws a program of a translucent pass (a mixin of its on GlStateManager
+     * leaves the calls that change it with no effect), so the sum the glint sets before its draw does not stand: the draw gets alpha blending and replaces the color under it, weighted by its
+     * own alpha. The sum is set here with the call of OpenGL itself, which that hold does not reach, and the blend is switched on in case the hold left it off. The draws of the game (quads,
+     * meshes) get it from {@code GlStateManagerMixin}, the ones of the mod from their own VAO.
+     *
+     * @return the blend to give back to {@link #afterDraw}, or {@code null} when nothing was changed
+     */
+    public static int[] beforeDraw()
+    {
+        if (!layerOfGame && !GlintContext.isDrawing())
+        {
+            return null;
+        }
+
+        int[] saved = {GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB), GL11.glGetInteger(GL14.GL_BLEND_DST_RGB), GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA), GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA), GL11.glIsEnabled(GL11.GL_BLEND) ? 1 : 0};
+
+        GL11.glEnable(GL11.GL_BLEND);
+        GL14.glBlendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
+
+        return saved;
+    }
+
+    public static void afterDraw(int[] saved)
+    {
+        if (saved != null)
+        {
+            GL14.glBlendFuncSeparate(saved[0], saved[1], saved[2], saved[3]);
+
+            if (saved[4] == 0)
+            {
+                GL11.glDisable(GL11.GL_BLEND);
+            }
+        }
+    }
+
+    /**
      * A flat bone has two faces in one plane, turned opposite ways: the glint draws both (the culling is off for it) and the one of the far side, whose texture is another part of the skin
      * (turned or mirrored), showed through the near one as a ghost. With the culling on only the face that looks at the viewer is drawn, as the closed cubes show their near faces.
      */
+
     private static void facing()
     {
         if (modelRoute)
@@ -583,8 +663,9 @@ public final class GlintModelPass
             set(program, "ExplicitUv", explicit ? 1 : 0);
             set(program, "UseBodyMask", bodyMask != 0 ? 1 : 0);
             set(program, "DerivedNormal", derivedNormals ? 1 : 0);
-            /* The limbs of a cubic model carry their own opacity in the alpha of the vertices (the color of the group): the glint fades with it as the limb does */
-            set(program, "VertexAlpha", cubicModel ? 1 : 0);
+            /* The limbs of a cubic model carry their own opacity in the alpha of the vertices (the color of the group), and the bones of a BOBJ one through their weights (see BOBJVertexAlpha): the
+             * glint fades with it as the limb does */
+            set(program, "VertexAlpha", cubicModel || bobjModel ? 1 : 0);
 
             if (bodyMask != 0)
             {

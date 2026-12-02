@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.pbr.render.FormPbrBinder;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.models.scene.MaterialDrawSettings;
@@ -91,14 +92,21 @@ public final class CubicTextureRenderer extends CubicCubeRenderer
             BuiltBuffer buffer = builder.endNullable();
             if (buffer != null)
             {
-                if (BBSRendering.isRenderingOffscreen() || this.surfacePass)
+                GlintModelPass.fadedByLimb(group.color.a, () ->
                 {
-                    ImmediateDraw.draw(buffer, BBSShaders.modelPipeline, this.program, this.surfacePass);
-                }
-                else
-                {
-                    ImmediateDraw.draw(buffer, BBSShaders.modelPipeline);
-                }
+                    if (GlintModelPass.isDrawingLayer())
+                    {
+                        ImmediateDraw.draw(buffer, BBSShaders.pipelineOf(this.program), this.program, true);
+                    }
+                    else if (BBSRendering.isRenderingOffscreen() || this.surfacePass)
+                    {
+                        ImmediateDraw.draw(buffer, BBSShaders.modelPipeline, this.program, this.surfacePass);
+                    }
+                    else
+                    {
+                        ImmediateDraw.draw(buffer, BBSShaders.modelPipeline);
+                    }
+                });
             }
 
             return result;

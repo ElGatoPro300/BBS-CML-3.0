@@ -95,7 +95,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         }
 
         /* An image with a specular or normal texture, drawn into the buffer of a framebuffer form: with the program of the model, which writes the attachments of its PBR (see FramebufferEmission) */
-        if (context.stencilMap == null && !context.ui && FramebufferEmission.filling() && FramebufferEmission.hasCompanions(this.form.texture.get()))
+        if (context.stencilMap == null && !context.ui && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit())
         {
             shader = BBSShaders::getModel;
         }

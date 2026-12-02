@@ -2,6 +2,7 @@ package mchorse.bbs_mod.collab.film;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -85,6 +86,13 @@ public final class CollabFilmSyncClient
     public static void handleFilmSavedSync(String filmId, String branch, BaseType data)
     {
         if (filmId == null || filmId.isEmpty() || data == null || !data.isMap())
+        {
+            return;
+        }
+
+        /* Right after a recording the server answers the replay it was sent (it has no actions yet) with the film it merged it into: applying it would take the actions that the editor just
+         * received out of the film, and the save that follows would write the film without them. What the server holds is sent again with them, see FilmDocumentController#receiveActions */
+        if (CollabRecordingSync.shouldSuppressFullFilmSaveAfterRecording() && !CoopSessionClient.isInSession())
         {
             return;
         }

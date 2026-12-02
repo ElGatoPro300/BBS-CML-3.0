@@ -611,7 +611,7 @@ public class BOBJModelVAO
 
             if (perVertexColor) GL30.glEnableVertexAttribArray(Attributes.COLOR);
 
-            this.drawTextures(shader, stack, textures, materials, original);
+            this.drawTextures(shader, stack, scope, textures, materials, original);
 
             if (perVertexColor || positionTexture) GL30.glDisableVertexAttribArray(Attributes.COLOR);
 
@@ -633,15 +633,20 @@ public class BOBJModelVAO
         }
     }
 
-    private void drawTextures(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures, MaterialDrawSettings materials, int original)
+    private void drawTextures(ShaderProgram shader, MatrixStack stack, ShaderDrawScope scope, Map<String, Link> textures, MaterialDrawSettings materials, int original)
     {
         MaterialTable table = materials == null ? null : materials.table();
         boolean perBonePbr = table != null && table.hasPerLimbOrMaterialEntries() && BBSRendering.isIrisShadersEnabled();
         boolean perBoneCulling = table != null && table.hasCulling();
 
-        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling)
+        /* The program of the glint has no color slot, so the alpha of the bones cannot reach it per vertex: each run of a bone is drawn with the strength faded by the alpha of the bone */
+        boolean fading = GlintModelPass.isDrawingLayer() && this.vertexAlphaActive && !this.solidAlpha && this.boneAlphas != null;
+
+        if (textures.isEmpty() && this.boneFilter == null && !perBonePbr && !perBoneCulling && !fading)
         {
+            int[] glintBlend = GlintModelPass.beforeDraw();
             GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+            GlintModelPass.afterDraw(glintBlend);
             return;
         }
 
@@ -655,6 +660,7 @@ public class BOBJModelVAO
             PbrValues activePbr = PbrValues.EMPTY;
             MaterialCulling activeCulling = MaterialCulling.MODEL;
             String activeBone = "";
+            float activeAlpha = 1F;
             int first = 0;
             int count = 0;
             for (BoneTextureRanges.Range range : this.textureRanges)
@@ -662,7 +668,7 @@ public class BOBJModelVAO
                 /* A range of a bone the draw is not restricted to ends the run in progress */
                 if (!this.drawsBone(range.bone()))
                 {
-                    if (count > 0) this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count);
+                    if (count > 0) this.drawRange(shader, stack, scope, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
                     count = 0;
                     continue;
                 }
@@ -672,9 +678,11 @@ public class BOBJModelVAO
                 Link texture = boneName.isEmpty() ? null : textures.get(boneName);
                 PbrValues bonePbr = perBonePbr ? table.resolve("", boneName) : PbrValues.EMPTY;
                 MaterialCulling boneCulling = perBoneCulling ? table.resolveCulling("", boneName) : MaterialCulling.MODEL;
-                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr) || activeCulling != boneCulling))
+                float boneAlpha = fading && range.bone() >= 0 && range.bone() < this.boneAlphas.length ? this.boneAlphas[range.bone()] : 1F;
+
+                if (count > 0 && (!Objects.equals(active, texture) || !Objects.equals(activePbr, bonePbr) || activeCulling != boneCulling || activeAlpha != boneAlpha))
                 {
-                    this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count);
+                    this.drawRange(shader, stack, scope, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
                     count = 0;
                 }
                 if (count == 0) first = range.first();
@@ -682,9 +690,10 @@ public class BOBJModelVAO
                 activePbr = bonePbr;
                 activeCulling = boneCulling;
                 activeBone = boneName;
+                activeAlpha = boneAlpha;
                 count += range.count();
             }
-            if (count > 0) this.drawRange(shader, stack, active, activePbr, activeCulling, activeBone, materials, original, first, count);
+            if (count > 0) this.drawRange(shader, stack, scope, active, activePbr, activeCulling, activeBone, materials, original, first, count, activeAlpha);
         }
         finally
         {
@@ -697,7 +706,7 @@ public class BOBJModelVAO
         return this.boneFilter == null || bone >= 0 && bone < this.boneFilter.length && this.boneFilter[bone];
     }
 
-    private void drawRange(ShaderProgram shader, MatrixStack stack, Link texture, PbrValues bonePbr, MaterialCulling culling, String boneName, MaterialDrawSettings materials, int original, int first, int count)
+    private void drawRange(ShaderProgram shader, MatrixStack stack, ShaderDrawScope scope, Link texture, PbrValues bonePbr, MaterialCulling culling, String boneName, MaterialDrawSettings materials, int original, int first, int count, float alpha)
     {
         Link base = materials == null ? null : materials.baseTexture();
         Link resolved = texture != null ? texture : base;
@@ -726,7 +735,23 @@ public class BOBJModelVAO
             else GlStateManager._disableCull();
         }
 
-        GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+        GlintModelPass.fadedByLimb(alpha, () ->
+        {
+            if (GlintModelPass.isDrawingLayer())
+            {
+                scope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()));
+            }
+
+            int[] glintBlend = GlintModelPass.beforeDraw();
+            try
+            {
+                GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+            }
+            finally
+            {
+                GlintModelPass.afterDraw(glintBlend);
+            }
+        });
 
         if (culling != MaterialCulling.MODEL)
         {

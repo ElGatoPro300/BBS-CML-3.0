@@ -17,6 +17,7 @@ import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
@@ -699,8 +700,11 @@ public final class OutlineGeometryRenderer
 
                         try
                         {
-                            ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay);
-                            this.drawWalls(program, shell.getWalls(), matrices, painted, byUv, faces, r, g, b, a, light, overlay);
+                            GlintModelPass.fadedByLimb(opacity, () ->
+                            {
+                                ModelVAORenderer.render(program, shell, matrices, r, g, b, a, light, overlay);
+                                this.drawWalls(program, shell.getWalls(), matrices, painted, byUv, faces, r, g, b, a, light, overlay);
+                            });
                         }
                         finally
                         {
@@ -720,8 +724,12 @@ public final class OutlineGeometryRenderer
                 {
                     OutlineLayerPaint paint = this.meshPainter(group);
 
+                    /* The glint over the hull: the shells of cubes are cut to their texels by their geometry, so the walk of the glint draws them with no mask (see redraw); the hull of meshes is
+                     * the whole mesh pushed out, so its glint is cut by the image of its group, as the color of the hull is */
+                    Link image = this.redraw == Redraw.PLAIN ? OutlineMeshShellDraw.imageOf(this.instance, group, this.texture) : null;
+
                     paint.drawLayer(stack, (program, matrices, r, g, b, a, light, overlay, faces) ->
-                        OutlineMeshShellDraw.draw(hull, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces), true, layer.style(), layer.inflate(), opacity);
+                        OutlineMeshShellDraw.glintMasked(program, image, () -> GlintModelPass.fadedByLimb(opacity, () -> OutlineMeshShellDraw.draw(hull, layer.inflate(), layer.style().walls(), paint.vertices(), program, matrices, r, g, b, a, light, overlay, faces))), true, layer.style(), layer.inflate(), opacity);
                 }
             }
         }

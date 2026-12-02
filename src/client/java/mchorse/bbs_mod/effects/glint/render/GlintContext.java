@@ -20,6 +20,7 @@ public final class GlintContext
 {
     private static GlintStyle current;
     private static Predicate<String> hostFilter;
+    private static boolean drawing;
     private static float[] previousColor;
 
     private GlintContext()
@@ -73,6 +74,11 @@ public final class GlintContext
         }
     }
 
+    public static boolean isDrawing()
+    {
+        return drawing;
+    }
+
     static Matrix4f textureMatrix(GlintFamily family)
     {
         GlintStyle style = current;
@@ -100,6 +106,7 @@ public final class GlintContext
         int tint = GlintUniforms.tint(style);
         float scale = strengthScale(style);
 
+        drawing = true;
         previousColor = ShaderDrawScope.getColorArray();
         ShaderDrawScope.setTextureMatrix(GlintUniforms.matrix(style, family));
 
@@ -120,6 +127,7 @@ public final class GlintContext
     /** Called when a glint layer is done: puts back what {@link #begin} changed. */
     static void end()
     {
+        drawing = false;
         ShaderDrawScope.resetTextureMatrix();
 
         if (previousColor != null)

@@ -15,6 +15,7 @@ import mchorse.bbs_mod.cubic.model.View;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
+import mchorse.bbs_mod.cubic.render.CubicGlintFadeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.CubicTextureRenderer;
@@ -27,6 +28,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBobjHull;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineMeshHull;
@@ -606,6 +608,13 @@ public class ModelInstance implements IModelInstance
             }
             else
             {
+                if (GlintModelPass.isDrawingLayer())
+                {
+                    CubicRenderer.processRenderModel(new CubicGlintFadeRenderer(renderProcessor, () -> program, BBSShaders.pipelineOf(program).getVertexFormat()), null, stack, model);
+
+                    return;
+                }
+
                 BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, formatOf(program));
                 CubicRenderer.processRenderModel(renderProcessor, builder, stack, model);
                 BuiltBuffer built = builder.endNullable();

@@ -80,8 +80,9 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
         );
 
-        /* An image with a specular or normal texture, drawn into the buffer of a framebuffer form: with the program of the model, which writes the attachments of its PBR (see FramebufferEmission) */
-        if (context.stencilMap == null && !context.ui && FramebufferEmission.filling() && FramebufferEmission.hasCompanions(this.form.texture.get()))
+        /* An image drawn into the buffer of a framebuffer form under a pack: with the program of the model, flat (the pack lights the quad that shows the buffer; the vanilla program would apply the lightmap
+         * and the diffuse a second time) and writing the attachments of its PBR when it has any (see FramebufferEmission) */
+        if (context.stencilMap == null && !context.ui && FramebufferEmission.inFill() && BBSRendering.isFramebufferContentUnlit())
         {
             format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
             shader = BBSShaders::getModel;

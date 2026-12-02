@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
@@ -184,26 +185,34 @@ public final class ImmediateDraw
 
     private static void drawElements(BuiltBuffer.DrawParameters parameters)
     {
-        VertexFormat.DrawMode mode = parameters.mode();
-        if (mode == VertexFormat.DrawMode.QUADS || mode == VertexFormat.DrawMode.LINES)
+        int[] glintBlend = GlintModelPass.beforeDraw();
+        try
         {
-            RenderSystem.ShapeIndexBuffer indices = RenderSystem.getSequentialBuffer(mode);
-            int id = ((GlGpuBufferAccessor) indices.getIndexBuffer(parameters.indexCount())).bbs$getId();
-            GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, id);
-            GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), indices.getIndexType() == VertexFormat.IndexType.SHORT ? GL11.GL_UNSIGNED_SHORT : GL11.GL_UNSIGNED_INT, 0L);
-        }
-        else
-        {
-            int primitive = switch (mode)
+            VertexFormat.DrawMode mode = parameters.mode();
+            if (mode == VertexFormat.DrawMode.QUADS || mode == VertexFormat.DrawMode.LINES)
             {
-                case DEBUG_LINES -> GL11.GL_LINES;
-                case DEBUG_LINE_STRIP -> GL11.GL_LINE_STRIP;
-                case TRIANGLE_STRIP -> GL11.GL_TRIANGLE_STRIP;
-                case TRIANGLE_FAN -> GL11.GL_TRIANGLE_FAN;
-                case POINTS -> GL11.GL_POINTS;
-                default -> GL11.GL_TRIANGLES;
-            };
-            GL11.glDrawArrays(primitive, 0, parameters.vertexCount());
+                RenderSystem.ShapeIndexBuffer indices = RenderSystem.getSequentialBuffer(mode);
+                int id = ((GlGpuBufferAccessor) indices.getIndexBuffer(parameters.indexCount())).bbs$getId();
+                GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, id);
+                GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), indices.getIndexType() == VertexFormat.IndexType.SHORT ? GL11.GL_UNSIGNED_SHORT : GL11.GL_UNSIGNED_INT, 0L);
+            }
+            else
+            {
+                int primitive = switch (mode)
+                {
+                    case DEBUG_LINES -> GL11.GL_LINES;
+                    case DEBUG_LINE_STRIP -> GL11.GL_LINE_STRIP;
+                    case TRIANGLE_STRIP -> GL11.GL_TRIANGLE_STRIP;
+                    case TRIANGLE_FAN -> GL11.GL_TRIANGLE_FAN;
+                    case POINTS -> GL11.GL_POINTS;
+                    default -> GL11.GL_TRIANGLES;
+                };
+                GL11.glDrawArrays(primitive, 0, parameters.vertexCount());
+            }
+        }
+        finally
+        {
+            GlintModelPass.afterDraw(glintBlend);
         }
     }
 }

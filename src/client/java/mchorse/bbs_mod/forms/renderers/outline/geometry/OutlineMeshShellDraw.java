@@ -1,9 +1,13 @@
 package mchorse.bbs_mod.forms.renderers.outline.geometry;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.glint.render.GlintAlphaMask;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -46,6 +50,35 @@ final class OutlineMeshShellDraw
         boolean original = form == null || instance == null || form.equals(instance.texture);
 
         return material != null && original ? material : form;
+    }
+
+    /**
+     * Runs the draw of the glint over the hull cut by an image (the one of the group): in the second slot, which the own program of the glint reads as its mask, and as the mask by alpha
+     * of the glint program of a pack (where the patch reached it). The UV of the hull are the ones of the mesh. Nothing to cut by: the draw as it is.
+     */
+    static void glintMasked(ShaderProgram program, Link image, Runnable draw)
+    {
+        Texture texture = image == null ? null : BBSModClient.getTextures().getTexture(image);
+
+        if (texture == null || texture == BBSModClient.getTextures().getError())
+        {
+            draw.run();
+
+            return;
+        }
+
+        int slot = ShaderDrawScope.getShaderTexture(1);
+
+        ShaderDrawScope.setShaderTexture(1, texture.id);
+
+        try (GlintAlphaMask mask = new GlintAlphaMask(program, texture.id))
+        {
+            draw.run();
+        }
+        finally
+        {
+            ShaderDrawScope.setShaderTexture(1, slot);
+        }
     }
 
     /**

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -64,16 +65,20 @@ public class CubicVAORenderer extends CubicCubeRenderer
                 light = u | v << 16;
             }
 
-            if (this.drawScope != null)
+            int lit = light;
+            GlintModelPass.fadedByLimb(group.color.a, () ->
             {
-                this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()));
-                ModelVAORenderer.setupUniforms(stack, this.program);
-                modelVAO.render(BBSShaders.pipelineOf(this.program).getVertexFormat(), r, g, b, a, light, this.overlay, group.piece);
-            }
-            else
-            {
-                ModelVAORenderer.render(this.program, modelVAO, stack, r, g, b, a, light, this.overlay, group.piece);
-            }
+                if (this.drawScope != null)
+                {
+                    this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()));
+                    ModelVAORenderer.setupUniforms(stack, this.program);
+                    modelVAO.render(BBSShaders.pipelineOf(this.program).getVertexFormat(), r, g, b, a, lit, this.overlay, group.piece);
+                }
+                else
+                {
+                    ModelVAORenderer.render(this.program, modelVAO, stack, r, g, b, a, lit, this.overlay, group.piece);
+                }
+            });
         }
 
         return false;

@@ -244,6 +244,14 @@ public final class PostProcessShaderHelper
         GlStateManager._disableCull();
         GlStateManager._disableBlend();
 
+        drawQuad(vao);
+        GlStateManager._glUseProgram(0);
+        boundTexture.unbind();
+        GlStateManager._enableBlend();
+    }
+
+    static void drawQuad(int vao)
+    {
         /* Native GUI samplers can require mipmaps that scene and depth copies do not have. */
         int[] samplers = new int[3];
         for (int i = 0; i < samplers.length; i++)
@@ -266,9 +274,6 @@ public final class PostProcessShaderHelper
             }
         }
 
-        GlStateManager._glUseProgram(0);
-        boundTexture.unbind();
-        GlStateManager._enableBlend();
     }
 
     public static void uploadColorUniform(int location, Map<String, Integer> colorValues, String key, int defaultColor)

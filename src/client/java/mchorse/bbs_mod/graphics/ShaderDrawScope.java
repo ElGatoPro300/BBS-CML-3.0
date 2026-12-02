@@ -252,7 +252,8 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             MinecraftClient client = MinecraftClient.getInstance();
             /* The own glint program uses this slot for the skin alpha mask, not the vanilla overlay. */
-            if (BBSShaders.pipelineOf(shader) != BBSShaders.enchantGlintPipeline)
+            if (BBSShaders.pipelineOf(shader) != BBSShaders.enchantGlintPipeline
+                && !BBSShaders.pipelineOf(shader).getFragmentShader().equals(BBSShaders.getSoftArmorGlintPipeline().getFragmentShader()))
             {
                 this.bindTexture(1, client.gameRenderer.getOverlayTexture().getTextureView());
             }

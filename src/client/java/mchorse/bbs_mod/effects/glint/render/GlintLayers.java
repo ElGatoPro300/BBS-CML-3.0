@@ -2,6 +2,7 @@ package mchorse.bbs_mod.effects.glint.render;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.PipelineVariants;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
@@ -36,7 +37,7 @@ import java.util.Optional;
  */
 public final class GlintLayers
 {
-    private record LayerHook(GlintFamily family, int maskTexture)
+    private record LayerHook(GlintFamily family, int maskTexture, boolean softItem)
     {}
 
     private static final Map<GlintFamily, RenderLayer> LAYERS = new EnumMap<>(GlintFamily.class);
@@ -118,8 +119,19 @@ public final class GlintLayers
     {
         int texture = ShaderDrawScope.getLayerTextureId(original);
 
-        if (texture <= 0 || !GlintAlphaMask.supports(GlintAlphaMask.programOf(family)))
+        if (texture <= 0)
         {
+            return layerOf(family, soft);
+        }
+
+        if (!GlintAlphaMask.supports(GlintAlphaMask.programOf(family)))
+        {
+            Optional<Identifier> mask = textureOf(original);
+            if (family == GlintFamily.ITEM && soft && !BBSRendering.isIrisShadersEnabled() && mask.isPresent())
+            {
+                return MASKED.computeIfAbsent(List.of(family, soft, texture, "bbs"), (key) -> buildSoftItem(mask.get(), texture));
+            }
+
             return layerOf(family, soft);
         }
 
@@ -149,7 +161,11 @@ public final class GlintLayers
 
         GlintContext.begin(hook.family());
 
-        if (hook.maskTexture() > 0)
+        if (hook.softItem())
+        {
+            ShaderDrawScope.setShaderTexture(1, hook.maskTexture());
+        }
+        else if (hook.maskTexture() > 0)
         {
             GlintAlphaMask.begin(hook.family(), hook.maskTexture());
         }
@@ -164,6 +180,20 @@ public final class GlintLayers
 
         GlintAlphaMask.end();
         GlintContext.end();
+    }
+
+    private static RenderLayer buildSoftItem(Identifier mask, int texture)
+    {
+        RenderPipeline pipeline = RenderPipelines.register(PipelineVariants.copy(BBSShaders.getSoftArmorGlintPipeline(), Identifier.of(BBSMod.MOD_ID, "pipeline/bbs_soft_item_glint_" + texture))
+            .withCull(true).build());
+        RenderLayer layer = RenderLayer.of("bbs_soft_item_glint_" + texture, RenderSetup.builder(pipeline)
+            .texture("Sampler0", ItemRenderer.ITEM_ENCHANTMENT_GLINT)
+            .texture("Sampler1", mask)
+            .textureTransform(new TextureTransform("bbs_soft_item_glint", () -> GlintContext.textureMatrix(GlintFamily.ITEM)))
+            .expectedBufferSize(1536).build());
+        HOOKS.put(layer, new LayerHook(GlintFamily.ITEM, texture, true));
+
+        return layer;
     }
 
     private static RenderPipeline glintPipeline(boolean soft, boolean cull)
@@ -205,7 +235,7 @@ public final class GlintLayers
 
         RenderLayer layer = RenderLayer.of(name, builder.build());
 
-        HOOKS.put(layer, new LayerHook(family, maskTexture));
+        HOOKS.put(layer, new LayerHook(family, maskTexture, false));
 
         return layer;
     }
