@@ -2754,37 +2754,8 @@ public class UIKeys
     public static final IKey FILM_FREE_VIEW_REFRESH_HIGH = L10n.lang("bbs.ui.film.free_view.refresh_high");
     public static final IKey FILM_FREE_VIEW_REFRESH_60 = L10n.lang("bbs.ui.film.free_view.refresh_60");
 
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_MODE_OFF = L10n.lang("bbs.ui.keyframes.texture_tween_mode.off");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_MODE_COLOR = L10n.lang("bbs.ui.keyframes.texture_tween_mode.color");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_MODE_PIXEL_DISSOLVE = L10n.lang("bbs.ui.keyframes.texture_tween_mode.pixel_dissolve");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_MODE_DISSIPATE = L10n.lang("bbs.ui.keyframes.texture_tween_mode.dissipate");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_MODE_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_mode-tooltip");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_BLOCK_SIZE = L10n.lang("bbs.ui.keyframes.texture_tween_block_size");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_BLOCK_SIZE_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_block_size-tooltip");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_FLASH = L10n.lang("bbs.ui.keyframes.texture_tween_flash");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_FLASH_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_flash-tooltip");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_FLASH_COLOR = L10n.lang("bbs.ui.keyframes.texture_tween_flash_color");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_FLASH_COLOR_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_flash_color-tooltip");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_ORIGIN = L10n.lang("bbs.ui.keyframes.texture_tween_origin");
     public static final IKey KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_origin-tooltip");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_ORIGIN_X = L10n.lang("bbs.ui.keyframes.texture_tween_origin_x");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_ORIGIN_Y = L10n.lang("bbs.ui.keyframes.texture_tween_origin_y");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_ORIGIN_Z = L10n.lang("bbs.ui.keyframes.texture_tween_origin_z");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow-tooltip");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_EDGE_HARDNESS = L10n.lang("bbs.ui.keyframes.texture_tween_edge_hardness");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_EDGE_HARDNESS_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_edge_hardness-tooltip");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_STRENGTH = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow_strength");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_GLOW_STRENGTH_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_glow_strength-tooltip");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format-tooltip");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_LABPBR = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format.labpbr");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_SEUSPBR = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format.seuspbr");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_PBR_FORMAT_BOTH = L10n.lang("bbs.ui.keyframes.texture_tween_pbr_format.both");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_REPLACE = L10n.lang("bbs.ui.keyframes.texture_tween_replace");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_REPLACE_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_replace-tooltip");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_REVERSE = L10n.lang("bbs.ui.keyframes.texture_tween_reverse");
-    public static final IKey KEYFRAMES_TEXTURE_TWEEN_REVERSE_TOOLTIP = L10n.lang("bbs.ui.keyframes.texture_tween_reverse-tooltip");
 
     public static final IKey WINDOWS_DETACH = L10n.lang("bbs.ui.windows.detach");
     public static final IKey WINDOWS_TITLE = L10n.lang("bbs.ui.windows.title");

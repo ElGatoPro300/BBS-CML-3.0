@@ -1,14 +1,15 @@
 import mchorse.bbs_mod.BBSModClient;
+import java.lang.reflect.Method;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTransition;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
-import mchorse.bbs_mod.utils.keyframes.Keyframe;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import java.lang.reflect.Field;
@@ -30,24 +31,20 @@ public final class PovClientCheckBonusCache
         pixels.put(TextureTweenPbr.companionLink(a, "_n"), solid(new Color(0.5F, 0.5F, 1F, 1F)));
         pixels.put(TextureTweenPbr.companionLink(b, "_n"), solid(new Color(0.5F, 1F, 0.5F, 1F)));
         pixels.put(TextureTweenPbr.companionLink(a, "_s"), solid(new Color(0.25F, 0F, 0F, 1F)));
-        Keyframe<Link> key = new Keyframe<>("0", KeyframeFactories.LINK, 0F, a);
-        TextureTweenSettings settings = key.getTextureTweenSettings();
-        settings.setMode(TextureTweenMode.COLOR_BLEND);
-        settings.setPbrGlow(true);
         try (RenderPassState state = new RenderPassState())
         {
             manager.beginFrame();
-            Link first = manager.getTween(a, b, 0.25F, key, null);
+            Link first = tween(manager, a, b, 0.25F, 0.5F);
             int firstPixel = pixel(first);
             Link normal = TextureTweenPbr.companionLink(first, "_n");
             int firstNormal = pixel(normal);
             Link specular = TextureTweenPbr.companionLink(first, "_s");
             int firstSpecular = pixel(specular);
-            Link second = manager.getTween(a, b, 0.75F, key, null);
+            Link second = tween(manager, a, b, 0.75F, 0.5F);
             require(!first.equals(second) && firstPixel != pixel(second), "Different actor progress aliased one GPU texture");
             require(firstPixel == pixel(first) && firstNormal == pixel(normal) && firstSpecular == pixel(specular),
                 "A later tween changed a pending actor's albedo/PBR textures");
-            for (int i = 1; i < 240; i++) manager.getTween(a, b, i / 240F, key, null);
+            for (int i = 1; i < 240; i++) tween(manager, a, b, i / 240F, 0.5F);
             require(firstPixel == pixel(first), "Working-set overflow evicted a texture still used by this frame");
             require(((Map<?, ?>) field(manager, "slots")).size() > 64, "The overflow case did not exceed the ordinary cache target");
             manager.beginFrame();
@@ -56,8 +53,7 @@ public final class PovClientCheckBonusCache
             for (int frame = 0; frame < 5; frame++)
             {
                 manager.beginFrame();
-                settings.setOriginX(frame / 10F);
-                for (int i = 1; i < 240; i++) manager.getTween(a, b, i / 240F, key, null);
+                for (int i = 1; i < 240; i++) tween(manager, a, b, i / 240F, frame / 10F);
             }
             Map<?, ?> slots = (Map<?, ?>) field(manager, "slots");
             require(((Map<?, ?>) field(manager, "sourcesByRuntimeLink")).size() == slots.size() * 3,
@@ -73,6 +69,15 @@ public final class PovClientCheckBonusCache
         }
         require(((Map<?, ?>) field(manager, "retiredSources")).isEmpty(), "Full reload retained retired provenance");
         System.out.println("PASS: immutable per-progress GPU tweens, albedo/PBR isolation, frame pinning beyond 64 results, bounded eviction provenance");
+    }
+
+    /** The texture of one step of a color blend that writes PBR glow, as the manager makes it for a transition. */
+    private static Link tween(TextureTweenManager manager, Link a, Link b, float progress, float originX) throws Exception
+    {
+        Method generate = TextureTweenManager.class.getDeclaredMethod("generate", Link.class, Link.class, int.class, TextureTweenStyle.class, TextureSurface.class);
+        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.COLOR_BLEND, false, 1, false, 0, true, 1F, 1F, 1F, false, originX, 0.5F, 0.5F, 0F);
+        generate.setAccessible(true);
+        return (Link) generate.invoke(manager, a, b, TextureTransition.stepOf(progress), style, null);
     }
 
     private static Object field(Object owner, String name) throws Exception

@@ -1,4 +1,7 @@
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTransition;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.BBSAddonMod;
@@ -19,7 +22,6 @@ import mchorse.bbs_mod.modifiers.overlay.OverlayTextureTracks;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
-import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureComposition;
@@ -120,6 +122,7 @@ public class TextureLayersCheck implements BBSAddonMod
             checkModelBelow(half);
             checkAnimated(folder, half);
             checkTween(base, blue, half);
+            checkPlainTrack(base);
             checkLeaks(base, blue);
         }
         finally
@@ -295,11 +298,7 @@ public class TextureLayersCheck implements BBSAddonMod
         textures.setTickOffset(1 - start);
         check(texels(value.get(), GREEN, BLUE), "and the second one when it is the one shown");
 
-        Keyframe<Link> keyframe = new Keyframe<>("0", KeyframeFactories.LINK, 0F, strip);
-
-        keyframe.getTextureTweenSettings().setMode(TextureTweenMode.COLOR_BLEND);
-
-        Link tween = TextureTweenBridge.getTween(strip, half, 0.5F, keyframe);
+        Link tween = tween(strip, half).get();
         Pixels pixels = TextureTweenManager.get().copyPixels(tween);
 
         check(pixels != null && pixels.height == 1, "a tween of an animated image takes a frame, not the strip");
@@ -345,24 +344,50 @@ public class TextureLayersCheck implements BBSAddonMod
         own.delete();
     }
 
-    /** The tweens of the texture track share the slots with the mixes. */
+    /** The transitions share the slots with the mixes. */
     private static void checkTween(Link base, Link blue, Link half)
     {
-        Keyframe<Link> keyframe = new Keyframe<>("0", KeyframeFactories.LINK, 0F, base);
+        ValueLink value = tween(base, blue);
+        Link tween = value.get();
 
-        keyframe.getTextureTweenSettings().setMode(TextureTweenMode.COLOR_BLEND);
-
-        Link tween = TextureTweenBridge.getTween(base, blue, 0.5F, keyframe);
-
-        check(TextureTweenBridge.isRuntimeLink(tween) && texels(tween, 0x800080FF, 0x800080FF), "a color blend of the texture track is still made");
-        check(tween.equals(TextureTweenBridge.getTween(base, blue, 0.5F, keyframe)), "and the same step is the same texture");
+        check(TextureTweenBridge.isRuntimeLink(tween) && texels(tween, 0x800080FF, 0x800080FF), "a color blend is made");
+        check(tween.equals(tween(base, blue).get()), "and the same step is the same texture");
         check(base.equals(TextureTweenBridge.recoverPersistentSource(tween, null, null)), "and turns back into its first image when stored");
 
-        ValueLink value = value(base);
-
-        value.setRuntimeValue(tween);
         lay(value, "a", half, 255, true);
-        check(texels(value.get(), GREEN, 0x800080FF), "a layer mixes over a tween that is under way");
+        check(texels(value.get(), GREEN, 0x800080FF), "a layer mixes over a transition that is under way");
+    }
+
+    /** A value halfway through a color blend from one image to another. */
+    private static ValueLink tween(Link from, Link to)
+    {
+        ValueLink value = value(from);
+        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.COLOR_BLEND, false, 1, false, 0, false, 0F, 0F, 0F, false, 0.5F, 0.5F, 0.5F, 0F);
+
+        value.putLayer(ValueLink.Layer.REPLAY, "tween", new TextureLayer(null, 255, false, new TextureTransition(from, to, TextureTransition.stepOf(0.5F), style)));
+
+        return value;
+    }
+
+    /** The texture track is a plain link track: no tween between its keys, and the fields old films wrote are left out. */
+    private static void checkPlainTrack(Link base)
+    {
+        KeyframeChannel<Link> track = new KeyframeChannel<>("texture", KeyframeFactories.LINK);
+        Link other = Link.assets("textures/_other.png");
+
+        track.insert(0F, base);
+        track.insert(20F, other);
+
+        MapType old = (MapType) track.get(0).toData();
+
+        old.putInt("texture_tween_mode", 0);
+        old.putBool("texture_tween_replace", true);
+        track.get(0).fromData(old);
+
+        MapType saved = (MapType) track.get(0).toData();
+
+        check(!saved.has("texture_tween_mode") && !saved.has("texture_tween_replace"), "a key of an old film loads without its tween");
+        check(base.equals(track.interpolate(10F)) && other.equals(track.interpolate(20F)), "and holds its image up to the next key");
     }
 
     private static void checkLeaks(Link base, Link blue)

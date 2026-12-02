@@ -10,8 +10,6 @@ import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.curves.KeyframeCurves;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +41,6 @@ public class Keyframe <T> extends BaseValue
     private float duration;
     private final Interpolation interp = new Interpolation("interp", Interpolations.MAP);
     public final KeyframeCurves curves = new KeyframeCurves();
-    private final TextureTweenSettings textureTween = new TextureTweenSettings();
 
     private final IKeyframeFactory<T> factory;
 
@@ -60,7 +57,6 @@ public class Keyframe <T> extends BaseValue
         super(id);
 
         this.factory = factory;
-        this.textureTween.setParent(this);
     }
 
     public IKeyframeFactory<T> getFactory()
@@ -267,11 +263,6 @@ public class Keyframe <T> extends BaseValue
         this.postNotify();
     }
 
-    public TextureTweenSettings getTextureTweenSettings()
-    {
-        return this.textureTween;
-    }
-
     public void copy(Keyframe<T> keyframe)
     {
         this.tick = keyframe.tick;
@@ -282,7 +273,6 @@ public class Keyframe <T> extends BaseValue
         this.shape = keyframe.shape;
         this.color = keyframe.color;
         this.noshadingOpacity = keyframe.noshadingOpacity;
-        this.textureTween.copyValues(keyframe.textureTween);
 
         this.lx = keyframe.lx;
         this.ly = keyframe.ly;
@@ -317,8 +307,7 @@ public class Keyframe <T> extends BaseValue
                 && Objects.equals(this.ry_m, kf.ry_m)
                 && this.duration == kf.duration
                 && Objects.equals(this.interp, kf.interp)
-                && Objects.equals(this.curves, kf.curves)
-                && this.textureTween.sameValues(kf.textureTween);
+                && Objects.equals(this.curves, kf.curves);
         }
 
         return false;
@@ -360,14 +349,6 @@ public class Keyframe <T> extends BaseValue
             data.put("ly_m", ly);
             data.put("rx_m", rx);
             data.put("ry_m", ry);
-        }
-
-        BaseValue parent = this.getParent();
-        boolean isTextureChannel = parent != null && TextureTweenMode.isTextureChannel(parent.getId());
-
-        if (isTextureChannel && !this.textureTween.isDefault())
-        {
-            this.textureTween.writeToKeyframeData(data);
         }
 
         return data;
@@ -419,8 +400,6 @@ public class Keyframe <T> extends BaseValue
             for (int i = 0; i < rx.size(); i++) this.rx_m.add(rx.getFloat(i));
             for (int i = 0; i < ry.size(); i++) this.ry_m.add(ry.getFloat(i));
         }
-
-        this.textureTween.readFromKeyframeData(map);
     }
 
     public void copyOverExtra(Keyframe<T> a)

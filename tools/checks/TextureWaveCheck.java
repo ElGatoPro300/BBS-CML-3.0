@@ -53,7 +53,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -498,22 +497,13 @@ public class TextureWaveCheck implements BBSAddonMod
 
         KeyframeChannel<Link> track = (KeyframeChannel<Link>) replay.properties.getOrCreate(form, "texture");
 
+        /* The track of the form holds its first image: what moves is the modifier */
         track.insert(0F, red);
         track.insert(20F, green);
-        track.get(0).getTextureTweenSettings().setMode(TextureTweenMode.COLOR_BLEND);
-
-        replay.contextModifiers.addModifier(array);
-
-        List<Integer> keyed = copies(replay, 15F);
-
-        check(keyed.size() == 2 && !keyed.get(0).equals(keyed.get(1)), "a tween of the texture track runs at the time of each copy " + keyed);
-
-        track.get(0).getTextureTweenSettings().setMode(TextureTweenMode.DIRECT_REPLACEMENT);
 
         TransitionTextureModifier transition = new TransitionTextureModifier();
         String id = transition.instanceId.get();
 
-        replay.contextModifiers.removeModifier(array);
         replay.contextModifiers.addModifier(transition);
         replay.contextModifiers.addModifier(array);
 
@@ -568,13 +558,6 @@ public class TextureWaveCheck implements BBSAddonMod
         List<Integer> trailed = copies(replay, 15F);
 
         check(trailed.size() == 2 && !trailed.get(0).equals(trailed.get(1)), "a Texture Transition before a Trail runs at the time of each copy " + trailed);
-
-        replay.contextModifiers.removeModifier(transition);
-        track.get(0).getTextureTweenSettings().setMode(TextureTweenMode.COLOR_BLEND);
-
-        List<Integer> tweened = copies(replay, 15F);
-
-        check(tweened.size() == 2 && !tweened.get(0).equals(tweened.get(1)), "and so does a tween of the texture track " + tweened);
     }
 
     /** The first texel of the texture of each copy, read as the film reads it. */

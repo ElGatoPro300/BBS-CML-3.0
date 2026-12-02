@@ -11,7 +11,7 @@ import org.joml.Matrix4f;
  * @param toSpace  takes a position of the model to the space the origin is in, or {@code null} for the box of the model itself;
  *                 not to be changed once given
  * @param reach    the distance in that space the wave covers from its start to its end, or {@code 0} for the diagonal of the
- *                 box, which is what the tweens of the texture track take
+ *                 box
  * @param flat     the quad of a flat form that crosses a shared wave, or {@code null}
  */
 public record TextureSurface(String model, String material, Matrix4f toSpace, float reach, FlatShape flat)

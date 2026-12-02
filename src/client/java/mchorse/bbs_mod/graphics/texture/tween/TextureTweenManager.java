@@ -1,11 +1,8 @@
 package mchorse.bbs_mod.graphics.texture.tween;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
-import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.texture.DissipationActivations;
 import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
@@ -18,11 +15,8 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBlender;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.resources.Pixels;
-
-import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -221,77 +215,6 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         return this.sourceCache.getPixels(link);
     }
 
-    @Override
-    public Link getTween(Link a, Link b, float x, Keyframe<?> keyframe, ModelForm activeForm)
-    {
-        float progress = clamp01(x);
-
-        if (a == null && b == null)
-        {
-            return null;
-        }
-
-        if (a == null)
-        {
-            return progress >= 1F ? b : null;
-        }
-
-        if (b == null)
-        {
-            return progress <= 0F ? a : null;
-        }
-
-        TextureTweenSettings settings = TextureTweenSettings.of(keyframe);
-
-        if (settings == null || settings.getMode() == TextureTweenMode.DIRECT_REPLACEMENT)
-        {
-            return progress >= 1F ? b : a;
-        }
-
-        int mode = settings.getMode();
-        boolean nonReplaceDissipation = mode == TextureTweenMode.DISSIPATION && !settings.isReplace();
-
-        if (Objects.equals(a, b) && !nonReplaceDissipation)
-        {
-            return a;
-        }
-
-        if (!RenderSystem.isOnRenderThread())
-        {
-            return progress >= 1F ? b : a;
-        }
-
-        if (nonReplaceDissipation)
-        {
-            if (!settings.isReverse() && progress <= 0F)
-            {
-                return a;
-            }
-
-            if (settings.isReverse() && progress >= 1F)
-            {
-                return b;
-            }
-        }
-        else
-        {
-            if (progress <= 0F)
-            {
-                return a;
-            }
-
-            if (progress >= 1F)
-            {
-                return b;
-            }
-        }
-
-        TextureSurface own = activeForm == null || activeForm.model.get().isEmpty() ? null : new TextureSurface(activeForm.model.get(), null, null, 0F);
-        Link made = this.generate(a, b, TextureTransition.stepOf(progress), settings.style(), own);
-
-        return made != null ? made : (progress >= 1F ? b : a);
-    }
-
     /**
      * Makes, or finds made, the texture of one step of a tween.
      *
@@ -424,19 +347,10 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         return this.waves.computeIfAbsent(key, (k) -> new DissipationActivations(placed, width, height, known == null ? 0F : known.reach()));
     }
 
-    /** The positions of the model in the space of the origin: the one of the surface, or else the box of the model itself. */
+    /** The positions of the model in the space of the origin. */
     private TextureCoordinates place(ModelTextureCoordinateMap map, TextureSurface surface)
     {
-        Matrix4f toSpace = surface.toSpace();
-
-        if (toSpace == null)
-        {
-            ModelBindingGeometry.ExtractedGeometry geometry = ModelBindingGeometry.extract(BBSModClient.getModels().getModel(surface.model()));
-
-            toSpace = geometry.bounds().normalization();
-        }
-
-        return new SpaceCoordinates(map, toSpace);
+        return new SpaceCoordinates(map, surface.toSpace());
     }
 
     @Override
@@ -483,10 +397,5 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         this.composer.clear();
         this.frames.clear();
         this.slots.clear();
-    }
-
-    private static float clamp01(float value)
-    {
-        return Math.max(0F, Math.min(1F, value));
     }
 }

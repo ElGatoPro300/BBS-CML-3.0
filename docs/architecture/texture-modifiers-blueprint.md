@@ -1,6 +1,6 @@
 # Texture modifiers (Texture Overlay, Texture Transition) — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4, TX5-0 answered, TX5a to TX5d implemented (✅ in the table of section 6), nothing checked visually in game; TX6 onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4, TX5-0 answered, TX5a to TX5d and TX6 implemented (✅ in the table of section 6), nothing checked visually in game; TX7 and TX8 pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
 > Related: [overlay-modifiers-blueprint.md](overlay-modifiers-blueprint.md) (the Overlay category, per-target tracks, limb selector without bones), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the universal `time` target), [color-mask-replay-space-blueprint.md](color-mask-replay-space-blueprint.md) (a volume placed at the position of a replay), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md).
 > Reference code: BBSPPP (`https://github.com/Gbeic/BBSPPP`, MIT, credited in `src/main/resources/licenses/BBSPPP.md`). It was read in full: it has **no tween parameter that 3.0 lacks** (3.0 added `replace`, `edge hardness`, the PBR format and block sizes 1–64 on top of it). The only thing the fork has and 3.0 does not is the audio `.srt` export, which is unrelated and not part of this blueprint.
 
@@ -76,7 +76,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | **TX5b** ✅ | **M** | medium | `PlaneTextureCoordinates` for billboard and extruded forms in the same space. | A billboard part joins the wave. |
 | **TX5c** ✅ | **H** | high | The **Pose snapshot** track (D-X12): keys re-capture the matrices, held between keys, cached; editor affordance to add a snapshot at the playhead. | Keys change where the wave places each part; scrubbing and export give the same frames. |
 | **TX5d** ✅ | **H** (optional, can follow later) | high | A mob adapter (vanilla `ModelPart` cubes). Forms with no provider keep the 2D fallback, documented. | A mob part joins the wave. |
-| **TX6** | **M** | medium | **Remove the tween from the texture track:** `TextureTweenSettings` out of `Keyframe`, the hooks in `KeyframeSegment`, `KeyframeChannel`, `FormProperties`, `UILinkKeyframeFactory`, `UITextureTweenControls`, `TextureTweenBridge`; the track is a plain Link property again. No migration (D-X9). | The texture track keys have no tween fields; build and old films load. |
+| **TX6** ✅ | **M** | medium | **Remove the tween from the texture track:** `TextureTweenSettings` out of `Keyframe`, the hooks in `KeyframeSegment`, `KeyframeChannel`, `FormProperties`, `UILinkKeyframeFactory`, `UITextureTweenControls`, `TextureTweenBridge`; the track is a plain Link property again. No migration (D-X9). | The texture track keys have no tween fields; build and old films load. |
 | **TX7** | **H** | high | **Origin = position of a replay** (D-X8c): keyed `origin_replay`, world to root-space conversion with `FilmReplayPlaces`, quantized origin, per-instance slots, notice outside films or with a missing replay. | A dissipation grows from another actor's position; cost stays bounded while that replay moves. |
 | **TX8** | **L** | low | Closure: how-to, rows in `how-to-modifier.md`, README line, checklist (section 8), table of limits. | Checklist verified in game. |
 
@@ -203,6 +203,14 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 - **Needs a world:** with none (title screen previews) a mob keeps the wave over the plane of its image.
 - **Left:** body parts hanging from a mob's bone sit at the mob's origin in the rest layout (a pose snapshot does place them).
 - **Check:** `python tools/check_texture_mob.py` (a temporary world in `build/TextureMobCheck`): zombie, sheep, creeper and player give upright faces; the wave from the feet turns a zombie's legs before its head.
+
+### TX6 as built
+
+- **Gone:** `TextureTweenSettings`, `TextureTweenContext`, `UITextureTweenControls`, `getTween` (bridge and manager), the hooks of `Keyframe`, `KeyframeSegment` (held dissipation included; it lives on in `TransitionWindow`) and `FormProperties`, and 29 strings in the 22 languages.
+- **The texture track** is a plain link track again. Old films load; their `texture_tween_*` fields are ignored and dropped on the next save (D-X9).
+- **Kept:** the maths and the maps (now only for the modifier), the 3D origin picker with its two strings, and the recovery of runtime links that reach saved data (a composed texture can still be recorded).
+- **Not run:** the POV bonus cache fixture was adapted and compiles; its own run was not repeated.
+- **Check:** `python tools/check_texture_layers.py` (an old key loads without its tween and holds its image).
 
 ## 7. Open points
 
