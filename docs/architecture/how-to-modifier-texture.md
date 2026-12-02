@@ -62,7 +62,7 @@ Two Transitions: the lower one a Color blend between a red and a blue skin, the 
 | Old tweens | Films that had tween settings on the texture track load without them. |
 | Pose snapshot, origin from a replay | Films only; animation states use the rest layout and the origin numbers. |
 | Pose snapshot | Moves whole forms, not the texels of a bone of its own model. An edit that does not notify the film is not looked at again. |
-| Mobs | Only the main skin texture, in the pose of a new entity; needs a world. Body parts on a mob bone sit at its origin in the rest layout. |
+| Mobs | Only the main skin texture changes; the other layers (wool, clothing, eyes) stay as the data of the mob says, drawn over it. A mob with a texture of its own (set on the form or its texture track) hides them, as it always did. The wave uses the pose of a new entity and needs a world. Body parts on a mob bone sit at its origin in the rest layout. |
 | Billboard, extruded | The flat quad at rest (no camera facing, curve or thickness); its shape comes from the first image of the track. |
 | Video, label and other forms | Dissolve over their own image. Framebuffer contents do not take part. |
 | 3D picker | Shows the owner model only. |

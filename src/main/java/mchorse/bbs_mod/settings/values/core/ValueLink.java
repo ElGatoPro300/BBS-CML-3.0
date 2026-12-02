@@ -46,6 +46,12 @@ public class ValueLink extends BaseKeyframeFactoryValue<Link>
         }
     }
 
+    /** The value with no image laid over it: what it is on its own and its tracks make it. */
+    public Link getUnlayered()
+    {
+        return super.get();
+    }
+
     @Override
     public Link get()
     {

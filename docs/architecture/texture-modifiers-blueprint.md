@@ -236,6 +236,10 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 - A mob that gave no faces was made and drawn again in every pass; it is remembered now until the textures are let go of.
 - `python tools/check_copy_dissipation.py` (plain Java): the step of each copy of an Array and a Trail, for the form and a body part, above and below the generator. Not looked at on screen.
 
+### Mob features under the modifiers (after TX8, user request)
+
+A texture on a mob form takes the place of every skin layer and drops the ones with another texture (wool, clothing), so that a texture of the user's is not painted over. The images the modifiers lay made a sheep lose its wool while they acted. Now, when the form has no texture of its own (`ValueLink#getUnlayered` is null), they only take the place of the mob's main texture (`MobDrawSpec#only`) and nothing is dropped: which features a mob has is for its data to say. A texture of the form's own behaves as before. Built, not looked at in game.
+
 ## 7. Open points
 
 | # | Question | Recommendation |
