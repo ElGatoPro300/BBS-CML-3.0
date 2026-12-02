@@ -15,6 +15,7 @@ import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -43,6 +44,8 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
+import org.joml.Matrix3f;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -83,10 +86,17 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         DeltaTracker ticks = client.getDeltaTracker();
         float delta = ticks.getGameTimeDeltaPartialTick(false);
         Camera primary = this.mainCamera;
+        /* Terrain is culled once per frame for the primary camera; shader packs re-cull per pass through Iris. */
+        boolean recull = !BBSRendering.isIrisShadersEnabled();
         this.mainCamera = secondary;
 
         try
         {
+            if (recull)
+            {
+                this.bbs$cullTerrain(client, secondary);
+            }
+
             this.extractCamera(ticks, delta);
             client.levelExtractor.extract(ticks, secondary, delta);
             ((GameRenderer) (Object) this).renderLevel();
@@ -94,7 +104,29 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
         finally
         {
             this.mainCamera = primary;
+
+            if (recull)
+            {
+                /* The primary pass must not draw the section lists culled for the secondary view. */
+                this.bbs$cullTerrain(client, primary);
+            }
         }
+    }
+
+    @Unique
+    private void bbs$cullTerrain(Minecraft client, Camera camera)
+    {
+        if (client.levelRenderer.sectionOcclusionGraph().expectedChunks().isEmpty())
+        {
+            return;
+        }
+
+        client.levelRenderer.clearVisibleSections();
+        client.levelRenderer.sectionOcclusionGraph().addSectionsInFrustum(
+            camera.getCullFrustum(),
+            client.levelRenderer.visibleSections(),
+            client.levelRenderer.nearbyVisibleSections()
+        );
     }
 
     @Inject(method = "extract", at = @At(value = "INVOKE", shift = At.Shift.AFTER,
@@ -333,6 +365,8 @@ public abstract class GameRendererMixin implements ModelGlowRenderer.Host, Model
     @Inject(at = @At("HEAD"), method = "renderLevel")
     private void onWorldRenderBegin(CallbackInfo callbackInfo)
     {
+        InverseView.set(new Matrix3f().rotation(this.mainCamera.rotation()));
+
         if (this.bbs$secondaryViews.isRendering())
         {
             return;

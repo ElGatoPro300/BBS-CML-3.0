@@ -598,7 +598,7 @@ public class BBSRendering
         {
             String path = pipeline.getLocation().getPath();
 
-            if (pipeline == BBSShaders.modelPipeline || pipeline == RenderPipelines.ENTITY_TRANSLUCENT || path.equals("pipeline/particle_shaders") || path.equals("pipeline/framebuffer"))
+            if (pipeline == BBSShaders.modelPipeline || pipeline == RenderPipelines.ENTITY_TRANSLUCENT || pipeline == RenderPipelines.ENTITY_TRANSLUCENT_CULL || path.equals("pipeline/particle_shaders") || path.equals("pipeline/framebuffer"))
             {
                 return getEntityTranslucentProgram();
             }

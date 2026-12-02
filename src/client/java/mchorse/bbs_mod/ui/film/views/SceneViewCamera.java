@@ -36,8 +36,8 @@ final class SceneViewCamera extends Camera
         access.bbs$setFov(pose.angle.fov);
         access.bbs$setDepthFar(far);
         access.bbs$setupPerspective(0.05F, far, pose.angle.fov, width, height);
-        Matrix4f projection = new Matrix4f();
-        access.bbs$getProjection().getMatrix(projection);
-        access.bbs$prepareCullFrustum(SceneRenderBackend.cameraView(this, 0F), projection, this.position());
+        /* FrustumIntersection expects standard OpenGL NDC, not the reverse-Z render projection. */
+        Matrix4f cullProjection = new Matrix4f().perspective((float) Math.toRadians(pose.angle.fov), (float) width / (float) height, 0.05F, far);
+        access.bbs$prepareCullFrustum(SceneRenderBackend.cameraView(this, 0F), cullProjection, this.position());
     }
 }
