@@ -7,24 +7,26 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureCoordinates;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureResult;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTransition;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBlender;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
-/** Runtime textures: the tweens of the texture track and the mixes of the layers laid over a texture.
+/** Runtime textures: the tweens (of the texture track and of the layers of a Texture Transition) and the mixes of the layers.
  * Adapted from BBSPPP, Copyright (c) 2026 Gbeic, MIT; see licenses/BBSPPP.md. */
 public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 {
-    private static final int QUANTIZE_STEPS = 240;
-
     private static final TextureTweenManager INSTANCE = new TextureTweenManager();
 
     private final TextureTweenSourceCache sourceCache = new TextureTweenSourceCache();
@@ -35,8 +37,11 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     public record SourcePair(Link sourceA, Link sourceB)
     {}
 
-    private record SlotKey(Link a, Link b, int settingsHash, String modelId, int progress)
+    private record SlotKey(Link a, Link b, TextureTweenStyle style, String modelId, int step)
     {}
+
+    /* One transparent texel: what a transition of a layer leaves or reaches when a side has no image */
+    private Pixels nothing;
 
     private TextureTweenManager()
     {}
@@ -76,7 +81,71 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     @Override
     public TextureResult compose(ValueLink target, Link below, List<TextureLayer> layers)
     {
-        return this.composer.compose(target, below, layers);
+        return this.composer.compose(target, below, this.resolve(layers));
+    }
+
+    /** The layers with their transitions made; one that cannot be made shows the nearer of its two images. */
+    private List<TextureLayer> resolve(List<TextureLayer> layers)
+    {
+        List<TextureLayer> resolved = null;
+
+        for (int i = 0; i < layers.size(); i++)
+        {
+            TextureLayer layer = layers.get(i);
+
+            if (layer.transition() == null)
+            {
+                continue;
+            }
+
+            if (resolved == null)
+            {
+                resolved = new ArrayList<>(layers);
+            }
+
+            Link made = this.transition(layer.transition());
+
+            resolved.set(i, made == null ? layer.nearest() : new TextureLayer(made, layer.opacity(), layer.useBelow()));
+        }
+
+        return resolved == null ? layers : resolved;
+    }
+
+    /**
+     * The texture of the transition of a layer. Unlike a tween of the texture track, a side with no image is transparent.
+     *
+     * @return {@code null} when it cannot be made (an image that cannot be read, a call off the render thread)
+     */
+    private Link transition(TextureTransition transition)
+    {
+        if (!RenderSystem.isOnRenderThread())
+        {
+            return null;
+        }
+
+        Link made = this.side(transition);
+
+        if (transition.into() == null || made == null)
+        {
+            return made;
+        }
+
+        /* On the way from one mode to another: both are made and one fades into the other */
+        Link other = this.side(transition.into());
+
+        return other == null ? null : this.composer.compose(null, made, List.of(new TextureLayer(other, transition.mix(), false))).link();
+    }
+
+    /** One way of a transition. With no tween it is the image as it is, a transparent texture when there is none. */
+    private Link side(TextureTransition transition)
+    {
+        if (transition.style().mode() != TextureTweenMode.DIRECT_REPLACEMENT)
+        {
+            return this.generate(transition.from(), transition.to(), transition.step(), transition.style(), null);
+        }
+
+        /* A tween with no mode writes nothing: its texture, of the size of the other image, stays transparent */
+        return transition.from() != null ? transition.from() : this.generate(null, transition.to(), 0, transition.style(), null);
     }
 
     @Override
@@ -91,14 +160,13 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         if (pair != null)
         {
-            if (pair.sourceA() != null && !isRuntimeLink(pair.sourceA()))
-            {
-                return pair.sourceA();
-            }
+            /* A source that is itself a runtime texture (a tween under a mix) is followed to what it was made from */
+            Link first = this.persistent(pair.sourceA());
+            Link second = first == null ? this.persistent(pair.sourceB()) : first;
 
-            if (pair.sourceB() != null && !isRuntimeLink(pair.sourceB()))
+            if (second != null)
             {
-                return pair.sourceB();
+                return second;
             }
         }
 
@@ -113,6 +181,11 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         }
 
         return null;
+    }
+
+    private Link persistent(Link link)
+    {
+        return link != null && isRuntimeLink(link) ? this.recoverPersistentSource(link, null, null) : link;
     }
 
     public TextureCoordinates getModelCoordinates(ModelForm modelForm, int width, int height)
@@ -190,20 +263,34 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
             }
         }
 
-        Pixels pixelsA = this.sourceCache.getPixels(a);
-        Pixels pixelsB = this.sourceCache.getPixels(b);
+        Link made = this.generate(a, b, TextureTransition.stepOf(progress), settings.style(), activeForm);
+
+        return made != null ? made : (progress >= 1F ? b : a);
+    }
+
+    /**
+     * Makes, or finds made, the texture of one step of a tween.
+     *
+     * @param a    the image it leaves, or {@code null} for a transparent one
+     * @param b    the image it goes to, or {@code null} for a transparent one
+     * @param form the model form whose surface a dissipation crosses, or {@code null}
+     * @return {@code null} when an image cannot be read
+     */
+    private Link generate(Link a, Link b, int step, TextureTweenStyle style, ModelForm form)
+    {
+        Pixels pixelsA = a == null ? this.nothing() : this.sourceCache.getPixels(a);
+        Pixels pixelsB = b == null ? this.nothing() : this.sourceCache.getPixels(b);
 
         if (pixelsA == null || pixelsB == null)
         {
-            return progress >= 1F ? b : a;
+            return null;
         }
 
-        String modelId = mode == TextureTweenMode.DISSIPATION && activeForm != null ? activeForm.model.get() : "";
-        int settingsHash = settings.valueHash();
-        int quantizedStep = Math.round(progress * QUANTIZE_STEPS);
-        progress = quantizedStep / (float) QUANTIZE_STEPS;
-        SlotKey key = new SlotKey(a, b, settingsHash, modelId == null ? "" : modelId, quantizedStep);
-        TextureRuntimeSlots.Slot slot = this.slots.acquire(key, List.of(a, b), new SourcePair(a, b));
+        int mode = style.mode();
+        float progress = step / (float) TextureTransition.STEPS;
+        String modelId = mode == TextureTweenMode.DISSIPATION && form != null ? form.model.get() : "";
+        SlotKey key = new SlotKey(a, b, style, modelId == null ? "" : modelId, step);
+        TextureRuntimeSlots.Slot slot = this.slots.acquire(key, Arrays.asList(a, b), new SourcePair(a, b));
 
         if (this.slots.isUploaded(slot))
         {
@@ -213,49 +300,64 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         int width = Math.max(pixelsA.width, pixelsB.width);
         int height = Math.max(pixelsA.height, pixelsB.height);
 
-        Pixels normalA = this.sourceCache.getOptionalPixels(TextureTweenPbr.companionLink(a, "_n"));
-        Pixels normalB = this.sourceCache.getOptionalPixels(TextureTweenPbr.companionLink(b, "_n"));
-        Pixels specularA = this.sourceCache.getOptionalPixels(TextureTweenPbr.companionLink(a, "_s"));
-        Pixels specularB = this.sourceCache.getOptionalPixels(TextureTweenPbr.companionLink(b, "_s"));
+        Pixels normalA = this.companion(a, "_n");
+        Pixels normalB = this.companion(b, "_n");
+        Pixels specularA = this.companion(a, "_s");
+        Pixels specularB = this.companion(b, "_s");
 
         boolean needNormal = normalA != null || normalB != null;
         boolean needSpecular = specularA != null
             || specularB != null
-            || (settings.isFlash() && settings.isPbrGlow() && settings.getPbrGlowStrength() > 0F);
+            || (style.flash() && style.pbrGlow() && style.pbrGlowStrength() > 0F);
 
         slot.ensureScratch(width, height, needNormal, needSpecular);
 
         int seed = Objects.hash(a, b);
-        TextureCoordinates coordinates = mode == TextureTweenMode.DISSIPATION && activeForm != null
-            ? this.coordinateCache.getForModel(activeForm, width, height)
+        TextureCoordinates coordinates = mode == TextureTweenMode.DISSIPATION && form != null
+            ? this.coordinateCache.getForModel(form, width, height)
             : null;
 
         if (mode == TextureTweenMode.COLOR_BLEND)
         {
-            TextureTweenBlender.blendColor(pixelsA, pixelsB, slot.albedoScratch, progress, settings);
+            TextureTweenBlender.blendColor(pixelsA, pixelsB, slot.albedoScratch, progress, style);
         }
         else if (mode == TextureTweenMode.PIXEL_DISSOLVE)
         {
-            TextureTweenBlender.blendPixelDissolve(pixelsA, pixelsB, slot.albedoScratch, progress, settings, seed);
+            TextureTweenBlender.blendPixelDissolve(pixelsA, pixelsB, slot.albedoScratch, progress, style, seed);
         }
         else if (mode == TextureTweenMode.DISSIPATION)
         {
-            TextureTweenBlender.blendDissipation(pixelsA, pixelsB, slot.albedoScratch, progress, settings, seed, coordinates);
+            TextureTweenBlender.blendDissipation(pixelsA, pixelsB, slot.albedoScratch, progress, style, seed, coordinates);
         }
 
         if (slot.normalScratch != null)
         {
-            TextureTweenPbr.blendNormal(normalA, normalB, slot.albedoScratch, slot.normalScratch, progress, settings, seed, coordinates);
+            TextureTweenPbr.blendNormal(normalA, normalB, slot.albedoScratch, slot.normalScratch, progress, style, seed, coordinates);
         }
 
         if (slot.specularScratch != null)
         {
-            TextureTweenPbr.blendSpecular(specularA, specularB, pixelsA, pixelsB, slot.albedoScratch, slot.specularScratch, progress, settings, seed, coordinates);
+            TextureTweenPbr.blendSpecular(specularA, specularB, pixelsA, pixelsB, slot.albedoScratch, slot.specularScratch, progress, style, seed, coordinates);
         }
 
         this.slots.upload(slot);
 
         return slot.albedoLink;
+    }
+
+    private Pixels companion(Link link, String suffix)
+    {
+        return link == null ? null : this.sourceCache.getOptionalPixels(TextureTweenPbr.companionLink(link, suffix));
+    }
+
+    private Pixels nothing()
+    {
+        if (this.nothing == null)
+        {
+            this.nothing = Pixels.fromSize(1, 1);
+        }
+
+        return this.nothing;
     }
 
     public void invalidateLink(Link link)

@@ -103,7 +103,7 @@ public final class TextureTweenBridge
             return evaluator.compose(target, below, layers);
         }
 
-        TextureRecipe recipe = TextureRecipe.of(below, layers, (link) -> false);
+        TextureRecipe recipe = TextureRecipe.of(below, layers.stream().map(TextureLayer::nearest).toList(), (link) -> false);
         Link shown = recipe.isPlain() ? recipe.base() : recipe.fallback();
 
         return new TextureResult(shown, shown);

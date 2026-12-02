@@ -1,0 +1,61 @@
+package mchorse.bbs_mod.utils.keyframes.texture;
+
+/**
+ * How a tween goes from one image to another. The texture track reads it from a keyframe and a Texture Transition from its
+ * parameters; the generator only knows this.
+ *
+ * @param mode         one of {@link TextureTweenMode}
+ * @param blockSize    the side of the blocks of texels that change together, from 1 to 64
+ * @param flashColor   RGB
+ * @param labEmission  how much of the glow of the flash goes to the LabPBR channel, from 0 to 1
+ * @param seusEmission the same for the SEUS PBR channel; a format of {@link TextureTweenPbrFormat} is one or both at 1
+ * @param originX      where the dissipation starts, from 0 to 1 on each axis
+ */
+public record TextureTweenStyle(
+    int mode,
+    boolean reverse,
+    int blockSize,
+    boolean flash,
+    int flashColor,
+    boolean pbrGlow,
+    float pbrGlowStrength,
+    float labEmission,
+    float seusEmission,
+    boolean replace,
+    float originX,
+    float originY,
+    float originZ,
+    float edgeHardness
+)
+{
+    public TextureTweenStyle
+    {
+        mode = TextureTweenMode.clamp(mode);
+        blockSize = Math.max(1, Math.min(64, blockSize));
+        flashColor &= 0xFFFFFF;
+        pbrGlowStrength = Math.max(0F, Math.min(2F, pbrGlowStrength));
+        labEmission = unit(labEmission);
+        seusEmission = unit(seusEmission);
+        originX = unit(originX);
+        originY = unit(originY);
+        originZ = unit(originZ);
+        edgeHardness = unit(edgeHardness);
+    }
+
+    /** A dissipation that leaves nothing of its first image instead of turning it into the second. */
+    public boolean isForwardDissipation()
+    {
+        return this.mode == TextureTweenMode.DISSIPATION && !this.replace && !this.reverse;
+    }
+
+    /** A dissipation that brings its second image out of nothing. */
+    public boolean isReverseDissipation()
+    {
+        return this.mode == TextureTweenMode.DISSIPATION && !this.replace && this.reverse;
+    }
+
+    private static float unit(float value)
+    {
+        return Math.max(0F, Math.min(1F, value));
+    }
+}

@@ -9,7 +9,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
 
@@ -60,6 +59,7 @@ public final class OverlayTextureApplier
         float formStrength = ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, overlay.targetFilter);
         float limbStrength = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, overlay.targetFilter);
         boolean useBelow = ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "use_below", tick, overlay.useBelow.get());
+        OverlayTextureModifier.TrackReader reader = overlay.reader(context, maps, tick);
 
         for (String path : trackPaths(maps, instanceId, bank))
         {
@@ -84,13 +84,13 @@ public final class OverlayTextureApplier
                 continue;
             }
 
-            Link link = OverlayTextureTracks.sample(context, maps, path, tick);
-            Form node = link == null ? null : OverlayTextureTracks.formAt(form, target.chain());
+            TextureLayer laid = reader.read(path, opacity, useBelow);
+            Form node = laid == null ? null : OverlayTextureTracks.formAt(form, target.chain());
             ValueLink value = node == null ? null : OverlayTextureTracks.valueOf(node, target.material());
 
             if (value != null)
             {
-                value.putLayer(layer, overlay, new TextureLayer(link, opacity, useBelow));
+                value.putLayer(layer, overlay, laid);
             }
         }
     }

@@ -9,8 +9,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-import java.util.Objects;
-
 /** Per-keyframe texture tweening parameters.
  * Adapted from BBSPPP, Copyright (c) 2026 Gbeic, MIT; see licenses/BBSPPP.md. */
 public class TextureTweenSettings extends ValueGroup
@@ -206,6 +204,27 @@ public class TextureTweenSettings extends ValueGroup
         this.edgeHardness.set(clamp01(edgeHardness));
     }
 
+    /** These settings as the generator takes them. */
+    public TextureTweenStyle style()
+    {
+        return new TextureTweenStyle(
+            this.getMode(),
+            this.isReverse(),
+            this.getBlockSize(),
+            this.isFlash(),
+            this.getFlashColor(),
+            this.isPbrGlow(),
+            this.getPbrGlowStrength(),
+            TextureTweenPbrFormat.writesLabPbr(this.getPbrFormat()) ? 1F : 0F,
+            TextureTweenPbrFormat.writesSeusPbr(this.getPbrFormat()) ? 1F : 0F,
+            this.isReplace(),
+            this.getOriginX(),
+            this.getOriginY(),
+            this.getOriginZ(),
+            this.getEdgeHardness()
+        );
+    }
+
     public void copyFrom(TextureTweenSettings other)
     {
         if (other == null)
@@ -362,25 +381,6 @@ public class TextureTweenSettings extends ValueGroup
             && Float.compare(this.getPbrGlowStrength(), other.getPbrGlowStrength()) == 0
             && this.getPbrFormat() == other.getPbrFormat()
             && Float.compare(this.getEdgeHardness(), other.getEdgeHardness()) == 0;
-    }
-
-    public int valueHash()
-    {
-        return Objects.hash(
-            this.getMode(),
-            this.getOriginX(),
-            this.getOriginY(),
-            this.getOriginZ(),
-            this.isFlash(),
-            this.getFlashColor(),
-            this.isReplace(),
-            this.isReverse(),
-            this.getBlockSize(),
-            this.isPbrGlow(),
-            this.getPbrGlowStrength(),
-            this.getPbrFormat(),
-            this.getEdgeHardness()
-        );
     }
 
     private static int parseFlashColor(MapType data)

@@ -16,6 +16,12 @@ public class UIOverlayTextureModifierPanel extends UIModifierPanel
 
     public UIOverlayTextureModifierPanel()
     {
+        this(true);
+    }
+
+    /** @param mount {@code false} for a subclass that makes controls of its own and mounts the column itself */
+    protected UIOverlayTextureModifierPanel(boolean mount)
+    {
         this.useBelow = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_USE_BELOW, true, (b) ->
         {
             if (!(this.modifier instanceof OverlayTextureModifier overlay))
@@ -36,7 +42,10 @@ public class UIOverlayTextureModifierPanel extends UIModifierPanel
         UIValues.resettable(this.useBelow, () ->
             this.animatableSink == null && this.modifier instanceof OverlayTextureModifier overlay ? overlay.useBelow : null, this::fillTypeFields);
 
-        this.mountLayout();
+        if (mount)
+        {
+            this.mountLayout();
+        }
     }
 
     @Override

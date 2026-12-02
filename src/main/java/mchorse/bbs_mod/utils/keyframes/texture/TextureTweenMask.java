@@ -14,9 +14,9 @@ public final class TextureTweenMask
     {}
 
     /** @return the width of the soft band of the dissipation: the full one at 0 hardness, a hair at 1 (each pixel is one or the other) */
-    public static float dissipationBand(TextureTweenSettings settings)
+    public static float dissipationBand(TextureTweenStyle style)
     {
-        return Math.max(MIN_DISSIPATION_BAND, DISSIPATION_BAND * (1F - settings.getEdgeHardness()));
+        return Math.max(MIN_DISSIPATION_BAND, DISSIPATION_BAND * (1F - style.edgeHardness()));
     }
 
     public static float computeDissipationLocalT(
@@ -25,12 +25,12 @@ public final class TextureTweenMask
         int width,
         int height,
         float progress,
-        TextureTweenSettings settings,
+        TextureTweenStyle style,
         int seed,
         TextureCoordinates coordinates
     )
     {
-        int blockSize = settings.getBlockSize();
+        int blockSize = style.blockSize();
         int sampleX = Math.min(width - 1, (x / blockSize) * blockSize + blockSize / 2);
         int sampleY = Math.min(height - 1, (y / blockSize) * blockSize + blockSize / 2);
         boolean use3D = coordinates != null
@@ -43,33 +43,33 @@ public final class TextureTweenMask
             sampleY,
             width,
             height,
-            settings.getOriginX(),
-            settings.getOriginY(),
-            settings.getOriginZ(),
+            style.originX(),
+            style.originY(),
+            style.originZ(),
             coordinates,
             use3D
         );
         float jitter = (blockNoise(sampleX / blockSize, sampleY / blockSize, seed) - 0.5F) * 0.14F;
         float activation = clamp01(normalizedDistance * 0.88F + jitter);
 
-        if (settings.isReverse() && settings.isReplace())
+        if (style.reverse() && style.replace())
         {
             activation = 1F - activation;
         }
 
-        float band = dissipationBand(settings);
+        float band = dissipationBand(style);
         float wavePosition = clamp01(progress) * (1F + 2F * band) - band;
         float signed = wavePosition - activation;
 
         return clamp01((signed + band) / (band * 2F));
     }
 
-    public static float computePixelDissolveThreshold(int x, int y, TextureTweenSettings settings, int seed)
+    public static float computePixelDissolveThreshold(int x, int y, TextureTweenStyle style, int seed)
     {
-        int blockSize = settings.getBlockSize();
+        int blockSize = style.blockSize();
         float noise = blockNoise(x / blockSize, y / blockSize, seed);
 
-        return settings.isReverse() ? 1F - noise : noise;
+        return style.reverse() ? 1F - noise : noise;
     }
 
     public static float computeFlashWeight(
@@ -78,13 +78,13 @@ public final class TextureTweenMask
         int width,
         int height,
         float progress,
-        TextureTweenSettings settings,
+        TextureTweenStyle style,
         int seed,
         TextureCoordinates coordinates
     )
     {
         float clampedProgress = clamp01(progress);
-        int mode = settings.getMode();
+        int mode = style.mode();
 
         if (mode == TextureTweenMode.COLOR_BLEND)
         {
@@ -93,7 +93,7 @@ public final class TextureTweenMask
 
         if (mode == TextureTweenMode.PIXEL_DISSOLVE)
         {
-            float threshold = computePixelDissolveThreshold(x, y, settings, seed);
+            float threshold = computePixelDissolveThreshold(x, y, style, seed);
             float edgeDistance = Math.abs(clampedProgress - threshold);
 
             return edgeDistance < PIXEL_DISSOLVE_BAND ? 1F - edgeDistance / PIXEL_DISSOLVE_BAND : 0F;
@@ -101,7 +101,7 @@ public final class TextureTweenMask
 
         if (mode == TextureTweenMode.DISSIPATION)
         {
-            float localT = computeDissipationLocalT(x, y, width, height, clampedProgress, settings, seed, coordinates);
+            float localT = computeDissipationLocalT(x, y, width, height, clampedProgress, style, seed, coordinates);
 
             return localT > 0F && localT < 1F ? 1F - Math.abs(localT * 2F - 1F) : 0F;
         }
@@ -115,13 +115,13 @@ public final class TextureTweenMask
         int width,
         int height,
         float progress,
-        TextureTweenSettings settings,
+        TextureTweenStyle style,
         int seed,
         TextureCoordinates coordinates
     )
     {
         float clampedProgress = clamp01(progress);
-        int mode = settings.getMode();
+        int mode = style.mode();
 
         if (mode == TextureTweenMode.COLOR_BLEND)
         {
@@ -130,19 +130,19 @@ public final class TextureTweenMask
 
         if (mode == TextureTweenMode.PIXEL_DISSOLVE)
         {
-            float threshold = computePixelDissolveThreshold(x, y, settings, seed);
+            float threshold = computePixelDissolveThreshold(x, y, style, seed);
 
             return clampedProgress >= threshold ? 1F : 0F;
         }
 
         if (mode == TextureTweenMode.DISSIPATION)
         {
-            if (!settings.isReplace())
+            if (!style.replace())
             {
-                return settings.isReverse() ? 1F : 0F;
+                return style.reverse() ? 1F : 0F;
             }
 
-            return computeDissipationLocalT(x, y, width, height, clampedProgress, settings, seed, coordinates);
+            return computeDissipationLocalT(x, y, width, height, clampedProgress, style, seed, coordinates);
         }
 
         return clampedProgress >= 1F ? 1F : 0F;

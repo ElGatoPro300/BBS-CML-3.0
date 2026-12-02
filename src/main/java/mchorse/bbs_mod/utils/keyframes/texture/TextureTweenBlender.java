@@ -9,11 +9,11 @@ public final class TextureTweenBlender
     private TextureTweenBlender()
     {}
 
-    public static void blendColor(Pixels sourceA, Pixels sourceB, Pixels destination, float progress, TextureTweenSettings settings)
+    public static void blendColor(Pixels sourceA, Pixels sourceB, Pixels destination, float progress, TextureTweenStyle style)
     {
         float clampedProgress = TextureTweenMask.clamp01(progress);
-        boolean flash = settings.isFlash();
-        int flashColor = settings.getFlashColor();
+        boolean flash = style.flash();
+        int flashColor = style.flashColor();
 
         for (int y = 0; y < destination.height; y++)
         {
@@ -27,11 +27,11 @@ public final class TextureTweenBlender
         }
     }
 
-    public static void blendPixelDissolve(Pixels sourceA, Pixels sourceB, Pixels destination, float progress, TextureTweenSettings settings, int seed)
+    public static void blendPixelDissolve(Pixels sourceA, Pixels sourceB, Pixels destination, float progress, TextureTweenStyle style, int seed)
     {
         float clampedProgress = TextureTweenMask.clamp01(progress);
-        boolean flash = settings.isFlash();
-        int flashColor = settings.getFlashColor();
+        boolean flash = style.flash();
+        int flashColor = style.flashColor();
 
         for (int y = 0; y < destination.height; y++)
         {
@@ -46,7 +46,7 @@ public final class TextureTweenBlender
                     continue;
                 }
 
-                float threshold = TextureTweenMask.computePixelDissolveThreshold(x, y, settings, seed);
+                float threshold = TextureTweenMask.computePixelDissolveThreshold(x, y, style, seed);
                 boolean targetB = clampedProgress >= threshold;
                 float edgeDistance = Math.abs(clampedProgress - threshold);
 
@@ -70,16 +70,16 @@ public final class TextureTweenBlender
         Pixels sourceB,
         Pixels destination,
         float progress,
-        TextureTweenSettings settings,
+        TextureTweenStyle style,
         int seed,
         TextureCoordinates coordinates
     )
     {
         float clampedProgress = TextureTweenMask.clamp01(progress);
-        boolean reverse = settings.isReverse();
-        boolean replace = settings.isReplace();
-        boolean flash = settings.isFlash();
-        int flashColor = settings.getFlashColor();
+        boolean reverse = style.reverse();
+        boolean replace = style.replace();
+        boolean flash = style.flash();
+        int flashColor = style.flashColor();
 
         for (int y = 0; y < destination.height; y++)
         {
@@ -100,7 +100,7 @@ public final class TextureTweenBlender
                     destination.width,
                     destination.height,
                     clampedProgress,
-                    settings,
+                    style,
                     seed,
                     coordinates
                 );

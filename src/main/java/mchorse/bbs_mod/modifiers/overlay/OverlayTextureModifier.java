@@ -3,9 +3,12 @@ package mchorse.bbs_mod.modifiers.overlay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
 
 /**
  * A layer on the textures of a form and of its body parts, as keyed tracks: one per texture a form uses (see
@@ -16,9 +19,27 @@ public class OverlayTextureModifier extends Modifier implements IChannelModifier
     /** Whether the transparent parts of the images show what is below, or the images take its place. */
     public final ValueBoolean useBelow = new ValueBoolean("use_below", true);
 
+    /** What the tracks lay at the tick of one pass. */
+    public interface TrackReader
+    {
+        /** @return the layer of the track at {@code path}, or {@code null} to let what is below through */
+        TextureLayer read(String path, int opacity, boolean useBelow);
+    }
+
     public OverlayTextureModifier()
     {
         this.add(this.useBelow);
+    }
+
+    /** Reads the parameters of a pass once and gives what each track lays: here, the image of the track. */
+    public TrackReader reader(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        return (path, opacity, useBelow) ->
+        {
+            Link image = OverlayTextureTracks.sample(context, maps, path, tick);
+
+            return image == null ? null : new TextureLayer(image, opacity, useBelow);
+        };
     }
 
     @Override
