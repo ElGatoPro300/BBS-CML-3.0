@@ -19,6 +19,7 @@ import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.ui.dock.DockStackInfo;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -174,8 +175,26 @@ final class FilmDocumentController
                 Clips newClips = new Clips("", BBSMod.getFactoryActionClips());
 
                 newClips.fromData(clips);
+
                 replay.actions.copyOver(newClips, tick);
+
             });
+        }
+
+        /* The server merged the replay of the recording (sent when it stopped, with no actions yet) into its copy of the film: the replay goes again, now with them, so the copy that the
+         * server plays and saves has them too */
+        if (film != null && film.getId().equals(filmId) && CollectionUtils.inRange(film.replays.getList(), replayId) && !CoopSessionClient.isInSession())
+        {
+            CollabRecordingSync.finishSessionData(filmId, replayId, film.replays.getList().get(replayId).toData().asMap());
+        }
+
+        /* A recording is sent to the server before its actions come back, so the save that follows them cannot wait for the end of the hold on full saves of CollabRecordingSync: without
+         * it the server plays a film with no actions in it. In a co-op take the saves stay held back, as the peers' edits are merged there */
+        if (CollabRecordingSync.shouldSuppressFullFilmSaveAfterRecording() && !CoopSessionClient.isInSession())
+        {
+            this.panel.forceSaveNow();
+
+            return;
         }
 
         this.panel.save();
@@ -253,44 +272,63 @@ final class FilmDocumentController
         }
     }
 
+    /** The tabs of the film where a change is made, the ones that an undo can bring forward (the most specific first: the others can be in front at the same time in a split layout) */
+    private static final String[] CHANGE_TABS = {
+        UIFilmPanel.PANEL_VARIABLES_ID, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, UIFilmPanel.PANEL_POV_TIMELINE_ID, "actionTimeline", "replayTimeline", "main"
+    };
+
     void applyUndoData(MapType data)
     {
-        /* Modifiers shares the replay editor index but its own dock tab — do not
-         * force replayTimeline via showPanel or undo jumps off Modifiers. */
-        String tab = data.getString("timeline_tab");
-
-        if (UIFilmPanel.PANEL_POV_TIMELINE_ID.equals(tab)
-            || UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID.equals(tab)
-            || UIFilmPanel.PANEL_VARIABLES_ID.equals(tab))
-        {
-            /* Stay on the tab the author was on (it may not share a stack with the Channels one) */
-            this.panel.dock.activateDockStackTab(tab, tab);
-        }
-        else
-        {
-            this.panel.showPanel(data.getInt("panel"));
-        }
+        this.focusChangeTab(data.getString("timeline_tab"));
 
         this.panel.setCursor(data.getInt("tick"));
         this.panel.controller.createEntities();
     }
 
+    /**
+     * Brings forward the tab where a change was made, when the setting asks for it: only when that tab is not the one in use already and can be shown (a tab that the layout hides, or
+     * that does not exist any more, leaves the one in use in front).
+     */
+    private void focusChangeTab(String tab)
+    {
+        if (tab == null || tab.isEmpty() || !BBSSettings.editorUndoFocusesTab.get() || this.panel.dock.isDockPanelActive(tab))
+        {
+            return;
+        }
+
+        DockStackInfo stack = this.panel.dock.getDockStackByPanelId().get(tab);
+
+        if (stack == null)
+        {
+            return;
+        }
+
+        this.panel.editorModes.focusPanel(tab);
+        this.panel.dock.activateDockStackTab(stack.getAnchorPanelId(), tab);
+    }
+
     void collectUndoData(MapType data)
     {
-        data.putInt("panel", this.panel.getPanelIndex());
         data.putInt("tick", this.panel.getCursor());
 
-        if (this.panel.dock.isDockPanelActive(UIFilmPanel.PANEL_VARIABLES_ID))
+        /* The tab that is in front where the change is made: the editor in use if it is one of them, the first of the others otherwise */
+        String selected = this.panel.editorModes.selectedTabId();
+
+        if (selected != null && this.panel.dock.isDockPanelActive(selected))
         {
-            data.putString("timeline_tab", UIFilmPanel.PANEL_VARIABLES_ID);
+            data.putString("timeline_tab", selected);
+
+            return;
         }
-        else if (this.panel.dock.isDockPanelActive(UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID))
+
+        for (String tab : CHANGE_TABS)
         {
-            data.putString("timeline_tab", UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
-        }
-        else if (this.panel.dock.isDockPanelActive(UIFilmPanel.PANEL_POV_TIMELINE_ID))
-        {
-            data.putString("timeline_tab", UIFilmPanel.PANEL_POV_TIMELINE_ID);
+            if (this.panel.dock.isDockPanelActive(tab))
+            {
+                data.putString("timeline_tab", tab);
+
+                return;
+            }
         }
     }
 }

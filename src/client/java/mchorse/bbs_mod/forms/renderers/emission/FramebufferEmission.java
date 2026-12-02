@@ -10,13 +10,17 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
+import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
+import mchorse.bbs_mod.utils.iris.PackPbrFormat;
 import mchorse.bbs_mod.utils.resources.PbrLinks;
 
 import org.joml.Matrix3f;
 
 import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
 import org.lwjgl.opengl.GL;
@@ -139,6 +143,37 @@ public final class FramebufferEmission
     }
 
     /**
+     * A variant of a texture with the PBR values of a Material modifier, bound by itself (not by its link) while the buffer is filled: its specular is the one Iris keeps for it (made from the values),
+     * and its normal the {@code _n} of the texture it was made from, only when that one has it. The normal Iris keeps for a variant with no {@code _n} is a wrapper of the default one, which counts as
+     * a normal and would make the model write its geometric normal instead of the flat one of a texture with no {@code _n}.
+     */
+    public static void claimVariant(int variantId, Link albedo)
+    {
+        int[] companions = IrisUtils.atlasCompanions(variantId);
+        Texture normal = companionOf(albedo, PbrLinks.NORMAL, NORMALS);
+
+        if (companions != null && companions[0] != 0)
+        {
+            BY_ALBEDO.put(variantId, companions[0]);
+            found = true;
+        }
+        else
+        {
+            BY_ALBEDO.remove(variantId);
+        }
+
+        if (normal != null)
+        {
+            NORMAL_BY_ALBEDO.put(variantId, normal.id);
+            found = true;
+        }
+        else
+        {
+            NORMAL_BY_ALBEDO.remove(variantId);
+        }
+    }
+
+    /**
      * For a draw of the vanilla layers (a block, an item, a structure, a mob) while a framebuffer form is filled: whether the texture bound now has PBR of its own, either found by the mod (the
      * texture of a form) or kept by Iris (an atlas with a specular and a normal atlas of the same layout, or the texture of an entity with its {@code _s} and {@code _n}). When it has, the draw
      * is to be made with the program of the model, which writes the attachments.
@@ -206,15 +241,6 @@ public final class FramebufferEmission
         }
     }
 
-    /**
-     * @return whether an image has a specular or a normal texture of its own: a billboard or an extruded image with one is drawn with the program of the model while a framebuffer form is filled, so
-     *         the attachments get its PBR (the forms with none keep the program they always had)
-     */
-    public static boolean hasCompanions(Link link)
-    {
-        return link != null && (companionOf(link, PbrLinks.SPECULAR, SPECULARS) != null || companionOf(link, PbrLinks.NORMAL, NORMALS) != null);
-    }
-
     private static Texture companionOf(Link link, String suffix, Map<Link, Entry> cache)
     {
         if (link == null)
@@ -264,26 +290,29 @@ public final class FramebufferEmission
             int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 
-            while (framebuffer.textures.size() < ATTACHMENTS)
+            try (TextureUploadState textures = new TextureUploadState())
             {
-                Texture texture = new Texture();
-
-                /* The second attachment holds emission that can be brighter than 1 (a glow of intensity past 1), so it is half-float; the others are data in 8 bits */
-                if (framebuffer.textures.size() == 1)
+                while (framebuffer.textures.size() < ATTACHMENTS)
                 {
-                    texture.setFormat(TextureFormat.RGBA_F16);
+                    Texture texture = new Texture();
+
+                    /* The second attachment holds emission that can be brighter than 1 (a glow of intensity past 1), so it is half-float; the others are data in 8 bits */
+                    if (framebuffer.textures.size() == 1)
+                    {
+                        texture.setFormat(TextureFormat.RGBA_F16);
+                    }
+
+                    texture.setSize(main.width, main.height);
+                    texture.setFilter(GL11.GL_NEAREST);
+                    texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+                    texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
+
+                    framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0 + framebuffer.textures.size());
                 }
-
-                texture.setSize(main.width, main.height);
-                texture.setFilter(GL11.GL_NEAREST);
-                texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-                texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-
-                framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0 + framebuffer.textures.size());
             }
 
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
 
             /* The pack reads the roughness and the reflectance of the quad from the third attachment and its normal from the fourth (see FramebufferSpecularTexture) */
             IrisUtils.trackFramebufferSpecular(main.id, framebuffer.textures.get(2).id, framebuffer.textures.get(3).id);
@@ -291,6 +320,7 @@ public final class FramebufferEmission
 
         setDrawBuffers(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL30.GL_COLOR_ATTACHMENT1, GL30.GL_COLOR_ATTACHMENT2, GL30.GL_COLOR_ATTACHMENT3);
         setStrength(1F);
+        setSpecularFormat(PackPbrFormat.current() == PbrFormat.SEUS_PBR);
         setNormalFlip();
         BY_ALBEDO.clear();
         NORMAL_BY_ALBEDO.clear();
@@ -313,6 +343,7 @@ public final class FramebufferEmission
         GL30.glColorMaski(2, true, true, true, true);
         GL30.glColorMaski(3, true, true, true, true);
         setStrength(0F);
+        setSpecularFormat(false);
         ShaderDrawScope.setShaderTexture(SLOT, 0);
         ShaderDrawScope.setShaderTexture(NORMAL_SLOT, 0);
     }
@@ -607,6 +638,13 @@ public final class FramebufferEmission
         }
     }
 
+    /** The format the pack reads its specular textures in: with SEUS the emission is the blue of the {@code _s} (see PackPbrFormat), with LabPBR its alpha. */
+    private static void setSpecularFormat(boolean seus)
+    {
+        GlProgram model = BBSShaders.getModel();
+        BBSShaders.uniformInt(model, "SpecularSeus", seus ? 1 : 0);
+    }
+
     private static void setStrength(float value)
     {
         GlProgram model = BBSShaders.getModel();
@@ -627,7 +665,7 @@ public final class FramebufferEmission
 
         framebuffer.bind();
         framebuffer.attachments(attachments);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
     }
 }

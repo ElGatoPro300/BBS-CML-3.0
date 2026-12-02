@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
@@ -296,7 +297,7 @@ public final class ImmediateDraw
         return index;
     }
 
-    /** Owns an uploaded vertex buffer; the source BuiltBuffer may be released immediately. */
+    /** Owns an uploaded vertex buffer; the source MeshData may be released immediately. */
     public static final class Mesh implements AutoCloseable
     {
         private final MeshData.DrawState parameters;
@@ -330,6 +331,12 @@ public final class ImmediateDraw
     /** Draws retained geometry without re-uploading vertices or changing the render target. */
     public static void draw(Mesh mesh, RenderPipeline pipeline, GlProgram shader, Matrix4f modelView)
     {
+        draw(mesh, pipeline, shader, modelView, null);
+    }
+
+    /** Retained layer geometry keeps the layer's atlas sampler as well as its texture. */
+    public static void draw(Mesh mesh, RenderPipeline pipeline, GlProgram shader, Matrix4f modelView, RenderType layer)
+    {
         if (mesh.buffer == null || shader == null || shader.getProgramId() <= 0)
         {
             return;
@@ -337,6 +344,11 @@ public final class ImmediateDraw
 
         try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView))
         {
+            if (layer != null)
+            {
+                scope.bindLayerTexture(layer);
+            }
+
             VertexArray engineArray = engineVertexArray(pipeline, shader);
             GlStateManager._glUseProgram(shader.getProgramId());
             if (engineArray != null)
@@ -400,26 +412,34 @@ public final class ImmediateDraw
 
     private static void drawElements(MeshData.DrawState parameters)
     {
-        PrimitiveTopology mode = parameters.primitiveTopology();
-        if (mode == PrimitiveTopology.QUADS || mode == PrimitiveTopology.LINES)
+        int[] glintBlend = GlintModelPass.beforeDraw();
+        try
         {
-            RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(mode);
-            int id = ((GlGpuBufferAccessor) indices.getBuffer(parameters.indexCount())).bbs$getId();
-            GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, id);
-            GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), indices.type() == IndexType.SHORT ? GL11.GL_UNSIGNED_SHORT : GL11.GL_UNSIGNED_INT, 0L);
-        }
-        else
-        {
-            int primitive = switch (mode)
+            PrimitiveTopology mode = parameters.primitiveTopology();
+            if (mode == PrimitiveTopology.QUADS || mode == PrimitiveTopology.LINES)
             {
-                case DEBUG_LINES -> GL11.GL_LINES;
-                case DEBUG_LINE_STRIP -> GL11.GL_LINE_STRIP;
-                case TRIANGLE_STRIP -> GL11.GL_TRIANGLE_STRIP;
-                case TRIANGLE_FAN -> GL11.GL_TRIANGLE_FAN;
-                case POINTS -> GL11.GL_POINTS;
-                default -> GL11.GL_TRIANGLES;
-            };
-            GL11.glDrawArrays(primitive, 0, parameters.vertexCount());
+                RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(mode);
+                int id = ((GlGpuBufferAccessor) indices.getBuffer(parameters.indexCount())).bbs$getId();
+                GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, id);
+                GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), indices.type() == IndexType.SHORT ? GL11.GL_UNSIGNED_SHORT : GL11.GL_UNSIGNED_INT, 0L);
+            }
+            else
+            {
+                int primitive = switch (mode)
+                {
+                    case DEBUG_LINES -> GL11.GL_LINES;
+                    case DEBUG_LINE_STRIP -> GL11.GL_LINE_STRIP;
+                    case TRIANGLE_STRIP -> GL11.GL_TRIANGLE_STRIP;
+                    case TRIANGLE_FAN -> GL11.GL_TRIANGLE_FAN;
+                    case POINTS -> GL11.GL_POINTS;
+                    default -> GL11.GL_TRIANGLES;
+                };
+                GL11.glDrawArrays(primitive, 0, parameters.vertexCount());
+            }
+        }
+        finally
+        {
+            GlintModelPass.afterDraw(glintBlend);
         }
     }
 }

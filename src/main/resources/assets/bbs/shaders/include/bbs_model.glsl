@@ -13,6 +13,7 @@ layout(std140) uniform BBSModel {
     vec2 NormalFlip;
     bool bbsMaterialActive;
     vec2 bbsMaterialIntensity;
+    int SpecularSeus;
 };
 
 #endif

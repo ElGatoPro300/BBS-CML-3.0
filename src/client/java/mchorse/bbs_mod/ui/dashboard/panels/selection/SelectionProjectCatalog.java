@@ -7,9 +7,11 @@ import net.minecraft.util.Util;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
@@ -19,6 +21,26 @@ public final class SelectionProjectCatalog
 {
     private boolean requested;
     private CompletableFuture<Map<String, ContentType>> pending;
+    /** The names each repository holds, as of the last scan: the same name can be in two of them, and the map of owners keeps only the first. */
+    private volatile Map<ContentType, Set<String>> byType = Map.of();
+
+    /** @return whether the repository of a type held a project with this name when it was last scanned */
+    public boolean holds(ContentType type, String name)
+    {
+        return this.byType.getOrDefault(type, Set.of()).contains(name);
+    }
+
+    /** Keeps the names of one repository that were asked for on their own, before the full scan was ready. */
+    public void remember(ContentType type, Collection<String> names)
+    {
+        Map<ContentType, Set<String>> merged = new HashMap<>(this.byType);
+        Set<String> own = new HashSet<>(merged.getOrDefault(type, Set.of()));
+
+        own.addAll(names);
+        merged.put(type, own);
+
+        this.byType = merged;
+    }
 
     public void request()
     {
@@ -102,6 +124,7 @@ public final class SelectionProjectCatalog
         this.pending = CompletableFuture.allOf(requests.values().toArray(new CompletableFuture<?>[0])).thenApply(unused ->
         {
             Map<String, ContentType> owners = new HashMap<>();
+            Map<ContentType, Set<String>> names = new HashMap<>();
 
             for (Map.Entry<ContentType, CompletableFuture<Collection<String>>> entry : requests.entrySet())
             {
@@ -110,9 +133,12 @@ public final class SelectionProjectCatalog
                     if (!name.endsWith("/"))
                     {
                         owners.putIfAbsent(name, entry.getKey());
+                        names.computeIfAbsent(entry.getKey(), (key) -> new HashSet<>()).add(name);
                     }
                 }
             }
+
+            this.byType = names;
 
             return owners;
         });

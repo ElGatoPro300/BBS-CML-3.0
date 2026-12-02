@@ -82,3 +82,33 @@ The retained-layer mask draw now enters `ShaderDrawScope`, matching retained mod
 Native outline checks pass all 32 parent/internal/nested/world/UI combinations across vanilla and Complementary r5.9.3. GUI checks preserve 30% / 100% checkmark brightness (76 / 255), nullable undo, marked-bone state, independent body-part folding, persistence, and rendering all 22 locales. GUI pixel readback uses the actual window surface dimensions and scale because Minecraft converts deferred scissors using that window.
 
 Pose layout resize/scroll checks, repeated clipboard probing, and bundled asset export/import checks also pass in the native 1.21.11 client. Standalone film archive and bone mark persistence checks pass. Full build/remap and formatting checks are required before the authorized merge commit. Global localization parity still reports the unchanged pre-existing gaps (9 keys in most locales, 16 in az_az/he_il); all five incoming keys are supplied in every locale.
+
+## Hierarchical merge from 1.21.4 at 686c6af52 (2026-12-01)
+
+Resolve the twelve conflicts while keeping 1.21.11 pipelines, ShaderDrawScope,
+ImmediateDraw, native texture bindings and the removal of the legacy model.json.
+Preserve the existing camera, outline and effect-depth corrections; the latter
+two orchestration/capture adapters have no changes relative to this branch's HEAD.
+
+Limb glint fade scales the scoped color used by dynamic uniforms, with updates
+for shared cubic and BOBJ scopes. CPU groups use ImmediateDraw with the selected
+glint pipeline. Raw immediate draws preserve the additive glint blend. The native
+soft item layer uses a masked pipeline and keeps Sampler1 for the item's alpha,
+rather than the overlay. Framebuffer PBR's SEUS flag uses native uniform uploads;
+post-processing uses RenderBackend and shares the existing sampler-isolation
+guard across the new blur and bloom pyramid. Entity world access is adapted
+without changing ActionPlayer's separate getWorld contract.
+
+Full compilation/remapping and standalone GlintCheck, GlintAlphaMaskCheck and
+FilmProjectCheck pass. Isolated native/Iris GPU checks preserve skin alpha and
+UV/Form glint bands; shared limb glint energy falls from 43200 to 10800 at 25%
+opacity. Native soft-item mask pixels are 191 at the opaque center and 0 in a
+transparent corner. Scene/terrain snapshots, impact separation, DoF, underwater
+fog, new blur/bloom and sampler restoration pass in both modes, including a
+caller sampler that requires mipmaps. Procedural PBR maps and neutral reset pass.
+Fixture sources and logs are retained under build/merge12111-latest-validation.
+
+Global localization key parity passes. The incoming translations are preserved;
+these checks do not constitute a complete visual or linguistic review of all
+22 languages. Gradle configuration and other branch refs are unchanged. Leave
+the merge staged until a commit is requested.

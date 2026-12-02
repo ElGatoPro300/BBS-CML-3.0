@@ -24,3 +24,29 @@ Reuse the existing native adapters rather than introducing another rendering bac
 Preserve the target Gradle setup and Minecraft 26.1/Java 25 APIs. Validate full build/remap, standalone archive and bone mark checks, native screen/shadow stability, framebuffer outline combinations with and without Complementary shaders, and combined native GUI state/opacity checks. Temporary launch configuration, logs, classpaths and captures live under ignored build/merge261. Historical fixtures retain their original-version APIs unless selected for this port.
 
 Verification completed: full build/remap and all five selected fixtures pass. Screen checks include 720p through 4K, 306 fractional shadow changes per shader mode, and projected framebuffer gizmos. All 32 outline combinations pass across vanilla/Complementary. Native GUI checks report checkmark brightness 76/255 and pass undo, filtering, folding, persistence and 22 rendered locales. Language parity and import organization pass. Complementary logs an unknown BIOME_SULFUR_CAVES expression, but its pipeline loads and both shader checks pass; this is not an exhaustive shader-pack compatibility test.
+
+
+## Hierarchical merge from 1.21.11 at 5b6f5ccbd (2026-12-01)
+
+### Scope and adaptation
+
+Resolve the 33 conflicted files in the already-open merge, retaining the native 26.1 adapters and importing the behavior of the 1.21.11 fixes and upstream master changes. Reuse ShaderDrawScope, ImmediateDraw, the native scene backend, existing form passes and domain project/archive utilities. No second rendering backend, copied legacy monolith or Gradle configuration changes are required.
+
+Cubic and weighted model draws keep the actual program vertex format and per-limb glint fading. Native masked soft-item layers retain their mask sampler, while retained structures bind the layer's texture and sampler. Structure buffers use the native moving-block layers to avoid applying entity shading over baked shading; Iris pipeline destruction invalidates cached structure lighting. Framebuffer forms preserve isolated fill state, camera-relative content lighting, native lit/unlit composites and PBR format selection. Depth effects resolve the native render target explicitly, and secondary world views keep their deferred draws and Iris eligibility scoped to that view.
+
+Adapt Mojang names and the 26.1 contracts for TextureAndSampler, GlDevice framebuffer lookup, packed color masks, particle codecs, multiblock placement, Iris program setup and native pipeline builders. Server action session tracking remains separate from playback damage control. Preserve the target branch's deferred GUI extraction and existing scene-render backend contract. Imported historical client fixtures retain their source-version APIs; selected tests are adapted temporarily under ignored build/merge261-validation.
+
+### Validation
+
+Full build and launch configuration passed. Java imports were organized across changed files. Localization key parity passed; incoming translations are preserved from the source merge, with no new translation text authored here. Structural parity does not constitute a complete linguistic or in-client review of every locale.
+
+Runtime checks passed with Minecraft 26.1, Java 25, Iris 1.10.9 and Sodium 0.8.9:
+- Glint masks retain transparent texels in UV/Form mappings, with native and shader-pack programs, including shared cubic draws.
+- Explicit scene-depth copies match the live source, preserve the caller target, reject depthless sources, and distinguish terrain/actors. Impact silhouettes, DOF and underwater fog pass with shaders enabled and disabled.
+- Procedural PBR normal/specular maps, material updates and neutral resets pass under Iris.
+- One live structure renderer survives shaders enabled -> disabled -> enabled and a pack reload: baked shading is rebuilt, GPU buffers are replaced and unchanged caches are reused.
+- All 32 framebuffer outline combinations pass across native and Complementary modes, including nested targets, world/UI scopes and both arm previews.
+- Standalone glint policy, alpha-mask transformation, film archive round trips/rollback and projected-sphere checks pass. ProjectedSphereCheck covers 3672 surface samples.
+The temporary outline fixture uses the current Outline modifier API rather than the removed form outline properties. Client fixtures run in disposable build directories and are retained there with their logs. Complementary logs its existing unknown BIOME_SULFUR_CAVES expression while its pipeline and selected checks pass. These checks are representative rather than exhaustive compatibility tests.
+
+Leave this merge staged and uncommitted for user review.

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineBodyMask;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ProgramBindings;
@@ -9,7 +10,6 @@ import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
@@ -46,11 +46,11 @@ public class ModelVAORenderer
 
             if (piece >= 0 && modelVAO instanceof ModelVAO limb)
             {
-                limb.render(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay, piece);
+                limb.render(BBSShaders.pipelineOf(shader).getVertexFormatBinding(0), r, g, b, a, light, overlay, piece);
             }
             else
             {
-                modelVAO.render(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay);
+                modelVAO.render(BBSShaders.pipelineOf(shader).getVertexFormatBinding(0), r, g, b, a, light, overlay);
             }
         }
     }
@@ -88,7 +88,7 @@ public class ModelVAORenderer
                 GL11.glColorMask(true, true, true, true);
             }
 
-            limb.renderRange(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay, first, count);
+            limb.renderRange(BBSShaders.pipelineOf(shader).getVertexFormatBinding(0), r, g, b, a, light, overlay, first, count);
         }
     }
 

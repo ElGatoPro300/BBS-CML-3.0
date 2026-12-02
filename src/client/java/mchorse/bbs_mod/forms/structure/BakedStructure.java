@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
@@ -411,12 +412,18 @@ public class BakedStructure
             return getEntityLayer(blockLayer);
         }
 
+        return getBlockLayer(blockLayer);
+    }
+
+    /** Baked vertex colors already contain face shading; vanilla block layers only add the lightmap. */
+    static RenderType getBlockLayer(ChunkSectionLayer blockLayer)
+    {
         if (blockLayer.translucent())
         {
-            return Sheets.translucentItemSheet();
+            return RenderTypes.translucentMovingBlock();
         }
 
-        return Sheets.cutoutBlockItemSheet();
+        return blockLayer == ChunkSectionLayer.SOLID ? RenderTypes.solidMovingBlock() : RenderTypes.cutoutMovingBlock();
     }
 
     /**
@@ -595,17 +602,13 @@ public class BakedStructure
      */
     private static RenderType softTarget(ChunkSectionLayer blockLayer, boolean entityLayers)
     {
-        if (blockLayer == ChunkSectionLayer.TRANSLUCENT)
-        {
-            return Sheets.translucentItemSheet();
-        }
-
         if (usesEntityLayers() || entityLayers)
         {
-            return Sheets.cutoutBlockItemSheet();
+            return getEntityLayer(blockLayer);
         }
 
-        return Sheets.translucentItemSheet();
+        /* Fading cutout blocks must keep their baked lighting without the cutout alpha threshold. */
+        return blockLayer == ChunkSectionLayer.SOLID ? RenderTypes.solidMovingBlock() : RenderTypes.translucentMovingBlock();
     }
 
     public void renderOverlay(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, float strength)

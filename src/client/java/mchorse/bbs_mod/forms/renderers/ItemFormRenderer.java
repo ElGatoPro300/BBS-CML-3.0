@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.effects.glint.render.GlintVanillaPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -211,11 +212,22 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
             if (drawMode != SoftDrawMode.NOSHADING)
             {
-                GlintVanillaPass.render(glint, tint.a, GlintFamily.ITEM, drawMode.queued(), () ->
+                /* A soft item writes no depth where the glint could find it, so the glint tests less or equal and covered the whole quad: the layers carry the mask by the alpha of the texture of
+                 * the item, which leaves out the transparent texels: the program of the pack when there is one, the one of BBS when there is not (see GlintLayers#maskedLayerOf) */
+                Runnable glintDraw = () -> GlintVanillaPass.render(glint, tint.a, GlintFamily.ITEM, drawMode.queued(), () ->
                 {
                     mesh.draw(matrices, consumers, light, overlay);
                     consumers.endBatch();
                 });
+
+                if (drawMode.queued())
+                {
+                    GlintLayers.withMasks(glintDraw);
+                }
+                else
+                {
+                    glintDraw.run();
+                }
             }
         }
         finally

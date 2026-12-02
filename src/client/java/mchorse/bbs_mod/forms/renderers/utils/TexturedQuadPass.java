@@ -376,7 +376,7 @@ public final class TexturedQuadPass
 
         if (drawn != null && BBSShaders.hasUniform(drawn, "Unlit"))
         {
-            BBSShaders.uniform(drawn, "Unlit", 0F);
+            BBSShaders.uniform(drawn, "Unlit", BBSRendering.isFramebufferContentUnlit() ? 1F : 0F);
         }
 
         if (!spec.framebufferMode())

@@ -11,7 +11,6 @@ uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 /* The silhouette of the body, when the glint over the outline is drawn after the shader pack: the fragments it covers are discarded */
 uniform sampler2D Sampler3;
-
 layout(location = 0) in float sphericalVertexDistance;
 layout(location = 1) in float cylindricalVertexDistance;
 layout(location = 2) in vec2 glintCoord;
@@ -19,6 +18,7 @@ layout(location = 3) in vec2 maskCoord;
 layout(location = 4) in vec3 formPosition;
 layout(location = 5) in vec3 formNormal;
 layout(location = 6) in vec4 lightColor;
+layout(location = 7) in float vertexAlpha;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -87,7 +87,8 @@ void main()
         discard;
     }
 
-    float fade = (1.0 - total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd)) * GlintAlpha;
+    float fade = (1.0 - total_fog_value(sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd)) * GlintAlpha * (VertexAlpha != 0 ? clamp(vertexAlpha, 0.0, 1.0) : 1.0);
+
     vec3 light = mix(lightColor.rgb, vec3(1.0), Darkness);
 
     fragColor = vec4(color.rgb * fade * light, color.a);

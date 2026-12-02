@@ -192,6 +192,19 @@ public final class FramebufferLookAtState
         stack.last().normal().set(normal);
     }
 
+    /** Excludes the form's physical rotation so it still affects world lighting. */
+    public Matrix3f contentViewRotation()
+    {
+        if (!this.content || !this.sampleValid)
+        {
+            return null;
+        }
+
+        Matrix4f view = FramebufferLookAt.contentOrientation(this.eye(), this.target, this.camera.rotation.y, null);
+
+        return view == null ? null : new Matrix3f(view);
+    }
+
     /**
      * For the matrices of the gizmos: the form matrix as the highlight blit draws it. In the editor the gizmo is drawn with the view applied, so
      * the parent is chosen as {@code form * inverse(pre) * post}, which makes the gizmo land on the quad that was drawn.

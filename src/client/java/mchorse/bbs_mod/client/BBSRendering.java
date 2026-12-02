@@ -192,6 +192,12 @@ public class BBSRendering
 
     public static void startTick()
     {
+        /* The client ticks while the game is paused but the world does not, so the model blocks would not be captured again: they are kept as they were (the shadows of their forms are drawn from this set) */
+        if (Minecraft.getInstance().isPaused())
+        {
+            return;
+        }
+
         capturedModelBlocks.clear();
     }
 
@@ -573,7 +579,7 @@ public class BBSRendering
 
     public static GlProgram getEntityTranslucentProgram()
     {
-        if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingOffscreen())
+        if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingIsolatedContent())
         {
             GlProgram shader = IrisUtils.getEntityProgram();
 
@@ -588,7 +594,7 @@ public class BBSRendering
 
     public static GlProgram getImmediateProgram(RenderPipeline pipeline)
     {
-        if (isIrisWorldShadersEnabled() && !isRenderingOffscreen())
+        if (isIrisWorldShadersEnabled() && !isRenderingIsolatedContent())
         {
             String path = pipeline.getLocation().getPath();
 
@@ -609,7 +615,7 @@ public class BBSRendering
 
             if (path.equals("pipeline/trail"))
             {
-                GlProgram shader = IrisUtils.getTexturedProgram();
+                GlProgram shader = IrisUtils.getProgram(pipeline);
 
                 if (shader != null)
                 {
@@ -669,7 +675,13 @@ public class BBSRendering
 
     public static boolean isRenderingOffscreen()
     {
-        return FormRenderCommands.get().isOffscreen() || SecondarySceneRenderer.get().isRendering() || iris && IrisUtils.isRenderingOffscreen();
+        return isRenderingIsolatedContent() || SecondarySceneRenderer.get().isRendering();
+    }
+
+    /** A form capture bypasses world shaders; a secondary world view retains its own Iris pipeline. */
+    public static boolean isRenderingIsolatedContent()
+    {
+        return FormRenderCommands.get().isOffscreen() || iris && IrisUtils.isRenderingOffscreen();
     }
 
     public static void setMainBound(boolean bound)

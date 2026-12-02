@@ -63,7 +63,7 @@ public class SelectionListingView
         this.viewMode.wh(SelectionLayout.ICON_SIZE, SelectionLayout.ICON_SIZE);
         this.viewMode.tooltip(UIKeys.SELECTION_VIEW_MODE, Direction.LEFT);
 
-        this.names = new UISearchList<>(new UIDataPathList((list) -> this.host.openData(list.get(0).toString())));
+        this.names = new UISearchList<>(new UIDataPathList((list) -> this.host.openData(list.get(0))));
         this.names.search.setVisible(false);
         this.names.list.relative(this.names).set(0, 0, 0, 0).w(1F).h(1F);
         this.namesList = (UIDataPathList) this.names.list;
@@ -72,7 +72,7 @@ public class SelectionListingView
         this.namesList.openOnSingleClick(false);
         this.namesList.setFileIcon(this.host.getFileIcon());
         this.namesList.setFileIconProvider(this.host::getIconFor);
-        this.namesList.setFilmBadgeIdProvider((p) -> this.host.typeOf(p.toString()) == ContentType.FILMS ? this.host.localOf(p.toString()) : null);
+        this.namesList.setFilmBadgeIdProvider((p) -> this.host.typeOf(p) == ContentType.FILMS ? this.host.localOf(p.toString()) : null);
         this.names.label(UIKeys.GENERAL_SEARCH);
 
         this.search = new UITextbox(this::filter);
@@ -174,11 +174,11 @@ public class SelectionListingView
 
         for (DataPath path : this.namesList.getVisibleList())
         {
-            ContentType type = this.host.typeOf(path.toString());
+            ContentType type = this.host.typeOf(path);
             String filmLockId = type == ContentType.FILMS && !path.folder ? this.host.localOf(path.toString()) : null;
 
             this.mosaic.add(new UIAssetTile(path, this.host.getIconFor(path), this.selection::contains,
-                this.namesList::setCurrent, (picked) -> this.host.openData(picked.toString()))
+                this.namesList::setCurrent, (picked) -> this.host.openData(picked))
                 .filmThumbnail(type == ContentType.FILMS ? type.getRepository() : null, path.toString())
                 .filmLock(filmLockId));
         }
@@ -233,7 +233,7 @@ public class SelectionListingView
         {
             String full = path.toString();
 
-            if (this.host.typeOf(full) == ContentType.FILMS
+            if (this.host.typeOf(path) == ContentType.FILMS
                 && !AssetLockUi.isFilmEditableInList(this.host.localOf(full), path.folder))
             {
                 editable = false;
@@ -345,7 +345,7 @@ public class SelectionListingView
             DataPath one = selected.get(0);
             String full = one.toString();
 
-            if (!one.folder && this.host.typeOf(full) == ContentType.FILMS)
+            if (!one.folder && this.host.typeOf(one) == ContentType.FILMS)
             {
                 String filmId = this.host.localOf(full);
 
@@ -382,7 +382,8 @@ public class SelectionListingView
      */
     public interface Host
     {
-        default ContentType typeOf(String path)
+        /** What a listed path belongs to: a file carries it, a folder is looked up. */
+        default ContentType typeOf(DataPath path)
         {
             return null;
         }
@@ -398,7 +399,7 @@ public class SelectionListingView
 
         void resizeScreen();
 
-        void openData(String path);
+        void openData(DataPath path);
 
         Icon getFileIcon();
 

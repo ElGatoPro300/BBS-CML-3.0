@@ -23,6 +23,8 @@ layout(location = 3) out vec2 maskCoord;
 layout(location = 4) out vec3 formPosition;
 layout(location = 5) out vec3 formNormal;
 layout(location = 6) out vec4 lightColor;
+/* The alpha of the vertices: the opacity of the limb of a cubic model (see VertexAlpha in the fragment program) */
+layout(location = 7) out float vertexAlpha;
 
 /* The enchantment glint of a model. The texture of the glint is read in one of two spaces: the UV of the model (as vanilla
  * does) or the space of the whole form (the posed model, with the origin at its feet), so the pattern flows across the limbs
@@ -43,4 +45,5 @@ void main()
     /* NormalMat takes the normal to the space of the stack of the form, which has no view rotation: undo the stack of the form, not the view */
     formNormal = RootNormalInv * (NormalMat * Normal);
     lightColor = texelFetch(Sampler2, UV2 / 16, 0);
+    vertexAlpha = Color.a;
 }

@@ -136,6 +136,19 @@ public class UIDataPathList extends UIList<DataPath>
         this.goTo(DataPath.EMPTY);
     }
 
+    /** The same, with the paths as they are, so a file keeps what it belongs to (see {@link DataPath#tag}) and two files with the same name can be told apart. */
+    public void fillPaths(Collection<DataPath> hierarchy)
+    {
+        this.hierarchy.clear();
+
+        for (DataPath path : hierarchy)
+        {
+            this.hierarchy.add(path.copy());
+        }
+
+        this.goTo(DataPath.EMPTY);
+    }
+
     /** Show the contents of a folder. Filling always lands at the root, so anything
      *  that has to stay where it was comes back through here. */
     public void goTo(DataPath path)

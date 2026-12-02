@@ -304,8 +304,19 @@ public final class ModelFormSoftDraw
 
         if (softBones.isEmpty() && noshadingSoft.isEmpty() && noshadingOpaque.isEmpty())
         {
-            /* Every bone with geometry is hidden: nothing is drawn, so they do not erase what is behind them either. */
-            return live.isEmpty() && !hidden.isEmpty();
+            if (hidden.isEmpty())
+            {
+                return false;
+            }
+
+            /* Some bones are hidden and the others are opaque: only the opaque ones are drawn, at once. Drawn with the whole model, the hidden bones wrote their depth with no color and erased
+             * what is behind them; with every bone hidden nothing is drawn */
+            if (!live.isEmpty())
+            {
+                ModelPoseSnapshot.capture(cubic.getAllGroups()).restrictVisible(live::contains).during(request.mesh().apply(request.program()).wrap(UnaryOperator.identity()));
+            }
+
+            return true;
         }
 
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());

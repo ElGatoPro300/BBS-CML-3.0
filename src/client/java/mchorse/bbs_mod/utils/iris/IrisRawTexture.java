@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
@@ -39,7 +40,7 @@ public abstract class IrisRawTexture extends AbstractTexture
 
         try (RenderPassState state = new RenderPassState())
         {
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+            GlStateManager._bindTexture(id);
             int width = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
             int height = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
             this.borrowed = AdoptedTexture.borrow(id, width, height);

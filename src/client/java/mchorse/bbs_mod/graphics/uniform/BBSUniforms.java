@@ -40,6 +40,7 @@ public final class BBSUniforms
         .vec2("NormalFlip")
         .intField("bbsMaterialActive")
         .vec2("bbsMaterialIntensity")
+        .intField("SpecularSeus")
         .build();
 
     /** bbs_color_mask.glsl */
@@ -79,6 +80,7 @@ public final class BBSUniforms
         .intField("Mapping")
         .intField("ExplicitUv")
         .intField("DerivedNormal")
+        .intField("VertexAlpha")
         .build();
 
     /** bbs_outline_geometry.glsl: outline_geometry.vsh and outline_geometry.fsh. */

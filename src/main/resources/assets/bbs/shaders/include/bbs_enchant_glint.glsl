@@ -10,6 +10,7 @@ layout(std140) uniform BBSEnchantGlint {
     int Mapping;
     int ExplicitUv;
     int DerivedNormal;
+    int VertexAlpha;
 };
 
 #endif

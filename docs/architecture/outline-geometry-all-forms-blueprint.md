@@ -15,6 +15,7 @@ In the first series the Geometry outline was built **on the cubic model form** a
 | Billboard, image, video, framebuffer, label | Carry the modifier and **draw nothing** (the Visual outline covers them) | section 34 |
 | Extruded (image form) | Same: nothing | section 34 |
 | Item, block, structure | Same: nothing. **Now in this plan** (Part E): vanilla baked quads, no cubes | section 34 |
+| OBJ meshes of a cubic model (composite) | Hull per material group, with every feature of the model form (color modes, textures, glow, bloom, color effects, framebuffer, glint, translucency), posed by shape keys; not seen in game | [outline-geometry-obj-meshes-blueprint.md](outline-geometry-obj-meshes-blueprint.md) |
 
 Goal: bring the **flat forms**, then **item, block and structure**, a Geometry outline (including the relief seen from the side that a flat cube already has in a model form), and bring **mob forms and BOBJ** to the level the model form reached.
 

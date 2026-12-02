@@ -17,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import org.slf4j.LoggerFactory;
+
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
 import java.util.Map;
@@ -32,9 +34,36 @@ public class ColorMaskTransformMixin
         Set<?> extraInputs, CallbackInfoReturnable<Map<PatchShaderType, String>> info)
     {
         Map<PatchShaderType, String> before = info.getReturnValue();
-        Map<PatchShaderType, String> after = MaterialShaderTransformer.patch(name, IrisColorMaskAdapter.patch(name, before));
+        Map<PatchShaderType, String> after = before;
 
-        PackPatchReport.report(name, before, after);
+        /* Each patch is optional: a pack that one of them cannot handle keeps the program as it was (and the other patch still applies) and never stops the game */
+        try
+        {
+            after = IrisColorMaskAdapter.patch(name, after);
+        }
+        catch (Exception | StackOverflowError e)
+        {
+            LoggerFactory.getLogger("BBS/ColorMask").warn("Color patch skipped for the program {}: {}", name, String.valueOf(e));
+        }
+
+        try
+        {
+            after = MaterialShaderTransformer.patch(name, after);
+        }
+        catch (Exception | StackOverflowError e)
+        {
+            LoggerFactory.getLogger("BBS/Material").warn("Material patch skipped for the program {}: {}", name, String.valueOf(e));
+        }
+
+        try
+        {
+            PackPatchReport.report(name, before, after);
+        }
+        catch (Exception | StackOverflowError e)
+        {
+            LoggerFactory.getLogger("BBS/ColorMask").warn("Patch report skipped for the program {}: {}", name, String.valueOf(e));
+        }
+
         info.setReturnValue(after);
     }
 }

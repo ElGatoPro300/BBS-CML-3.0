@@ -8,7 +8,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
 import com.mojang.renderpearl.backend.opengl.GlDevice;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -29,9 +28,7 @@ public class Framebuffer
 
     public static void bindMinecraft(RenderTarget framebuffer)
     {
-        GlTexture color = (GlTexture) framebuffer.getColorTexture();
-        GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
-        int target = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) color), (FrameBufferAttachment) framebuffer.getDepthTexture());
+        int target = getMinecraftId(framebuffer);
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         GlStateManager._viewport(0, 0, framebuffer.width, framebuffer.height);
     }
@@ -46,6 +43,16 @@ public class Framebuffer
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
         GL30.glBlitFramebuffer(0, 0, source.width, source.height, 0, 0, target.width, target.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
+    }
+
+    /** Resolves the engine target without changing GL bindings or the viewport. */
+    public static int getMinecraftId(RenderTarget framebuffer)
+    {
+        GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
+
+        return backend.frameBufferCache().getFbo(backend.directStateAccess(),
+            List.of((FrameBufferAttachment) framebuffer.getColorTexture()),
+            (FrameBufferAttachment) framebuffer.getDepthTexture());
     }
 
     public Framebuffer()

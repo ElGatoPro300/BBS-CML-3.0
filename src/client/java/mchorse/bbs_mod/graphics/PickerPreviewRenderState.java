@@ -21,6 +21,8 @@ public record PickerPreviewRenderState(
     int y,
     int width,
     int height,
+    float uMax,
+    float vMax,
     int index,
     int highlightColor,
     @Nullable ScreenRectangle scissorArea,
@@ -39,6 +41,23 @@ public record PickerPreviewRenderState(
         @Nullable ScreenRectangle scissorArea
     )
     {
+        this(textureSetup, matrices, x, y, width, height, 1F, 1F, index, highlightColor, scissorArea);
+    }
+
+    public PickerPreviewRenderState(
+        TextureSetup textureSetup,
+        Matrix3x2fStack matrices,
+        int x,
+        int y,
+        int width,
+        int height,
+        float uMax,
+        float vMax,
+        int index,
+        int highlightColor,
+        @Nullable ScreenRectangle scissorArea
+    )
+    {
         this(
             textureSetup,
             new Matrix4f(
@@ -51,6 +70,8 @@ public record PickerPreviewRenderState(
             y,
             width,
             height,
+            uMax,
+            vMax,
             index,
             highlightColor,
             scissorArea,
@@ -85,8 +106,8 @@ public record PickerPreviewRenderState(
         float y2 = this.y + this.height;
 
         vertices.addVertex(this.matrix, x1, y2, 0F).setUv(0F, 0F).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
-        vertices.addVertex(this.matrix, x2, y2, 0F).setUv(1F, 0F).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
-        vertices.addVertex(this.matrix, x2, y1, 0F).setUv(1F, 1F).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
-        vertices.addVertex(this.matrix, x1, y1, 0F).setUv(0F, 1F).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
+        vertices.addVertex(this.matrix, x2, y2, 0F).setUv(this.uMax, 0F).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
+        vertices.addVertex(this.matrix, x2, y1, 0F).setUv(this.uMax, this.vMax).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
+        vertices.addVertex(this.matrix, x1, y1, 0F).setUv(0F, this.vMax).setColor(this.highlightColor).setUv1(this.index & 65535, this.index >>> 16);
     }
 }

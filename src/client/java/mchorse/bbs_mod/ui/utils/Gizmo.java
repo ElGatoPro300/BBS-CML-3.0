@@ -15,6 +15,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.ProjectedSphere;
 
 import net.minecraft.client.Minecraft;
 
@@ -255,6 +256,19 @@ public class Gizmo
     public float computeScreenRadius(Matrix4f projection, float areaX, float areaY, float areaW, float areaH)
     {
         return this.sphereHighlight.computeScreenRadius(this.hasLastSphereMatrix, this.lastSphereMatrix, this.lastSphereLocalRadius, projection, areaX, areaY, areaW, areaH);
+    }
+
+    public boolean containsSpherePoint(Matrix4f projection, Area area, float mouseX, float mouseY)
+    {
+        if (!this.hasLastSphereMatrix || projection == null || area == null || area.w <= 0 || area.h <= 0)
+        {
+            return false;
+        }
+
+        float ndcX = (mouseX - area.x) / area.w * 2F - 1F;
+        float ndcY = 1F - (mouseY - area.y) / area.h * 2F;
+
+        return ProjectedSphere.contains(new Matrix4f(projection).mul(this.lastSphereMatrix), this.lastSphereLocalRadius, ndcX, ndcY);
     }
 
     public void renderSphereHighlight(UIContext context, Matrix4f projection, Area area)

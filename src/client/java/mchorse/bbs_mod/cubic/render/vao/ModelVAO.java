@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
 import org.joml.Matrix4f;
@@ -482,9 +483,10 @@ public class ModelVAO implements IModelVAO
     public void renderRange(VertexFormat format, float r, float g, float b, float a, int light, int overlay, int first, int count)
     {
         boolean hasShaders = isShadersEnabled();
-        /* A program that takes position and texture only (the glint) has its own layout, with or without a shader pack */
+        /* Match the program layout even when Iris is installed: simple programs do not use entity attribute slots. */
         boolean positionTexture = format == DefaultVertexFormat.POSITION_TEX;
-        int vao = !positionTexture && (hasShaders || format == DefaultVertexFormat.ENTITY) ? this.vao : this.vao2;
+        boolean positionTextureColor = format == DefaultVertexFormat.POSITION_TEX_COLOR;
+        int vao = positionTexture || positionTextureColor || format == DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR ? this.vao2 : this.vao;
 
         GL30.glBindVertexArray(vao);
 
@@ -494,7 +496,11 @@ public class ModelVAO implements IModelVAO
             GL30.glVertexAttribI2i(Attributes.OVERLAY_UV, overlay & '\uffff', overlay >> 16 & '\uffff');
             GL30.glVertexAttribI2i(Attributes.LIGHTMAP_UV, light & '\uffff', light >> 16 & '\uffff');
         }
-        else
+        else if (positionTextureColor)
+        {
+            GL30.glVertexAttrib4f(2, r, g, b, a);
+        }
+        else if (!positionTexture)
         {
             GL30.glVertexAttribI2i(2, light & '\uffff', light >> 16 & '\uffff');
             GL30.glVertexAttrib4f(3, r, g, b, a);
@@ -509,7 +515,10 @@ public class ModelVAO implements IModelVAO
         if (irisAttributes) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         else GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
 
+        int[] glintBlend = GlintModelPass.beforeDraw();
+
         GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
+        GlintModelPass.afterDraw(glintBlend);
 
         GL30.glBindVertexArray(0);
     }

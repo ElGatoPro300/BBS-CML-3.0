@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.DynamicGpuDataStorage;
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import net.minecraft.util.Mth;
 
+import org.joml.Matrix3fc;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
@@ -61,7 +62,22 @@ public final class FormLighting implements AutoCloseable
 
     public void world()
     {
-        this.apply(new Vector3f(0.2F, 1F, -0.7F).normalize(), new Vector3f(-0.2F, 1F, 0.7F).normalize());
+        this.world(null, false);
+    }
+
+    /** Keeps world lighting in the same space as camera-oriented framebuffer content. */
+    public void world(Matrix3fc view, boolean darkened)
+    {
+        Vector3f first = new Vector3f(0.2F, 1F, -0.7F).normalize();
+        Vector3f second = new Vector3f(-0.2F, darkened ? -1F : 1F, 0.7F).normalize();
+
+        if (view != null)
+        {
+            view.transform(first);
+            view.transform(second);
+        }
+
+        this.apply(first, second);
     }
 
     public void entity()
