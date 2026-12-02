@@ -1,6 +1,6 @@
 # Texture modifiers (Texture Overlay, Texture Transition) — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4 implemented (✅ in the table of section 6), not checked visually in game; TX5-0 onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4 implemented and TX5-0 answered (✅ in the table of section 6), nothing checked visually in game; TX5a onwards pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
 > Related: [overlay-modifiers-blueprint.md](overlay-modifiers-blueprint.md) (the Overlay category, per-target tracks, limb selector without bones), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the universal `time` target), [color-mask-replay-space-blueprint.md](color-mask-replay-space-blueprint.md) (a volume placed at the position of a replay), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md).
 > Reference code: BBSPPP (`https://github.com/Gbeic/BBSPPP`, MIT, credited in `src/main/resources/licenses/BBSPPP.md`). It was read in full: it has **no tween parameter that 3.0 lacks** (3.0 added `replace`, `edge hardness`, the PBR format and block sizes 1–64 on top of it). The only thing the fork has and 3.0 does not is the audio `.srt` export, which is unrelated and not part of this blueprint.
 
@@ -71,7 +71,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | **TX2** ✅ | **VH** | xhigh | **Composition in one pass.** `TextureLayer` / `TextureRecipe`, alpha-over with `envelope` as opacity, `use_below`, PBR companions, recipe-keyed slots, pixels only when needed, runtime-link sources solved by the recipe. Pure check of the composition. | Two layers composite with alpha; a plain replace layer costs no pixels; no texture leak across many frames. |
 | **TX3** ✅ | **H** | high | **Texture Transition (non-spatial modes).** The modifier with the keyed parameters; color blend and pixel dissolve over the segment window of its own tracks; held-dissipation rule moved from `KeyframeSegment`; duration follows the keys. | Moving two keys changes the transition length; two Transitions stacked behave as D-X2; Variables can drive a parameter. |
 | **TX4** ✅ | **M** | medium | **Dissipation on model forms (own space).** Dissipation, flash, reverse, replace, edge hardness, PBR glow; origin numbers, keyed; origin quantization and cached thresholds; the picker as a helper. Uses the map of each model form as today. | A dissipation on the owner form and on a body part that is a model form, each on its own box. |
-| **TX5-0** | **M** (read-only) | medium | Settle P-F: how to get the `partToOwner` of every part **at a given tick without drawing** (candidates: the form/pose evaluation the Trail freeze already runs at a shifted tick, `TrailCopies.ShiftedFrames`; or a capture made in the editor when the snapshot key is added and stored in the key). Also read how mesh materials reach `ModelBindingGeometry`. Findings written here. | P-F answered with the code that backs it. |
+| **TX5-0** ✅ | **M** (read-only) | medium | Settle P-F: how to get the `partToOwner` of every part **at a given tick without drawing** (candidates: the form/pose evaluation the Trail freeze already runs at a shifted tick, `TrailCopies.ShiftedFrames`; or a capture made in the editor when the snapshot key is added and stored in the key). Also read how mesh materials reach `ModelBindingGeometry`. Findings written here. | P-F answered with the code that backs it. |
 | **TX5a** | **VH** | xhigh | **Shared space for model forms.** The **reach fix** (shared farthest texel across targets), the rest-pose chain (bone binding, `BodyPart.transform`, form transform) into the owner box, origin numbers beyond 0..1, body parts that are model forms; the **per-material maps** (material on `SurfaceTriangle`, map per model + material + size) and the material tracks. | One origin makes a wave that crosses the owner form and its body parts, materials included, and ends at the end of the segment (not at 55 %). |
 | **TX5b** | **M** | medium | `PlaneTextureCoordinates` for billboard and extruded forms in the same space. | A billboard part joins the wave. |
 | **TX5c** | **H** | high | The **Pose snapshot** track (D-X12): keys re-capture the matrices, held between keys, cached; editor affordance to add a snapshot at the playhead. | Keys change where the wave places each part; scrubbing and export give the same frames. |
@@ -135,6 +135,31 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 - **Cost:** when the wave reaches each texel is kept from step to step (`DissipationActivations`, 16 waves).
 - **Known until TX5a:** with a centred origin the wave ends near half of the window (finding 2), as the tweens of the texture track do.
 
+### TX5-0 findings (read of the code, nothing run)
+
+**P-F: option 1 works, with conditions.**
+
+1. **Matrices without drawing exist.** `FormRenderer#collectMatrices(entity, transition)` walks a form tree and returns, per path (`""`, `"0"`, `"0/bone"`...), the matrix of every body part and bone; `ModelFormRenderer` and `MobFormRenderer` override it. Anchors, gizmos and trackers use it.
+2. **A film tick can be evaluated on private copies.** `FilmAnchorSampler(film, tick, world)` copies the form, applies the entity keys and properties of the replay and, for animated models, replays the animator from tick 0, without seeking the live film or running world actions. It is deterministic, so scrubbing and export agree.
+3. **What it does not do:** it applies no modifiers (a pose Overlay or Shake on bones would be missed): arm `FilmModifierPlayback.apply` on the private copy too. Body parts are keyed by **index** there and by **uid** in our tracks: map one to the other.
+4. **partToOwner** = `inverse(owner) * part`, both from the same `MatrixCache`. `ModelFormRenderer` turns 180° on Y before its bones, while `ModelBindingGeometry` is in model space: put the same turn on both sides for model forms.
+5. **Rest pose (D-X12 default):** do not chain `ModelBindingGeometry#buildGroupBindingMatrix` by hand; a body part hangs from the captured bone frame, which is placed differently. Use `collectMatrices` on a private copy with its stored values and no animator actions: one code path for rest and snapshot.
+6. **Not while drawing.** `collectMatrices` writes the pose of the shared `ModelInstance`, and our textures are made when a value is read, often in the middle of a draw. Compute the matrices in the property pass (or on first use outside a draw) and cache them; never lazily from `ValueLink#get`.
+7. **Cost:** an animated sample is O(tick) (the animator is replayed from 0). Fine once per snapshot key, not per frame: cache by (replay, snapshot tick, edit revision of the film). Invalidating on edits is the main work of TX5c.
+8. **Animation states** have no replay for the sampler: they use the rest layout (a snapshot there would need the same evaluation over the state's keys; leave out of TX5c unless asked).
+9. **Not options:** `CopyAdapters.ShiftedFrames` only moves the modifier frames, not the film properties or the entity; `TrailPoseBake` only holds recently drawn frames.
+
+So nothing has to be stored in the snapshot key; the fallback (capture in the editor) is not needed.
+
+**Materials in the texel map.**
+
+- Cubic models: `CubicMaterialLoader` moves the meshes of each material into a child group `owner/material_N`, and `ModelInstance#materialNames` maps group id to material name. `ModelBindingGeometry#extractCubicModel` only has to look the group up and put the name on `SurfaceTriangle` (cubes and unnamed meshes: empty).
+- **New finding:** `ModelBindingGeometry#extract` handles `Model` and `BOBJModel` only. **Scene models** (`SceneModel`: glTF, FBX and the like), which carry a material index per primitive, have no map at all today and dissipate over the plane of the image. TX5a needs an extractor for them.
+- `BOBJModel` has one surface and no materials.
+- The maps are cached by (model, size); with materials the key becomes (model, material, size).
+
+**Suggested change to the phases:** the scene model extractor goes into TX5a, and the "compute outside the draw, cache" rule applies from TX5a (rest layout), not only from TX5c.
+
 ## 7. Open points
 
 | # | Question | Recommendation |
@@ -142,7 +167,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | P-A | ~~Timing across the tracks of one modifier.~~ **Settled (user): independent tracks.** The user aligns keys for a uniform wave, or shifts the keys of some tracks to make a part transition earlier or later. A track with no key or no texture does nothing. | Written. |
 | P-B | ~~Rest pose or animated space.~~ **Settled (user): rest by default plus a keyed Pose snapshot track** (D-X12). | Written; the catalog says the wave follows the layout of the last snapshot, not the live animation. |
 | P-C | ~~Normalization.~~ **Settled: the rest box of the owner model**, as the outline gradient does; parts may lie outside 0..1. | Written (D-X7). |
-| P-F | **How the matrices of a snapshot are obtained.** **Decided (user): try option 1 first** (evaluate from the film at the key's tick, nothing stored in the key); TX5-0 checks it, and capturing in the editor and storing in the key is the fallback if it is not viable. | Written. |
+| P-F | **How the matrices of a snapshot are obtained.** | **Answered in TX5-0:** evaluate from the film on private copies, nothing stored in the key (see "TX5-0 findings"). |
 | P-G | Origin range beyond the box. | Allow about -2 to 3 in the box's units (a part can be above or beside the owner). |
 | P-D | Layer image before the first key or with an empty link. | **Applied in TX1 as recommended:** the layer passes `R` through. |
 | P-H | Mixing animated textures (`.mcmeta`). | **Done 2026-12-02:** mixes and tweens take the frame shown now (`TextureFrames` cuts it, and the same place of the `_n` / `_s` strips, into a runtime slot; a map that is a single image is taken whole). An image that covers everything is still shown as it is. Applies to the tweens of the texture track too. The frame follows the clock of the animated textures, Step offset included; the `interpolate` flag of `.mcmeta` is not read, as before. |
