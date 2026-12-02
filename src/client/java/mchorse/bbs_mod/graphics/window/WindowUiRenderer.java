@@ -9,6 +9,8 @@ import mchorse.bbs_mod.utils.window.WindowViewport;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.state.GameRenderState;
+import net.minecraft.client.renderer.state.WindowRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 
 import org.joml.Matrix3x2fStack;
@@ -27,14 +29,35 @@ public final class WindowUiRenderer
     public static void render(DetachedPanelMenu menu, WindowViewport viewport, RenderTarget target)
     {
         Minecraft client = Minecraft.getInstance();
-        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, new GuiRenderState(), viewport.width(), viewport.height());
+        GameRenderState gameState = client.gameRenderer.gameRenderState();
+        GuiRenderState guiState = gameState.guiRenderState;
+        WindowRenderState windowState = gameState.windowRenderState;
+        int prevWidth = windowState.width;
+        int prevHeight = windowState.height;
+        int prevGuiScale = windowState.guiScale;
+        GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, guiState, viewport.width(), viewport.height());
         UIRenderingContext context = new UIRenderingContext(graphics);
 
-        menu.context.setup(context);
-        menu.context.setTransition(SceneRenderBackend.delta());
-        menu.prepareFrame();
-        menu.renderMenu(context, menu.context.mouseX, menu.context.mouseY);
-        context.executeRunnables();
+        windowState.width = viewport.pixelWidth();
+        windowState.height = viewport.pixelHeight();
+        windowState.guiScale = Math.max(1, (int) Math.round(viewport.scale()));
+        guiState.reset();
+
+        try
+        {
+            menu.context.setup(context);
+            menu.context.setTransition(SceneRenderBackend.delta());
+            menu.prepareFrame();
+            menu.renderMenu(context, menu.context.mouseX, menu.context.mouseY);
+            context.executeRunnables();
+        }
+        finally
+        {
+            guiState.reset();
+            windowState.width = prevWidth;
+            windowState.height = prevHeight;
+            windowState.guiScale = prevGuiScale;
+        }
     }
 
     public static PoseStack thumbnailStack(UIContext context)
