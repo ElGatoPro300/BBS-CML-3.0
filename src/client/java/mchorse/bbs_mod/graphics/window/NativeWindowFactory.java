@@ -1,12 +1,19 @@
 package mchorse.bbs_mod.graphics.window;
 
+import mchorse.bbs_mod.ui.utils.keys.SdlInput;
+
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
+import org.lwjgl.sdl.SDLEvents;
+import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDLMouse;
 import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.sdl.SDL_Event;
+import org.lwjgl.sdl.SDL_KeyboardEvent;
+import org.lwjgl.sdl.SDL_MouseButtonEvent;
+import org.lwjgl.sdl.SDL_MouseWheelEvent;
 import org.lwjgl.system.MemoryStack;
 
-import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
 /**
@@ -27,6 +34,9 @@ public final class NativeWindowFactory
         private final long handle;
         private final long glContext;
         private final GLCapabilities capabilities;
+        private Listener listener;
+        private double cursorX;
+        private double cursorY;
         private boolean closed;
 
         private Surface(String title)
@@ -109,6 +119,10 @@ public final class NativeWindowFactory
                 {
                     SDLVideo.SDL_GL_MakeCurrent(prevWindow, prevContext);
                 }
+                else
+                {
+                    SDLVideo.SDL_GL_MakeCurrent(0L, 0L);
+                }
 
                 GL.setCapabilities(prevCaps);
             };
@@ -122,7 +136,9 @@ public final class NativeWindowFactory
 
         @Override
         public void listen(Listener listener)
-        {}
+        {
+            this.listener = listener;
+        }
 
         @Override
         public int width()
@@ -179,27 +195,13 @@ public final class NativeWindowFactory
         @Override
         public double cursorX()
         {
-            try (MemoryStack stack = MemoryStack.stackPush())
-            {
-                FloatBuffer x = stack.mallocFloat(1);
-                FloatBuffer y = stack.mallocFloat(1);
-                SDLMouse.SDL_GetMouseState(x, y);
-
-                return x.get(0);
-            }
+            return this.cursorX;
         }
 
         @Override
         public double cursorY()
         {
-            try (MemoryStack stack = MemoryStack.stackPush())
-            {
-                FloatBuffer x = stack.mallocFloat(1);
-                FloatBuffer y = stack.mallocFloat(1);
-                SDLMouse.SDL_GetMouseState(x, y);
-
-                return y.get(0);
-            }
+            return this.cursorY;
         }
 
         @Override
@@ -233,6 +235,74 @@ public final class NativeWindowFactory
         }
 
         @Override
+        public void dispatch(Object payload)
+        {
+            if (this.closed || !(payload instanceof SDL_Event event))
+            {
+                return;
+            }
+
+            Listener target = this.listener;
+            int type = event.type();
+
+            if (type == SDLEvents.SDL_EVENT_MOUSE_MOTION)
+            {
+                this.cursorX = event.motion().x();
+                this.cursorY = event.motion().y();
+                return;
+            }
+
+            if (target == null)
+            {
+                return;
+            }
+
+            if (type == SDLEvents.SDL_EVENT_WINDOW_CLOSE_REQUESTED)
+            {
+                target.closeRequested();
+            }
+            else if (type == SDLEvents.SDL_EVENT_WINDOW_FOCUS_GAINED)
+            {
+                SDLKeyboard.SDL_StartTextInput(this.handle);
+                target.focusChanged(true);
+            }
+            else if (type == SDLEvents.SDL_EVENT_WINDOW_FOCUS_LOST)
+            {
+                SDLKeyboard.SDL_StopTextInput(this.handle);
+                target.focusChanged(false);
+            }
+            else if (type == SDLEvents.SDL_EVENT_MOUSE_BUTTON_DOWN || type == SDLEvents.SDL_EVENT_MOUSE_BUTTON_UP)
+            {
+                SDL_MouseButtonEvent button = event.button();
+                this.cursorX = button.x();
+                this.cursorY = button.y();
+                int action = type == SDLEvents.SDL_EVENT_MOUSE_BUTTON_DOWN ? PRESS : RELEASE;
+                target.mouseButton(SdlInput.toButton(button.button() & 0xFF), action);
+            }
+            else if (type == SDLEvents.SDL_EVENT_MOUSE_WHEEL)
+            {
+                SDL_MouseWheelEvent wheel = event.wheel();
+                double flip = wheel.direction() == SDLMouse.SDL_MOUSEWHEEL_FLIPPED ? -1D : 1D;
+                target.scroll(wheel.x() * flip, wheel.y() * flip);
+            }
+            else if (type == SDLEvents.SDL_EVENT_KEY_DOWN || type == SDLEvents.SDL_EVENT_KEY_UP)
+            {
+                SDL_KeyboardEvent key = event.key();
+                int action = type == SDLEvents.SDL_EVENT_KEY_UP ? RELEASE : (key.repeat() ? REPEAT : PRESS);
+                target.key(SdlInput.toKey(key.scancode()), key.scancode(), action, SdlInput.toModifiers(key.mod() & 0xFFFF));
+            }
+            else if (type == SDLEvents.SDL_EVENT_TEXT_INPUT)
+            {
+                String text = event.text().textString();
+
+                if (text != null)
+                {
+                    text.codePoints().forEach(target::text);
+                }
+            }
+        }
+
+        @Override
         public void close()
         {
             if (this.closed)
@@ -241,8 +311,19 @@ public final class NativeWindowFactory
             }
 
             this.closed = true;
+            long mainWindow = SDLVideo.SDL_GL_GetCurrentWindow();
+            long mainContext = SDLVideo.SDL_GL_GetCurrentContext();
+            GLCapabilities prevCaps = mainContext == 0L ? null : GL.getCapabilities();
+
+            SDLKeyboard.SDL_StopTextInput(this.handle);
             SDLVideo.SDL_GL_DestroyContext(this.glContext);
             SDLVideo.SDL_DestroyWindow(this.handle);
+
+            if (mainWindow != 0L && mainContext != 0L && mainWindow != this.handle)
+            {
+                SDLVideo.SDL_GL_MakeCurrent(mainWindow, mainContext);
+                GL.setCapabilities(prevCaps);
+            }
         }
     }
 }

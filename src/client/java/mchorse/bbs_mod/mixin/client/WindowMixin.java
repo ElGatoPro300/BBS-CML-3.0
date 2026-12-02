@@ -16,6 +16,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.mojang.blaze3d.platform.Window;
 
+import org.lwjgl.sdl.SDLEvents;
+import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.sdl.SDL_Event;
+
 @Mixin(Window.class)
 public class WindowMixin
 {
@@ -167,6 +171,19 @@ public class WindowMixin
 
         /* Cancel before the engine sets its flag or starts the shutdown watchdog. */
         if (client != null && client.getWindow() == window && WindowCloseGuard.interceptClose())
+        {
+            info.cancel();
+        }
+    }
+
+    @Inject(method = "handleEvent", at = @At("HEAD"), cancellable = true)
+    private void bbs$ignoreDetachedWindowEvents(SDL_Event event, CallbackInfo info)
+    {
+        int type = event.type();
+
+        /* SDL3 shares one event queue; keep secondary detached window events off Minecraft's main window. */
+        if (type >= SDLEvents.SDL_EVENT_WINDOW_FIRST && type <= SDLEvents.SDL_EVENT_WINDOW_LAST
+            && event.window().windowID() != SDLVideo.SDL_GetWindowID(((Window) (Object) this).handle()))
         {
             info.cancel();
         }

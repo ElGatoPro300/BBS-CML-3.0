@@ -36,7 +36,7 @@ public final class RenderPassState implements AutoCloseable
     public final int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
     public final int[] viewport = new int[4];
     private final int[] scissorBox = new int[4];
-    private final int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+    private final int activeTexture = Math.max(GL13.GL_TEXTURE0, GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE));
     private final int[] textures;
     private final int[] samplers;
 

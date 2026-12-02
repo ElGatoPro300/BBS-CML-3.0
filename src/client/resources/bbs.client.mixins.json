@@ -70,6 +70,7 @@
         "RenderTickCounterMixin",
         "IntegratedServerMixin",
         "WindowMixin",
+        "SDLEventHandlerMixin",
         "WorldRendererMixin",
         "SkyRenderingMixin",
         "LanguageManagerMixin",
