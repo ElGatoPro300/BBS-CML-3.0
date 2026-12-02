@@ -1,6 +1,6 @@
 # Texture modifiers (Texture Overlay, Texture Transition) — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4, TX5-0 answered, TX5a to TX5d, TX6 and TX7 implemented (✅ in the table of section 6), nothing checked visually in game; TX8 pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4, TX5-0 answered, TX5a to TX5d and TX6 to TX8 implemented (✅ in the table of section 6); the in-game checklist of section 8 is pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
 > Related: [overlay-modifiers-blueprint.md](overlay-modifiers-blueprint.md) (the Overlay category, per-target tracks, limb selector without bones), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the universal `time` target), [color-mask-replay-space-blueprint.md](color-mask-replay-space-blueprint.md) (a volume placed at the position of a replay), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md).
 > Reference code: BBSPPP (`https://github.com/Gbeic/BBSPPP`, MIT, credited in `src/main/resources/licenses/BBSPPP.md`). It was read in full: it has **no tween parameter that 3.0 lacks** (3.0 added `replace`, `edge hardness`, the PBR format and block sizes 1–64 on top of it). The only thing the fork has and 3.0 does not is the audio `.srt` export, which is unrelated and not part of this blueprint.
 
@@ -78,7 +78,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | **TX5d** ✅ | **H** (optional, can follow later) | high | A mob adapter (vanilla `ModelPart` cubes). Forms with no provider keep the 2D fallback, documented. | A mob part joins the wave. |
 | **TX6** ✅ | **M** | medium | **Remove the tween from the texture track:** `TextureTweenSettings` out of `Keyframe`, the hooks in `KeyframeSegment`, `KeyframeChannel`, `FormProperties`, `UILinkKeyframeFactory`, `UITextureTweenControls`, `TextureTweenBridge`; the track is a plain Link property again. No migration (D-X9). | The texture track keys have no tween fields; build and old films load. |
 | **TX7** ✅ | **H** | high | **Origin = position of a replay** (D-X8c): keyed `origin_replay`, world to root-space conversion with `FilmReplayPlaces`, quantized origin, per-instance slots, notice outside films or with a missing replay. | A dissipation grows from another actor's position; cost stays bounded while that replay moves. |
-| **TX8** | **L** | low | Closure: how-to, rows in `how-to-modifier.md`, README line, checklist (section 8), table of limits. | Checklist verified in game. |
+| **TX8** ✅ | **L** | low | Closure: how-to, rows in `how-to-modifier.md`, README line, checklist (section 8), table of limits. | Checklist verified in game. |
 
 ### TX1 as built
 
@@ -221,6 +221,11 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 - **Reach is still the farthest face** (D-X7), with no start at the nearest one: from a replay several blocks away the wave takes most of the segment to arrive.
 - **Not verified:** nothing was run inside the game. `python tools/check_replay_origin.py` (plain Java) covers the offset maths only.
 
+### TX8 as built
+
+- Operator guide with the table of limits: [how-to-modifier-texture.md](how-to-modifier-texture.md); a paragraph in `how-to-modifier.md` and the README rows.
+- Section 8 is now a checklist. **The "done when" of this phase (checklist verified in game) is not met yet:** the documentation is done, the verification is the user's.
+
 ## 7. Open points
 
 | # | Question | Recommendation |
@@ -234,17 +239,23 @@ So nothing has to be stored in the snapshot key; the fallback (capture in the ed
 | P-H | Mixing animated textures (`.mcmeta`). | **Done 2026-12-02:** mixes and tweens take the frame shown now (`TextureFrames` cuts it, and the same place of the `_n` / `_s` strips, into a runtime slot; a map that is a single image is taken whole). An image that covers everything is still shown as it is. Applies to the tweens of the texture track too. The frame follows the clock of the animated textures, Step offset included; the `interpolate` flag of `.mcmeta` is not read, as before. |
 | P-E | How PBR companions (`_n`, `_s`) follow a composition. | **Applied in TX2:** by the share of the color that comes from each layer (see "TX2 as built"). Still to check with a shader pack. |
 
-## 8. Verification list (to refine)
+## 8. Verification list (in game, pending)
 
-1. Texture Overlay on a model form and a body part, film and animation state; base track under it.
-2. Two Texture Transitions stacked in both orders (the example: color blend below, dissipation with `use_below` above; the holes show the live blend).
-3. Duration follows the keys; `reverse`, `replace`, `flash` keyed on and off.
-4. Variables: a rule on a Transition parameter and on `time`.
-5. One origin across form + body parts; origin at the centre finishes at the end of the segment.
-6. Billboard and extruded body parts in the shared wave; a mob form falls back to 2D.
-7. Origin from a replay; film only; missing replay.
-8. With and without shaders (Iris/Sodium): PBR companions, glow.
-9. Scrub, play, pause, video export from the middle: same frames. Save and reload the film. Language switch.
+Automated checks cover the numbers; none of this was looked at on screen. Tick each one when verified.
+
+- [ ] **1. Layers.** Texture Overlay on a model and a body part, film and animation state; the texture track shows under it and comes back when the modifier is muted.
+- [ ] **2. Stacking.** Color blend below, dissipation to an empty key with *use what is below* above: the holes show the live blend. Swap the order.
+- [ ] **3. Timing and parameters.** Moving two keys changes the length; `reverse`, `replace`, flash and mode keyed.
+- [ ] **4. Variables.** A rule on a Transition parameter and on `time`.
+- [ ] **5. Shared wave.** Model with body parts, origin at the feet and at the centre: one wave that ends with the segment.
+- [ ] **6. Other forms.** Billboard, extruded and mob body parts join the wave; a label keeps its own.
+- [ ] **7. Pose snapshot.** An animated body part: capture, return to rest, edit and undo update the wave; playback does not stutter.
+- [ ] **8. Replay origin.** Enters from the side of the other actor, also while either moves or turns; notice and numbers with a missing replay; the track chooser.
+- [ ] **9. Copies.** Array with delay and Trail: above, each copy has its time; below, the present unless asked.
+- [ ] **10. Shaders.** Iris/Sodium: PBR companions and glow.
+- [ ] **11. Determinism.** Scrub, play, pause, export from the middle: same frames. Save and reload.
+- [ ] **12. Interface.** Panel, tracks and 3D picker; language switch.
+- [ ] **13. Old film.** A film with tween settings on its texture track loads.
 
 ## 9. Risks and limits
 
