@@ -2,6 +2,7 @@ package mchorse.bbs_mod.settings.ui;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.value.ValueKeyCombo;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -11,10 +12,14 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
+import mchorse.bbs_mod.settings.values.ui.ValueModelDebug;
+import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.converter.UICml2MigrationOverlay;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIDebugOverlayContextMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -22,6 +27,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIKeybind;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
@@ -59,6 +65,9 @@ public class UIValueMap
 
     public static void setup()
     {
+        register(ValueIKDebug.class, (value, ui) -> debugOverlayUI(value));
+        register(ValuePhysicsDebug.class, (value, ui) -> debugOverlayUI(value));
+
         register(ValueBoolean.class, (value, ui) ->
         {
             UIToggle toggle = UIValueFactory.booleanUI(value, null);
@@ -363,6 +372,30 @@ public class UIValueMap
         {
             return Arrays.asList(new UIVideoSettingsEditor(value));
         });
+    }
+
+    /** Same controls as the debug row of the IK and physics form panels. */
+    private static List<UIElement> debugOverlayUI(ValueModelDebug value)
+    {
+        UIToggle toggle = new UIToggle(L10n.lang(UIValueFactory.getValueLabelKey(value)), value.enabled.get(), (b) -> value.enabled.set(b.getValue()));
+        UIIcon gear = new UIIcon(Icons.GEAR, (b) ->
+        {
+            UIDebugOverlayContextMenu menu = new UIDebugOverlayContextMenu(value);
+
+            /* The menu can flip the enabled flag too */
+            menu.getEvents().register(UIRemovedEvent.class, (e) -> toggle.setValue(value.enabled.get()));
+            b.getContext().replaceContextMenu(menu);
+        });
+
+        gear.tooltip(UIKeys.MODEL_DEBUG_CONFIGURE);
+        gear.wh(20, 20);
+
+        UIElement row = new UIElement();
+
+        row.row(0).preferred(0).height(20);
+        row.add(toggle, gear);
+
+        return Arrays.asList(UIValueFactory.commetTooltip(row, value));
     }
 
     private static KeyframeShape shapeAt(int ordinal)
