@@ -5,7 +5,6 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.glint.GlintBlend;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
-import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
@@ -266,27 +265,31 @@ public class UIGlintModifierPanel extends UIModifierPanel
     protected void addTypeControls()
     {
         this.rainbowSpeedRow = UI.labelRow(RAINBOW_SPEED, this.rainbowSpeed);
+        /* Three short groups, as the particle editor has: the colour, the motion of the stripes, and how they are laid on the form */
         this.styleRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_COLOR, this.color),
             UI.labelRow(HUE, this.hue),
             this.rainbow,
             this.rainbowSpeedRow,
-            UI.labelRow(INTENSITY, this.intensity),
+            UI.labelRow(INTENSITY, this.intensity)
+        };
+        this.styleSection = UIModifierSections.section("glint.color", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_COLOR, true, this.styleRows);
+        this.addTypeControl(this.styleSection);
+        this.addTypeControl(UIModifierSections.section(
+            "glint.motion", UIKeys.FORMS_EDITORS_MODIFIERS_SHAKE_SECTION_MOTION, true,
             UI.labelRow(SPEED, this.speed),
             UI.labelRow(SCALE, this.scale),
             UI.labelRow(ANGLE, this.angle),
             UI.labelRow(PHASE, this.phase),
-            this.deterministic,
-            this.geometryOnly
-        };
-        this.styleSection = UIModifierSections.section("glint.style", UIKeys.C_MODIFIER_TYPE.get(GlintModifierType.ID), true, this.styleRows);
-        this.addTypeControl(this.styleSection);
+            this.deterministic
+        ));
         this.addTypeControl(UIModifierSections.section(
             "glint.look", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE, false,
             this.textureRow,
             UI.labelRow(MAPPING, this.mapping),
             UI.labelRow(DARKNESS, this.darkness),
-            UI.labelRow(BLEND, this.blend)
+            UI.labelRow(BLEND, this.blend),
+            this.geometryOnly
         ));
     }
 

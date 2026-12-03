@@ -1,6 +1,6 @@
 # Modifier inspector UI (ideas from the particle editor) — blueprint
 
-> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 to MI3 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
+> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 to MI4 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract of the modifier panels), [code-organization.md](code-organization.md) (shared widgets, no god objects), [modifiers-core-blueprint.md](modifiers-core-blueprint.md).
 
 ## 1. Problem
@@ -97,7 +97,7 @@ One phase per request; each compiles (`compileClientJava`), keeps the import ord
 | **MI1** ✅ | **L** | low | `ModifierAxisFields`; Array, both transform grids and the Transition origin use it. No new strings. | Every X/Y/Z triple of a modifier is red / green / blue with its axis tooltip, and the three copies are gone. |
 | **MI2** ✅ | **M** | medium | `ModifierChoiceStrip`; the choices of finding 2 marked "strip" move to it, in the icons signed off in P-A. Tooltips reuse the existing keys. | Each listed choice shows all its options; keyed choices still key, stored ones still store; a film and a form saved before load the same. |
 | **MI3** ✅ | **M** | medium | Mode-dependent rows (D-M4) for Outline, Outline Geometry, Glint, Array, Trail and Texture Transition, after confirming in the code which row each mode uses (list written in "MI3 as built"). One new key in 22 languages. | Switching a stored mode removes the rows it does not use; a keyed mode dims them without changing the panel height. |
-| **MI4** | **L** | low | Split Glint "style" into Color / Motion / Options; review Outline Geometry, Trail and Array and split any section over ~7 rows. New titles in 22 languages. | No modifier section has more than ~7 rows; open/closed state is remembered per new section. |
+| **MI4** ✅ | **L** | low | Split Glint "style" into Color / Motion / Options; review Outline Geometry, Trail and Array and split any section over ~7 rows. New titles in 22 languages. | No modifier section has more than ~7 rows; open/closed state is remembered per new section. |
 | **MI5** | **M** | medium | `ModifierFormulaHighlighter` from `ModifierMathBuilder`; opt-in highlighter on the trackpad expression; `UIFormulaBox` coloured while unfocused. | A keyed expression and a Math / Replace formula show coloured functions, variables and numbers; an invalid one is still red; no trackpad outside the modifiers changes. |
 | **MI6** | **M** | medium | Widget → param registry, `UISection#badge(int)`, live accent and count on the sections in the timeline. | A section with keyed params shows a coloured header and their number; adding or removing a key updates it; the form editor shows no marker. |
 | **MI7** | **L** | low | Closure: `how-to-modifier.md` (use the strip, the axis helper and `refreshModeRows` in new panels), README row, in-game checklist (section 8). | Docs updated; the checklist is ready for the user. |
@@ -141,6 +141,21 @@ One phase per request; each compiles (`compileClientJava`), keeps the import ord
 - **Already mode-dependent, not touched:** Array (count / length by fit type) and Trail (spacing rows by time / distance).
 - **Not dimmed on purpose:** the Outline color in rainbow mode (the shader still takes its alpha), the Glint hue and deterministic switch (they apply without the rainbow), the PBR glow rows of the Transition (not tied to a mode).
 - One key, `bbs.ui.forms.editors.modifiers.not_used_by_mode`, in the 22 languages; parity passes for it (the 4 `item_position_correction` keys missing in the other languages were already missing). `compileClientJava` passes; not seen in game.
+
+### MI4 as built
+
+Every modifier section was counted; the ones over ~7 rows were split, each part with its own `stateId` (the old saved open/closed state of a renamed section is simply unused):
+
+| Panel | Before | After |
+|---|---|---|
+| Glint | "style": 11 rows | **Color** (color, hue, rainbow, rainbow speed, intensity) · **Motion** (speed, scale, angle, phase, deterministic) · the texture section gets "geometry only" at its end |
+| Material | one section, 8 rows | **Material** (material, format, culling) · **PBR channels** (smoothness, metallic, SSS, emission, relief) |
+| Trail | "copies": up to 11 rows | **Copies** (copies, spacing and its rows, time density, shadows, later copy time) · **Life** (limit life, max life, life fade), right after it |
+| Outline Geometry | "rainbow": 5 rows + the 3-row transform grid | **Rainbow** · **Rainbow transform** (the grid); both follow the rainbow mode of MI3 |
+
+- Titles reused where a translated one already says it: "Color" (`modifiers.color.color`), "Motion" (`modifiers.shake.section.motion`), "Rainbow transform" (`outline_geometry.rainbow_transform_group`, declared but unused until now).
+- Two new keys in the 22 languages: `trail.section.life` and `material.section.channels`; parity passes for them.
+- Not split: Color Mask volume (6), Outline Geometry faces (6, one row per face), Outline style (6). `compileClientJava` passes; not seen in game.
 
 ## 7. Open points
 

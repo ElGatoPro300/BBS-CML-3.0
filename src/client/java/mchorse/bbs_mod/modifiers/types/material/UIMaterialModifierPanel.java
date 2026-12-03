@@ -42,6 +42,7 @@ public class UIMaterialModifierPanel extends UIModifierPanel
     public static final IKey RELIEF = L10n.lang("bbs.ui.forms.editors.modifiers.material.relief_label");
     public static final IKey FORMAT = L10n.lang("bbs.ui.forms.editors.modifiers.material.format");
     public static final IKey CULLING = L10n.lang("bbs.ui.forms.editors.modifiers.material.culling");
+    public static final IKey CHANNELS = L10n.lang("bbs.ui.forms.editors.modifiers.material.section.channels");
     public static final IKey MATERIAL = L10n.lang("bbs.ui.forms.editors.modifiers.material.target");
     public static final IKey MATERIAL_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.material.target_all");
     public static final IKey MATERIAL_PICK_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.material.target_pick_title");
@@ -229,16 +230,20 @@ public class UIMaterialModifierPanel extends UIModifierPanel
     {
         this.sssRow = UI.labelRow(SSS, this.sss);
 
+        /* What the modifier applies to and how, then the PBR channels it writes */
         this.addTypeControl(UIModifierSections.section(
-            "material.channels", UIKeys.C_MODIFIER_TYPE.get(MaterialModifierType.ID), true,
+            "material.target", UIKeys.C_MODIFIER_TYPE.get(MaterialModifierType.ID), true,
+            UI.labelRow(MATERIAL, this.materialRow),
             UI.labelRow(FORMAT, this.format),
+            UI.labelRow(CULLING, this.culling)
+        ));
+        this.addTypeControl(UIModifierSections.section(
+            "material.pbr", CHANNELS, true,
             UI.labelRow(SMOOTHNESS, this.smoothness),
             UI.labelRow(METALLIC, this.metallic),
             this.sssRow,
             UI.labelRow(EMISSION, this.emission),
-            UI.labelRow(RELIEF, this.relief),
-            UI.labelRow(CULLING, this.culling),
-            UI.labelRow(MATERIAL, this.materialRow)
+            UI.labelRow(RELIEF, this.relief)
         ));
     }
 

@@ -1330,6 +1330,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_NAME = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_weight_name");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BINDING_WEIGHT_DESCRIPTION = L10n.lang("bbs.ui.forms.editors.modifiers.variables.binding_weight_description");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.copies");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_LIFE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.life");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_OPACITY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.opacity");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_FREEZE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.freeze");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_TRANSITIONS = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.transitions");

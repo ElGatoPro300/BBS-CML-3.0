@@ -82,6 +82,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     private UIElement breakRow;
     private UIElement lookbackRow;
     private UISection copiesSection;
+    private UISection lifeSection;
     private UISection opacitySection;
     private UISection freezeSection;
     private UISection transitionSection;
@@ -351,6 +352,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.freezeModeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE, this.freezeMode);
 
         this.copiesSection = UIModifierSections.section("trail.copies", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES, true);
+        this.lifeSection = UIModifierSections.section("trail.life", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_LIFE, false);
         this.opacitySection = UIModifierSections.section(
             "trail.opacity", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_OPACITY, true,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_OPACITY, this.minOpacity),
@@ -375,6 +377,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         );
 
         this.addTypeControl(this.copiesSection);
+        this.addTypeControl(this.lifeSection);
         this.addTypeControl(this.opacitySection);
         this.addTypeControl(this.travelSection);
         this.addTypeControl(this.freezeSection);
@@ -500,14 +503,16 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.copiesSection.fields.add(
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY, this.timeDensity),
             this.shadows,
-            this.laterUseCopyTime,
-            this.limitLife
+            this.laterUseCopyTime
         );
 
         /* The life rows only with the stored switch on; the freeze rows with the keyed one (dimmed in a film, left out elsewhere) */
+        this.lifeSection.fields.removeAll();
+        this.lifeSection.fields.add(this.limitLife);
+
         if (this.limitLife.getValue())
         {
-            this.copiesSection.fields.add(this.maxLifeRow, this.lifeFadeRow);
+            this.lifeSection.fields.add(this.maxLifeRow, this.lifeFadeRow);
         }
 
         boolean frozen = this.freeze.getValue();

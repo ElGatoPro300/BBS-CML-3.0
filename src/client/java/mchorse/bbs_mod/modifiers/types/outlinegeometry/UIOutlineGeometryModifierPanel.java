@@ -50,6 +50,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
     /* The sections of the color modes: only the one of the stored mode is mounted */
     private UIElement rainbowSection;
+    private UIElement rainbowTransformSection;
     private UIElement facesSection;
     private UIElement gradientSection;
     private OutlineGeometryColorMode shownMode;
@@ -326,7 +327,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     @Override
     protected boolean showsTypeControl(UIElement element)
     {
-        if (element == this.rainbowSection)
+        if (element == this.rainbowSection || element == this.rainbowTransformSection)
         {
             return this.shownMode == OutlineGeometryColorMode.RAINBOW;
         }
@@ -367,20 +368,21 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.luminous
         ));
 
-        UIElement[] grid = this.rainbowGrid.rows();
-        UIElement[] rainbow = new UIElement[5 + grid.length];
-
-        rainbow[0] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed);
-        rainbow[1] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale);
-        rainbow[2] = this.rainbowGradient;
-        rainbow[3] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE, this.rainbowPhase);
-        rainbow[4] = this.deterministic;
-        System.arraycopy(grid, 0, rainbow, 5, grid.length);
-
+        /* The rainbow and the transform that lays it over the model, apart: the grid alone is as tall as the five rows */
         this.rainbowSection = UIModifierSections.section(
-            "outline_geometry.rainbow", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_SECTION, false, rainbow
+            "outline_geometry.rainbow", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_SECTION, false,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale),
+            this.rainbowGradient,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE, this.rainbowPhase),
+            this.deterministic
+        );
+        this.rainbowTransformSection = UIModifierSections.section(
+            "outline_geometry.rainbow_transform", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_TRANSFORM_GROUP, false,
+            this.rainbowGrid.rows()
         );
         this.addTypeControl(this.rainbowSection);
+        this.addTypeControl(this.rainbowTransformSection);
 
         UIElement[] rows = new UIElement[OutlineFace.values().length];
 
