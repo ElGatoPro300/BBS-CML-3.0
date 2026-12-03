@@ -9,6 +9,7 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
@@ -45,10 +46,11 @@ public final class MobRestFaces
                 return recorder.quads();
             }
 
-            EntityRenderer<Entity> renderer = (EntityRenderer<Entity>) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+            EntityRenderer<Entity, EntityRenderState> renderer = (EntityRenderer<Entity, EntityRenderState>) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+            EntityRenderState state = renderer.getAndUpdateRenderState(entity, 0F);
             Link[] main = {MobDefaultTextureResolver.primary(entity)};
 
-            renderer.render(entity, 0F, 0F, new MatrixStack(), (RenderLayer layer) ->
+            renderer.render(state, new MatrixStack(), (RenderLayer layer) ->
             {
                 Identifier texture = MobDefaultTextureResolver.entitySkinTexture(layer);
 
