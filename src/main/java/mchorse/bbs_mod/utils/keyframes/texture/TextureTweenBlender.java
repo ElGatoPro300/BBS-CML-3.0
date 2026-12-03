@@ -94,7 +94,7 @@ public final class TextureTweenBlender
                     continue;
                 }
 
-                float localT = TextureTweenMask.computeDissipationLocalT(
+                float signed = TextureTweenMask.computeDissipationSigned(
                     x,
                     y,
                     destination.width,
@@ -105,20 +105,22 @@ public final class TextureTweenBlender
                     coordinates
                 );
 
-                destination.setRgba(x, y, resolveDissipationPixel(rgbaA, rgbaB, localT, replace, reverse, flash, flashColor));
+                float localT = TextureTweenMask.dissipationLocalT(signed, style);
+                int pixel = resolveDissipationPixel(rgbaA, rgbaB, localT, replace, reverse);
+                float flashWeight = flash ? TextureTweenMask.dissipationFlashWeight(signed) : 0F;
+
+                /* The glow also covers pixels the edge has not reached or has left behind, if they show */
+                if (flashWeight > 0F && (pixel & 0xFF) > 0)
+                {
+                    pixel = mixWithFlash(pixel, rgbaA, rgbaB, flashColor, flashWeight);
+                }
+
+                destination.setRgba(x, y, pixel);
             }
         }
     }
 
-    private static int resolveDissipationPixel(
-        int rgbaA,
-        int rgbaB,
-        float localT,
-        boolean replace,
-        boolean reverse,
-        boolean flash,
-        int flashColor
-    )
+    private static int resolveDissipationPixel(int rgbaA, int rgbaB, float localT, boolean replace, boolean reverse)
     {
         if (replace)
         {
@@ -127,21 +129,7 @@ public final class TextureTweenBlender
                 return rgbaA;
             }
 
-            if (localT >= 1F)
-            {
-                return rgbaB;
-            }
-
-            int mixed = lerpRgba(rgbaA, rgbaB, localT);
-
-            if (flash)
-            {
-                float flashWeight = 1F - Math.abs(localT * 2F - 1F);
-
-                mixed = mixWithFlash(mixed, rgbaA, rgbaB, flashColor, flashWeight);
-            }
-
-            return mixed;
+            return localT >= 1F ? rgbaB : lerpRgba(rgbaA, rgbaB, localT);
         }
 
         if (reverse)
@@ -152,21 +140,7 @@ public final class TextureTweenBlender
                 return 0x00000000;
             }
 
-            if (localT >= 1F)
-            {
-                return rgbaB;
-            }
-
-            int mixed = lerpRgba(rgbaB & 0xFFFFFF00, rgbaB, localT);
-
-            if (flash)
-            {
-                float flashWeight = 1F - Math.abs(localT * 2F - 1F);
-
-                mixed = mixWithFlash(mixed, rgbaB, rgbaB, flashColor, flashWeight);
-            }
-
-            return mixed;
+            return localT >= 1F ? rgbaB : lerpRgba(rgbaB & 0xFFFFFF00, rgbaB, localT);
         }
 
         /* Dissipates from rgbaA into transparent. */
@@ -175,21 +149,7 @@ public final class TextureTweenBlender
             return rgbaA;
         }
 
-        if (localT >= 1F)
-        {
-            return 0x00000000;
-        }
-
-        int mixed = lerpRgba(rgbaA, rgbaA & 0xFFFFFF00, localT);
-
-        if (flash)
-        {
-            float flashWeight = 1F - Math.abs(localT * 2F - 1F);
-
-            mixed = mixWithFlash(mixed, rgbaA, rgbaA, flashColor, flashWeight);
-        }
-
-        return mixed;
+        return localT >= 1F ? 0x00000000 : lerpRgba(rgbaA, rgbaA & 0xFFFFFF00, localT);
     }
 
     private static int blendColorPixel(int rgbaA, int rgbaB, float t, boolean flash, int flashColor)

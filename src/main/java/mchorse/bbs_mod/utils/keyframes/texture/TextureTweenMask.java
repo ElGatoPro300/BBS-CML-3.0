@@ -6,6 +6,8 @@ public final class TextureTweenMask
     public static final float PIXEL_DISSOLVE_BAND = 0.08F;
     public static final float DISSIPATION_BAND = 0.12F;
     public static final float MIN_DISSIPATION_BAND = 0.0005F;
+    /** Half width of the glow along the edge of a dissipation. It does not narrow with the edge hardness. */
+    public static final float DISSIPATION_FLASH_BAND = 0.12F;
 
     private static final float MAX_DIST_2D = 1.4142135F;
     private static final float MAX_DIST_3D = 1.7320508F;
@@ -19,7 +21,22 @@ public final class TextureTweenMask
         return Math.max(MIN_DISSIPATION_BAND, DISSIPATION_BAND * (1F - style.edgeHardness()));
     }
 
-    public static float computeDissipationLocalT(
+    /** @return how far a pixel has crossed the edge of the dissipation, from 0 to 1 */
+    public static float dissipationLocalT(float signed, TextureTweenStyle style)
+    {
+        float band = dissipationBand(style);
+
+        return clamp01((signed + band) / (band * 2F));
+    }
+
+    /** @return the weight of the glow at a signed distance to the edge: full on it, none past {@link #DISSIPATION_FLASH_BAND} */
+    public static float dissipationFlashWeight(float signed)
+    {
+        return clamp01(1F - Math.abs(signed) / DISSIPATION_FLASH_BAND);
+    }
+
+    /** @return how far the wave is past a pixel (negative while it has not reached it), in the units of the activation */
+    public static float computeDissipationSigned(
         int x,
         int y,
         int width,
@@ -51,11 +68,11 @@ public final class TextureTweenMask
             }
         }
 
-        float band = dissipationBand(style);
-        float wavePosition = clamp01(progress) * (1F + 2F * band) - band;
-        float signed = wavePosition - activation;
+        /* The wave starts and ends far enough that neither the edge nor its glow shows at progress 0 and 1 */
+        float margin = style.flash() ? DISSIPATION_FLASH_BAND : dissipationBand(style);
+        float wavePosition = clamp01(progress) * (1F + 2F * margin) - margin;
 
-        return clamp01((signed + band) / (band * 2F));
+        return wavePosition - activation;
     }
 
     /** When the wave reaches a block, from 0 to 1. */
@@ -132,9 +149,7 @@ public final class TextureTweenMask
 
         if (mode == TextureTweenMode.DISSIPATION)
         {
-            float localT = computeDissipationLocalT(x, y, width, height, clampedProgress, style, seed, coordinates);
-
-            return localT > 0F && localT < 1F ? 1F - Math.abs(localT * 2F - 1F) : 0F;
+            return dissipationFlashWeight(computeDissipationSigned(x, y, width, height, clampedProgress, style, seed, coordinates));
         }
 
         return 0F;
@@ -173,7 +188,7 @@ public final class TextureTweenMask
                 return style.reverse() ? 1F : 0F;
             }
 
-            return computeDissipationLocalT(x, y, width, height, clampedProgress, style, seed, coordinates);
+            return dissipationLocalT(computeDissipationSigned(x, y, width, height, clampedProgress, style, seed, coordinates), style);
         }
 
         return clampedProgress >= 1F ? 1F : 0F;
