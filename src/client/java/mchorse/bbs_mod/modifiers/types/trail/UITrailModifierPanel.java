@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailFreezeMode;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -13,13 +14,13 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.interps.Interpolations;
@@ -36,7 +37,7 @@ import java.util.function.BiConsumer;
 public class UITrailModifierPanel extends UIModifierPanel
 {
     public final UITrackpad copies;
-    public final UICirculate spacing;
+    public final UIModifierChoiceStrip spacing;
     public final UITrackpad distance;
     public final UITrackpad breakDistance;
     public final UITrackpad lookback;
@@ -61,8 +62,8 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UIToggle reverseOpacity;
     public final UIToggle freeze;
     public final UITrackpad freezeInterval;
-    public final UICirculate anchor;
-    public final UICirculate freezeMode;
+    public final UIModifierChoiceStrip anchor;
+    public final UIModifierChoiceStrip freezeMode;
     public final UIToggle shadows;
     public final UITrackpad fadeIn;
     public final UIToggle laterUseCopyTime;
@@ -91,7 +92,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.copies.limit(0D, 1000D).integer();
         this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP, Direction.BOTTOM);
 
-        this.spacing = new UICirculate((b) ->
+        this.spacing = new UIModifierChoiceStrip((b) ->
         {
             if (this.trail != null)
             {
@@ -99,8 +100,8 @@ public class UITrailModifierPanel extends UIModifierPanel
                 this.rebuildSpacingSections();
             }
         });
-        this.spacing.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TIME);
-        this.spacing.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_DISTANCE);
+        this.spacing.option(Icons.TIME, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TIME);
+        this.spacing.option(Icons.SCALE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_DISTANCE);
         this.spacing.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TOOLTIP);
 
         this.distance = this.floatTrackpad("distance", (t, v) -> t.distance.set(v));
@@ -223,27 +224,27 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.freezeInterval = this.floatTrackpad("freeze_interval", (t, v) -> t.freezeInterval.set(v));
         this.freezeInterval.limit(0D);
 
-        this.anchor = new UICirculate((b) ->
+        this.anchor = new UIModifierChoiceStrip((b) ->
         {
             if (this.trail != null)
             {
                 this.trail.anchor.set(b.getValue());
             }
         });
-        this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_WORLD);
-        this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_POSITION);
-        this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ROTATION);
-        this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ALL);
+        this.anchor.option(Icons.GLOBE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_WORLD);
+        this.anchor.option(Icons.MOVE_TO, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_POSITION);
+        this.anchor.option(Icons.REFRESH, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ROTATION);
+        this.anchor.option(Icons.ALL_DIRECTIONS, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ALL);
 
-        this.freezeMode = new UICirculate((b) ->
+        this.freezeMode = new UIModifierChoiceStrip((b) ->
         {
             if (this.trail != null)
             {
                 this.trail.freezeMode.set(b.getValue());
             }
         });
-        this.freezeMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_FULL);
-        this.freezeMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_POSITION);
+        this.freezeMode.option(Icons.SNOWFLAKE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_FULL);
+        this.freezeMode.option(Icons.MOVE_TO, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_POSITION);
         this.freezeMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_TOOLTIP);
 
         this.shadows = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, (t, v) -> t.shadows.set(v));

@@ -1,6 +1,6 @@
 # Modifier inspector UI (ideas from the particle editor) — blueprint
 
-> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
+> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 and MI2 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract of the modifier panels), [code-organization.md](code-organization.md) (shared widgets, no god objects), [modifiers-core-blueprint.md](modifiers-core-blueprint.md).
 
 ## 1. Problem
@@ -82,7 +82,7 @@ Plus one thing the framework already has and the modifiers do not use: `UISectio
 All of it is **adapter / UI** (`src/client`); no domain change, no saved data change.
 
 - **`ModifierAxisFields`** (`modifiers/ui/panel/`, MI1): `tint(UITrackpad x, UITrackpad y, UITrackpad z)` sets the axis colours (tooltips stay with each field, see "MI1 as built"). Replaces the three hand-written copies and is used by the Transition origin.
-- **`ModifierChoiceStrip`** (`modifiers/ui/panel/`, MI2): builds a `UIIcons` from `(Icon, IKey)` pairs and wires it to a keyed param (`readChoice` / `writeFloat`, `beginEdit` / `endEdit`) or to a stored setter, the way the `choice(...)` helpers of Color Mask and Texture Transition do today. Panels swap `UICirculate` for it and their row for `strip.labelRow(label)`.
+- **`UIModifierChoiceStrip`** (`modifiers/ui/panel/`, MI2): a `UIIcons` with `option(Icon, IKey)`; the panels keep their own callbacks, so keyed and stored writes are unchanged (see "MI2 as built").
 - **Mode visibility** (MI3): each affected panel gets one `refreshModeRows()` called from `fillTypeFields()` and from the mode callback; it removes or dims per D-M4. A shared `ModifierRowState.dim(UIElement row, IKey reason)` disables the controls of a row and sets the tooltip (one new key, "not used in the current mode").
 - **Sections** (MI4): new `stateId`s for the split sections (`glint.color`, `glint.motion`, `glint.options`...); old saved states are simply unused.
 - **`ModifierFormulaHighlighter`** and an **opt-in `TrackpadExpressionSupport#highlighter(...)`** (MI5): when set, `TrackpadSliderRenderer` draws the cached segments (as `UIMolangExpression#renderCode` does) instead of one colour; the issue state still turns it red. `UIFormulaBox` draws the segments while unfocused.
@@ -95,7 +95,7 @@ One phase per request; each compiles (`compileClientJava`), keeps the import ord
 | Phase | Level | Claude effort | Content | Done when |
 |---|---|---|---|---|
 | **MI1** ✅ | **L** | low | `ModifierAxisFields`; Array, both transform grids and the Transition origin use it. No new strings. | Every X/Y/Z triple of a modifier is red / green / blue with its axis tooltip, and the three copies are gone. |
-| **MI2** | **M** | medium | `ModifierChoiceStrip`; the choices of finding 2 marked "strip" move to it, in the icons signed off in P-A. Tooltips reuse the existing keys. | Each listed choice shows all its options; keyed choices still key, stored ones still store; a film and a form saved before load the same. |
+| **MI2** ✅ | **M** | medium | `ModifierChoiceStrip`; the choices of finding 2 marked "strip" move to it, in the icons signed off in P-A. Tooltips reuse the existing keys. | Each listed choice shows all its options; keyed choices still key, stored ones still store; a film and a form saved before load the same. |
 | **MI3** | **M** | medium | Mode-dependent rows (D-M4) for Outline, Outline Geometry, Glint, Array, Trail and Texture Transition, after confirming in the code which row each mode uses (list written in "MI3 as built"). One new key in 22 languages. | Switching a stored mode removes the rows it does not use; a keyed mode dims them without changing the panel height. |
 | **MI4** | **L** | low | Split Glint "style" into Color / Motion / Options; review Outline Geometry, Trail and Array and split any section over ~7 rows. New titles in 22 languages. | No modifier section has more than ~7 rows; open/closed state is remembered per new section. |
 | **MI5** | **M** | medium | `ModifierFormulaHighlighter` from `ModifierMathBuilder`; opt-in highlighter on the trackpad expression; `UIFormulaBox` coloured while unfocused. | A keyed expression and a Math / Replace formula show coloured functions, variables and numbers; an invalid one is still red; no trackpad outside the modifiers changes. |
@@ -108,6 +108,17 @@ One phase per request; each compiles (`compileClientJava`), keeps the import ord
 - Used by the relative and constant offsets of Array, the nine pads of `UIOutlineTransformGrid` (its own colour table is gone), the second rotation of `UIOverlayTransformGrid` and the **origin of Texture Transition** (new: it had no colours), tinted once in the constructor.
 - **Tooltips not touched:** the fields already carry their own description (the origin names its parameter, the outline grid its row, the overlay grid "second rotation (X)"); replacing them with a bare "X" would lose information. The colour gives the axis.
 - No strings, no saved data. `compileClientJava` passes; not seen in game.
+
+### MI2 as built
+
+- `modifiers/ui/panel/UIModifierChoiceStrip extends UIIcons`: `option(Icon, IKey)` adds an option; same `getValue` / `setValue` / callback as the `UICirculate` it replaces, so **every panel keeps its own write** (sink or stored) and nothing about saved data changes. The planned helper that also wired the sink was dropped: the panels already differ in how they write (stored only, keyed float, the replay check of Color Mask), and moving that into the strip would have changed behaviour for no gain.
+- **Tooltips:** a strip only shows the tooltip of the hovered option. `tooltip(...)` on the strip is kept as the description of the choice and shown under the name of each option (`"%s
+
+%s"`), so the existing `.tooltip(...)` calls of the panels work unchanged and no tip is lost.
+- **Strips (icons of the signed-off table):** Outline mode; Outline Geometry color mode; Glint mapping; Color Tint and Color Alpha mode; Color Mask shape, op and space; Material culling; Array fit type, space and object mode; Trail spacing, anchor and freeze mode; Texture Transition mode and origin source.
+- **Kept as buttons:** Glint blend, Outline Geometry texture mode, Material format, Texture Transition PBR format (D-M2).
+- Layout unchanged: the strip sits in the value column of `UI.labelRow` (90 px, at most 4 icons of 20 px), pinned right as in the particle editor. Texture Transition got a `strip(...)` beside its `choice(...)` and a shared `writeChoice(...)`.
+- No strings. `compileClientJava` passes; not seen in game (icons and tooltips to check there).
 
 ## 7. Open points
 

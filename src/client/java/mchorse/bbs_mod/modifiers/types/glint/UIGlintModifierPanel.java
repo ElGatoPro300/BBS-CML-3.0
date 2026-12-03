@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.resources.Link;
@@ -61,7 +62,7 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public final UIToggle deterministic;
     public final UITrackpad darkness;
     public final UICirculate blend;
-    public final UICirculate mapping;
+    public final UIModifierChoiceStrip mapping;
     public final UIToggle geometryOnly;
     public final UIButton pickTexture;
     private final UIElement textureRow = new UIElement().h(20);
@@ -128,15 +129,15 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.minimum"));
         this.blend.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.blend"));
 
-        this.mapping = new UICirculate((b) ->
+        this.mapping = new UIModifierChoiceStrip((b) ->
         {
             if (this.glint != null)
             {
                 this.glint.mapping.set(GlintMapping.values()[b.getValue()].id);
             }
         });
-        this.mapping.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.form"));
-        this.mapping.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.uv"));
+        this.mapping.option(Icons.MORPH, L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.form"));
+        this.mapping.option(Icons.IMAGE, L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.uv"));
         this.mapping.tooltip(MAPPING_NOTE);
 
         this.deterministic = new UIToggle(DETERMINISTIC, false, (b) ->

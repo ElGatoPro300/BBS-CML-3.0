@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
@@ -26,6 +27,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -41,7 +43,10 @@ import java.util.function.BiConsumer;
  */
 public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 {
-    public final UICirculate mode;
+    /** One icon per color mode, in the order of OutlineGeometryColorMode: solid, faces, rainbow, gradient. */
+    private static final Icon[] MODE_ICONS = {Icons.COLOR, Icons.SHAPES, Icons.SPHERE, Icons.FADING};
+
+    public final UIModifierChoiceStrip mode;
     public final UIColor color;
     public final UITrackpad width;
     public final UITrackpad rainbowSpeed;
@@ -74,7 +79,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public UIOutlineGeometryModifierPanel()
     {
         /* Not keyed: stored on the modifier in a film too */
-        this.mode = new UICirculate((b) ->
+        this.mode = new UIModifierChoiceStrip((b) ->
         {
             if (this.outline != null && !this.suppressSync)
             {
@@ -84,7 +89,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
         for (OutlineGeometryColorMode colorMode : OutlineGeometryColorMode.values())
         {
-            this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(colorMode.id));
+            this.mode.option(MODE_ICONS[colorMode.ordinal()], UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(colorMode.id));
         }
 
         this.color = new UIColor((c) -> this.writeMain(c)).withAlpha();

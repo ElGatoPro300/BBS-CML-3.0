@@ -6,15 +6,17 @@ import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.types.outlinegradient.UIOutlineGradientColors;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
 import java.util.function.BiConsumer;
@@ -29,10 +31,11 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 {
     /** The ids of the choices of the selector, in order: the labels reuse the ones of the Geometry outline. */
     private static final String[] MODES = {"solid", "rainbow", "gradient"};
+    private static final Icon[] MODE_ICONS = {Icons.COLOR, Icons.SPHERE, Icons.FADING};
 
     public final UIColor color;
     public final UITrackpad thickness;
-    public final UICirculate mode;
+    public final UIModifierChoiceStrip mode;
     public final UITrackpad gradientScale;
     public final UITrackpad gradientAngle;
     public final UITrackpad gradientOffset;
@@ -55,11 +58,11 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         this.thickness.limit(0D, OutlineStyle.MAX_THICKNESS);
 
         /* Three ways to color the outline as one choice, like the Geometry outline: the gradient is the stored mode, the rainbow stays the keyed switch */
-        this.mode = new UICirculate((b) -> this.writeMode(b.getValue()));
+        this.mode = new UIModifierChoiceStrip((b) -> this.writeMode(b.getValue()));
 
-        for (String id : MODES)
+        for (int i = 0; i < MODES.length; i++)
         {
-            this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(id));
+            this.mode.option(MODE_ICONS[i], UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(MODES[i]));
         }
 
         this.rainbowSpeed = this.floatTrackpad("rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));

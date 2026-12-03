@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.material.MaterialModifier;
 import mchorse.bbs_mod.modifiers.material.MaterialModifierType;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -46,7 +47,7 @@ public class UIMaterialModifierPanel extends UIModifierPanel
     public static final IKey MATERIAL_PICK_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.material.target_pick_title");
 
     public final UICirculate format;
-    public final UICirculate culling;
+    public final UIModifierChoiceStrip culling;
     public final UITrackpad smoothness;
     public final UITrackpad metallic;
     public final UITrackpad sss;
@@ -72,7 +73,7 @@ public class UIMaterialModifierPanel extends UIModifierPanel
         this.format.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.format.seus"));
         this.format.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.format"));
 
-        this.culling = new UICirculate((b) ->
+        this.culling = new UIModifierChoiceStrip((b) ->
         {
             if (this.materialModifier == null)
             {
@@ -89,9 +90,9 @@ public class UIMaterialModifierPanel extends UIModifierPanel
                 this.materialModifier.culling.set((float) b.getValue());
             }
         });
-        this.culling.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.model"));
-        this.culling.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.on"));
-        this.culling.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.off"));
+        this.culling.option(Icons.MORPH, L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.model"));
+        this.culling.option(Icons.VISIBLE, L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.on"));
+        this.culling.option(Icons.INVISIBLE, L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.off"));
         this.culling.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.culling"));
 
         this.smoothness = this.channelTrackpad("smoothness", (m, v) -> m.smoothness.set(v));

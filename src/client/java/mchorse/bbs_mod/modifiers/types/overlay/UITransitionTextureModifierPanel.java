@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureVariables;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -23,6 +24,8 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UITextureTweenOrigin3DPicker;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
@@ -34,7 +37,7 @@ import java.util.function.Function;
 /** Inspector of {@link TransitionTextureModifier}: how the transition goes, and what a Texture Overlay has. */
 public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPanel
 {
-    private final UICirculate mode;
+    private final UIModifierChoiceStrip mode;
     private final UIToggle reverse;
     private final UITrackpad blockSize;
     private final UIToggle flash;
@@ -50,7 +53,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private final UITrackpad edgeHardness;
     private final UIButton poseCapture;
     private final UIButton poseRest;
-    private final UICirculate originSource;
+    private final UIModifierChoiceStrip originSource;
     private final UIButton originReplay;
     private UISection originSection;
     private boolean replayShown;
@@ -63,7 +66,8 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     {
         super(false);
 
-        this.mode = this.choice("mode", TransitionTextureMode.OPTIONS.toArray(String[]::new), (m) -> m.mode);
+        this.mode = this.strip("mode", TransitionTextureMode.OPTIONS.toArray(String[]::new),
+            new Icon[] {Icons.DISABLED, Icons.COLOR, Icons.CHECKBOARD, Icons.PARTICLE}, (m) -> m.mode);
         this.reverse = this.toggle("reverse", (m, v) -> m.reverse.set(v));
         this.blockSize = this.trackpad("block_size", (m) -> m.blockSize);
         this.blockSize.integer().limit(1D, 64D).values(1D, 1D, 4D);
@@ -92,7 +96,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.poseCapture = this.pose("pose_capture", true);
         this.poseRest = this.pose("pose_rest", false);
 
-        this.originSource = this.choice("origin_source", new String[] {"numbers", "replay"}, (m) -> m.originSource);
+        this.originSource = this.strip("origin_source", new String[] {"numbers", "replay"}, new Icon[] {Icons.POINTER, Icons.FILM}, (m) -> m.originSource);
         this.originReplay = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickReplay());
         this.originReplay.tooltip(description("origin_replay"));
 
@@ -262,15 +266,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     /** A choice among options, kept as the index of the option. */
     private UICirculate choice(String param, String[] options, Function<TransitionTextureModifier, ValueFloat> value)
     {
-        UICirculate button = new UICirculate((b) ->
-        {
-            this.writeFloat(param, b.getValue(), value);
-
-            if (param.equals("origin_source") && this.modifier instanceof TransitionTextureModifier transition)
-            {
-                this.updateReplayControls(transition);
-            }
-        });
+        UICirculate button = new UICirculate((b) -> this.writeChoice(param, b.getValue(), value));
 
         for (String option : options)
         {
@@ -280,6 +276,31 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         button.tooltip(description(param));
 
         return button;
+    }
+
+    /** A short choice shown as icons, one per option in the same order, kept as the index of the option. */
+    private UIModifierChoiceStrip strip(String param, String[] options, Icon[] icons, Function<TransitionTextureModifier, ValueFloat> value)
+    {
+        UIModifierChoiceStrip strip = new UIModifierChoiceStrip((b) -> this.writeChoice(param, b.getValue(), value));
+
+        for (int i = 0; i < options.length; i++)
+        {
+            strip.option(icons[i], label(param + "." + options[i]));
+        }
+
+        strip.tooltip(description(param));
+
+        return strip;
+    }
+
+    private void writeChoice(String param, int index, Function<TransitionTextureModifier, ValueFloat> value)
+    {
+        this.writeFloat(param, index, value);
+
+        if (param.equals("origin_source") && this.modifier instanceof TransitionTextureModifier transition)
+        {
+            this.updateReplayControls(transition);
+        }
     }
 
     private UITrackpad trackpad(String param, Function<TransitionTextureModifier, ValueFloat> value)

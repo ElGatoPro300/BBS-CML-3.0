@@ -13,18 +13,19 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -39,9 +40,9 @@ import java.util.function.BiConsumer;
  */
 public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModifier>
 {
-    public final UICirculate shape;
-    public final UICirculate space;
-    public final UICirculate op;
+    public final UIModifierChoiceStrip shape;
+    public final UIModifierChoiceStrip space;
+    public final UIModifierChoiceStrip op;
     public final UIToggle particleVertex;
     public final UIColorMaskTransform transform;
     public final UITrackpad softness;
@@ -83,9 +84,10 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
 
         this.shape = this.choice(
             (m, i) -> m.shape.set(ColorMaskShape.values()[i].id),
+            new Icon[] {Icons.SQUARE, Icons.SPHERE, Icons.TRIANGLE, Icons.IMAGE},
             UIKeys.MODEL_COLOR_MASK_BOX, UIKeys.MODEL_COLOR_MASK_ELLIPSOID, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TRIANGLE, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE
         );
-        this.space = new UICirculate((b) ->
+        this.space = new UIModifierChoiceStrip((b) ->
         {
             if (this.color == null)
             {
@@ -106,15 +108,14 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             this.updateReplayControls();
         });
 
-        for (IKey label : new IKey[] {
-            UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL,
-            UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY})
-        {
-            this.space.addLabel(label);
-        }
+        this.space.option(Icons.MORPH, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_FORM);
+        this.space.option(Icons.SPACE_LOCAL, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_MODEL);
+        this.space.option(Icons.SPACE_GLOBAL, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_WORLD);
+        this.space.option(Icons.FILM, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY);
 
         this.op = this.choice(
             (m, i) -> m.op.set(ColorMaskOp.values()[i].id),
+            new Icon[] {Icons.ADD, Icons.FILTER, Icons.REMOVE},
             UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_UNION, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_INTERSECT, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_OP_SUBTRACT
         );
 
@@ -189,9 +190,10 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         this.mountLayout();
     }
 
-    private UICirculate choice(BiConsumer<ColorMaskModifier, Integer> write, IKey... labels)
+    /** A strip of options: one icon per label, in the order of the values. */
+    private UIModifierChoiceStrip choice(BiConsumer<ColorMaskModifier, Integer> write, Icon[] icons, IKey... labels)
     {
-        UICirculate circulate = new UICirculate((b) ->
+        UIModifierChoiceStrip circulate = new UIModifierChoiceStrip((b) ->
         {
             if (this.color != null)
             {
@@ -199,9 +201,9 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
             }
         });
 
-        for (IKey label : labels)
+        for (int i = 0; i < labels.length; i++)
         {
-            circulate.addLabel(label);
+            circulate.option(icons[i], labels[i]);
         }
 
         return circulate;
