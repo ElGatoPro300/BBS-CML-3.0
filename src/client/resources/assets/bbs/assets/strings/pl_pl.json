@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Modyfikator przeniesiony do filmu/stanu. Klucze zachowano.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Modyfikator przeniesiony do formy. Klucze zachowano.",
     "bbs.ui.forms.editors.modifiers.not_found": "Nie znaleziono",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Nieużywane w bieżącym trybie. Wartość jest zachowana i nadal można ją edytować.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Ta forma nie może wyświetlać tego modyfikatora i nie ma części ciała. Działałby tylko na części ciała, która go obsługuje.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Ta forma sama nie może wyświetlać tego modyfikatora, ale w zakresie Forma działa on także na jej części ciała.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Ta forma nie może sama wyświetlać tego modyfikatora. Przełącz zakres na Kończyna, aby zastosować go do części ciała, które to potrafią.",

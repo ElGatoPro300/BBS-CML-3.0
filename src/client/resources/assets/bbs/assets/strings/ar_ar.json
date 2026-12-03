@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "نُقل المعدّل إلى الفيلم/الحالة. أُبقيت المفاتيح.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "نُقل المعدّل إلى الشكل. أُبقيت المفاتيح.",
     "bbs.ui.forms.editors.modifiers.not_found": "غير موجود",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "غير مستخدم في الوضع الحالي. تُحفظ القيمة ويمكن تعديلها.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "لا يستطيع هذا الشكل عرض هذا المعدّل وليس له أجزاء جسم. سيعمل فقط على جزء من الجسم يدعمه.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "لا يستطيع هذا الشكل عرض هذا المعدّل بنفسه، لكنه في نطاق «شكل» يُطبَّق أيضًا على أجزاء جسمه.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "لا يستطيع هذا الشكل عرض هذا المعدّل بنفسه. غيّر النطاق إلى «طرف» لتطبيقه على أجزاء الجسم القادرة على ذلك.",

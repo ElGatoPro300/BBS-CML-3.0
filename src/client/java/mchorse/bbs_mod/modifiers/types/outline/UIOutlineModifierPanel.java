@@ -6,11 +6,14 @@ import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.types.outlinegradient.UIOutlineGradientColors;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -19,6 +22,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -44,6 +48,14 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     public final UIToggle deterministic;
 
     private final UIOutlineGradientColors gradientColors;
+    private final ModifierModeRows modeRows = new ModifierModeRows();
+
+    private UISection styleSection;
+    private UISection gradientSection;
+    private UIElement[] styleRows;
+    private UIElement colorRow;
+    private UIElement[] rainbowRows;
+    private boolean gradientShown;
 
     private OutlineModifier outline;
     private boolean suppressColorSync;
@@ -169,22 +181,74 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UIModifierSections.section(
-            "outline.style", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_SECTION, true,
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_MODE, this.mode),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS, this.thickness),
+        this.colorRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color);
+        this.rainbowRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale),
             this.deterministic
-        ));
-        this.addTypeControl(UIModifierSections.section(
+        };
+        this.styleRows = new UIElement[] {
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_MODE, this.mode),
+            this.colorRow,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS, this.thickness),
+            this.rainbowRows[0],
+            this.rainbowRows[1],
+            this.rainbowRows[2]
+        };
+        this.styleSection = UIModifierSections.section("outline.style", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_SECTION, true, this.styleRows);
+        this.addTypeControl(this.styleSection);
+        this.gradientSection = UIModifierSections.section(
             "outline.gradient", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_SECTION, false,
             this.gradientColors.element(),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GRADIENT_ROW.get("scale"), this.gradientScale),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GRADIENT_ROW.get("angle"), this.gradientAngle),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GRADIENT_ROW.get("offset"), this.gradientOffset)
-        ));
+        );
+        this.addTypeControl(this.gradientSection);
+    }
+
+    @Override
+    protected boolean showsTypeControl(UIElement element)
+    {
+        return element != this.gradientSection || this.gradientShown;
+    }
+
+    /**
+     * Leaves out what the mode does not use: the gradient (stored) takes the place of the color and of the rainbow; the
+     * rainbow rows are dimmed where the keyed rainbow switch is off in a film, and left out in the form editor.
+     */
+    private void refreshModeRows()
+    {
+        if (this.outline == null || this.styleSection == null)
+        {
+            return;
+        }
+
+        int index = this.modeIndex();
+        boolean gradient = index == 2;
+        boolean keyed = this.animatableSink != null;
+        List<UIElement> rainbow = List.of(this.rainbowRows);
+
+        boolean changed = this.modeRows.layout(this.styleSection, this.styleRows, (row) ->
+        {
+            if (gradient)
+            {
+                return row != this.colorRow && !rainbow.contains(row);
+            }
+
+            return index == 1 || keyed || !rainbow.contains(row);
+        });
+        this.modeRows.dim(!gradient && index != 1, this.rainbowRows);
+
+        if (gradient != this.gradientShown)
+        {
+            this.gradientShown = gradient;
+            this.remountTypeControls();
+        }
+        else if (changed)
+        {
+            this.relayoutInspectorKeepingScroll();
+        }
     }
 
     @Override
@@ -231,6 +295,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
             this.suppressModeSync = false;
         }
 
+        this.refreshModeRows();
+
         this.gradientScale.setValue(this.read(OutlineModifier.GRADIENT_SCALE, this.outline.gradientScale.get()));
         this.gradientAngle.setValue(this.read(OutlineModifier.GRADIENT_ANGLE, this.outline.gradientAngle.get()));
         this.gradientOffset.setValue(this.read(OutlineModifier.GRADIENT_OFFSET, this.outline.gradientOffset.get()));
@@ -263,19 +329,19 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 
         this.outline.colorMode.set((index == 2 ? OutlineColorMode.GRADIENT : OutlineColorMode.SOLID).id);
 
-        if (index == 2)
+        if (index != 2)
         {
-            return;
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("rainbow", index == 1);
+            }
+            else
+            {
+                this.outline.rainbow.set(index == 1);
+            }
         }
 
-        if (this.animatableSink != null)
-        {
-            this.animatableSink.writeBoolean("rainbow", index == 1);
-        }
-        else
-        {
-            this.outline.rainbow.set(index == 1);
-        }
+        this.refreshModeRows();
     }
 
     /** Writes the four channels of a packed color through the sink, to the params that begin with {@code prefix}. */

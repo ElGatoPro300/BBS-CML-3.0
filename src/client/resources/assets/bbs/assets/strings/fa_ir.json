@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "اصلاح‌گر به فیلم/حالت منتقل شد. کلیدها حفظ شدند.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "اصلاح‌گر به فرم منتقل شد. کلیدها حفظ شدند.",
     "bbs.ui.forms.editors.modifiers.not_found": "یافت نشد",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "در حالت فعلی استفاده نمی‌شود. مقدار حفظ می‌شود و همچنان قابل ویرایش است.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "این فرم نمی‌تواند این اصلاح‌گر را نشان دهد و بخش بدنی ندارد. فقط روی بخش بدنی کار می‌کند که از آن پشتیبانی کند.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "این فرم نمی‌تواند خودش این اصلاح‌گر را نشان دهد، اما در محدودهٔ «فرم» روی بخش‌های بدن آن هم اعمال می‌شود.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "این فرم نمی‌تواند خودش این اصلاح‌گر را نشان دهد. محدوده را روی «اندام» بگذارید تا روی بخش‌های بدنی که می‌توانند اعمال شود.",

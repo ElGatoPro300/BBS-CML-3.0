@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Pengubah dipindahkan ke film/status. Kunci dipertahankan.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Pengubah dipindahkan ke form. Kunci dipertahankan.",
     "bbs.ui.forms.editors.modifiers.not_found": "Tidak ditemukan",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Tidak digunakan dalam mode saat ini. Nilainya tetap disimpan dan masih dapat diedit.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Form ini tidak dapat menampilkan modifier ini dan tidak memiliki bagian tubuh. Modifier ini hanya akan bekerja pada bagian tubuh yang mendukungnya.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Form ini tidak dapat menampilkan modifier ini sendiri, tetapi pada lingkup Form modifier ini juga berlaku untuk bagian tubuhnya.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Form ini tidak dapat menampilkan modifier ini sendiri. Ubah lingkup ke Anggota untuk menerapkannya pada bagian tubuh yang mendukungnya.",

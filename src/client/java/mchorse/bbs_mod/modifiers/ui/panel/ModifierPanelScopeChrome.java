@@ -549,7 +549,10 @@ final class ModifierPanelScopeChrome
         {
             for (UIElement element : p.typeControlElements)
             {
-                p.add(element);
+                if (p.showsTypeControl(element))
+                {
+                    p.add(element);
+                }
             }
 
             return;
@@ -640,6 +643,11 @@ final class ModifierPanelScopeChrome
         {
             for (UIElement element : p.typeControlElements)
             {
+                if (!p.showsTypeControl(element))
+                {
+                    continue;
+                }
+
                 element.setVisible(true);
                 p.addAfter(after, element);
                 after = element;

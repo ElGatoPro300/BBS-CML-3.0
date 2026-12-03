@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Modificador movido para o filme/estado. As chaves foram mantidas.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Modificador movido para a forma. As chaves foram mantidas.",
     "bbs.ui.forms.editors.modifiers.not_found": "Não encontrado",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Não é utilizado no modo atual. O valor é mantido e continua a poder ser editado.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Esta forma não pode mostrar este modificador e não tem partes do corpo. Só funcionaria numa parte do corpo que o suporte.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Esta forma não pode mostrar este modificador por si só, mas no âmbito Form ele aplica-se também às suas partes do corpo.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Esta forma não pode mostrar este modificador por si só. Mude o âmbito para Membro para o aplicar às partes do corpo que podem.",

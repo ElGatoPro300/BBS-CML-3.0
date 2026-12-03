@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailFreezeMode;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
@@ -27,6 +28,7 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * Inspector for {@link TrailModifier}. Animatable parameters (delay, opacity,
@@ -71,6 +73,11 @@ public class UITrailModifierPanel extends UIModifierPanel
     private TrailModifier trail;
     private UIElement delayRow;
     private UIElement freezeIntervalRow;
+    private UIElement maxLifeRow;
+    private UIElement lifeFadeRow;
+    private UIElement anchorRow;
+    private UIElement freezeModeRow;
+    private final ModifierModeRows modeRows = new ModifierModeRows();
     private UIElement distanceRow;
     private UIElement breakRow;
     private UIElement lookbackRow;
@@ -187,7 +194,11 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.hideWhenStill = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (t, v) -> t.hideWhenStill.set(v));
         this.hideWhenStill.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL_TOOLTIP);
 
-        this.limitLife = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE, (t, v) -> t.limitLife.set(v));
+        this.limitLife = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE, (t, v) ->
+        {
+            t.limitLife.set(v);
+            this.rebuildSpacingSections();
+        });
         this.limitLife.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP);
 
         this.maxLife = new UITrackpad((v) ->
@@ -220,6 +231,15 @@ public class UITrailModifierPanel extends UIModifierPanel
 
         this.freeze = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE, "freeze", (t, v) -> t.freeze.set(v));
         this.freeze.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_TOOLTIP);
+
+        Consumer<UIToggle> writeFreeze = this.freeze.callback;
+
+        /* The rows of the freeze follow the switch: written first, then laid out again */
+        this.freeze.callback = (b) ->
+        {
+            writeFreeze.accept(b);
+            this.rebuildSpacingSections();
+        };
 
         this.freezeInterval = this.floatTrackpad("freeze_interval", (t, v) -> t.freezeInterval.set(v));
         this.freezeInterval.limit(0D);
@@ -325,6 +345,10 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.breakRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_BREAK_DISTANCE, this.breakDistance);
         this.lookbackRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LOOKBACK, this.lookback);
         this.freezeIntervalRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_INTERVAL, this.freezeInterval);
+        this.maxLifeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_LIFE, this.maxLife);
+        this.lifeFadeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIFE_FADE, this.lifeFade);
+        this.anchorRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR, this.anchor);
+        this.freezeModeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE, this.freezeMode);
 
         this.copiesSection = UIModifierSections.section("trail.copies", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES, true);
         this.opacitySection = UIModifierSections.section(
@@ -477,21 +501,32 @@ public class UITrailModifierPanel extends UIModifierPanel
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY, this.timeDensity),
             this.shadows,
             this.laterUseCopyTime,
-            this.limitLife,
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MAX_LIFE, this.maxLife),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIFE_FADE, this.lifeFade)
+            this.limitLife
         );
+
+        /* The life rows only with the stored switch on; the freeze rows with the keyed one (dimmed in a film, left out elsewhere) */
+        if (this.limitLife.getValue())
+        {
+            this.copiesSection.fields.add(this.maxLifeRow, this.lifeFadeRow);
+        }
+
+        boolean frozen = this.freeze.getValue();
+        boolean keyed = this.animatableSink != null;
 
         this.freezeSection.fields.removeAll();
         this.freezeSection.fields.add(this.freeze);
 
-        if (!distanceMode)
+        if (frozen || keyed)
         {
-            this.freezeSection.fields.add(this.freezeIntervalRow);
+            if (!distanceMode)
+            {
+                this.freezeSection.fields.add(this.freezeIntervalRow);
+            }
+
+            this.freezeSection.fields.add(this.anchorRow, this.freezeModeRow);
         }
 
-        this.freezeSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR, this.anchor));
-        this.freezeSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE, this.freezeMode));
+        this.modeRows.dim(!frozen, this.freezeIntervalRow, this.anchorRow, this.freezeModeRow);
         this.relayoutInspector();
     }
 

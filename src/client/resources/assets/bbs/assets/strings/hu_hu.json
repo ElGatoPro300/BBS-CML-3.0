@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "A módosító áthelyezve a filmbe/állapotba. A kulcsok megmaradtak.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "A módosító áthelyezve a formába. A kulcsok megmaradtak.",
     "bbs.ui.forms.editors.modifiers.not_found": "Nem található",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "A jelenlegi módban nincs használatban. Az érték megmarad, és továbbra is szerkeszthető.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Ez a forma nem tudja megjeleníteni ezt a módosítót, és nincs testrésze. Csak olyan testrészen működne, amely támogatja.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Ez a forma önmagában nem tudja megjeleníteni ezt a módosítót, de a Form hatókörben a testrészeire is vonatkozik.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Ez a forma önmagában nem tudja megjeleníteni ezt a módosítót. Állítsd a hatókört Végtagra, hogy a megjelenítésre képes testrészekre alkalmazd.",

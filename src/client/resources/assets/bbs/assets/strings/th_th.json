@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "ย้ายตัวปรับแต่งไปยังภาพยนตร์/สถานะแล้ว เก็บคีย์ไว้แล้ว",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "ย้ายตัวปรับแต่งไปยังฟอร์มแล้ว เก็บคีย์ไว้แล้ว",
     "bbs.ui.forms.editors.modifiers.not_found": "ไม่พบ",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "ไม่ได้ใช้ในโหมดปัจจุบัน ค่าจะถูกเก็บไว้และยังแก้ไขได้",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "ฟอร์มนี้แสดงตัวปรับแต่งนี้ไม่ได้ และไม่มีส่วนร่างกาย จะใช้ได้เฉพาะกับส่วนร่างกายที่รองรับเท่านั้น",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "ฟอร์มนี้แสดงตัวปรับแต่งนี้ด้วยตัวเองไม่ได้ แต่ในขอบเขตฟอร์มจะใช้กับส่วนร่างกายของฟอร์มด้วย",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "ฟอร์มนี้แสดงตัวปรับแต่งนี้ด้วยตัวเองไม่ได้ เปลี่ยนขอบเขตเป็นแขนขาเพื่อใช้กับส่วนร่างกายที่แสดงได้",

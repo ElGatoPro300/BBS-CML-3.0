@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "修改器已移到影片/状态。关键帧已保留。",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "修改器已移到形态。关键帧已保留。",
     "bbs.ui.forms.editors.modifiers.not_found": "未找到",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "当前模式下不使用。该值会被保留，仍可编辑。",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "此形态无法显示该修饰器，且没有身体部件。它只会在支持它的身体部件上生效。",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "此形态无法自行显示该修饰器，但在“形态”范围下它也会应用到其身体部件。",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "此形态无法自行显示该修饰器。将范围切换为“肢体”，即可将其应用到能显示它的身体部件。",

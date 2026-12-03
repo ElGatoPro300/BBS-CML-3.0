@@ -474,7 +474,7 @@ public class UISection extends UIElement
         int maxW = Math.max(8, bar.ex() - cursor - 4);
         String text = font.limitToWidth(title.label.get(), maxW);
 
-        context.batcher.textShadow(text, cursor, bar.my() - font.getHeight() / 2, Colors.WHITE);
+        context.batcher.textShadow(text, cursor, bar.my() - font.getHeight() / 2, title.color);
 
         if (this.animation.getProgress() > 0.05F)
         {

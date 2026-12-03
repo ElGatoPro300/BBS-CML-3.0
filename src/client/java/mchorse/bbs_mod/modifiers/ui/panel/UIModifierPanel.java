@@ -238,6 +238,28 @@ public abstract class UIModifierPanel extends UIElement
         return true;
     }
 
+    /**
+     * Whether a type control (a section given to {@link #addTypeControl(UIElement)}) is mounted: a panel leaves out the
+     * sections its stored mode does not use, and calls {@link #remountTypeControls()} when that changes.
+     */
+    protected boolean showsTypeControl(UIElement element)
+    {
+        return true;
+    }
+
+    /** Mounts the type controls again after {@link #showsTypeControl(UIElement)} changed, keeping the scroll. */
+    protected final void remountTypeControls()
+    {
+        this.keepScroll(() ->
+        {
+            ModifierScope scope = this.modifier == null ? null : this.scopeChrome.displayedScope();
+            boolean channelOverlay = scope != null && scope.isChannelOverlay();
+
+            this.remountFilterChrome(scope == ModifierScope.LIMB, channelOverlay);
+            this.relayoutInspector();
+        });
+    }
+
     protected final void addTypeControl(UIElement element)
     {
         if (element == null)

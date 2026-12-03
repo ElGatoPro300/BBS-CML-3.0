@@ -1,6 +1,6 @@
 # Modifier inspector UI (ideas from the particle editor) — blueprint
 
-> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 and MI2 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
+> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 to MI3 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract of the modifier panels), [code-organization.md](code-organization.md) (shared widgets, no god objects), [modifiers-core-blueprint.md](modifiers-core-blueprint.md).
 
 ## 1. Problem
@@ -83,7 +83,7 @@ All of it is **adapter / UI** (`src/client`); no domain change, no saved data ch
 
 - **`ModifierAxisFields`** (`modifiers/ui/panel/`, MI1): `tint(UITrackpad x, UITrackpad y, UITrackpad z)` sets the axis colours (tooltips stay with each field, see "MI1 as built"). Replaces the three hand-written copies and is used by the Transition origin.
 - **`UIModifierChoiceStrip`** (`modifiers/ui/panel/`, MI2): a `UIIcons` with `option(Icon, IKey)`; the panels keep their own callbacks, so keyed and stored writes are unchanged (see "MI2 as built").
-- **Mode visibility** (MI3): each affected panel gets one `refreshModeRows()` called from `fillTypeFields()` and from the mode callback; it removes or dims per D-M4. A shared `ModifierRowState.dim(UIElement row, IKey reason)` disables the controls of a row and sets the tooltip (one new key, "not used in the current mode").
+- **Mode visibility** (MI3): `ModifierModeRows` (one per panel) lays a section out again without the rows a stored mode does not use and dims the label of the rows a keyed mode does not use; whole sections go through `UIModifierPanel#showsTypeControl` / `remountTypeControls()` (see "MI3 as built").
 - **Sections** (MI4): new `stateId`s for the split sections (`glint.color`, `glint.motion`, `glint.options`...); old saved states are simply unused.
 - **`ModifierFormulaHighlighter`** and an **opt-in `TrackpadExpressionSupport#highlighter(...)`** (MI5): when set, `TrackpadSliderRenderer` draws the cached segments (as `UIMolangExpression#renderCode` does) instead of one colour; the issue state still turns it red. `UIFormulaBox` draws the segments while unfocused.
 - **Key markers** (MI6): `UIModifierPanel` records `paramId` per wired widget; `UIModifierSections.section(...)` returns a section that, in the timeline (sink present), counts the params of its rows that have keys and shows `accent(primary, count)`; no accent when the count is 0 or in the form editor. `UISection` gets `badge(int)`.
@@ -96,7 +96,7 @@ One phase per request; each compiles (`compileClientJava`), keeps the import ord
 |---|---|---|---|---|
 | **MI1** ✅ | **L** | low | `ModifierAxisFields`; Array, both transform grids and the Transition origin use it. No new strings. | Every X/Y/Z triple of a modifier is red / green / blue with its axis tooltip, and the three copies are gone. |
 | **MI2** ✅ | **M** | medium | `ModifierChoiceStrip`; the choices of finding 2 marked "strip" move to it, in the icons signed off in P-A. Tooltips reuse the existing keys. | Each listed choice shows all its options; keyed choices still key, stored ones still store; a film and a form saved before load the same. |
-| **MI3** | **M** | medium | Mode-dependent rows (D-M4) for Outline, Outline Geometry, Glint, Array, Trail and Texture Transition, after confirming in the code which row each mode uses (list written in "MI3 as built"). One new key in 22 languages. | Switching a stored mode removes the rows it does not use; a keyed mode dims them without changing the panel height. |
+| **MI3** ✅ | **M** | medium | Mode-dependent rows (D-M4) for Outline, Outline Geometry, Glint, Array, Trail and Texture Transition, after confirming in the code which row each mode uses (list written in "MI3 as built"). One new key in 22 languages. | Switching a stored mode removes the rows it does not use; a keyed mode dims them without changing the panel height. |
 | **MI4** | **L** | low | Split Glint "style" into Color / Motion / Options; review Outline Geometry, Trail and Array and split any section over ~7 rows. New titles in 22 languages. | No modifier section has more than ~7 rows; open/closed state is remembered per new section. |
 | **MI5** | **M** | medium | `ModifierFormulaHighlighter` from `ModifierMathBuilder`; opt-in highlighter on the trackpad expression; `UIFormulaBox` coloured while unfocused. | A keyed expression and a Math / Replace formula show coloured functions, variables and numbers; an invalid one is still red; no trackpad outside the modifiers changes. |
 | **MI6** | **M** | medium | Widget → param registry, `UISection#badge(int)`, live accent and count on the sections in the timeline. | A section with keyed params shows a coloured header and their number; adding or removing a key updates it; the form editor shows no marker. |
@@ -119,6 +119,28 @@ One phase per request; each compiles (`compileClientJava`), keeps the import ord
 - **Kept as buttons:** Glint blend, Outline Geometry texture mode, Material format, Texture Transition PBR format (D-M2).
 - Layout unchanged: the strip sits in the value column of `UI.labelRow` (90 px, at most 4 icons of 20 px), pinned right as in the particle editor. Texture Transition got a `strip(...)` beside its `choice(...)` and a shared `writeChoice(...)`.
 - No strings. `compileClientJava` passes; not seen in game (icons and tooltips to check there).
+
+### MI3 as built
+
+- **`modifiers/ui/panel/ModifierModeRows`** (an instance per panel, no static state): `layout(section, order, shown)` puts the rows of a section back in order without the refused ones and says whether anything changed (the inspector is laid out again only then, not on every fill); `dim(dimmed, rows...)` turns the label of a `labelRow`, a toggle or a section title grey with the tooltip "not used in the current mode" and gives back the colour and tooltip it had.
+- **Dimmed, not locked.** D-M4 said "disabled"; a disabled control shows the lock and cannot be edited, but with a keyed mode the value still matters at the keys where the mode is on. So only the label is dimmed and the control stays editable.
+- **Whole sections:** `UIModifierPanel#showsTypeControl(UIElement)` (default true) is asked by `ModifierPanelScopeChrome` when it mounts the type controls, and `remountTypeControls()` mounts them again keeping the scroll. Only called when the shown set changes.
+- **`UISection`** draws its title in `title.color` instead of a fixed white (white by default, so nothing else changes).
+- **Rules (read from the renderers):**
+
+  | Panel | Mode | Stored / keyed | Rows |
+  |---|---|---|---|
+  | Outline | gradient | stored | gradient section only in gradient; color and rainbow rows left out in gradient |
+  | Outline | rainbow switch | keyed | rainbow speed, rainbow scale, deterministic: dimmed when off in a film, left out in the form editor |
+  | Outline Geometry | color mode | stored | rainbow, faces and gradient sections only in their mode; the main color stays (its alpha is the opacity in every mode) |
+  | Glint | rainbow switch | keyed | rainbow speed, as the Outline rainbow |
+  | Trail | limit life | stored | max life and life fade only with it on |
+  | Trail | freeze | keyed | freeze interval, anchor, freeze mode: dimmed when off in a film, left out in the form editor |
+  | Texture Transition | mode | keyed (film / state only) | blocks dimmed outside pixel dissolve and dissipation; reverse, replace, edge hardness and the origin section dimmed outside dissipation; flash and its color dimmed with no transition |
+
+- **Already mode-dependent, not touched:** Array (count / length by fit type) and Trail (spacing rows by time / distance).
+- **Not dimmed on purpose:** the Outline color in rainbow mode (the shader still takes its alpha), the Glint hue and deterministic switch (they apply without the rainbow), the PBR glow rows of the Transition (not tied to a mode).
+- One key, `bbs.ui.forms.editors.modifiers.not_used_by_mode`, in the 22 languages; parity passes for it (the 4 `item_position_correction` keys missing in the other languages were already missing). `compileClientJava` passes; not seen in game.
 
 ## 7. Open points
 

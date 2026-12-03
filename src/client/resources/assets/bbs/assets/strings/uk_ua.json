@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Модифікатор перенесено у фільм/стан. Ключі збережено.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Модифікатор перенесено у форму. Ключі збережено.",
     "bbs.ui.forms.editors.modifiers.not_found": "Не знайдено",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Не використовується в поточному режимі. Значення зберігається, і його досі можна змінити.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Ця форма не може відображати цей модифікатор і не має частин тіла. Він працював би лише на частині тіла, яка його підтримує.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Ця форма сама не може відображати цей модифікатор, але в області «Форма» він застосовується і до її частин тіла.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Ця форма не може самостійно відображати цей модифікатор. Перемкніть область на «Кінцівка», щоб застосувати його до частин тіла, які це можуть.",

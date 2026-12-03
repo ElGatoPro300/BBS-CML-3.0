@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "수정자를 필름/상태로 이동했습니다. 키는 유지되었습니다.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "수정자를 폼으로 이동했습니다. 키는 유지되었습니다.",
     "bbs.ui.forms.editors.modifiers.not_found": "찾을 수 없음",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "현재 모드에서는 사용되지 않습니다. 값은 유지되며 계속 편집할 수 있습니다.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "이 폼은 이 수정자를 표시할 수 없고 바디 파트도 없습니다. 이를 지원하는 바디 파트에서만 작동합니다.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "이 폼은 이 수정자를 스스로 표시할 수 없지만, 폼 범위에서는 바디 파트에도 적용됩니다.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "이 폼은 이 수정자를 스스로 표시할 수 없습니다. 범위를 림으로 바꾸면 표시할 수 있는 바디 파트에 적용됩니다.",

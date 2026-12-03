@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureVariables;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -56,6 +57,10 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private final UIModifierChoiceStrip originSource;
     private final UIButton originReplay;
     private UISection originSection;
+    private UIElement blockSizeRow;
+    private UIElement edgeHardnessRow;
+    private UIElement flashColorRow;
+    private final ModifierModeRows modeRows = new ModifierModeRows();
     private boolean replayShown;
     private boolean replayMissing;
 
@@ -109,16 +114,19 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         /* What the overlay it is has to say goes first, outside the groups */
         super.addTypeControls();
 
+        this.blockSizeRow = UI.labelRow(label("block_size"), this.blockSize);
+        this.edgeHardnessRow = UI.labelRow(label("edge_hardness"), this.edgeHardness);
+        this.flashColorRow = UI.labelRow(label("flash_color"), this.flashColor);
         this.addTypeControl(section("transition", true,
             UI.labelRow(label("mode"), this.mode),
-            UI.labelRow(label("block_size"), this.blockSize),
+            this.blockSizeRow,
             this.reverse,
             this.replace,
-            UI.labelRow(label("edge_hardness"), this.edgeHardness)
+            this.edgeHardnessRow
         ));
         this.addTypeControl(section("flash", false,
             this.flash,
-            UI.labelRow(label("flash_color"), this.flashColor),
+            this.flashColorRow,
             this.pbrGlow,
             UI.labelRow(label("pbr_glow_strength"), this.pbrGlowStrength),
             UI.labelRow(label("pbr_format"), this.pbrFormat)
@@ -174,6 +182,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.originSource.setValue(this.readChoice("origin_source", transition.originSource.get()));
         this.updateReplayControls(transition);
         this.mode.setValue(this.readChoice("mode", transition.mode.get()));
+        this.refreshModeRows();
         this.reverse.setValue(this.readFlag("reverse", transition.reverse.get()));
         this.blockSize.setValue(Math.round(this.read("block_size", transition.blockSize.get())));
         this.flash.setValue(this.readFlag("flash", transition.flash.get()));
@@ -278,6 +287,20 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         return button;
     }
 
+    /**
+     * The mode is keyed, so the rows it does not use are dimmed, never left out: the blocks are for the pixel dissolve and
+     * the dissipation; reverse, replace, edge hardness and the origin for the dissipation; the flash for any transition.
+     */
+    private void refreshModeRows()
+    {
+        TransitionTextureMode mode = TransitionTextureMode.values()[Math.max(0, Math.min(this.mode.getValue(), TransitionTextureMode.values().length - 1))];
+        boolean dissipation = mode == TransitionTextureMode.DISSIPATION;
+
+        this.modeRows.dim(mode != TransitionTextureMode.PIXEL_DISSOLVE && !dissipation, this.blockSizeRow);
+        this.modeRows.dim(!dissipation, this.reverse, this.replace, this.edgeHardnessRow, this.originSection);
+        this.modeRows.dim(mode == TransitionTextureMode.OFF, this.flash, this.flashColorRow);
+    }
+
     /** A short choice shown as icons, one per option in the same order, kept as the index of the option. */
     private UIModifierChoiceStrip strip(String param, String[] options, Icon[] icons, Function<TransitionTextureModifier, ValueFloat> value)
     {
@@ -296,6 +319,11 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private void writeChoice(String param, int index, Function<TransitionTextureModifier, ValueFloat> value)
     {
         this.writeFloat(param, index, value);
+
+        if (param.equals("mode"))
+        {
+            this.refreshModeRows();
+        }
 
         if (param.equals("origin_source") && this.modifier instanceof TransitionTextureModifier transition)
         {

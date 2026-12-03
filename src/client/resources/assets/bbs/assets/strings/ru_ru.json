@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Модификатор перенесён в фильм/состояние. Ключи сохранены.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Модификатор перенесён в форму. Ключи сохранены.",
     "bbs.ui.forms.editors.modifiers.not_found": "Не найдено",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Не используется в текущем режиме. Значение сохраняется, и его по-прежнему можно изменить.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Эта форма не может отображать этот модификатор и не имеет частей тела. Он работал бы только на части тела, которая его поддерживает.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Эта форма сама не может отображать этот модификатор, но в области «Форма» он применяется и к её частям тела.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Эта форма не может сама отображать этот модификатор. Переключите область на «Конечность», чтобы применить его к частям тела, которые это могут.",

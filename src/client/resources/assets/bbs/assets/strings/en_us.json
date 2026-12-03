@@ -2296,6 +2296,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Modifier moved to the film/state. Keys were kept.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Modifier moved to the form. Keys were kept.",
     "bbs.ui.forms.editors.modifiers.not_found": "Not found",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Not used in the current mode. The value is kept and can still be edited.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "This form can't show this modifier, and it has no body parts. It would only work on a body part that supports it.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "This form can't show this modifier itself, but in the Form scope it also applies to its body parts.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "This form can't show this modifier by itself. Switch the scope to Limb to apply it to the body parts that can.",

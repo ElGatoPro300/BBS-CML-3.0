@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Modifikator filmə/vəziyyətə köçürüldü. Açarlar saxlanıldı.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Modifikator formaya köçürüldü. Açarlar saxlanıldı.",
     "bbs.ui.forms.editors.modifiers.not_found": "Tapılmadı",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Cari rejimdə istifadə olunmur. Dəyər saxlanılır və yenə də redaktə edilə bilər.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Bu form bu modifikatoru göstərə bilməz və bədən hissəsi yoxdur. O, yalnız onu dəstəkləyən bədən hissəsində işləyər.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Bu form bu modifikatoru özü göstərə bilməz, lakin Form əhatəsində o, bədən hissələrinə də tətbiq olunur.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Bu form bu modifikatoru özü göstərə bilməz. Onu göstərə bilən bədən hissələrinə tətbiq etmək üçün əhatəni Əza olaraq dəyişin.",

@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "המשנה הועבר לסרט/למצב. המפתחות נשמרו.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "המשנה הועבר לצורה. המפתחות נשמרו.",
     "bbs.ui.forms.editors.modifiers.not_found": "לא נמצא",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "לא בשימוש במצב הנוכחי. הערך נשמר ועדיין ניתן לערוך אותו.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "הטופס הזה לא יכול להציג את המשנה הזה ואין לו חלקי גוף. הוא יפעל רק על חלק גוף שתומך בו.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "הטופס הזה לא יכול להציג את המשנה הזה בעצמו, אבל בהיקף «טופס» הוא חל גם על חלקי הגוף שלו.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "הטופס הזה לא יכול להציג את המשנה הזה בעצמו. החליפו את ההיקף ל«גפה» כדי להחיל אותו על חלקי גוף שיכולים להציג אותו.",

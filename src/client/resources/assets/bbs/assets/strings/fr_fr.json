@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Modificateur déplacé vers le film/état. Les clés ont été conservées.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Modificateur déplacé vers la forme. Les clés ont été conservées.",
     "bbs.ui.forms.editors.modifiers.not_found": "Introuvable",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Non utilisé dans le mode actuel. La valeur est conservée et reste modifiable.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Cette forme ne peut pas afficher ce modificateur et n'a aucune partie du corps. Il ne fonctionnerait que sur une partie du corps qui le prend en charge.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Cette forme ne peut pas afficher ce modificateur par elle-même, mais dans la portée Form il s'applique aussi à ses parties du corps.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Cette forme ne peut pas afficher ce modificateur par elle-même. Passez la portée sur Membre pour l'appliquer aux parties du corps qui le peuvent.",

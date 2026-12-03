@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Değiştirici filme/duruma taşındı. Anahtarlar korundu.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Değiştirici forma taşındı. Anahtarlar korundu.",
     "bbs.ui.forms.editors.modifiers.not_found": "Bulunamadı",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Geçerli modda kullanılmıyor. Değer korunur ve yine de düzenlenebilir.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Bu form bu değiştiriciyi gösteremez ve vücut parçası yoktur. Yalnızca onu destekleyen bir vücut parçasında çalışır.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Bu form bu değiştiriciyi kendi başına gösteremez, ancak Form kapsamında vücut parçalarına da uygulanır.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Bu form bu değiştiriciyi kendi başına gösteremez. Destekleyen vücut parçalarına uygulamak için kapsamı Uzuv olarak değiştirin.",

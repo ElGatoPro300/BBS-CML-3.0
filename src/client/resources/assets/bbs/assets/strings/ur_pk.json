@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "موڈیفائر فلم/حالت میں منتقل ہو گیا۔ کیز برقرار رکھی گئیں۔",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "موڈیفائر فارم میں منتقل ہو گیا۔ کیز برقرار رکھی گئیں۔",
     "bbs.ui.forms.editors.modifiers.not_found": "نہیں ملا",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "موجودہ موڈ میں استعمال نہیں ہوتا۔ قدر محفوظ رہتی ہے اور اب بھی ترمیم کی جا سکتی ہے۔",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "یہ فارم یہ موڈيفائر نہیں دکھا سکتا اور اس میں جسم کا کوئی حصہ نہیں۔ یہ صرف جسم کے اس حصے پر کام کرے گا جو اسے سپورٹ کرتا ہو۔",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "یہ فارم یہ موڈيفائر خود نہیں دکھا سکتا، لیکن دائرہ «فارم» میں یہ اس کے جسم کے حصوں پر بھی لاگو ہوتا ہے۔",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "یہ فارم یہ موڈيفائر خود نہیں دکھا سکتا۔ دائرہ کو «عضو» پر کریں تاکہ یہ جسم کے ان حصوں پر لاگو ہو جو اسے دکھا سکتے ہیں۔",

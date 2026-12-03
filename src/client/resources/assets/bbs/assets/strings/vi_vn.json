@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Đã chuyển bộ điều chỉnh sang phim/trạng thái. Các khóa được giữ lại.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Đã chuyển bộ điều chỉnh sang form. Các khóa được giữ lại.",
     "bbs.ui.forms.editors.modifiers.not_found": "Không tìm thấy",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Không được dùng trong chế độ hiện tại. Giá trị vẫn được giữ và vẫn có thể chỉnh sửa.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Form này không thể hiển thị modifier này và không có bộ phận cơ thể nào. Modifier chỉ hoạt động trên bộ phận cơ thể hỗ trợ nó.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Form này không thể tự hiển thị modifier này, nhưng ở phạm vi Form nó cũng áp dụng cho các bộ phận cơ thể của form.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Form này không thể tự hiển thị modifier này. Đổi phạm vi sang Chi để áp dụng cho các bộ phận cơ thể có thể hiển thị.",

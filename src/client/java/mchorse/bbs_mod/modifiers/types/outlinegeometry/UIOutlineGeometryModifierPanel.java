@@ -47,6 +47,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     private static final Icon[] MODE_ICONS = {Icons.COLOR, Icons.SHAPES, Icons.SPHERE, Icons.FADING};
 
     public final UIModifierChoiceStrip mode;
+
+    /* The sections of the color modes: only the one of the stored mode is mounted */
+    private UIElement rainbowSection;
+    private UIElement facesSection;
+    private UIElement gradientSection;
+    private OutlineGeometryColorMode shownMode;
     public final UIColor color;
     public final UITrackpad width;
     public final UITrackpad rainbowSpeed;
@@ -84,6 +90,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             if (this.outline != null && !this.suppressSync)
             {
                 this.outline.colorMode.set(OutlineGeometryColorMode.values()[b.getValue()].id);
+                this.refreshModeSections();
             }
         });
 
@@ -317,6 +324,39 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     }
 
     @Override
+    protected boolean showsTypeControl(UIElement element)
+    {
+        if (element == this.rainbowSection)
+        {
+            return this.shownMode == OutlineGeometryColorMode.RAINBOW;
+        }
+
+        if (element == this.facesSection)
+        {
+            return this.shownMode == OutlineGeometryColorMode.FACES;
+        }
+
+        if (element == this.gradientSection)
+        {
+            return this.shownMode == OutlineGeometryColorMode.GRADIENT;
+        }
+
+        return true;
+    }
+
+    /** The color mode is stored, so the sections of the other modes are left out (as the particle editor does). */
+    private void refreshModeSections()
+    {
+        OutlineGeometryColorMode mode = this.outline == null ? null : this.outline.getColorMode();
+
+        if (mode != this.shownMode)
+        {
+            this.shownMode = mode;
+            this.remountTypeControls();
+        }
+    }
+
+    @Override
     protected void addTypeControls()
     {
         this.addTypeControl(UIModifierSections.section(
@@ -337,9 +377,10 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         rainbow[4] = this.deterministic;
         System.arraycopy(grid, 0, rainbow, 5, grid.length);
 
-        this.addTypeControl(UIModifierSections.section(
+        this.rainbowSection = UIModifierSections.section(
             "outline_geometry.rainbow", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_SECTION, false, rainbow
-        ));
+        );
+        this.addTypeControl(this.rainbowSection);
 
         UIElement[] rows = new UIElement[OutlineFace.values().length];
 
@@ -349,10 +390,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         }
 
 
-        this.addTypeControl(UIModifierSections.section(
+        this.facesSection = UIModifierSections.section(
             "outline_geometry.faces", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_SECTION, false, rows
-        ));
-        this.addTypeControl(this.gradient.section());
+        );
+        this.gradientSection = this.gradient.section();
+        this.addTypeControl(this.facesSection);
+        this.addTypeControl(this.gradientSection);
         this.addTypeControl(UIModifierSections.section(
             "outline_geometry.texture", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_SECTION, false,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE, this.textureMode),
@@ -440,6 +483,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         try
         {
             this.mode.setValue(this.outline.getColorMode().ordinal());
+            this.refreshModeSections();
             this.color.setColor(this.readMain());
 
             for (OutlineFace face : OutlineFace.values())

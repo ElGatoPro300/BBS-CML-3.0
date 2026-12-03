@@ -2292,6 +2292,7 @@
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Modifikator in den Film/Zustand verschoben. Keyframes wurden beibehalten.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Modifikator in die Form verschoben. Keyframes wurden beibehalten.",
     "bbs.ui.forms.editors.modifiers.not_found": "Nicht gefunden",
+    "bbs.ui.forms.editors.modifiers.not_used_by_mode": "Im aktuellen Modus nicht verwendet. Der Wert bleibt erhalten und kann weiterhin bearbeitet werden.",
     "bbs.ui.forms.editors.modifiers.notice.form_no_parts": "Diese Form kann diesen Modifikator nicht darstellen und hat keine Körperteile. Er würde nur bei einem Körperteil wirken, das ihn unterstützt.",
     "bbs.ui.forms.editors.modifiers.notice.form_reaches_parts": "Diese Form kann diesen Modifikator nicht selbst darstellen, aber im Bereich Form wirkt er auch auf ihre Körperteile.",
     "bbs.ui.forms.editors.modifiers.notice.form_with_parts": "Diese Form kann diesen Modifikator nicht selbst darstellen. Stelle den Bereich auf Gliedmaße, um ihn auf Körperteile anzuwenden, die das können.",

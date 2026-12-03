@@ -7,12 +7,14 @@ import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -67,6 +69,11 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public final UIButton pickTexture;
     private final UIElement textureRow = new UIElement().h(20);
 
+    private final ModifierModeRows modeRows = new ModifierModeRows();
+    private UISection styleSection;
+    private UIElement[] styleRows;
+    private UIElement rainbowSpeedRow;
+
     private GlintModifier glint;
     private boolean suppressColorSync;
 
@@ -103,6 +110,8 @@ public class UIGlintModifierPanel extends UIModifierPanel
             {
                 this.glint.rainbow.set(b.getValue());
             }
+
+            this.refreshModeRows();
         });
 
         this.rainbowSpeed = this.floatTrackpad("rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
@@ -256,12 +265,12 @@ public class UIGlintModifierPanel extends UIModifierPanel
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UIModifierSections.section(
-            "glint.style", UIKeys.C_MODIFIER_TYPE.get(GlintModifierType.ID), true,
+        this.rainbowSpeedRow = UI.labelRow(RAINBOW_SPEED, this.rainbowSpeed);
+        this.styleRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_COLOR, this.color),
             UI.labelRow(HUE, this.hue),
             this.rainbow,
-            UI.labelRow(RAINBOW_SPEED, this.rainbowSpeed),
+            this.rainbowSpeedRow,
             UI.labelRow(INTENSITY, this.intensity),
             UI.labelRow(SPEED, this.speed),
             UI.labelRow(SCALE, this.scale),
@@ -269,7 +278,9 @@ public class UIGlintModifierPanel extends UIModifierPanel
             UI.labelRow(PHASE, this.phase),
             this.deterministic,
             this.geometryOnly
-        ));
+        };
+        this.styleSection = UIModifierSections.section("glint.style", UIKeys.C_MODIFIER_TYPE.get(GlintModifierType.ID), true, this.styleRows);
+        this.addTypeControl(this.styleSection);
         this.addTypeControl(UIModifierSections.section(
             "glint.look", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE, false,
             this.textureRow,
@@ -327,10 +338,30 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.hue.setValue(this.read("hue", this.glint.hue.get()));
         this.rainbow.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("rainbow", this.glint.rainbow.get()) : this.glint.rainbow.get());
         this.rainbowSpeed.setValue(this.read("rainbow_speed", this.glint.rainbowSpeed.get()));
+        this.refreshModeRows();
         this.darkness.setValue(this.read("darkness", this.glint.darkness.get()));
         this.blend.setValue(GlintBlend.fromId(this.glint.blend.get()).ordinal());
         this.mapping.setValue(GlintMapping.fromId(this.glint.mapping.get()).ordinal());
         this.deterministic.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("deterministic", this.glint.deterministic.get()) : this.glint.deterministic.get());
+    }
+
+    /** The rainbow speed only matters with the rainbow on: dimmed where the keyed switch is off in a film, left out in the form editor. */
+    private void refreshModeRows()
+    {
+        if (this.glint == null || this.styleSection == null)
+        {
+            return;
+        }
+
+        boolean on = this.rainbow.getValue();
+        boolean keyed = this.animatableSink != null;
+
+        if (this.modeRows.layout(this.styleSection, this.styleRows, (row) -> row != this.rainbowSpeedRow || on || keyed))
+        {
+            this.relayoutInspectorKeepingScroll();
+        }
+
+        this.modeRows.dim(!on, this.rainbowSpeedRow);
     }
 
     private float read(String param, float stored)

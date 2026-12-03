@@ -1282,6 +1282,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_EMPTY = L10n.lang("bbs.ui.forms.editors.modifiers.variables.empty");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.variables.tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_NOT_USED_BY_MODE = L10n.lang("bbs.ui.forms.editors.modifiers.not_used_by_mode");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_BACK = L10n.lang("bbs.ui.forms.editors.modifiers.variables.back");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_CONTEXT = L10n.lang("bbs.ui.forms.editors.modifiers.variables.kind_context");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.kind_instance");
