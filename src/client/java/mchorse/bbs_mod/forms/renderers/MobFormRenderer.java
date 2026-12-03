@@ -185,7 +185,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     /** The main texture the mob has on its own, found without drawing it, or {@code null}. */
     public Link getPrimaryTexture()
     {
-        if (MinecraftClient.getInstance().world == null)
+        if (Minecraft.getInstance().level == null)
         {
             return null;
         }

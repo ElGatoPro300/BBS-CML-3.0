@@ -16,7 +16,7 @@ import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
@@ -140,7 +140,7 @@ final class TexturePoseSnapshots
 
         try
         {
-            MatrixCache matrices = FilmAnchorSampler.posedMatrices(replay, tick, MinecraftClient.getInstance().world);
+            MatrixCache matrices = FilmAnchorSampler.posedMatrices(replay, tick, Minecraft.getInstance().level);
             Map<String, Matrix4f> layout = new HashMap<>();
             Matrix4f owner = space(matrices, root, own[1]);
 

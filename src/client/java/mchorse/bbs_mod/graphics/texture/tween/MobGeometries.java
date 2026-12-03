@@ -4,7 +4,7 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobFaceRecorder;
 import mchorse.bbs_mod.forms.renderers.mob.MobRestFaces;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,7 +38,7 @@ final class MobGeometries
         String id = idOf(form);
 
         /* With no world there is no entity to make: that says nothing about the mob, so it is not remembered */
-        if (this.geometries.containsKey(id) || MinecraftClient.getInstance().world == null)
+        if (this.geometries.containsKey(id) || Minecraft.getInstance().level == null)
         {
             return this.geometries.get(id);
         }

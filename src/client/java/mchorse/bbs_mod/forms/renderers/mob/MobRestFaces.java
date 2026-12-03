@@ -1,17 +1,17 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.resources.Link;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.List;
@@ -32,7 +32,7 @@ public final class MobRestFaces
     {
         MobFaceRecorder recorder = new MobFaceRecorder();
 
-        if (MinecraftClient.getInstance().world == null)
+        if (Minecraft.getInstance().level == null)
         {
             return recorder.quads();
         }
@@ -48,11 +48,11 @@ public final class MobRestFaces
 
             Link[] main = {MobDefaultTextureResolver.primary(entity)};
 
-            EntityPreviewRenderHelper.renderEntityTo(entity, new MatrixStack(), 0F, LightmapTextureManager.MAX_LIGHT_COORDINATE, (RenderLayer layer) ->
+            EntityPreviewRenderHelper.renderEntityTo(entity, new PoseStack(), 0F, LightTexture.FULL_BRIGHT, (RenderType layer) ->
             {
                 Identifier texture = MobDefaultTextureResolver.entitySkinTexture(layer);
 
-                if (texture == null || layer.getDrawMode() != VertexFormat.DrawMode.QUADS || !MobDefaultTextureResolver.isEntitySkinLayer(layer))
+                if (texture == null || layer.mode() != VertexFormat.Mode.QUADS || !MobDefaultTextureResolver.isEntitySkinLayer(layer))
                 {
                     return DiscardingVertexConsumer.INSTANCE;
                 }

@@ -42,7 +42,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
      * The matrices of the forms of a replay as they are posed at a tick, its modifiers included, on private copies of the forms.
      * It leaves the pose of the shared models as that tick has it, so it is not to be asked for in the middle of a draw.
      */
-    public static MatrixCache posedMatrices(Replay replay, float tick, World world)
+    public static MatrixCache posedMatrices(Replay replay, float tick, Level world)
     {
         FilmAnchorSampler sampler = new FilmAnchorSampler(null, tick, world);
         Sample sample = sampler.create(replay);
