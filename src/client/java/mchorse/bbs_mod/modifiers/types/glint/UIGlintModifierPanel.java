@@ -234,6 +234,12 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.deterministic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.deterministic"));
         this.pickTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.texture"));
 
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.color, "color_r", "color_g", "color_b", "color_a");
+        this.keyedParams(this.rainbow, "rainbow");
+        this.keyedParams(this.deterministic, "deterministic");
+        this.keyedParams(this.pickTexture, GlintModifier.TEXTURE);
+
         this.mountLayout();
     }
 

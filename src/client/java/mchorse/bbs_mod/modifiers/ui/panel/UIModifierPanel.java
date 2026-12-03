@@ -83,6 +83,8 @@ public abstract class UIModifierPanel extends UIElement
     final List<UIElement> typeControlElements = new ArrayList<>();
     /* Colours of the keyed expressions shown in the trackpads; one per panel (it is not thread-safe, the UI thread only) */
     private final ModifierFormulaHighlighter formulaHighlighter = new ModifierFormulaHighlighter();
+    /* The sections that hold keyed parameters, marked in a timeline */
+    private final ModifierKeyMarkers keyMarkers = new ModifierKeyMarkers();
     /** Stable header rows so filter chrome can be remounted in canonical order. */
     UIElement envelopeRow;
     UIElement scopeRow;
@@ -262,6 +264,19 @@ public abstract class UIModifierPanel extends UIElement
         });
     }
 
+    /**
+     * Tells the key markers which parameters a keyed control writes (toggles, colors, choices: the trackpads wired with
+     * {@link #wireAnimatableTrackpad(UITrackpad, String)} are known already), so its section shows when they have keys.
+     */
+    protected final <T extends UIElement> T keyedParams(T control, String... params)
+    {
+        List<String> list = List.of(params);
+
+        this.keyMarkers.register(control, () -> list);
+
+        return control;
+    }
+
     protected final void addTypeControl(UIElement element)
     {
         if (element == null)
@@ -381,6 +396,8 @@ public abstract class UIModifierPanel extends UIElement
     @Override
     public void render(UIContext context)
     {
+        this.keyMarkers.update(this, this.animatableSink);
+
         if (!Double.isNaN(this.pendingScroll))
         {
             UIScrollView view = this.scrollOwner();
@@ -616,6 +633,8 @@ public abstract class UIModifierPanel extends UIElement
         {
             return;
         }
+
+        this.keyMarkers.register(trackpad, () -> List.of(paramId.get()));
 
         trackpad.expression(
             () -> this.animatableSink != null && this.animatableSink.supportsExpressions()

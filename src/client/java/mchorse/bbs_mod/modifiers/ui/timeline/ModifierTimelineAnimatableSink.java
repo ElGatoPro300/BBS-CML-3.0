@@ -315,6 +315,20 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     }
 
     @Override
+    public boolean hasKeys(String paramId)
+    {
+        if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
+        {
+            return false;
+        }
+
+        String path = this.resolveWritePath(paramId);
+        KeyframeChannel<?> channel = path == null ? null : this.maps.get(path);
+
+        return (channel != null && !channel.isEmpty()) || (path != null && this.maps.hasExpression(path));
+    }
+
+    @Override
     public boolean supportsExpressions()
     {
         return this.modifier != null

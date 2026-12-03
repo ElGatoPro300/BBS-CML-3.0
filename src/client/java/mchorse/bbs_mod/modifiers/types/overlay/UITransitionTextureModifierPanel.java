@@ -105,6 +105,10 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.originReplay = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickReplay());
         this.originReplay.tooltip(description("origin_replay"));
 
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.flashColor, "flash_r", "flash_g", "flash_b");
+        this.keyedParams(this.originReplay, "origin_replay");
+
         this.mountLayout();
     }
 
@@ -283,6 +287,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         }
 
         button.tooltip(description(param));
+        this.keyedParams(button, param);
 
         return button;
     }
@@ -312,6 +317,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         }
 
         strip.tooltip(description(param));
+        this.keyedParams(strip, param);
 
         return strip;
     }
@@ -406,6 +412,8 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         });
 
         toggle.tooltip(description(param));
+
+        this.keyedParams(toggle, param);
 
         return toggle;
     }

@@ -309,7 +309,7 @@ public class UITrailModifierPanel extends UIModifierPanel
 
     private UIToggle boolToggle(IKey label, String param, BiConsumer<TrailModifier, Boolean> write)
     {
-        return new UIToggle(label, false, (b) ->
+        return this.keyedParams(new UIToggle(label, false, (b) ->
         {
             if (this.trail == null)
             {
@@ -324,7 +324,7 @@ public class UITrailModifierPanel extends UIModifierPanel
             {
                 write.accept(this.trail, b.getValue());
             }
-        });
+        }), param);
     }
 
     private UIToggle plainToggle(IKey label, BiConsumer<TrailModifier, Boolean> write)

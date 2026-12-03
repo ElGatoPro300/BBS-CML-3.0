@@ -156,6 +156,11 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.objectMode.option(Icons.LIMB, UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_MEMBERS);
         this.objectMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_TOOLTIP);
 
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.fitType, "fit_type");
+        this.keyedParams(this.space, "offset_space");
+        this.keyedParams(this.objectMode, "object_mode");
+
         this.mountLayout();
     }
 
@@ -185,7 +190,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
 
     private UIToggle boolToggle(IKey label, String param, BiConsumer<ArrayModifier, Boolean> write)
     {
-        return new UIToggle(label, false, (b) ->
+        return this.keyedParams(new UIToggle(label, false, (b) ->
         {
             if (this.array == null)
             {
@@ -200,7 +205,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
             {
                 write.accept(this.array, b.getValue());
             }
-        });
+        }), param);
     }
 
     @Override

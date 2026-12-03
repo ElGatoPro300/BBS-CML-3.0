@@ -297,6 +297,19 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.gradient = new UIOutlineGradientEditor(this);
         this.rainbowGrid = new UIOutlineTransformGrid(this, OutlineGeometryModifier.RAINBOW_TRANSFORM, "rainbow");
 
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.color, "color_r", "color_g", "color_b", "color_a");
+        this.keyedParams(this.rainbowGradient, "rainbow_gradient");
+        this.keyedParams(this.deterministic, "deterministic");
+        this.keyedParams(this.pickTexture, OutlineGeometryModifier.TEXTURE);
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            String prefix = "face_" + face.id + "_";
+
+            this.keyedParams(this.faces.get(face), prefix + "r", prefix + "g", prefix + "b", prefix + "a");
+        }
+
         this.mountLayout();
     }
 

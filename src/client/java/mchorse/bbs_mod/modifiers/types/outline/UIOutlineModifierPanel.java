@@ -151,6 +151,11 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         this.rainbowScale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("rainbow_scale"));
         this.deterministic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("deterministic"));
 
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.color, "color_r", "color_g", "color_b", "color_a");
+        this.keyedParams(this.mode, "rainbow");
+        this.keyedParams(this.deterministic, "deterministic");
+
         this.mountLayout();
     }
 

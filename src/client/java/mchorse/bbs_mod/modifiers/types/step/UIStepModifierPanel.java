@@ -103,6 +103,8 @@ public class UIStepModifierPanel extends UIModifierPanel
     {
         UIToggle toggle = new UIToggle(L10n.lang(StepVariables.PREFIX + id), true, (b) -> this.writeGroup(id, b.getValue()));
 
+        this.keyedParams(toggle, id);
+
         toggle.tooltip(L10n.lang(StepVariables.PREFIX + id + ".description"), Direction.BOTTOM);
         this.groups.put(id, toggle);
         this.accessors.put(id, accessor);

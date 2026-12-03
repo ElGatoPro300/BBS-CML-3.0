@@ -1,6 +1,6 @@
 # Modifier inspector UI (ideas from the particle editor) — blueprint
 
-> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 to MI5 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
+> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 to MI6 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract of the modifier panels), [code-organization.md](code-organization.md) (shared widgets, no god objects), [modifiers-core-blueprint.md](modifiers-core-blueprint.md).
 
 ## 1. Problem
@@ -99,7 +99,7 @@ One phase per request; each compiles (`compileClientJava`), keeps the import ord
 | **MI3** ✅ | **M** | medium | Mode-dependent rows (D-M4) for Outline, Outline Geometry, Glint, Array, Trail and Texture Transition, after confirming in the code which row each mode uses (list written in "MI3 as built"). One new key in 22 languages. | Switching a stored mode removes the rows it does not use; a keyed mode dims them without changing the panel height. |
 | **MI4** ✅ | **L** | low | Split Glint "style" into Color / Motion / Options; review Outline Geometry, Trail and Array and split any section over ~7 rows. New titles in 22 languages. | No modifier section has more than ~7 rows; open/closed state is remembered per new section. |
 | **MI5** ✅ | **M** | medium | `ModifierFormulaHighlighter` from `ModifierMathBuilder`; opt-in highlighter on the trackpad expression; `UIFormulaBox` coloured while unfocused. | A keyed expression and a Math / Replace formula show coloured functions, variables and numbers; an invalid one is still red; no trackpad outside the modifiers changes. |
-| **MI6** | **M** | medium | Widget → param registry, `UISection#badge(int)`, live accent and count on the sections in the timeline. | A section with keyed params shows a coloured header and their number; adding or removing a key updates it; the form editor shows no marker. |
+| **MI6** ✅ | **M** | medium | Widget → param registry, `UISection#badge(int)`, live accent and count on the sections in the timeline. | A section with keyed params shows a coloured header and their number; adding or removing a key updates it; the form editor shows no marker. |
 | **MI7** | **L** | low | Closure: `how-to-modifier.md` (use the strip, the axis helper and `refreshModeRows` in new panels), README row, in-game checklist (section 8). | Docs updated; the checklist is ready for the user. |
 
 ### MI1 as built
@@ -165,6 +165,16 @@ Every modifier section was counted; the ones over ~7 rows were split, each part 
 - **Formula field, opt-in:** `Textbox#setHighlighter(...)` draws the text with the colours while the field is not focused (typing shows the plain text and the cursor as before). `UIFormulaBox` sets it only while the formula is valid and names no unknown variable, so an invalid formula stays red.
 - The particle `UIMolangExpression` was left as it is (out of the scope of this series), although it could use `SyntaxLine` later.
 - No strings. `compileClientJava` passes; not seen in game (the colours of the default style to check on a keyed expression and in Math / Replace).
+
+### MI6 as built
+
+- **`ModifierAnimatableSink#hasKeys(paramId)`** (default false; the timeline sink answers from the channel on the write path of the parameter: keys, or a field expression).
+- **`modifiers/ui/panel/ModifierKeyMarkers`** (one per panel): controls registered with the parameters they write; every 250 ms while the panel is drawn it counts, per nearest `UISection` under the panel, the **controls** with keys (a color is one control, four channels), puts the accent (primary color) and the count on those sections and clears the ones that no longer have any. Refreshing while drawn means a key added, moved or removed anywhere (dope sheet, undo) shows without the editors telling the panel. No sink (form editor): nothing is marked (P-D).
+- **Registration:** `wireAnimatableTrackpad` registers every keyed trackpad (limb weight and Shake limb phase follow the focused limb through their supplier). `UIModifierPanel#keyedParams(control, params...)` for the rest, used in the shared toggle helpers (Array, Color, Trail, Texture Transition), the color pickers, the keyed choices (Material culling, Array fit type / offset space / object mode, Outline mode → `rainbow`, Texture Transition mode / PBR format / origin source), the keyed switches (Glint, Outline, Outline Geometry, Step groups, Overlay "hide below") and the texture pickers (Glint, Outline Geometry), the flash color and the origin replay.
+- **`UISection`:** `badge(int)`, `clearAccent()`, `hasAccent()`; the accent bar keeps a title given its own color (the dimmed ones of MI3).
+- **Badge meaning (P-C):** controls with any key on their track, not only at the playhead, so it does not change while scrubbing.
+- **Not counted:** the colors of a custom outline gradient (the picker edits the stop that is picked, so it has no fixed parameters) and the per-binding rows of replay bindings (their own section chrome).
+- No strings. `compileClientJava` passes; not seen in game.
 
 ## 7. Open points
 

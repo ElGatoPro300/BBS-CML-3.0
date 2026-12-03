@@ -125,6 +125,9 @@ public class UIMaterialModifierPanel extends UIModifierPanel
         clearMaterial.relative(this.materialRow).x(1F, -20).y(0).wh(20, 20);
         this.materialRow.add(this.pickMaterial, clearMaterial);
 
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.culling, "culling");
+
         this.mountLayout();
     }
 

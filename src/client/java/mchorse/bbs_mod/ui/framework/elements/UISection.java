@@ -296,6 +296,28 @@ public class UISection extends UIElement
         return this;
     }
 
+    /** Changes the number of the accent bar without touching its color; {@code -1} hides it. */
+    public UISection badge(int badgeCount)
+    {
+        this.badgeCount = badgeCount;
+
+        return this;
+    }
+
+    /** Back to the plain header bar. */
+    public UISection clearAccent()
+    {
+        this.hasAccent = false;
+        this.badgeCount = -1;
+
+        return this;
+    }
+
+    public boolean hasAccent()
+    {
+        return this.hasAccent;
+    }
+
     private void restoreExpandedState()
     {
         this.restoreExpandedState(true);
@@ -521,6 +543,9 @@ public class UISection extends UIElement
         int textX = bar.x + 8;
         String text = font.limitToWidth(title.label.get(), Math.max(8, labelEndLimit - textX));
 
-        context.batcher.textShadow(text, textX, textY, hover ? Colors.WHITE : 0xFFEAEAEA);
+        /* A title given its own color (a dimmed one) keeps it */
+        int color = title.color != Colors.WHITE ? title.color : (hover ? Colors.WHITE : 0xFFEAEAEA);
+
+        context.batcher.textShadow(text, textX, textY, color);
     }
 }
