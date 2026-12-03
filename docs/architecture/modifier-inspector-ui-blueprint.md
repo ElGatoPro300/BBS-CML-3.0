@@ -1,6 +1,6 @@
 # Modifier inspector UI (ideas from the particle editor) — blueprint
 
-> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 to MI6 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
+> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. **All phases implemented (MI1–MI7 ✅); in-game verification pending** (checklist in section 8).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract of the modifier panels), [code-organization.md](code-organization.md) (shared widgets, no god objects), [modifiers-core-blueprint.md](modifiers-core-blueprint.md).
 
 ## 1. Problem
@@ -100,7 +100,7 @@ One phase per request; each compiles (`compileClientJava`), keeps the import ord
 | **MI4** ✅ | **L** | low | Split Glint "style" into Color / Motion / Options; review Outline Geometry, Trail and Array and split any section over ~7 rows. New titles in 22 languages. | No modifier section has more than ~7 rows; open/closed state is remembered per new section. |
 | **MI5** ✅ | **M** | medium | `ModifierFormulaHighlighter` from `ModifierMathBuilder`; opt-in highlighter on the trackpad expression; `UIFormulaBox` coloured while unfocused. | A keyed expression and a Math / Replace formula show coloured functions, variables and numbers; an invalid one is still red; no trackpad outside the modifiers changes. |
 | **MI6** ✅ | **M** | medium | Widget → param registry, `UISection#badge(int)`, live accent and count on the sections in the timeline. | A section with keyed params shows a coloured header and their number; adding or removing a key updates it; the form editor shows no marker. |
-| **MI7** | **L** | low | Closure: `how-to-modifier.md` (use the strip, the axis helper and `refreshModeRows` in new panels), README row, in-game checklist (section 8). | Docs updated; the checklist is ready for the user. |
+| **MI7** ✅ | **L** | low | Closure: `how-to-modifier.md` (use the strip, the axis helper and `refreshModeRows` in new panels), README row, in-game checklist (section 8). | Docs updated; the checklist is ready for the user. |
 
 ### MI1 as built
 
@@ -187,7 +187,18 @@ Every modifier section was counted; the ones over ~7 rows were split, each part 
 
 ## 8. Verification list (in game, pending)
 
-Filled in at MI7.
+Compilation and parity were checked at every phase; none of this was looked at on screen. Tick each one when verified.
+
+- [ ] **1. Axis colors.** Array offsets, Outline Geometry gradient and rainbow grids, the second rotation of a Transform Overlay and the origin of Texture Transition are red / green / blue.
+- [ ] **2. Icon strips.** Each strip of MI2 shows its four or fewer icons, the selected one marked; the tooltip of each icon gives its name and the description of the choice. The weak icons (multiply, intersect, rainbow, distance spacing) read well enough, or are named to change.
+- [ ] **3. Strips keep the data.** A keyed strip (Material culling, Array fit type, Texture Transition mode) keys at the playhead in a film; a stored one stores. A film and a form saved before the series load the same.
+- [ ] **4. Rows by mode, stored.** Form editor: Outline gradient hides color and rainbow rows; Outline Geometry shows only the sections of its mode; Trail life rows follow "limit life"; Glint rainbow speed follows the rainbow.
+- [ ] **5. Rows by mode, keyed.** In a film the same rows are dimmed (grey label, tooltip) instead, still editable, and the panel does not jump while scrubbing across keys of different modes. Texture Transition dims per mode.
+- [ ] **6. Short sections.** Glint (Color, Motion), Material (Material, PBR channels), Trail (Copies, Life), Outline Geometry (Rainbow, Rainbow transform); open / closed state is remembered.
+- [ ] **7. Colored formulas.** A keyed expression in a trackpad and a Math / Replace formula show colored functions, `var` / `bbs` and numbers; a long one is cut cleanly; an invalid one is red; typing shows the plain text and the cursor.
+- [ ] **8. Key markers.** In a film a section with keyed controls has the accent and the count; adding, removing or undoing a key updates it within a moment; the form editor shows none; a dimmed section title keeps its grey.
+- [ ] **9. Languages.** The new strings ("not used in the current mode", "Life", "PBR channels") in a few languages, including a right-to-left one.
+- [ ] **10. Narrow dock.** At the narrowest inspector width the strips, colored formulas and badges still fit.
 
 ## 9. Risks and limits
 

@@ -411,6 +411,17 @@ From now on, a type with several parameters that belong to **different categorie
 - Rows that appear and disappear are rebuilt inside their section (a hidden row keeps its room), only when what they show changes, and then `relayoutInspectorKeepingScroll()`.
 - Examples: `UIArrayModifierPanel`, `UITrailModifierPanel`, `UITransitionTextureModifierPanel`.
 
+## Inspector widgets of a modifier panel (found with the inspector UI series)
+
+The particle editor patterns adopted in [modifier-inspector-ui-blueprint.md](modifier-inspector-ui-blueprint.md); a new panel uses them from the start.
+
+- **Short choices are icon strips.** A choice of up to four options, each with an icon that means it, is a `UIModifierChoiceStrip` (`option(Icon, IKey)`), in `UI.labelRow` like any value. It replaces a `UICirculate` as it is (same value and callback, the panel keeps its own write) and its `.tooltip(...)` becomes the description under every option. Long or abstract lists (blend modes, PBR formats) stay `UICirculate`.
+- **Axes are colored.** Every X / Y / Z triple goes through `ModifierAxisFields.tint(x, y, z)` (red, green, blue). Do not set `textbox.setColor` by hand.
+- **Rows follow the mode.** Keep a reference to each row and lay the section out with `ModifierModeRows` (one per panel): `layout(section, order, shown)` **leaves out** rows a **stored** mode does not use (it says whether anything changed; relayout only then), `dim(true, rows...)` greys the label of rows a **keyed** mode does not use, which stay editable and keep their place. A whole section goes through `showsTypeControl(UIElement)` and `remountTypeControls()`.
+- **Sections stay short.** About seven rows at most; split by what the user is doing (see "Group the parameters of the panel").
+- **Formulas are colored.** A keyed trackpad wired with `wireAnimatableTrackpad` already gets the `ModifierFormulaHighlighter`; a formula field is a `UIFormulaBox`. Nothing to add.
+- **Say what each keyed control writes.** Trackpads wired with `wireAnimatableTrackpad` are known; every other keyed control (toggle, color, keyed choice, texture picker) is registered with `keyedParams(control, params...)`, so its section is marked when it has keys in a timeline. Do it in the helper that builds the control when there is one.
+
 ## Reference difficulty notes (catalog sketch)
 
 Use as **starting labels**; revise when implementation proves otherwise.
@@ -769,6 +780,7 @@ A type whose sheet needs something the generic loop cannot give (the Action Over
 | 2026-10-25 | Draw routes of a modifier that repaints a form (own program, layer replacement, queued draws) from the Enchant Glint |
 | 2026-10-27 | A modifier that changes the time of other modifiers or values (stack order, resample or hold, targets without a scope per kind) from the Step Interpolation |
 | 2026-11-01 | The time a modifier reads its own keys at: the universal `time` rule target (`readsOwnTime`), where the walks read it, order against the Step; Overlays also live in animation states |
+| 2026-12-03 | Inspector widgets of a modifier panel: icon strips, axis colors, rows by mode, short sections, colored formulas, key markers (modifier inspector UI series) |
 
 ## The clock of a live form
 
