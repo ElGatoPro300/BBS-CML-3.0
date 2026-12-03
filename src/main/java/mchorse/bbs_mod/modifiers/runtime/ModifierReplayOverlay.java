@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.overlay.OverlayTextureLayers;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOwnTime;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -25,6 +26,7 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.step.StepTimeline;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.pose.Pose;
 
 import java.util.HashMap;
@@ -330,6 +332,27 @@ public final class ModifierReplayOverlay
      * e.g. {@code 0/transform}).
      */
     public static void applyPropertyOverlays(
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers
+    )
+    {
+        /* A pass starts with no texture layers; the preview of the form editor takes away the ones of the state it showed */
+        if (form != null && context != null)
+        {
+            OverlayTextureLayers.clear(form, context == ModifierKeyframeContext.FILM_REPLAY ? ValueLink.Layer.REPLAY : ValueLink.Layer.STATE);
+        }
+
+        stackPropertyOverlays(form, context, maps, tick, contextModifiers);
+    }
+
+    /**
+     * {@link #applyPropertyOverlays} over the texture layers already there: the animation states of a form run one after another,
+     * each on top of the ones before it, and take their layers away together once the form is drawn.
+     */
+    public static void stackPropertyOverlays(
         Form form,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,

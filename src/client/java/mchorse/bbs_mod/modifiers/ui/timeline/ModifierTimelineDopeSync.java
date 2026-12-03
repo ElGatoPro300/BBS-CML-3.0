@@ -326,7 +326,7 @@ final class ModifierTimelineDopeSync
             return;
         }
 
-        if (ModifierKeyframePaths.isPoseTrackPath(sheet.id))
+        if (ModifierKeyframePaths.isOverlayTrackPath(sheet.id))
         {
             this.host.onModified();
 
@@ -576,7 +576,7 @@ final class ModifierTimelineDopeSync
             && !ModifierKeyframePaths.isScopePath(sheet.id)
             && !ModifierKeyframePaths.isTargetPath(sheet.id)
             && !ModifierKeyframePaths.isReplayPath(sheet.id)
-            && !ModifierKeyframePaths.isPoseTrackPath(sheet.id)
+            && !ModifierKeyframePaths.isOverlayTrackPath(sheet.id)
             && !ModifierKeyframePaths.isFloatCompanionPath(sheet.id);
     }
 }

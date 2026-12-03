@@ -480,6 +480,25 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     }
 
     @Override
+    public int readChoice(String paramId, int formDefault)
+    {
+        if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
+        {
+            return formDefault;
+        }
+
+        ModifierKeyframeResolver.ChoiceBlend blend = ModifierKeyframeResolver.resolveChoiceBlend(
+            this.context,
+            this.maps,
+            this.resolveWritePath(paramId),
+            this.activeTick(),
+            formDefault
+        );
+
+        return blend.mix() < 0.5F ? blend.from() : blend.to();
+    }
+
+    @Override
     public boolean readBoolean(String paramId, boolean formDefault)
     {
         if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())

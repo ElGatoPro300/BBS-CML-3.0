@@ -143,7 +143,7 @@ public final class MobEffectDraw
         MobDrawSpec silhouette = new MobDrawSpec(
             SoftFlatDraw.copyOf(draw.stack()), draw.light(), draw.overlay(), draw.target(), null, draw.baked(), draw.delta(),
             null, false, draw.ui(), draw.values(), draw.pose().copy(), draw.poseOverlay().copy(), draw.texture(),
-            draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion()
+            draw.only(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion()
         );
 
         try (RenderStateGuard guard = new RenderStateGuard())
@@ -170,7 +170,7 @@ public final class MobEffectDraw
         try (MobCapture ignored = capture.open())
         {
             Runnable record = () -> this.withEntityState(draw, () ->
-                EntityPreviewRenderHelper.renderEntityTo(this.host.entity(), draw.stack(), draw.delta(), draw.light(), MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture())));
+                EntityPreviewRenderHelper.renderEntityTo(this.host.entity(), draw.stack(), draw.delta(), draw.light(), MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture(), draw.only())));
 
             if (draw.limbs() == null)
             {
@@ -315,7 +315,7 @@ public final class MobEffectDraw
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
+                if (draw.texture() != null && MobDefaultTextureResolver.replaces(layer, draw.only()))
                 {
                     bindTexture(draw.texture());
                     bound[0] = true;
@@ -329,7 +329,7 @@ public final class MobEffectDraw
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
+            if (draw.texture() != null && MobDefaultTextureResolver.replaces(layer, draw.only()))
             {
                 bindTexture(draw.texture());
                 bound[0] = true;
@@ -538,7 +538,7 @@ public final class MobEffectDraw
             return;
         }
 
-        EntityPreviewRenderHelper.renderEntityTo(this.host.entity(), draw.stack(), draw.delta(), light, MobDefaultTextureResolver.filterProvider(consumers, draw.texture()));
+        EntityPreviewRenderHelper.renderEntityTo(this.host.entity(), draw.stack(), draw.delta(), light, MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()));
     }
 
     private boolean isPlain(MobDrawSpec draw)

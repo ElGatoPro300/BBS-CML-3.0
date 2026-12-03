@@ -206,7 +206,7 @@ public interface IUIKeyframeGraph
         int index = sheet.channel.insert(tick, value, !batch);
         Keyframe keyframe = sheet.channel.get(index);
 
-        if (!hadKeyframe && keyframe != null && BBSSettings.shouldApplyDefaultKeyframeInterpolation())
+        if (!hadKeyframe && keyframe != null && !sheet.channel.holdsChoices() && BBSSettings.shouldApplyDefaultKeyframeInterpolation())
         {
             keyframe.getInterpolation().setInterp(BBSSettings.getDefaultKeyframeInterpolation());
         }

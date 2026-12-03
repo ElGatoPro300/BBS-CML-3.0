@@ -182,6 +182,19 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         return MobDefaultTextureResolver.resolve(this.entity, this.form);
     }
 
+    /** The main texture the mob has on its own, found without drawing it, or {@code null}. */
+    public Link getPrimaryTexture()
+    {
+        if (MinecraftClient.getInstance().world == null)
+        {
+            return null;
+        }
+
+        this.ensureEntity();
+
+        return this.entity == null ? null : MobDefaultTextureResolver.primary(this.entity);
+    }
+
     @Override
     public List<String> getBones()
     {
@@ -261,29 +274,48 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
+        this.entity = createEntity(this.form);
+    }
+
+    /** A new entity of the mob of a form, with its data, or {@code null} when there is none to make. */
+    public static Entity createEntity(MobForm form)
+    {
+        String id = form.mobID.get();
+        boolean slim = form.slim.get();
         CompoundTag compound = new CompoundTag();
 
         try
         {
-            compound = TagParser.parseCompoundFully(nbt);
+            compound = TagParser.parseCompoundFully(form.mobNBT.get());
         }
         catch (Exception e)
         {}
 
-        this.entity = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id)).create(Minecraft.getInstance().level, EntitySpawnReason.LOAD);
+        Entity entity = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id)).create(Minecraft.getInstance().level, EntitySpawnReason.LOAD);
 
-        if (this.entity == null && this.form.isPlayer())
+        if (entity == null && form.isPlayer())
         {
-            this.entity = new PlayerAnimationEntity(Minecraft.getInstance().level, slim ? SLIM : WIDE);
+            entity = new PlayerAnimationEntity(Minecraft.getInstance().level, slim ? SLIM : WIDE);
         }
 
-        if (this.entity != null)
+        if (entity != null)
         {
             compound.putString("id", id);
-            ValueInput readView = TagValueInput.create(ProblemReporter.DISCARDING, this.entity.registryAccess(), compound);
-            this.entity.load(readView);
-            this.entity.noPhysics = true;
+            ValueInput readView = TagValueInput.create(ProblemReporter.DISCARDING, entity.registryAccess(), compound);
+            entity.load(readView);
+            entity.noPhysics = true;
         }
+
+        return entity;
+    }
+
+    /**
+     * The main texture of the mob when {@code texture}, the one the form shows, is only what the modifiers lay over it: the
+     * other layers of the mob keep their own then. {@code null} for a texture of the form's own, which takes the place of all.
+     */
+    private Link laidOver(Link texture)
+    {
+        return texture != null && this.form.texture.getUnlayered() == null ? this.getPrimaryTexture() : null;
     }
 
     @Override
@@ -318,10 +350,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
         Link customTexture = this.form.texture.get();
+        Link only = this.laidOver(customTexture);
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            if (customTexture != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
+            if (customTexture != null && MobDefaultTextureResolver.replaces(layer, only))
             {
                 BBSModClient.getTextures().bindTexture(customTexture);
             }
@@ -338,7 +371,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
             {
-                MultiBufferSource uiConsumers = MobDefaultTextureResolver.filterProvider(consumers, customTexture);
+                MultiBufferSource uiConsumers = MobDefaultTextureResolver.filterProvider(consumers, customTexture, only);
 
                 EntityPreviewRenderHelper.renderEntityTo(this.entity, stack, context.getTransition(), LightTexture.FULL_BRIGHT, uiConsumers);
                 consumers.endBatch();
@@ -578,12 +611,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         float contextOpacity = (context.color >>> 24) / 255F;
         float outlineFactor = contextOpacity <= 0F ? 0F : groupTint.a / contextOpacity;
         boolean dragon = this.form.mobID.get().equals("minecraft:ender_dragon");
+        Link texture = this.form.texture.get();
+        Link only = this.laidOver(texture);
 
         if (invisible)
         {
             this.effectDraw.drawWithoutBody(new MobDrawSpec(
                 context.stack, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, null, false, context.ui,
-                MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), this.form.texture.get(), dragon,
+                MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(), texture, only, dragon,
                 null, ColorPassPlan.EMPTY, bounds, null, -1, limbFilter, motion
             ));
 
@@ -595,7 +630,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             PoseStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDrawSpec draw = new MobDrawSpec(
                 queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, false, context.ui,
-                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), dragon,
+                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), texture, only, dragon,
                 GlintModifierPlans.bodyTableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion
             );
 
@@ -612,7 +647,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             PoseStack queued = SoftFlatDraw.copyOf(context.stack);
             MobDrawSpec draw = new MobDrawSpec(
                 queued, context.light, context.overlay, context.entity, null, groupBaked, stepDelta, groupTint, SoftOpacityPolicy.writesDepth(groupTint.a), context.ui,
-                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), dragon,
+                MobAnimationValues.of(this.form), pose.copy(), this.form.poseOverlay.get().copy(), texture, only, dragon,
                 GlintModifierPlans.bodyTableOf(this.form), SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion
             );
 
@@ -632,7 +667,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         MobDrawSpec live = new MobDrawSpec(
             context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, groupBaked, stepDelta,
             groupTinted ? groupTint : null, false, context.ui, MobAnimationValues.of(this.form), pose, this.form.poseOverlay.get(),
-            this.form.texture.get(), dragon, picking ? null : GlintModifierPlans.bodyTableOf(this.form),
+            texture, only, dragon, picking ? null : GlintModifierPlans.bodyTableOf(this.form),
             SoftTransparencyBrightness.plan(colors, groupTint.a), bounds, null, -1, limbFilter, motion
         );
 
