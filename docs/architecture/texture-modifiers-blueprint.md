@@ -1,6 +1,6 @@
 # Texture modifiers (Texture Overlay, Texture Transition) — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-01); nothing implemented.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-01). TX1 to TX4, TX5-0 answered, TX5a to TX5d and TX6 to TX8 implemented (✅ in the table of section 6); the in-game checklist of section 8 is pending.** Phases **TX1–TX8** with TX5 split into TX5-0 / a / b / c / d (section 6), one per request. Revised 2026-12-01: materials included, owner-box space, Pose snapshot track. Written from a read of the code and of the BBSPPP fork, nothing run in game.
 > Related: [overlay-modifiers-blueprint.md](overlay-modifiers-blueprint.md) (the Overlay category, per-target tracks, limb selector without bones), [modifiers-rule-time-blueprint.md](modifiers-rule-time-blueprint.md) (the universal `time` target), [color-mask-replay-space-blueprint.md](color-mask-replay-space-blueprint.md) (a volume placed at the position of a replay), [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md).
 > Reference code: BBSPPP (`https://github.com/Gbeic/BBSPPP`, MIT, credited in `src/main/resources/licenses/BBSPPP.md`). It was read in full: it has **no tween parameter that 3.0 lacks** (3.0 added `replace`, `edge hardness`, the PBR format and block sizes 1–64 on top of it). The only thing the fork has and 3.0 does not is the audio `.srt` export, which is unrelated and not part of this blueprint.
 
@@ -49,7 +49,7 @@ The texture track of the form goes back to being **only a texture property** (as
 ## 5. Design
 
 **Domain (`src/main`, no `net.minecraft`).**
-- `TextureOverlayModifier` / `TextureTransitionModifier` and their types in `modifiers/overlay/` (registered in `BuiltInModifierTypes`, `supportsStack(REPLAY, STATE)`, `readsOwnTime()` default). Common parameters `enabled`, `envelope` (opacity of the layer, keyed) and, per target, the keyed Link track. Transition parameters (keyed, held where discrete): `mode`, `origin_x/y/z`, `flash`, `flash_color`, `reverse`, `replace`, `block_size`, `edge_hardness`, `pbr_glow`, `pbr_glow_strength`, `pbr_format`, `use_below`, plus `origin_source` and `origin_replay` (TX7).
+- `OverlayTextureModifier` (TX1, id `bbs:overlay_texture`) / the Transition (TX3) and their types in `modifiers/overlay/` (registered in `BuiltInModifierTypes`, `supportsStack(REPLAY, STATE)`, `readsOwnTime()` default). Common parameters `enabled`, `envelope` (opacity of the layer, keyed) and, per target, the keyed Link track. Transition parameters (keyed, held where discrete): `mode`, `origin_x/y/z`, `flash`, `flash_color`, `reverse`, `replace`, `block_size`, `edge_hardness`, `pbr_glow`, `pbr_glow_strength`, `pbr_format`, `use_below`, plus `origin_source` and `origin_replay` (TX7).
 - `TextureLayer` (pure record: target id, `Link` image `a`, `b`, segment progress, settings snapshot) and `TextureRecipe` (ordered layers of one target + shared space). Pure maths of composition (alpha-over, replace, PBR companions following the winning layer) in a domain helper with a check script.
 - `TransitionSpace` (domain): origin, reach, and the mapping from a target's texel to a point in the shared space. Implemented over `TextureCoordinates`.
 
@@ -65,20 +65,180 @@ The texture track of the form goes back to being **only a texture property** (as
 
 One phase per request; each compiles, its checks pass, and it is checked in game before the next. Level: **L** low / **M** medium / **H** high / **VH** very high.
 
-| Phase | Level | Content | Done when |
-|---|---|---|---|
-| **TX1** | **H** | **Texture Overlay, replace composition.** Category entry, type, per-form and per-material keyed Link tracks (`texture/<targetId>[/<material>]`), Form and Limb scopes (no bones), the Link layer hook in the property pass, last-non-null-wins per target, `envelope` as a gate (>= 0.5, as the pose overlay texture), strings (22 languages), `time` check, gate check. No pixels generated. | A texture track of a modifier changes the texture of the owner form and of a body part, in a film and in an animation state; the base track under it still works when the modifier is off. |
-| **TX2** | **VH** | **Composition in one pass.** `TextureLayer` / `TextureRecipe`, alpha-over with `envelope` as opacity, `use_below`, PBR companions, recipe-keyed slots, pixels only when needed, runtime-link sources solved by the recipe. Pure check of the composition. | Two layers composite with alpha; a plain replace layer costs no pixels; no texture leak across many frames. |
-| **TX3** | **H** | **Texture Transition (non-spatial modes).** The modifier with the keyed parameters; color blend and pixel dissolve over the segment window of its own tracks; held-dissipation rule moved from `KeyframeSegment`; duration follows the keys. | Moving two keys changes the transition length; two Transitions stacked behave as D-X2; Variables can drive a parameter. |
-| **TX4** | **M** | **Dissipation on model forms (own space).** Dissipation, flash, reverse, replace, edge hardness, PBR glow; origin numbers, keyed; origin quantization and cached thresholds; the picker as a helper. Uses the map of each model form as today. | A dissipation on the owner form and on a body part that is a model form, each on its own box. |
-| **TX5-0** | **M** (read-only) | Settle P-F: how to get the `partToOwner` of every part **at a given tick without drawing** (candidates: the form/pose evaluation the Trail freeze already runs at a shifted tick, `TrailCopies.ShiftedFrames`; or a capture made in the editor when the snapshot key is added and stored in the key). Also read how mesh materials reach `ModelBindingGeometry`. Findings written here. | P-F answered with the code that backs it. |
-| **TX5a** | **VH** | **Shared space for model forms.** The **reach fix** (shared farthest texel across targets), the rest-pose chain (bone binding, `BodyPart.transform`, form transform) into the owner box, origin numbers beyond 0..1, body parts that are model forms; the **per-material maps** (material on `SurfaceTriangle`, map per model + material + size) and the material tracks. | One origin makes a wave that crosses the owner form and its body parts, materials included, and ends at the end of the segment (not at 55 %). |
-| **TX5b** | **M** | `PlaneTextureCoordinates` for billboard and extruded forms in the same space. | A billboard part joins the wave. |
-| **TX5c** | **H** | The **Pose snapshot** track (D-X12): keys re-capture the matrices, held between keys, cached; editor affordance to add a snapshot at the playhead. | Keys change where the wave places each part; scrubbing and export give the same frames. |
-| **TX5d** | **H** (optional, can follow later) | A mob adapter (vanilla `ModelPart` cubes). Forms with no provider keep the 2D fallback, documented. | A mob part joins the wave. |
-| **TX6** | **M** | **Remove the tween from the texture track:** `TextureTweenSettings` out of `Keyframe`, the hooks in `KeyframeSegment`, `KeyframeChannel`, `FormProperties`, `UILinkKeyframeFactory`, `UITextureTweenControls`, `TextureTweenBridge`; the track is a plain Link property again. No migration (D-X9). | The texture track keys have no tween fields; build and old films load. |
-| **TX7** | **H** | **Origin = position of a replay** (D-X8c): keyed `origin_replay`, world to root-space conversion with `FilmReplayPlaces`, quantized origin, per-instance slots, notice outside films or with a missing replay. | A dissipation grows from another actor's position; cost stays bounded while that replay moves. |
-| **TX8** | **L** | Closure: how-to, rows in `how-to-modifier.md`, README line, checklist (section 8), table of limits. | Checklist verified in game. |
+| Phase | Level | Claude effort | Content | Done when |
+|---|---|---|---|---|
+| **TX1** ✅ | **H** | high | **Texture Overlay, replace composition.** Category entry, type, per-form and per-material keyed Link tracks (`texture/<targetId>[/<material>]`), Form and Limb scopes (no bones), the Link layer hook in the property pass, last-non-null-wins per target, `envelope` as a gate (>= 0.5, as the pose overlay texture), strings (22 languages), `time` check, gate check. No pixels generated. | A texture track of a modifier changes the texture of the owner form and of a body part, in a film and in an animation state; the base track under it still works when the modifier is off. |
+| **TX2** ✅ | **VH** | xhigh | **Composition in one pass.** `TextureLayer` / `TextureRecipe`, alpha-over with `envelope` as opacity, `use_below`, PBR companions, recipe-keyed slots, pixels only when needed, runtime-link sources solved by the recipe. Pure check of the composition. | Two layers composite with alpha; a plain replace layer costs no pixels; no texture leak across many frames. |
+| **TX3** ✅ | **H** | high | **Texture Transition (non-spatial modes).** The modifier with the keyed parameters; color blend and pixel dissolve over the segment window of its own tracks; held-dissipation rule moved from `KeyframeSegment`; duration follows the keys. | Moving two keys changes the transition length; two Transitions stacked behave as D-X2; Variables can drive a parameter. |
+| **TX4** ✅ | **M** | medium | **Dissipation on model forms (own space).** Dissipation, flash, reverse, replace, edge hardness, PBR glow; origin numbers, keyed; origin quantization and cached thresholds; the picker as a helper. Uses the map of each model form as today. | A dissipation on the owner form and on a body part that is a model form, each on its own box. |
+| **TX5-0** ✅ | **M** (read-only) | medium | Settle P-F: how to get the `partToOwner` of every part **at a given tick without drawing** (candidates: the form/pose evaluation the Trail freeze already runs at a shifted tick, `TrailCopies.ShiftedFrames`; or a capture made in the editor when the snapshot key is added and stored in the key). Also read how mesh materials reach `ModelBindingGeometry`. Findings written here. | P-F answered with the code that backs it. |
+| **TX5a** ✅ | **VH** | xhigh | **Shared space for model forms.** The **reach fix** (shared farthest texel across targets), the rest-pose chain (bone binding, `BodyPart.transform`, form transform) into the owner box, origin numbers beyond 0..1, body parts that are model forms; the **per-material maps** (material on `SurfaceTriangle`, map per model + material + size) and the material tracks; a map for **scene models** (glTF, FBX). | One origin makes a wave that crosses the owner form and its body parts, materials included, and ends at the end of the segment (not at 55 %). |
+| **TX5b** ✅ | **M** | medium | `PlaneTextureCoordinates` for billboard and extruded forms in the same space. | A billboard part joins the wave. |
+| **TX5c** ✅ | **H** | high | The **Pose snapshot** track (D-X12): keys re-capture the matrices, held between keys, cached; editor affordance to add a snapshot at the playhead. | Keys change where the wave places each part; scrubbing and export give the same frames. |
+| **TX5d** ✅ | **H** (optional, can follow later) | high | A mob adapter (vanilla `ModelPart` cubes). Forms with no provider keep the 2D fallback, documented. | A mob part joins the wave. |
+| **TX6** ✅ | **M** | medium | **Remove the tween from the texture track:** `TextureTweenSettings` out of `Keyframe`, the hooks in `KeyframeSegment`, `KeyframeChannel`, `FormProperties`, `UILinkKeyframeFactory`, `UITextureTweenControls`, `TextureTweenBridge`; the track is a plain Link property again. No migration (D-X9). | The texture track keys have no tween fields; build and old films load. |
+| **TX7** ✅ | **H** | high | **Origin = position of a replay** (D-X8c): keyed `origin_replay`, world to root-space conversion with `FilmReplayPlaces`, quantized origin, per-instance slots, notice outside films or with a missing replay. | A dissipation grows from another actor's position; cost stays bounded while that replay moves. |
+| **TX8** ✅ | **L** | low | Closure: how-to, rows in `how-to-modifier.md`, README line, checklist (section 8), table of limits. | Checklist verified in game. |
+
+### TX1 as built
+
+- **Classes** (`modifiers/overlay/`): `OverlayTextureModifier`, `OverlayTextureModifierType` (`bbs:overlay_texture`, Overlay category, Form and Limb scopes), `OverlayTextureTracks` (ids, paths, sampling), `OverlayTextureApplier`, `OverlayTextureLayers`, `OverlayTextureVariables`. Client: descriptor, panel without controls of its own, `ModifierTextureTrackSheets`.
+- **Layer hook:** `ValueLink` has two transient layer slots (REPLAY, STATE; the state one wins) that `get()` reads above the runtime and stored value. Nothing is written to the value, so switching the modifier off brings the base track back. A film pass clears its slot before walking the stack; animation states stack (`stackPropertyOverlays`) and `StatePlayer#resetValues` clears their slot, except while a Trail copy holds the form. TX2 replaces what is put in the slot (a generated image), not the slot.
+- **Track ids:** the `self` id of the form (`self`, `bp/<uid>/self`), plus `/<ValueMaterials.key(material)>` for a material.
+- **Pass-through (P-D):** no keys, before the first key, or a key with no image leaves what is below. An inserted key starts with no image.
+- **Gate (replaced by TX2, see below):** `weight × envelope × state blend >= 0.5`; the last layer of the stack with an image won.
+- **Advisory:** a form with no texture of its own shows the type-specific incompatibility notice; its body parts can still be reached.
+- **Check:** `python tools/check_overlay_texture.py` (runs inside the client; Gradle exits 0 either way, so read the PASS / FAIL line).
+- **Not covered by TX1:** alpha composition and `envelope` as opacity (TX2); the texture track of the form still has its tween options until TX6.
+
+### TX2 as built
+
+- **Domain** (`utils/keyframes/texture/`): `TextureLayer` (image, opacity in 255 steps, `useBelow`), `TextureLayerStack` (film layers under state layers, one per modifier, so laying twice in a frame adds nothing), `TextureRecipe` (drops what cannot be seen), `TextureComposition` (texel maths and the one-pass loop), `TextureResult` (what to draw with, and the **foundation** it is a variant of). `TextureTweenBridge.Evaluator#compose` is the way to the client.
+- **When it happens:** `ValueLink` keeps the layers and mixes **when the texture is read** (`get()`), so the image underneath is the one of that moment, a tween of the base track included.
+- **Client** (`graphics/texture/tween/`): `TextureRuntimeSlots` (the 64-slot pool, now shared by tweens and mixes; a dropped slot also drops the extruded mesh), `TextureLayerComposer` (one slot per recipe), `TextureLayerFallbacks`.
+- **Parameter `use_below`** (keyed, Variables target), **on by default**: an Overlay paints over. On: transparent texels show what is below. Off: the image takes its place, transparency included, and an intensity under 1 fades from one to the other.
+- **`envelope`** (times scope weight and state blend) is the opacity.
+- **No texels made** when a layer is full and either `use_below` is off or the image has no transparent texel: the image's own link is returned.
+- **Nothing underneath** (a texture the form does not set): the model's texture, the material's own, or the mob's main texture; other forms are transparent there.
+- **Materials of a model:** a mix on the main texture leaves them with their own textures (D-X6); an image that covers everything counts as the texture, as a key of the texture track does.
+- **PBR companions (P-E):** each layer takes of `_n` / `_s` the share of the resulting color that comes from it, which is "the layer wins where it is opaque" and blends in between. To check with a shader pack.
+- **Size:** the shape of the bottom image at the finest resolution of all, so a billboard keeps its shape.
+- **Cannot be mixed** (missing file, video, call off the render thread): the topmost layer from half intensity up is shown whole.
+- **Runtime-link sources:** `TextureManager#getPixels` reads them from their slot (extruded forms and outlines read composed textures too); a runtime link that reaches the texture track is turned back into its base, as tween links were.
+- **Checks:** `python tools/check_texture_composition.py` (plain Java) and `python tools/check_texture_layers.py` (in the client, real images: two layers with alpha, no texels for a covering layer, no leak over 500 frames, tweens still made, a model's default texture underneath). Material and mob fallbacks have no check.
+
+### TX3 as built
+
+- **Type** `bbs:transition_texture` ("Texture Transition"): `TransitionTextureModifier` extends the Overlay (same hosts, scopes, tracks, composition), with `TransitionTextureModifierType`, `TransitionTextureVariables`, `TransitionTextureMode`, `TransitionWindow`. Client: descriptor and `UITransitionTextureModifierPanel`.
+- **Parameters** (all keyed and Variables targets): `mode` (off 0 / color 1, default / pixel dissolve 2), `reverse`, `block_size`, `flash`, `flash_r/g/b`, `pbr_glow`, `pbr_glow_strength`, `pbr_format`. Parameters are read at the current tick, not at the start of the segment.
+- **Choices between keys (revised with the user, replaces "held where discrete"):** between two keys of `mode`, both transitions are made and one **fades into the other** following the interpolation of the key; the options in between are never passed through (`ModifierKeyframeResolver#resolveChoiceBlend`, `TextureTransition#into`). A side that is `off` is the track as an overlay reads it. Between two keys of `pbr_format`, the glow moves from one channel to the other (`TextureTweenStyle` has a share per channel instead of a format). A constant interpolation on the key holds the value; a rule on the value writes both ends. Flash, reverse and PBR glow, listed under TX4, are already here because they apply to these modes.
+- **Window:** the segment between two keys of the track; the interpolation of the first key shapes the progress (240 steps). On a key, and with no transition, the plain image is laid, so no texels are made.
+- **Key with no image:** inside a segment it counts as **transparent**, so an image can fade or dissolve in and out. With `use_below` off it does so out of nothing. Before the first key the track still passes through (P-D).
+- **Engine:** `TextureTweenStyle` (immutable) replaces the keyframe settings in the maths and in the slot key. A layer carries a `TextureTransition`; the client makes its texture when the value is read, in the same slot pool, then composes it like any image, so a lower transition keeps playing under an upper one.
+- **Held dissipation:** `TransitionWindow.isGone` has the rule of `KeyframeSegment`; it cannot trigger until TX4 adds the dissipation mode.
+- **Not in TX3:** the dissipation mode, `replace`, edge hardness and the origin (TX4). The panel shows every control whatever the mode. The texture track keeps its tween options until TX6.
+- **Checks:** `python tools/check_transition_window.py` (plain Java) and `python tools/check_texture_transition.py` (in the client: moving a key, blend, dissolve, empty side, two transitions stacked, mode and PBR format between keys, flash, rules, no leak).
+
+### Pixel block per form (after TX3, user request)
+
+- Textures of other resolutions need other blocks to look alike, so each form (owner and body parts) has a **Pixel block track** in its subgroup, path `instances/<id>/<bank>/block/<formId>`. With no keys the form takes `block_size` of the modifier; a new key starts with it. Rules on `block_size` reach both.
+- The materials of a form use the block of their form.
+- It is keyed only (like the images): the panel edits the shared value.
+- TX4 and TX5 must read the block per form too, in the shared space as well.
+- **Kept shared, on purpose:** mode, reverse, flash, PBR glow and format (a second Texture Transition with the Limb scope covers a form that needs another); timing is already per track and intensity per target; the origin is one for all (D-X7); edge hardness is a distance, not texels.
+
+### TX4 as built
+
+- **Mode** `dissipation` (3, appended) with `replace`, `origin_x/y/z` (hundredths, 0..1) and `edge_hardness`, all keyed and Variables targets. The 3D picker of the tween controls writes the origin; it takes the model of the form the modifier is on.
+- **Surface:** each target that is a model form dissolves over the map of its own model (`TextureTransition#model`); other forms over the plane of their image. Materials use the map of the whole model until TX5a.
+- **Without `replace`** the wave runs even between two keys of one image, one end being empty; afterwards the image stays gone (`TransitionWindow.isGone`), which is why the mode being of the whole modifier, a further segment dissipates again.
+- **Cost:** when the wave reaches each texel is kept from step to step (`DissipationActivations`, 16 waves).
+- **Known until TX5a:** with a centred origin the wave ends near half of the window (finding 2), as the tweens of the texture track do.
+
+### TX5-0 findings (read of the code, nothing run)
+
+**P-F: option 1 works, with conditions.**
+
+1. **Matrices without drawing exist.** `FormRenderer#collectMatrices(entity, transition)` walks a form tree and returns, per path (`""`, `"0"`, `"0/bone"`...), the matrix of every body part and bone; `ModelFormRenderer` and `MobFormRenderer` override it. Anchors, gizmos and trackers use it.
+2. **A film tick can be evaluated on private copies.** `FilmAnchorSampler(film, tick, world)` copies the form, applies the entity keys and properties of the replay and, for animated models, replays the animator from tick 0, without seeking the live film or running world actions. It is deterministic, so scrubbing and export agree.
+3. **What it does not do:** it applies no modifiers (a pose Overlay or Shake on bones would be missed): arm `FilmModifierPlayback.apply` on the private copy too. Body parts are keyed by **index** there and by **uid** in our tracks: map one to the other.
+4. **partToOwner** = `inverse(owner) * part`, both from the same `MatrixCache`. `ModelFormRenderer` turns 180° on Y before its bones, while `ModelBindingGeometry` is in model space: put the same turn on both sides for model forms.
+5. **Rest pose (D-X12 default):** do not chain `ModelBindingGeometry#buildGroupBindingMatrix` by hand; a body part hangs from the captured bone frame, which is placed differently. Use `collectMatrices` on a private copy with its stored values and no animator actions: one code path for rest and snapshot.
+6. **Not while drawing.** `collectMatrices` writes the pose of the shared `ModelInstance`, and our textures are made when a value is read, often in the middle of a draw. Compute the matrices in the property pass (or on first use outside a draw) and cache them; never lazily from `ValueLink#get`.
+7. **Cost:** an animated sample is O(tick) (the animator is replayed from 0). Fine once per snapshot key, not per frame: cache by (replay, snapshot tick, edit revision of the film). Invalidating on edits is the main work of TX5c.
+8. **Animation states** have no replay for the sampler: they use the rest layout (a snapshot there would need the same evaluation over the state's keys; leave out of TX5c unless asked).
+9. **Not options:** `CopyAdapters.ShiftedFrames` only moves the modifier frames, not the film properties or the entity; `TrailPoseBake` only holds recently drawn frames.
+
+So nothing has to be stored in the snapshot key; the fallback (capture in the editor) is not needed.
+
+**Materials in the texel map.**
+
+- Cubic models: `CubicMaterialLoader` moves the meshes of each material into a child group `owner/material_N`, and `ModelInstance#materialNames` maps group id to material name. `ModelBindingGeometry#extractCubicModel` only has to look the group up and put the name on `SurfaceTriangle` (cubes and unnamed meshes: empty).
+- **Scene models** (`SceneModel`: glTF, FBX and the like) carry a material index per primitive and had no map of their own. *Corrected in TX5a:* this finding first said they had no map at all; `SceneModel` extends `BOBJModel`, so they got its map, made of their first primitive only and not placed by its node.
+- `BOBJModel` has one surface and no materials.
+- The maps are cached by (model, size); with materials the key becomes (model, material, size).
+
+**Suggested change to the phases:** the scene model extractor goes into TX5a, and the "compute outside the draw, cache" rule applies from TX5a (rest layout), not only from TX5c.
+
+### TX5a as built
+
+- **Surface** (`utils/keyframes/texture/`): `TextureSurface` (model, material, matrix to the space of the origin, reach) replaces the model id on a `TextureTransition` and is part of the slot and wave keys; `SurfaceTarget` is what a track asks for (track id, chain of body parts, material).
+- **Space** (`TextureWaveSpaces`): the box of the owner model's geometry at rest, which body parts do not make bigger; an owner that is not a model has the box of what the wave crosses.
+- **Rest layout from data alone**, not with `collectMatrices` as TX5-0 suggested: the bone frames at rest (`ModelBindingGeometry#restBones`), then `BodyPart.transform`, the stored transforms of the child form, its model scale and the half turn of models. Nothing is posed, so it is safe in the middle of a draw. TX5c still needs the sampler for its snapshots.
+- **Reach:** the farthest face from the origin among every model target that has keys, so all end together at the end of the segment; a track the scope leaves out still counts, so ticking forms does not change the timing. Kept for 64 layouts and origins.
+- **Forms without a model** keep their own wave over the plane of the image (until TX5b), now with the reach of that plane.
+- **Maps** per model, material and texture size. The main texture of a model whose faces all have a material covers all of them. **Scene models** have their own extractor (every primitive, placed by its node or skin).
+- **Maps of `BOBJModel` were a half turn away** from how the model is drawn; fixed, which also changes the dissipations of the texture track on BOBJ and scene models.
+- **Origin** from -2 to 3 in the units of the box (P-G); the dot of the picker may leave the model.
+- **Untouched:** the reach of the tweens of the texture track (finding 2), which go away in TX6.
+- **Not covered:** body parts of a mob form hang from its origin, without bones; what is inside a framebuffer form does not take part; the 3D picker shows the owner only; animated body-part transforms are not followed (TX5c).
+- **Times of Array and Trail copies** (asked by the user): in the film copy pass, a tween of the texture track and a Texture Transition placed before the generator run at the time of each copy; after it, at the present unless "later modifiers use the copy's time". Two limits were older than this series; the first is fixed since (see section 9).
+- **Check:** `python tools/check_texture_wave.py` (in the client; it also writes a small glTF and deletes it).
+
+### TX5b as built
+
+- **Billboard and extruded forms** (owner or body part) are in the shared wave: same space, same reach. `FlatShape` (domain, in shares of the image) is part of the `TextureSurface`; `PlaneTextureCoordinates` places each texel on the quad.
+- **The quad** follows the renderers: shape of the image, and for a billboard its crop, resize crop, offset and rotation. The shape comes from the first image of the track.
+- **Y goes up**, as on models. Without any model the box is that of the quads (a side with no size counts as one block, the quad in its middle), so on a lone billboard origin Y 0 is now its lower edge; TX4 measured it from the top of the image.
+- **Counted as the flat quad at rest:** a billboard that faces the camera or is curved; the thickness of an extrusion is left out.
+- **Still on the plane of their own image:** video, label and the other forms.
+- **Check:** `python tools/check_texture_wave.py` (a billboard and an extruded part above a model).
+
+### TX5c as built
+
+- **Track** `pose_snapshot` (keyed boolean, held): a key that is on takes the layout from the film at **its own tick**; a key that is off returns to the rest layout; before the first key, rest. A rule can switch what is held off and on, not choose a tick.
+- **Editor:** two buttons in the panel, "Capture pose here" and "Back to rest pose", key the track at the playhead; enabled only for film replays.
+- **Sampling** (`FilmAnchorSampler#posedMatrices`, `TexturePoseSnapshots`): private copy of the replay's form, entity keys, properties, animator from tick 0, modifiers of that tick, `collectMatrices`. Only the matrices of the forms are used: the owner box and the texel maps stay those at rest, so a bone that moves does not move the texels of its own model. Body parts of a mob hang from its bones in a snapshot.
+- **The frame of a film pass knows its replay** (`ModifierPlaybackFrame#setReplay`).
+- **Cost and cache:** a sample is O(tick); 32 layouts are kept and all are dropped when the film notifies an edit. The rule overrides of the pass that asks are put back.
+- **Limits:** films only (animation states and previews use the rest layout); an edit that reaches the film without notifying (a confirmed remote edit) is not seen until another one; while a snapshot is sampled, its own passes use the rest layout.
+- **Check:** `python tools/check_texture_wave.py` (a lifted body part: placement, repeat, edit, track keys).
+
+### TX5d as built
+
+- **No adapter over `ModelPart` cubes**, as the phase first said: a new entity of the mob is drawn once by its own renderer into a recorder (`MobFaceRecorder`, `MobRestFaces`), so every entity, modded ones included, gives faces without code of its own. `MobGeometries` keeps them by mob id, slim and NBT until textures are reloaded; the texel maps come from the same cache as the models'.
+- **Faces:** only the quads of the entity's skin layer that use its main texture. Wool, armor, eyes, held items and other layers with their own texture are left out and do not move the box.
+- **Space:** that of the mob's form, upright; a mob owner has the box of its own faces. Mob owners and body parts both join.
+- **Pose:** that of a new entity, not the pose, animation or pose tracks of the form. Pose snapshots move the whole mob (its form), not its limbs.
+- **Needs a world:** with none (title screen previews) a mob keeps the wave over the plane of its image.
+- **Left:** body parts hanging from a mob's bone sit at the mob's origin in the rest layout (a pose snapshot does place them).
+- **Check:** `python tools/check_texture_mob.py` (a temporary world in `build/TextureMobCheck`): zombie, sheep, creeper and player give upright faces; the wave from the feet turns a zombie's legs before its head.
+
+### TX6 as built
+
+- **Gone:** `TextureTweenSettings`, `TextureTweenContext`, `UITextureTweenControls`, `getTween` (bridge and manager), the hooks of `Keyframe`, `KeyframeSegment` (held dissipation included; it lives on in `TransitionWindow`) and `FormProperties`, and 29 strings in the 22 languages.
+- **The texture track** is a plain link track again. Old films load; their `texture_tween_*` fields are ignored and dropped on the next save (D-X9).
+- **Kept:** the maths and the maps (now only for the modifier), the 3D origin picker with its two strings, and the recovery of runtime links that reach saved data (a composed texture can still be recorded).
+- **Not run:** the POV bonus cache fixture was adapted and compiles; its own run was not repeated.
+- **Check:** `python tools/check_texture_layers.py` (an old key loads without its tween and holds its image).
+
+### TX7 as built
+
+- **Parameters** `origin_source` (numbers, replay; keyed, Variables target) and `origin_replay` (a replay uid, keyed; between two keys the position goes from one replay to the other). Panel chooser and notice; the track uses the replay chooser.
+- **Place** (`ReplayOrigin`): the movement keys (`x`, `y`, `z`, `bodyYaw`) of both replays at the tick of the modifier, looping included. Anchors, relative replays and modifiers over the movement are not seen. The origin is the feet of the replay; the origin numbers are not added to it.
+- **Conversion** (`TextureWaveSpaces#originInBox`): undoes the form transforms of the pass (and the rest place of a body part that owns the stack) and takes the point to the owner's box, which may be far outside -2..3. Quantized to a twentieth of the box.
+- **Fallback:** outside a film, with no replay or with nothing a shared wave can cross, the origin numbers are used.
+- **Reach is still the farthest face** (D-X7), with no start at the nearest one: from a replay several blocks away the wave takes most of the segment to arrive.
+- **Not verified:** nothing was run inside the game. `python tools/check_replay_origin.py` (plain Java) covers the offset maths only.
+
+### TX8 as built
+
+- Operator guide with the table of limits: [how-to-modifier-texture.md](how-to-modifier-texture.md); a paragraph in `how-to-modifier.md` and the README rows.
+- Section 8 is now a checklist. **The "done when" of this phase (checklist verified in game) is not met yet:** the documentation is done, the verification is the user's.
+
+### Parameter renamed (after TX8, user request)
+
+`use_below` (on by default) is now **`hide_below`**, "Hide underlying textures", **off by default** with the opposite value; same behaviour. The sections above keep the old name as it was when written. No migration: a saved or keyed `use_below` is ignored. The composition code still calls a layer's flag `useBelow`; `OverlayTextureApplier` inverts it.
+
+### Fixes from the review before release (after TX8)
+
+- The shape of a billboard or extruded form in the wave came from the first key of its track even when it had no image (every key is inserted so), which gave the square of the error texture. Now it is the first key with an image (`TransitionWindow#firstImage`).
+- A mob that gave no faces was made and drawn again in every pass; it is remembered now until the textures are let go of.
+- `python tools/check_copy_dissipation.py` (plain Java): the step of each copy of an Array and a Trail, for the form and a body part, above and below the generator. Not looked at on screen.
+
+### Mob features under the modifiers (after TX8, user request)
+
+A texture on a mob form takes the place of every skin layer and drops the ones with another texture (wool, clothing), so that a texture of the user's is not painted over. The images the modifiers lay made a sheep lose its wool while they acted. Now, when the form has no texture of its own (`ValueLink#getUnlayered` is null), they only take the place of the mob's main texture (`MobDrawSpec#only`) and nothing is dropped: which features a mob has is for its data to say. A texture of the form's own behaves as before. Built, not looked at in game.
 
 ## 7. Open points
 
@@ -87,29 +247,38 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | P-A | ~~Timing across the tracks of one modifier.~~ **Settled (user): independent tracks.** The user aligns keys for a uniform wave, or shifts the keys of some tracks to make a part transition earlier or later. A track with no key or no texture does nothing. | Written. |
 | P-B | ~~Rest pose or animated space.~~ **Settled (user): rest by default plus a keyed Pose snapshot track** (D-X12). | Written; the catalog says the wave follows the layout of the last snapshot, not the live animation. |
 | P-C | ~~Normalization.~~ **Settled: the rest box of the owner model**, as the outline gradient does; parts may lie outside 0..1. | Written (D-X7). |
-| P-F | **How the matrices of a snapshot are obtained.** **Decided (user): try option 1 first** (evaluate from the film at the key's tick, nothing stored in the key); TX5-0 checks it, and capturing in the editor and storing in the key is the fallback if it is not viable. | Written. |
-| P-G | Origin range beyond the box. | Allow about -2 to 3 in the box's units (a part can be above or beside the owner). |
-| P-D | Layer image before the first key or with an empty link. | The layer passes `R` through. |
-| P-E | How PBR companions (`_n`, `_s`) follow a composition. | The layer wins where its alpha is non-zero; with `use_below`, `R` fills the rest. Check with a shader pack. |
+| P-F | **How the matrices of a snapshot are obtained.** | **Answered in TX5-0:** evaluate from the film on private copies, nothing stored in the key (see "TX5-0 findings"). |
+| P-G | Origin range beyond the box. | **Applied in TX5a:** -2 to 3 in the box's units (a part can be above or beside the owner). |
+| P-D | Layer image before the first key or with an empty link. | **Applied in TX1 as recommended:** the layer passes `R` through. |
+| P-H | Mixing animated textures (`.mcmeta`). | **Done 2026-12-02:** mixes and tweens take the frame shown now (`TextureFrames` cuts it, and the same place of the `_n` / `_s` strips, into a runtime slot; a map that is a single image is taken whole). An image that covers everything is still shown as it is. Applies to the tweens of the texture track too. The frame follows the clock of the animated textures, Step offset included; the `interpolate` flag of `.mcmeta` is not read, as before. |
+| P-E | How PBR companions (`_n`, `_s`) follow a composition. | **Applied in TX2:** by the share of the color that comes from each layer (see "TX2 as built"). Still to check with a shader pack. |
 
-## 8. Verification list (to refine)
+## 8. Verification list (in game, pending)
 
-1. Texture Overlay on a model form and a body part, film and animation state; base track under it.
-2. Two Texture Transitions stacked in both orders (the example: color blend below, dissipation with `use_below` above; the holes show the live blend).
-3. Duration follows the keys; `reverse`, `replace`, `flash` keyed on and off.
-4. Variables: a rule on a Transition parameter and on `time`.
-5. One origin across form + body parts; origin at the centre finishes at the end of the segment.
-6. Billboard and extruded body parts in the shared wave; a mob form falls back to 2D.
-7. Origin from a replay; film only; missing replay.
-8. With and without shaders (Iris/Sodium): PBR companions, glow.
-9. Scrub, play, pause, video export from the middle: same frames. Save and reload the film. Language switch.
+Automated checks cover the numbers; none of this was looked at on screen. Tick each one when verified.
+
+- [ ] **1. Layers.** Texture Overlay on a model and a body part, film and animation state; the texture track shows under it and comes back when the modifier is muted.
+- [ ] **2. Stacking.** Color blend below, dissipation to an empty key with *hide underlying textures* off above: the holes show the live blend. Swap the order.
+- [ ] **3. Timing and parameters.** Moving two keys changes the length; `reverse`, `replace`, flash and mode keyed.
+- [ ] **4. Variables.** A rule on a Transition parameter and on `time`.
+- [ ] **5. Shared wave.** Model with body parts, origin at the feet and at the centre: one wave that ends with the segment.
+- [ ] **6. Other forms.** Billboard, extruded and mob body parts join the wave; a label keeps its own.
+- [ ] **7. Pose snapshot.** An animated body part: capture, return to rest, edit and undo update the wave; playback does not stutter.
+- [ ] **8. Replay origin.** Enters from the side of the other actor, also while either moves or turns; notice and numbers with a missing replay; the track chooser.
+- [ ] **9. Copies.** Array with delay and Trail: above, each copy has its time; below, the present unless asked.
+- [ ] **10. Shaders.** Iris/Sodium: PBR companions and glow.
+- [ ] **11. Determinism.** Scrub, play, pause, export from the middle: same frames. Save and reload.
+- [ ] **12. Interface.** Panel, tracks and 3D picker; language switch.
+- [ ] **13. Old film.** A film with tween settings on its texture track loads.
 
 ## 9. Risks and limits
 
 - **CPU cost** grows with layers x texels; mitigated by "pixels only when needed", quantized steps and cached thresholds. To measure with 3 layers on a 256x256 texture and 8 body parts.
-- **Runtime textures** are per recipe; leaks and slot churn are the usual risk (the 64-slot LRU stays).
+- **Runtime textures** are per recipe; leaks and slot churn are the usual risk (the 64-slot LRU stays). A keyed intensity makes a new mix on each of its 255 steps.
 - **Replay-position origin** breaks the sharing of slots between instances (finding 4).
-- **Mob forms** stay 2D until TX5c.
+- **Mob forms** join the shared wave since TX5d, with the limits of "TX5d as built".
+- **Array with a delay that does not delay the position** (fixed after TX5a, for every modifier): the modifiers after the Array ran at the time of each copy whatever "later modifiers use the copy's time" said. `CopyTiming` now writes down every modifier after the generator of such a copy. Films that relied on the old behaviour need the option on.
+- **Previews of animation states** (form editor, live morphs): the copies re-run the modifiers at their own time, not the property tracks of the state, so a tween of the texture track shows the same moment in every copy there. A Texture Transition follows.
 - **Animated body-part transforms** are followed only at the snapshot keys (D-X12); between them the wave uses the last snapshot (the rest pose before the first). Unlike the outline gradient, which follows the live matrices, the tween texture is generated before the draw.
 - **Material tracks** multiply the number of tracks (forms x materials); only meshes have materials, cubic models have none.
 - **Translations**: every new key in the 22 languages with real translations, parity script, reviewed per language; the least certain ones are reported at each phase.

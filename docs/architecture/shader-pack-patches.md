@@ -92,3 +92,21 @@ The pack `Outdated ComplementaryReimagined_r5.8.1 + EP_1.9.3_IRLights_2` was com
 **Possible fix, not applied.** Build each face of the quad as one `QUADS` polygon (corners `0, 4, 6, 2` for the front and `0, 2, 6, 4` for the back, the winding of the triangles they replace), so Iris gives `0.5, 0.5`. It was tried (commit `cc9afb1ac`, reverted in `ca7eabc17`) and the zones went away on NeoForge with POM on. It was reverted because it changes how every flat form is drawn and its side effects were not studied: the diagonal of the face changes (the same for rectangles and parallelograms), and the curved billboard (`CurvedQuadBuilder`), the label, the extruded image, the trail and the particles are still triangles with the same middle. `ModelVAO` computes its own `mc_midTexCoord` per face and is not affected.
 
 **Rule for any flat form drawn by hand under a pack:** give Iris one polygon per face if the pack uses `mc_midTexCoord` (POM, generated normals, coated textures).
+
+## The format of the specular textures inside a framebuffer form (`PackPbrFormat`)
+
+Inside a framebuffer form the pack does not read the `_s` of the contents: the program of the model of the mod does (`model.fsh`, uniform `SpecularSeus`), so the mod has to know whether the emission is in the alpha (LabPBR) or in the blue (SEUS). `PackPbrFormat#current` asks, in this order: the options of the Complementary family, a pack name that contains "seus", and the setting `framebuffer_pbr_format_fallback`.
+
+The Complementary family has **two** options that choose the format, and both have to be read, as its `customEmission.glsl` does:
+
+| `RP_MODE` | `IPBR_EMISSIVE_MODE` ("IPBR+ Emissive Mode", in "Other IPBR+ Features") | Format of the emission |
+|---|---|---|
+| 2 (seuspbr) | any | SEUS |
+| 3 (labPBR) | any | LabPBR |
+| 1 (Integrated PBR+) | 2 (seuspbr > IPBR+) | SEUS |
+| 1 (Integrated PBR+) | 3 (labPBR > IPBR+) | LabPBR |
+| 1 with 1 (IPBR+ only), or 0 (Basic) | | the pack reads no resource pack emission; the mod keeps LabPBR |
+
+**Fixed bug.** Only `RP_MODE` was read, so with Integrated PBR+ and "seuspbr > IPBR+" the mod read the alpha and the `_s` of a SEUS resource pack gave no emission inside a framebuffer form, while it glowed outside it (the pack reads it there).
+
+**Adding a pack.** A pack that has its own option for the format needs its own reading in `PackPbrFormat`; without one it takes the fallback setting. Check where the pack reads the emission of `specular` and mirror every option that reaches that code, not only the one of resource pack support.

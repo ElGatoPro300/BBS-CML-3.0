@@ -378,8 +378,18 @@ UI-only work does not change domain `evaluate()` semantics.
 - [ ] Fold package vs unfolded multi-track for animatable params.
 - [ ] Old film/replay without modifier: no behavior change.
 - [ ] Export/preview if the modifier affects pixels (copy state or a draw effect).
+- [ ] `Ctrl+Z` / `Ctrl+Y` after every action of the panel and of its tracks (see *One action, one undo step*).
 
 ---
+
+## One action, one undo step (rule)
+
+Whatever the user does in a modifier is **one step of undo and redo**, and undoing it leaves everything as it was before.
+
+- A single write (button, toggle, choice) through `ModifierAnimatableSink` is already one step; a value of the modifier itself is changed with `preNotify` / `postNotify` (`BaseValue.edit`).
+- **Several values written by one action** (the channels of a color, the three of a position) go between `beginEdit()` and `endEdit()`.
+- **A drag** is one step from the press to the release: `wireAnimatableTrackpad` does it for trackpads, `UIColorPicker#gesture` for color pickers, `UIGradientBar#dragStarted` / `dragEnded` for gradients. A control of your own offers the same pair and also ends it if it is removed in the middle of a drag, or the edit is left open.
+- Anything worked out from the film and kept (a cache) is dropped when the film notifies, which undo does too.
 
 ## A tip on every option (found with the Outline series)
 
@@ -389,6 +399,17 @@ Every option of a modifier panel (toggle, trackpad, color, circulate, button tha
 - An option that **depends on the shader pack** (or on anything else that changes its result) has a leading `* ` in its label and the tip says what changes. This is the convention of the Enchant Glint.
 - The tips are translated like any other string (see the localization rule of `AGENTS.md`).
 - Review: `grep -L "\.tooltip(" UI*ModifierPanel.java` is not enough (a panel can have some tips and not all); compare the controls of the panel with its tips.
+
+## Group the parameters of the panel (rule)
+
+From now on, a type with several parameters that belong to **different categories or uses** shows them in **titled foldable groups**, never as one long column.
+
+- Use `UIModifierSections.section("<type>.<group>", title, expanded, rows...)`: the shared look, with the open or closed state remembered per id.
+- Group by what the user is doing (for example *Transition*, *Flash and glow*, *Wave origin*), not by the type of the control. Open the groups needed for first use; leave the optional ones closed.
+- A single option, or what the type inherits from a simpler one, may stay outside the groups.
+- Titles are localization keys in every language (`...<type>.section.<group>`).
+- Rows that appear and disappear are rebuilt inside their section (a hidden row keeps its room), only when what they show changes, and then `relayoutInspectorKeepingScroll()`.
+- Examples: `UIArrayModifierPanel`, `UITrailModifierPanel`, `UITransitionTextureModifierPanel`.
 
 ## Reference difficulty notes (catalog sketch)
 
@@ -660,6 +681,8 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 **Keys.** A type made of tracks per bone returns `hasPoseTracks()`: its group opens by default and `ModifierPoseTrackSheets` lists the tracks. They are channels of the factory of a replay pose track under `…/pose/<LimbTarget id>`, edited with the factory alone; they never join the column sync of the float parameters.
 
 **An overlay that is not a pose (the Action Overlay).** It is not an `IPoseModifier`: it changes the **actions** of a model form (slot to animation and its settings). `ModelFormRenderer#ensureAnimator` merges the overlays of the context stack over the model and the form's actions track, in stack order (`OverlayActionsApplier`), only for a frame armed with keys, and **returns early while a copy of a generator is drawn** (the live and preview renderers hold the frame, the film renderer arms the copy's instance: `isCopyFrame`), so a copy never reconfigures the one animator of the form. A copy replays the baked pose of the original, so an overlay before or after a Trail is read at the time of the original; a copy whose rules read its instance gets an animator of its own (`CopyAnimatorVariants`). Details and limits: [action-overlay-modifier-blueprint.md](action-overlay-modifier-blueprint.md).
+
+**An overlay that changes textures (Texture Overlay and Texture Transition).** It lays on a `ValueLink` instead of a pose: `OverlayTextureApplier` gives each texture a layer (`ValueLink#putLayer`) and the mix is made when the texture is read, so nothing is written to the value. A type like these returns `hasTextureTracks()`. Anything that needs the film at another tick or the whole tree of forms is worked out in the property pass, never while a texture is read (that happens in the middle of draws). Operator guide: [how-to-modifier-texture.md](how-to-modifier-texture.md).
 
 **Variables.** Declare every parameter as an exposed variable. A value per bone is a **variable family** (`limb.<bone>.<channel>`) that the rule picker lists under *Limbs*; a type whose Limb list holds no bones says `listsBones() == false` in its panel, and one whose targets are tracks names the scope and the first row in its panel (`limbScopeLabel`, `limbSelfLabel`).
 

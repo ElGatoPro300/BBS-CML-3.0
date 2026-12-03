@@ -2,9 +2,11 @@ package mchorse.bbs_mod.forms.states;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.overlay.OverlayTextureLayers;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.step.StepProperties;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 public class StatePlayer
@@ -85,7 +87,7 @@ public class StatePlayer
             this.state.contextModifiers
         );
         form.modifierPlayback.setBlend(blend);
-        ModifierReplayOverlay.applyPropertyOverlays(
+        ModifierReplayOverlay.stackPropertyOverlays(
             form,
             ModifierKeyframeContext.ANIMATION_STATE,
             this.state.modifierKeyframes,
@@ -97,6 +99,12 @@ public class StatePlayer
     public void resetValues(Form form)
     {
         this.state.properties.resetProperties(form);
+
+        /* A Trail copy keeps the layers of the time it holds until it is released */
+        if (!form.modifierPlayback.isHeld())
+        {
+            OverlayTextureLayers.clear(form, ValueLink.Layer.STATE);
+        }
     }
 
     public void expire()

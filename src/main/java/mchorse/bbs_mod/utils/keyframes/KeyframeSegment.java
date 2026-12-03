@@ -1,15 +1,7 @@
 package mchorse.bbs_mod.utils.keyframes;
 
-import mchorse.bbs_mod.resources.Link;
-import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenSettings;
-
-import java.util.Objects;
 
 /**
  * Keyframe segment.
@@ -79,105 +71,12 @@ public class KeyframeSegment <T>
     {
         IKeyframeFactory<T> factory = this.a.getFactory();
 
-        if (factory == KeyframeFactories.LINK)
-        {
-            BaseValue parent = this.a.getParent();
-            boolean isTextureChannel = parent != null && TextureTweenMode.isTextureChannel(parent.getId());
-
-            if (isTextureChannel)
-            {
-                TextureTweenSettings settings = TextureTweenSettings.of(this.a);
-
-                if (!this.isSame() && settings != null && settings.getMode() != TextureTweenMode.DIRECT_REPLACEMENT)
-                {
-                    float progress = (float) this.a.getInterpolation().interpolate(0D, 1D, this.x);
-                    Link linkA = (Link) this.a.getValue();
-                    Link linkB = (Link) this.b.getValue();
-
-                    return (T) factory.copy((T) TextureTweenBridge.getTween(linkA, linkB, progress, this.a));
-                }
-
-                Link held = this.resolveHeldDissipation(settings);
-
-                if (held != null)
-                {
-                    return (T) factory.copy((T) held);
-                }
-            }
-        }
-
         if (this.isSame())
         {
             return factory.copy(this.a.getValue());
         }
 
         return factory.copy(factory.interpolate(this.preA, this.a, this.b, this.postB, this.a.getInterpolation(), this.x));
-    }
-
-    private Link resolveHeldDissipation(TextureTweenSettings currentSettings)
-    {
-        KeyframeChannel<T> channel = (KeyframeChannel<T>) this.a.getParent();
-
-        if (channel == null)
-        {
-            return null;
-        }
-
-        int index = channel.getKeyframes().indexOf(this.a);
-
-        if (index < 0)
-        {
-            return null;
-        }
-
-        /* Hold transparent before the first keyframe when it begins a reverse dissipation. */
-        if (this.isSame() && index == 0 && isReverseDissipation(currentSettings))
-        {
-            Link link = (Link) this.a.getValue();
-
-            return TextureTweenBridge.getTween(link, link, 0F, this.a);
-        }
-
-        /* Walk backward across unchanged Off keyframes to preserve a finished non-replace dissipation. */
-        for (int i = index - 1; i >= 0; i--)
-        {
-            Keyframe<T> prev = channel.get(i);
-            Keyframe<T> next = channel.get(i + 1);
-            TextureTweenSettings prevSettings = TextureTweenSettings.of(prev);
-
-            if (isForwardDissipation(prevSettings))
-            {
-                return TextureTweenBridge.getTween((Link) prev.getValue(), (Link) next.getValue(), 1F, prev);
-            }
-
-            if (prevSettings != null && prevSettings.getMode() != TextureTweenMode.DIRECT_REPLACEMENT)
-            {
-                return null;
-            }
-
-            if (!Objects.equals(prev.getValue(), next.getValue()))
-            {
-                return null;
-            }
-        }
-
-        return null;
-    }
-
-    private static boolean isForwardDissipation(TextureTweenSettings settings)
-    {
-        return settings != null
-            && settings.getMode() == TextureTweenMode.DISSIPATION
-            && !settings.isReplace()
-            && !settings.isReverse();
-    }
-
-    private static boolean isReverseDissipation(TextureTweenSettings settings)
-    {
-        return settings != null
-            && settings.getMode() == TextureTweenMode.DISSIPATION
-            && !settings.isReplace()
-            && settings.isReverse();
     }
 
     public boolean isSame()
