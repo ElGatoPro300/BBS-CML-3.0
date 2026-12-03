@@ -13,6 +13,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [../plans/form-editor-shell-refactor-plan.md](../plans/form-editor-shell-refactor-plan.md) | `UIFormEditor` orchestrator peels R1–R3 (**done**; R4 skipped) |
 | [../plans/modifiers-implementation-phases.md](../plans/modifiers-implementation-phases.md) | Modifiers/variables implementation phases (subtasks + model power / API cost) |
 | [../plans/modifiers-implementation-phases.es.md](../plans/modifiers-implementation-phases.es.md) | Same plan — **Spanish** copy |
+| [../plans/shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md) | **Roadmap only**: order and dependencies of four lines of work: modifiers audit and refactor, material tracks in the Photon addon, the shader modifiers API (Tiers 1 to 3), and a "Photon material" modifier |
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
 | [ui-shell-alignment-plan.md](ui-shell-alignment-plan.md) | Align post-`9d8dabc` dashboard/UI shell with 3.0 rules (Waves 0–8 landed) |
