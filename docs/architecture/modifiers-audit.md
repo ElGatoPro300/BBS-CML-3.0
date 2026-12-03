@@ -1,0 +1,126 @@
+# Modifiers code — audit (roadmap line L1)
+
+> **Status:** audit only (2026-12-03), read-only. Nothing was changed in the code. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
+> Measured at commit `4984ba0b0` (3.0 beta-11).
+
+## 1. Scope and method
+
+- **Scope:** every Java file under a `modifiers` package (`src/main` and `src/client`): **478 files, about 72,900 lines**. The render consumers outside those packages were read where the modifiers reach them (the per-form plans of colour, glint, material and outline).
+- **Method:** scripted measurements (sizes by package, exact and structural clone detection, references to every class and method across `src` and `tools/checks`, the rules of `CONTRIBUTING.md`, `instanceof` on concrete modifier types, allocation-prone patterns) and a manual read of the core areas the shader API will touch: the keyframe core, the capability walks and the per-form plans.
+- **Not measured:** run-time cost. Every performance item below is a **structural** finding (work repeated or allocated per frame) and needs a measurement before it is claimed (phase R0).
+
+### 1.1 Size by area
+
+| Area | Lines | Files |
+|---|---|---|
+| `client:ui/timeline` | 9,686 | 33 |
+| `client:ui/panel` | 5,728 | 20 |
+| `main:keyframes` | 5,532 | 20 |
+| `main:trail` + `client:trail` | 6,148 | 51 |
+| `main:runtime` | 3,683 | 21 |
+| `main:(root)` (migrations, promotion / demotion, ownership) | 3,362 | 20 |
+| `main:overlay` + `client:types/overlay` | 4,123 | 39 |
+| Variables (`main` + `client`) | 4,199 | 21 |
+| Colour (`main:color`, `color/mask`, `client:types/color`) | 3,992 | 40 |
+| Everything else | about 26,400 | about 213 |
+
+## 2. What is already in good shape
+
+- **Code style:** no `var`, no `//` comments, no lowercase literal suffixes in the modifiers packages. Only one class goes past 800 lines (`ModifierKeyframePaths`, 839).
+- **Little copy-paste:** exact clone detection finds almost nothing across files; the repetition that exists is structural (similar shapes with other names), mostly in the type panels and in a few twin types (Outline / Outline Geometry, Array / Trail).
+- **The capability pattern of the effects blueprint** (X0–X4) is in place: Color, Glint, Material, Outline and Outline Geometry collect through capabilities into per-form tables.
+
+So the feeling of "patches on patches" is not about duplicated text. It comes from four structural issues (section 3) that each add work or special cases every time something new is built.
+
+## 3. Findings (prioritized)
+
+### F1 — One stack walk per capability, repeated per call site (performance, structure) — **high**
+
+- Each capability has its own walk (`ColorPlayback`, `GlintPlayback`, `MaterialPlayback`, `OutlinePlayback`, `OutlineGeometryPlayback`, all on `ModifierStackWalk`) and its own client resolver of the same shape (`ColorModifierPlans`, `GlintModifierPlans`, `MaterialModifierPlans`, `OutlineModifiers`, `OutlineGeometryModifiers`).
+- **Nothing is cached per frame.** The resolvers are called from many draw sites: `ColorModifierPlans.planOf` from 10 places in 8 files, `GlintModifierPlans.tableOf` / `bodyTableOf` from 22 places, the material table from 4. A model form with colour, glint and an outline can walk its stacks several times per frame, and every Trail or Array copy multiplies that.
+- **Every walk prepares the Variables rules again:** `ModifierStackWalk.walk` calls `ModifierRuleHost.prepareForInstance`, which syncs every Formula modifier and runs `ModifierRuleEvaluator.evaluate` over the whole ordered stack, then stores the result in shared state of the maps (`setEvaluationOverrides`). Each walk also allocates the evaluation split, a merged list, a new table, a target record per contribution and the lambdas.
+- **Why it matters for L3:** a shader capability would add a sixth walk, a sixth resolver and more call sites.
+- **Direction:** one collection per form per frame: a single walk that offers each modifier to every capability it implements, fills all the tables at once, prepares the rules once, and is cached on the form's playback frame (keyed by the frame and the tick) so every draw site reads the same tables. New capabilities register a table instead of adding a walk.
+
+### F2 — The vestigial compact keyframe bank (structure) — **high**
+
+- The track fold blueprint landed "always the `expanded/` bank" (the compact / expanded toggle is gone from the UI and is listed as an anti-pattern), but the data model still carries both banks: `ModifierKeyframeBank.COMPACT`, the per-instance `activeBanks` map persisted as `__active_banks`, and a `bank` parameter threaded through almost every path function.
+- Spread: **55 files, 257 references**, 85 calls to `getActiveBank`. Some places still default to `COMPACT` when the maps are `null` (`ModifierScopeWeights`, six times) while `getActiveBank` defaults to `EXPANDED`: harmless today, confusing for anyone adding code.
+- `ModifierKeyframeBankSeeder` (289 lines) is no longer referenced at all; `isExpandedBankActive` neither.
+- **Direction:** keep the serialized segment `expanded` (no change to saved data), drop `COMPACT` and the active-bank map, and remove the `bank` parameter from the path API; a load step moves any channel still under `compact/` into `expanded/`. Fewer parameters on every keyframe call, one source of confusion less.
+
+### F3 — Dynamic tracks are special cases, and parameters are fixed per type (structure) — **high for L3**
+
+- A type declares its parameters as **string lists per type** (`getAnimatableParams`, `getDopeTrackParams`, `getPerTargetParams`, `getDopeParamGroups`); the panels are built by hand per type.
+- Every kind of track that does not fit (pose tracks, texture tracks, block tracks, Variables uids, per-target limb / binding / bone tracks, replay channel / mask / bone tracks, scope and mask weights, Phase) has its **own path builder and extractor** in `ModifierKeyframePaths` and its own handling in the sheet builders (`ModifierPoseTrackSheets`, `ModifierTextureTrackSheets`, `ModifierActionsTrackSheet`...). Texture tracks alone touch 14 files.
+- **Why it matters for L3:** a Custom shader or a Photon material has **per-instance** parameters (they depend on the shader file) and a group per material. Today that would be one more special kind of track and one more hand-built panel.
+- **Direction:** a per-instance **parameter schema** (id, value type, range, group, label) that the timeline and the panel read to build tracks and rows; the existing special kinds become providers of that schema over time. This is large and is best done as the first phase of L3 (section 5), not as a standalone refactor.
+
+### F4 — Consumers that still know concrete types (structure) — **medium**
+
+Outside each type's own panel and descriptor, these places test concrete modifier classes, against decision X-D1 of the effects blueprint:
+
+| File | Types tested |
+|---|---|
+| `color/ColorLimitOverflow` | Color Mask, Tint, Paint, Grade |
+| `ui/client/ModifierClientDescriptors` | the six colour types |
+| `ui/timeline/ModifierKeyframeSheetBuilder` | Overlay Actions, Variables |
+| `ui/timeline/ModifierTimelineSidePanels` | Formula, Overlay Actions |
+| `ui/timeline/UIModifiersTimelineView`, `ui/timeline/ModifierTextureTrackSheets` | Variables, Texture Transition |
+| `ui/stack/UIModifierStackPanel` | Glint |
+| `runtime/ModifierReplayOverlay` | Shake |
+| `types/variables/ModifierRuleHost` | Formula |
+| `ui/framework/.../UIStringKeyframeFactory` | Array |
+
+`ColorMigration` also tests the colour types, which is fine for a migration. **Direction:** move each test behind a capability, a type flag or a descriptor hook, one consumer at a time.
+
+### F5 — Dead code (size) — **low risk, small gain**
+
+- **Unreferenced classes:** `ModifierKeyframeBankSeeder` (289 lines, see F2), `instances/InstanceWalk` (128 lines; the Trail took another route, only the blueprint mentions it), `trail/TrailPreRoll` (46 lines; the blueprint says "nothing uses it now").
+- **Methods with no caller** in `src` or `tools/checks`: about 36, for example `ModifierKeyframePaths.extractScopeId / phasePath / extractVariableUid`, `ModifierOverrides.hasSet / applyLink`, `LimbTarget.isOwnerBone / descendInto`, `ModifierScope.isReplayProperties`, `OutlineGeometryTable.hasGlow`, `StepLiveHold.clockTime`, `UIModifiersTimelinePanel.syncFromFilm`, `ModifierTimelineSidePanels.createSingleReplayBindingInspector`, `ModifierTrackDragProcessor.getDraggingId`. The full list is in appendix A.
+- **Used only by the checks:** 14 methods (appendix A); keep them while their checks exist.
+- **Kept on purpose, although unused:** the composition API of `InstanceDrawState` (`multiplyAlpha`, `multiplyTint`, `addLimbs`, `requestShadow`, `addEffect`) and `ModifierEnv.withInstance`. They are the contract of the copy capability (X3); `addEffect` is the hook a shader effect on Trail copies will use.
+
+### F6 — Rule exceptions (style) — **low**
+
+- **Constructors past the ~150-line limit:** `UIOutlineGeometryModifierPanel` (about 228 lines), `UITrailModifierPanel` (about 193), `UIGlintModifierPanel` (about 165); `ModifierTimelineContextActions.fillSheetActions` and `ModifierPanelScopeChrome.remountFilterChrome` are close (about 148 and 139).
+- **Mutable static state** in the modifiers packages: `LiveModifierClock.live`, `trail/ItemTimeShift.delay / frozenKey` (client), `ui/stack/UIModifierStackPanel.savedListHeight`, `color/ColorLimits.compiled` (volatile, set when the shader compiles). The first two are clocks shared on purpose; they are noted against the "zero mutable global state" rule, not as bugs.
+
+### F7 — Repeated panel shapes (size) — **medium, overlaps F3**
+
+Structural clone detection pairs the type panels with each other: Glint / Outline / Outline Geometry / Color Mask / Material, Array / Trail / Step, and the colour panels among themselves (sections of style, scope rows, keyed sections). Shared section builders would remove part of it; a schema-driven panel (F3) would remove most of it for new types.
+
+## 4. Expectations
+
+- **Size:** dead code about 450–700 lines; the compact bank about 300–600; one walk per form about 200–400 net; shared panel builders about 300–800. In all roughly **1,300–2,500 lines (2–4 % of the modifiers code)**. Less than the 5–10 % guessed before the audit: the code is not duplicated, it is complex.
+- **Performance:** the real candidate is F1 (repeated walks and rule evaluations per frame, multiplied by copies). The path strings built on every keyed read (`ModifierKeyframePaths.path`, a concatenation and a hash per read) are a second, smaller one. Both need numbers first.
+- **The main gain is for L3:** after F1, F2 and F4 a new capability plugs in without a new walk, without the bank parameter, and without consumers that need to learn its type.
+
+## 5. Proposed refactor phases
+
+Each phase keeps the behaviour identical and is checked like the X0–X4 series (plain-Java checks where the domain allows it; golden comparisons of the tables and plans before and after). **Risk to keep in mind:** several series are still waiting for their in-game checklists (MI, TX, OV, MR, Array...); passing at least those first makes any later bug easy to attribute.
+
+| Phase | Content | Level | Risk |
+|---|---|---|---|
+| **R0** | Measurement: debug-only counters of walks, rule evaluations and keyed reads per frame (and their time), logged on demand; a heavy test scene (many forms, a Trail with copies, Variables rules) for the author to run | Low | Low |
+| **R1** | Remove the dead code of F5 (not the kept API, not the check-only methods) | Low | Low |
+| **R2** | One collection per form per frame (F1): single walk, rules prepared once, tables cached on the playback frame, resolvers reduced to a read of that cache | High | Medium-high (every coloured / glinted / outlined draw goes through it) |
+| **R3** | Remove the compact bank (F2), with the load step for `compact/` channels | Medium | Medium (55 files, saved data) |
+| **R4** | Cached parameter paths per modifier instance (no string built per keyed read), if R0 shows it matters | Low | Low |
+| **R5** | Consumers of concrete types behind capabilities or descriptor hooks (F4), one consumer per step | Medium | Low-medium |
+| **R6** | Split the long panel constructors (F6) and extract shared section builders (F7) | Low-medium | Low |
+| *(L3-1)* | The per-instance parameter schema (F3), as the first phase of the shader API rather than here | High | Medium |
+
+**Suggested order:** R0 and R1 first (cheap, and R0 tells whether R2 and R4 pay off), then R2 (the change L3 benefits from most), R3, R5, R6. R4 only if R0 supports it.
+
+## Appendix A — unreferenced methods
+
+Unused in `src` and `tools/checks`:
+
+`effects/ModifierEnv.withInstance` (kept, see F5) · `effects/InstanceDrawState.multiplyAlpha / multiplyTint / addLimbs / requestShadow / addEffect` (kept) · `instances/ExposedVariableRegistry.clearExtras` · `instances/InstanceContext.getAlpha` · `instances/InstanceWalk.countInstances` · `keyframes/ModifierComponentMaskWeights.resolveAllKnown` · `keyframes/ModifierKeyframeBankSeeder.seedOnceIfEmpty` · `keyframes/ModifierKeyframeColumnSync.moveOtherDopeParams` · `keyframes/ModifierKeyframeCompanionMove.moveBy` · `keyframes/ModifierKeyframeMaps.isExpandedBankActive` · `keyframes/ModifierKeyframePaths.extractScopeId / phasePath / extractVariableUid` · `keyframes/ModifierReplayCompanionWeights.seedBindingWeightsAtTick` · `keyframes/ModifierScopeWeights.exclusivePair` · `keyframes/ModifierTargetWeights.collectVisibleKeyedLimbPaths` · `math/ModifierMathBuilder.setCopyTime` · `model/LimbTarget.isOwnerBone / descendInto` · `model/ModifierScope.isReplayProperties` · `outlinegeometry/OutlineGeometryModifier.getFaceColors` · `outlinegeometry/OutlineGeometryTable.hasGlow` · `overrides/ModifierOverrides.hasSet / applyLink` · `step/StepLiveHold.clockTime` · `trail/TrailAxisTable.getSteps` · `trail/TrailLazyAxis.getTable` · `types/overlay/UIOverlayTransformGrid.fillR2` · `ui/limb/UIModifierLimbSelector.isShowingHidden` · `ui/timeline/ModifierTimelineSidePanels.createSingleReplayBindingInspector` · `ui/timeline/ModifierTrackDragProcessor.getDraggingId` · `ui/timeline/UIModifiersTimelinePanel.syncFromFilm`
+
+Used only by `tools/checks`:
+
+`color/ColorPassPlan.luminousOnly / withoutLuminous` · `color/mask/ColorMaskLayer.usesTexture` · `glint/GlintTable.equipmentStyles` · `instances/ExposedVariableRegistry.findVariable` · `instances/LimbVariableId.toTarget` · `keyframes/ModifierKeyframeColumnSync.moveChildrenWithParent` · `outline/OutlineTable.styleOf / distinctStyles` · `outlinegeometry/OutlineGeometryModifier.remapGradientStops / gradientDefault / gradientPart / getGradientColor / setFaceColors`
+
+The list comes from a name search; a method reached only by reflection or by a name built at run time would show here too. Each removal is confirmed by compiling.
