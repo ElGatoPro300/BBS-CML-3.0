@@ -18,7 +18,7 @@
 
 **Why first:** the shader API adds a new capability, keyed parameter tracks, per-target parameters, panel chrome and per-form walks on top of the same code the modifiers already use. After many consecutive fixes (about 490 files, about 350 "fix" commits since October), cleaning those seams first lowers the cost of L3. It is the only one of the earlier lines whose result L3 reuses directly.
 
-**Audit done (2026-12-03):** [modifiers-audit.md](../architecture/modifiers-audit.md) (findings F1–F7, proposed phases R0–R6).
+**Audit done (2026-12-03):** [modifiers-audit.md](../architecture/modifiers-audit.md) (findings F1–F8, proposed phases R0–R7).
 
 **How:**
 

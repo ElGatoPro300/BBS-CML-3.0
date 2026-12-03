@@ -90,9 +90,25 @@ Outside each type's own panel and descriptor, these places test concrete modifie
 
 Structural clone detection pairs the type panels with each other: Glint / Outline / Outline Geometry / Color Mask / Material, Array / Trail / Step, and the colour panels among themselves (sections of style, scope rows, keyed sections). Shared section builders would remove part of it; a schema-driven panel (F3) would remove most of it for new types.
 
+### F8 — Shared helpers missing (size, structure) — **medium, several serve L3**
+
+A second, closer read of the clone pairs and of how the modifiers read and edit their parameters. Each item is a helper that does not exist yet, so every type writes its own copy.
+
+| # | Helper | Repeated today in | Serves L3 |
+|---|---|---|---|
+| **H1** | **Keyed parameter reads on the modifier** (`value`, `link`, `flag`, `integer`, `choice` at the tick of an evaluation, with the Variables rules in force) | Only the colour types have it (`ColorModifier.value / link`). The others spell out `ModifierParamResolver.resolveXHost(keyContext, maps, instanceId, "id", tick, stored)` each time: Outline Geometry 20 times, Array 19, Glint 16, Outline 14, Step 11, Trail and Texture Transition 10, Material 9 | **Yes**: shader parameters are read the same way; it is also the natural place for the path cache of R4 |
+| **H2** | **RGBA colour parameter** (four keyed floats `color_r/g/b/a`, registered together, read as one packed ARGB, written from one) | Glint, Outline, Outline Geometry, Color Glow, Color Paint, Color Tint declare the four values; the same `pack` / `setColor` code is in Glint, Outline, Outline Geometry, Outline Gradient stops and two client panels. `Colors` already has the channel getters | **Yes**: colour is a common shader parameter type |
+| **H3** | **Animatable scope split** (with no keys use the stored scope; otherwise read the form and limb weights, skip what is below the epsilon, and visit each part with its weight and `LimbReach`) | Glint and Material in the same shape; the Shake and Overlay appliers in their own way; the six `ModifierScopeWeights` overloads that pick the bank (F2) | Yes, for surface and masked shaders with Form / Limb scope |
+| **H4** | **Exposed variable factory with a lang prefix** (`instance(prefix, id, type, default)` building the name and description keys) | The identical private `instance(...)` / `variable(...)` in `OutlineVariables`, `OutlineGeometryVariables`, `CopyVariables`, `ShakeVariables`, `StepVariables`, `TrailVariables` | No |
+| **H5** | **Keyed controls in panels** (`keyedFloat`, `keyedToggle`, `keyedColor` in `UIModifierPanel`, writing to the animatable sink when there is one and to the modifier otherwise) | The identical private `floatTrackpad(param, write)` in the Array, Glint, Outline, Step and Trail panels, a `toggle` in the Texture Transition panel; direct sink writes in 15 panels | **Yes**: the first step towards the schema-driven panel of F3 |
+| **H6** | **Generator support** (the instance-source adapter, `modifier()`, the legacy `propagate` key moved to `include_body_parts` in `fromData`) | Array and Trail (modifier, type and client descriptor) | No |
+| **H7** | **Defaults plus `with…` copies instead of telescoping overloads** | `OutlineGeometryStyle` (494 lines, 9 constructors / `of` overloads, one added per new field) and `TrailSettings` (334 lines, 7 constructors) | No |
+| **H8** | **Option enums** (id, `OPTIONS`, clamped `fromIndex`) | `ArraySpace`, `ArrayObjectMode`, `ArrayFitType`, `TrailFreezeMode` and other option enums of the modifiers | No (optional) |
+| **H9** | **One binding-from-sheet builder** parameterized by kind | `ModifierClipBindingFromSheet` and `ModifierReplayBindingFromSheet` differ only in the binding kind, the path and the family | No |
+
 ## 4. Expectations
 
-- **Size:** dead code about 450–700 lines; the compact bank about 300–600; one walk per form about 200–400 net; shared panel builders about 300–800. In all roughly **1,300–2,500 lines (2–4 % of the modifiers code)**. Less than the 5–10 % guessed before the audit: the code is not duplicated, it is complex.
+- **Size:** dead code about 450–700 lines; the compact bank about 300–600; one walk per form about 200–400 net; shared panel builders about 300–800; the helpers of F8 about 900–1,300 (H7 alone 300–400). In all roughly **2,200–3,800 lines (3–5 % of the modifiers code)**. Less than the 5–10 % guessed before the audit: the code is not duplicated text, it is complex.
 - **Performance:** the real candidate is F1 (repeated walks and rule evaluations per frame, multiplied by copies). The path strings built on every keyed read (`ModifierKeyframePaths.path`, a concatenation and a hash per read) are a second, smaller one. Both need numbers first.
 - **The main gain is for L3:** after F1, F2 and F4 a new capability plugs in without a new walk, without the bank parameter, and without consumers that need to learn its type.
 
@@ -108,10 +124,11 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 | **R3** | Remove the compact bank (F2), with the load step for `compact/` channels | Medium | Medium (55 files, saved data) |
 | **R4** | Cached parameter paths per modifier instance (no string built per keyed read), if R0 shows it matters | Low | Low |
 | **R5** | Consumers of concrete types behind capabilities or descriptor hooks (F4), one consumer per step | Medium | Low-medium |
-| **R6** | Split the long panel constructors (F6) and extract shared section builders (F7) | Low-medium | Low |
+| **R6** | Panel helpers: the keyed controls of H5, then split the long panel constructors (F6) and extract shared section builders (F7) | Low-medium | Low |
+| **R7** | Domain helpers of F8: H1 (keyed reads) and H2 (RGBA parameter) first, then H3, H4, H6, H7, H9; H8 only if it comes cheap | Medium | Low-medium |
 | *(L3-1)* | The per-instance parameter schema (F3), as the first phase of the shader API rather than here | High | Medium |
 
-**Suggested order:** R0 and R1 first (cheap, and R0 tells whether R2 and R4 pay off), then R2 (the change L3 benefits from most), R3, R5, R6. R4 only if R0 supports it.
+**Suggested order:** R0 and R1 first (cheap, and R0 tells whether R2 and R4 pay off), then R2 (the change L3 benefits from most), R3, R7 (H1 and H2 before R4, which caches inside H1), R5, R6. R4 only if R0 supports it.
 
 ## Appendix A — unreferenced methods
 
