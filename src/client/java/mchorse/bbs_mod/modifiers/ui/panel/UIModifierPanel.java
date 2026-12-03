@@ -81,6 +81,8 @@ public abstract class UIModifierPanel extends UIElement
     boolean suppressTargetSync;
     boolean commonChromeOnly;
     final List<UIElement> typeControlElements = new ArrayList<>();
+    /* Colours of the keyed expressions shown in the trackpads; one per panel (it is not thread-safe, the UI thread only) */
+    private final ModifierFormulaHighlighter formulaHighlighter = new ModifierFormulaHighlighter();
     /** Stable header rows so filter chrome can be remounted in canonical order. */
     UIElement envelopeRow;
     UIElement scopeRow;
@@ -629,6 +631,7 @@ public abstract class UIModifierPanel extends UIElement
         );
         trackpad.expressionIssue(() -> this.animatableSink != null
             && !this.animatableSink.unknownVariables(this.animatableSink.readExpression(paramId.get())).isEmpty());
+        trackpad.expressionHighlighter(this.formulaHighlighter);
     }
 
     public void fill(Modifier modifier)

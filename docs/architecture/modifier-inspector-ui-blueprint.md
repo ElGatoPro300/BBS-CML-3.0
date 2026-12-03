@@ -1,6 +1,6 @@
 # Modifier inspector UI (ideas from the particle editor) — blueprint
 
-> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 to MI4 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
+> **Status:** **Signed off as written (2026-12-03), P-A to P-D as recommended. MI1 to MI5 implemented (✅ in section 6).** Phases **MI1–MI7**, one per request. Written from a read of the code of both editors; neither was looked at in game.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract of the modifier panels), [code-organization.md](code-organization.md) (shared widgets, no god objects), [modifiers-core-blueprint.md](modifiers-core-blueprint.md).
 
 ## 1. Problem
@@ -98,7 +98,7 @@ One phase per request; each compiles (`compileClientJava`), keeps the import ord
 | **MI2** ✅ | **M** | medium | `ModifierChoiceStrip`; the choices of finding 2 marked "strip" move to it, in the icons signed off in P-A. Tooltips reuse the existing keys. | Each listed choice shows all its options; keyed choices still key, stored ones still store; a film and a form saved before load the same. |
 | **MI3** ✅ | **M** | medium | Mode-dependent rows (D-M4) for Outline, Outline Geometry, Glint, Array, Trail and Texture Transition, after confirming in the code which row each mode uses (list written in "MI3 as built"). One new key in 22 languages. | Switching a stored mode removes the rows it does not use; a keyed mode dims them without changing the panel height. |
 | **MI4** ✅ | **L** | low | Split Glint "style" into Color / Motion / Options; review Outline Geometry, Trail and Array and split any section over ~7 rows. New titles in 22 languages. | No modifier section has more than ~7 rows; open/closed state is remembered per new section. |
-| **MI5** | **M** | medium | `ModifierFormulaHighlighter` from `ModifierMathBuilder`; opt-in highlighter on the trackpad expression; `UIFormulaBox` coloured while unfocused. | A keyed expression and a Math / Replace formula show coloured functions, variables and numbers; an invalid one is still red; no trackpad outside the modifiers changes. |
+| **MI5** ✅ | **M** | medium | `ModifierFormulaHighlighter` from `ModifierMathBuilder`; opt-in highlighter on the trackpad expression; `UIFormulaBox` coloured while unfocused. | A keyed expression and a Math / Replace formula show coloured functions, variables and numbers; an invalid one is still red; no trackpad outside the modifiers changes. |
 | **MI6** | **M** | medium | Widget → param registry, `UISection#badge(int)`, live accent and count on the sections in the timeline. | A section with keyed params shows a coloured header and their number; adding or removing a key updates it; the form editor shows no marker. |
 | **MI7** | **L** | low | Closure: `how-to-modifier.md` (use the strip, the axis helper and `refreshModeRows` in new panels), README row, in-game checklist (section 8). | Docs updated; the checklist is ready for the user. |
 
@@ -156,6 +156,15 @@ Every modifier section was counted; the ones over ~7 rows were split, each part 
 - Titles reused where a translated one already says it: "Color" (`modifiers.color.color`), "Motion" (`modifiers.shake.section.motion`), "Rainbow transform" (`outline_geometry.rainbow_transform_group`, declared but unused until now).
 - Two new keys in the 22 languages: `trail.section.life` and `material.section.channels`; parity passes for them.
 - Not split: Color Mask volume (6), Outline Geometry faces (6, one row per face), Outline style (6). `compileClientJava` passes; not seen in game.
+
+### MI5 as built
+
+- **`modifiers/ui/panel/ModifierFormulaHighlighter extends BaseSyntaxHighlighter`**: its sets are read from a `ModifierMathBuilder` — the functions (`ease`, `rand` included, the non-deterministic ones already removed by the builder) as identifiers, the first part of the variable names (`var`, plus `bbs` for the timeline variables made on demand) as namespaces, and the constants (`PI`, `E`) as numbers. Function calls are not guessed (`identifyFunctions = false`, as the MoLang highlighter of the particles).
+- **`SyntaxLine`** (framework, `input/text/highlighting`): one line drawn in the colours of a highlighter, segments and width cached until the text changes, cut at a right edge. Shared by the two widgets below.
+- **Trackpad, opt-in:** `UITrackpad#expressionHighlighter(ISyntaxHighlighter)` stores a `SyntaxLine` in `TrackpadExpressionSupport`; `TrackpadSliderRenderer` draws the expression with it (centred while it fits, from the left and cut when not). Without a highlighter, or with an issue (red), it draws as before. Set by `UIModifierPanel#wireAnimatableTrackpad` (one highlighter per panel) and by `UIModifierReplayBindingRow#wireSinkTrackpad`; no other trackpad changes.
+- **Formula field, opt-in:** `Textbox#setHighlighter(...)` draws the text with the colours while the field is not focused (typing shows the plain text and the cursor as before). `UIFormulaBox` sets it only while the formula is valid and names no unknown variable, so an invalid formula stays red.
+- The particle `UIMolangExpression` was left as it is (out of the scope of this series), although it could use `SyntaxLine` later.
+- No strings. `compileClientJava` passes; not seen in game (the colours of the default style to check on a keyed expression and in Math / Replace).
 
 ## 7. Open points
 
