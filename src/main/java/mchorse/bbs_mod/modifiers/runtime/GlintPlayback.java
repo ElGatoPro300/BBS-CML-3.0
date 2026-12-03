@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.modifiers.effects.GlintTarget;
 import mchorse.bbs_mod.modifiers.effects.IGlintModifier;
 import mchorse.bbs_mod.modifiers.glint.GlintClock;
@@ -46,6 +47,7 @@ public final class GlintPlayback
         float realTick
     )
     {
+        long start = ModifierProfiler.start();
         GlintTable table = new GlintTable();
         boolean reached = ModifierStackWalk.walk(
             form, context, maps, tick, contextModifiers,
@@ -66,6 +68,8 @@ public final class GlintPlayback
                 }
             }
         );
+
+        ModifierProfiler.end(ModifierProfiler.Section.GLINT_WALK, start);
 
         return reached && !table.isEmpty() ? table : null;
     }

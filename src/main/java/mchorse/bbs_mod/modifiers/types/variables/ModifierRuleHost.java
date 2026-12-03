@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.modifiers.formula.FormulaModifier;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -69,6 +70,8 @@ public final class ModifierRuleHost
         InstanceContext instance
     )
     {
+        long start = ModifierProfiler.start();
+
         /* The Math and Replace modifiers read the variables the Variables modifiers of the host publish, with or without keys */
         for (Modifier modifier : ordered)
         {
@@ -78,11 +81,11 @@ public final class ModifierRuleHost
             }
         }
 
-        if (maps == null)
+        if (maps != null)
         {
-            return;
+            maps.setEvaluationOverrides(ModifierRuleEvaluator.evaluate(ordered, instance, keyContext, maps, present));
         }
 
-        maps.setEvaluationOverrides(ModifierRuleEvaluator.evaluate(ordered, instance, keyContext, maps, present));
+        ModifierProfiler.end(ModifierProfiler.Section.RULES, start);
     }
 }

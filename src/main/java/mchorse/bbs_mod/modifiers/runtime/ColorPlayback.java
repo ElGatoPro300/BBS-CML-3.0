@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTable;
@@ -45,13 +46,17 @@ public final class ColorPlayback
         ColorLimits limits
     )
     {
+        long start = ModifierProfiler.start();
         ColorTable table = new ColorTable();
         boolean reached = ModifierStackWalk.walk(
             form, context, maps, tick, contextModifiers,
             (modifier) -> modifier instanceof IColorModifier,
             (modifier, prefix, env) -> ((IColorModifier) modifier).contributeColor(new ColorTarget(form, table, prefix), env)
         );
+        ColorPassPlan plan = reached ? table.plan(limits) : ColorPassPlan.EMPTY;
 
-        return reached ? table.plan(limits) : ColorPassPlan.EMPTY;
+        ModifierProfiler.end(ModifierProfiler.Section.COLOR_WALK, start);
+
+        return plan;
     }
 }

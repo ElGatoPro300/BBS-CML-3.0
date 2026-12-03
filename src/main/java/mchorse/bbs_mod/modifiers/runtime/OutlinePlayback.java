@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.modifiers.effects.IOutlineModifier;
 import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -28,12 +29,15 @@ public final class OutlinePlayback
         ModifierStack contextModifiers
     )
     {
+        long start = ModifierProfiler.start();
         OutlineTable table = new OutlineTable();
         boolean reached = ModifierStackWalk.walk(
             form, context, maps, tick, contextModifiers,
             (modifier) -> modifier instanceof IOutlineModifier,
             (modifier, prefix, env) -> ((IOutlineModifier) modifier).contributeOutline(new OutlineTarget(form, table, prefix), env)
         );
+
+        ModifierProfiler.end(ModifierProfiler.Section.OUTLINE_WALK, start);
 
         return reached && !table.isEmpty() ? table : null;
     }

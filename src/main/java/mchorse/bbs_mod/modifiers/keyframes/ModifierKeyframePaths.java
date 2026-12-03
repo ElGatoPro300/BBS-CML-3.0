@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
+
 /**
  * Builds canonical keyframe-channel path strings for modifier parameters.
  *
@@ -53,6 +55,8 @@ public final class ModifierKeyframePaths
 
     public static String path(String instanceId, ModifierKeyframeBank bank, String paramId)
     {
+        ModifierProfiler.count(ModifierProfiler.Section.PATH_BUILD);
+
         if (instanceId == null || instanceId.isEmpty() || bank == null)
         {
             return "";

@@ -1,6 +1,6 @@
 # Modifiers code — audit (roadmap line L1)
 
-> **Status:** audit only (2026-12-03), read-only. Nothing was changed in the code. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
+> **Status:** audit written 2026-12-03. **R0 ✅** (2026-12-03, section 6); R1–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
 > Measured at commit `4984ba0b0` (3.0 beta-11).
 
 ## 1. Scope and method
@@ -118,7 +118,7 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 
 | Phase | Content | Level | Risk |
 |---|---|---|---|
-| **R0** | Measurement: debug-only counters of walks, rule evaluations and keyed reads per frame (and their time), logged on demand; a heavy test scene (many forms, a Trail with copies, Variables rules) for the author to run | Low | Low |
+| **R0** ✅ | Measurement: debug-only counters of walks, rule evaluations and keyed reads per frame (and their time), logged on demand; a heavy test scene (many forms, a Trail with copies, Variables rules) for the author to run | Low | Low |
 | **R1** | Remove the dead code of F5 (not the kept API, not the check-only methods) | Low | Low |
 | **R2** | One collection per form per frame (F1): single walk, rules prepared once, tables cached on the playback frame, resolvers reduced to a read of that cache | High | Medium-high (every coloured / glinted / outlined draw goes through it) |
 | **R3** | Remove the compact bank (F2), with the load step for `compact/` channels | Medium | Medium (55 files, saved data) |
@@ -129,6 +129,28 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 | *(L3-1)* | The per-instance parameter schema (F3), as the first phase of the shader API rather than here | High | Medium |
 
 **Suggested order:** R0 and R1 first (cheap, and R0 tells whether R2 and R4 pay off), then R2 (the change L3 benefits from most), R3, R7 (H1 and H2 before R4, which caches inside H1), R5, R6. R4 only if R0 supports it.
+
+## 6. R0 — measuring ✅
+
+**What was added:** `mchorse.bbs_mod.modifiers.ModifierProfiler`, debug-only counters that cost nothing while off (every call returns on a constant).
+
+- **Timed sections:** the pose walk (`ModifierPosePlayback.applyOrdered`), the five capability walks (`ColorPlayback`, `GlintPlayback`, `MaterialPlayback`, `OutlinePlayback`, `OutlineGeometryPlayback`) and the rule preparation (`ModifierRuleHost.prepareAtPresent`). A walk's time includes the rules it prepares.
+- **Counted sections:** keyed reads (every `ModifierKeyframeResolver.resolve*`) and keyframe paths built (`ModifierKeyframePaths.path`).
+- **Report:** `BBSRenderingWorldPass.onWorldRenderEnd` closes a frame; every 5 seconds a block starting with `Modifier profile:` goes to the log with the frames, the fps and, per frame, the count of each section and the time of the timed ones.
+- **Check:** `python tools/check_modifier_profiler.py` (window, per-frame averages, reset after a report).
+
+**How to run it (for the author):**
+
+1. Start the client with the JVM argument `-Dbbs.debug.modifierProfile=true`, or with the environment variable `BBS_DEBUG_MODIFIER_PROFILE=true` (for `./gradlew runClient` the variable must be set before Gradle starts; stop a running daemon with `./gradlew --stop` first).
+2. Build a heavy scene in a film, for example:
+   - 10–20 model forms (some with body parts) carrying a Color Tint or Paint, a Glint and an Outline (Visual or Geometry);
+   - one of them with a **Trail** of 20–30 copies (or an Array of the same size) placed **before** the colour, glint and outline modifiers, so every copy runs them;
+   - a **Variables** modifier with a few rules (for example on the Trail copies' opacity) and a Math modifier;
+   - some keyed parameters on each modifier.
+3. Play the film for about 20 seconds (and once more while scrubbing), then close the game.
+4. Copy two or three `Modifier profile:` blocks from `run/logs/latest.log` (one while playing, one while still) and the fps you saw without the property.
+
+**What the numbers decide:** many walks or rule preparations per frame (compared with the number of forms and copies on screen) support R2; many keyframe paths built per frame support R4. Without numbers, R2 and R4 stay as they are planned.
 
 ## Appendix A — unreferenced methods
 

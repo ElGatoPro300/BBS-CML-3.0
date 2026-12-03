@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -50,8 +51,11 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.logging.LogUtils;
 
 import org.lwjgl.opengl.GL11;
+
+import org.slf4j.Logger;
 
 /**
  * Orchestrates world-render hooks, HUD overlays, entity lighting helpers,
@@ -61,6 +65,7 @@ final class BBSRenderingWorldPass
 {
     private static final Vector3f WORLD_LEVEL_LIGHT_0 = new Vector3f(0.2F, 1.0F, -0.7F).normalize();
     private static final Vector3f WORLD_LEVEL_LIGHT_1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private BBSRenderingWorldPass()
     {}
@@ -95,6 +100,13 @@ final class BBSRenderingWorldPass
     static void onWorldRenderEnd(BBSRenderingFramebuffer fb, UIEffectsRenderer effectsRenderer)
     {
         ShaderCurves.endFrame();
+
+        String profile = ModifierProfiler.endFrame(System.nanoTime());
+
+        if (profile != null)
+        {
+            LOGGER.info(profile);
+        }
 
         MinecraftClient mc = MinecraftClient.getInstance();
 
