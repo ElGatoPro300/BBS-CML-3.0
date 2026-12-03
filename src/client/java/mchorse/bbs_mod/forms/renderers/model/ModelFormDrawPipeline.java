@@ -134,7 +134,9 @@ public final class ModelFormDrawPipeline
         Link baseTexture = this.form.texture.get() != null ? this.form.texture.get() : model.texture;
         MaterialTable materialTable = stencilMap == null ? MaterialModifierPlans.tableOf(this.form) : null;
         MaterialDrawSettings materials = MaterialDrawSettings.capture(this.form).withTable(baseTexture, materialTable, System.identityHashCode(this.form));
-        boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
+        /* Layers mixed over the texture leave the materials with their own; one that covers it counts as the texture */
+        Link ownTexture = this.form.texture.getFoundation();
+        boolean originalMaterials = ownTexture == null || ownTexture.equals(model.texture);
         ColorPassPlan formPlan = ColorModifierPlans.planOf(this.form);
         ColorBounds colorBounds = formPlan.isEmpty() ? null : ModelColorBounds.of(model.model);
         GlintTable glintTable = GlintModifierPlans.tableOf(this.form);

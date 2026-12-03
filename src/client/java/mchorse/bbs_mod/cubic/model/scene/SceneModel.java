@@ -147,6 +147,18 @@ public final class SceneModel extends BOBJModel
         return Set.copyOf(this.shapeNames);
     }
 
+    /** The scene as it was read, for who needs its geometry at rest. */
+    public ModelScene getScene()
+    {
+        return this.scene;
+    }
+
+    /** The name the material of an index has here: the one of the file, told apart when two share it. */
+    public String getSceneMaterialName(int index)
+    {
+        return this.materialNames.get(index);
+    }
+
     public List<String> getMaterialNames()
     {
         return this.scene.primitives().stream().map(ModelScene.Primitive::material).filter(index -> index >= 0)

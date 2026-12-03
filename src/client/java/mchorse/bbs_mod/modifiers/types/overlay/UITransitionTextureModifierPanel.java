@@ -1,0 +1,462 @@
+package mchorse.bbs_mod.modifiers.types.overlay;
+
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.overlay.TransitionTextureMode;
+import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
+import mchorse.bbs_mod.modifiers.overlay.TransitionTextureVariables;
+import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UITextureTweenOrigin3DPicker;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+
+/** Inspector of {@link TransitionTextureModifier}: how the transition goes, and what a Texture Overlay has. */
+public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPanel
+{
+    private final UICirculate mode;
+    private final UIToggle reverse;
+    private final UITrackpad blockSize;
+    private final UIToggle flash;
+    private final UIColor flashColor;
+    private final UIToggle pbrGlow;
+    private final UITrackpad pbrGlowStrength;
+    private final UICirculate pbrFormat;
+    private final UIToggle replace;
+    private final UITrackpad originX;
+    private final UITrackpad originY;
+    private final UITrackpad originZ;
+    private final UIButton pickOrigin;
+    private final UITrackpad edgeHardness;
+    private final UIButton poseCapture;
+    private final UIButton poseRest;
+    private final UICirculate originSource;
+    private final UIButton originReplay;
+    private UISection originSection;
+    private boolean replayShown;
+    private boolean replayMissing;
+
+    /* The picker reports the color it is shown too, which is not a change */
+    private boolean showingColor;
+
+    public UITransitionTextureModifierPanel()
+    {
+        super(false);
+
+        this.mode = this.choice("mode", TransitionTextureMode.OPTIONS.toArray(String[]::new), (m) -> m.mode);
+        this.reverse = this.toggle("reverse", (m, v) -> m.reverse.set(v));
+        this.blockSize = this.trackpad("block_size", (m) -> m.blockSize);
+        this.blockSize.integer().limit(1D, 64D).values(1D, 1D, 4D);
+        this.flash = this.toggle("flash", (m, v) -> m.flash.set(v));
+        this.flashColor = new UIColor(this::writeColor);
+        this.flashColor.picker.gesture(this::beginGesture, this::endGesture);
+        this.flashColor.direction(Direction.LEFT);
+        this.flashColor.tooltip(description("flash_color"));
+        this.pbrGlow = this.toggle("pbr_glow", (m, v) -> m.pbrGlow.set(v));
+        this.pbrGlowStrength = this.trackpad("pbr_glow_strength", (m) -> m.pbrGlowStrength);
+        this.pbrGlowStrength.limit(0D, 2D).values(0.05D, 0.01D, 0.1D);
+        this.pbrFormat = this.choice("pbr_format", TransitionTextureVariables.PBR_FORMATS.toArray(String[]::new), (m) -> m.pbrFormat);
+        this.replace = this.toggle("replace", (m, v) -> m.replace.set(v));
+        this.originX = this.origin("origin_x", (m) -> m.originX);
+        this.originY = this.origin("origin_y", (m) -> m.originY);
+        this.originZ = this.origin("origin_z", (m) -> m.originZ);
+        this.pickOrigin = new UIButton(label("origin"), (b) -> this.openPicker());
+        this.pickOrigin.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
+        /* In percent, as the tween controls of the texture track show it */
+        this.edgeHardness = new UITrackpad((v) -> this.writeFloat("edge_hardness", v.floatValue() / 100F, (m) -> m.edgeHardness));
+        this.edgeHardness.integer().limit(0D, 100D).values(5D, 1D, 10D);
+        this.wireAnimatableTrackpad(this.edgeHardness, "edge_hardness");
+        this.edgeHardness.tooltip(description("edge_hardness"));
+
+        this.poseCapture = this.pose("pose_capture", true);
+        this.poseRest = this.pose("pose_rest", false);
+
+        this.originSource = this.choice("origin_source", new String[] {"numbers", "replay"}, (m) -> m.originSource);
+        this.originReplay = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickReplay());
+        this.originReplay.tooltip(description("origin_replay"));
+
+        this.mountLayout();
+    }
+
+    @Override
+    protected void addTypeControls()
+    {
+        /* What the overlay it is has to say goes first, outside the groups */
+        super.addTypeControls();
+
+        this.addTypeControl(section("transition", true,
+            UI.labelRow(label("mode"), this.mode),
+            UI.labelRow(label("block_size"), this.blockSize),
+            this.reverse,
+            this.replace,
+            UI.labelRow(label("edge_hardness"), this.edgeHardness)
+        ));
+        this.addTypeControl(section("flash", false,
+            this.flash,
+            UI.labelRow(label("flash_color"), this.flashColor),
+            this.pbrGlow,
+            UI.labelRow(label("pbr_glow_strength"), this.pbrGlowStrength),
+            UI.labelRow(label("pbr_format"), this.pbrFormat)
+        ));
+        this.originSection = section("origin", true);
+        this.addTypeControl(this.originSection);
+        this.addTypeControl(section("layout", false, this.poseCapture, this.poseRest));
+        this.rebuildOriginSection(false, false);
+    }
+
+    private static UISection section(String id, boolean expanded, UIElement... rows)
+    {
+        return UIModifierSections.section("transition_texture." + id, label("section." + id), expanded, rows);
+    }
+
+    /** The rows are put together again: a hidden one would keep its room in the column. */
+    private void rebuildOriginSection(boolean replay, boolean missing)
+    {
+        this.replayShown = replay;
+        this.replayMissing = missing;
+        this.originSection.fields.removeAll();
+        this.originSection.fields.add(UI.labelRow(label("origin_source"), this.originSource));
+
+        if (replay)
+        {
+            if (missing)
+            {
+                this.originSection.fields.add(new UIText().text(label("origin_replay_notice")).color(Colors.ORANGE, true));
+            }
+
+            this.originSection.fields.add(this.originReplay);
+        }
+
+        /* The numbers stay with a replay too: they are used when it cannot be found */
+        this.originSection.fields.add(this.pickOrigin, UI.row(this.originX, this.originY, this.originZ));
+    }
+
+    @Override
+    protected void fillTypeFields()
+    {
+        super.fillTypeFields();
+
+        if (!(this.modifier instanceof TransitionTextureModifier transition))
+        {
+            return;
+        }
+
+        /* Only a film can be looked at, at another tick */
+        boolean film = this.animatableSink != null && this.animatableSink.getKeyContext() == ModifierKeyframeContext.FILM_REPLAY;
+
+        this.poseCapture.setEnabled(film);
+        this.poseRest.setEnabled(film);
+        this.originSource.setValue(this.readChoice("origin_source", transition.originSource.get()));
+        this.updateReplayControls(transition);
+        this.mode.setValue(this.readChoice("mode", transition.mode.get()));
+        this.reverse.setValue(this.readFlag("reverse", transition.reverse.get()));
+        this.blockSize.setValue(Math.round(this.read("block_size", transition.blockSize.get())));
+        this.flash.setValue(this.readFlag("flash", transition.flash.get()));
+        this.pbrGlow.setValue(this.readFlag("pbr_glow", transition.pbrGlow.get()));
+        this.pbrGlowStrength.setValue(this.read("pbr_glow_strength", transition.pbrGlowStrength.get()));
+        this.pbrFormat.setValue(this.readChoice("pbr_format", transition.pbrFormat.get()));
+        this.replace.setValue(this.readFlag("replace", transition.replace.get()));
+        this.originX.setValue(this.read("origin_x", transition.originX.get()));
+        this.originY.setValue(this.read("origin_y", transition.originY.get()));
+        this.originZ.setValue(this.read("origin_z", transition.originZ.get()));
+        this.edgeHardness.setValue(Math.round(this.read("edge_hardness", transition.edgeHardness.get()) * 100F));
+
+        this.showingColor = true;
+
+        try
+        {
+            this.flashColor.setColor(
+                channel(this.read("flash_r", transition.flashR.get())) << 16
+                    | channel(this.read("flash_g", transition.flashG.get())) << 8
+                    | channel(this.read("flash_b", transition.flashB.get()))
+            );
+        }
+        finally
+        {
+            this.showingColor = false;
+        }
+    }
+
+    private void pickReplay()
+    {
+        if (!(this.modifier instanceof TransitionTextureModifier transition))
+        {
+            return;
+        }
+
+        ReplayChoice.open(this.getContext(), ReplayChoice.filmOf(this.getContext()), (uid) ->
+        {
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeString("origin_replay", uid);
+            }
+            else
+            {
+                transition.originReplay.set(uid);
+            }
+
+            this.updateReplayControls(transition);
+        });
+    }
+
+    /** The chooser of the replay the wave starts from, only while that is the source, and why the numbers are used instead. */
+    private void updateReplayControls(TransitionTextureModifier transition)
+    {
+        boolean shown = this.readChoice("origin_source", transition.originSource.get()) == 1;
+        boolean missing = false;
+
+        if (shown)
+        {
+            Film film = ReplayChoice.filmOf(this.getContext());
+            String uid = this.animatableSink == null ? transition.originReplay.get() : this.animatableSink.readString("origin_replay", transition.originReplay.get());
+
+            this.originReplay.label = ReplayChoice.label(film, uid);
+            missing = ReplayChoice.find(film, uid) == null;
+        }
+
+        /* Only when they change, so a trackpad that is being dragged is left where it is */
+        if (shown != this.replayShown || missing != this.replayMissing)
+        {
+            this.rebuildOriginSection(shown, missing);
+            this.relayoutInspectorKeepingScroll();
+        }
+    }
+
+    /** A button that keys the pose snapshot track at the playhead. */
+    private UIButton pose(String id, boolean capture)
+    {
+        UIButton button = new UIButton(label(id), (b) ->
+        {
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("pose_snapshot", capture);
+            }
+        });
+
+        button.tooltip(description(id));
+
+        return button;
+    }
+
+    /** A choice among options, kept as the index of the option. */
+    private UICirculate choice(String param, String[] options, Function<TransitionTextureModifier, ValueFloat> value)
+    {
+        UICirculate button = new UICirculate((b) ->
+        {
+            this.writeFloat(param, b.getValue(), value);
+
+            if (param.equals("origin_source") && this.modifier instanceof TransitionTextureModifier transition)
+            {
+                this.updateReplayControls(transition);
+            }
+        });
+
+        for (String option : options)
+        {
+            button.addLabel(label(param + "." + option));
+        }
+
+        button.tooltip(description(param));
+
+        return button;
+    }
+
+    private UITrackpad trackpad(String param, Function<TransitionTextureModifier, ValueFloat> value)
+    {
+        UITrackpad trackpad = new UITrackpad((v) -> this.writeFloat(param, v.floatValue(), value));
+
+        this.wireAnimatableTrackpad(trackpad, param);
+        trackpad.tooltip(description(param));
+
+        return trackpad;
+    }
+
+    private UITrackpad origin(String param, Function<TransitionTextureModifier, ValueFloat> value)
+    {
+        UITrackpad trackpad = new UITrackpad((v) -> this.writeFloat(param, v.floatValue(), value));
+
+        this.wireAnimatableTrackpad(trackpad, param);
+        trackpad.limit(TextureTweenStyle.ORIGIN_MIN, TextureTweenStyle.ORIGIN_MAX).values(0.05D, 0.01D, 0.1D);
+        trackpad.tooltip(label(param));
+
+        return trackpad;
+    }
+
+    /** The 3D helper that writes the origin: it needs the model of the form the modifier is on. */
+    private void openPicker()
+    {
+        if (!(this.modifier instanceof TransitionTextureModifier transition))
+        {
+            return;
+        }
+
+        ModelForm model = this.form instanceof ModelForm found ? found : null;
+
+        UITextureTweenOrigin3DPicker.openOverlay(
+            this.getContext(),
+            () -> model,
+            () -> null,
+            () -> new TextureTweenStyle(
+                TextureTweenMode.DISSIPATION, false, 1, this.readFlag("flash", transition.flash.get()), this.flashColor.picker.color.getRGBColor(),
+                false, 0F, 0F, 0F, false,
+                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F
+            ),
+            (picked) ->
+            {
+                this.oneStep(() ->
+                {
+                    this.writeFloat("origin_x", picked.x, (m) -> m.originX);
+                    this.writeFloat("origin_y", picked.y, (m) -> m.originY);
+                    this.writeFloat("origin_z", picked.z, (m) -> m.originZ);
+                });
+                this.fillTypeFields();
+            },
+            this::beginGesture,
+            this::endGesture
+        );
+    }
+
+    private UIToggle toggle(String param, BiConsumer<TransitionTextureModifier, Boolean> write)
+    {
+        UIToggle toggle = new UIToggle(label(param), false, (b) ->
+        {
+            if (!(this.modifier instanceof TransitionTextureModifier transition))
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean(param, b.getValue());
+            }
+            else
+            {
+                write.accept(transition, b.getValue());
+            }
+        });
+
+        toggle.tooltip(description(param));
+
+        return toggle;
+    }
+
+    private void writeFloat(String param, float number, Function<TransitionTextureModifier, ValueFloat> value)
+    {
+        if (!(this.modifier instanceof TransitionTextureModifier transition))
+        {
+            return;
+        }
+
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeFloat(param, number);
+        }
+        else
+        {
+            value.apply(transition).set(number);
+        }
+    }
+
+    private void writeColor(int rgb)
+    {
+        if (this.showingColor)
+        {
+            return;
+        }
+
+        this.oneStep(() ->
+        {
+            this.writeFloat("flash_r", (rgb >> 16 & 255) / 255F, (m) -> m.flashR);
+            this.writeFloat("flash_g", (rgb >> 8 & 255) / 255F, (m) -> m.flashG);
+            this.writeFloat("flash_b", (rgb & 255) / 255F, (m) -> m.flashB);
+        });
+    }
+
+    private void beginGesture()
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.beginEdit();
+        }
+    }
+
+    private void endGesture()
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.endEdit();
+        }
+    }
+
+    /** Several keys written at once are one step of the history; inside a drag, they are part of the step of the drag. */
+    private void oneStep(Runnable writes)
+    {
+        boolean own = this.animatableSink != null && !this.animatableSink.isEditing();
+
+        if (own)
+        {
+            this.beginGesture();
+        }
+
+        try
+        {
+            writes.run();
+        }
+        finally
+        {
+            if (own)
+            {
+                this.endGesture();
+            }
+        }
+    }
+
+    private float read(String param, float stored)
+    {
+        return this.animatableSink == null ? stored : this.animatableSink.readFloat(param, stored);
+    }
+
+    private int readChoice(String param, float stored)
+    {
+        return this.animatableSink == null ? Math.round(stored) : this.animatableSink.readChoice(param, Math.round(stored));
+    }
+
+    private boolean readFlag(String param, boolean stored)
+    {
+        return this.animatableSink == null ? stored : this.animatableSink.readBoolean(param, stored);
+    }
+
+    private static int channel(float value)
+    {
+        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
+    }
+
+    private static IKey label(String id)
+    {
+        return UIKeys.FORMS_EDITORS_MODIFIERS_TRANSITION_TEXTURE.get(id);
+    }
+
+    private static IKey description(String param)
+    {
+        return L10n.lang("bbs.ui.forms.editors.modifiers.var.transition_texture." + param + ".description");
+    }
+}
