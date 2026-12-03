@@ -117,8 +117,8 @@ final class ModifierTimelineSidePanels
         boolean expandedChild = this.isExpandedDopeChildSheet(sheet);
         boolean companionWeight = this.isExpandedCompanionWeightSheet(sheet);
         boolean phaseExtra = this.isExpandedPhaseExtraSheet(sheet);
-        boolean poseTrack = sheet != null && ModifierKeyframePaths.isPoseTrackPath(sheet.id);
-        boolean factoryOnly = expandedChild || companionWeight || phaseExtra || poseTrack;
+        boolean overlayTrack = sheet != null && ModifierKeyframePaths.isOverlayTrackPath(sheet.id);
+        boolean factoryOnly = expandedChild || companionWeight || phaseExtra || overlayTrack;
 
         if (factory == null)
         {

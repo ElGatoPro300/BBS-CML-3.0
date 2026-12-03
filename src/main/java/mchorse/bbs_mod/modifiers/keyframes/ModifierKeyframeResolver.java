@@ -125,6 +125,39 @@ public final class ModifierKeyframeResolver
     }
 
     /**
+     * A choice among options in the middle of a change: the option of the key before the tick, the one of the key after it, and how
+     * far the change has gone (see {@link StringBlend}). Options are keyed as their numbers, but the numbers in between two of them
+     * are never taken for options: it is up to the reader to mix the two.
+     */
+    public record ChoiceBlend(int from, int to, float mix)
+    {}
+
+    public static ChoiceBlend resolveChoiceBlend(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String path,
+        float tick,
+        int stored)
+    {
+        boolean keyed = context != ModifierKeyframeContext.FORM_DEFAULTS && maps != null && path != null && !path.isEmpty() && !maps.hasExpression(path);
+        KeyframeChannel<?> raw = keyed ? maps.get(path) : null;
+        KeyframeSegment<?> segment = raw == null || raw.isEmpty() ? null : raw.find(tick);
+
+        if (segment == null || segment.isSame())
+        {
+            int value = Math.round(resolveFloat(context, maps, path, tick, stored));
+
+            return new ChoiceBlend(value, value, 0F);
+        }
+
+        int from = Math.round(((Number) segment.a.getValue()).floatValue());
+        int to = Math.round(((Number) segment.b.getValue()).floatValue());
+        float mix = from == to ? 0F : segment.a.getInterpolation().interpolate(0F, 1F, segment.x);
+
+        return new ChoiceBlend(from, to, Math.max(0F, Math.min(1F, mix)));
+    }
+
+    /**
      * A text parameter in the middle of a change: the value of the key before the tick, the value of the key after it, and how far
      * the change has gone (0 to 1, shaped by the interpolation of the key before). Both values are the same one when the tick is not
      * between two keys, and then {@code mix} is 0.

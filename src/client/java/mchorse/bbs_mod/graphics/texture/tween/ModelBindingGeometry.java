@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics.texture.tween;
 
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -10,11 +11,13 @@ import mchorse.bbs_mod.cubic.data.model.ModelMesh;
 import mchorse.bbs_mod.cubic.data.model.ModelQuad;
 import mchorse.bbs_mod.cubic.data.model.ModelVertex;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.model.scene.SceneModel;
+import mchorse.bbs_mod.models.scene.ModelScene;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,12 +25,19 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The faces of a model at rest, with their texture coordinates and materials, and the frames its body parts hang from. All of it
+ * is read from the data of the model, never from its pose on screen. Positions are in the space the model is drawn in, which
+ * for meshes with bones is a half turn away from the one of their file.
+ * Adapted from BBSPPP, Copyright (c) 2026 Gbeic, MIT; see licenses/BBSPPP.md.
+ */
 public final class ModelBindingGeometry
 {
     public record SurfaceTriangle(
         float x0, float y0, float z0, float u0, float v0,
         float x1, float y1, float z1, float u1, float v1,
-        float x2, float y2, float z2, float u2, float v2
+        float x2, float y2, float z2, float u2, float v2,
+        String material
     )
     {}
 
@@ -52,19 +62,26 @@ public final class ModelBindingGeometry
             return clamp01((z - this.minZ) / this.extentZ);
         }
 
+        /* An origin may lie outside the box, so these go beyond it */
         public float denormalizeX(float nx)
         {
-            return this.minX + clamp01(nx) * this.extentX;
+            return this.minX + nx * this.extentX;
         }
 
         public float denormalizeY(float ny)
         {
-            return this.minY + clamp01(ny) * this.extentY;
+            return this.minY + ny * this.extentY;
         }
 
         public float denormalizeZ(float nz)
         {
-            return this.minZ + clamp01(nz) * this.extentZ;
+            return this.minZ + nz * this.extentZ;
+        }
+
+        /** What takes a position to where it is in this box, from 0 to 1 on each axis inside of it. */
+        public Matrix4f normalization()
+        {
+            return new Matrix4f().scale(1F / this.extentX, 1F / this.extentY, 1F / this.extentZ).translate(-this.minX, -this.minY, -this.minZ);
         }
 
         private static float clamp01(float value)
@@ -73,11 +90,70 @@ public final class ModelBindingGeometry
         }
     }
 
+    /** A geometry of faces taken from somewhere else, with the box they fill. */
+    static ExtractedGeometry of(List<SurfaceTriangle> faces)
+    {
+        Vector3f min = new Vector3f(Float.POSITIVE_INFINITY);
+        Vector3f max = new Vector3f(Float.NEGATIVE_INFINITY);
+        Vector3f point = new Vector3f();
+
+        for (SurfaceTriangle face : faces)
+        {
+            point.set(face.x0(), face.y0(), face.z0());
+            min.min(point);
+            max.max(point);
+            point.set(face.x1(), face.y1(), face.z1());
+            min.min(point);
+            max.max(point);
+            point.set(face.x2(), face.y2(), face.z2());
+            min.min(point);
+            max.max(point);
+        }
+
+        return new ExtractedGeometry(faces, new Bounds(
+            min.x, min.y, min.z, max.x, max.y, max.z,
+            Math.max(1.0E-5F, max.x - min.x), Math.max(1.0E-5F, max.y - min.y), Math.max(1.0E-5F, max.z - min.z)
+        ));
+    }
+
+    /** The two faces of a flat quad, given its corners in order around it. */
+    static ExtractedGeometry quad(Vector3f a, Vector3f b, Vector3f c, Vector3f d)
+    {
+        Vector3f min = new Vector3f(a).min(b).min(c).min(d);
+        Vector3f max = new Vector3f(a).max(b).max(c).max(d);
+        List<SurfaceTriangle> faces = List.of(face(a, b, c), face(a, c, d));
+
+        return new ExtractedGeometry(faces, new Bounds(
+            min.x, min.y, min.z, max.x, max.y, max.z,
+            Math.max(1.0E-5F, max.x - min.x), Math.max(1.0E-5F, max.y - min.y), Math.max(1.0E-5F, max.z - min.z)
+        ));
+    }
+
+    /* Only the positions of a flat face are read: its texels are placed by PlaneTextureCoordinates */
+    private static SurfaceTriangle face(Vector3f a, Vector3f b, Vector3f c)
+    {
+        return new SurfaceTriangle(a.x, a.y, a.z, 0F, 0F, b.x, b.y, b.z, 0F, 0F, c.x, c.y, c.z, 0F, 0F, "");
+    }
+
     public record ExtractedGeometry(List<SurfaceTriangle> triangles, Bounds bounds)
-    {}
+    {
+        /* By identity, so a key that holds a geometry does not walk all of its faces each time it is looked up */
+        @Override
+        public boolean equals(Object other)
+        {
+            return this == other;
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return System.identityHashCode(this);
+        }
+    }
 
     private static final float DEG_TO_RAD = (float) (Math.PI / 180D);
     private static final Map<Object, ExtractedGeometry> GEOMETRY_CACHE = new IdentityHashMap<>();
+    private static final Map<Object, Map<String, Matrix4f>> BONES_CACHE = new IdentityHashMap<>();
 
     private ModelBindingGeometry()
     {}
@@ -85,6 +161,7 @@ public final class ModelBindingGeometry
     public static synchronized void clearCache()
     {
         GEOMETRY_CACHE.clear();
+        BONES_CACHE.clear();
     }
 
     public static synchronized ExtractedGeometry extract(ModelInstance modelInstance)
@@ -106,7 +183,11 @@ public final class ModelBindingGeometry
 
         if (modelInstance.model instanceof Model cubicModel)
         {
-            extractCubicModel(cubicModel, triangles);
+            extractCubicModel(cubicModel, modelInstance.materialNames, triangles);
+        }
+        else if (modelInstance.model instanceof SceneModel scene)
+        {
+            extractSceneModel(scene, triangles);
         }
         else if (modelInstance.model instanceof BOBJModel bobjModel)
         {
@@ -124,6 +205,60 @@ public final class ModelBindingGeometry
         GEOMETRY_CACHE.put(key, extracted);
 
         return extracted;
+    }
+
+    /**
+     * The faces a texture of the model is drawn on.
+     *
+     * @param material {@code null} for every face; the name of a material for its faces; empty for the faces with no material,
+     *                 or every face when all of them have one
+     */
+    public static List<SurfaceTriangle> facesOf(ExtractedGeometry geometry, String material)
+    {
+        if (material == null)
+        {
+            return geometry.triangles();
+        }
+
+        List<SurfaceTriangle> faces = geometry.triangles().stream().filter((triangle) -> triangle.material().equals(material)).toList();
+
+        return faces.isEmpty() && material.isEmpty() ? geometry.triangles() : faces;
+    }
+
+    /** The frames body parts hang from, by bone, as the draw of a model at rest leaves them. The matrices are not to be changed. */
+    public static synchronized Map<String, Matrix4f> restBones(ModelInstance modelInstance)
+    {
+        Map<String, Matrix4f> kept = BONES_CACHE.get(modelInstance.model);
+
+        if (kept != null)
+        {
+            return kept;
+        }
+
+        Map<String, Matrix4f> frames = new HashMap<>();
+
+        if (modelInstance.model instanceof Model model)
+        {
+            Map<ModelGroup, ModelGroup> parents = parentsOf(model);
+
+            for (ModelGroup group : model.getAllGroups())
+            {
+                Vector3f pivot = group.initial.pivot;
+
+                frames.put(group.id, restGroupMatrix(group, parents).translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F).rotateY((float) Math.PI));
+            }
+        }
+        else if (modelInstance.model instanceof BOBJModel model)
+        {
+            for (BOBJBone bone : model.getArmature().orderedBones)
+            {
+                frames.put(bone.name, new Matrix4f().rotateY((float) Math.PI).mul(bone.boneMat));
+            }
+        }
+
+        BONES_CACHE.put(modelInstance.model, frames);
+
+        return frames;
     }
 
     private static Bounds computeBounds(List<SurfaceTriangle> triangles)
@@ -152,17 +287,24 @@ public final class ModelBindingGeometry
         return new Bounds(minX, minY, minZ, maxX, maxY, maxZ, extentX, extentY, extentZ);
     }
 
-    private static void extractCubicModel(Model model, List<SurfaceTriangle> triangles)
+    private static Map<ModelGroup, ModelGroup> parentsOf(Model model)
     {
-        Map<ModelGroup, ModelGroup> parentByGroup = new HashMap<>();
+        Map<ModelGroup, ModelGroup> parents = new HashMap<>();
 
         for (ModelGroup group : model.getAllGroups())
         {
             for (ModelGroup child : group.children)
             {
-                parentByGroup.put(child, group);
+                parents.put(child, group);
             }
         }
+
+        return parents;
+    }
+
+    private static void extractCubicModel(Model model, Map<String, String> materialNames, List<SurfaceTriangle> triangles)
+    {
+        Map<ModelGroup, ModelGroup> parentByGroup = parentsOf(model);
 
         for (ModelGroup group : model.getAllGroups())
         {
@@ -171,7 +313,9 @@ public final class ModelBindingGeometry
                 continue;
             }
 
-            Matrix4f groupTransform = buildGroupBindingMatrix(group, parentByGroup);
+            Matrix4f groupTransform = restGroupMatrix(group, parentByGroup);
+            /* The meshes of a material of a model of cubes are in a group of their own */
+            String material = materialNames.getOrDefault(group.id, "");
 
             for (ModelCube cube : group.cubes)
             {
@@ -196,21 +340,13 @@ public final class ModelBindingGeometry
                     ModelVertex v2 = quad.vertices.get(2);
                     ModelVertex v3 = quad.vertices.get(3);
 
-                    Vector3f p0 = transformPoint(cubeMatrix, v0.vertex);
-                    Vector3f p1 = transformPoint(cubeMatrix, v1.vertex);
-                    Vector3f p2 = transformPoint(cubeMatrix, v2.vertex);
-                    Vector3f p3 = transformPoint(cubeMatrix, v3.vertex);
+                    Vector3f p0 = cubeMatrix.transformPosition(v0.vertex, new Vector3f());
+                    Vector3f p1 = cubeMatrix.transformPosition(v1.vertex, new Vector3f());
+                    Vector3f p2 = cubeMatrix.transformPosition(v2.vertex, new Vector3f());
+                    Vector3f p3 = cubeMatrix.transformPosition(v3.vertex, new Vector3f());
 
-                    triangles.add(new SurfaceTriangle(
-                        p0.x, p0.y, p0.z, v0.uv.x, v0.uv.y,
-                        p1.x, p1.y, p1.z, v1.uv.x, v1.uv.y,
-                        p2.x, p2.y, p2.z, v2.uv.x, v2.uv.y
-                    ));
-                    triangles.add(new SurfaceTriangle(
-                        p2.x, p2.y, p2.z, v2.uv.x, v2.uv.y,
-                        p3.x, p3.y, p3.z, v3.uv.x, v3.uv.y,
-                        p0.x, p0.y, p0.z, v0.uv.x, v0.uv.y
-                    ));
+                    triangles.add(triangle(p0, v0.uv, p1, v1.uv, p2, v2.uv, material));
+                    triangles.add(triangle(p2, v2.uv, p3, v3.uv, p0, v0.uv, material));
                 }
             }
 
@@ -241,14 +377,16 @@ public final class ModelBindingGeometry
                     triangles.add(new SurfaceTriangle(
                         p0.x, p0.y, p0.z, uv0.x, 1F - uv0.y,
                         p1.x, p1.y, p1.z, uv1.x, 1F - uv1.y,
-                        p2.x, p2.y, p2.z, uv2.x, 1F - uv2.y
+                        p2.x, p2.y, p2.z, uv2.x, 1F - uv2.y,
+                        material
                     ));
                 }
             }
         }
     }
 
-    private static Matrix4f buildGroupBindingMatrix(ModelGroup group, Map<ModelGroup, ModelGroup> parentByGroup)
+    /** The transform of a group at rest, the one the renderer of cubes applies before any pose. */
+    private static Matrix4f restGroupMatrix(ModelGroup group, Map<ModelGroup, ModelGroup> parentByGroup)
     {
         List<ModelGroup> chain = new ArrayList<>();
         ModelGroup cursor = group;
@@ -263,59 +401,37 @@ public final class ModelBindingGeometry
 
         for (int i = chain.size() - 1; i >= 0; i--)
         {
-            ModelGroup current = chain.get(i);
-            Vector3f translate = new Vector3f(current.initial.translate).div(16F);
+            Transform initial = chain.get(i).initial;
+            Vector3f translate = initial.translate;
+            Vector3f pivot = initial.pivot;
 
-            matrix.translate(translate);
-            matrix.rotateZ(current.initial.rotate.z * DEG_TO_RAD);
-            matrix.rotateY(current.initial.rotate.y * DEG_TO_RAD);
-            matrix.rotateX(current.initial.rotate.x * DEG_TO_RAD);
-            matrix.scale(current.initial.scale);
-            matrix.translate(-translate.x, -translate.y, -translate.z);
+            matrix.translate(-(translate.x - pivot.x) / 16F, (translate.y - pivot.y) / 16F, (translate.z - pivot.z) / 16F);
+            matrix.translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F);
+            matrix.rotate(initial.createRotationDegrees());
+            matrix.scale(initial.scale);
+            matrix.translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
         }
 
         return matrix;
     }
 
-    private static Vector3f transformPoint(Matrix4f matrix, Vector3f point)
-    {
-        Vector4f v = new Vector4f(point.x, point.y, point.z, 1F);
-        matrix.transform(v);
-
-        return new Vector3f(v.x, v.y, v.z);
-    }
-
     private static Vector3f transformMeshVertex(Matrix4f matrix, Vector3f rawVertex, Vector3f origin)
     {
-        float vx = rawVertex.x / 16F + origin.x;
-        float vy = rawVertex.y / 16F + origin.y;
-        float vz = rawVertex.z / 16F + origin.z;
-        Vector4f v = new Vector4f(vx, vy, vz, 1F);
-
-        matrix.transform(v);
-
-        return new Vector3f(v.x, v.y, v.z);
+        return matrix.transformPosition(rawVertex.x / 16F + origin.x, rawVertex.y / 16F + origin.y, rawVertex.z / 16F + origin.z, new Vector3f());
     }
 
     private static void extractBobjModel(BOBJModel bobjModel, List<SurfaceTriangle> triangles)
     {
         BOBJLoader.CompiledData mesh = bobjModel.getMeshData();
 
-        if (mesh == null)
+        if (mesh == null || mesh.posData == null || mesh.texData == null)
         {
             return;
         }
 
         float[] pos = mesh.posData;
         float[] tex = mesh.texData;
-
-        if (pos == null || tex == null)
-        {
-            return;
-        }
-
-        int vertexCount = Math.min(pos.length / 3, tex.length / 2);
-        int triangleCount = vertexCount / 3;
+        int triangleCount = Math.min(pos.length / 3, tex.length / 2) / 3;
 
         for (int i = 0; i < triangleCount; i++)
         {
@@ -324,10 +440,116 @@ public final class ModelBindingGeometry
             int v2 = v0 + 2;
 
             triangles.add(new SurfaceTriangle(
-                pos[v0 * 3], pos[v0 * 3 + 1], pos[v0 * 3 + 2], tex[v0 * 2], tex[v0 * 2 + 1],
-                pos[v1 * 3], pos[v1 * 3 + 1], pos[v1 * 3 + 2], tex[v1 * 2], tex[v1 * 2 + 1],
-                pos[v2 * 3], pos[v2 * 3 + 1], pos[v2 * 3 + 2], tex[v2 * 2], tex[v2 * 2 + 1]
+                -pos[v0 * 3], pos[v0 * 3 + 1], -pos[v0 * 3 + 2], tex[v0 * 2], tex[v0 * 2 + 1],
+                -pos[v1 * 3], pos[v1 * 3 + 1], -pos[v1 * 3 + 2], tex[v1 * 2], tex[v1 * 2 + 1],
+                -pos[v2 * 3], pos[v2 * 3 + 1], -pos[v2 * 3 + 2], tex[v2 * 2], tex[v2 * 2 + 1],
+                ""
             ));
         }
+    }
+
+    /** Every part of a scene (glTF, FBX...) placed by the nodes and the skins at rest, with the name of its material. */
+    private static void extractSceneModel(SceneModel model, List<SurfaceTriangle> triangles)
+    {
+        ModelScene scene = model.getScene();
+        Matrix4f[] nodes = new Matrix4f[scene.nodes().size()];
+
+        for (int i = 0; i < nodes.length; i++)
+        {
+            nodeMatrix(scene, nodes, i);
+        }
+
+        for (ModelScene.Primitive primitive : scene.primitives())
+        {
+            String material = primitive.material() < 0 ? "" : model.getSceneMaterialName(primitive.material());
+            Matrix4f[] joints = jointsOf(scene, primitive, nodes);
+            int[] indices = primitive.indices();
+            float[] uv = primitive.uv();
+
+            for (int i = 0; i + 2 < indices.length; i += 3)
+            {
+                int a = indices[i];
+                int b = indices[i + 1];
+                int c = indices[i + 2];
+
+                triangles.add(triangle(
+                    restVertex(primitive, nodes, joints, a), new Vector2f(uv[a * 2], uv[a * 2 + 1]),
+                    restVertex(primitive, nodes, joints, b), new Vector2f(uv[b * 2], uv[b * 2 + 1]),
+                    restVertex(primitive, nodes, joints, c), new Vector2f(uv[c * 2], uv[c * 2 + 1]),
+                    material
+                ));
+            }
+        }
+    }
+
+    private static Matrix4f nodeMatrix(ModelScene scene, Matrix4f[] nodes, int node)
+    {
+        if (nodes[node] == null)
+        {
+            ModelScene.Node definition = scene.nodes().get(node);
+            Matrix4f parent = definition.parent() < 0 ? new Matrix4f() : new Matrix4f(nodeMatrix(scene, nodes, definition.parent()));
+
+            nodes[node] = parent.mul(definition.local());
+        }
+
+        return nodes[node];
+    }
+
+    private static Matrix4f[] jointsOf(ModelScene scene, ModelScene.Primitive primitive, Matrix4f[] nodes)
+    {
+        if (primitive.skin() < 0)
+        {
+            return null;
+        }
+
+        ModelScene.Skin skin = scene.skins().get(primitive.skin());
+        Matrix4f[] joints = new Matrix4f[skin.joints().length];
+
+        for (int i = 0; i < joints.length; i++)
+        {
+            joints[i] = new Matrix4f(nodes[skin.joints()[i]]).mul(skin.inverseBind()[i]);
+        }
+
+        return joints;
+    }
+
+    private static Vector3f restVertex(ModelScene.Primitive primitive, Matrix4f[] nodes, Matrix4f[] joints, int vertex)
+    {
+        Vector3f source = new Vector3f(primitive.positions()[vertex * 3], primitive.positions()[vertex * 3 + 1], primitive.positions()[vertex * 3 + 2]);
+        Vector3f result = new Vector3f();
+        float total = 0F;
+
+        for (int slot = 0; joints != null && slot < 4; slot++)
+        {
+            float weight = primitive.weights()[vertex * 4 + slot];
+
+            if (weight > 0F)
+            {
+                result.add(joints[primitive.joints()[vertex * 4 + slot]].transformPosition(source, new Vector3f()).mul(weight));
+                total += weight;
+            }
+        }
+
+        if (total > 0F)
+        {
+            result.div(total);
+        }
+        else
+        {
+            nodes[primitive.node()].transformPosition(source, result);
+        }
+
+        /* A scene is drawn a half turn away from its file */
+        return result.set(-result.x, result.y, -result.z);
+    }
+
+    private static SurfaceTriangle triangle(Vector3f p0, Vector2f uv0, Vector3f p1, Vector2f uv1, Vector3f p2, Vector2f uv2, String material)
+    {
+        return new SurfaceTriangle(
+            p0.x, p0.y, p0.z, uv0.x, uv0.y,
+            p1.x, p1.y, p1.z, uv1.x, uv1.y,
+            p2.x, p2.y, p2.z, uv2.x, uv2.y,
+            material
+        );
     }
 }

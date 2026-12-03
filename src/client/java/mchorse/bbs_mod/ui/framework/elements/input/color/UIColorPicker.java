@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.settings.values.ui.ValueColors;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUITreeEventListener;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -34,7 +35,7 @@ import java.util.function.Consumer;
  *
  * This is the one that is responsible for picking colors
  */
-public class UIColorPicker extends UIElement
+public class UIColorPicker extends UIElement implements IUITreeEventListener
 {
     private static final int DRAG_HSV_PICKER = 1;
     private static final int DRAG_HUE = 2;
@@ -80,6 +81,8 @@ public class UIColorPicker extends UIElement
     private boolean embedded;
     private int embeddedHeaderInset;
     private int dragging = -1;
+    private Runnable gestureStarted;
+    private Runnable gestureEnded;
     private final Color hsv = new Color();
     private final Color tempColor = new Color();
     private final Color tempColor2 = new Color();
@@ -168,6 +171,18 @@ public class UIColorPicker extends UIElement
         this.embeddedHeaderInset = Math.max(0, headerInset);
         this.favorite.setVisible(false);
         this.recent.setVisible(false);
+        return this;
+    }
+
+    /**
+     * Tells when a drag over the picker begins and when it is over, so that all that is written along the way can be one step of
+     * the history. Every start is followed by one end, also when the picker goes away in the middle of the drag.
+     */
+    public UIColorPicker gesture(Runnable started, Runnable ended)
+    {
+        this.gestureStarted = started;
+        this.gestureEnded = ended;
+
         return this;
     }
 
@@ -471,11 +486,48 @@ public class UIColorPicker extends UIElement
         return width;
     }
 
+    private void stopDragging()
+    {
+        boolean dragged = this.dragging >= 0;
+
+        this.dragging = -1;
+
+        if (dragged && this.gestureEnded != null)
+        {
+            this.gestureEnded.run();
+        }
+    }
+
+    /* An element above it was removed: onRemove only tells the one that is taken out */
+    @Override
+    public void onAddedToTree(UIElement element)
+    {
+    }
+
+    @Override
+    public void onRemovedFromTree(UIElement element)
+    {
+        this.stopDragging();
+    }
+
+    @Override
+    protected void onRemove(UIElement parent)
+    {
+        this.stopDragging();
+
+        super.onRemove(parent);
+    }
+
     @Override
     public boolean subMouseClicked(UIContext context)
     {
         if (this.beginDragging(context))
         {
+            if (this.gestureStarted != null)
+            {
+                this.gestureStarted.run();
+            }
+
             return true;
         }
 
@@ -490,7 +542,7 @@ public class UIColorPicker extends UIElement
     @Override
     public boolean subMouseReleased(UIContext context)
     {
-        this.dragging = -1;
+        this.stopDragging();
 
         return super.subMouseReleased(context);
     }

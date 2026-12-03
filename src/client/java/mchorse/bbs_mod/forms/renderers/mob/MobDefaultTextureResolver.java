@@ -69,7 +69,7 @@ public final class MobDefaultTextureResolver
 
         if (captured.isEmpty())
         {
-            return resolvePrimaryFallback(entity);
+            return primary(entity);
         }
 
         if (captured.size() == 1)
@@ -102,10 +102,13 @@ public final class MobDefaultTextureResolver
      * texture pass (all layers sharing that texture) plus equipment/armor/items/auras, while
      * discarding secondary vanilla skin overlay layers (villager clothing, horse markings, etc.)
      * so they do not paint over the user's texture.
+     *
+     * @param only the main texture of the mob when {@code customTexture} is no texture of the form's own but images the modifiers
+     *             laid over that one: then nothing is discarded, as which features a mob has is for its data to say
      */
-    public static VertexConsumerProvider filterProvider(VertexConsumerProvider base, Link customTexture)
+    public static VertexConsumerProvider filterProvider(VertexConsumerProvider base, Link customTexture, Link only)
     {
-        if (customTexture == null)
+        if (customTexture == null || only != null)
         {
             return base;
         }
@@ -132,7 +135,19 @@ public final class MobDefaultTextureResolver
         };
     }
 
-    private static Identifier entitySkinTexture(RenderLayer layer)
+    /**
+     * Whether the texture of a form is drawn in place of the one of a layer.
+     *
+     * @param only the one texture it takes the place of, or {@code null} for the one of every skin layer
+     */
+    public static boolean replaces(RenderLayer layer, Link only)
+    {
+        Identifier texture = entitySkinTexture(layer);
+
+        return texture != null && (only == null || only.equals(new Link(texture.getNamespace(), texture.getPath())));
+    }
+
+    static Identifier entitySkinTexture(RenderLayer layer)
     {
         if (layer == null || GlintLayers.isVanillaGlint(layer) || GlintLayers.isNotGeometry(layer))
         {
@@ -166,8 +181,9 @@ public final class MobDefaultTextureResolver
         return id;
     }
 
+    /** The texture the renderer of the entity gives for it. */
     @SuppressWarnings("unchecked")
-    private static Link resolvePrimaryFallback(Entity entity)
+    public static Link primary(Entity entity)
     {
         try
         {

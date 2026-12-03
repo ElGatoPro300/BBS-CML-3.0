@@ -40,7 +40,5 @@ public class UILinkKeyframeFactory extends UIKeyframeFactory<Link>
             row.add(pick, clear);
             this.scroll.add(row);
         }
-
-        UITextureTweenControls.appendControls(this.scroll, keyframe, editor);
     }
 }

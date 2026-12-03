@@ -287,7 +287,11 @@ public class TextureManager implements IWatchDogListener
     {
         Pixels pixels;
 
-        if (link instanceof MultiLink)
+        if (TextureTweenManager.isRuntimeLink(link))
+        {
+            pixels = TextureTweenManager.get().copyPixels(link);
+        }
+        else if (link instanceof MultiLink)
         {
             pixels = MultiLinkThread.getStreamForMultiLink((MultiLink) link);
         }
@@ -451,6 +455,12 @@ public class TextureManager implements IWatchDogListener
         this.animatedTextures.clear();
         BBSRendering.clearTrackedTextures();
         this.extruder.deleteAll();
+    }
+
+    /** The tick the animated textures show their frame of. */
+    public int getAnimationTick()
+    {
+        return this.tick + this.tickOffset;
     }
 
     public int getTickOffset()

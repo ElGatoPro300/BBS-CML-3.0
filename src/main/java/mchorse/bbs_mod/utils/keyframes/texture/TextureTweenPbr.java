@@ -96,7 +96,7 @@ public final class TextureTweenPbr
         Pixels albedoResult,
         Pixels destination,
         float progress,
-        TextureTweenSettings settings,
+        TextureTweenStyle style,
         int seed,
         TextureCoordinates coordinates
     )
@@ -127,7 +127,7 @@ public final class TextureTweenPbr
                     destination.width,
                     destination.height,
                     clampedProgress,
-                    settings,
+                    style,
                     seed,
                     coordinates
                 );
@@ -145,19 +145,20 @@ public final class TextureTweenPbr
         Pixels albedoResult,
         Pixels destination,
         float progress,
-        TextureTweenSettings settings,
+        TextureTweenStyle style,
         int seed,
         TextureCoordinates coordinates
     )
     {
         float clampedProgress = TextureTweenMask.clamp01(progress);
-        int mode = settings.getMode();
-        boolean activePbrGlow = settings.isFlash() && settings.isPbrGlow() && settings.getPbrGlowStrength() > 0F;
-        float glowStrength = settings.getPbrGlowStrength();
-        int pbrFormat = settings.getPbrFormat();
-        boolean writeLabPbr = TextureTweenPbrFormat.writesLabPbr(pbrFormat);
-        boolean writeSeusPbr = TextureTweenPbrFormat.writesSeusPbr(pbrFormat);
-        boolean nonReplaceDissipation = mode == TextureTweenMode.DISSIPATION && !settings.isReplace();
+        int mode = style.mode();
+        boolean activePbrGlow = style.flash() && style.pbrGlow() && style.pbrGlowStrength() > 0F;
+        float glowStrength = style.pbrGlowStrength();
+        float labStrength = glowStrength * style.labEmission();
+        float seusStrength = glowStrength * style.seusEmission();
+        boolean writeLabPbr = style.labEmission() > 0F;
+        boolean writeSeusPbr = style.seusEmission() > 0F;
+        boolean nonReplaceDissipation = mode == TextureTweenMode.DISSIPATION && !style.replace();
         int defaultSpecular = !writeLabPbr && writeSeusPbr ? DEFAULT_SEUS_SPECULAR_RGBA : DEFAULT_LAB_SPECULAR_RGBA;
 
         for (int y = 0; y < destination.height; y++)
@@ -185,7 +186,7 @@ public final class TextureTweenPbr
                     destination.width,
                     destination.height,
                     clampedProgress,
-                    settings,
+                    style,
                     seed,
                     coordinates
                 );
@@ -216,14 +217,14 @@ public final class TextureTweenPbr
                             destination.width,
                             destination.height,
                             clampedProgress,
-                            settings,
+                            style,
                             seed,
                             coordinates
                         );
 
                         if (flashWeight > 0F)
                         {
-                            mixed = applyFlashEmission(mixed, flashWeight, glowStrength, writeLabPbr, writeSeusPbr);
+                            mixed = applyFlashEmission(mixed, flashWeight, labStrength, seusStrength);
                         }
                     }
                 }
@@ -233,31 +234,25 @@ public final class TextureTweenPbr
         }
     }
 
-    private static int applyFlashEmission(
-        int rgba,
-        float flashWeight,
-        float glowStrength,
-        boolean writeLabPbr,
-        boolean writeSeusPbr
-    )
+    private static int applyFlashEmission(int rgba, float flashWeight, float labStrength, float seusStrength)
     {
         int out = rgba;
 
-        if (writeLabPbr)
+        if (labStrength > 0F)
         {
             /* LabPBR 1.3 stores emission in specular alpha (0-254, 255 = disabled). */
             int currentAlpha = sanitizeLabPbrEmissive(out & 0xFF);
-            int boostAlpha = Math.round(flashWeight * glowStrength * 254F);
+            int boostAlpha = Math.round(flashWeight * labStrength * 254F);
             int nextAlpha = Math.min(254, Math.max(currentAlpha, boostAlpha));
 
             out = (out & 0xFFFFFF00) | nextAlpha;
         }
 
-        if (writeSeusPbr)
+        if (seusStrength > 0F)
         {
             /* SEUS PBR (OldPBR) stores emission in specular blue (0-255). */
             int currentBlue = (out >>> 8) & 0xFF;
-            int boostBlue = Math.round(flashWeight * glowStrength * 255F);
+            int boostBlue = Math.round(flashWeight * seusStrength * 255F);
             int nextBlue = Math.min(255, Math.max(currentBlue, boostBlue));
 
             out = (out & 0xFFFF00FF) | (nextBlue << 8);
@@ -266,7 +261,7 @@ public final class TextureTweenPbr
         return out;
     }
 
-    private static int interpolateNormalPixel(int rgbaA, int rgbaB, float t, int albedoAlpha)
+    static int interpolateNormalPixel(int rgbaA, int rgbaB, float t, int albedoAlpha)
     {
         float clampedT = TextureTweenMask.clamp01(t);
 
@@ -307,7 +302,7 @@ public final class TextureTweenPbr
         return (outR << 24) | (outG << 16) | (outB << 8) | outA;
     }
 
-    private static int lerpRawRgba(int rgbaA, int rgbaB, float t)
+    static int lerpRawRgba(int rgbaA, int rgbaB, float t)
     {
         float clampedT = TextureTweenMask.clamp01(t);
         int aR = (rgbaA >>> 24) & 0xFF;
@@ -328,7 +323,7 @@ public final class TextureTweenPbr
         return (outR << 24) | (outG << 16) | (outB << 8) | outA;
     }
 
-    private static int sanitizeLabPbrEmissive(int alpha)
+    static int sanitizeLabPbrEmissive(int alpha)
     {
         return alpha == 255 ? 0 : clampByte(alpha);
     }
