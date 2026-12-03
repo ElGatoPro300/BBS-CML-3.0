@@ -253,30 +253,12 @@ public class OutlineGeometryModifier extends Modifier implements IOutlineGeometr
         this.colorB.set((argb & 255) / 255F);
     }
 
-    /** The stored color of one side, packed ARGB. */
-    public int getFaceColor(OutlineFace face)
-    {
-        return pack(
-            this.faceChannel(face, 0).get(), this.faceChannel(face, 1).get(),
-            this.faceChannel(face, 2).get(), this.faceChannel(face, 3).get()
-        );
-    }
-
     public void setFaceColor(OutlineFace face, int argb)
     {
         this.faceChannel(face, 3).set((argb >>> 24 & 255) / 255F);
         this.faceChannel(face, 0).set((argb >> 16 & 255) / 255F);
         this.faceChannel(face, 1).set((argb >> 8 & 255) / 255F);
         this.faceChannel(face, 2).set((argb & 255) / 255F);
-    }
-
-    /** The stored colors of the six sides. */
-    public OutlineFaceColors getFaceColors()
-    {
-        return new OutlineFaceColors(
-            this.getFaceColor(OutlineFace.FRONT), this.getFaceColor(OutlineFace.RIGHT), this.getFaceColor(OutlineFace.BACK),
-            this.getFaceColor(OutlineFace.LEFT), this.getFaceColor(OutlineFace.TOP), this.getFaceColor(OutlineFace.BOTTOM)
-        );
     }
 
     public void setFaceColors(OutlineFaceColors faces)

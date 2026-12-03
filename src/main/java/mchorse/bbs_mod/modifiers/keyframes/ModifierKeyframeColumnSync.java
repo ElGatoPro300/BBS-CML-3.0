@@ -61,27 +61,6 @@ public final class ModifierKeyframeColumnSync
     }
 
     /**
-     * Move dope keys at {@code fromTick} except {@code excludeParamId} (the
-     * sheet already being shifted by {@code setTickBy}).
-     */
-    public static void moveOtherDopeParams(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        IModifierType type,
-        String excludeParamId,
-        float fromTick,
-        float diff
-    )
-    {
-        moveDopeParamsExcept(
-            maps, instanceId, type, fromTick, diff,
-            excludeParamId == null || excludeParamId.isEmpty()
-                ? Set.of()
-                : Set.of(excludeParamId)
-        );
-    }
-
-    /**
      * Move dope column keys at {@code fromTick} by {@code diff}, skipping params
      * already in the multi-selection (those are shifted by {@code setTickBy} —
      * moving them here would double-apply the delta).

@@ -14,7 +14,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsTrack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -23,7 +22,6 @@ import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierInspectorFrame;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
-import mchorse.bbs_mod.modifiers.ui.panel.UIModifierReplayBindingRow;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -275,57 +273,6 @@ final class ModifierTimelineSidePanels
         {
             boolFactory.showPrimaryValueWithLabel(paramLabel);
         }
-    }
-
-    @SuppressWarnings("unused")
-    private UIElement createSingleReplayBindingInspector(UIKeyframeSheet sheet)
-    {
-        if (sheet == null || sheet.id == null)
-        {
-            return null;
-        }
-
-        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
-        String bindingId = ModifierKeyframePaths.extractReplayBindingId(sheet.id);
-        String weightParam = ModifierKeyframePaths.extractParamId(sheet.id);
-        Form form = this.host.getForm();
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
-
-        if (form == null || maps == null || instanceId.isEmpty() || bindingId.isEmpty())
-        {
-            return null;
-        }
-
-        Modifier modifier = this.trackModel.findModifier(instanceId);
-
-        if (modifier == null)
-        {
-            return null;
-        }
-
-        ModifierReplayBinding binding = modifier.replayBindings.findByBindingId(bindingId);
-
-        if (binding == null)
-        {
-            return null;
-        }
-
-        ModifierTimelineAnimatableSink sink = new ModifierTimelineAnimatableSink(
-            modifier,
-            maps,
-            this.host.getKeyframeContext(),
-            () -> this.view.resolveAnimatableTick(modifier),
-            this.view.keyframeEditor.view,
-            this.host::onModified
-        );
-        UIModifierReplayBindingRow row = new UIModifierReplayBindingRow(
-            binding, form, instanceId, sink, this.host::onModified, null, null, null
-        );
-
-        row.setStructuralActionsVisible(false);
-        row.setFocusedCompanionWeight(weightParam);
-
-        return row;
     }
 
     private boolean isExpandedPackageSheet(UIKeyframeSheet sheet)

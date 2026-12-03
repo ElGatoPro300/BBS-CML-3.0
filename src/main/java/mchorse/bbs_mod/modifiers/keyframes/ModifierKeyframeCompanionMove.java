@@ -21,20 +21,6 @@ public final class ModifierKeyframeCompanionMove
     }
 
     /**
-     * Moves every companion key of {@code instanceId} at {@code fromTick} by
-     * {@code diff} ticks. No-op when {@code diff} is ~0 or no keys exist there.
-     */
-    public static void moveBy(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        float fromTick,
-        float diff
-    )
-    {
-        moveByExcept(maps, instanceId, fromTick, diff, Set.of());
-    }
-
-    /**
      * Like {@link #moveBy}, but skips channel paths already shifted by the
      * multi-selection {@code setTickBy} (avoids double-applying {@code diff}).
      */

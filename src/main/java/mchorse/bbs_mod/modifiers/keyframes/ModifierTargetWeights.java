@@ -2,12 +2,9 @@ package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -23,59 +20,6 @@ public final class ModifierTargetWeights
 
     private ModifierTargetWeights()
     {
-    }
-
-    /**
-     * Sorted limb paths under the active bank that warrant a Miembros companion
-     * track (non-empty {@code targets/*} channel). Weight may be below
-     * {@link #ON_THRESHOLD}; tree uncheck clears the channel instead.
-     */
-    public static List<String> collectVisibleKeyedLimbPaths(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank
-    )
-    {
-        if (maps == null || instanceId == null || instanceId.isEmpty() || bank == null)
-        {
-            return List.of();
-        }
-
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
-
-        if (prefix.isEmpty())
-        {
-            return List.of();
-        }
-
-        List<String> limbPaths = new ArrayList<>();
-
-        maps.forEachPath((path) ->
-        {
-            if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isTargetPath(path))
-            {
-                return;
-            }
-
-            String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
-            KeyframeChannel<?> channel = maps.get(path);
-
-            if (limbPath.isEmpty() || channel == null || channel.isEmpty())
-            {
-                return;
-            }
-
-            limbPaths.add(limbPath);
-        });
-
-        if (limbPaths.isEmpty())
-        {
-            return List.of();
-        }
-
-        Collections.sort(limbPaths);
-
-        return limbPaths;
     }
 
     public static float resolve(

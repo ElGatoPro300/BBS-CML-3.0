@@ -223,11 +223,6 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
     }
 
-    public boolean isExpandedBankActive(String instanceId)
-    {
-        return this.getActiveBank(instanceId) == ModifierKeyframeBank.EXPANDED;
-    }
-
     /* -------------------------------------------------------------------
      * Channel access
      * ------------------------------------------------------------------- */
@@ -329,31 +324,6 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
 
         String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
-
-        if (prefix.isEmpty())
-        {
-            return false;
-        }
-
-        for (Map.Entry<String, KeyframeChannel<?>> entry : this.channels.entrySet())
-        {
-            if (entry.getKey().startsWith(prefix) && entry.getValue() != null && !entry.getValue().isEmpty())
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public boolean hasNonEmptyChannelsForBank(String instanceId, ModifierKeyframeBank bank)
-    {
-        if (instanceId == null || instanceId.isEmpty() || bank == null)
-        {
-            return false;
-        }
-
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
 
         if (prefix.isEmpty())
         {

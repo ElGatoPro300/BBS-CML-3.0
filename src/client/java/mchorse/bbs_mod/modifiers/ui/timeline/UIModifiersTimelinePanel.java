@@ -69,11 +69,6 @@ public class UIModifiersTimelinePanel extends UIElement
         this.view.forceResync();
     }
 
-    public void syncFromFilm()
-    {
-        this.view.sync();
-    }
-
     public void setPropertiesVisible(boolean visible)
     {
         this.view.setPropertiesVisible(visible);

@@ -278,20 +278,6 @@ public final class ModifierScopeWeights
             || isNonEmpty(maps.get(ModifierKeyframePaths.scopeReplayPath(instanceId, bank)));
     }
 
-    /**
-     * Legacy Form/Limb exclusive snap (dominant wins). Prefer sampling real
-     * resolved weights when Replay is in play.
-     */
-    public static float[] exclusivePair(float wForm, float wLimb)
-    {
-        if (wLimb > wForm)
-        {
-            return new float[] {0F, 1F};
-        }
-
-        return new float[] {1F, 0F};
-    }
-
     private static boolean isNonEmpty(KeyframeChannel<?> channel)
     {
         return channel != null && !channel.isEmpty();

@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMask;
-import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 
 import java.util.HashMap;
@@ -92,25 +91,6 @@ public final class ModifierComponentMaskWeights
 
             return weight;
         };
-    }
-
-    public static Map<String, Float> resolveAllKnown(
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        float tick,
-        ModifierComponentMask mask,
-        List<String> defaultsWhenEmpty
-    )
-    {
-        Map<String, Float> out = new HashMap<>();
-
-        for (ModifierTransformComponent component : ModifierTransformComponent.ALL)
-        {
-            out.put(component.id, resolve(context, maps, instanceId, component.id, tick, mask, defaultsWhenEmpty));
-        }
-
-        return out;
     }
 
     private static float formDefaultWeight(

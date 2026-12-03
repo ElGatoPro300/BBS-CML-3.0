@@ -1,6 +1,6 @@
 # Modifiers code — audit (roadmap line L1)
 
-> **Status:** audit written 2026-12-03. **R0 ✅** (2026-12-03, section 6); R1–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
+> **Status:** audit written 2026-12-03. **R0 ✅ and R1 ✅** (2026-12-03, sections 6 and 7); R2–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
 > Measured at commit `4984ba0b0` (3.0 beta-11).
 
 ## 1. Scope and method
@@ -119,7 +119,7 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 | Phase | Content | Level | Risk |
 |---|---|---|---|
 | **R0** ✅ | Measurement: debug-only counters of walks, rule evaluations and keyed reads per frame (and their time), logged on demand; a heavy test scene (many forms, a Trail with copies, Variables rules) for the author to run | Low | Low |
-| **R1** | Remove the dead code of F5 (not the kept API, not the check-only methods) | Low | Low |
+| **R1** ✅ | Remove the dead code of F5 (not the kept API, not the check-only methods) | Low | Low |
 | **R2** | One collection per form per frame (F1): single walk, rules prepared once, tables cached on the playback frame, resolvers reduced to a read of that cache | High | Medium-high (every coloured / glinted / outlined draw goes through it) |
 | **R3** | Remove the compact bank (F2), with the load step for `compact/` channels | Medium | Medium (55 files, saved data) |
 | **R4** | Cached parameter paths per modifier instance (no string built per keyed read), if R0 shows it matters | Low | Low |
@@ -150,7 +150,31 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 3. Play the film for about 20 seconds (and once more while scrubbing), then close the game.
 4. Copy two or three `Modifier profile:` blocks from `run/logs/latest.log` (one while playing, one while still) and the fps you saw without the property.
 
+**First measurement (2026-12-03, steady playback, about 16 fps = 61 ms per frame, no shader pack).** Scene: a film whose heaviest part is a Trail of about 10 copies combined with an Array of 6–8 copies (nested generators multiply: roughly 60–80 copies), plus a good number of other forms in the world. With roughly 100–120 forms drawn, that is about 18–20 walks and 17 rule preparations per drawn form per frame. Per frame:
+
+| Section | Count | Time |
+|---|---|---|
+| Pose walks | 815 | 1.3 ms |
+| Colour walks | 359 | 0.75 ms |
+| Glint walks | 231 | 0.9 ms |
+| Material walks | 240 | 0.05 ms |
+| Outline walks | 172 | 0.05 ms |
+| Outline geometry walks | 339 | 0.4 ms |
+| Rule preparations | 1,890 | 3.3 ms |
+| Keyed reads | 13,690 | (not timed) |
+| Keyframe paths built | 13,500 | (not timed) |
+
+Reading: about 2,150 walks and 1,890 rule preparations per frame. The rules are most of the walk time (the walk times include them) and the largest single item, about 3.3 ms (5 % of the frame). Nearly every keyed read builds a path string (13,500 per frame). The modifiers runtime as a whole is about 4–5 ms of the 61 ms frame: the rest of the frame (drawing, passes, the pack) is outside what this profiler measures, so R2 and R4 lower CPU work and garbage but are not the main lever for this scene's frame rate. With R2 the rules would be prepared about once per drawn form (around 100–120 per frame instead of 1,890). The frame rate of nested generators is driven by drawing every copy (model, outline shells, glint and glow passes); measuring that is a separate step (a render profiler such as the Spark mod, or timers around the copy renderer and the effect passes).
+
 **What the numbers decide:** many walks or rule preparations per frame (compared with the number of forms and copies on screen) support R2; many keyframe paths built per frame support R4. Without numbers, R2 and R4 stay as they are planned.
+
+## 7. R1 — dead code removed ✅
+
+- **Classes deleted:** `ModifierKeyframeBankSeeder`, `instances/InstanceWalk`, `trail/TrailPreRoll` (463 lines).
+- **Methods deleted:** the 28 of appendix A marked unused, plus 3 that became unused with them (`ModifierKeyframeMaps.hasNonEmptyChannelsForBank`, `OutlineGeometryModifier.getFaceColor`, the private `ModifierReplayCompanionWeights.hasKeyAt`) and their imports: about 420 lines in 24 files.
+- **Kept:** the composition API of `InstanceDrawState`, `ModifierEnv.withInstance`, and the 14 methods only the checks use.
+- **Checked:** `compileJava` and `compileClientJava` pass; the 20 checks that touch the edited classes pass (Action Overlay, Array, colour migration and modifiers, copy dissipation, Formula ×4, Glint, held choice keys, limb variable ids, Math pose, own time, type contract, Outline, Outline Geometry, outline migration, visual gradient, Overlay Pose).
+- The blueprints that mention the deleted classes (`modifiers-instances-variables-trail-blueprint.md`, `modifiers-keyed-component-mask-blueprint.md`, `outline-modifier-blueprint.md`) keep the names as history.
 
 ## Appendix A — unreferenced methods
 

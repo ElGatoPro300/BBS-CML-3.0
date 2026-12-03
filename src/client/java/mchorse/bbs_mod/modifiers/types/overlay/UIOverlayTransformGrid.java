@@ -55,14 +55,6 @@ public class UIOverlayTransformGrid extends UITransform
         this.h(5 * UIConstants.CONTROL_HEIGHT);
     }
 
-    /** Puts the three values of the second rotation, in degrees. */
-    public void fillR2(double x, double y, double z)
-    {
-        this.r2x.setValue(x);
-        this.r2y.setValue(y);
-        this.r2z.setValue(z);
-    }
-
     @Override
     public void setT(Axis axis, double x, double y, double z)
     {

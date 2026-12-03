@@ -251,18 +251,6 @@ public final class ModifierKeyframePaths
         return param.substring(MASK_SEGMENT.length() + 1);
     }
 
-    public static String extractScopeId(String path)
-    {
-        String param = extractParamId(path);
-
-        if (!param.startsWith(SCOPE_SEGMENT + SEPARATOR))
-        {
-            return "";
-        }
-
-        return param.substring(SCOPE_SEGMENT.length() + 1);
-    }
-
     public static String extractTargetLimbPath(String path)
     {
         String param = extractParamId(path);
@@ -393,14 +381,6 @@ public final class ModifierKeyframePaths
         }
 
         return afterBinding.substring(second + 1);
-    }
-
-    /**
-     * General Shake phase: {@code instances/<id>/<bank>/phase}.
-     */
-    public static String phasePath(String instanceId, ModifierKeyframeBank bank)
-    {
-        return path(instanceId, bank, PHASE_SEGMENT);
     }
 
     /**
@@ -627,14 +607,6 @@ public final class ModifierKeyframePaths
     public static boolean isVariablePath(String path)
     {
         return isVariableParam(extractParamId(path));
-    }
-
-    /** Uid of a {@code var/<uid>} channel, or an empty string. */
-    public static String extractVariableUid(String path)
-    {
-        String relative = extractParamId(path);
-
-        return isVariableParam(relative) ? relative.substring(VAR_SEGMENT.length() + 1) : "";
     }
 
     /**
