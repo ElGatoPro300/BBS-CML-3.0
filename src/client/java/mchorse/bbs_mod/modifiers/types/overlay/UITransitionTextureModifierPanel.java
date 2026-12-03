@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.overlay.TransitionTextureMode;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureVariables;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -79,6 +80,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.originX = this.origin("origin_x", (m) -> m.originX);
         this.originY = this.origin("origin_y", (m) -> m.originY);
         this.originZ = this.origin("origin_z", (m) -> m.originZ);
+        ModifierAxisFields.tint(this.originX, this.originY, this.originZ);
         this.pickOrigin = new UIButton(label("origin"), (b) -> this.openPicker());
         this.pickOrigin.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
         /* In percent, as the tween controls of the texture track show it */

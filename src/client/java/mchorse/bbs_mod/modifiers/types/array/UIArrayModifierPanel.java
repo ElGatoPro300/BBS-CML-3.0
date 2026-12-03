@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.array.ArraySpace;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -105,12 +106,8 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.constantZ = this.floatTrackpad("constant_z", (a, v) -> a.constantZ.set(v));
 
         /* Each axis in its colour, as in the transform rows */
-        for (UITrackpad[] axes : new UITrackpad[][] {{this.relativeX, this.relativeY, this.relativeZ}, {this.constantX, this.constantY, this.constantZ}})
-        {
-            axes[0].textbox.setColor(Colors.RED);
-            axes[1].textbox.setColor(Colors.GREEN);
-            axes[2].textbox.setColor(Colors.BLUE);
-        }
+        ModifierAxisFields.tint(this.relativeX, this.relativeY, this.relativeZ);
+        ModifierAxisFields.tint(this.constantX, this.constantY, this.constantZ);
 
         this.space = new UICirculate((b) ->
         {
