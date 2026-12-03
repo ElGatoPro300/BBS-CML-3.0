@@ -1,7 +1,7 @@
 # Shader modifiers — research note
 
 > **Status:** research only (2026-12-03). No blueprint, no phases, no code. It gathers what other Minecraft rendering projects do with custom and prefabricated shaders, so the design of the **Shaders** category of modifiers (`ModifierUiCategory.SHADERS`, empty today) starts from proven ideas instead of guesses.
-> **Rule:** the projects below were read to understand their *approach*. Nothing is copied: the 3.0 system is written from scratch on its own contracts (Domain / Adapter split, capabilities, zero-UI domain). Some of the studied projects carry non-commercial licenses, which is one more reason to take concepts only.
+> **Purpose and rule:** the projects listed in section 2 were studied to learn their **architecture and ideas**, not to take their code. **No code is copied from them**: the 3.0 system is written from scratch on its own contracts (Domain / Adapter split, capabilities, zero-UI domain). Studying how others already solved the same problems cuts the design work and, above all, the research, the spikes and the in-game testing: it avoids inventing from zero what has already been proven to work (or proven not to). Some of the studied projects carry non-commercial licenses, which is one more reason to take concepts only. Credit for each idea goes to its project.
 > Related: [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities, `ICopyDrawEffect`), [shader-pack-patches.md](shader-pack-patches.md) (what already depends on pack patches), [framebuffer-pbr-blueprint.md](framebuffer-pbr-blueprint.md), [how-to-modifier.md](how-to-modifier.md).
 
 ## 1. Goal of the future series
@@ -13,15 +13,16 @@
 
 ## 2. What was studied
 
-| Kind of project | What it showed |
-|---|---|
-| A node-based VFX mod (particles, timeline, shader graphs, post-processing graphs, Unity-style) | The most complete reference: a single interface for hand-written and node-built shaders, compile targets, variant caching, a per-frame request stack for post effects, a pass graph compiled to a flat plan, and compositing over a shader pack. |
-| An addon that exposes that VFX mod's effects as a form | Post effects driven from a form: effect id + parameters + weight submitted every frame. Confirms the request-stack model maps well onto forms and keyframes. |
-| A cinematic VFX addon (blend modes per form and per bone, impact frames, dissolve, volumetrics) | The main reference for **per-form shader effects under any shader pack without patches** (section 4). |
-| A dynamic lights addon | Deep pack integration done through declarative patch files: 2,600–3,400 lines **per pack**. Shows the real cost of patching packs. |
-| A depth of field addon | A full-screen pass on the world framebuffer that stands down (and logs once) when the pack leaves no readable depth. |
-| An addon that makes every float option of a shader pack animatable | GLSL only needs **integers** as compile-time constants (array sizes, loop bounds); a float can always be a per-frame uniform. |
-| A plugin marketplace addon | Its catalog backend was down (HTTP 522 on every host) during the research; it only lists jars and content (models, particles, structures), no shader packs. Community video sites and wikis list no addon that loads **user-written** GLSL on forms. |
+| Project | Kind | License | What it showed |
+|---|---|---|---|
+| [Photon](https://github.com/Low-Drag-MC/Photon) | Node-based VFX mod (particles, timeline, shader graphs, post-processing graphs, Unity-style; NeoForge) | CC BY-NC-SA 4.0 | The most complete reference: a single interface for hand-written and node-built shaders, compile targets, variant caching, a per-frame request stack for post effects, a pass graph compiled to a flat plan, and compositing over a shader pack. Its node graph and compiler come from separate libraries (LDLib2, KilaGraph). |
+| [BBS Photon Addon](https://github.com/ElGatoPro300/bbs-photon-addon) | Addon that exposes Photon effects as a form | MIT (with credit) | Post effects driven from a form: effect id + parameters + weight submitted every frame. Confirms the request-stack model maps well onto forms and keyframes. |
+| [BBS VFX](https://github.com/xavineditor/BBSVFX) | Cinematic VFX addon (blend modes per form and per bone, impact frames, dissolve, volumetrics) | MIT | The main reference for **per-form shader effects under any shader pack without patches** (section 4). |
+| [IRLights](https://github.com/quaIett/bbs-irlights-addon) | Dynamic lights addon | MIT | Deep pack integration done through declarative patch files: 2,600–3,400 lines **per pack**. Shows the real cost of patching packs. |
+| [BBS dof](https://github.com/123-123-A/bbsdof) | Depth of field addon | MIT | A full-screen pass on the world framebuffer that stands down (and logs once) when the pack leaves no readable depth. |
+| [BBS Curve Fixer](https://github.com/quaIett/bbs-curvefixer-addon) | Makes every float option of a shader pack animatable | MIT | GLSL only needs **integers** as compile-time constants (array sizes, loop bounds); a float can always be a per-frame uniform. |
+
+None of these projects, nor any addon listed on MC百科 (MCMOD) or Bilibili, loads **user-written** GLSL on forms: that part of the design only has Photon's custom shader material and passes as a reference.
 
 ## 3. Concepts to reuse
 
@@ -61,7 +62,7 @@ A multi-pass effect is a small DAG of passes. It compiles to a topologically ord
 
 Every studied project that works under any pack does the same thing: it **draws after the pack's composite** (at the end of the world render), where a mod's own program is visible, instead of inside the pack's gbuffer programs.
 
-How the cinematic VFX addon does it for a form:
+How BBS VFX does it for a form:
 
 1. A hook intercepts the top-level form draw and **cancels it** in the main camera pass (the shadow pass is left alone, so the form still casts a shadow).
 2. The complete world depth is captured at the last world-render event, the only point where it is reliable both with and without a pack.
@@ -81,9 +82,9 @@ Its own notes list the costs:
 
 | Mode | How | Under a shader pack | Reference |
 |---|---|---|---|
-| **A. In-pipeline** | A hook function in the mod's model program (`model.fsh`), one compiled variant per shader | Only without a pack, or through a pack patch (as the colour effects do today) | The modular particle material of the VFX mod; the current colour / PBR path of 3.0 |
-| **B. Deferred replacement** | Cancel the form, re-render it alone after the pack, composite with the shader | Always works; **loses the pack's lighting** | Section 4 |
-| **C. Filter over the form's coverage** | The pack draws the form normally; its coverage mask is captured; a full-screen pass applies the shader to the scene colour inside the mask | Works and **keeps the pack's lighting**; cannot show what is behind the form (dissolve, see-through) | Mask groups of the VFX mod; the glow and outline masks of 3.0 |
+| **A. In-pipeline** | A hook function in the mod's model program (`model.fsh`), one compiled variant per shader | Only without a pack, or through a pack patch (as the colour effects do today) | Photon's modular particle material (Kila); the current colour / PBR path of 3.0 |
+| **B. Deferred replacement** | Cancel the form, re-render it alone after the pack, composite with the shader | Always works; **loses the pack's lighting** | BBS VFX (section 4) |
+| **C. Filter over the form's coverage** | The pack draws the form normally; its coverage mask is captured; a full-screen pass applies the shader to the scene colour inside the mask | Works and **keeps the pack's lighting**; cannot show what is behind the form (dissolve, see-through) | Photon's mask groups; the glow and outline masks of 3.0 |
 
 Proposal: the mode is a **property of each effect**. A prefabricated or custom shader declares which modes it supports, and the modifier picks the right one depending on whether a pack is active. Global full-screen effects (camera clips) use the request stack of 3.5 directly.
 
