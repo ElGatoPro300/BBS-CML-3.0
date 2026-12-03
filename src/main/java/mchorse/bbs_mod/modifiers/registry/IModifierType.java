@@ -278,6 +278,15 @@ public interface IModifierType
     }
 
     /**
+     * Whether the type is made of keyed texture tracks per form and per material (a Texture Overlay): the timeline lists them
+     * under the modifier and opens its group by default. Default: no.
+     */
+    public default boolean hasTextureTracks()
+    {
+        return false;
+    }
+
+    /**
      * Whether, in the Limb scope, this type has nothing to act on in a form with no limbs or body parts, which the inspector says in a
      * notice (the scope can be chosen all the same). Default: no.
      */

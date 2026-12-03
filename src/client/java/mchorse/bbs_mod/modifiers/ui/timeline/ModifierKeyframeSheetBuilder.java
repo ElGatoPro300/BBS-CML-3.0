@@ -194,7 +194,7 @@ public final class ModifierKeyframeSheetBuilder
         /* Default collapsed = compact package UI until the user unfolds. */
         group.collapsed = layout == null
             || layout.isModifierTrackFolded(
-                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !(type.hasPoseTracks() || modInstance instanceof OverlayActionsModifier)
+                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !(type.hasPoseTracks() || type.hasTextureTracks() || modInstance instanceof OverlayActionsModifier)
             );
 
         /* Folded or not, the parent row is the package channel (enabled). */
@@ -247,6 +247,11 @@ public final class ModifierKeyframeSheetBuilder
         if (type != null && type.hasPoseTracks())
         {
             ModifierPoseTrackSheets.append(group, modInstance, maps, color, layout, form);
+        }
+
+        if (type != null && type.hasTextureTracks())
+        {
+            ModifierTextureTrackSheets.append(group, modInstance, maps, color, layout, form);
         }
 
         if (modInstance instanceof OverlayActionsModifier)

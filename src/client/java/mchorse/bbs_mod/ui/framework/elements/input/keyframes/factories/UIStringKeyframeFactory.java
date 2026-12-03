@@ -98,8 +98,8 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
     {
         super(keyframe, editor);
 
-        /* The track of the replay a colour mask follows holds a uid: it is chosen from the replays of the film, not typed */
-        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && channel.getId().endsWith("/" + ColorMaskModifier.REPLAY))
+        /* The track of the replay a colour mask follows, or a transition starts from, holds a uid: it is chosen from the replays of the film, not typed */
+        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && (channel.getId().endsWith("/" + ColorMaskModifier.REPLAY) || channel.getId().endsWith("/origin_replay")))
         {
             this.replay = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) ->
                 ReplayChoice.open(b.getContext(), ReplayChoice.filmOf(b.getContext()), (uid) ->

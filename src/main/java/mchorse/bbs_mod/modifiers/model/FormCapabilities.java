@@ -23,9 +23,17 @@ public final class FormCapabilities
     public final boolean hasBoneRig;
     public final boolean hasBodyParts;
     public final Set<String> limbsWithGeometry;
+    /** Whether the form itself draws with a texture of its own. */
+    public final boolean hasTexture;
 
     public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry)
     {
+        this(formTypeId, hasBoneRig, hasBodyParts, limbsWithGeometry, true);
+    }
+
+    public FormCapabilities(String formTypeId, boolean hasBoneRig, boolean hasBodyParts, Set<String> limbsWithGeometry, boolean hasTexture)
+    {
+        this.hasTexture = hasTexture;
         this.formTypeId = formTypeId == null ? "" : formTypeId;
         this.hasBoneRig = hasBoneRig;
         this.hasBodyParts = hasBodyParts;
