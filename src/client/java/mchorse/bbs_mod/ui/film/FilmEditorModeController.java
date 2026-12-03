@@ -179,12 +179,16 @@ public class FilmEditorModeController
         };
     }
 
+    /**
+     * Actors, Properties and the Inspector itself hold no timeline, so they are not listed: opening one of
+     * them (they may share a dock stack with the Inspector) keeps the picked keyframe or clip in it.
+     */
     public void focusPanel(String panelId)
     {
         UIElement selected = switch (panelId)
         {
             case "main" -> this.host.cameraEditor();
-            case "replayTimeline", "replaysList", "replayProps", UIFilmPanel.PANEL_POV_TIMELINE_ID, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, UIFilmPanel.PANEL_VARIABLES_ID -> this.host.replayEditor();
+            case "replayTimeline", UIFilmPanel.PANEL_POV_TIMELINE_ID, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, UIFilmPanel.PANEL_VARIABLES_ID -> this.host.replayEditor();
             case "actionTimeline" -> this.host.actionEditor();
             default -> null;
         };
@@ -236,7 +240,7 @@ public class FilmEditorModeController
             return changed;
         }
 
-        if ("replayTimeline".equals(panelId) || "replaysList".equals(panelId) || "replayProps".equals(panelId))
+        if ("replayTimeline".equals(panelId))
         {
             boolean changed = this.replayEditOwner != ReplayEditOwner.REPLAY;
 
