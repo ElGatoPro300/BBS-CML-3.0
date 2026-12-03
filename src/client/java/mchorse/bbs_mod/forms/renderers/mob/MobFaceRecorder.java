@@ -24,7 +24,7 @@ public final class MobFaceRecorder implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer vertex(float x, float y, float z)
+    public VertexConsumer vertex(double x, double y, double z)
     {
         if (this.corners == 4)
         {
@@ -33,10 +33,9 @@ public final class MobFaceRecorder implements VertexConsumer
 
         int at = this.corners * CORNER;
 
-        this.quad[at] = x;
-        this.quad[at + 1] = y;
-        this.quad[at + 2] = z;
-        this.corners += 1;
+        this.quad[at] = (float) x;
+        this.quad[at + 1] = (float) y;
+        this.quad[at + 2] = (float) z;
 
         return this;
     }
@@ -44,13 +43,10 @@ public final class MobFaceRecorder implements VertexConsumer
     @Override
     public VertexConsumer texture(float u, float v)
     {
-        if (this.corners > 0)
-        {
-            int at = (this.corners - 1) * CORNER;
+        int at = this.corners * CORNER;
 
-            this.quad[at + 3] = u;
-            this.quad[at + 4] = v;
-        }
+        this.quad[at + 3] = u;
+        this.quad[at + 4] = v;
 
         return this;
     }
@@ -78,6 +74,25 @@ public final class MobFaceRecorder implements VertexConsumer
     {
         return this;
     }
+
+    @Override
+    public void next()
+    {
+        this.corners += 1;
+
+        if (this.corners == 4)
+        {
+            this.close();
+        }
+    }
+
+    @Override
+    public void fixedColor(int red, int green, int blue, int alpha)
+    {}
+
+    @Override
+    public void unfixColor()
+    {}
 
     private void close()
     {
