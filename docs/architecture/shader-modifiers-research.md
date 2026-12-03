@@ -22,7 +22,12 @@
 | [BBS dof](https://github.com/123-123-A/bbsdof) | Depth of field addon | MIT | A full-screen pass on the world framebuffer that stands down (and logs once) when the pack leaves no readable depth. |
 | [BBS Curve Fixer](https://github.com/quaIett/bbs-curvefixer-addon) | Makes every float option of a shader pack animatable | MIT | GLSL only needs **integers** as compile-time constants (array sizes, loop bounds); a float can always be a per-frame uniform. |
 
-None of these projects, nor any addon listed on MC百科 (MCMOD) or Bilibili, loads **user-written** GLSL on forms: that part of the design only has Photon's custom shader material and passes as a reference.
+None of these projects, nor any addon listed on MC百科 (MCMOD) or Bilibili, loads **user-written** GLSL on forms, and none offers a set of **prefabricated material shaders** (hologram, fresnel, toon, distortion...) that can be assigned to any existing form:
+
+- BBS VFX only applies **blend modes** (whole form or per bone: the form is drawn as usual and then composited over the scene with a blend shader) and a **dissolve** used by its smear copies; its other shaders (explosion, beam, dome, smoke, cracks) belong to **new forms** of its own, not to effects on existing forms. It is the reference for *how* to run under shader packs (section 4), not for the material system.
+- BBS Photon Addon draws Photon effects as one more form, with Photon's own materials; it does not apply them to models or other BBS forms.
+
+The material side of the design (prefabricated and custom surface shaders) therefore only has Photon (its modular Kila material and its custom shader material) as a reference.
 
 ## 3. Concepts to reuse
 
