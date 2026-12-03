@@ -165,3 +165,65 @@ KilaGraph targets Minecraft 26.1 and its new render pipeline API, so its Java ro
 - **Without a pack:** mode A everywhere.
 - **Emissive or effect-like materials** (holograms, energy, glows) that a pack would light wrongly: mode E, with the pack's bloom and tonemap still applied.
 - **Traps worth knowing beforehand** (from both libraries): never write into a multi-attachment pack framebuffer with a single-output shader (use a private single-attachment framebuffer); do not bind Minecraft's main target while compositing under Iris (it re-arms Iris' colour and depth lock); after a pack reload GL reuses program ids, so every cache keyed by program id must be dropped; keep the mod's samplers and uniform blocks on high units and binding points so they do not collide with the pack's; Iris matches vertex formats by identity, so a structurally equal but different format silently misses its attribute layout.
+
+## 10. First prefabricated effect: Pixelate
+
+A pixelation ("censor") modifier is the proposed first effect of the series: it runs in mode C (a full-screen pass inside the coverage mask of what the modifier reaches), so it works the same with and without a shader pack, keeps the pack's lighting, needs no injection, and respects the scopes (form, limbs, body parts) through the mask. Once it works, every other effect of that mode is "one more shader" on the same runtime.
+
+A Photon shader the author had at hand (a shockwave material with a pixelation part) was studied for this. It has two modes:
+
+- **Screen space:** the screen UV is snapped to a grid (`(floor(uv * grid) + 0.5) / grid`) and the scene colour is read at the centre of each cell. Stable at any angle, since the grid is fixed to the screen. This is the basis to keep.
+- **Mesh UV:** the mesh UV is snapped to cell centres and the UV offset is turned into a screen offset with a matrix built from `dFdx` / `dFdy`. It only looks right when the surface faces the camera: the UV-to-screen mapping is projective, so a linear step in screen space is only valid near the fragment; each fragment of a cell computes its own centre from its own derivatives, so a cell is not one flat colour; and at grazing angles the UV matrix is nearly singular. The fix, if ever needed, is to take the linear step in object or world space (where the position is exactly affine in the UV inside a triangle: `P + dP/dUV · Δuv`) and project that point exactly. **Out of scope:** the mesh UV mode is left to a separate custom shader or a later effect; a form made of many cubes with separate UVs would be pixelated face by face anyway.
+
+What the Pixelate modifier should do:
+
+- **Grid in pixels** (block size in screen pixels: `floor(gl_FragCoord.xy / size)`), not a cell count per screen, so cells stay square at any aspect ratio.
+- **Average of the cell, not its centre:** reading one point per cell makes the blocks flicker when anything moves. Downsample the masked image to the grid resolution with a box filter, then upsample with nearest filtering.
+- **Blocky silhouette:** a cell is pixelated as soon as any of its pixels is in the mask, so the outline of the form is pixelated too and does not give its shape away (what a censor needs). An option can keep the exact silhouette instead.
+- **Occlusion:** the mask respects depth, so a wall in front of the form is not pixelated.
+- **Optional anchor to the form:** shift the grid by the projected centre of the form, so the blocks do not swim while the form moves.
+- **Keyed parameters:** block size, edge mode, padding, strength. A later "glitch" option can vary the block size by regions through a texture, as the studied shader does.
+- No geometry shader is needed.
+
+## 11. Rough estimate
+
+Everything discussed except the node editor, with a minimal seam for it. Wide margins: section 9 and the mode D work carry most of the uncertainty. Measured against the repository at beta-11: about 490,000 lines of Java, 9.5 MB of compressed classes (about 19 bytes per line), a 15.3 MB jar; the modifiers code is about 73,000 lines, the outline family about 24,000, the Glint series (G0–G12) about 4,700.
+
+| # | Block | Phases | Difficulty | Java lines | Other |
+|---|---|---|---|---|---|
+| 1 | Domain contracts: effect descriptor, parameter schema, reserved names, modes, `IShaderModifier`, per-form table, request stack logic, user shader header parser; tests | 3–4 | Medium | 1,500–2,500 | — |
+| 2 | Runtime: loader that reads the shader's uniforms, variant cache and fallback, pass executor, pooled targets, request stack, engine uniforms, hot reload | 4–6 | High | 2,000–3,000 | — |
+| 3 | Mask service by scope (form, limbs, body parts, depth, with and without a pack), reusing the outline and glow masks | 2–4 | Medium-high | 800–1,500 | — |
+| 4 | **Pixelate** (mode C, section 10) | 2–3 | Medium | 600–1,000 | 150–250 GLSL |
+| 5 | **Custom shader** modifier: keyed file, versioned include, picker, errors in the inspector | 3–5 | Medium-high | 1,200–2,000 | 200–400 GLSL |
+| 6 | Global full-screen effects on the same request stack (camera or film clip) | 1–2 | Medium | 500–900 | — |
+| 7 | Migration of `EffectsClip` and the seven fixed shader classes | 3–5 | Medium | +1,500 new, about −2,500 removed | **net negative** |
+| 8 | Surface, mode A (hook in `model.fsh`, variants) across every form family | 4–7 | High | 1,500–3,000 | 200–400 GLSL |
+| 9 | Surface, mode D (injection into the pack programs), with a spike first | 6–9 | **Very high** | 2,500–4,000 | 300–600 GLSL |
+| 10 | Mode E (premultiplied layer, pack target probing, three hand-back paths) | 5–7 | Very high | 2,000–3,500 | 200–400 GLSL |
+| 11 | Mode B as a fallback (can be dropped if C, D and E are enough) | 2–3 | High | 1,000–1,800 | 100–200 GLSL |
+| 12 | **Minimal node seam** (below) | 1–2 | Low-medium | 400–800 | — |
+| 13 | Pure-Java checks, guides, series closures | 3–5 | Low | 800–1,500 | — |
+
+Plus about 150–250 new string keys in the 22 languages (about 3,500–5,500 lines of JSON).
+
+**Totals:** about **45–65 phases** and **18,000–32,000 lines** of new code, closer in size to the outline family than to a single series.
+
+**Weight in the jar:** classes +0.35–0.6 MB compressed; strings about 0.35–0.55 MB uncompressed, 0.08–0.12 MB in the jar; GLSL 80–150 KB uncompressed, 25–45 KB in the jar. In all about **+0.4–0.8 MB** on 15.3 MB (3–5 %); about 4–6 % more source code.
+
+**Minimal node seam (block 12),** so that a future addon can add a node editor without touching the core:
+
+- an `IShaderSource` interface (GLSL plus parameter schema); the hand-written shader is its first implementation;
+- a registration event for sources, like `RegisterModifierTypesEvent`;
+- an "Edit…" hook in the modifier panel that a source fills when it has its own editor;
+- the versioned include and the reserved names as a public, documented contract (`docs/ADDONS.md`).
+
+A node addon then only compiles its graph to GLSL that meets that contract and brings its own canvas.
+
+**Tiers:**
+
+- **Tier 1** (blocks 1–6 and 12): about 16–26 phases and 7,000–12,000 lines. Pixelate, custom full-screen and masked shaders, global effects and the node seam: about 35–40 % of the effort for most of the visible value, moderate risk.
+- **Tier 2** (blocks 7 and 8): the migration and surface shaders without a pack. Medium risk.
+- **Tier 3** (blocks 9–11): surface shaders and materials under shader packs. The most expensive and uncertain part (about 13–19 phases); best as a series of its own that starts with a spike.
+
+A read-only spike of what the masks and the current post shaders let the runtime reuse would narrow the Tier 1 figures.
