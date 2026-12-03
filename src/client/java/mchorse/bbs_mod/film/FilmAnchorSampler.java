@@ -38,6 +38,29 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         this.world = world;
     }
 
+    /**
+     * The matrices of the forms of a replay as they are posed at a tick, its modifiers included, on private copies of the forms.
+     * It leaves the pose of the shared models as that tick has it, so it is not to be asked for in the middle of a draw.
+     */
+    public static MatrixCache posedMatrices(Replay replay, float tick, World world)
+    {
+        FilmAnchorSampler sampler = new FilmAnchorSampler(null, tick, world);
+        Sample sample = sampler.create(replay);
+        Form form = sample.entity().getForm();
+        float local = replay.looping.get() > 0 ? sampler.tick % replay.looping.get() : sampler.tick;
+
+        FilmModifierPlayback.apply(form, replay, local);
+
+        try
+        {
+            return FormUtilsClient.getRenderer(form).collectMatrices(sample.entity(), sample.transition());
+        }
+        finally
+        {
+            FilmModifierPlayback.clearTree(form);
+        }
+    }
+
     @Override
     public AnchorResolver.Node node(int replay)
     {

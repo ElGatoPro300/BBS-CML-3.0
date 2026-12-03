@@ -1,9 +1,10 @@
 package mchorse.bbs_mod.graphics.texture.tween;
 
-import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureCoordinates;
 
-/** UV-to-3D normalized coordinate rasterizer for 3D dissipation tweening.
+import java.util.List;
+
+/** UV-to-3D coordinate rasterizer for 3D dissipation: the position on the model of each texel of a set of its faces.
  * Adapted from BBSPPP, Copyright (c) 2026 Gbeic, MIT; see licenses/BBSPPP.md. */
 public final class ModelTextureCoordinateMap implements TextureCoordinates
 {
@@ -24,57 +25,38 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
         this.mapped = mapped;
     }
 
-    public static ModelTextureCoordinateMap build(ModelInstance modelInstance, int textureWidth, int textureHeight)
+    /** @return the map of the faces for an image of a size, or {@code null} when none of its texels is on them */
+    public static ModelTextureCoordinateMap build(List<ModelBindingGeometry.SurfaceTriangle> faces, int textureWidth, int textureHeight)
     {
-        if (modelInstance == null || modelInstance.model == null || textureWidth <= 0 || textureHeight <= 0)
+        if (faces.isEmpty() || textureWidth <= 0 || textureHeight <= 0)
         {
             return null;
         }
 
-        ModelBindingGeometry.ExtractedGeometry extracted = ModelBindingGeometry.extract(modelInstance);
-
-        if (extracted == null || extracted.triangles().isEmpty())
-        {
-            return null;
-        }
-
-        ModelBindingGeometry.Bounds bounds = extracted.bounds();
         int totalPixels = textureWidth * textureHeight;
         float[] sumU = new float[totalPixels];
         float[] sumV = new float[totalPixels];
         float[] sumZ = new float[totalPixels];
         int[] counts = new int[totalPixels];
 
-        for (ModelBindingGeometry.SurfaceTriangle triangle : extracted.triangles())
+        for (ModelBindingGeometry.SurfaceTriangle triangle : faces)
         {
-            float nx0 = bounds.normalizeX(triangle.x0());
-            float ny0 = bounds.normalizeY(triangle.y0());
-            float nz0 = bounds.normalizeZ(triangle.z0());
-
-            float nx1 = bounds.normalizeX(triangle.x1());
-            float ny1 = bounds.normalizeY(triangle.y1());
-            float nz1 = bounds.normalizeZ(triangle.z1());
-
-            float nx2 = bounds.normalizeX(triangle.x2());
-            float ny2 = bounds.normalizeY(triangle.y2());
-            float nz2 = bounds.normalizeZ(triangle.z2());
-
             rasterizeTriangle(
                 triangle.u0() * textureWidth,
                 triangle.v0() * textureHeight,
-                nx0,
-                ny0,
-                nz0,
+                triangle.x0(),
+                triangle.y0(),
+                triangle.z0(),
                 triangle.u1() * textureWidth,
                 triangle.v1() * textureHeight,
-                nx1,
-                ny1,
-                nz1,
+                triangle.x1(),
+                triangle.y1(),
+                triangle.z1(),
                 triangle.u2() * textureWidth,
                 triangle.v2() * textureHeight,
-                nx2,
-                ny2,
-                nz2,
+                triangle.x2(),
+                triangle.y2(),
+                triangle.z2(),
                 textureWidth,
                 textureHeight,
                 sumU,
@@ -96,9 +78,9 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
             {
                 float inv = 1F / counts[i];
 
-                outU[i] = clamp01(sumU[i] * inv);
-                outV[i] = clamp01(sumV[i] * inv);
-                outZ[i] = clamp01(sumZ[i] * inv);
+                outU[i] = sumU[i] * inv;
+                outV[i] = sumV[i] * inv;
+                outZ[i] = sumZ[i] * inv;
                 mapped[i] = true;
                 mappedCount++;
             }
@@ -283,10 +265,5 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
         int clampedY = Math.max(0, Math.min(this.height - 1, pixelY));
 
         return clampedY * this.width + clampedX;
-    }
-
-    private static float clamp01(float value)
-    {
-        return Math.max(0F, Math.min(1F, value));
     }
 }

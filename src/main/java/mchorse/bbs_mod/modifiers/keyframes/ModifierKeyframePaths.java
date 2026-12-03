@@ -15,6 +15,8 @@ package mchorse.bbs_mod.modifiers.keyframes;
  *   <li>{@code instances/<instanceId>/<bank>/phase/bindings/&lt;id&gt;[/bones/&lt;bone&gt;]} — Replay extra</li>
  *   <li>{@code instances/<instanceId>/<bank>/pose/&lt;targetId&gt;} — track of an Pose Overlay ({@code targetId} is a canonical
  *       {@code LimbTarget} id: a bone, or {@code self} for the whole pose of a form)</li>
+ *   <li>{@code instances/<instanceId>/<bank>/texture/&lt;trackId&gt;} — track of a Texture Overlay ({@code trackId} is the
+ *       {@code self} id of a form, followed by the key of a material for the texture of one)</li>
  *   <li>{@code instances/<instanceId>/<bank>/<param>/limb/…} and {@code …/<param>/bindings/…} — the same
  *       per-target tracks for any param the type declares (see {@code IModifierType#getPerTargetParams});
  *       {@code phase} is the Shake case</li>
@@ -38,6 +40,8 @@ public final class ModifierKeyframePaths
     private static final String BINDINGS_SEGMENT = "bindings";
     private static final String VAR_SEGMENT = "var";
     private static final String POSE_SEGMENT = "pose";
+    private static final String BLOCK_SEGMENT = "block";
+    private static final String TEXTURE_SEGMENT = "texture";
     public static final String SCOPE_FORM = "form";
     public static final String SCOPE_LIMB = "limb";
     public static final String SCOPE_REPLAY = "replay";
@@ -60,6 +64,17 @@ public final class ModifierKeyframePaths
         }
 
         return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment + SEPARATOR + paramId;
+    }
+
+    /**
+     * Whether {@code path} is the track of a choice whose first key holds: the way a Texture Transition goes and the format of its
+     * maps. Between two of their keys the choices blend, which is only wanted when it is asked for.
+     */
+    public static boolean isHeldChoicePath(String path)
+    {
+        String param = extractParamId(path);
+
+        return param.equals("mode") || param.equals("pbr_format");
     }
 
     public static String maskPath(String instanceId, ModifierKeyframeBank bank, String componentId)
@@ -484,7 +499,8 @@ public final class ModifierKeyframePaths
     {
         return MASK_SEGMENT.equals(segment) || SCOPE_SEGMENT.equals(segment)
             || TARGETS_SEGMENT.equals(segment) || REPLAY_SEGMENT.equals(segment)
-            || VAR_SEGMENT.equals(segment) || POSE_SEGMENT.equals(segment);
+            || VAR_SEGMENT.equals(segment) || POSE_SEGMENT.equals(segment) || TEXTURE_SEGMENT.equals(segment)
+            || BLOCK_SEGMENT.equals(segment);
     }
 
     /**
@@ -518,6 +534,64 @@ public final class ModifierKeyframePaths
     public static String extractPoseTrackTarget(String path)
     {
         return isPoseTrackPath(path) ? extractParamId(path).substring(POSE_SEGMENT.length() + 1) : "";
+    }
+
+    /** Track of a Texture Overlay: {@code …/texture/&lt;trackId&gt;} (see {@code OverlayTextureTracks}). */
+    public static String textureTrackPath(String instanceId, ModifierKeyframeBank bank, String trackId)
+    {
+        if (trackId == null || trackId.isEmpty())
+        {
+            return "";
+        }
+
+        return path(instanceId, bank, TEXTURE_SEGMENT + SEPARATOR + trackId);
+    }
+
+    /** Relative param: {@code texture/&lt;trackId&gt;}. */
+    public static String textureTrackParam(String trackId)
+    {
+        return trackId == null || trackId.isEmpty() ? "" : TEXTURE_SEGMENT + SEPARATOR + trackId;
+    }
+
+    public static boolean isTextureTrackPath(String path)
+    {
+        String relative = extractParamId(path);
+
+        return relative.startsWith(TEXTURE_SEGMENT + SEPARATOR) && relative.length() > TEXTURE_SEGMENT.length() + 1;
+    }
+
+    /** Track id of a {@code texture/<trackId>} channel, or an empty string. */
+    public static String extractTextureTrackTarget(String path)
+    {
+        return isTextureTrackPath(path) ? extractParamId(path).substring(TEXTURE_SEGMENT.length() + 1) : "";
+    }
+
+    /** The pixel block of one form of a Texture Transition: {@code …/block/&lt;formId&gt;}. */
+    public static String blockTrackPath(String instanceId, ModifierKeyframeBank bank, String formId)
+    {
+        return formId == null || formId.isEmpty() ? "" : path(instanceId, bank, BLOCK_SEGMENT + SEPARATOR + formId);
+    }
+
+    public static boolean isBlockTrackPath(String path)
+    {
+        String relative = extractParamId(path);
+
+        return relative.startsWith(BLOCK_SEGMENT + SEPARATOR) && relative.length() > BLOCK_SEGMENT.length() + 1;
+    }
+
+    /** Form id of a {@code block/<formId>} channel, or an empty string. */
+    public static String extractBlockTrackTarget(String path)
+    {
+        return isBlockTrackPath(path) ? extractParamId(path).substring(BLOCK_SEGMENT.length() + 1) : "";
+    }
+
+    /**
+     * A track of its own under an Overlay (a pose, a texture or a block track): edited with the plain editor of its factory, and not
+     * part of the column of the package row.
+     */
+    public static boolean isOverlayTrackPath(String path)
+    {
+        return isPoseTrackPath(path) || isTextureTrackPath(path) || isBlockTrackPath(path);
     }
 
     /**

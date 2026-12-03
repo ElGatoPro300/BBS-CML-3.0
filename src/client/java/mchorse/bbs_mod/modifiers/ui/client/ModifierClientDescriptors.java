@@ -29,7 +29,9 @@ import mchorse.bbs_mod.modifiers.types.outline.OutlineModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.outlinegeometry.OutlineGeometryModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayActionsModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayPoseModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.overlay.OverlayTextureModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayTransformModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.overlay.TransitionTextureModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.step.StepModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.trail.TrailModifierClientDescriptor;
@@ -66,6 +68,8 @@ public final class ModifierClientDescriptors
         INSTANCE.register(new StepModifierClientDescriptor());
         INSTANCE.register(new OverlayTransformModifierClientDescriptor());
         INSTANCE.register(new OverlayPoseModifierClientDescriptor());
+        INSTANCE.register(new OverlayTextureModifierClientDescriptor());
+        INSTANCE.register(new TransitionTextureModifierClientDescriptor());
         INSTANCE.register(new OverlayActionsModifierClientDescriptor());
         INSTANCE.register(new ColorModifierClientDescriptor(ColorGradeModifierType.ID, Icons.COLOR, 0xe0537d, (m) -> m instanceof ColorGradeModifier ? new UIColorGradeModifierPanel() : null));
         INSTANCE.register(new ColorModifierClientDescriptor(ColorTintModifierType.ID, Icons.DROP, 0xd9822b, (m) -> m instanceof ColorTintModifier ? new UIColorTintModifierPanel() : null));

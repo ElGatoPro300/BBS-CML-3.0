@@ -15,6 +15,12 @@ import java.util.Map;
  * state that is copied); the ones after it run at the current tick unless the
  * Trail asks for "later modifiers use the copy's time". With nested Trails a
  * modifier is delayed by every Trail that comes after it. Zero-UI.
+ *
+ * <p>A copy that is the form as it is now with only its pose behind (an Array
+ * with a delay that does not delay the position) has no age: the delay is its
+ * pose lag. The draws give a modifier missing from the map the time of the pose,
+ * or the present, so every modifier after the generator of such a copy is
+ * written down.
  */
 public final class CopyTiming
 {
@@ -71,6 +77,8 @@ public final class CopyTiming
 
         /* A live copy shows the form as it is now (less its lag): what the Trail copies (the modifiers before it) is not delayed by its age */
         boolean live = instance.livePose();
+        /* The pose alone is behind, as in an Array: a stamp of a Trail is frozen */
+        boolean lagging = live && !instance.frozen() && instance.poseLag() > 0D;
         int[] positions = new int[trails.size()];
 
         for (int k = 0; k < positions.length; k++)
@@ -83,12 +91,17 @@ public final class CopyTiming
             double shift = 0D;
 
             boolean before = false;
+            boolean copyTime = false;
 
             for (int k = 0; k < positions.length && k < ages.size(); k++)
             {
                 before |= p < positions[k];
 
-                if (p < positions[k] ? !live : trails.get(k).laterUsesCopyTime(context, maps, (float) now))
+                boolean later = p >= positions[k] && trails.get(k).laterUsesCopyTime(context, maps, (float) now);
+
+                copyTime |= later;
+
+                if (later || (p < positions[k] && !live))
                 {
                     shift += ages.get(k);
                 }
@@ -99,8 +112,12 @@ public final class CopyTiming
             {
                 shift += instance.poseLag();
             }
+            else if (lagging && copyTime)
+            {
+                shift = total + instance.poseLag();
+            }
 
-            if (Math.abs(shift - total) > 1.0E-9D)
+            if (lagging || Math.abs(shift - total) > 1.0E-9D)
             {
                 ticks.put(ordered.get(p), (float) (now - shift));
             }
