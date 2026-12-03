@@ -227,3 +227,35 @@ A node addon then only compiles its graph to GLSL that meets that contract and b
 - **Tier 3** (blocks 9–11): surface shaders and materials under shader packs. The most expensive and uncertain part (about 13–19 phases); best as a series of its own that starts with a spike.
 
 A read-only spike of what the masks and the current post shaders let the runtime reuse would narrow the Tier 1 figures.
+
+## 12. Photon materials as surfaces, and transparency by zones
+
+### 12.1 Routes to apply a Photon material to a BBS form
+
+Goal: a "Photon material" modifier (roadmap line L4) that keeps the form's lighting with and without a pack.
+
+| Route | Without a pack | With a pack | Materials | Integration with BBS |
+|---|---|---|---|---|
+| **(a)** Feed the form's geometry to Photon's CPU path | Lightmap and Photon's dynamic lights, not BBS lighting | The pack's bloom and tonemap, **not its lighting** (mode E) | **All** (graph, hand-written custom shader, Kila, sprite) | Poor: geometry capture per form family; loses the soft queue, the BBS effects and picking |
+| **(b)** A full program compiled for BBS forms | Whatever lighting the graph does, without the BBS effects | Not lit by the pack; Iris can mask the writes of a program it does not manage | Graphs only | Medium |
+| **(c)** **The material as a surface** | **BBS lighting and every BBS effect** (mode A) | **The pack's lighting, shadows and post-processing** (mode D) | Graphs, and Kila through Photon's Kila-to-graph exporter | **Best**: BBS draws its own geometry |
+
+Route (c) is the chosen one. The graph is compiled into a function that returns albedo, alpha and emission (normal and PBR where available) instead of a full program; the lighting built into the graph is removed through the compiler's seams (`litVertexColor()`, `blockVertexColor()`); per draw only the material's uniform block, samplers and the film time are bound. Photon-only nodes (particle data, custom data, dynamic lights) degrade to defaults on a form. Route (a) stays as a fallback for materials that are not graphs and for emissive effects.
+
+**KilaGraph versions:** the 26.x branches already produce the surface as a function (`buildInjectionSnippet()`, with the full PBR struct). The 1.21 branch (Photon 1.21.1, BBS 3.0) does not: its fragment output is only base colour, alpha, emission and a cutoff (`FragmentOutputs`), and the final assembly (`assembleFragment`) is private, while the input seams (attributes, spaces, scene samplers, vertex inputs and prologue) are protected. On 1.21.1 the options are an upstream seam or backport, assembling the function from the generated fragment source, or a later port to 26.x.
+
+### 12.2 Transparency or invisibility by zones
+
+A surface returns **alpha**, so a shader can hide or fade parts of a form by any rule the shader computes: a noise dissolve, a plane or sphere cut, a gradient along the object, a texture mask, a mask driven by keyed parameters. The same applies to user custom shaders on the surface hook, not only to Photon materials. Whole limbs do not need a shader: the Limb scope already reaches them; the shader is for zones **inside** a limb or across limbs.
+
+| Case | Without a pack (mode A) | With a pack (mode D) | What it needs |
+|---|---|---|---|
+| **Invisible zones** (alpha 0, cutout) | Discard in `model.fsh`: works, exact cutoff | Through the pack's cutout entity program: works, but the pack applies **its own** alpha test (about 0.1), not the material's cutoff | Nothing special; the shadow program is injected too, so hidden zones also leave the shadow |
+| **Partly transparent zones** (0 < alpha < 1) | Must go through the **soft queue** (sorted, after translucent terrain) | Must go to the pack's **translucent** entity program | The material must **declare** that it may be translucent: today the soft queue decides from the form's opacity known on the CPU (`SoftOpacityPolicy`), and a per-pixel alpha computed in the shader is invisible to that decision. Drawn in the opaque path it would write depth and show the wrong things behind it |
+
+Notes:
+
+- The material's alpha multiplies with the form's own opacity (Color Alpha, soft transparency) instead of replacing it.
+- Partial transparency in shadows keeps using the existing shadow dither of translucent forms.
+- Mode C (a filter over the form's coverage) cannot do this, since it cannot show what is behind the form; mode B can, but without the pack's lighting.
+- Zones defined in object space need the object-space position as an input of the surface; the BBS compile target provides it.

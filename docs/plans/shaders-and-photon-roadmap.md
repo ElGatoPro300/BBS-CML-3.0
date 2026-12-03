@@ -10,7 +10,7 @@
 | L1 | Audit and refactor of the modifiers code | BBS CML 3.0 | Audit: 1–3 read-only phases; refactor: decided after the audit | Ideally after the pending in-game checklists of the recent series |
 | L2 | Material tracks in the Photon addon | [BBS Photon Addon](https://github.com/ElGatoPro300/BBS-Photon-Addon) | About 4–8 phases | Nothing (independent) |
 | L3 | Shader modifiers API (Tiers 1, 2, 3) | BBS CML 3.0 | About 45–65 phases, 18,000–32,000 lines (research note, section 11) | L1 (cleaner seams); L2 is a useful UX prototype but not required |
-| L4 | "Photon material" modifier | BBS Photon Addon | To estimate after L3 Tier 1 | L3 (shader source seam, surface modes) and L2 (tracks of material uniforms) |
+| L4 | "Photon material" modifier | BBS Photon Addon | About 6–10 phases (surface route), +5–8 with the CPU fallback | L3 Tier 2 (surface hook) and Tier 3 (pack injection), the shader source seam, and L2 (tracks of material uniforms) |
 
 **Order:** L1 (audit, then a bounded refactor) → L3. L2 can run in parallel at any time. L4 goes last.
 
@@ -57,11 +57,20 @@ As described in the research note:
 
 ## 5. L4 — "Photon material" modifier
 
-Apply a Photon material (picked from Photon's materials folder) to any BBS form, with its uniforms exposed as tracks like in L2.
+Apply a Photon material (picked from Photon's materials folder) to any BBS form, with its uniforms exposed as tracks like in L2. Details and the comparison of routes: [research note, section 12](../architecture/shader-modifiers-research.md#12-photon-materials-as-surfaces-and-transparency-by-zones).
 
-- A Photon material is compiled against **Photon's vertex contract** (`photon:particle.glsl`, `getParticleData()`, the BLOCK format and its instancing defines), while BBS forms draw with the BBS model program in the entity format (and BOBJ skins in its vertex shader). Swapping the program is not enough.
-- What the Photon editor does is apply materials to **its own mesh particles**, not to arbitrary entities.
-- Two possible routes, to study when L4 starts:
-  - **(a)** feed the form's geometry to Photon's CPU path every frame and let Photon draw it; under a pack it goes through Photon's premultiplied layer (mode E): the pack's bloom and tonemap apply, its lighting does not. The most direct.
-  - **(b)** a "BBS form" compile target for Photon graphs: cleaner, much more expensive, and tied to the KilaGraph and LDLib2 versions.
-- With L3 in place, the addon registers "Photon material" as one more **shader source** through the node seam, and reuses the material tracks of L2.
+**Chosen route: the material as a surface.** The Photon material does not draw the form; it only provides its **surface** (albedo, alpha, emission; normal and PBR where available). BBS keeps drawing its own geometry with its own program, so its lighting and every BBS effect (colour modifiers, glint, outline, framebuffer PBR, soft queue, picking) keep working:
+
+- **Without a pack:** the surface enters the surface hook of `model.fsh` (L3 Tier 2, mode A) and is lit by BBS.
+- **With a pack:** the surface enters the injection into the pack's entity programs (L3 Tier 3, mode D) and is lit, shadowed and post-processed by the pack.
+- The graph is compiled in a **surface mode**: a function that returns the surface instead of a full program. Its built-in lighting is removed through the compiler's seams (`litVertexColor()` / `blockVertexColor()` return the unlit vertex colour), so the material does not light itself twice.
+- Per draw only the material's uniform block, samplers and the film time are bound; no geometry capture is needed.
+- Supported materials: shader graph materials, and Kila materials through Photon's own Kila-to-graph exporter (with the limits it lists). Photon-only nodes (particle data, custom data, dynamic lights) degrade to defaults on a form.
+
+**Main obstacle — the KilaGraph version.** The surface-as-a-function output already exists on the 26.x branches of KilaGraph (`buildInjectionSnippet()`, with the full PBR surface struct). The 1.21 branch (the one Photon 1.21.1 and BBS 3.0 use) does not have it: its fragment output is only base colour, alpha, emission and a cutoff, and the final assembly is private. For 1.21.1: ask upstream for a seam or a backport, assemble the function from the generated fragment source (fragile but deterministic), or wait for a 26.x port (the addon already builds for 26.1.2).
+
+**Fallback route: Photon's CPU path** (feed the form's geometry to Photon every frame; mode E under a pack). The only route for materials that are not graphs (hand-written custom shaders written against Photon's particle vertex format) and fine for emissive effects where the pack's lighting does not matter. It needs geometry capture per form family and loses the BBS effects.
+
+**Discarded: a full program compiled for BBS forms** (the former route (b)): the form would be lit by the graph instead of BBS, lose the BBS effects, and stay unlit (or masked by Iris) under a pack. Its useful part, a compile target of our own, becomes the surface mode above.
+
+**Size (rough), with L3 in place:** about 6–10 phases for the surface route, plus 5–8 if the CPU fallback is added. The margin depends mostly on how the surface mode is solved on 1.21.
