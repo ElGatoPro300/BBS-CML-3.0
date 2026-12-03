@@ -141,7 +141,7 @@ public final class MobEffectDraw
         MobDrawSpec silhouette = new MobDrawSpec(
             SoftFlatDraw.copyOf(draw.stack()), draw.light(), draw.overlay(), draw.target(), null, draw.baked(), draw.delta(),
             null, false, draw.ui(), draw.values(), draw.pose().copy(), draw.poseOverlay().copy(), draw.texture(),
-            draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion()
+            draw.only(), draw.dragon(), null, ColorPassPlan.EMPTY, draw.bounds(), null, -1, draw.limbs(), draw.motion()
         );
 
         try (RenderStateGuard guard = new RenderStateGuard())
@@ -170,7 +170,7 @@ public final class MobEffectDraw
             Runnable record = () -> this.withEntityState(draw, () ->
                 MinecraftClient.getInstance().getEntityRenderDispatcher().render(
                     this.host.entity(), 0D, 0D, 0D, draw.delta(), draw.stack(),
-                    MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture()), draw.light()
+                    MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture(), draw.only()), draw.light()
                 ));
 
             if (draw.limbs() == null)
@@ -314,7 +314,7 @@ public final class MobEffectDraw
         {
             CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
+                if (draw.texture() != null && MobDefaultTextureResolver.replaces(layer, draw.only()))
                 {
                     bindTexture(draw.texture());
                     bound[0] = true;
@@ -329,7 +329,7 @@ public final class MobEffectDraw
 
         CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
         {
-            if (draw.texture() != null && MobDefaultTextureResolver.isEntitySkinLayer(layer))
+            if (draw.texture() != null && MobDefaultTextureResolver.replaces(layer, draw.only()))
             {
                 bindTexture(draw.texture());
                 bound[0] = true;
@@ -563,7 +563,7 @@ public final class MobEffectDraw
 
         MinecraftClient.getInstance().getEntityRenderDispatcher().render(
             this.host.entity(), 0D, 0D, 0D, draw.delta(), draw.stack(),
-            MobDefaultTextureResolver.filterProvider(consumers, draw.texture()), light
+            MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()), light
         );
     }
 

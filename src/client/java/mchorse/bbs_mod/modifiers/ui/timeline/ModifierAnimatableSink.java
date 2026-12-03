@@ -115,6 +115,15 @@ public interface ModifierAnimatableSink
         return formDefault;
     }
 
+    /**
+     * The option of a choice to show at the cursor. Between two keys with different options it is the nearer one in the change,
+     * never one whose number lies in between.
+     */
+    default int readChoice(String paramId, int formDefault)
+    {
+        return Math.round(this.readFloat(paramId, formDefault));
+    }
+
     /** Begin a batched edit (e.g. trackpad drag) for a single undo step. */
     default void beginEdit()
     {

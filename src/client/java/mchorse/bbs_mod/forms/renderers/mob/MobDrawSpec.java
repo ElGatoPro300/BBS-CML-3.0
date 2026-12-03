@@ -32,6 +32,8 @@ public record MobDrawSpec(
     Pose pose,
     Pose poseOverlay,
     Link texture,
+    /* The main texture of the mob when the other layers keep their own; null when the texture takes the place of all of them */
+    Link only,
     boolean dragon,
     GlintTable glint,
     ColorPassPlan colors,
@@ -46,7 +48,7 @@ public record MobDrawSpec(
     {
         return new MobDrawSpec(
             this.stack, this.light, this.overlay, this.target, this.picking, this.baked, this.delta, this.tint,
-            this.depthWrite, this.ui, this.values, this.pose, this.poseOverlay, this.texture, this.dragon,
+            this.depthWrite, this.ui, this.values, this.pose, this.poseOverlay, this.texture, this.only, this.dragon,
             this.glint, colors, this.bounds, capture, piece, this.limbs, this.motion
         );
     }
