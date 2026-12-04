@@ -6,6 +6,11 @@ import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.runtime.ModifierFrameCache;
+import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 
 import java.util.List;
 
@@ -57,6 +62,55 @@ public final class ModifierRuleHost
     }
 
     /**
+     * {@link #prepareForInstance} for the walks of a form, with the instance of its playback frame: the rules are evaluated once
+     * per arming of the frame in a frame of the client, and the other walks of that arming (the pose and every capability) put
+     * the same result back on the maps instead of evaluating them again. The Math and Replace modifiers are synced every time,
+     * as before.
+     *
+     * @param owner        the stack of the form that owns the evaluation (the root of the tree)
+     * @param contextStack the context stack of the host, or {@code null}
+     */
+    public static void prepareForFrame(
+        ModifierPlaybackFrame frame,
+        ModifierKeyframeMaps maps,
+        ModifierKeyframeContext keyContext,
+        float copyTick,
+        ModifierStack owner,
+        ModifierStack contextStack
+    )
+    {
+        List<Modifier> ordered = ModifierEvaluationOrder.merge(owner, contextStack);
+
+        if (!ModifierFrameCache.enabled())
+        {
+            prepareForInstance(maps, keyContext, copyTick, ordered, frame.getInstance());
+
+            return;
+        }
+
+        ModifierFrameCache cache = frame.getCache();
+        long clock = ModifierFrameClock.frame();
+        int generation = frame.getGeneration();
+
+        if (cache.hasRules(clock, generation, maps, keyContext, copyTick, owner, contextStack))
+        {
+            syncFormulas(ordered);
+
+            if (maps != null)
+            {
+                maps.setEvaluationOverrides(cache.rulesOverrides());
+            }
+
+            ModifierProfiler.count(ModifierProfiler.Section.RULES_REUSED);
+
+            return;
+        }
+
+        prepareForInstance(maps, keyContext, copyTick, ordered, frame.getInstance());
+        cache.storeRules(clock, generation, maps, keyContext, copyTick, owner, contextStack, maps == null ? null : maps.getEvaluationOverrides());
+    }
+
+    /**
      * Same, for a caller that already holds the present time of the host (the tick the Trail planner works at).
      *
      * @param present  the present time of the host, the same for every copy
@@ -72,14 +126,7 @@ public final class ModifierRuleHost
     {
         long start = ModifierProfiler.start();
 
-        /* The Math and Replace modifiers read the variables the Variables modifiers of the host publish, with or without keys */
-        for (Modifier modifier : ordered)
-        {
-            if (modifier instanceof FormulaModifier formula)
-            {
-                formula.sync(ordered);
-            }
-        }
+        syncFormulas(ordered);
 
         if (maps != null)
         {
@@ -87,5 +134,17 @@ public final class ModifierRuleHost
         }
 
         ModifierProfiler.end(ModifierProfiler.Section.RULES, start);
+    }
+
+    /** The Math and Replace modifiers read the variables the Variables modifiers of the host publish, with or without keys. */
+    private static void syncFormulas(List<Modifier> ordered)
+    {
+        for (Modifier modifier : ordered)
+        {
+            if (modifier instanceof FormulaModifier formula)
+            {
+                formula.sync(ordered);
+            }
+        }
     }
 }

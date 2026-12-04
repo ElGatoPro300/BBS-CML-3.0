@@ -227,6 +227,12 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
 | `IChannelModifier` | `overlayFormProperties`, `replayTrackDelta` / `applyReplayTrack`, `clipTrackDelta` / `applyClipTrack` (the delta defaults to nothing; the `apply...` default is `value + delta`) | Add to form properties, or **fold** a replay track or a clip channel through the stack (an addition implements the delta, a modifier that sets or mixes the value implements `apply...`: Math, Replace). |
 | `ICopyModifier` | `applyToCopy(InstanceDrawState, ModifierEnv)` | Change how each copy of a generator (a Trail) is drawn. |
 
+* **Capabilities that collect into a per-form table** (`IColorModifier`, `IGlintModifier`, `IMaterialModifier`, `IOutlineModifier`,
+  `IOutlineGeometryModifier`) are gathered by **one walk** per form and arming in each frame (`ModifierCapabilityCollect`), and every draw
+  reads the result through `ModifierFrameTables` (client). A new capability of that kind adds its bit, its table and its field of
+  `ModifierCapabilityTables` there; it does not add a walk of its own nor a resolver of its own. The Variables rules are prepared once
+  per arming and frame (`ModifierRuleHost#prepareForFrame`) and reused by the pose walk and the capability walk.
+
 * `ModifierEnv` is what the modifier is given, already resolved for it: **its own
   tick** (stack position and generator timing applied), where its keys live
   (`keyContext`, `maps`), the **instance** of the copy it runs for, and the rule
@@ -788,7 +794,7 @@ The effects of a live form (a player wearing a form, an entity with a form) read
 
 ## An effect on the wall clock and the Step Interpolation
 
-An effect that runs on the **wall clock** (the non-deterministic glint) follows a Step only through a delay: the clock is put back by how far the time of its modifier is behind the real time (`GlintPlayback#collect`), so it advances with the step while the time of the form moves. Rules: the order of the stack decides (a Step after the effect does not hold it); the real time it compares with is the **clock of the form** (the tick of the frame in a film, `LiveModifierClock#now` in a live form, never the age of the player); the same code serves every form type; and it does not pause or scrub with the film (that is the deterministic mode's job, which reads the tick of the modifier). A new effect with a wall-clock mode documents it in its table of limits.
+An effect that runs on the **wall clock** (the non-deterministic glint) follows a Step only through a delay: the clock is put back by how far the time of its modifier is behind the real time (`ModifierCapabilityCollect#collect`), so it advances with the step while the time of the form moves. Rules: the order of the stack decides (a Step after the effect does not hold it); the real time it compares with is the **clock of the form** (the tick of the frame in a film, `LiveModifierClock#now` in a live form, never the age of the player); the same code serves every form type; and it does not pause or scrub with the film (that is the deterministic mode's job, which reads the tick of the modifier). A new effect with a wall-clock mode documents it in its table of limits.
 | 2026-11-06 | Rule: a tip on every option, and a leading `*` for what depends on the shader pack (OG7a) |
 | 2026-11-15 | Render layers: the Excluded list is removed and the output layer ("Capa del contorno", role `BOTH`) is documented (OL1–OL5; design in `render-layers-output-layer-blueprint.md`) |
 | 2026-11-14 | Render layers (implemented, RL1–RL8): the role of a type, the rule (included / excluded integers, the base form is `0`), the checklist and the anti-patterns; design in `render-layers-blueprint.md` |

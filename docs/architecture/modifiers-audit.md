@@ -1,6 +1,6 @@
 # Modifiers code — audit (roadmap line L1)
 
-> **Status:** audit written 2026-12-03. **R0 ✅ and R1 ✅** (2026-12-03, sections 6 and 7); R2–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
+> **Status:** audit written 2026-12-03. **R0 ✅, R1 ✅ and R2 ✅** (2026-12-03/04, sections 6 to 8); R3–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
 > Measured at commit `4984ba0b0` (3.0 beta-11).
 
 ## 1. Scope and method
@@ -84,7 +84,7 @@ Outside each type's own panel and descriptor, these places test concrete modifie
 ### F6 — Rule exceptions (style) — **low**
 
 - **Constructors past the ~150-line limit:** `UIOutlineGeometryModifierPanel` (about 228 lines), `UITrailModifierPanel` (about 193), `UIGlintModifierPanel` (about 165); `ModifierTimelineContextActions.fillSheetActions` and `ModifierPanelScopeChrome.remountFilterChrome` are close (about 148 and 139).
-- **Mutable static state** in the modifiers packages: `LiveModifierClock.live`, `trail/ItemTimeShift.delay / frozenKey` (client), `ui/stack/UIModifierStackPanel.savedListHeight`, `color/ColorLimits.compiled` (volatile, set when the shader compiles). The first two are clocks shared on purpose; they are noted against the "zero mutable global state" rule, not as bugs.
+- **Mutable static state** in the modifiers packages: `LiveModifierClock.live`, `trail/ItemTimeShift.delay / frozenKey` (client), `ui/stack/UIModifierStackPanel.savedListHeight`, `color/ColorLimits.compiled` (volatile, set when the shader compiles), and since R2 `runtime/ModifierFrameClock` (the frame count of the client). The clocks are shared on purpose; they are noted against the "zero mutable global state" rule, not as bugs.
 
 ### F7 — Repeated panel shapes (size) — **medium, overlaps F3**
 
@@ -120,7 +120,7 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 |---|---|---|---|
 | **R0** ✅ | Measurement: debug-only counters of walks, rule evaluations and keyed reads per frame (and their time), logged on demand; a heavy test scene (many forms, a Trail with copies, Variables rules) for the author to run | Low | Low |
 | **R1** ✅ | Remove the dead code of F5 (not the kept API, not the check-only methods) | Low | Low |
-| **R2** | One collection per form per frame (F1): single walk, rules prepared once, tables cached on the playback frame, resolvers reduced to a read of that cache | High | Medium-high (every coloured / glinted / outlined draw goes through it) |
+| **R2** ✅ | One collection per form per frame (F1): single walk, rules prepared once, tables cached on the playback frame, resolvers reduced to a read of that cache | High | Medium-high (every coloured / glinted / outlined draw goes through it) |
 | **R3** | Remove the compact bank (F2), with the load step for `compact/` channels | Medium | Medium (55 files, saved data) |
 | **R4** | Cached parameter paths per modifier instance (no string built per keyed read), if R0 shows it matters | Low | Low |
 | **R5** | Consumers of concrete types behind capabilities or descriptor hooks (F4), one consumer per step | Medium | Low-medium |
@@ -175,6 +175,33 @@ Reading: about 2,150 walks and 1,890 rule preparations per frame. The rules are 
 - **Kept:** the composition API of `InstanceDrawState`, `ModifierEnv.withInstance`, and the 14 methods only the checks use.
 - **Checked:** `compileJava` and `compileClientJava` pass; the 20 checks that touch the edited classes pass (Action Overlay, Array, colour migration and modifiers, copy dissipation, Formula ×4, Glint, held choice keys, limb variable ids, Math pose, own time, type contract, Outline, Outline Geometry, outline migration, visual gradient, Overlay Pose).
 - The blueprints that mention the deleted classes (`modifiers-instances-variables-trail-blueprint.md`, `modifiers-keyed-component-mask-blueprint.md`, `outline-modifier-blueprint.md`) keep the names as history.
+
+## 8. R2 — one collection per form per frame ✅
+
+**What changed:**
+
+- **One walk for every table capability.** `ModifierCapabilityCollect` walks the stacks once (`ModifierStackWalk#walkMask`, the capabilities of each modifier as bits) and fills the colour, glint, material, Visual outline and Geometry outline tables in stack order, into a `ModifierCapabilityTables` record. The five `*Playback` classes of those capabilities are gone; `ModifierStackWalk#walk` (one predicate) stays for the other users.
+- **Tables reused per arming and frame.** The result is kept on the form's playback frame (`ModifierFrameCache`) with the frame of the client (`ModifierFrameClock`, advanced at the head of `GameRenderer#render`), the **generation** of the playback frame (bumped by every change of what the modifiers are evaluated with: `set`, `clear`, the instance, the per-modifier ticks, the sides of a Trail, the replay, the real tick), the tick and the colour limits. Every draw of the same arming in the same frame reads the same tables; a Trail copy re-arms the frame, so each copy collects its own.
+- **Rules prepared once per arming and frame.** `ModifierRuleHost#prepareForFrame` evaluates the Variables rules once and keeps the result; the pose walk and the capability walk of the same arming put it back on the maps (another form may have replaced it in between). The Math and Replace modifiers are still synced every time, as before.
+- **Resolvers reduced to a read.** `ColorModifierPlans`, `GlintModifierPlans`, `MaterialModifierPlans`, `OutlineModifiers` and `OutlineGeometryModifiers` read `ModifierFrameTables#of` (client); their call sites did not change.
+- **Hosts without frames** (the server, the plain-Java checks) never reuse: the cache needs the client to have advanced the clock once.
+- **Profiler:** the five walk sections became `capability walks`, with `capability tables reused` and `rule results reused` next to `rule preparations`.
+- **`ModifierFrameClock`** is a counter shared by the client, like `LiveModifierClock` (noted with F6).
+
+**Checked:** `compileJava` and `compileClientJava` pass; `tools/check_modifier_capability.py` (new) checks that the single walk gives the same tables as one walk per capability, the reuse and its invalidation (same frame and arming, a new arming, a new frame, no frames), and one rule preparation reused by the next walk; the other 68 plain-Java checks pass (two that fail do not touch the modifiers: one needs the Python PIL module, the shared library check fails on a concurrent merge of the storage).
+
+**Measured in game (2026-12-04, the same kind of scene, steady playback, 21–27 fps), per frame:**
+
+| Section | Before R2 | After R2 |
+|---|---|---|
+| Pose walks | 815 (1.3 ms) | 505–528 (0.6–0.8 ms) |
+| Capability walks | 1,341 in five walks (about 2.2 ms) | 107–112 (0.6–0.8 ms) |
+| Capability tables reused | — | 776–809 |
+| Rule preparations | 1,890 (3.3 ms) | 360–420 (1.3–1.5 ms) |
+| Rule results reused | — | 505–528 |
+| Keyed reads / paths built | 13,690 / 13,500 | about 5,800 / 5,800 |
+
+The scene drew fewer pose walks than the first measurement, so the counts are compared as ratios: capability walks went from about 1.6 per pose walk to 0.2, rule preparations from 2.3 per pose walk to about 0.75, and the keyed reads fell with the walks. The modifiers runtime went from about 6–7 ms to about 3 ms per frame. No error in the log.
 
 ## Appendix A — unreferenced methods
 

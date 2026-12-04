@@ -3,9 +3,10 @@ package mchorse.bbs_mod.modifiers;
 import java.util.Locale;
 
 /**
- * Debug-only counters of the work the modifiers do per frame: how many walks of each capability run, how long they take,
- * how often the Variables rules are prepared, and how many keyed values and keyframe paths are read. It exists to measure
- * before the modifiers are refactored (phase R0 of {@code docs/architecture/modifiers-audit.md}).
+ * Debug-only counters of the work the modifiers do per frame: how many pose and capability walks run, how long they take,
+ * how often the Variables rules are prepared, how often a result of this frame is reused instead, and how many keyed values
+ * and keyframe paths are read. It measures the refactor of the modifiers (phases R0 and R2 of
+ * {@code docs/architecture/modifiers-audit.md}).
  *
  * <p>Off unless the JVM is started with {@code -Dbbs.debug.modifierProfile=true} (or the environment variable
  * {@code BBS_DEBUG_MODIFIER_PROFILE=true}); while off every call returns at once on a constant, so it costs nothing. While on,
@@ -123,12 +124,10 @@ public final class ModifierProfiler
     public enum Section
     {
         POSE_WALK("pose walks", true),
-        COLOR_WALK("colour walks", true),
-        GLINT_WALK("glint walks", true),
-        MATERIAL_WALK("material walks", true),
-        OUTLINE_WALK("outline walks", true),
-        OUTLINE_GEOMETRY_WALK("outline geometry walks", true),
+        CAPABILITY_WALK("capability walks", true),
+        CAPABILITIES_REUSED("capability tables reused", false),
         RULES("rule preparations", true),
+        RULES_REUSED("rule results reused", false),
         KEYED_READ("keyed reads", false),
         PATH_BUILD("keyframe paths built", false);
 

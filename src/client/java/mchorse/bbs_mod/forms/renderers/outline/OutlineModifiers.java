@@ -1,13 +1,9 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.modifiers.LiveModifierClock;
-import mchorse.bbs_mod.modifiers.ModifiersFeatures;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
-import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
-import mchorse.bbs_mod.modifiers.runtime.OutlinePlayback;
 
 /** Reads the Outline modifiers of a form for the frame that is being drawn, the way the pose of a form reads its modifiers. */
 final class OutlineModifiers
@@ -21,24 +17,7 @@ final class OutlineModifiers
      */
     static OutlineTable tableOf(Form form)
     {
-        if (!ModifiersFeatures.isEnabled())
-        {
-            return null;
-        }
-
-        ModifierPlaybackFrame frame = form.modifierPlayback;
-
-        if (!frame.shouldApply(form))
-        {
-            return null;
-        }
-
-        if (frame.isExplicit())
-        {
-            return OutlinePlayback.collect(form, frame.getContext(), frame.getMaps(), frame.getTick(), frame.getContextModifiers());
-        }
-
-        return OutlinePlayback.collect(form, ModifierKeyframeContext.FORM_DEFAULTS, null, clientTick(), null);
+        return ModifierFrameTables.of(form).outline();
     }
 
     /** @return the style the modifiers give the whole form, or {@code null} */
@@ -47,10 +26,5 @@ final class OutlineModifiers
         OutlineTable table = tableOf(form);
 
         return table == null ? null : table.formStyle();
-    }
-
-    private static float clientTick()
-    {
-        return LiveModifierClock.now();
     }
 }

@@ -42,10 +42,10 @@ public class ModifierProfilerCheck
 
         check(ModifierProfiler.endFrame(now) == null, "the first frame opens the window");
 
-        /* Four frames in the window: 8 colour walks and 20 keyed reads give 2 and 5 per frame */
+        /* Four frames in the window: 8 capability walks and 20 keyed reads give 2 and 5 per frame */
         for (int i = 0; i < 8; i++)
         {
-            ModifierProfiler.end(Section.COLOR_WALK, ModifierProfiler.start());
+            ModifierProfiler.end(Section.CAPABILITY_WALK, ModifierProfiler.start());
         }
 
         for (int i = 0; i < 20; i++)
@@ -63,7 +63,7 @@ public class ModifierProfilerCheck
         if (report != null)
         {
             check(report.startsWith("Modifier profile: 4 frames in 6.0 s"), "the header counts the frames of the window");
-            check(line(report, Section.COLOR_WALK).contains(" 2.0 ") && line(report, Section.COLOR_WALK).contains(" ms"), "colour walks per frame, with a time");
+            check(line(report, Section.CAPABILITY_WALK).contains(" 2.0 ") && line(report, Section.CAPABILITY_WALK).contains(" ms"), "capability walks per frame, with a time");
             check(line(report, Section.KEYED_READ).trim().endsWith("5.0"), "keyed reads per frame, without a time");
             check(line(report, Section.POSE_WALK).contains(" 0.0 "), "a section with nothing is zero");
         }
@@ -72,7 +72,7 @@ public class ModifierProfilerCheck
 
         String next = ModifierProfiler.endFrame(now + 12L * SECOND);
 
-        check(next != null && line(next, Section.COLOR_WALK).contains(" 0.0 "), "the counters start over after a report");
+        check(next != null && line(next, Section.CAPABILITY_WALK).contains(" 0.0 "), "the counters start over after a report");
         check(next != null && line(next, Section.KEYED_READ).trim().endsWith("1.0"), "a new window counts its own events");
 
         System.out.println(failures == 0 ? "ModifierProfilerCheck OK" : failures + " failure(s)");
