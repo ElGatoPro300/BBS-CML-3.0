@@ -23,7 +23,6 @@ import mchorse.bbs_mod.utils.Direction;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
@@ -53,11 +52,11 @@ public class UIStepModifierPanel extends UIModifierPanel
 
     public UIStepModifierPanel()
     {
-        this.step = this.floatTrackpad("step", (m, v) -> m.step.set(v));
+        this.step = this.keyedFloat(StepModifier.class, "step", (m, v) -> m.step.set(v));
         this.step.limit(StepClock.MIN_STEP);
         this.step.tooltip(L10n.lang(StepVariables.PREFIX + "step.description"), Direction.BOTTOM);
 
-        this.offset = this.floatTrackpad("offset", (m, v) -> m.offset.set(v));
+        this.offset = this.keyedFloat(StepModifier.class, "offset", (m, v) -> m.offset.set(v));
         this.offset.limit(-StepClock.MAX_OFFSET, StepClock.MAX_OFFSET);
         this.offset.tooltip(L10n.lang(StepVariables.PREFIX + "offset.description"), Direction.BOTTOM);
 
@@ -73,30 +72,6 @@ public class UIStepModifierPanel extends UIModifierPanel
         this.none = new UIButton(NONE, (b) -> this.turnGroupsOff());
 
         this.mountLayout();
-    }
-
-    private UITrackpad floatTrackpad(String param, BiConsumer<StepModifier, Float> write)
-    {
-        UITrackpad trackpad = new UITrackpad((v) ->
-        {
-            if (this.stepModifier == null)
-            {
-                return;
-            }
-
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeFloat(param, v.floatValue());
-            }
-            else
-            {
-                write.accept(this.stepModifier, v.floatValue());
-            }
-        });
-
-        this.wireAnimatableTrackpad(trackpad, param);
-
-        return trackpad;
     }
 
     private void group(String id, Function<StepModifier, ValueBoolean> accessor)

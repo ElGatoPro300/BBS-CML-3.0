@@ -33,6 +33,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -618,6 +619,59 @@ public abstract class UIModifierPanel extends UIElement
                 this.animatableSink.endEdit();
             }
         });
+    }
+
+    /**
+     * A trackpad for a keyed float parameter of a modifier of type {@code type}: while the panel edits keys it writes a key through
+     * the animatable sink, otherwise the stored value through {@code write}. Wired for the key markers like the other keyed controls.
+     */
+    protected final <M extends Modifier> UITrackpad keyedFloat(Class<M> type, String param, BiConsumer<M, Float> write)
+    {
+        UITrackpad trackpad = new UITrackpad((v) ->
+        {
+            if (!type.isInstance(this.modifier))
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeFloat(param, v.floatValue());
+            }
+            else
+            {
+                write.accept(type.cast(this.modifier), v.floatValue());
+            }
+        });
+
+        this.wireAnimatableTrackpad(trackpad, param);
+
+        return trackpad;
+    }
+
+    /** The same for a keyed boolean parameter, as a toggle with {@code label}. */
+    protected final <M extends Modifier> UIToggle keyedToggle(Class<M> type, IKey label, String param, BiConsumer<M, Boolean> write)
+    {
+        UIToggle toggle = new UIToggle(label, false, (b) ->
+        {
+            if (!type.isInstance(this.modifier))
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean(param, b.getValue());
+            }
+            else
+            {
+                write.accept(type.cast(this.modifier), b.getValue());
+            }
+        });
+
+        this.keyedParams(toggle, param);
+
+        return toggle;
     }
 
     protected final void wireAnimatableTrackpad(UITrackpad trackpad, String paramId)

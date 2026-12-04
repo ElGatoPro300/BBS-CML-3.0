@@ -1,6 +1,6 @@
 # Modifiers code — audit (roadmap line L1)
 
-> **Status:** audit written 2026-12-03. **R0 ✅ to R5 ✅** (2026-12-03/04, sections 6 to 11); R6–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
+> **Status:** audit written 2026-12-03. **R0 ✅ to R6 ✅** (2026-12-03/04, sections 6 to 12); R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
 > Measured at commit `4984ba0b0` (3.0 beta-11).
 
 ## 1. Scope and method
@@ -124,7 +124,7 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 | **R3** ✅ | Remove the compact bank (F2), with the load step for `compact/` channels | Medium | Medium (55 files, saved data) |
 | **R4** ✅ | Cached parameter paths per modifier instance (no string built per keyed read), if R0 shows it matters | Low | Low |
 | **R5** ✅ | Consumers of concrete types behind capabilities or descriptor hooks (F4), one consumer per step | Medium | Low-medium |
-| **R6** | Panel helpers: the keyed controls of H5, then split the long panel constructors (F6) and extract shared section builders (F7) | Low-medium | Low |
+| **R6** ✅ | Panel helpers: the keyed controls of H5, then split the long panel constructors (F6) and extract shared section builders (F7) | Low-medium | Low |
 | **R7** | Domain helpers of F8: H1 (keyed reads) and H2 (RGBA parameter) first, then H3, H4, H6, H7, H9; H8 only if it comes cheap | Medium | Low-medium |
 | *(L3-1)* | The per-instance parameter schema (F3), as the first phase of the shader API rather than here | High | Medium |
 
@@ -241,6 +241,15 @@ It is done inside the existing builder, ahead of H1 (R7): when H1 brings the key
 **Behaviour:** identical, except that the Replay overlay now also offers its walk to the other channel modifiers (Texture Overlay, Math and Replace already were Formula); a Texture Overlay has no transform bindings in its editor, so nothing changes in practice.
 
 **Checked:** `compileJava` and `compileClientJava` pass; the plain-Java checks pass, except the two unrelated ones of section 8. Not seen in game: a Glint added to a label still maps on its UV, Action Overlay and Variables tracks still list and fold as before.
+
+## 12. R6 — panel helpers and long constructors ✅
+
+- **Keyed controls in the base panel (H5).** `UIModifierPanel#keyedFloat(Class, param, write)` and `#keyedToggle(Class, label, param, write)`: they write a key through the animatable sink while the panel edits keys and the stored value otherwise, and wire the key markers. The six private copies of `floatTrackpad` (Array, Glint, Outline, Outline Geometry, Step, Trail: 45 uses) and the toggle of the Texture Transition panel go through them; Outline Geometry keeps a one-line `floatTrackpad` for its gradient and transform editors, which live beside it.
+- **Long constructors split (F6).** The limits, tips, option labels and key markers of the controls moved into `configureControls()`; the fields stay `final` and are still made in the constructor. Outline Geometry also got a `storedToggle` helper for its four stored toggles and `mountTextureRow()`. Constructors now: Outline Geometry 229 → 138 lines, Trail 194 → 148, Glint 166 → 132.
+- **Not done here:** broader shared section builders (F7). With the keyed controls shared, what is left of the repeated panel shapes is their layout, which the schema-driven panel of F3 (first phase of L3) replaces; building another layer now would be thrown away.
+- Code: 337 lines removed, 247 added.
+
+**Checked:** `compileClientJava` passes; the plain-Java checks pass, except the two unrelated ones of section 8 (no check covers the panels). Not seen in game: the edited panels (Array, Glint, Outline, Outline Geometry, Step, Trail, Texture Transition) should look and write exactly as before, keys and stored values.
 
 ## Appendix A — unreferenced methods
 

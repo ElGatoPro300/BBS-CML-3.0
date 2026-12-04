@@ -25,8 +25,6 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
-import java.util.function.BiConsumer;
-
 /**
  * Inspector for {@link GlintModifier}: the strength, speed, size, angle and colour of the glint and the clock it
  * follows. In a film or an animation state the values are keyed through the animatable sink; in the form editor they
@@ -79,20 +77,18 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public UIGlintModifierPanel()
     {
         this.color = new UIColor((c) -> this.writeColor(c)).withAlpha();
-        this.color.direction(Direction.LEFT);
 
-        this.intensity = this.floatTrackpad("intensity", (m, v) -> m.intensity.set(v));
-        this.intensity.limit(0D);
+        this.intensity = this.keyedFloat(GlintModifier.class, "intensity", (m, v) -> m.intensity.set(v));
 
-        this.speed = this.floatTrackpad("speed", (m, v) -> m.speed.set(v));
+        this.speed = this.keyedFloat(GlintModifier.class, "speed", (m, v) -> m.speed.set(v));
 
-        this.scale = this.floatTrackpad("scale", (m, v) -> m.scale.set(v));
+        this.scale = this.keyedFloat(GlintModifier.class, "scale", (m, v) -> m.scale.set(v));
 
-        this.angle = this.floatTrackpad("angle", (m, v) -> m.angle.set(v));
+        this.angle = this.keyedFloat(GlintModifier.class, "angle", (m, v) -> m.angle.set(v));
 
-        this.phase = this.floatTrackpad("phase", (m, v) -> m.phase.set(v));
+        this.phase = this.keyedFloat(GlintModifier.class, "phase", (m, v) -> m.phase.set(v));
 
-        this.hue = this.floatTrackpad("hue", (m, v) -> m.hue.set(v));
+        this.hue = this.keyedFloat(GlintModifier.class, "hue", (m, v) -> m.hue.set(v));
 
         this.rainbow = new UIToggle(RAINBOW, false, (b) ->
         {
@@ -113,11 +109,9 @@ public class UIGlintModifierPanel extends UIModifierPanel
             this.refreshModeRows();
         });
 
-        this.rainbowSpeed = this.floatTrackpad("rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
+        this.rainbowSpeed = this.keyedFloat(GlintModifier.class, "rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
 
-        this.darkness = this.floatTrackpad("darkness", (m, v) -> m.darkness.set(v));
-        this.darkness.limit(0D, 1D);
-        this.darkness.tooltip(SHADER_NOTE);
+        this.darkness = this.keyedFloat(GlintModifier.class, "darkness", (m, v) -> m.darkness.set(v));
 
         /* Not keyed: they are stored on the modifier in a film too */
         this.blend = new UICirculate((b) ->
@@ -127,15 +121,6 @@ public class UIGlintModifierPanel extends UIModifierPanel
                 this.glint.blend.set(GlintBlend.values()[b.getValue()].id);
             }
         });
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.vanilla"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.additive"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.screen"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.alpha"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.multiply"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.subtract"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.maximum"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.minimum"));
-        this.blend.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.blend"));
 
         this.mapping = new UIModifierChoiceStrip((b) ->
         {
@@ -144,9 +129,6 @@ public class UIGlintModifierPanel extends UIModifierPanel
                 this.glint.mapping.set(GlintMapping.values()[b.getValue()].id);
             }
         });
-        this.mapping.option(Icons.MORPH, L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.form"));
-        this.mapping.option(Icons.IMAGE, L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.uv"));
-        this.mapping.tooltip(MAPPING_NOTE);
 
         this.deterministic = new UIToggle(DETERMINISTIC, false, (b) ->
         {
@@ -219,6 +201,31 @@ public class UIGlintModifierPanel extends UIModifierPanel
                 this.glint.geometryOnly.set(b.getValue());
             }
         });
+
+        this.configureControls();
+
+        this.mountLayout();
+    }
+
+    /** The limits, tips and key markers of the controls the constructor made. */
+    private void configureControls()
+    {
+        this.color.direction(Direction.LEFT);
+        this.intensity.limit(0D);
+        this.darkness.limit(0D, 1D);
+        this.darkness.tooltip(SHADER_NOTE);
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.vanilla"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.additive"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.screen"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.alpha"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.multiply"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.subtract"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.maximum"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.minimum"));
+        this.blend.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.blend"));
+        this.mapping.option(Icons.MORPH, L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.form"));
+        this.mapping.option(Icons.IMAGE, L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.uv"));
+        this.mapping.tooltip(MAPPING_NOTE);
         this.geometryOnly.tooltip(GEOMETRY_ONLY_TOOLTIP);
 
         /* A tip on every option */
@@ -239,32 +246,6 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.keyedParams(this.rainbow, "rainbow");
         this.keyedParams(this.deterministic, "deterministic");
         this.keyedParams(this.pickTexture, GlintModifier.TEXTURE);
-
-        this.mountLayout();
-    }
-
-    private UITrackpad floatTrackpad(String param, BiConsumer<GlintModifier, Float> write)
-    {
-        UITrackpad trackpad = new UITrackpad((v) ->
-        {
-            if (this.glint == null)
-            {
-                return;
-            }
-
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeFloat(param, v.floatValue());
-            }
-            else
-            {
-                write.accept(this.glint, v.floatValue());
-            }
-        });
-
-        this.wireAnimatableTrackpad(trackpad, param);
-
-        return trackpad;
     }
 
     @Override

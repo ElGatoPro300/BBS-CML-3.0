@@ -23,7 +23,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
 import java.util.List;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -66,7 +65,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         this.color = new UIColor((c) -> this.writeColor(c)).withAlpha();
         this.color.direction(Direction.LEFT);
 
-        this.thickness = this.floatTrackpad("thickness", (m, v) -> m.thickness.set(v));
+        this.thickness = this.keyedFloat(OutlineModifier.class, "thickness", (m, v) -> m.thickness.set(v));
         this.thickness.limit(0D, OutlineStyle.MAX_THICKNESS);
 
         /* Three ways to color the outline as one choice, like the Geometry outline: the gradient is the stored mode, the rainbow stays the keyed switch */
@@ -77,24 +76,24 @@ public class UIOutlineModifierPanel extends UIModifierPanel
             this.mode.option(MODE_ICONS[i], UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(MODES[i]));
         }
 
-        this.rainbowSpeed = this.floatTrackpad("rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
+        this.rainbowSpeed = this.keyedFloat(OutlineModifier.class, "rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
         this.rainbowSpeed.limit(0D, OutlineStyle.MAX_SPEED);
 
-        this.rainbowScale = this.floatTrackpad("rainbow_scale", (m, v) -> m.rainbowScale.set(v));
+        this.rainbowScale = this.keyedFloat(OutlineModifier.class, "rainbow_scale", (m, v) -> m.rainbowScale.set(v));
         this.rainbowScale.limit(OutlineStyle.MIN_SCALE, OutlineStyle.MAX_SCALE);
 
-        this.gradientScale = this.floatTrackpad(OutlineModifier.GRADIENT_SCALE, (m, v) -> m.gradientScale.set(v));
+        this.gradientScale = this.keyedFloat(OutlineModifier.class, OutlineModifier.GRADIENT_SCALE, (m, v) -> m.gradientScale.set(v));
         /* No upper bound on the control (it would be a slider): the style takes the scale to its range */
         this.gradientScale.limit(OutlineGradient.MIN_CYCLES);
 
-        this.gradientAngle = this.floatTrackpad(OutlineModifier.GRADIENT_ANGLE, (m, v) -> m.gradientAngle.set(v));
-        this.gradientOffset = this.floatTrackpad(OutlineModifier.GRADIENT_OFFSET, (m, v) -> m.gradientOffset.set(v));
+        this.gradientAngle = this.keyedFloat(OutlineModifier.class, OutlineModifier.GRADIENT_ANGLE, (m, v) -> m.gradientAngle.set(v));
+        this.gradientOffset = this.keyedFloat(OutlineModifier.class, OutlineModifier.GRADIENT_OFFSET, (m, v) -> m.gradientOffset.set(v));
         this.gradientColors = new UIOutlineGradientColors(new UIOutlineGradientColors.Host()
         {
             @Override
             public UITrackpad trackpad(String param, Consumer<Float> stored)
             {
-                return UIOutlineModifierPanel.this.floatTrackpad(param, (m, v) -> stored.accept(v));
+                return UIOutlineModifierPanel.this.keyedFloat(OutlineModifier.class, param, (m, v) -> stored.accept(v));
             }
 
             @Override
@@ -157,30 +156,6 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         this.keyedParams(this.deterministic, "deterministic");
 
         this.mountLayout();
-    }
-
-    private UITrackpad floatTrackpad(String param, BiConsumer<OutlineModifier, Float> write)
-    {
-        UITrackpad trackpad = new UITrackpad((v) ->
-        {
-            if (this.outline == null)
-            {
-                return;
-            }
-
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeFloat(param, v.floatValue());
-            }
-            else
-            {
-                write.accept(this.outline, v.floatValue());
-            }
-        });
-
-        this.wireAnimatableTrackpad(trackpad, param);
-
-        return trackpad;
     }
 
     @Override

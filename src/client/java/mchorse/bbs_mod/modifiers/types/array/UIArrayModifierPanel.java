@@ -91,20 +91,20 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.fitType.option(Icons.SCALE, UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_LENGTH);
         this.fitType.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_TYPE_TOOLTIP);
 
-        this.count = this.floatTrackpad("count", (a, v) -> a.count.set(v));
+        this.count = this.keyedFloat(ArrayModifier.class, "count", (a, v) -> a.count.set(v));
         this.count.limit(1D).integer();
         this.count.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_COUNT_TOOLTIP, Direction.BOTTOM);
 
-        this.length = this.floatTrackpad("length", (a, v) -> a.length.set(v));
+        this.length = this.keyedFloat(ArrayModifier.class, "length", (a, v) -> a.length.set(v));
         this.length.limit(0D);
         this.length.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_LENGTH_TOOLTIP, Direction.BOTTOM);
 
-        this.relativeX = this.floatTrackpad("relative_x", (a, v) -> a.relativeX.set(v));
-        this.relativeY = this.floatTrackpad("relative_y", (a, v) -> a.relativeY.set(v));
-        this.relativeZ = this.floatTrackpad("relative_z", (a, v) -> a.relativeZ.set(v));
-        this.constantX = this.floatTrackpad("constant_x", (a, v) -> a.constantX.set(v));
-        this.constantY = this.floatTrackpad("constant_y", (a, v) -> a.constantY.set(v));
-        this.constantZ = this.floatTrackpad("constant_z", (a, v) -> a.constantZ.set(v));
+        this.relativeX = this.keyedFloat(ArrayModifier.class, "relative_x", (a, v) -> a.relativeX.set(v));
+        this.relativeY = this.keyedFloat(ArrayModifier.class, "relative_y", (a, v) -> a.relativeY.set(v));
+        this.relativeZ = this.keyedFloat(ArrayModifier.class, "relative_z", (a, v) -> a.relativeZ.set(v));
+        this.constantX = this.keyedFloat(ArrayModifier.class, "constant_x", (a, v) -> a.constantX.set(v));
+        this.constantY = this.keyedFloat(ArrayModifier.class, "constant_y", (a, v) -> a.constantY.set(v));
+        this.constantZ = this.keyedFloat(ArrayModifier.class, "constant_z", (a, v) -> a.constantZ.set(v));
 
         /* Each axis in its colour, as in the transform rows */
         ModifierAxisFields.tint(this.relativeX, this.relativeY, this.relativeZ);
@@ -121,14 +121,14 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.space.option(Icons.SPACE_GLOBAL, UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_WORLD);
         this.space.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_TOOLTIP);
 
-        this.delay = this.floatTrackpad("delay", (a, v) -> a.delay.set(v));
+        this.delay = this.keyedFloat(ArrayModifier.class, "delay", (a, v) -> a.delay.set(v));
         this.delay.limit(0D);
         this.delay.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP, Direction.BOTTOM);
 
         this.delayPosition = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_DELAY_POSITION, "delay_position", (a, v) -> a.delayPosition.set(v));
         this.delayPosition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_DELAY_POSITION_TOOLTIP);
 
-        this.minOpacity = this.floatTrackpad("min_opacity", (a, v) -> a.minOpacity.set(v));
+        this.minOpacity = this.keyedFloat(ArrayModifier.class, "min_opacity", (a, v) -> a.minOpacity.set(v));
         this.minOpacity.limit(0D, 1D);
 
         this.fadeCurve = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION, (b) -> this.editFade());
@@ -139,7 +139,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
         );
         this.reverseOpacity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_REVERSE_OPACITY_TOOLTIP);
 
-        this.fadeIn = this.floatTrackpad("fade_in", (a, v) -> a.fadeIn.set(v));
+        this.fadeIn = this.keyedFloat(ArrayModifier.class, "fade_in", (a, v) -> a.fadeIn.set(v));
         this.fadeIn.limit(0D);
         this.fadeIn.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN_TOOLTIP, Direction.BOTTOM);
 
@@ -162,30 +162,6 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.keyedParams(this.objectMode, "object_mode");
 
         this.mountLayout();
-    }
-
-    private UITrackpad floatTrackpad(String param, BiConsumer<ArrayModifier, Float> write)
-    {
-        UITrackpad trackpad = new UITrackpad((v) ->
-        {
-            if (this.array == null)
-            {
-                return;
-            }
-
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeFloat(param, v.floatValue());
-            }
-            else
-            {
-                write.accept(this.array, v.floatValue());
-            }
-        });
-
-        this.wireAnimatableTrackpad(trackpad, param);
-
-        return trackpad;
     }
 
     private UIToggle boolToggle(IKey label, String param, BiConsumer<ArrayModifier, Boolean> write)

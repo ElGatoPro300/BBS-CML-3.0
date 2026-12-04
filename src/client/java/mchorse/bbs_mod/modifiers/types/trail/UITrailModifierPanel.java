@@ -97,8 +97,6 @@ public class UITrailModifierPanel extends UIModifierPanel
                 this.trail.copies.set(v.intValue());
             }
         });
-        this.copies.limit(0D, 1000D).integer();
-        this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP, Direction.BOTTOM);
 
         this.spacing = new UIModifierChoiceStrip((b) ->
         {
@@ -108,13 +106,8 @@ public class UITrailModifierPanel extends UIModifierPanel
                 this.rebuildSpacingSections();
             }
         });
-        this.spacing.option(Icons.TIME, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TIME);
-        this.spacing.option(Icons.SCALE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_DISTANCE);
-        this.spacing.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TOOLTIP);
 
-        this.distance = this.floatTrackpad("distance", (t, v) -> t.distance.set(v));
-        this.distance.limit(0D);
-        this.distance.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_TOOLTIP, Direction.BOTTOM);
+        this.distance = this.keyedFloat(TrailModifier.class, "distance", (t, v) -> t.distance.set(v));
 
         this.breakDistance = new UITrackpad((v) ->
         {
@@ -123,8 +116,6 @@ public class UITrailModifierPanel extends UIModifierPanel
                 this.trail.breakDistance.set(v.floatValue());
             }
         });
-        this.breakDistance.limit(0D);
-        this.breakDistance.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_BREAK_DISTANCE_TOOLTIP, Direction.BOTTOM);
 
         this.lookback = new UITrackpad((v) ->
         {
@@ -133,25 +124,15 @@ public class UITrailModifierPanel extends UIModifierPanel
                 this.trail.lookback.set(v.floatValue());
             }
         });
-        this.lookback.limit(0D);
-        this.lookback.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LOOKBACK_TOOLTIP, Direction.BOTTOM);
 
-        this.timeDensity = this.floatTrackpad("time_density", (t, v) -> t.timeDensity.set(v));
-        this.timeDensity.limit(0D, 100D);
-        this.timeDensity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY_TOOLTIP, Direction.BOTTOM);
+        this.timeDensity = this.keyedFloat(TrailModifier.class, "time_density", (t, v) -> t.timeDensity.set(v));
 
-        this.transition = this.floatTrackpad("transition", (t, v) -> t.transition.set(v));
-        this.transition.limit(0D);
-        this.transition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_TOOLTIP, Direction.BOTTOM);
+        this.transition = this.keyedFloat(TrailModifier.class, "transition", (t, v) -> t.transition.set(v));
 
-        this.enabledTransition = this.floatTrackpad("enabled_transition", (t, v) -> t.enabledTransition.set(v));
-        this.enabledTransition.limit(0D);
-        this.enabledTransition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ENABLED_TRANSITION_TOOLTIP, Direction.BOTTOM);
+        this.enabledTransition = this.keyedFloat(TrailModifier.class, "enabled_transition", (t, v) -> t.enabledTransition.set(v));
 
         this.entryCurve = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_ENTRY, (b) -> this.editCurve(true));
-        this.entryCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.transitionIn));
         this.exitCurve = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_EXIT, (b) -> this.editCurve(false));
-        this.exitCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.transitionOut));
         this.entryKeyed = new UIToggle(UIKeys.CAMERA_PANELS_KEYFRAMES, false, (b) ->
         {
             if (this.trail != null)
@@ -167,15 +148,11 @@ public class UITrailModifierPanel extends UIModifierPanel
             }
         });
 
-        this.delay = this.floatTrackpad("delay", (t, v) -> t.delay.set(v));
-        this.delay.limit(0D);
-        this.delay.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP, Direction.BOTTOM);
+        this.delay = this.keyedFloat(TrailModifier.class, "delay", (t, v) -> t.delay.set(v));
 
-        this.minOpacity = this.floatTrackpad("min_opacity", (t, v) -> t.minOpacity.set(v));
-        this.minOpacity.limit(0D, 1D);
+        this.minOpacity = this.keyedFloat(TrailModifier.class, "min_opacity", (t, v) -> t.minOpacity.set(v));
 
         this.fadeCurve = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION, (b) -> this.editFade());
-        this.fadeCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.fadeCurve));
         this.fadeKeyed = new UIToggle(UIKeys.CAMERA_PANELS_KEYFRAMES, false, (b) ->
         {
             if (this.trail != null)
@@ -184,23 +161,17 @@ public class UITrailModifierPanel extends UIModifierPanel
             }
         });
 
-        this.minDistance = this.floatTrackpad("min_distance", (t, v) -> t.minDistance.set(v));
-        this.minDistance.limit(0D);
-        this.minDistance.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE_TOOLTIP, Direction.BOTTOM);
+        this.minDistance = this.keyedFloat(TrailModifier.class, "min_distance", (t, v) -> t.minDistance.set(v));
 
-        this.distanceFade = this.floatTrackpad("distance_fade", (t, v) -> t.distanceFade.set(v));
-        this.distanceFade.limit(0D);
-        this.distanceFade.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE_TOOLTIP, Direction.BOTTOM);
+        this.distanceFade = this.keyedFloat(TrailModifier.class, "distance_fade", (t, v) -> t.distanceFade.set(v));
 
         this.hideWhenStill = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (t, v) -> t.hideWhenStill.set(v));
-        this.hideWhenStill.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL_TOOLTIP);
 
         this.limitLife = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE, (t, v) ->
         {
             t.limitLife.set(v);
             this.rebuildSpacingSections();
         });
-        this.limitLife.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP);
 
         this.maxLife = new UITrackpad((v) ->
         {
@@ -209,8 +180,6 @@ public class UITrailModifierPanel extends UIModifierPanel
                 this.trail.maxLife.set(v.floatValue());
             }
         });
-        this.maxLife.limit(0D);
-        this.maxLife.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP, Direction.BOTTOM);
 
         this.lifeFade = new UITrackpad((v) ->
         {
@@ -219,19 +188,14 @@ public class UITrailModifierPanel extends UIModifierPanel
                 this.trail.lifeFade.set(v.floatValue());
             }
         });
-        this.lifeFade.limit(0D);
-        this.lifeFade.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP, Direction.BOTTOM);
 
         this.separation = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION, (t, v) -> t.separation.set(v));
-        this.separation.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION_TOOLTIP);
 
         this.reverseOpacity = this.boolToggle(
             UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY, "reverse_opacity", (t, v) -> t.reverseOpacity.set(v)
         );
-        this.reverseOpacity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY_TOOLTIP);
 
         this.freeze = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE, "freeze", (t, v) -> t.freeze.set(v));
-        this.freeze.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_TOOLTIP);
 
         Consumer<UIToggle> writeFreeze = this.freeze.callback;
 
@@ -242,8 +206,7 @@ public class UITrailModifierPanel extends UIModifierPanel
             this.rebuildSpacingSections();
         };
 
-        this.freezeInterval = this.floatTrackpad("freeze_interval", (t, v) -> t.freezeInterval.set(v));
-        this.freezeInterval.limit(0D);
+        this.freezeInterval = this.keyedFloat(TrailModifier.class, "freeze_interval", (t, v) -> t.freezeInterval.set(v));
 
         this.anchor = new UIModifierChoiceStrip((b) ->
         {
@@ -252,10 +215,6 @@ public class UITrailModifierPanel extends UIModifierPanel
                 this.trail.anchor.set(b.getValue());
             }
         });
-        this.anchor.option(Icons.GLOBE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_WORLD);
-        this.anchor.option(Icons.MOVE_TO, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_POSITION);
-        this.anchor.option(Icons.REFRESH, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ROTATION);
-        this.anchor.option(Icons.ALL_DIRECTIONS, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ALL);
 
         this.freezeMode = new UIModifierChoiceStrip((b) ->
         {
@@ -264,47 +223,71 @@ public class UITrailModifierPanel extends UIModifierPanel
                 this.trail.freezeMode.set(b.getValue());
             }
         });
-        this.freezeMode.option(Icons.SNOWFLAKE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_FULL);
-        this.freezeMode.option(Icons.MOVE_TO, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_POSITION);
-        this.freezeMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_TOOLTIP);
 
         this.shadows = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, (t, v) -> t.shadows.set(v));
-        this.shadows.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP);
 
-        this.fadeIn = this.floatTrackpad("fade_in", (t, v) -> t.fadeIn.set(v));
-        this.fadeIn.limit(0D);
-        this.fadeIn.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN_TOOLTIP, Direction.BOTTOM);
+        this.fadeIn = this.keyedFloat(TrailModifier.class, "fade_in", (t, v) -> t.fadeIn.set(v));
 
         this.laterUseCopyTime = this.plainToggle(
             UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME, (t, v) -> t.laterUseCopyTime.set(v)
         );
-        this.laterUseCopyTime.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME_TOOLTIP);
+
+        this.configureControls();
 
         this.mountLayout();
     }
 
-    private UITrackpad floatTrackpad(String param, BiConsumer<TrailModifier, Float> write)
+    /** The limits, tips and key markers of the controls the constructor made. */
+    private void configureControls()
     {
-        UITrackpad trackpad = new UITrackpad((v) ->
-        {
-            if (this.trail == null)
-            {
-                return;
-            }
-
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeFloat(param, v.floatValue());
-            }
-            else
-            {
-                write.accept(this.trail, v.floatValue());
-            }
-        });
-
-        this.wireAnimatableTrackpad(trackpad, param);
-
-        return trackpad;
+        this.copies.limit(0D, 1000D).integer();
+        this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP, Direction.BOTTOM);
+        this.spacing.option(Icons.TIME, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TIME);
+        this.spacing.option(Icons.SCALE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_DISTANCE);
+        this.spacing.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TOOLTIP);
+        this.distance.limit(0D);
+        this.distance.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_TOOLTIP, Direction.BOTTOM);
+        this.breakDistance.limit(0D);
+        this.breakDistance.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_BREAK_DISTANCE_TOOLTIP, Direction.BOTTOM);
+        this.lookback.limit(0D);
+        this.lookback.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LOOKBACK_TOOLTIP, Direction.BOTTOM);
+        this.timeDensity.limit(0D, 100D);
+        this.timeDensity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY_TOOLTIP, Direction.BOTTOM);
+        this.transition.limit(0D);
+        this.transition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_TOOLTIP, Direction.BOTTOM);
+        this.enabledTransition.limit(0D);
+        this.enabledTransition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ENABLED_TRANSITION_TOOLTIP, Direction.BOTTOM);
+        this.entryCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.transitionIn));
+        this.exitCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.transitionOut));
+        this.delay.limit(0D);
+        this.delay.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP, Direction.BOTTOM);
+        this.minOpacity.limit(0D, 1D);
+        this.fadeCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.fadeCurve));
+        this.minDistance.limit(0D);
+        this.minDistance.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE_TOOLTIP, Direction.BOTTOM);
+        this.distanceFade.limit(0D);
+        this.distanceFade.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE_TOOLTIP, Direction.BOTTOM);
+        this.hideWhenStill.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL_TOOLTIP);
+        this.limitLife.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP);
+        this.maxLife.limit(0D);
+        this.maxLife.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP, Direction.BOTTOM);
+        this.lifeFade.limit(0D);
+        this.lifeFade.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LIMIT_LIFE_TOOLTIP, Direction.BOTTOM);
+        this.separation.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SEPARATION_TOOLTIP);
+        this.reverseOpacity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY_TOOLTIP);
+        this.freeze.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_TOOLTIP);
+        this.freezeInterval.limit(0D);
+        this.anchor.option(Icons.GLOBE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_WORLD);
+        this.anchor.option(Icons.MOVE_TO, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_POSITION);
+        this.anchor.option(Icons.REFRESH, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ROTATION);
+        this.anchor.option(Icons.ALL_DIRECTIONS, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ALL);
+        this.freezeMode.option(Icons.SNOWFLAKE, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_FULL);
+        this.freezeMode.option(Icons.MOVE_TO, UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_POSITION);
+        this.freezeMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_MODE_TOOLTIP);
+        this.shadows.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP);
+        this.fadeIn.limit(0D);
+        this.fadeIn.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN_TOOLTIP, Direction.BOTTOM);
+        this.laterUseCopyTime.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME_TOOLTIP);
     }
 
     private UIToggle boolToggle(IKey label, String param, BiConsumer<TrailModifier, Boolean> write)

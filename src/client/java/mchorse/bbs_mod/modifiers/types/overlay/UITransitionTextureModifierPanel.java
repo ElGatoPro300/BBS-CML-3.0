@@ -394,26 +394,9 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
 
     private UIToggle toggle(String param, BiConsumer<TransitionTextureModifier, Boolean> write)
     {
-        UIToggle toggle = new UIToggle(label(param), false, (b) ->
-        {
-            if (!(this.modifier instanceof TransitionTextureModifier transition))
-            {
-                return;
-            }
-
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeBoolean(param, b.getValue());
-            }
-            else
-            {
-                write.accept(transition, b.getValue());
-            }
-        });
+        UIToggle toggle = this.keyedToggle(TransitionTextureModifier.class, label(param), param, write);
 
         toggle.tooltip(description(param));
-
-        this.keyedParams(toggle, param);
 
         return toggle;
     }
