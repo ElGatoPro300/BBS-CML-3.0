@@ -2,6 +2,9 @@ package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.ModifierProfiler;
 
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Builds canonical keyframe-channel path strings for modifier parameters.
  *
@@ -36,6 +39,10 @@ public final class ModifierKeyframePaths
     /** The segment of the compact bank, gone: only read, to move what a save still has under it. */
     public static final String LEGACY_COMPACT_SEGMENT = "compact";
     private static final String INSTANCES_PREFIX = "instances/";
+    /** How many instances {@link #path} keeps the built paths of before it starts over. */
+    private static final int MAX_CACHED_INSTANCES = 4096;
+    /** The paths {@link #path} built, by instance and parameter: a memo of a pure function, safe to share between threads. */
+    private static final Map<String, Map<String, String>> PATHS = new ConcurrentHashMap<>();
     private static final String SEPARATOR = "/";
     private static final String MASK_SEGMENT = "mask";
     private static final String SCOPE_SEGMENT = "scope";
@@ -58,10 +65,13 @@ public final class ModifierKeyframePaths
         /* Utility class — do not instantiate */
     }
 
+    /**
+     * {@code instances/<instanceId>/expanded/<paramId>}. Built once per instance and parameter and then handed back from a
+     * cache: the modifiers read their parameters this way every frame, and the same string also keeps its hash for the lookup of
+     * the channel.
+     */
     public static String path(String instanceId, String paramId)
     {
-        ModifierProfiler.count(ModifierProfiler.Section.PATH_BUILD);
-
         if (instanceId == null || instanceId.isEmpty())
         {
             return "";
@@ -72,7 +82,30 @@ public final class ModifierKeyframePaths
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT + SEPARATOR + paramId;
+        Map<String, String> params = PATHS.get(instanceId);
+
+        if (params == null)
+        {
+            /* A long session that saw many instances starts over rather than growing without end */
+            if (PATHS.size() >= MAX_CACHED_INSTANCES)
+            {
+                PATHS.clear();
+            }
+
+            params = PATHS.computeIfAbsent(instanceId, (id) -> new ConcurrentHashMap<>());
+        }
+
+        String path = params.get(paramId);
+
+        if (path == null)
+        {
+            ModifierProfiler.count(ModifierProfiler.Section.PATH_BUILD);
+
+            path = INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT + SEPARATOR + paramId;
+            params.put(paramId, path);
+        }
+
+        return path;
     }
 
     /**

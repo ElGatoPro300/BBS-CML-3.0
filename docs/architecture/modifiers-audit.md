@@ -1,6 +1,6 @@
 # Modifiers code — audit (roadmap line L1)
 
-> **Status:** audit written 2026-12-03. **R0 ✅, R1 ✅, R2 ✅ and R3 ✅** (2026-12-03/04, sections 6 to 9); R4–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
+> **Status:** audit written 2026-12-03. **R0 ✅ to R4 ✅** (2026-12-03/04, sections 6 to 10); R5–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
 > Measured at commit `4984ba0b0` (3.0 beta-11).
 
 ## 1. Scope and method
@@ -84,7 +84,7 @@ Outside each type's own panel and descriptor, these places test concrete modifie
 ### F6 — Rule exceptions (style) — **low**
 
 - **Constructors past the ~150-line limit:** `UIOutlineGeometryModifierPanel` (about 228 lines), `UITrailModifierPanel` (about 193), `UIGlintModifierPanel` (about 165); `ModifierTimelineContextActions.fillSheetActions` and `ModifierPanelScopeChrome.remountFilterChrome` are close (about 148 and 139).
-- **Mutable static state** in the modifiers packages: `LiveModifierClock.live`, `trail/ItemTimeShift.delay / frozenKey` (client), `ui/stack/UIModifierStackPanel.savedListHeight`, `color/ColorLimits.compiled` (volatile, set when the shader compiles), and since R2 `runtime/ModifierFrameClock` (the frame count of the client). The clocks are shared on purpose; they are noted against the "zero mutable global state" rule, not as bugs.
+- **Mutable static state** in the modifiers packages: `LiveModifierClock.live`, `trail/ItemTimeShift.delay / frozenKey` (client), `ui/stack/UIModifierStackPanel.savedListHeight`, `color/ColorLimits.compiled` (volatile, set when the shader compiles), since R2 `runtime/ModifierFrameClock` (the frame count of the client), and since R4 the path cache of `keyframes/ModifierKeyframePaths` (a memo). The clocks are shared on purpose; they are noted against the "zero mutable global state" rule, not as bugs.
 
 ### F7 — Repeated panel shapes (size) — **medium, overlaps F3**
 
@@ -122,7 +122,7 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 | **R1** ✅ | Remove the dead code of F5 (not the kept API, not the check-only methods) | Low | Low |
 | **R2** ✅ | One collection per form per frame (F1): single walk, rules prepared once, tables cached on the playback frame, resolvers reduced to a read of that cache | High | Medium-high (every coloured / glinted / outlined draw goes through it) |
 | **R3** ✅ | Remove the compact bank (F2), with the load step for `compact/` channels | Medium | Medium (55 files, saved data) |
-| **R4** | Cached parameter paths per modifier instance (no string built per keyed read), if R0 shows it matters | Low | Low |
+| **R4** ✅ | Cached parameter paths per modifier instance (no string built per keyed read), if R0 shows it matters | Low | Low |
 | **R5** | Consumers of concrete types behind capabilities or descriptor hooks (F4), one consumer per step | Medium | Low-medium |
 | **R6** | Panel helpers: the keyed controls of H5, then split the long panel constructors (F6) and extract shared section builders (F7) | Low-medium | Low |
 | **R7** | Domain helpers of F8: H1 (keyed reads) and H2 (RGBA parameter) first, then H3, H4, H6, H7, H9; H8 only if it comes cheap | Medium | Low-medium |
@@ -214,6 +214,14 @@ The scene drew fewer pose walks than the first measurement, so the counts are co
 - Code: 944 lines removed and 537 added, the load step and the new check included.
 
 **Checked:** `compileJava` and `compileClientJava` pass; `tools/check_modifier_compact_bank.py` (new) checks the paths, the load of a save with both banks (the played bank wins, the unplayed one is dropped, expressions follow, a second load keeps the result) and that nothing of the old bank is saved; the other 70 plain-Java checks pass, except the two unrelated ones of section 8. Not seen in game: an old film whose modifiers were keyed while the compact bank existed should play the same.
+
+## 10. R4 — parameter paths cached ✅
+
+R0 showed a path string built for almost every keyed read (13,500 per frame before R2, about 5,800 after). `ModifierKeyframePaths#path` now builds `instances/<id>/expanded/<param>` once per instance and parameter and hands the same string back from a cache (`ConcurrentHashMap` by instance, then by parameter; it starts over past 4,096 instances, so a long session does not grow without end). No allocation per read, and the string keeps its cached hash for the lookup of the channel. The profiler's `keyframe paths built` now counts only the paths really built, so in game it should fall to almost nothing next to `keyed reads`.
+
+It is done inside the existing builder, ahead of H1 (R7): when H1 brings the keyed reads onto the modifier, they go through this same cached builder. The cache is a memo of a pure function shared by every thread, noted with F6.
+
+**Checked:** `compileJava` and `compileClientJava` pass; `tools/check_modifier_path_cache.py` (new) checks the text, that the same string is handed back (also for equal but distinct strings), invalid inputs, and the reset past the limit; the other plain-Java checks pass, except the two unrelated ones of section 8. Not measured in game.
 
 ## Appendix A — unreferenced methods
 
