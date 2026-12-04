@@ -52,6 +52,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private final UITrackpad originZ;
     private final UIButton pickOrigin;
     private final UITrackpad edgeHardness;
+    private final UITrackpad flashHardness;
     private final UIButton poseCapture;
     private final UIButton poseRest;
     private final UIModifierChoiceStrip originSource;
@@ -59,6 +60,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private UISection originSection;
     private UIElement blockSizeRow;
     private UIElement edgeHardnessRow;
+    private UIElement flashHardnessRow;
     private UIElement flashColorRow;
     private final ModifierModeRows modeRows = new ModifierModeRows();
     private boolean replayShown;
@@ -92,11 +94,8 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         ModifierAxisFields.tint(this.originX, this.originY, this.originZ);
         this.pickOrigin = new UIButton(label("origin"), (b) -> this.openPicker());
         this.pickOrigin.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
-        /* In percent, as the tween controls of the texture track show it */
-        this.edgeHardness = new UITrackpad((v) -> this.writeFloat("edge_hardness", v.floatValue() / 100F, (m) -> m.edgeHardness));
-        this.edgeHardness.integer().limit(0D, 100D).values(5D, 1D, 10D);
-        this.wireAnimatableTrackpad(this.edgeHardness, "edge_hardness");
-        this.edgeHardness.tooltip(description("edge_hardness"));
+        this.edgeHardness = this.percent("edge_hardness", (m) -> m.edgeHardness);
+        this.flashHardness = this.percent("flash_hardness", (m) -> m.flashHardness);
 
         this.poseCapture = this.pose("pose_capture", true);
         this.poseRest = this.pose("pose_rest", false);
@@ -121,6 +120,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.blockSizeRow = UI.labelRow(label("block_size"), this.blockSize);
         this.edgeHardnessRow = UI.labelRow(label("edge_hardness"), this.edgeHardness);
         this.flashColorRow = UI.labelRow(label("flash_color"), this.flashColor);
+        this.flashHardnessRow = UI.labelRow(label("flash_hardness"), this.flashHardness);
         this.addTypeControl(section("transition", true,
             UI.labelRow(label("mode"), this.mode),
             this.blockSizeRow,
@@ -131,6 +131,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.addTypeControl(section("flash", false,
             this.flash,
             this.flashColorRow,
+            this.flashHardnessRow,
             this.pbrGlow,
             UI.labelRow(label("pbr_glow_strength"), this.pbrGlowStrength),
             UI.labelRow(label("pbr_format"), this.pbrFormat)
@@ -198,6 +199,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.originY.setValue(this.read("origin_y", transition.originY.get()));
         this.originZ.setValue(this.read("origin_z", transition.originZ.get()));
         this.edgeHardness.setValue(Math.round(this.read("edge_hardness", transition.edgeHardness.get()) * 100F));
+        this.flashHardness.setValue(Math.round(this.read("flash_hardness", transition.flashHardness.get()) * 100F));
 
         this.showingColor = true;
 
@@ -294,7 +296,8 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
 
     /**
      * The mode is keyed, so the rows it does not use are dimmed, never left out: the blocks are for the pixel dissolve and
-     * the dissipation; reverse, replace, edge hardness and the origin for the dissipation; the flash for any transition.
+     * the dissipation; reverse, replace, edge hardness and the origin for the dissipation; the flash for any transition, and its
+     * hardness for the two whose glow follows an edge.
      */
     private void refreshModeRows()
     {
@@ -304,6 +307,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.modeRows.dim(mode != TransitionTextureMode.PIXEL_DISSOLVE && !dissipation, this.blockSizeRow);
         this.modeRows.dim(!dissipation, this.reverse, this.replace, this.edgeHardnessRow, this.originSection);
         this.modeRows.dim(mode == TransitionTextureMode.OFF, this.flash, this.flashColorRow);
+        this.modeRows.dim(mode != TransitionTextureMode.PIXEL_DISSOLVE && !dissipation, this.flashHardnessRow);
     }
 
     /** A short choice shown as icons, one per option in the same order, kept as the index of the option. */
@@ -358,6 +362,18 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         return trackpad;
     }
 
+    /** A hardness kept from 0 to 1 and shown in percent. */
+    private UITrackpad percent(String param, Function<TransitionTextureModifier, ValueFloat> value)
+    {
+        UITrackpad trackpad = new UITrackpad((v) -> this.writeFloat(param, v.floatValue() / 100F, value));
+
+        trackpad.integer().limit(0D, 100D).values(5D, 1D, 10D);
+        this.wireAnimatableTrackpad(trackpad, param);
+        trackpad.tooltip(description(param));
+
+        return trackpad;
+    }
+
     /** The 3D helper that writes the origin: it needs the model of the form the modifier is on. */
     private void openPicker()
     {
@@ -375,7 +391,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             () -> new TextureTweenStyle(
                 TextureTweenMode.DISSIPATION, false, 1, this.readFlag("flash", transition.flash.get()), this.flashColor.picker.color.getRGBColor(),
                 false, 0F, 0F, 0F, false,
-                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F
+                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F, 0F
             ),
             (picked) ->
             {

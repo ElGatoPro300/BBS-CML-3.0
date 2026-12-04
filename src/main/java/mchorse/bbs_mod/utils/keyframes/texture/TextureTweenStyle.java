@@ -11,6 +11,7 @@ package mchorse.bbs_mod.utils.keyframes.texture;
  * @param seusEmission the same for the SEUS PBR channel; a format of {@link TextureTweenPbrFormat} is one or both at 1
  * @param originX      where the dissipation starts, from 0 to 1 across the box it is measured in on each axis; beyond them it
  *                     starts outside
+ * @param flashHardness how sharp the glow along an edge is, from fading (0) to solid (1); its width stays
  */
 public record TextureTweenStyle(
     int mode,
@@ -26,7 +27,8 @@ public record TextureTweenStyle(
     float originX,
     float originY,
     float originZ,
-    float edgeHardness
+    float edgeHardness,
+    float flashHardness
 )
 {
     /* An origin can lie well outside the box: a body part may be above or beside the owner */
@@ -47,6 +49,7 @@ public record TextureTweenStyle(
         originY = origin(originY);
         originZ = origin(originZ);
         edgeHardness = unit(edgeHardness);
+        flashHardness = unit(flashHardness);
     }
 
     /** This style with blocks of another side. */
@@ -54,7 +57,7 @@ public record TextureTweenStyle(
     {
         return side == this.blockSize ? this : new TextureTweenStyle(
             this.mode, this.reverse, side, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
-            this.labEmission, this.seusEmission, this.replace, this.originX, this.originY, this.originZ, this.edgeHardness
+            this.labEmission, this.seusEmission, this.replace, this.originX, this.originY, this.originZ, this.edgeHardness, this.flashHardness
         );
     }
 
@@ -62,7 +65,7 @@ public record TextureTweenStyle(
     {
         return new TextureTweenStyle(
             this.mode, this.reverse, this.blockSize, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
-            this.labEmission, this.seusEmission, this.replace, x, y, z, this.edgeHardness
+            this.labEmission, this.seusEmission, this.replace, x, y, z, this.edgeHardness, this.flashHardness
         );
     }
 

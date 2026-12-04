@@ -9,6 +9,9 @@ public final class TextureTweenMask
     /** Half width of the glow along the edge of a dissipation. It does not narrow with the edge hardness. */
     public static final float DISSIPATION_FLASH_BAND = 0.12F;
 
+    /* Below this share of the band the glow is over, so rounding does not leave a solid glow at the ends of a tween */
+    private static final float MIN_FLASH_RAMP = 0.0001F;
+
     private static final float MAX_DIST_2D = 1.4142135F;
     private static final float MAX_DIST_3D = 1.7320508F;
 
@@ -30,9 +33,30 @@ public final class TextureTweenMask
     }
 
     /** @return the weight of the glow at a signed distance to the edge: full on it, none past {@link #DISSIPATION_FLASH_BAND} */
-    public static float dissipationFlashWeight(float signed)
+    public static float dissipationFlashWeight(float signed, TextureTweenStyle style)
     {
-        return clamp01(1F - Math.abs(signed) / DISSIPATION_FLASH_BAND);
+        return flashWeightAt(Math.abs(signed), DISSIPATION_FLASH_BAND, style);
+    }
+
+    /** @return the weight of the glow of a pixel dissolve at a distance to its threshold */
+    public static float dissolveFlashWeight(float distance, TextureTweenStyle style)
+    {
+        return flashWeightAt(distance, PIXEL_DISSOLVE_BAND, style);
+    }
+
+    /** A ramp from the edge to the end of the band, which the flash hardness steepens into a solid stripe. */
+    private static float flashWeightAt(float distance, float band, TextureTweenStyle style)
+    {
+        float ramp = 1F - distance / band;
+
+        if (ramp <= MIN_FLASH_RAMP)
+        {
+            return 0F;
+        }
+
+        float soft = 1F - style.flashHardness();
+
+        return soft <= 0F ? 1F : clamp01(ramp / soft);
     }
 
     /** @return how far the wave is past a pixel (negative while it has not reached it), in the units of the activation */
@@ -142,14 +166,13 @@ public final class TextureTweenMask
         if (mode == TextureTweenMode.PIXEL_DISSOLVE)
         {
             float threshold = computePixelDissolveThreshold(x, y, style, seed);
-            float edgeDistance = Math.abs(clampedProgress - threshold);
 
-            return edgeDistance < PIXEL_DISSOLVE_BAND ? 1F - edgeDistance / PIXEL_DISSOLVE_BAND : 0F;
+            return dissolveFlashWeight(Math.abs(clampedProgress - threshold), style);
         }
 
         if (mode == TextureTweenMode.DISSIPATION)
         {
-            return dissipationFlashWeight(computeDissipationSigned(x, y, width, height, clampedProgress, style, seed, coordinates));
+            return dissipationFlashWeight(computeDissipationSigned(x, y, width, height, clampedProgress, style, seed, coordinates), style);
         }
 
         return 0F;

@@ -48,11 +48,10 @@ public final class TextureTweenBlender
 
                 float threshold = TextureTweenMask.computePixelDissolveThreshold(x, y, style, seed);
                 boolean targetB = clampedProgress >= threshold;
-                float edgeDistance = Math.abs(clampedProgress - threshold);
+                float flashMix = flash ? TextureTweenMask.dissolveFlashWeight(Math.abs(clampedProgress - threshold), style) : 0F;
 
-                if (flash && edgeDistance < TextureTweenMask.PIXEL_DISSOLVE_BAND)
+                if (flashMix > 0F)
                 {
-                    float flashMix = 1F - edgeDistance / TextureTweenMask.PIXEL_DISSOLVE_BAND;
                     int base = targetB ? rgbaB : rgbaA;
 
                     destination.setRgba(x, y, mixWithFlash(base, rgbaA, rgbaB, flashColor, flashMix));
@@ -107,7 +106,7 @@ public final class TextureTweenBlender
 
                 float localT = TextureTweenMask.dissipationLocalT(signed, style);
                 int pixel = resolveDissipationPixel(rgbaA, rgbaB, localT, replace, reverse);
-                float flashWeight = flash ? TextureTweenMask.dissipationFlashWeight(signed) : 0F;
+                float flashWeight = flash ? TextureTweenMask.dissipationFlashWeight(signed, style) : 0F;
 
                 /* The glow also covers pixels the edge has not reached or has left behind, if they show */
                 if (flashWeight > 0F && (pixel & 0xFF) > 0)
