@@ -12,6 +12,7 @@ package mchorse.bbs_mod.utils.keyframes.texture;
  * @param originX      where the dissipation starts, from 0 to 1 across the box it is measured in on each axis; beyond them it
  *                     starts outside
  * @param flashHardness how sharp the glow along an edge is, from fading (0) to solid (1); its width stays
+ * @param flashWidth   how wide that glow is, as a share of its normal width: 1 is the normal one, 0 none
  */
 public record TextureTweenStyle(
     int mode,
@@ -28,12 +29,14 @@ public record TextureTweenStyle(
     float originY,
     float originZ,
     float edgeHardness,
-    float flashHardness
+    float flashHardness,
+    float flashWidth
 )
 {
     /* An origin can lie well outside the box: a body part may be above or beside the owner */
     public static final float ORIGIN_MIN = -2F;
     public static final float ORIGIN_MAX = 3F;
+    public static final float FLASH_WIDTH_MAX = 4F;
     /* The numbers of a user stay between the two above; an origin taken from a replay may be much farther */
     private static final float ORIGIN_FAR = 1024F;
 
@@ -50,6 +53,7 @@ public record TextureTweenStyle(
         originZ = origin(originZ);
         edgeHardness = unit(edgeHardness);
         flashHardness = unit(flashHardness);
+        flashWidth = Math.max(0F, Math.min(FLASH_WIDTH_MAX, flashWidth));
     }
 
     /** This style with blocks of another side. */
@@ -57,7 +61,7 @@ public record TextureTweenStyle(
     {
         return side == this.blockSize ? this : new TextureTweenStyle(
             this.mode, this.reverse, side, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
-            this.labEmission, this.seusEmission, this.replace, this.originX, this.originY, this.originZ, this.edgeHardness, this.flashHardness
+            this.labEmission, this.seusEmission, this.replace, this.originX, this.originY, this.originZ, this.edgeHardness, this.flashHardness, this.flashWidth
         );
     }
 
@@ -65,7 +69,7 @@ public record TextureTweenStyle(
     {
         return new TextureTweenStyle(
             this.mode, this.reverse, this.blockSize, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
-            this.labEmission, this.seusEmission, this.replace, x, y, z, this.edgeHardness, this.flashHardness
+            this.labEmission, this.seusEmission, this.replace, x, y, z, this.edgeHardness, this.flashHardness, this.flashWidth
         );
     }
 

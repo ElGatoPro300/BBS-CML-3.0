@@ -66,6 +66,9 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     /** How sharp the glow along the edge of a dissolve or a dissipation is, from fading (0) to solid (1). */
     public final ValueFloat flashHardness = new ValueFloat("flash_hardness", 0F, 0F, 1F);
 
+    /** How wide that glow is, as a share of its normal width: 1 is the normal one, 0 none. */
+    public final ValueFloat flashWidth = new ValueFloat("flash_width", 1F, 0F, TextureTweenStyle.FLASH_WIDTH_MAX);
+
     /*
      * Keyed only: a key that is on takes the layout of the body parts for the shared wave from the film at its tick, until the
      * next key; one that is off goes back to the rest layout
@@ -98,6 +101,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         this.add(this.originZ);
         this.add(this.edgeHardness);
         this.add(this.flashHardness);
+        this.add(this.flashWidth);
         this.add(this.poseSnapshot);
         this.add(this.originSource);
         this.add(this.originReplay);
@@ -383,7 +387,8 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             this.origin(context, maps, "origin_y", tick, this.originY.get()),
             this.origin(context, maps, "origin_z", tick, this.originZ.get()),
             this.keyedFloat(context, maps, "edge_hardness", tick, this.edgeHardness.get()),
-            this.keyedFloat(context, maps, "flash_hardness", tick, this.flashHardness.get()));
+            this.keyedFloat(context, maps, "flash_hardness", tick, this.flashHardness.get()),
+            this.keyedFloat(context, maps, "flash_width", tick, this.flashWidth.get()));
     }
 
     /** An origin in hundredths, so a moving one makes a bounded number of waves. */

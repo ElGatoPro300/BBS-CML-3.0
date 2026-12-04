@@ -26,6 +26,7 @@ public final class TransitionTextureVariables
         channel("flash_r"),
         channel("flash_g"),
         channel("flash_b"),
+        variable("flash_width", ValueType.FLOAT, 1D),
         variable("flash_hardness", ValueType.FLOAT, 0D),
         variable("pbr_glow", ValueType.BOOL, 0D),
         variable("pbr_glow_strength", ValueType.FLOAT, 1D),

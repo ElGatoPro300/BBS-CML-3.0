@@ -60,6 +60,7 @@ public class TransitionTextureModifierClientDescriptor extends OverlayTextureMod
             case "origin_z":
             case "edge_hardness":
             case "flash_hardness":
+            case "flash_width":
             case "pose_snapshot":
             case "origin_source":
             case "origin_replay":

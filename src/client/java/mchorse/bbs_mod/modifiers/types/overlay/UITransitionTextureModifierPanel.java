@@ -53,6 +53,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private final UIButton pickOrigin;
     private final UITrackpad edgeHardness;
     private final UITrackpad flashHardness;
+    private final UITrackpad flashWidth;
     private final UIButton poseCapture;
     private final UIButton poseRest;
     private final UIModifierChoiceStrip originSource;
@@ -61,6 +62,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private UIElement blockSizeRow;
     private UIElement edgeHardnessRow;
     private UIElement flashHardnessRow;
+    private UIElement flashWidthRow;
     private UIElement flashColorRow;
     private final ModifierModeRows modeRows = new ModifierModeRows();
     private boolean replayShown;
@@ -94,8 +96,9 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         ModifierAxisFields.tint(this.originX, this.originY, this.originZ);
         this.pickOrigin = new UIButton(label("origin"), (b) -> this.openPicker());
         this.pickOrigin.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
-        this.edgeHardness = this.percent("edge_hardness", (m) -> m.edgeHardness);
-        this.flashHardness = this.percent("flash_hardness", (m) -> m.flashHardness);
+        this.edgeHardness = this.percent("edge_hardness", 1F, (m) -> m.edgeHardness);
+        this.flashWidth = this.percent("flash_width", TextureTweenStyle.FLASH_WIDTH_MAX, (m) -> m.flashWidth);
+        this.flashHardness = this.percent("flash_hardness", 1F, (m) -> m.flashHardness);
 
         this.poseCapture = this.pose("pose_capture", true);
         this.poseRest = this.pose("pose_rest", false);
@@ -120,6 +123,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.blockSizeRow = UI.labelRow(label("block_size"), this.blockSize);
         this.edgeHardnessRow = UI.labelRow(label("edge_hardness"), this.edgeHardness);
         this.flashColorRow = UI.labelRow(label("flash_color"), this.flashColor);
+        this.flashWidthRow = UI.labelRow(label("flash_width"), this.flashWidth);
         this.flashHardnessRow = UI.labelRow(label("flash_hardness"), this.flashHardness);
         this.addTypeControl(section("transition", true,
             UI.labelRow(label("mode"), this.mode),
@@ -131,6 +135,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.addTypeControl(section("flash", false,
             this.flash,
             this.flashColorRow,
+            this.flashWidthRow,
             this.flashHardnessRow,
             this.pbrGlow,
             UI.labelRow(label("pbr_glow_strength"), this.pbrGlowStrength),
@@ -200,6 +205,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.originZ.setValue(this.read("origin_z", transition.originZ.get()));
         this.edgeHardness.setValue(Math.round(this.read("edge_hardness", transition.edgeHardness.get()) * 100F));
         this.flashHardness.setValue(Math.round(this.read("flash_hardness", transition.flashHardness.get()) * 100F));
+        this.flashWidth.setValue(Math.round(this.read("flash_width", transition.flashWidth.get()) * 100F));
 
         this.showingColor = true;
 
@@ -297,7 +303,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     /**
      * The mode is keyed, so the rows it does not use are dimmed, never left out: the blocks are for the pixel dissolve and
      * the dissipation; reverse, replace, edge hardness and the origin for the dissipation; the flash for any transition, and its
-     * hardness for the two whose glow follows an edge.
+     * width and hardness for the two whose glow follows an edge.
      */
     private void refreshModeRows()
     {
@@ -307,7 +313,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.modeRows.dim(mode != TransitionTextureMode.PIXEL_DISSOLVE && !dissipation, this.blockSizeRow);
         this.modeRows.dim(!dissipation, this.reverse, this.replace, this.edgeHardnessRow, this.originSection);
         this.modeRows.dim(mode == TransitionTextureMode.OFF, this.flash, this.flashColorRow);
-        this.modeRows.dim(mode != TransitionTextureMode.PIXEL_DISSOLVE && !dissipation, this.flashHardnessRow);
+        this.modeRows.dim(mode != TransitionTextureMode.PIXEL_DISSOLVE && !dissipation, this.flashWidthRow, this.flashHardnessRow);
     }
 
     /** A short choice shown as icons, one per option in the same order, kept as the index of the option. */
@@ -362,12 +368,12 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         return trackpad;
     }
 
-    /** A hardness kept from 0 to 1 and shown in percent. */
-    private UITrackpad percent(String param, Function<TransitionTextureModifier, ValueFloat> value)
+    /** A share kept from 0 to {@code max} and shown in percent. */
+    private UITrackpad percent(String param, float max, Function<TransitionTextureModifier, ValueFloat> value)
     {
         UITrackpad trackpad = new UITrackpad((v) -> this.writeFloat(param, v.floatValue() / 100F, value));
 
-        trackpad.integer().limit(0D, 100D).values(5D, 1D, 10D);
+        trackpad.integer().limit(0D, max * 100D).values(5D, 1D, 10D);
         this.wireAnimatableTrackpad(trackpad, param);
         trackpad.tooltip(description(param));
 
@@ -391,7 +397,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             () -> new TextureTweenStyle(
                 TextureTweenMode.DISSIPATION, false, 1, this.readFlag("flash", transition.flash.get()), this.flashColor.picker.color.getRGBColor(),
                 false, 0F, 0F, 0F, false,
-                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F, 0F
+                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F, 0F, 1F
             ),
             (picked) ->
             {

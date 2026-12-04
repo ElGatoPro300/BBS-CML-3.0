@@ -6,7 +6,7 @@ public final class TextureTweenMask
     public static final float PIXEL_DISSOLVE_BAND = 0.08F;
     public static final float DISSIPATION_BAND = 0.12F;
     public static final float MIN_DISSIPATION_BAND = 0.0005F;
-    /** Half width of the glow along the edge of a dissipation. It does not narrow with the edge hardness. */
+    /** Normal half width of the glow along the edge of a dissipation. It does not narrow with the edge hardness. */
     public static final float DISSIPATION_FLASH_BAND = 0.12F;
 
     /* Below this share of the band the glow is over, so rounding does not leave a solid glow at the ends of a tween */
@@ -32,21 +32,32 @@ public final class TextureTweenMask
         return clamp01((signed + band) / (band * 2F));
     }
 
-    /** @return the weight of the glow at a signed distance to the edge: full on it, none past {@link #DISSIPATION_FLASH_BAND} */
+    /** @return the half width of the glow of a dissipation */
+    public static float dissipationFlashBand(TextureTweenStyle style)
+    {
+        return DISSIPATION_FLASH_BAND * style.flashWidth();
+    }
+
+    /** @return the weight of the glow at a signed distance to the edge: full on it, none past {@link #dissipationFlashBand} */
     public static float dissipationFlashWeight(float signed, TextureTweenStyle style)
     {
-        return flashWeightAt(Math.abs(signed), DISSIPATION_FLASH_BAND, style);
+        return flashWeightAt(Math.abs(signed), dissipationFlashBand(style), style);
     }
 
     /** @return the weight of the glow of a pixel dissolve at a distance to its threshold */
     public static float dissolveFlashWeight(float distance, TextureTweenStyle style)
     {
-        return flashWeightAt(distance, PIXEL_DISSOLVE_BAND, style);
+        return flashWeightAt(distance, PIXEL_DISSOLVE_BAND * style.flashWidth(), style);
     }
 
     /** A ramp from the edge to the end of the band, which the flash hardness steepens into a solid stripe. */
     private static float flashWeightAt(float distance, float band, TextureTweenStyle style)
     {
+        if (band <= 0F)
+        {
+            return 0F;
+        }
+
         float ramp = 1F - distance / band;
 
         if (ramp <= MIN_FLASH_RAMP)
@@ -93,7 +104,7 @@ public final class TextureTweenMask
         }
 
         /* The wave starts and ends far enough that neither the edge nor its glow shows at progress 0 and 1 */
-        float margin = style.flash() ? DISSIPATION_FLASH_BAND : dissipationBand(style);
+        float margin = style.flash() ? Math.max(dissipationFlashBand(style), dissipationBand(style)) : dissipationBand(style);
         float wavePosition = clamp01(progress) * (1F + 2F * margin) - margin;
 
         return wavePosition - activation;
