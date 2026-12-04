@@ -8,7 +8,7 @@
 | # | Line | Repository | Size (rough) | Depends on |
 |---|---|---|---|---|
 | L1 | Audit and refactor of the modifiers code | BBS CML 3.0 | Audit: 1–3 read-only phases; refactor: decided after the audit | Ideally after the pending in-game checklists of the recent series |
-| L2 | Material tracks in the Photon addon | [BBS Photon Addon](https://github.com/ElGatoPro300/BBS-Photon-Addon) | About 4–8 phases | Nothing (independent) |
+| L2 | Material tracks in the Photon addon | [BBS Photon Addon](https://github.com/ElGatoPro300/BBS-Photon-Addon) | **Done: P0–P9 ✅** (10 phases), in-game verification pending; blueprint in the addon: `docs/architecture/photon-material-tracks-blueprint.md` | Nothing (independent) |
 | L3 | Shader modifiers API (Tiers 1, 2, 3) | BBS CML 3.0 | About 45–65 phases, 18,000–32,000 lines (research note, section 11) | L1 (cleaner seams); L2 is a useful UX prototype but not required |
 | L4 | "Photon material" modifier | BBS Photon Addon | About 6–10 phases (surface route), +5–8 with the CPU fallback | L3 Tier 2 (surface hook) and Tier 3 (pack injection), the shader source seam, and L2 (tracks of material uniforms) |
 
@@ -33,6 +33,8 @@
 **Risk:** many recent series are implemented but not verified in game (MI1–MI7, TX1–TX8, OV, MR, Array...). A refactor on top of them makes a later bug hard to attribute. Prefer to pass at least the checklists of those series first.
 
 ## 3. L2 — Material tracks in the Photon addon
+
+> **Status:** implemented (P0–P9 ✅, 2026-12-04) in the addon's `master`; the in-game checklist is section 9 of the addon's blueprint. Lessons for L3: the per-instance copy behind a runtime slot, a decorator that sets the shader time around each draw (the draw's default uniforms overwrite `GameTime` otherwise), append-only entries because keyed tracks address list entries by index, and writing values only when their kind matches what the material declares.
 
 The addon already has, per its runtime features document: animated per-object parameters (colour, emission, start speed, gravity, particle budget, custom GPU data), a film clock (opt-in sync, resimulation when seeking back, bounded catch-up), object anchors, signals and post-processing with animated parameters.
 
