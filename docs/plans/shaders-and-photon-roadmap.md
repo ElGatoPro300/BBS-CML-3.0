@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | L1 | Audit and refactor of the modifiers code | BBS CML 3.0 | Audit: 1–3 read-only phases; refactor: decided after the audit | Ideally after the pending in-game checklists of the recent series |
 | L2 | Material tracks in the Photon addon | [BBS Photon Addon](https://github.com/ElGatoPro300/BBS-Photon-Addon) | **Done: P0–P9 ✅** (10 phases), in-game verification pending; blueprint in the addon: `docs/architecture/photon-material-tracks-blueprint.md` | Nothing (independent) |
-| L3 | Shader modifiers API (Tiers 1, 2, 3) | BBS CML 3.0 | About 45–65 phases, 18,000–32,000 lines (research note, section 11) | L1 (cleaner seams); L2 is a useful UX prototype but not required |
+| L3 | Shader modifiers API (Tiers 1, 2, 3) | BBS CML 3.0 | About 40–55 phases without mode E (research note, sections 11 and 13) | L1 (cleaner seams); L2 is a useful UX prototype but not required |
 | L4 | "Photon material" modifier | BBS Photon Addon | About 6–10 phases (surface route), +5–8 with the CPU fallback | L3 Tier 2 (surface hook) and Tier 3 (pack injection), the shader source seam, and L2 (tracks of material uniforms) |
 
 **Order:** L1 (audit, then a bounded refactor) → L3. L2 can run in parallel at any time. L4 goes last.
@@ -51,7 +51,8 @@ As described in the research note:
 
 - **Tier 1:** domain contracts, runtime of passes, mask service by scope, the **Pixelate** modifier (first prefabricated effect, mode C), the **Custom shader** modifier (full-screen and masked), global full-screen effects, and the **minimal node seam** (`IShaderSource`, a registration event, an "Edit..." hook, the versioned include as a public contract) so a future addon can bring a node editor.
 - **Tier 2:** migration of `EffectsClip` and the seven fixed post shaders; surface shaders without a pack (mode A).
-- **Tier 3:** surface shaders and materials under shader packs (modes D, E, B); a series of its own that starts with a spike.
+- **Tier 3:** surface shaders under shader packs (mode D); a series of its own that starts with a spike. Mode B (an isolated form) moves to Tier 2.
+- **Mode E is not part of the core** (decided 2026-12-04): the premultiplied layer handed back to the pack lives in the Photon addon (L4 fallback), which already has that pipeline. See research note, section 13.
 
 **Decide before the L3 blueprint:** the format of a user shader and the versioned include (research note, section 8, decisions 2 and 5). They are the only choices that are hard to change later, because user files will depend on them.
 

@@ -259,3 +259,54 @@ Notes:
 - Partial transparency in shadows keeps using the existing shadow dither of translucent forms.
 - Mode C (a filter over the form's coverage) cannot do this, since it cannot show what is behind the form; mode B can, but without the pack's lighting.
 - Zones defined in object space need the object-space position as an input of the surface; the BBS compile target provides it.
+
+## 13. Later decisions and clarifications (2026-12-04)
+
+### 13.1 Scope changes
+
+- **Mode E leaves the core.** The premultiplied layer handed back to the pack (section 9.1) is very heavy (about 5–7 very hard phases, 2,000–3,500 lines) and is mainly the fallback of the "Photon material" modifier for materials that are not graphs. Photon already has that pipeline, so it stays in the Photon addon. The core estimate drops to about **40–55 phases**.
+- **Mode B (an isolated form)** moves to Tier 2: several effects need it (turbulence, effects beyond the silhouette, break-apart dissolves) and it is moderate. The closed-source addon BBS Aura confirms the approach on 1.20 / 1.21 under Iris (a local study note keeps the details).
+- **Out of the core:** the node editor (future addon), the "Photon material" modifier and mode E (Photon addon), a procedural effect form (separate idea, below). Large effect libraries are **data, not code**: once the user shader format exists, a prefabricated effect is a shader file with its header, shared like any asset.
+- **First phase of L3:** the per-instance parameter schema (finding F3 of [modifiers-audit.md](modifiers-audit.md)), so that tracks and panel rows are generated from a schema instead of per-type string lists and hand-built panels.
+
+### 13.2 Procedural effects: what the shader API covers
+
+| Wanted | Shader API alone? | Route |
+|---|---|---|
+| Procedural look on the form (noise, scan lines, hologram, dissolve, fresnel) | Yes | Surface (modes A, D) |
+| Procedural deformation (wobble, inflate, shake) | Yes | Vertex displacement of the surface |
+| Effects beyond the silhouette (flames, halo, tentacles, rising blocks) | Yes | Mode B with a coverage disc |
+| Volumes without geometry anchored to a point or a form (dome, beam, smoke, shield) | Yes | Full-screen pass with depth, raymarching analytic shapes |
+| **New geometry** (expanding rings, sparks, ribbons, bolts, grids) | **No**: a shader does not create triangles | A **procedural effect form** (like the closed-source BBS FX Toolkit), particles or Photon; it can then carry a material from the API |
+
+The procedural form is a separate idea (its own form or an addon), not part of the shader API: the geometry gives the shape, the shader API the look.
+
+### 13.3 Several effects at once
+
+Not limited to one effect per form, provided composition is designed in from Tier 1:
+
+- **Screen and mask effects** chain as passes in stack order (each reads the previous result).
+- **Surface effects** compose inside the shader: each effect is a function that takes a surface and returns a surface, chained in stack order; each active combination compiles once as a cached variant (like Photon's Kila modules).
+- **Isolated-form effects** share **one buffer per form** and run as passes on it (cost per form, not per effect).
+- **Across families** the pipeline order is fixed: surface (while drawing), isolation, mask and screen, then global; inside a family the stack order rules. Each modifier keeps its own scope.
+- **Requests to the same global effect** blend by weight through the per-frame request stack.
+- **Limits:** cost per pass and per isolated buffer (a warning or a configurable cap, like BBS Aura's); first-use compile of a new surface combination; two effects that both **replace** the same thing do not mix (the last one wins). Each effect therefore declares its family and whether it **modifies** or **replaces**.
+- **Under a pack (mode D)** a recompile per new combination would be too costly: inject a **generic chain of a few slots** (for example up to four surface ids per draw) instead of one function per combination. To decide in the Tier 3 blueprint.
+
+### 13.4 Proposed base contract (step 0, to sign off before the L3 blueprint)
+
+1. **The user writes a function, not a program.** The engine generates `main()`, the inputs and the outputs. Per family: `vec4 bbs_effect(BbsInput i)` for screen, mask and isolated effects; `void bbs_surface(inout BbsSurface s, BbsInput i)` (and an optional vertex counterpart) for surface effects. This one choice makes chaining (13.3), pack injection (mode D), node-addon output and Photon materials (L4) fit the same contract.
+2. **One file with a header of directives**, parsed line by line and invisible to GLSL, for example:
+   ```glsl
+   #pragma bbs version 1
+   #pragma bbs family surface
+   #pragma bbs blend modifies translucent
+   #pragma bbs param float strength 0.5 range(0, 1) group(main)
+   #pragma bbs param color tint #00ffff group(main)
+   #pragma bbs param texture mask none
+   ```
+   Parameter types: float, vec2–vec4, colour, bool and enum (as integers), texture (a `Link`, like texture modifiers). Every parameter is a uniform, so everything is keyable; no user `#define`s.
+3. **A versioned include** (`bbs:shader_v1`): scene colour, scene depth, the scope mask, screen UV and pixel coordinates, resolution, **film time** (seconds and tick), a per-instance seed, object-space position and normal, view direction, plus helpers (noise, hue). A new version is added beside the old one; old files keep working.
+4. **Reserved names:** the `bbs_` and `Bbs` prefixes belong to the engine. User parameters are renamed per slot by the engine (for example `s0_strength`), so chained effects never collide.
+5. **Files** live in the BBS assets folder and are referenced by `Link`, with hot reload; a compile error shows in the inspector and the effect falls back to a pass-through.
+6. **How to validate the contract before coding:** write three sample shaders against it (Pixelate as a mask effect, Hologram as a surface effect, a custom glitch as a screen effect) and check that a node graph and a Photon surface could compile to the same function signatures.
