@@ -15,27 +15,27 @@ public final class CopyVariables
 {
     private static final String PREFIX = "bbs.ui.forms.editors.modifiers.var.trail.";
 
-    public static final ExposedVariable OPACITY = instance("opacity", ValueType.FLOAT, 1D);
+    public static final ExposedVariable OPACITY = ExposedVariable.prefixed(PREFIX, "opacity", ValueType.FLOAT, 1D);
     /** Ticks this copy lags behind (follow) or the age of its snapshot (freeze). */
-    public static final ExposedVariable DELAY = instance("delay", ValueType.FLOAT, 0D);
-    public static final ExposedVariable SHADOW = instance("shadow", ValueType.BOOL, 0D);
+    public static final ExposedVariable DELAY = ExposedVariable.prefixed(PREFIX, "delay", ValueType.FLOAT, 0D);
+    public static final ExposedVariable SHADOW = ExposedVariable.prefixed(PREFIX, "shadow", ValueType.BOOL, 0D);
     /*
      * Transform of the whole copy, as var.transform.<kind>_<axis>. Translation
      * moves the copy in the world (entity space), pivot is the local point the
      * rotation (degrees, X then Y then Z) and the scale turn and grow around.
      */
-    public static final ExposedVariable TRANSLATE_X = instance("transform.translate_x", ValueType.FLOAT, 0D);
-    public static final ExposedVariable TRANSLATE_Y = instance("transform.translate_y", ValueType.FLOAT, 0D);
-    public static final ExposedVariable TRANSLATE_Z = instance("transform.translate_z", ValueType.FLOAT, 0D);
-    public static final ExposedVariable ROTATE_X = instance("transform.rotate_x", ValueType.FLOAT, 0D);
-    public static final ExposedVariable ROTATE_Y = instance("transform.rotate_y", ValueType.FLOAT, 0D);
-    public static final ExposedVariable ROTATE_Z = instance("transform.rotate_z", ValueType.FLOAT, 0D);
-    public static final ExposedVariable SCALE_X = instance("transform.scale_x", ValueType.FLOAT, 1D);
-    public static final ExposedVariable SCALE_Y = instance("transform.scale_y", ValueType.FLOAT, 1D);
-    public static final ExposedVariable SCALE_Z = instance("transform.scale_z", ValueType.FLOAT, 1D);
-    public static final ExposedVariable PIVOT_X = instance("transform.pivot_x", ValueType.FLOAT, 0D);
-    public static final ExposedVariable PIVOT_Y = instance("transform.pivot_y", ValueType.FLOAT, 0D);
-    public static final ExposedVariable PIVOT_Z = instance("transform.pivot_z", ValueType.FLOAT, 0D);
+    public static final ExposedVariable TRANSLATE_X = ExposedVariable.prefixed(PREFIX, "transform.translate_x", ValueType.FLOAT, 0D);
+    public static final ExposedVariable TRANSLATE_Y = ExposedVariable.prefixed(PREFIX, "transform.translate_y", ValueType.FLOAT, 0D);
+    public static final ExposedVariable TRANSLATE_Z = ExposedVariable.prefixed(PREFIX, "transform.translate_z", ValueType.FLOAT, 0D);
+    public static final ExposedVariable ROTATE_X = ExposedVariable.prefixed(PREFIX, "transform.rotate_x", ValueType.FLOAT, 0D);
+    public static final ExposedVariable ROTATE_Y = ExposedVariable.prefixed(PREFIX, "transform.rotate_y", ValueType.FLOAT, 0D);
+    public static final ExposedVariable ROTATE_Z = ExposedVariable.prefixed(PREFIX, "transform.rotate_z", ValueType.FLOAT, 0D);
+    public static final ExposedVariable SCALE_X = ExposedVariable.prefixed(PREFIX, "transform.scale_x", ValueType.FLOAT, 1D);
+    public static final ExposedVariable SCALE_Y = ExposedVariable.prefixed(PREFIX, "transform.scale_y", ValueType.FLOAT, 1D);
+    public static final ExposedVariable SCALE_Z = ExposedVariable.prefixed(PREFIX, "transform.scale_z", ValueType.FLOAT, 1D);
+    public static final ExposedVariable PIVOT_X = ExposedVariable.prefixed(PREFIX, "transform.pivot_x", ValueType.FLOAT, 0D);
+    public static final ExposedVariable PIVOT_Y = ExposedVariable.prefixed(PREFIX, "transform.pivot_y", ValueType.FLOAT, 0D);
+    public static final ExposedVariable PIVOT_Z = ExposedVariable.prefixed(PREFIX, "transform.pivot_z", ValueType.FLOAT, 0D);
 
     /** The instance variables shared by every generator, in the order the catalog lists them. */
     public static final List<ExposedVariable> SHARED = List.of(
@@ -57,8 +57,4 @@ public final class CopyVariables
     {
     }
 
-    private static ExposedVariable instance(String id, ValueType type, double defaultValue)
-    {
-        return ExposedVariable.instance(id, type, defaultValue, PREFIX + id, PREFIX + id + ".description");
-    }
 }

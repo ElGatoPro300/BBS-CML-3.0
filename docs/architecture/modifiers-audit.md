@@ -1,6 +1,6 @@
 # Modifiers code — audit (roadmap line L1)
 
-> **Status:** audit written 2026-12-03. **R0 ✅ to R6 ✅** (2026-12-03/04, sections 6 to 12); R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
+> **Status:** audit written 2026-12-03. **R0 ✅ to R7 ✅** (2026-12-03/04, sections 6 to 13): the L1 refactor is complete. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
 > Measured at commit `4984ba0b0` (3.0 beta-11).
 
 ## 1. Scope and method
@@ -125,7 +125,7 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 | **R4** ✅ | Cached parameter paths per modifier instance (no string built per keyed read), if R0 shows it matters | Low | Low |
 | **R5** ✅ | Consumers of concrete types behind capabilities or descriptor hooks (F4), one consumer per step | Medium | Low-medium |
 | **R6** ✅ | Panel helpers: the keyed controls of H5, then split the long panel constructors (F6) and extract shared section builders (F7) | Low-medium | Low |
-| **R7** | Domain helpers of F8: H1 (keyed reads) and H2 (RGBA parameter) first, then H3, H4, H6, H7, H9; H8 only if it comes cheap | Medium | Low-medium |
+| **R7** ✅ | Domain helpers of F8: H1 (keyed reads) and H2 (RGBA parameter) first, then H3, H4, H6, H7, H9; H8 only if it comes cheap | Medium | Low-medium |
 | *(L3-1)* | The per-instance parameter schema (F3), as the first phase of the shader API rather than here | High | Medium |
 
 **Suggested order:** R0 and R1 first (cheap, and R0 tells whether R2 and R4 pay off), then R2 (the change L3 benefits from most), R3, R7 (H1 and H2 before R4, which caches inside H1), R5, R6. R4 only if R0 supports it.
@@ -250,6 +250,23 @@ It is done inside the existing builder, ahead of H1 (R7): when H1 brings the key
 - Code: 337 lines removed, 247 added.
 
 **Checked:** `compileClientJava` passes; the plain-Java checks pass, except the two unrelated ones of section 8 (no check covers the panels). Not seen in game: the edited panels (Array, Glint, Outline, Outline Geometry, Step, Trail, Texture Transition) should look and write exactly as before, keys and stored values.
+
+## 13. R7 — domain helpers of F8 ✅
+
+| Helper | Done | Where |
+|---|---|---|
+| **H1** keyed reads on the modifier | ✅ | `Modifier#keyedFloat`, `#keyedFlag` (with the context, maps and tick, or with a `ModifierEnv`), `#keyedLink`, `#keyedBlend`. 98 calls of `ModifierParamResolver.resolve…Host(context, maps, id, …)` inside the modifiers became one of them; the colour types lost their own `value`/`link`/`blend`/`flag`. The static appliers that read another modifier's parameters (Overlay, Formula, Shake, `TrailFactors`) keep the resolver. |
+| **H2** RGBA colour parameter | ✅ | `ModifierColor` (`pack`, `set`, `red`/`green`/`blue`/`alpha`) and `Modifier#keyedColor(context, maps, prefix, tick, r, g, b, a)`. Glint, Outline, Outline Geometry (main colour and faces), the gradient stops and two client panels lost their own `pack`/`channel` and unpacking. The four `color_*` values stay as they were, so saved data does not change. |
+| **H3** animatable scope split | ✅ | `ModifierScopeSplit#forEach`, used by Glint and Material (the stored scope with no keys, else the form and limb weights above the epsilon). The Shake and Overlay appliers have their own shapes and stay. |
+| **H4** prefixed exposed variables | ✅ | `ExposedVariable#prefixed(prefix, id, type, default)`; the six identical private wrappers are gone (62 calls). |
+| **H6** generator support | ✅ | `GeneratorModifier` (its own `CopyGenerator`, `copiesBodyParts` from `include_body_parts`, the legacy `propagate` key); Array and Trail extend it. |
+| **H9** one binding-from-sheet builder | ✅ | `ModifierReplayBindingFromSheet#numeric`, used by the replay and the clip builders. |
+| **H7** defaults with copies instead of telescoping overloads | Not done | Only the full form of `OutlineGeometryStyle` and `TrailSettings` is used by the mod; the short overloads serve the checks. Defaults plus one `with…` per field would add about as many lines as they remove. Worth doing only when one of the records gets a new field. |
+| **H8** option enums | Not done | Optional in the plan; the four enums are short and not worth a shared utility. |
+
+- Code: 505 lines removed, 440 added (three helper classes included).
+
+**Checked:** `compileJava` and `compileClientJava` pass; the plain-Java checks pass (Glint, Outline, Outline Geometry, visual gradient, Array, Trail, colour, Formula, rules and the rest), except the two unrelated ones of section 8. Not seen in game.
 
 ## Appendix A — unreferenced methods
 

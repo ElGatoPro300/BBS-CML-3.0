@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierColor;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
@@ -521,7 +522,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
     private int readMain()
     {
-        return pack(
+        return ModifierColor.pack(
             this.read("color_r", this.outline.colorR.get()), this.read("color_g", this.outline.colorG.get()),
             this.read("color_b", this.outline.colorB.get()), this.read("color_a", this.outline.colorA.get())
         );
@@ -529,22 +530,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
     private int readFace(OutlineFace face)
     {
-        return pack(
+        return ModifierColor.pack(
             this.read(face.paramId("r"), this.outline.faceChannel(face, 0).get()),
             this.read(face.paramId("g"), this.outline.faceChannel(face, 1).get()),
             this.read(face.paramId("b"), this.outline.faceChannel(face, 2).get()),
             this.read(face.paramId("a"), this.outline.faceChannel(face, 3).get())
         );
-    }
-
-    static int pack(float r, float g, float b, float a)
-    {
-        return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
-    }
-
-    private static int channel(float value)
-    {
-        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
     }
 
     /** The sink of the timeline that keys the values; {@code null} in the form editor, where they are stored. */
@@ -596,9 +587,9 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     /** Writes the four channels of a packed color through the sink, to the params that begin with {@code prefix}. */
     void writeChannels(String prefix, int argb)
     {
-        this.animatableSink.writeFloat(prefix + "r", (argb >> 16 & 255) / 255F);
-        this.animatableSink.writeFloat(prefix + "g", (argb >> 8 & 255) / 255F);
-        this.animatableSink.writeFloat(prefix + "b", (argb & 255) / 255F);
-        this.animatableSink.writeFloat(prefix + "a", (argb >>> 24 & 255) / 255F);
+        this.animatableSink.writeFloat(prefix + "r", ModifierColor.red(argb));
+        this.animatableSink.writeFloat(prefix + "g", ModifierColor.green(argb));
+        this.animatableSink.writeFloat(prefix + "b", ModifierColor.blue(argb));
+        this.animatableSink.writeFloat(prefix + "a", ModifierColor.alpha(argb));
     }
 }

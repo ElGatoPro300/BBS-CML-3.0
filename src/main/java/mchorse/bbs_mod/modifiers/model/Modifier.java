@@ -1,7 +1,12 @@
 package mchorse.bbs_mod.modifiers.model;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderMute;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayers;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -119,6 +124,55 @@ public abstract class Modifier extends ValueGroup
     public void regenerateInstanceId()
     {
         this.instanceId.set(UUID.randomUUID().toString());
+    }
+
+    /** A keyed float parameter of this modifier at a tick, with the Variables rules in force on the host (the stored value without keys). */
+    protected float keyedFloat(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String param, float tick, float stored)
+    {
+        return ModifierParamResolver.resolveFloatHost(context, maps, this.instanceId.get(), param, tick, stored);
+    }
+
+    /** A keyed boolean parameter of this modifier at a tick, with the Variables rules in force on the host. */
+    protected boolean keyedFlag(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String param, float tick, boolean stored)
+    {
+        return ModifierParamResolver.resolveBooleanHost(context, maps, this.instanceId.get(), param, tick, stored);
+    }
+
+    /** {@link #keyedFloat(ModifierKeyframeContext, ModifierKeyframeMaps, String, float, float)} at the tick of an evaluation. */
+    protected float keyedFloat(ModifierEnv env, String param, float stored)
+    {
+        return this.keyedFloat(env.keyContext(), env.maps(), param, env.tick(), stored);
+    }
+
+    /** {@link #keyedFlag(ModifierKeyframeContext, ModifierKeyframeMaps, String, float, boolean)} at the tick of an evaluation. */
+    protected boolean keyedFlag(ModifierEnv env, String param, boolean stored)
+    {
+        return this.keyedFlag(env.keyContext(), env.maps(), param, env.tick(), stored);
+    }
+
+    /**
+     * A keyed colour of this modifier at a tick (see {@link ModifierColor}): its four channels {@code <prefix>r}, {@code g},
+     * {@code b} and {@code a}, each keyed or driven by a rule on its own, packed ARGB.
+     */
+    protected int keyedColor(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String prefix, float tick, ValueFloat r, ValueFloat g, ValueFloat b, ValueFloat a)
+    {
+        return ModifierColor.pack(
+            this.keyedFloat(context, maps, prefix + "r", tick, r.get()),
+            this.keyedFloat(context, maps, prefix + "g", tick, g.get()),
+            this.keyedFloat(context, maps, prefix + "b", tick, b.get()),
+            this.keyedFloat(context, maps, prefix + "a", tick, a.get()));
+    }
+
+    /** The image of a parameter at the tick of an evaluation (the keyed link, or the stored one). */
+    protected Link keyedLink(ModifierEnv env, String param, Link stored)
+    {
+        return ModifierParamResolver.resolveLink(env.keyContext(), env.maps(), this.instanceId.get(), param, env.tick(), stored);
+    }
+
+    /** A text parameter at the tick of an evaluation as a change between the keys around it. */
+    protected ModifierKeyframeResolver.StringBlend keyedBlend(ModifierEnv env, String param, String stored)
+    {
+        return ModifierParamResolver.resolveStringBlend(env.keyContext(), env.maps(), this.instanceId.get(), param, env.tick(), stored);
     }
 
     /**

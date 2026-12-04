@@ -7,11 +7,11 @@ import mchorse.bbs_mod.modifiers.effects.IGlintModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierColor;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
+import mchorse.bbs_mod.modifiers.runtime.ModifierScopeSplit;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -97,51 +97,33 @@ public class GlintModifier extends Modifier implements IGlintModifier
     /** The stored color, packed ARGB. */
     public int getColor()
     {
-        return pack(this.colorR.get(), this.colorG.get(), this.colorB.get(), this.colorA.get());
+        return ModifierColor.pack(this.colorR, this.colorG, this.colorB, this.colorA);
     }
 
     public void setColor(int argb)
     {
-        this.colorA.set((argb >>> 24 & 255) / 255F);
-        this.colorR.set((argb >> 16 & 255) / 255F);
-        this.colorG.set((argb >> 8 & 255) / 255F);
-        this.colorB.set((argb & 255) / 255F);
-    }
-
-    private static int pack(float r, float g, float b, float a)
-    {
-        return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
-    }
-
-    private static int channel(float value)
-    {
-        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
+        ModifierColor.set(argb, this.colorR, this.colorG, this.colorB, this.colorA);
     }
 
     /** The style at a tick: the keyed values (with the Variables rules in force on the host), the stored value for the rest. */
     public GlintStyle style(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
     {
         String id = this.instanceId.get();
-        int color = pack(
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_r", tick, this.colorR.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_g", tick, this.colorG.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_b", tick, this.colorB.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_a", tick, this.colorA.get())
-        );
+        int color = this.keyedColor(keyContext, maps, "color_", tick, this.colorR, this.colorG, this.colorB, this.colorA);
 
         return GlintStyle.of(
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "intensity", tick, this.intensity.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "speed", tick, this.speed.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "scale", tick, this.scale.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "angle", tick, this.angle.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "phase", tick, this.phase.get()),
+            this.keyedFloat(keyContext, maps, "intensity", tick, this.intensity.get()),
+            this.keyedFloat(keyContext, maps, "speed", tick, this.speed.get()),
+            this.keyedFloat(keyContext, maps, "scale", tick, this.scale.get()),
+            this.keyedFloat(keyContext, maps, "angle", tick, this.angle.get()),
+            this.keyedFloat(keyContext, maps, "phase", tick, this.phase.get()),
             color,
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "hue", tick, this.hue.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "rainbow", tick, this.rainbow.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_speed", tick, this.rainbowSpeed.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get()),
+            this.keyedFloat(keyContext, maps, "hue", tick, this.hue.get()),
+            this.keyedFlag(keyContext, maps, "rainbow", tick, this.rainbow.get()),
+            this.keyedFloat(keyContext, maps, "rainbow_speed", tick, this.rainbowSpeed.get()),
+            this.keyedFlag(keyContext, maps, "deterministic", tick, this.deterministic.get()),
             tick,
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "darkness", tick, this.darkness.get()),
+            this.keyedFloat(keyContext, maps, "darkness", tick, this.darkness.get()),
             GlintBlend.fromId(this.blend.get()),
             GlintMapping.fromId(this.mapping.get()),
             ModifierParamResolver.resolveLink(keyContext, maps, id, TEXTURE, tick, this.texture.get())
@@ -151,9 +133,7 @@ public class GlintModifier extends Modifier implements IGlintModifier
     @Override
     public void contributeGlint(GlintTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
-            env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()
-        );
+        boolean enabled = !this.isMuted() && this.keyedFlag(env, "enabled", this.enabled.get());
 
         if (!enabled)
         {
@@ -162,29 +142,8 @@ public class GlintModifier extends Modifier implements IGlintModifier
 
         GlintStyle style = this.style(env.keyContext(), env.maps(), env.tick());
 
-        /* A host with no keys (the form editor) reads the scope that is stored */
-        if (env.maps() == null || env.keyContext() == ModifierKeyframeContext.FORM_DEFAULTS)
-        {
-            this.contribute(target, style, LimbReach.of(this, env, target.prefix()));
-
-            return;
-        }
-
-        /* The scope is animatable, as in the Shake: the form and the limbs each have a weight (the stored scope when nothing is
-         * keyed), and a glint with both weights reaches the form and its limbs, each in proportion */
-        float epsilon = ModifierScopeWeights.applyEpsilon();
-        float form = ModifierScopeWeights.resolveForm(env.keyContext(), env.maps(), this.instanceId.get(), env.tick(), this.targetFilter);
-        float limb = ModifierScopeWeights.resolveLimb(env.keyContext(), env.maps(), this.instanceId.get(), env.tick(), this.targetFilter);
-
-        if (form > epsilon)
-        {
-            this.contribute(target, style.weighted(form), LimbReach.of(this, env, target.prefix(), ModifierScope.FORM));
-        }
-
-        if (limb > epsilon)
-        {
-            this.contribute(target, style.weighted(limb), LimbReach.of(this, env, target.prefix(), ModifierScope.LIMB));
-        }
+        ModifierScopeSplit.forEach(this, env, target.prefix(), (reach, weight) ->
+            this.contribute(target, Float.isNaN(weight) ? style : style.weighted(weight), reach));
     }
 
     private void contribute(GlintTarget target, GlintStyle style, LimbReach reach)

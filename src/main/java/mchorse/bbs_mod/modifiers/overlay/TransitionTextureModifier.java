@@ -366,31 +366,30 @@ public class TransitionTextureModifier extends OverlayTextureModifier
 
         return new TextureTweenStyle(
             TransitionTextureMode.fromIndex(mode).tweenMode,
-            ModifierParamResolver.resolveBooleanHost(context, maps, id, "reverse", tick, this.reverse.get()),
+            this.keyedFlag(context, maps, "reverse", tick, this.reverse.get()),
             ModifierParamResolver.resolveInt(context, maps, maps.getEvaluationOverrides(), id, "block_size", tick, Math.round(this.blockSize.get())),
-            ModifierParamResolver.resolveBooleanHost(context, maps, id, "flash", tick, this.flash.get()),
+            this.keyedFlag(context, maps, "flash", tick, this.flash.get()),
             color,
-            ModifierParamResolver.resolveBooleanHost(context, maps, id, "pbr_glow", tick, this.pbrGlow.get()),
-            ModifierParamResolver.resolveFloatHost(context, maps, id, "pbr_glow_strength", tick, this.pbrGlowStrength.get()),
+            this.keyedFlag(context, maps, "pbr_glow", tick, this.pbrGlow.get()),
+            this.keyedFloat(context, maps, "pbr_glow_strength", tick, this.pbrGlowStrength.get()),
             lab,
             seus,
-            ModifierParamResolver.resolveBooleanHost(context, maps, id, "replace", tick, this.replace.get()),
+            this.keyedFlag(context, maps, "replace", tick, this.replace.get()),
             this.origin(context, maps, "origin_x", tick, this.originX.get()),
             this.origin(context, maps, "origin_y", tick, this.originY.get()),
             this.origin(context, maps, "origin_z", tick, this.originZ.get()),
-            ModifierParamResolver.resolveFloatHost(context, maps, id, "edge_hardness", tick, this.edgeHardness.get())
-        );
+            this.keyedFloat(context, maps, "edge_hardness", tick, this.edgeHardness.get()));
     }
 
     /** An origin in hundredths, so a moving one makes a bounded number of waves. */
     private float origin(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String param, float tick, float stored)
     {
-        return Math.round(ModifierParamResolver.resolveFloatHost(context, maps, this.instanceId.get(), param, tick, stored) * 100F) / 100F;
+        return Math.round(this.keyedFloat(context, maps, param, tick, stored) * 100F) / 100F;
     }
 
     private int channel(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String param, float tick, float stored)
     {
-        float value = ModifierParamResolver.resolveFloatHost(context, maps, this.instanceId.get(), param, tick, stored);
+        float value = this.keyedFloat(context, maps, param, tick, stored);
 
         return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
     }

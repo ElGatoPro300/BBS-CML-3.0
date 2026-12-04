@@ -38,10 +38,10 @@ public class ColorTintModifier extends ColorModifier implements IColorModifier
 
         target.table().addTint(
             this.instanceId.get(),
-            this.value(env, "color_r", this.colorR.get()),
-            this.value(env, "color_g", this.colorG.get()),
-            this.value(env, "color_b", this.colorB.get()),
-            this.value(env, "strength", this.strength.get()),
+            this.keyedFloat(env, "color_r", this.colorR.get()),
+            this.keyedFloat(env, "color_g", this.colorG.get()),
+            this.keyedFloat(env, "color_b", this.colorB.get()),
+            this.keyedFloat(env, "strength", this.strength.get()),
             ColorPassPlan.TintMode.fromId(this.mode.get()),
             limbsOf(reach),
             this.renderLayers.reach()

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.outlinegradient;
 
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierColor;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -83,15 +84,12 @@ public final class OutlineGradientStops
     /** The stored color of a stop, packed ARGB. */
     public int getColor(int stop)
     {
-        return pack(this.part(stop, 0).get(), this.part(stop, 1).get(), this.part(stop, 2).get(), this.part(stop, 3).get());
+        return ModifierColor.pack(this.part(stop, 0).get(), this.part(stop, 1).get(), this.part(stop, 2).get(), this.part(stop, 3).get());
     }
 
     public void setColor(int stop, int argb)
     {
-        this.part(stop, 3).set((argb >>> 24 & 255) / 255F);
-        this.part(stop, 0).set((argb >> 16 & 255) / 255F);
-        this.part(stop, 1).set((argb >> 8 & 255) / 255F);
-        this.part(stop, 2).set((argb & 255) / 255F);
+        ModifierColor.set(argb, this.part(stop, 0), this.part(stop, 1), this.part(stop, 2), this.part(stop, 3));
     }
 
     /**
@@ -145,19 +143,10 @@ public final class OutlineGradientStops
                 values[part] = ModifierParamResolver.resolveFloatHost(keyContext, maps, instanceId, paramId(stop, part), tick, this.part(stop, part).get());
             }
 
-            stops.add(new OutlineGradient.Stop(pack(values[0], values[1], values[2], values[3]), values[4]));
+            stops.add(new OutlineGradient.Stop(ModifierColor.pack(values[0], values[1], values[2], values[3]), values[4]));
         }
 
         return stops;
     }
 
-    private static int pack(float r, float g, float b, float a)
-    {
-        return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
-    }
-
-    private static int channel(float value)
-    {
-        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
-    }
 }

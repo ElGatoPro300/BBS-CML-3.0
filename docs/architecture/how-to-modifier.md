@@ -236,6 +236,10 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
   `Modifier#configureForForm(Form)` (defaults for the form the editor adds it to), `Modifier#appendTrackShape(StringBuilder)` (what
   besides its parameters gives it timeline tracks), `IModifierType#hasActionsTrack()` / `#hasVariableTracks()` (extra track kinds),
   and for colour effects `ColorModifier#shaderKind()` / `#isNeutral()`.
+* **Reading parameters:** inside a modifier use `keyedFloat`, `keyedFlag`, `keyedLink`, `keyedBlend` and `keyedColor` of `Modifier`
+  (they apply the keys and the Variables rules); a colour kept as four `color_*` floats goes through `ModifierColor`; a table
+  capability with an animatable scope uses `ModifierScopeSplit`; variables named by a lang prefix use `ExposedVariable#prefixed`;
+  a generator extends `GeneratorModifier`.
 
 * `ModifierEnv` is what the modifier is given, already resolved for it: **its own
   tick** (stack position and generator timing applied), where its keys live

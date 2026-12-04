@@ -22,11 +22,11 @@ public final class ShakeVariables
 {
     private static final String PREFIX = "bbs.ui.forms.editors.modifiers.var.shake.";
 
-    public static final ExposedVariable AMOUNT = instance("amount", ValueType.FLOAT, 0D);
-    public static final ExposedVariable SPEED = instance("speed", ValueType.FLOAT, 1D);
-    public static final ExposedVariable PHASE = instance("phase", ValueType.FLOAT, 0D);
-    public static final ExposedVariable ENVELOPE = instance("envelope", ValueType.FLOAT, 1D);
-    public static final ExposedVariable ENABLED = instance("enabled", ValueType.BOOL, 1D);
+    public static final ExposedVariable AMOUNT = ExposedVariable.prefixed(PREFIX, "amount", ValueType.FLOAT, 0D);
+    public static final ExposedVariable SPEED = ExposedVariable.prefixed(PREFIX, "speed", ValueType.FLOAT, 1D);
+    public static final ExposedVariable PHASE = ExposedVariable.prefixed(PREFIX, "phase", ValueType.FLOAT, 0D);
+    public static final ExposedVariable ENVELOPE = ExposedVariable.prefixed(PREFIX, "envelope", ValueType.FLOAT, 1D);
+    public static final ExposedVariable ENABLED = ExposedVariable.prefixed(PREFIX, "enabled", ValueType.BOOL, 1D);
 
     /* Defaults of a Form-scope Shake; the real ones follow its scope and its keys */
     public static final ExposedVariable WEIGHT_FORM = weight(ModifierTargetOverrides.WEIGHT_FORM, 1D);
@@ -61,11 +61,6 @@ public final class ShakeVariables
         }
 
         return List.copyOf(all);
-    }
-
-    private static ExposedVariable instance(String id, ValueType type, double defaultValue)
-    {
-        return ExposedVariable.instance(id, type, defaultValue, PREFIX + id, PREFIX + id + ".description");
     }
 
     private static ExposedVariable weight(String id, double defaultValue)

@@ -36,13 +36,13 @@ public class ColorPaintModifier extends ColorModifier implements IColorModifier
             return;
         }
 
-        float red = this.value(env, "color_r", this.colorR.get());
-        float green = this.value(env, "color_g", this.colorG.get());
-        float blue = this.value(env, "color_b", this.colorB.get());
-        float intensity = this.value(env, "intensity", this.intensity.get());
+        float red = this.keyedFloat(env, "color_r", this.colorR.get());
+        float green = this.keyedFloat(env, "color_g", this.colorG.get());
+        float blue = this.keyedFloat(env, "color_b", this.colorB.get());
+        float intensity = this.keyedFloat(env, "intensity", this.intensity.get());
 
         /* A luminous paint only brightens; a negative intensity darkens before lighting, whatever the toggle says */
-        if (this.flag(env, "luminous", this.luminous.get()) && intensity > 0F)
+        if (this.keyedFlag(env, "luminous", this.luminous.get()) && intensity > 0F)
         {
             target.table().addLuminousPaint(this.instanceId.get(), red, green, blue, intensity, limbsOf(reach), this.renderLayers.reach());
         }
