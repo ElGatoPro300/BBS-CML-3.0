@@ -6,7 +6,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.formula.FormulaModifier;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -84,7 +83,7 @@ public final class ModifierReplayOverlay
 
         for (Modifier modifier : ModifierEvaluationOrder.merge(formModifiers, contextModifiers))
         {
-            if (!(modifier instanceof ShakeModifier || modifier instanceof FormulaModifier) || modifier.isMuted())
+            if (!(modifier instanceof IChannelModifier) || modifier.isMuted())
             {
                 continue;
             }

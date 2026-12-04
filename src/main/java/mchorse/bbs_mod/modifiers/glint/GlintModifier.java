@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.glint;
 
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.effects.GlintTarget;
 import mchorse.bbs_mod.modifiers.effects.IGlintModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
@@ -80,6 +82,16 @@ public class GlintModifier extends Modifier implements IGlintModifier
     public Link getType()
     {
         return GlintModifierType.ID;
+    }
+
+    /** A label is flat: the UV of its text is the mapping that follows it everywhere (the form space of a model block stretches the pattern). */
+    @Override
+    public void configureForForm(Form form)
+    {
+        if (form instanceof LabelForm)
+        {
+            this.mapping.set(GlintMapping.UV.id);
+        }
     }
 
     /** The stored color, packed ARGB. */

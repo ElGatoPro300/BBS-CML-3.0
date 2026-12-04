@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
 import mchorse.bbs_mod.modifiers.ModifierProfiler;
-import mchorse.bbs_mod.modifiers.formula.FormulaModifier;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -141,10 +140,7 @@ public final class ModifierRuleHost
     {
         for (Modifier modifier : ordered)
         {
-            if (modifier instanceof FormulaModifier formula)
-            {
-                formula.sync(ordered);
-            }
+            modifier.sync(ordered);
         }
     }
 }

@@ -287,6 +287,24 @@ public interface IModifierType
     }
 
     /**
+     * Whether the type has one keyed track of actions (an Action Overlay): the timeline lists it under the modifier, opens its group by
+     * default and shows the fields of a key in the side panel. Default: no.
+     */
+    public default boolean hasActionsTrack()
+    {
+        return false;
+    }
+
+    /**
+     * Whether the type declares variables of its own with a keyed track each (the Variables modifier): the timeline lists those tracks
+     * under it. Default: no.
+     */
+    public default boolean hasVariableTracks()
+    {
+        return false;
+    }
+
+    /**
      * Whether, in the Limb scope, this type has nothing to act on in a form with no limbs or body parts, which the inspector says in a
      * notice (the scope can be chosen all the same). Default: no.
      */

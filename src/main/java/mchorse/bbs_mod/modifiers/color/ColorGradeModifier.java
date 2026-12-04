@@ -46,4 +46,16 @@ public class ColorGradeModifier extends ColorModifier implements IColorModifier
     {
         return ColorGradeModifierType.ID;
     }
+
+    @Override
+    public ColorPassPlan.Kind shaderKind()
+    {
+        return ColorPassPlan.Kind.GRADE;
+    }
+
+    @Override
+    public boolean isNeutral()
+    {
+        return this.brightness.get() == 0F && this.contrast.get() == 1F && this.hue.get() % 360F == 0F && this.saturation.get() == 1F;
+    }
 }

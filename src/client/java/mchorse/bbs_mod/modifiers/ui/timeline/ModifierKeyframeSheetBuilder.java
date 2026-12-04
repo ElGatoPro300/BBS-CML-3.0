@@ -10,7 +10,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
-import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -192,7 +191,7 @@ public final class ModifierKeyframeSheetBuilder
         /* Default collapsed = compact package UI until the user unfolds. */
         group.collapsed = layout == null
             || layout.isModifierTrackFolded(
-                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !(type.hasPoseTracks() || type.hasTextureTracks() || modInstance instanceof OverlayActionsModifier)
+                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !(type.hasPoseTracks() || type.hasTextureTracks() || type.hasActionsTrack())
             );
 
         /* Folded or not, the parent row is the package channel (enabled). */
@@ -252,12 +251,12 @@ public final class ModifierKeyframeSheetBuilder
             ModifierTextureTrackSheets.append(group, modInstance, maps, color, layout, form);
         }
 
-        if (modInstance instanceof OverlayActionsModifier)
+        if (type != null && type.hasActionsTrack())
         {
             ModifierActionsTrackSheet.append(group, modInstance, maps, color, form);
         }
 
-        if (modInstance instanceof VariablesModifier variablesModifier)
+        if (type != null && type.hasVariableTracks() && modInstance instanceof VariablesModifier variablesModifier)
         {
             appendVariableSheets(group, variablesModifier, maps, color);
         }

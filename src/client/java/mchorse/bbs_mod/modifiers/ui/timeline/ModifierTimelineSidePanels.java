@@ -14,7 +14,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsTrack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -200,7 +199,10 @@ final class ModifierTimelineSidePanels
     {
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
-        if (maps == null || !(this.trackModel.findModifier(instanceId) instanceof OverlayActionsModifier))
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+        IModifierType type = modifier == null ? null : ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        if (maps == null || type == null || !type.hasActionsTrack())
         {
             return;
         }

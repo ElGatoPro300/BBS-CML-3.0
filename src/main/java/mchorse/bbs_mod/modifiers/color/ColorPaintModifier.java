@@ -57,4 +57,16 @@ public class ColorPaintModifier extends ColorModifier implements IColorModifier
     {
         return ColorPaintModifierType.ID;
     }
+
+    @Override
+    public ColorPassPlan.Kind shaderKind()
+    {
+        return this.luminous.get() ? null : ColorPassPlan.Kind.PAINT;
+    }
+
+    @Override
+    public boolean isNeutral()
+    {
+        return this.intensity.get() == 0F;
+    }
 }

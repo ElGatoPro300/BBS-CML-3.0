@@ -1,6 +1,6 @@
 # Modifiers code — audit (roadmap line L1)
 
-> **Status:** audit written 2026-12-03. **R0 ✅ to R4 ✅** (2026-12-03/04, sections 6 to 10); R5–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
+> **Status:** audit written 2026-12-03. **R0 ✅ to R5 ✅** (2026-12-03/04, sections 6 to 11); R6–R7 pending. It is the first step of line L1 of [shaders-and-photon-roadmap.md](../plans/shaders-and-photon-roadmap.md): a prioritized list of what to clean before the shader modifiers API (L3) is built on the same code. The refactor phases in section 5 are a **proposal** for the author to pick from; each picked phase gets its own request.
 > Measured at commit `4984ba0b0` (3.0 beta-11).
 
 ## 1. Scope and method
@@ -123,7 +123,7 @@ Each phase keeps the behaviour identical and is checked like the X0–X4 series 
 | **R2** ✅ | One collection per form per frame (F1): single walk, rules prepared once, tables cached on the playback frame, resolvers reduced to a read of that cache | High | Medium-high (every coloured / glinted / outlined draw goes through it) |
 | **R3** ✅ | Remove the compact bank (F2), with the load step for `compact/` channels | Medium | Medium (55 files, saved data) |
 | **R4** ✅ | Cached parameter paths per modifier instance (no string built per keyed read), if R0 shows it matters | Low | Low |
-| **R5** | Consumers of concrete types behind capabilities or descriptor hooks (F4), one consumer per step | Medium | Low-medium |
+| **R5** ✅ | Consumers of concrete types behind capabilities or descriptor hooks (F4), one consumer per step | Medium | Low-medium |
 | **R6** | Panel helpers: the keyed controls of H5, then split the long panel constructors (F6) and extract shared section builders (F7) | Low-medium | Low |
 | **R7** | Domain helpers of F8: H1 (keyed reads) and H2 (RGBA parameter) first, then H3, H4, H6, H7, H9; H8 only if it comes cheap | Medium | Low-medium |
 | *(L3-1)* | The per-instance parameter schema (F3), as the first phase of the shader API rather than here | High | Medium |
@@ -222,6 +222,25 @@ R0 showed a path string built for almost every keyed read (13,500 per frame befo
 It is done inside the existing builder, ahead of H1 (R7): when H1 brings the keyed reads onto the modifier, they go through this same cached builder. The cache is a memo of a pure function shared by every thread, noted with F6.
 
 **Checked:** `compileJava` and `compileClientJava` pass; `tools/check_modifier_path_cache.py` (new) checks the text, that the same string is handed back (also for equal but distinct strings), invalid inputs, and the reset past the limit; the other plain-Java checks pass, except the two unrelated ones of section 8. Not measured in game.
+
+## 11. R5 — consumers of concrete types behind hooks ✅
+
+| Consumer | Before | Now |
+|---|---|---|
+| `color/ColorLimitOverflow` | tested Tint, Paint and Grade for their place in the shader and for neutral values | `ColorModifier#shaderKind()` and `#isNeutral()`, overridden by the three effects |
+| `types/variables/ModifierRuleHost` | synced only `FormulaModifier` | `Modifier#sync(List)` (no-op by default; the Formula modifiers override it) for every modifier |
+| `runtime/ModifierReplayOverlay` | `ShakeModifier` or `FormulaModifier` with transform bindings | the channel capability (`IChannelModifier`), which they implement |
+| `ui/timeline/ModifierKeyframeSheetBuilder` | `OverlayActionsModifier` (fold default and actions track), `VariablesModifier` | `IModifierType#hasActionsTrack()` and `#hasVariableTracks()` |
+| `ui/timeline/ModifierTimelineSidePanels` | `OverlayActionsModifier` (fields of an actions key) | `IModifierType#hasActionsTrack()` |
+| `ui/timeline/UIModifiersTimelineView` | listed the declared variables of a `VariablesModifier` in the track shape | `Modifier#appendTrackShape(StringBuilder)` |
+| `ui/stack/UIModifierStackPanel` | set the UV mapping of a new `GlintModifier` on a label | `Modifier#configureForForm(Form)` |
+| `UIStringKeyframeFactory` | read `ArrayModifier#objectReplay` | the `object_replay` value of the modifier that owns the track, by its id |
+
+**Kept on purpose** (code of the type's own family, not a consumer that must learn new types): `ModifierClientDescriptors` (the registration table, one descriptor per type), the colour mask count in `ColorLimitOverflow` and the `ColorModifier` base, the formula judge of the formula key factory, the cast inside the Variables track appender and the block track of `ModifierTextureTrackSheets` (both run only for their own type), and `ColorMigration`.
+
+**Behaviour:** identical, except that the Replay overlay now also offers its walk to the other channel modifiers (Texture Overlay, Math and Replace already were Formula); a Texture Overlay has no transform bindings in its editor, so nothing changes in practice.
+
+**Checked:** `compileJava` and `compileClientJava` pass; the plain-Java checks pass, except the two unrelated ones of section 8. Not seen in game: a Glint added to a label still maps on its UV, Action Overlay and Variables tracks still list and fold as before.
 
 ## Appendix A — unreferenced methods
 

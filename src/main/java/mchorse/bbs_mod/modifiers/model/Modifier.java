@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.model;
 
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderMute;
 import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayers;
 import mchorse.bbs_mod.resources.Link;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -118,4 +120,25 @@ public abstract class Modifier extends ValueGroup
     {
         this.instanceId.set(UUID.randomUUID().toString());
     }
+
+    /**
+     * Reads what the modifier needs from the other modifiers of the host before an evaluation (the Math and Replace modifiers take
+     * the variables the Variables modifiers publish). Called once per walk with the ordered modifiers of the host. Default: nothing.
+     */
+    public void sync(List<Modifier> ordered)
+    {}
+
+    /**
+     * Sets the defaults that suit the form a new modifier of this type is added to by the editor (a Glint on a flat label maps
+     * on the UV of its text). Default: nothing.
+     */
+    public void configureForForm(Form form)
+    {}
+
+    /**
+     * Writes what, besides its parameters, gives this modifier tracks on the timeline (the variables a Variables modifier declares),
+     * so the timeline knows when to build its tracks again. Default: nothing.
+     */
+    public void appendTrackShape(StringBuilder shape)
+    {}
 }

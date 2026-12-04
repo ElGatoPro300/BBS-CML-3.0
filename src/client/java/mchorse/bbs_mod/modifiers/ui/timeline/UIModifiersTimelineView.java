@@ -19,8 +19,6 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
-import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
-import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.modifiers.ui.stack.UIModifierList;
@@ -489,13 +487,7 @@ public class UIModifiersTimelineView extends UIElement
 
             IModifierType modifierType = ModifierRegistry.INSTANCE.get(entry.modifier().getType());
 
-            if (entry.modifier() instanceof VariablesModifier variablesModifier)
-            {
-                for (DeclaredVariable variable : variablesModifier.variables.getAllTyped())
-                {
-                    builder.append('V').append(variable.uid.get()).append(':').append(variable.name.get()).append('\n');
-                }
-            }
+            entry.modifier().appendTrackShape(builder);
 
             for (String param : modifierType == null ? List.<String>of() : modifierType.getPerTargetParams())
             {

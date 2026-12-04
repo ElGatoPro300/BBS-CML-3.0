@@ -68,4 +68,19 @@ public abstract class ColorModifier extends Modifier
     {
         return ModifierParamResolver.resolveBooleanHost(env.keyContext(), env.maps(), this.instanceId.get(), id, env.tick(), stored);
     }
+
+    /**
+     * The place this effect takes in the colour shader, judged from its stored values ({@link ColorLimitOverflow}), or {@code null}
+     * when it does not run in the shader (a mask, a glow, an alpha, a luminous paint).
+     */
+    public ColorPassPlan.Kind shaderKind()
+    {
+        return null;
+    }
+
+    /** Whether the stored values of this effect change nothing: such an effect takes no place in the shader. */
+    public boolean isNeutral()
+    {
+        return false;
+    }
 }
