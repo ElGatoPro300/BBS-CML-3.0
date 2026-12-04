@@ -54,7 +54,7 @@ public final class CopyDissipationCheck
 
         for (String track : TRACKS)
         {
-            String path = OverlayTextureTracks.pathOf(id, maps.getActiveBank(id), track);
+            String path = OverlayTextureTracks.pathOf(id, track);
             KeyframeChannel<Link> channel = (KeyframeChannel<Link>) maps.getOrCreate(path, KeyframeFactories.LINK);
 
             channel.insert(0F, FIRST);

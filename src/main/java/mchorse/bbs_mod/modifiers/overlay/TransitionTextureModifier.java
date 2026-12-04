@@ -193,7 +193,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         }
 
         String id = this.instanceId.get();
-        KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.blockTrackPath(id, maps.getActiveBank(id), target.formId()));
+        KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.blockTrackPath(id, target.formId()));
 
         if (channel == null || channel.isEmpty())
         {
@@ -268,7 +268,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             return styles;
         }
 
-        String path = ModifierKeyframePaths.path(id, maps.getActiveBank(id), this.originReplay.getId());
+        String path = ModifierKeyframePaths.path(id, this.originReplay.getId());
         ModifierKeyframeResolver.StringBlend replay = ModifierKeyframeResolver.resolveStringBlend(context, maps, path, tick, this.originReplay.get());
         Vector3f offset = ReplayOrigin.offset(owner, replay.from(), replay.to(), replay.mix(), tick);
         Vector3f origin = offset == null ? null : TextureTweenBridge.originInBox(root, targets(maps, paths), offset);
@@ -292,7 +292,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         Replay replay = root == null ? null : root.modifierPlayback.getReplay();
         String id = this.instanceId.get();
         KeyframeChannel<?> channel = replay == null ? null
-            : maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), this.poseSnapshot.getId()));
+            : maps.get(ModifierKeyframePaths.path(id, this.poseSnapshot.getId()));
 
         if (channel == null)
         {
@@ -399,7 +399,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     private ModifierKeyframeResolver.ChoiceBlend choice(ModifierKeyframeContext context, ModifierKeyframeMaps maps, String param, float tick, float stored, int options)
     {
         String id = this.instanceId.get();
-        String path = ModifierKeyframePaths.path(id, maps.getActiveBank(id), param);
+        String path = ModifierKeyframePaths.path(id, param);
         ModifierKeyframeResolver.ChoiceBlend keyed = ModifierKeyframeResolver.resolveChoiceBlend(context, maps, path, tick, Math.round(stored));
 
         return new ModifierKeyframeResolver.ChoiceBlend(

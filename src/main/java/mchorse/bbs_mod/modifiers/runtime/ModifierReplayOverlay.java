@@ -8,7 +8,6 @@ import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.formula.FormulaModifier;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -458,7 +457,6 @@ public final class ModifierReplayOverlay
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         String instanceId,
-        ModifierKeyframeBank bank,
         float tick,
         String channelId
     )
@@ -468,7 +466,7 @@ public final class ModifierReplayOverlay
             return 0F;
         }
 
-        String path = ModifierKeyframePaths.replayChannelPath(instanceId, bank, binding.bindingId.get(), channelId);
+        String path = ModifierKeyframePaths.replayChannelPath(instanceId, binding.bindingId.get(), channelId);
         float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 1F);
 
         return ModifierTargetOverrides.applyChannelWeight(maps, instanceId, binding.bindingId.get(), channelId, keyed);
@@ -479,13 +477,12 @@ public final class ModifierReplayOverlay
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         String instanceId,
-        ModifierKeyframeBank bank,
         float tick,
         String bone
     )
     {
         String path = ModifierKeyframePaths.replayBonePath(
-            instanceId, bank, binding.bindingId.get(), bone
+            instanceId, binding.bindingId.get(), bone
         );
         float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 1F);
 
@@ -497,7 +494,6 @@ public final class ModifierReplayOverlay
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         String instanceId,
-        ModifierKeyframeBank bank,
         float tick,
         List<String> defaults
     )
@@ -515,7 +511,7 @@ public final class ModifierReplayOverlay
             }
 
             String path = ModifierKeyframePaths.replayMaskPath(
-                instanceId, bank, binding.bindingId.get(), componentId
+                instanceId, binding.bindingId.get(), componentId
             );
             float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 1F);
 

@@ -159,7 +159,6 @@ public final class ModifierReplayCompanionWeights
         }
 
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         LinkedHashSet<String> seenPaths = new LinkedHashSet<>();
         List<Leaf> out = new ArrayList<>();
 
@@ -184,7 +183,7 @@ public final class ModifierReplayCompanionWeights
                 {
                     addLeaf(
                         out, seenPaths,
-                        ModifierKeyframePaths.replayMaskPath(instanceId, bank, bindingId, componentId),
+                        ModifierKeyframePaths.replayMaskPath(instanceId, bindingId, componentId),
                         bindingId, "mask", componentId, label
                     );
                 }
@@ -198,7 +197,7 @@ public final class ModifierReplayCompanionWeights
 
                     addLeaf(
                         out, seenPaths,
-                        ModifierKeyframePaths.replayBonePath(instanceId, bank, bindingId, bone),
+                        ModifierKeyframePaths.replayBonePath(instanceId, bindingId, bone),
                         bindingId, "bones", bone, label
                     );
                 }
@@ -209,7 +208,7 @@ public final class ModifierReplayCompanionWeights
                 {
                     addLeaf(
                         out, seenPaths,
-                        ModifierKeyframePaths.replayChannelPath(instanceId, bank, bindingId, channelId),
+                        ModifierKeyframePaths.replayChannelPath(instanceId, bindingId, channelId),
                         bindingId, "channels", channelId, label
                     );
                 }
@@ -217,7 +216,7 @@ public final class ModifierReplayCompanionWeights
         }
 
         /* Orphan keyed replay leaves (binding removed or id changed). */
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
         maps.forEachPath(path ->
         {

@@ -1,43 +1,35 @@
 import mchorse.bbs_mod.BBSMod;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.Dilation;
-import mchorse.bbs_mod.forms.renderers.mob.MobRestFaces;
-import mchorse.bbs_mod.forms.renderers.mob.MobFaceRecorder;
-import mchorse.bbs_mod.forms.forms.MobForm;
-import mchorse.bbs_mod.utils.pose.Transform;
-import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
-import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmModifierPlayback;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
+import mchorse.bbs_mod.forms.renderers.mob.MobFaceRecorder;
+import mchorse.bbs_mod.forms.renderers.mob.MobRestFaces;
 import mchorse.bbs_mod.graphics.texture.tween.ModelBindingGeometry;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.modifiers.array.ArrayModifier;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureTracks;
-import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureMode;
+import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.trail.CopyAdapters;
@@ -50,12 +42,20 @@ import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
+import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+
+import net.minecraft.client.model.Dilation;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.model.TexturedModelData;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Vector3f;
 
@@ -114,8 +114,7 @@ public class TextureWaveCheck implements BBSAddonMod
         private void track(String id)
         {
             String instance = this.transition.instanceId.get();
-            ModifierKeyframeBank bank = this.maps.getActiveBank(instance);
-            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) this.maps.getOrCreate(OverlayTextureTracks.pathOf(instance, bank, id), KeyframeFactories.LINK);
+            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) this.maps.getOrCreate(OverlayTextureTracks.pathOf(instance, id), KeyframeFactories.LINK);
 
             channel.insert(0F, red);
             channel.insert(20F, green);
@@ -395,8 +394,6 @@ public class TextureWaveCheck implements BBSAddonMod
 
         TransitionTextureModifier transition = new TransitionTextureModifier();
         String id = transition.instanceId.get();
-        ModifierKeyframeBank bank = replay.modifierKeyframes.getActiveBank(id);
-
         transition.mode.set((float) TransitionTextureMode.DISSIPATION.ordinal());
         transition.replace.set(true);
         transition.edgeHardness.set(1F);
@@ -405,14 +402,14 @@ public class TextureWaveCheck implements BBSAddonMod
 
         for (String track : new String[] {"self", chain + "self"})
         {
-            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) replay.modifierKeyframes.getOrCreate(OverlayTextureTracks.pathOf(id, bank, track), KeyframeFactories.LINK);
+            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) replay.modifierKeyframes.getOrCreate(OverlayTextureTracks.pathOf(id, track), KeyframeFactories.LINK);
 
             channel.insert(0F, red);
             channel.insert(20F, green);
         }
 
         int still = reached(played, child, replay);
-        KeyframeChannel<Boolean> snapshot = (KeyframeChannel<Boolean>) replay.modifierKeyframes.getOrCreate(ModifierKeyframePaths.path(id, bank, "pose_snapshot"), KeyframeFactories.BOOLEAN);
+        KeyframeChannel<Boolean> snapshot = (KeyframeChannel<Boolean>) replay.modifierKeyframes.getOrCreate(ModifierKeyframePaths.path(id, "pose_snapshot"), KeyframeFactories.BOOLEAN);
 
         snapshot.insert(10F, true);
         check(reached(played, child, replay) == still, "before its first key the wave is on the rest layout");
@@ -508,7 +505,7 @@ public class TextureWaveCheck implements BBSAddonMod
         replay.contextModifiers.addModifier(array);
 
         KeyframeChannel<Link> own = (KeyframeChannel<Link>) replay.modifierKeyframes.getOrCreate(
-            OverlayTextureTracks.pathOf(id, replay.modifierKeyframes.getActiveBank(id), "self"), KeyframeFactories.LINK);
+            OverlayTextureTracks.pathOf(id, "self"), KeyframeFactories.LINK);
 
         own.insert(0F, red);
         own.insert(20F, green);

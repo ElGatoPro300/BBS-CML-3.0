@@ -739,7 +739,7 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 
 1. its id is in `getAnimatableParams()` and in `getDopeTrackParams()` (never `enabled`, which is the package row);
 2. the modifier has a keyable value with that id (a `BaseKeyframeFactoryValue` of the factory of the track, added with `this.add(...)` in the constructor), which is also the default a new key starts from;
-3. the channel lives at `ModifierKeyframePaths.path(instanceId, bank, paramId)` (a plain param path), not under a reserved segment (`pose/`, `mask/`, `scope/`, `targets/`, `replay/`, `var/`). The tracks under those segments are companions on purpose (`isModifierDopeSheet` leaves them out of the sync); a child row is not.
+3. the channel lives at `ModifierKeyframePaths.path(instanceId, paramId)` (a plain param path), not under a reserved segment (`pose/`, `mask/`, `scope/`, `targets/`, `replay/`, `var/`). The tracks under those segments are companions on purpose (`isModifierDopeSheet` leaves them out of the sync); a child row is not.
 
 A type whose sheet needs something the generic loop cannot give (the Action Overlay needs the owner form in its key editor) builds the sheet itself and says `showsDopeParam(modifier, id) == false`, so the generic loop does not build a second one. It is still a child row for the sync and the panels.
 

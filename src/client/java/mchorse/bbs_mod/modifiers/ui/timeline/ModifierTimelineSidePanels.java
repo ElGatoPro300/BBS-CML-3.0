@@ -205,7 +205,7 @@ final class ModifierTimelineSidePanels
             return;
         }
 
-        KeyframeChannel<ActionsOverlay> channel = OverlayActionsTrack.channelOf(maps, instanceId, maps.getActiveBank(instanceId));
+        KeyframeChannel<ActionsOverlay> channel = OverlayActionsTrack.channelOf(maps, instanceId);
 
         if (channel == null)
         {

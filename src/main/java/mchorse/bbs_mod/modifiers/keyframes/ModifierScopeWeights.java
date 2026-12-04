@@ -36,24 +36,8 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return resolveForm(context, maps, instanceId, bank, tick, filter);
-    }
-
-    public static float resolveForm(
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
-        float tick,
-        ModifierTargetFilter filter
-    )
-    {
-        float formDefault = fallbackFormWeight(maps, instanceId, bank, filter);
-        String path = ModifierKeyframePaths.scopeFormPath(instanceId, bank);
+        float formDefault = fallbackFormWeight(maps, instanceId, filter);
+        String path = ModifierKeyframePaths.scopeFormPath(instanceId);
 
         return ModifierTargetOverrides.applyWeight(
             maps, instanceId, ModifierTargetOverrides.WEIGHT_FORM, resolveScopeChannel(context, maps, path, tick, formDefault)
@@ -68,24 +52,8 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return resolveLimb(context, maps, instanceId, bank, tick, filter);
-    }
-
-    public static float resolveLimb(
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
-        float tick,
-        ModifierTargetFilter filter
-    )
-    {
-        float limbDefault = fallbackLimbWeight(maps, instanceId, bank, filter);
-        String path = ModifierKeyframePaths.scopeLimbPath(instanceId, bank);
+        float limbDefault = fallbackLimbWeight(maps, instanceId, filter);
+        String path = ModifierKeyframePaths.scopeLimbPath(instanceId);
 
         return ModifierTargetOverrides.applyWeight(
             maps, instanceId, ModifierTargetOverrides.WEIGHT_LIMB, resolveScopeChannel(context, maps, path, tick, limbDefault)
@@ -100,24 +68,8 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return resolveReplay(context, maps, instanceId, bank, tick, filter);
-    }
-
-    public static float resolveReplay(
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
-        float tick,
-        ModifierTargetFilter filter
-    )
-    {
-        float replayDefault = fallbackReplayWeight(maps, instanceId, bank, filter);
-        String path = ModifierKeyframePaths.scopeReplayPath(instanceId, bank);
+        float replayDefault = fallbackReplayWeight(maps, instanceId, filter);
+        String path = ModifierKeyframePaths.scopeReplayPath(instanceId);
 
         return ModifierTargetOverrides.applyWeight(
             maps, instanceId, ModifierTargetOverrides.WEIGHT_REPLAY, resolveScopeChannel(context, maps, path, tick, replayDefault)
@@ -190,21 +142,7 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return fallbackFormWeight(maps, instanceId, bank, filter);
-    }
-
-    public static float fallbackFormWeight(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
-        ModifierTargetFilter filter
-    )
-    {
-        return hasAnyScopeKeys(maps, instanceId, bank) ? 0F : defaultFormWeight(filter);
+        return hasAnyScopeKeys(maps, instanceId) ? 0F : defaultFormWeight(filter);
     }
 
     public static float fallbackLimbWeight(
@@ -213,21 +151,7 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return fallbackLimbWeight(maps, instanceId, bank, filter);
-    }
-
-    public static float fallbackLimbWeight(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
-        ModifierTargetFilter filter
-    )
-    {
-        return hasAnyScopeKeys(maps, instanceId, bank) ? 0F : defaultLimbWeight(filter);
+        return hasAnyScopeKeys(maps, instanceId) ? 0F : defaultLimbWeight(filter);
     }
 
     public static float fallbackReplayWeight(
@@ -236,46 +160,22 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return fallbackReplayWeight(maps, instanceId, bank, filter);
-    }
-
-    public static float fallbackReplayWeight(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
-        ModifierTargetFilter filter
-    )
-    {
-        return hasAnyScopeKeys(maps, instanceId, bank) ? 0F : defaultReplayWeight(filter);
-    }
-
-    public static boolean hasAnyScopeKeys(ModifierKeyframeMaps maps, String instanceId)
-    {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return hasAnyScopeKeys(maps, instanceId, bank);
+        return hasAnyScopeKeys(maps, instanceId) ? 0F : defaultReplayWeight(filter);
     }
 
     public static boolean hasAnyScopeKeys(
         ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank
+        String instanceId
     )
     {
-        if (maps == null || instanceId == null || instanceId.isEmpty() || bank == null)
+        if (maps == null || instanceId == null || instanceId.isEmpty())
         {
             return false;
         }
 
-        return isNonEmpty(maps.get(ModifierKeyframePaths.scopeFormPath(instanceId, bank)))
-            || isNonEmpty(maps.get(ModifierKeyframePaths.scopeLimbPath(instanceId, bank)))
-            || isNonEmpty(maps.get(ModifierKeyframePaths.scopeReplayPath(instanceId, bank)));
+        return isNonEmpty(maps.get(ModifierKeyframePaths.scopeFormPath(instanceId)))
+            || isNonEmpty(maps.get(ModifierKeyframePaths.scopeLimbPath(instanceId)))
+            || isNonEmpty(maps.get(ModifierKeyframePaths.scopeReplayPath(instanceId)));
     }
 
     private static boolean isNonEmpty(KeyframeChannel<?> channel)

@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.ui.panel;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -70,8 +69,7 @@ final class ModifierPanelScopeChrome
         ModifierKeyframeContext context = this.panel.animatableSink.getKeyContext();
         ModifierKeyframeMaps maps = this.panel.animatableSink.getMaps();
         String id = this.panel.modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
-        float tick = scopeKeyTick(maps, id, bank, this.panel.animatableSink.getTick());
+        float tick = scopeKeyTick(maps, id, this.panel.animatableSink.getTick());
 
         if (Float.isNaN(tick))
         {
@@ -90,12 +88,12 @@ final class ModifierPanelScopeChrome
         return stored;
     }
 
-    private static float scopeKeyTick(ModifierKeyframeMaps maps, String id, ModifierKeyframeBank bank, float tick)
+    private static float scopeKeyTick(ModifierKeyframeMaps maps, String id, float tick)
     {
         float best = Float.NaN;
         float first = Float.NaN;
 
-        for (String path : new String[] {ModifierKeyframePaths.scopeFormPath(id, bank), ModifierKeyframePaths.scopeLimbPath(id, bank)})
+        for (String path : new String[] {ModifierKeyframePaths.scopeFormPath(id), ModifierKeyframePaths.scopeLimbPath(id)})
         {
             KeyframeChannel<?> channel = maps.get(path);
 

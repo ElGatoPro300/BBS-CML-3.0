@@ -16,7 +16,9 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -26,8 +28,7 @@ import java.util.function.DoubleFunction;
 
 /**
  * Stores per-modifier-instance keyframe channels keyed by canonical path strings
- * (see {@link ModifierKeyframePaths}), plus the active compact/expanded bank
- * flag per instance (approach B / P1).
+ * (see {@link ModifierKeyframePaths}) and the field expressions of the parameters.
  *
  * <p>Extends {@link ValueGroup} so that the standard {@code toData} / {@code fromData}
  * round-trip delegates to each registered {@link KeyframeChannel}.
@@ -37,7 +38,8 @@ import java.util.function.DoubleFunction;
  */
 public class ModifierKeyframeMaps extends ValueGroup
 {
-    private static final String ACTIVE_BANKS_KEY = "__active_banks";
+    /** Read only: which bank each instance played before the compact bank was removed. */
+    private static final String LEGACY_ACTIVE_BANKS_KEY = "__active_banks";
     private static final String EXPRESSIONS_KEY = "__expressions";
 
     /* Raw channel map for O(1) lookup; mirrors ValueGroup children for I/O */
@@ -54,11 +56,6 @@ public class ModifierKeyframeMaps extends ValueGroup
     private final Set<String> expressionIssues = new LinkedHashSet<>();
     /** The variables of the timeline as the host of these maps sees them, by tick; {@code null} when it has none. */
     private DoubleFunction<FilmVariablesLookup> variables;
-    /**
-     * Per-instance active bank; missing = {@link ModifierKeyframeBank#EXPANDED}
-     * (fold UI replaces compact bank; compact paths stay dormant).
-     */
-    private final Map<String, ModifierKeyframeBank> activeBanks = new HashMap<>();
 
     public ModifierKeyframeMaps(String id)
     {
@@ -181,47 +178,8 @@ public class ModifierKeyframeMaps extends ValueGroup
         this.expressionIssues.clear();
     }
 
-    public ModifierKeyframeBank getActiveBank(String instanceId)
-    {
-        if (instanceId == null || instanceId.isEmpty())
-        {
-            return ModifierKeyframeBank.EXPANDED;
-        }
 
-        ModifierKeyframeBank bank = this.activeBanks.get(instanceId);
 
-        return bank == null ? ModifierKeyframeBank.EXPANDED : bank;
-    }
-
-    public void setActiveBank(String instanceId, ModifierKeyframeBank bank)
-    {
-        if (instanceId == null || instanceId.isEmpty() || bank == null)
-        {
-            return;
-        }
-
-        this.activeBanks.put(instanceId, bank);
-        this.preNotify(0);
-        this.postNotify(0);
-    }
-
-    /** Ensures playback/UI use the expanded bank (compact bank is unused). */
-    public void ensureExpandedBank(String instanceId)
-    {
-        if (instanceId == null || instanceId.isEmpty())
-        {
-            return;
-        }
-
-        if (this.getActiveBank(instanceId) != ModifierKeyframeBank.EXPANDED)
-        {
-            this.setActiveBank(instanceId, ModifierKeyframeBank.EXPANDED);
-        }
-        else if (!this.activeBanks.containsKey(instanceId))
-        {
-            this.activeBanks.put(instanceId, ModifierKeyframeBank.EXPANDED);
-        }
-    }
 
     /* -------------------------------------------------------------------
      * Channel access
@@ -355,7 +313,6 @@ public class ModifierKeyframeMaps extends ValueGroup
             return;
         }
 
-        boolean hadBank = this.activeBanks.containsKey(instanceId);
         boolean hadChannel = false;
 
         for (String path : this.channels.keySet())
@@ -368,13 +325,12 @@ public class ModifierKeyframeMaps extends ValueGroup
             }
         }
 
-        if (!hadChannel && !hadBank)
+        if (!hadChannel)
         {
             return;
         }
 
-        /* Snapshot whole maps so Ctrl+Z after remove/clear restores keys
-         * (compact + expanded banks share this prefix). */
+        /* Snapshot whole maps so Ctrl+Z after remove/clear restores keys */
         this.preNotify(IValueListener.FLAG_UNMERGEABLE);
 
         Iterator<Map.Entry<String, KeyframeChannel<?>>> iterator = this.channels.entrySet().iterator();
@@ -390,7 +346,6 @@ public class ModifierKeyframeMaps extends ValueGroup
             }
         }
 
-        this.activeBanks.remove(instanceId);
         this.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
 
@@ -636,24 +591,6 @@ public class ModifierKeyframeMaps extends ValueGroup
             data.put(EXPRESSIONS_KEY, expressions);
         }
 
-        if (!this.activeBanks.isEmpty())
-        {
-            MapType banks = new MapType();
-
-            for (Map.Entry<String, ModifierKeyframeBank> entry : this.activeBanks.entrySet())
-            {
-                if (entry.getKey() != null && entry.getValue() != null)
-                {
-                    banks.putString(entry.getKey(), entry.getValue().pathSegment);
-                }
-            }
-
-            if (!banks.isEmpty())
-            {
-                data.put(ACTIVE_BANKS_KEY, banks);
-            }
-        }
-
         return data;
     }
 
@@ -662,7 +599,6 @@ public class ModifierKeyframeMaps extends ValueGroup
     {
         this.removeAll();
         this.channels.clear();
-        this.activeBanks.clear();
         this.expressions.clear();
 
         if (!data.isMap())
@@ -672,50 +608,44 @@ public class ModifierKeyframeMaps extends ValueGroup
 
         MapType map = data.asMap();
 
+        Set<String> compactInstances = legacyCompactInstances(map);
+
         if (map.has(EXPRESSIONS_KEY) && map.get(EXPRESSIONS_KEY).isMap())
         {
             for (Map.Entry<String, BaseType> entry : map.getMap(EXPRESSIONS_KEY))
             {
-                if (entry.getValue() != null && entry.getValue().isString() && !entry.getValue().asString().trim().isEmpty())
+                String path = migratedPath(entry.getKey(), compactInstances);
+
+                if (path != null && entry.getValue() != null && entry.getValue().isString() && !entry.getValue().asString().trim().isEmpty())
                 {
-                    this.expressions.put(entry.getKey(), entry.getValue().asString());
+                    this.expressions.put(path, entry.getValue().asString());
                 }
             }
         }
 
-        if (map.has(ACTIVE_BANKS_KEY) && map.get(ACTIVE_BANKS_KEY).isMap())
-        {
-            MapType banks = map.getMap(ACTIVE_BANKS_KEY);
-
-            for (Map.Entry<String, BaseType> entry : banks)
-            {
-                if (entry.getValue() != null && entry.getValue().isString())
-                {
-                    this.activeBanks.put(
-                        entry.getKey(),
-                        ModifierKeyframeBank.fromPathSegment(entry.getValue().asString())
-                    );
-                }
-            }
-        }
+        Map<String, MapType> loaded = new LinkedHashMap<>();
 
         for (Map.Entry<String, BaseType> entry : map)
         {
+            String key = entry.getKey();
+            String path = migratedPath(key, compactInstances);
+
+            if (path == null || LEGACY_ACTIVE_BANKS_KEY.equals(key) || EXPRESSIONS_KEY.equals(key) || !entry.getValue().isMap())
+            {
+                continue;
+            }
+
+            /* A channel the compact bank played replaces the one of the expanded bank it moves onto */
+            if (!loaded.containsKey(path) || !key.equals(path))
+            {
+                loaded.put(path, entry.getValue().asMap());
+            }
+        }
+
+        for (Map.Entry<String, MapType> entry : loaded.entrySet())
+        {
             String path = entry.getKey();
-
-            if (ACTIVE_BANKS_KEY.equals(path) || EXPRESSIONS_KEY.equals(path))
-            {
-                continue;
-            }
-
-            BaseType value = entry.getValue();
-
-            if (!value.isMap())
-            {
-                continue;
-            }
-
-            MapType channelMap = value.asMap();
+            MapType channelMap = entry.getValue();
             String typeKey = channelMap.getString("type");
 
             if (!KeyframeFactories.FACTORIES.containsKey(typeKey))
@@ -735,6 +665,46 @@ public class ModifierKeyframeMaps extends ValueGroup
             this.channels.put(path, channel);
             this.add(channel);
         }
+    }
+
+    /**
+     * The instances whose keys played from the compact bank, from a save made while that bank existed: their channels move to the
+     * expanded bank when they are read. The other instances played the expanded bank, so their compact channels were never seen.
+     */
+    private static Set<String> legacyCompactInstances(MapType map)
+    {
+        Set<String> instances = new HashSet<>();
+
+        if (map.has(LEGACY_ACTIVE_BANKS_KEY) && map.get(LEGACY_ACTIVE_BANKS_KEY).isMap())
+        {
+            for (Map.Entry<String, BaseType> entry : map.getMap(LEGACY_ACTIVE_BANKS_KEY))
+            {
+                if (entry.getValue() != null && entry.getValue().isString()
+                    && ModifierKeyframePaths.LEGACY_COMPACT_SEGMENT.equals(entry.getValue().asString()))
+                {
+                    instances.add(entry.getKey());
+                }
+            }
+        }
+
+        return instances;
+    }
+
+    /**
+     * The path a saved path is read at: the same one, the expanded path of a compact channel whose instance played the compact
+     * bank, or {@code null} for a compact channel that was never played (dropped).
+     */
+    private static String migratedPath(String path, Set<String> compactInstances)
+    {
+        String instanceId = ModifierKeyframePaths.extractInstanceId(path);
+        String compact = ModifierKeyframePaths.instancePrefix(instanceId) + ModifierKeyframePaths.LEGACY_COMPACT_SEGMENT + "/";
+
+        if (instanceId.isEmpty() || !path.startsWith(compact))
+        {
+            return path;
+        }
+
+        return compactInstances.contains(instanceId) ? ModifierKeyframePaths.bankPrefix(instanceId) + path.substring(compact.length()) : null;
     }
 
     @Override

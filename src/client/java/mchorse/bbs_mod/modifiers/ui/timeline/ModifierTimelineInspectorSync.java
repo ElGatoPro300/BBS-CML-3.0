@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -305,9 +304,6 @@ final class ModifierTimelineInspectorSync
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         float tick = (float) this.view.resolveAnimatableTick(modifier);
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.EXPANDED
-            : maps.getActiveBank(instanceId);
         ModifierKeyframeContext context = this.host.getKeyframeContext();
 
         for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())
@@ -330,7 +326,7 @@ final class ModifierTimelineInspectorSync
 
             token.append('P').append(Float.floatToIntBits(
                 ModifierKeyframeResolver.resolveFloat(
-                    context, maps, ModifierKeyframePaths.phaseBindingPath(instanceId, bank, bindingId), tick, 0F
+                    context, maps, ModifierKeyframePaths.phaseBindingPath(instanceId, bindingId), tick, 0F
                 )
             ));
 
@@ -343,7 +339,7 @@ final class ModifierTimelineInspectorSync
 
                 token.append('p').append(bone).append('=').append(Float.floatToIntBits(
                     ModifierKeyframeResolver.resolveFloat(
-                        context, maps, ModifierKeyframePaths.phaseBindingBonePath(instanceId, bank, bindingId, bone), tick, 0F
+                        context, maps, ModifierKeyframePaths.phaseBindingBonePath(instanceId, bindingId, bone), tick, 0F
                     )
                 ));
             }
@@ -357,7 +353,7 @@ final class ModifierTimelineInspectorSync
 
                 token.append('W').append(channelId).append('=').append(Float.floatToIntBits(
                     ModifierKeyframeResolver.resolveFloat(
-                        context, maps, ModifierKeyframePaths.replayChannelPath(instanceId, bank, bindingId, channelId), tick, 1F
+                        context, maps, ModifierKeyframePaths.replayChannelPath(instanceId, bindingId, channelId), tick, 1F
                     )
                 ));
             }

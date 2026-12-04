@@ -42,7 +42,7 @@ public final class ModifierKeyframeCompanionMove
             return;
         }
 
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
         Set<String> skip = excludePaths == null ? Set.of() : excludePaths;
 
         maps.forEachPath(path ->

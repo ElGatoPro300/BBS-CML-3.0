@@ -31,25 +31,8 @@ public final class ModifierTargetWeights
         Set<String> formTargets
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return resolve(context, maps, instanceId, bank, limbPath, tick, formTargets);
-    }
-
-    public static float resolve(
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
-        String limbPath,
-        float tick,
-        Set<String> formTargets
-    )
-    {
         float formDefault = formDefaultWeight(formTargets, limbPath);
-        String path = ModifierKeyframePaths.targetPath(instanceId, bank, limbPath);
+        String path = ModifierKeyframePaths.targetPath(instanceId, limbPath);
         float weight = clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
         ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
 
@@ -71,28 +54,10 @@ public final class ModifierTargetWeights
         return targets.contains(limbPath) ? 1F : 0F;
     }
 
-    /**
-     * Canonical limb paths to evaluate when baking playhead weights into the
-     * instance target set (instance members + keyed {@code targets/} channels).
-     */
     public static Set<String> collectCandidatePaths(
         Set<String> formTargets,
         ModifierKeyframeMaps maps,
         String instanceId
-    )
-    {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return collectCandidatePaths(formTargets, maps, instanceId, bank);
-    }
-
-    public static Set<String> collectCandidatePaths(
-        Set<String> formTargets,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank
     )
     {
         Set<String> out = new HashSet<>();
@@ -110,9 +75,9 @@ public final class ModifierTargetWeights
             }
         }
 
-        if (maps != null && instanceId != null && !instanceId.isEmpty() && bank != null)
+        if (maps != null && instanceId != null && !instanceId.isEmpty())
         {
-            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
             maps.forEachPath((path) ->
             {

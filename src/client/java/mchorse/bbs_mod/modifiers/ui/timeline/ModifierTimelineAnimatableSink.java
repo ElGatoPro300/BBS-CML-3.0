@@ -4,7 +4,6 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.film.variables.VariableReferences;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -644,8 +643,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     private void pinTargetSiblings(KeyframeChannel channel, String limbPath, float tick, boolean notify)
     {
         String instanceId = this.modifier.instanceId.get();
-        ModifierKeyframeBank bank = this.maps.getActiveBank(instanceId);
-        KeyframeChannel<?> parent = this.maps.get(ModifierKeyframePaths.path(instanceId, bank, "enabled"));
+        KeyframeChannel<?> parent = this.maps.get(ModifierKeyframePaths.path(instanceId, "enabled"));
 
         if (parent == null || parent.isEmpty())
         {
@@ -713,30 +711,28 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     private String resolveWritePath(String paramId)
     {
         String instanceId = this.modifier.instanceId.get();
-        ModifierKeyframeBank bank = this.maps.getActiveBank(instanceId);
-
         if (paramId.startsWith("mask/"))
         {
-            return ModifierKeyframePaths.maskPath(instanceId, bank, paramId.substring("mask/".length()));
+            return ModifierKeyframePaths.maskPath(instanceId, paramId.substring("mask/".length()));
         }
 
         if (paramId.startsWith("scope/"))
         {
-            return ModifierKeyframePaths.scopePath(instanceId, bank, paramId.substring("scope/".length()));
+            return ModifierKeyframePaths.scopePath(instanceId, paramId.substring("scope/".length()));
         }
 
         if (paramId.startsWith("targets/"))
         {
-            return ModifierKeyframePaths.targetPath(instanceId, bank, paramId.substring("targets/".length()));
+            return ModifierKeyframePaths.targetPath(instanceId, paramId.substring("targets/".length()));
         }
 
         if (ModifierKeyframePaths.isFloatCompanionParam(paramId))
         {
             /* Relative per-target ids (<param>/limb|bindings/…) are already encoded after the bank. */
-            return ModifierKeyframePaths.bankPrefix(instanceId, bank) + paramId;
+            return ModifierKeyframePaths.bankPrefix(instanceId) + paramId;
         }
 
-        return ModifierKeyframePaths.path(instanceId, bank, paramId);
+        return ModifierKeyframePaths.path(instanceId, paramId);
     }
 
     @SuppressWarnings("rawtypes")
