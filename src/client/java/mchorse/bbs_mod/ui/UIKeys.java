@@ -2573,11 +2573,15 @@ public class UIKeys
     public static final IKey CML2_MIGRATION_CANCELLED = L10n.lang("bbs.ui.cml2_migration.cancelled");
     public static final IKey CML2_MIGRATION_DONE = L10n.lang("bbs.ui.cml2_migration.done");
     public static final IKey CML2_MIGRATION_FAILED = L10n.lang("bbs.ui.cml2_migration.failed");
+    public static final IKey CML2_MIGRATION_FILMS_IN = L10n.lang("bbs.ui.cml2_migration.films_in");
     public static final IKey CML2_MIGRATION_FOUND = L10n.lang("bbs.ui.cml2_migration.found");
-    public static final IKey CML2_MIGRATION_INCLUDE_AMBIGUOUS = L10n.lang("bbs.ui.cml2_migration.include_ambiguous");
     public static final IKey CML2_MIGRATION_NONE_FOUND = L10n.lang("bbs.ui.cml2_migration.none_found");
     public static final IKey CML2_MIGRATION_OPEN = L10n.lang("bbs.ui.cml2_migration.open");
     public static final IKey CML2_MIGRATION_PROCEED = L10n.lang("bbs.ui.cml2_migration.proceed");
+    public static final IKey CML2_MIGRATION_SELECT_ALL = L10n.lang("bbs.ui.cml2_migration.select_all");
+    public static final IKey CML2_MIGRATION_SELECT_NONE = L10n.lang("bbs.ui.cml2_migration.select_none");
+    public static final IKey CML2_MIGRATION_UNVERSIONED = L10n.lang("bbs.ui.cml2_migration.unversioned");
+    public static final KeyCollection CML2_MIGRATION_PRESET_TYPE = new KeyCollection("bbs.ui.cml2_migration.type.^");
     public static final IKey CML2_MIGRATION_PROGRESS = L10n.lang("bbs.ui.cml2_migration.progress");
     public static final IKey CML2_MIGRATION_RESCAN = L10n.lang("bbs.ui.cml2_migration.rescan");
     public static final IKey CML2_MIGRATION_SCANNING = L10n.lang("bbs.ui.cml2_migration.scanning");

@@ -1,6 +1,6 @@
 # CML 2 preset conversion — blueprint
 
-> **Status:** **Plan signed off in conversation (2026-12-05). F1 to F3 implemented (✅ in section 4); F4 pending.** One phase per request. Read from the code of 2.2 (`BBS-CML-EDITION`) and of 3.0; **no real 2.2 preset was available**.
+> **Status:** **Plan signed off in conversation (2026-12-05). All phases (F1 to F4) implemented (✅ in section 4); the in-game check is pending.** One phase per request. Read from the code of 2.2 (`BBS-CML-EDITION`) and of 3.0; **no real 2.2 preset was available**.
 
 ## 1. Problem
 
@@ -34,4 +34,11 @@ The converter of the dashboard only converts films. Presets of 2.2 are in the sa
 | **F1** ✅ | `PresetDetector`, `PosePresetMigrator`, `KeyframePresetMigrator` (pure domain, `film/converter/domain/presets`), not used by the window yet. | A plain Java check; the build passes. |
 | **F2** ✅ | Clips (camera, screen and actions), body parts, animation states; shape keys need nothing; the pose color in films. | A plain Java check; the build passes. |
 | **F3** ✅ | Guns converted; textures need nothing; particle layouts left out. | A plain Java check; the build passes. |
-| **F4** | The list with ticks in the window, file reading and backups, strings in the 22 languages. | A 2.2 preset is converted and used in game. |
+| **F4** ✅ | The list with ticks in the window, file reading and backups, strings in the 22 languages. | A 2.2 preset is converted and used in game. |
+
+## 5. In-game check
+
+- The window lists films by world and presets by type; unversioned presets start unticked.
+- Converting one preset leaves the other files untouched, and its original is in `settings/_cml2_preset_backups`.
+- A converted pose and keyframe preset works on a converted film (colors, bone tracks); the pose lists refresh without restarting.
+- Films still convert as before, from the welcome screen too.

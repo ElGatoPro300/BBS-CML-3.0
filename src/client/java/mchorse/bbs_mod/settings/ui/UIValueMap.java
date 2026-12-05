@@ -277,7 +277,7 @@ public class UIValueMap
 
                     if (context != null)
                     {
-                        UIOverlay.addOverlay(context, new UICml2MigrationOverlay(), 360, 230);
+                        UIOverlay.addOverlay(context, new UICml2MigrationOverlay(), UICml2MigrationOverlay.WIDTH, UICml2MigrationOverlay.HEIGHT);
                     }
                 });
 
