@@ -633,8 +633,9 @@ public class UIVariablesTimelinePanel extends UIElement
 
         if (store != null)
         {
-            menu.action(Icons.ADD, UIKeys.FILM_VARIABLES_ADD, () -> this.actions.add(store, VariableKind.FLOAT, group));
-            menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_ADD_GROUP, () -> this.actions.addGroup(store));
+            /* Below the default order, so they are listed above the entries of the keyframes */
+            menu.action(Icons.ADD, UIKeys.FILM_VARIABLES_ADD, () -> this.actions.add(store, VariableKind.FLOAT, group)).order(-2);
+            menu.action(Icons.FOLDER, UIKeys.FILM_VARIABLES_ADD_GROUP, () -> this.actions.addGroup(store)).order(-2);
         }
     }
 
