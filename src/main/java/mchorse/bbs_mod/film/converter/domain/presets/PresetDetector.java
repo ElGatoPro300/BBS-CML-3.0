@@ -141,6 +141,27 @@ public final class PresetDetector
         return found != Kind.LEGACY && preset.has("modifier_keyframes") ? Kind.MODERN : found;
     }
 
+    /** @param preset the content of a gun preset */
+    public static Kind gun(MapType preset)
+    {
+        Kind found = Kind.INVALID;
+
+        for (String key : GunPresetMigrator.FORMS)
+        {
+            if (preset.get(key) instanceof MapType form && !form.getString("id").isEmpty())
+            {
+                found = join(found, form(form));
+            }
+        }
+
+        if (GunPresetMigrator.UNREAD.stream().anyMatch(preset::has))
+        {
+            return Kind.LEGACY;
+        }
+
+        return preset.has("projectileTransform") ? join(found, Kind.AMBIGUOUS) : found;
+    }
+
     private static Kind form(MapType form)
     {
         String id = form.getString("id");
