@@ -1,6 +1,6 @@
 # Wave shapes of Texture Transition — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-05). F1 to F3 implemented (✅ in section 5), the in-game checklist of section 6 pending; F4 needs its own design.** One phase per request. Written from a read of the code; nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-05). F1 to F3 and F4a implemented (✅ in section 5), F4b pending, the in-game checklist of section 6 pending.** One phase per request. Written from a read of the code; nothing run in game.
 > Related: [texture-modifiers-blueprint.md](texture-modifiers-blueprint.md) (the Texture Transition modifier, the owner box of D-X7 and the pose snapshots).
 
 ## 1. Problem
@@ -24,7 +24,12 @@ A keyed **wave shape** on the modifier:
 | D-W1 | **Square is a cube**: it bounds the depth too, as the sphere does. |
 | D-W2 | **No migration**: every transition becomes a sphere. The modifier has not been in a public release. |
 | D-W3 | **The shape is held** from key to key, with no morph from one into another: a morph would find a new wave on every step. |
-| D-W4 | **Custom texture** (F4) is designed apart. Open: the image as a silhouette that grows with the wave, or as a gray map of the order in which texels change. |
+| D-W4 | **Custom texture** (F4) is a fourth shape: the image is a **silhouette that grows** with the wave, not a map of the order of the texels. |
+| D-W5 | A texel is part of the silhouette by its **luminance times its alpha**, as in the Texture shape of the color mask; the bar is low (0.05), so any color but black counts. |
+| D-W6 | **Outer outline** from the center of the image: holes and gaps are filled. A direction with nothing counts as a fifth of the longest one. The center of the image is the origin and its proportions are kept. |
+| D-W7 | **Depth is a held choice**: prism (default; depth counts as for the square), projection (depth left out) or revolve (the right half of the silhouette around the vertical axis). |
+| D-W8 | Controls: **rotation** and **width and height**, keyed and smooth. Only the share of width to height shows. The image is held from key to key. |
+| D-W9 | With no image, or one that cannot be read, the wave is a sphere. An animated image gives its first frame. |
 
 ## 4. Design
 
@@ -41,7 +46,14 @@ A keyed **wave shape** on the modifier:
 | **F1** ✅ | `TextureWaveShape` with the three distances; `TextureTweenMask` measures through it, still always as an ellipse, so nothing changes yet. | A plain Java check of the distances; the build passes. |
 | **F2** ✅ | The ratios of the box in `TextureSurface` and for the plane of an image; the shape in `TextureTweenStyle`; reach and wave cache keys by shape. | A sphere and a cube are not stretched on a tall model, billboards, mobs and body parts included, and end with the transition. Until F3 every transition is a sphere. |
 | **F3** ✅ | The keyed parameter (held), the inspector, the Variables target, strings in the 22 languages. | The shape is chosen and keyed in a film. |
-| **F4** | Custom texture, after its design. | — |
+| **F4a** ✅ | `WaveSilhouette` (outline and gauge), `WaveDepth` and `SilhouetteWave`, pure domain, not used by the generator yet. | A plain Java check; the build passes. |
+| **F4b** | The Texture shape: image, depth, rotation, width and height; the outline read once per image; reach and cache keys; the inspector, Variables, strings in the 22 languages. | A custom silhouette grows over a form in a film and ends with the transition. |
+
+### Notes for F4b
+
+- The silhouette is **not convex**: the reach cannot be taken from the corners of the faces only, as for the other shapes. Faces have to be sampled inside, or texels past the reach would all change at the very end.
+- The plane of an image measures `y` **down** and a box measures it up: the offset has to be turned over there, or the silhouette is upside down.
+- Check that the silhouette is not mirrored seen from the front of a model, and of a billboard.
 
 ## 6. In-game checklist (after F3)
 
