@@ -374,6 +374,72 @@ public class UIClips extends UIElement
         return (int) (this.scale.to(value));
     }
 
+    /* What the timeline toolbar does, shared with the keys */
+
+    public ClipTimelineActions getActions()
+    {
+        return this.actions;
+    }
+
+    /** Whether the timeline itself, rather than an embedded editor, takes actions. */
+    public boolean canUseTimeline()
+    {
+        return this.delegate.canUseKeybinds() && !this.hasEmbeddedView();
+    }
+
+    public boolean canEdit()
+    {
+        return this.canEditTimeline();
+    }
+
+    public Clip getEditedClip()
+    {
+        return this.delegate.getClip();
+    }
+
+    public void deselect()
+    {
+        this.pickClip(null);
+    }
+
+    public void viewAll()
+    {
+        this.resetView();
+    }
+
+    public void copySelection()
+    {
+        if (this.copyPasteController.copy())
+        {
+            UIUtils.playClick();
+        }
+    }
+
+    public void cutSelection()
+    {
+        if (this.copyPasteController.cut(this.actions::removeSelected))
+        {
+            UIUtils.playClick();
+        }
+    }
+
+    public void pasteAtPlayhead()
+    {
+        if (this.copyPasteController.paste(this.toGraphX(this.delegate.getCursor()), this.area.my()))
+        {
+            UIUtils.playClick();
+        }
+    }
+
+    public void openPresetsAtPlayhead()
+    {
+        if (this.copyPasteController.canPreviewPresets())
+        {
+            this.copyPasteController.openPresets(this.getContext(), this.toGraphX(this.delegate.getCursor()), this.area.my());
+            UIUtils.playClick();
+        }
+    }
+
     public void setLoopMin()
     {
         this.loopMin = this.delegate.getCursor();

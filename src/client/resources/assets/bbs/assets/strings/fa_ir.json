@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "ریپلی",
     "bbs.ui.timeline_toolbar.select": "انتخاب",
     "bbs.ui.timeline_toolbar.tracks": "ترک‌ها",
+    "bbs.ui.timeline_toolbar.transform": "ترنسفورم",
     "bbs.ui.trackpad.global_amplifier": "دامنه به‌روز شد، ضریب جدید %.2f است",
     "bbs.ui.transforms.context.copy": "کپی تبدیل‌ها",
     "bbs.ui.transforms.context.invert": "وارونه کردن تبدیل‌ها",

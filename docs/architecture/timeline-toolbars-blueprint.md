@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -124,7 +124,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 | **TB2** ✅ | Items, sections, bar, menus, host; mounted on the replay timeline with Replay and History | Menus work on all four docks (set by value) | High |
 | **TB3** ✅ | `KeyframeSections` (Add, Edit, Select, Keyframes, Tracks) with the actions that need no mode; missing key combos | Replay timeline covered without modes | Medium |
 | **TB4** ✅ | Mount on embedded clip views, envelope, POV clips, modifiers, variables, animation states | Every timeline of section 4 has its sections | Medium |
-| **TB5** | Clip sections for camera and action timelines, swapped with the embedded view | Clip toolbar complete without modes | Medium |
+| **TB5** ✅ | Clip sections for camera and action timelines, swapped with the embedded view | Clip toolbar complete without modes | Medium |
 | **TB6** | Mode interface and controller; insert, duplicate, paste | Preview, confirm, cancel | High |
 | **TB7** | Select same, previous / next, pick track, place clip, loop marker, hints for stack and scale time | All timeline modes | High |
 | **TB8** | Actor section and viewport point mode | Add and move a replay from the viewport | Medium |
@@ -178,3 +178,10 @@ For TB4: `UIKeyframes#getTick` is the pointer, only the film editors return the 
 - The clip panel bar only shows over an embedded keyframe editor; TB5 gives the clip timeline its own sections.
 - `UIClips` asks its delegate, not its parent, for its panel: it now sits inside the content of the toolbar.
 - Modifiers and variables have no Tracks section (D5), so exit track stays in their context menu.
+
+**TB5.** `sections/ClipSections`: Replay (with the looping submenu), Add, Edit, Select, Transform and History for camera and action timelines; `UIClipsPanel` swaps them with the keyframe sections of an embedded editor, and the dock follows (camera, action or replay).
+
+- Add by type, from a recording and microphone put the clip at the playhead (the recorder asks as before). **TB7** turns them into the clip placement mode and brings back "add at cursor" and "add at tick", which need it.
+- Loop markers are set at the playhead; the marker mode is TB7.
+- Clip types of 3.0 are grouped like 2.2; types in no group go to Extras (camera) or Other (action).
+- Lock is a row 2.2 does not have.

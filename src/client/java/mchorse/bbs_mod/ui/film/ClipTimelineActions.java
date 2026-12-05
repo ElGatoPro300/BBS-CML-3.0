@@ -366,39 +366,89 @@ public class ClipTimelineActions
 
                 menu.action(Icons.EDITOR, IKey.constant(form == null ? "-" : form.getFormIdOrName()), () ->
                 {
-                    KeyframeClip clip = new KeyframeClip();
+                    KeyframeClip clip = createReplayClip(replay);
 
-                    clip.fov.insert(0, 50D);
-
-                    clip.x.copyKeyframes(replay.keyframes.x);
-                    clip.y.copyKeyframes(replay.keyframes.y);
-                    clip.z.copyKeyframes(replay.keyframes.z);
-
-                    clip.yaw.copyKeyframes(replay.keyframes.yaw);
-                    clip.pitch.copyKeyframes(replay.keyframes.pitch);
-
-                    for (Keyframe<Double> keyframe : clip.yaw.getKeyframes())
-                    {
-                        keyframe.setValue(180D + keyframe.getValue());
-                        // keyframe.setLy(180F + keyframe.getLy());
-                        // keyframe.setRy(180F + keyframe.getRy());
-                    }
-
-                    double size = Math.max(
-                        clip.x.getLength(),
-                        Math.max(
-                            clip.y.getLength(),
-                            Math.max(
-                                clip.z.getLength(),
-                                Math.max(clip.yaw.getLength(), clip.pitch.getLength())
-                            )
-                        )
-                    );
-
-                    this.addClip(clip, this.host.fromGraphX(mouseX), this.host.fromLayerY(mouseY), (int) size);
+                    this.addClip(clip, this.host.fromGraphX(mouseX), this.host.fromLayerY(mouseY), clip.duration.get());
                 });
             }
         });
+    }
+
+    /** A camera keyframe clip with the path of the recording, as long as it. */
+    private static KeyframeClip createReplayClip(Replay replay)
+    {
+        KeyframeClip clip = new KeyframeClip();
+
+        clip.fov.insert(0, 50D);
+
+        clip.x.copyKeyframes(replay.keyframes.x);
+        clip.y.copyKeyframes(replay.keyframes.y);
+        clip.z.copyKeyframes(replay.keyframes.z);
+
+        clip.yaw.copyKeyframes(replay.keyframes.yaw);
+        clip.pitch.copyKeyframes(replay.keyframes.pitch);
+
+        for (Keyframe<Double> keyframe : clip.yaw.getKeyframes())
+        {
+            keyframe.setValue(180D + keyframe.getValue());
+        }
+
+        double size = Math.max(
+            clip.x.getLength(),
+            Math.max(clip.y.getLength(), Math.max(clip.z.getLength(), Math.max(clip.yaw.getLength(), clip.pitch.getLength())))
+        );
+
+        clip.duration.set((int) size);
+
+        return clip;
+    }
+
+    /* Adding without pointing: at the playhead, on the first layer with room */
+
+    public void addAtPlayhead(Link type)
+    {
+        Clip clip = this.host.getFactory().create(type);
+
+        if (clip instanceof CameraClip cameraClip)
+        {
+            cameraClip.fromCamera(this.host.getDelegate().getCamera());
+        }
+
+        this.addAtPlayhead(clip, BBSSettings.getDefaultDuration());
+    }
+
+    public void addFromReplayAtPlayhead(Replay replay)
+    {
+        KeyframeClip clip = createReplayClip(replay);
+
+        this.addAtPlayhead(clip, Math.max(1, clip.duration.get()));
+    }
+
+    private void addAtPlayhead(Clip clip, int duration)
+    {
+        int tick = this.host.getDelegate().getCursor();
+
+        clip.layer.set(0);
+        clip.tick.set(tick);
+        clip.duration.set(duration);
+
+        this.addClip(clip, tick, this.host.getClips().findFreeLayer(clip), duration);
+    }
+
+    public void fadeIn()
+    {
+        Clip clip = this.host.getDelegate().getClip();
+
+        clip.envelope.fadeIn.set((float) Math.max(0, this.host.getDelegate().getCursor() - clip.tick.get()));
+        this.host.getDelegate().fillData();
+    }
+
+    public void fadeOut()
+    {
+        Clip clip = this.host.getDelegate().getClip();
+
+        clip.envelope.fadeOut.set((float) Math.max(0, clip.tick.get() + clip.duration.get() - this.host.getDelegate().getCursor()));
+        this.host.getDelegate().fillData();
     }
 
     private List<Clip> getUnlockedSelection()

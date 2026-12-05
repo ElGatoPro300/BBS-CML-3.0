@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "เล่นซ้ำ",
     "bbs.ui.timeline_toolbar.select": "เลือก",
     "bbs.ui.timeline_toolbar.tracks": "แทร็ก",
+    "bbs.ui.timeline_toolbar.transform": "แปลงร่าง",
     "bbs.ui.trackpad.global_amplifier": "ได้อัปเดตค่าแอมพลิจูดแล้ว โดยค่าตัวคูณใหม่คือ %.2f",
     "bbs.ui.transforms.context.copy": "คัดลอกการเปลี่ยนแปลง",
     "bbs.ui.transforms.context.invert": "การแปลงกลับด้าน",

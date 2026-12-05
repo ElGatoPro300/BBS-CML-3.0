@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.data.Position;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.film.toolbar.TimelineToolbarHost;
+import mchorse.bbs_mod.ui.film.toolbar.sections.ClipSections;
 import mchorse.bbs_mod.ui.film.toolbar.sections.TimelineSections;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -31,6 +33,8 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     public UIFilmPanel filmPanel;
 
     private final TimelineToolbarHost toolbar;
+    private boolean toolbarBuilt;
+    private UIElement toolbarEmbedded;
 
     private UIClip panel;
     private boolean hasClips;
@@ -45,8 +49,8 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
         this.filmPanel = panel;
         this.clips = new UIClips(this, factory);
 
-        /* The clip timeline has no sections yet, so the bar only shows over an embedded keyframe editor */
-        this.toolbar = new TimelineToolbarHost(this, ValueTimelineToolbarDocks.REPLAY, TimelineSections.embedded(panel, this::getEmbeddedKeyframes));
+        /* The sections depend on the factory and the film, so they are built when the panel is first drawn */
+        this.toolbar = new TimelineToolbarHost(this, ValueTimelineToolbarDocks.CAMERA, List.of());
         this.toolbar.setTimelineVisible(false);
         this.toolbar.getContent().add(this.clips.full(this.toolbar.getContent()));
     }
@@ -59,8 +63,36 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     @Override
     public void render(UIContext context)
     {
-        this.toolbar.setTimelineVisible(this.timelineVisible && this.clips.isVisible() && this.getEmbeddedKeyframes() != null);
+        this.updateToolbar();
         this.toolbar.render(context, () -> UIClipsPanel.super.render(context));
+    }
+
+    /** The bar shows the sections of what the timeline shows: its clips or an embedded keyframe editor. */
+    private void updateToolbar()
+    {
+        UIElement embedded = this.clips.getEmbeddedView();
+        boolean loaded = this.filmPanel.getData() != null;
+
+        if (loaded && (!this.toolbarBuilt || embedded != this.toolbarEmbedded))
+        {
+            this.toolbarBuilt = true;
+            this.toolbarEmbedded = embedded;
+
+            if (embedded instanceof UIKeyframeEditor)
+            {
+                this.toolbar.setPanel(ValueTimelineToolbarDocks.REPLAY, TimelineSections.embedded(this.filmPanel, this::getEmbeddedKeyframes));
+            }
+            else
+            {
+                String dock = this.clips.getFactory() == BBSMod.getFactoryCameraClips() ? ValueTimelineToolbarDocks.CAMERA : ValueTimelineToolbarDocks.ACTION;
+
+                this.toolbar.setPanel(dock, ClipSections.build(this));
+            }
+        }
+
+        boolean supported = embedded == null || embedded instanceof UIKeyframeEditor;
+
+        this.toolbar.setTimelineVisible(loaded && supported && this.timelineVisible && this.clips.isVisible());
     }
 
     public UIClipsPanel target(UIElement target)

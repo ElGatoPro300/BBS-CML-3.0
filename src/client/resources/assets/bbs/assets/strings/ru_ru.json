@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "Повтор",
     "bbs.ui.timeline_toolbar.select": "Выбрать",
     "bbs.ui.timeline_toolbar.tracks": "Треки",
+    "bbs.ui.timeline_toolbar.transform": "Трансформация",
     "bbs.ui.trackpad.global_amplifier": "Размах был обновлена, новый коэффициент %.2f",
     "bbs.ui.transforms.context.copy": "Скопировать трансформации",
     "bbs.ui.transforms.context.invert": "Инвертировать трансформации",

@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "التشغيل",
     "bbs.ui.timeline_toolbar.select": "اختر",
     "bbs.ui.timeline_toolbar.tracks": "المسارات",
+    "bbs.ui.timeline_toolbar.transform": "تحويل",
     "bbs.ui.trackpad.global_amplifier": "تم تحديث السعة، العامل الجديد هو %.2f",
     "bbs.ui.transforms.context.copy": "نسخ التحولات",
     "bbs.ui.transforms.context.invert": "عكس التحولات",

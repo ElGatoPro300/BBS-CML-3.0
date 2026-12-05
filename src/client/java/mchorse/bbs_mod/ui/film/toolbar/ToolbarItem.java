@@ -4,7 +4,6 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -13,7 +12,7 @@ import java.util.function.Supplier;
 public class ToolbarItem
 {
     private final IKey label;
-    private final List<ToolbarItem> children = new ArrayList<>();
+    private Supplier<List<ToolbarItem>> children = List::of;
     private Runnable action;
     private Icon icon;
     private KeyCombo shortcut;
@@ -35,7 +34,19 @@ public class ToolbarItem
     {
         ToolbarItem item = new ToolbarItem(label, null);
 
-        item.children.addAll(List.of(items));
+        List<ToolbarItem> children = List.of(items);
+
+        item.children = () -> children;
+
+        return item;
+    }
+
+    /** A submenu whose rows change while the toolbar lives, asked for when they are needed. */
+    public static ToolbarItem submenu(IKey label, Supplier<List<ToolbarItem>> items)
+    {
+        ToolbarItem item = new ToolbarItem(label, null);
+
+        item.children = items;
 
         return item;
     }
@@ -103,7 +114,7 @@ public class ToolbarItem
 
     public boolean hasChildren()
     {
-        return !this.children.isEmpty();
+        return !this.getChildren().isEmpty();
     }
 
     public boolean hasAction()
@@ -133,7 +144,7 @@ public class ToolbarItem
 
     public List<ToolbarItem> getChildren()
     {
-        return this.children;
+        return this.children.get();
     }
 
     public IKey getDisabledReason()

@@ -13,7 +13,7 @@ import java.util.List;
 public class TimelineToolbarHost
 {
     private final UIElement owner;
-    private final String panelId;
+    private String panelId;
     private final UIElement content = new UIElement();
     private final UITimelineToolbar toolbar = new UITimelineToolbar();
     private boolean timelineVisible = true;
@@ -38,6 +38,14 @@ public class TimelineToolbarHost
     public void setSections(List<ToolbarSection> sections)
     {
         this.toolbar.setSections(sections);
+    }
+
+    /** For a host whose content changes: the sections of what it shows now and the dock they are saved under. */
+    public void setPanel(String panelId, List<ToolbarSection> sections)
+    {
+        this.panelId = panelId;
+        this.toolbar.setSections(sections);
+        this.update();
     }
 
     public void setTimelineVisible(boolean visible)

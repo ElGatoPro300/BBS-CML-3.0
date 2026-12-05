@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "Újrajátszás",
     "bbs.ui.timeline_toolbar.select": "Kijelölés",
     "bbs.ui.timeline_toolbar.tracks": "Sávok",
+    "bbs.ui.timeline_toolbar.transform": "Átalakítás",
     "bbs.ui.trackpad.global_amplifier": "Frissített amplitúdó, az új szorzó: %.2f",
     "bbs.ui.transforms.context.copy": "Átalakítások másolása",
     "bbs.ui.transforms.context.invert": "Invert transzformációk",

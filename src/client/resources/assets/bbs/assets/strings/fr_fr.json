@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "Lecture",
     "bbs.ui.timeline_toolbar.select": "Sélection",
     "bbs.ui.timeline_toolbar.tracks": "Pistes",
+    "bbs.ui.timeline_toolbar.transform": "Transformation",
     "bbs.ui.trackpad.global_amplifier": "Amplitude détectée, le nouveau facteur est %.2f",
     "bbs.ui.transforms.context.copy": "Copier les transformations",
     "bbs.ui.transforms.context.invert": "Inverser les transformations",

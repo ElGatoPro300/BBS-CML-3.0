@@ -296,13 +296,13 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Menus (G4) + form/film strips (G5/G7); horizontal pref `gizmo_toolbar_horizontal` |
 | ✅ | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Shared under `ui/film/controller/` (G4); form + future film reuse |
 | 🔳 | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Missing |
-| 🟨 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/`* (`TimelineToolbar`, docks, wiring, interactions) | Keyframe sections on the replay, embedded clip, modifiers, variables and animation state timelines (TB1–TB4); clip sections, actor section, modes and dock drag pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
+| 🟨 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/`* (`TimelineToolbar`, docks, wiring, interactions) | Sections on every keyframe timeline and on the camera and action clip timelines (TB1–TB5); actor section, modes and dock drag pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
 | 🟨 | Timeline toolbar: clip placement interaction | `ClipPlacementInteractionState`, `UIClipPlacementInteraction` | No toolbar mode, but the capability exists in `ClipTimelineActions`: add at cursor / at tick / on top, and clips from a player recording |
 | 🟨 | Timeline toolbar: keyframe insert / duplicate / paste | `Keyframe*InteractionState`, `UIKeyframe*Interaction` | No toolbar mode; shared `UIKeyframes` has copy / paste (`UICopyPasteController`, paste at cursor), stack keyframes, spread, scale time and context-menu actions |
 | 🟨 | Timeline toolbar: select same / neighbor keyframes | `KeyframeSelect*InteractionState` | No toolbar mode; `KeyframesContextAndKeys` has select same, left / right, previous / next, whole track and track left / right as keys and context actions |
 | 🟨 | Timeline toolbar: loop marker mode | `LoopMarkerInteractionState`, `UILoopMarkerInteraction` | No toolbar mode; loop min / max set by keybinds (`LOOPING_SET_MIN` / `MAX`) and the region is drawn on the timeline (`ClipTimelineRenderer`) |
 | 🔳 | Timeline toolbar: viewport interaction mode overlay | `UIInteractionModeOverlay`, `UIViewportInteraction` | Missing |
-| 🟨 | Timeline toolbar docks persistence | `ValueTimelineToolbarDocks`, `TimelineToolbarDock*` | Value and geometry (TB1), read by every keyframe toolbar (TB4); drag and layout presets are TB9 — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
+| 🟨 | Timeline toolbar docks persistence | `ValueTimelineToolbarDocks`, `TimelineToolbarDock*` | Value and geometry (TB1), read by every timeline toolbar (TB5); drag and layout presets are TB9 — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
 | ✅ | Form-editor gizmo toolbar value | `ValueFormEditorGizmoToolbar` | Landed (G4); form strip mount Block M / G5 — see below |
 | ✅ | Fullscreen playback bar | `UIFilmFullscreenPlaybackBar` | Present |
 | ✅ | Placement gizmo 2D (image/subtitle overlays) | 2.2 placeables / 3.0 `ui/film/gizmo/*` | Present (3.0 peel) |
@@ -413,7 +413,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Horizontal clip editor | `editorHorizontalClipEditor` | Present |
 | 🔳 | Global clip panels | `editorGlobalClipPanels` | Missing |
 | 🔳 | Embedded keyframe side panel | `editorEmbeddedKeyframeSidePanel` | Missing |
-| 🟨 | Timeline toolbar enable flag | `editorTimelineToolbar` | Setting and warning in (TB1), applied to every keyframe timeline toolbar (TB4); clip timelines pending (TB5) — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
+| 🟨 | Timeline toolbar enable flag | `editorTimelineToolbar` | Setting and warning in (TB1), applied to every timeline toolbar (TB5) — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
 | 🟨 | Anchored replays panel + height | `editorAnchoredReplaysPanel*` | Replaced by the shared film dock: Actors is the dockable `replaysList` panel (drag, split, stack, hide); there is no separate anchored-panel setting |
 | ✅ | Separate replay properties panel | `editorSeparateReplayPropertiesPanel` | Properties is its own dock panel by default; opt-in `editor.merge_replay_properties` merges it into Actors (list on top, persisted divider, position restored on unmerge) — [replay-panels-merge-blueprint.md](../architecture/replay-panels-merge-blueprint.md) (M0–M5; in-game check by the developer) |
 | 🔳 | Replay HUD (enable / position / display name) | `editorReplayHud*` | Missing |

@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "ری پلے",
     "bbs.ui.timeline_toolbar.select": "انتخاب",
     "bbs.ui.timeline_toolbar.tracks": "ٹریکس",
+    "bbs.ui.timeline_toolbar.transform": "تبدیلی",
     "bbs.ui.trackpad.global_amplifier": "ایمپلی ٹیوڈ اپ ڈیٹ؛ نیا فیکٹر %.2f ہے",
     "bbs.ui.transforms.context.copy": "ٹرانسفارمیشنز نقل کریں",
     "bbs.ui.transforms.context.invert": "تبدیلیوں کو الٹ دیں۔",

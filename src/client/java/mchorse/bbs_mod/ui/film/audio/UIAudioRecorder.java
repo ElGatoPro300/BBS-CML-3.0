@@ -66,23 +66,25 @@ public class UIAudioRecorder extends UIElement
 
     public static void addOption(UIFilmPanel filmPanel, ContextMenuManager menu)
     {
+        menu.action(Icons.SOUND, UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE, () -> prompt(filmPanel));
+    }
+
+    /** Asks for the name of the file and records into it. */
+    public static void prompt(UIFilmPanel filmPanel)
+    {
         UIContext context = filmPanel.getContext();
         String timestampFilename = StringUtils.createTimestampFilename();
         String value = lastInput.isEmpty() ? timestampFilename : lastInput;
+        UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
+            UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE_TITLE,
+            UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE_DESCRIPTION,
+            (t) -> launchRecorder(filmPanel, context, t.isEmpty() ? timestampFilename : t, value)
+        );
 
-        menu.action(Icons.SOUND, UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE, () ->
-        {
-            UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
-                UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE_TITLE,
-                UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE_DESCRIPTION,
-                (t) -> launchRecorder(filmPanel, context, t.isEmpty() ? timestampFilename : t, value)
-            );
+        panel.text.setText(value);
+        panel.text.path();
 
-            panel.text.setText(value);
-            panel.text.path();
-
-            UIOverlay.addOverlay(context, panel);
-        });
+        UIOverlay.addOverlay(context, panel);
     }
 
     private static void launchRecorder(UIFilmPanel filmPanel, UIContext context, String targetName, String initialValue)

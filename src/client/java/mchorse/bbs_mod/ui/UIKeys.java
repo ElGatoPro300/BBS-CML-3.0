@@ -637,6 +637,7 @@ public class UIKeys
     public static final IKey TIMELINE_TOOLBAR_KEYFRAMES = L10n.lang("bbs.ui.timeline_toolbar.keyframes");
     public static final IKey TIMELINE_TOOLBAR_TRACKS = L10n.lang("bbs.ui.timeline_toolbar.tracks");
     public static final IKey KEYFRAMES_KEYS_SELECT_COLUMN = L10n.lang("bbs.ui.keyframes.keys.select_column");
+    public static final IKey TIMELINE_TOOLBAR_TRANSFORM = L10n.lang("bbs.ui.timeline_toolbar.transform");
     public static final IKey TIMELINE_TOOLBAR_HISTORY = L10n.lang("bbs.ui.timeline_toolbar.history");
     public static final IKey FILM_CONTROLLER_KEYS_RESTART_ACTIONS = L10n.lang("bbs.ui.film.controller.keys.restart_actions");
     public static final IKey FILM_CONTROLLER_KEYS_START_RECORDING = L10n.lang("bbs.ui.film.controller.keys.start_recording");

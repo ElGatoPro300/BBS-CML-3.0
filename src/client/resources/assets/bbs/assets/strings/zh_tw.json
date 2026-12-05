@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "重播",
     "bbs.ui.timeline_toolbar.select": "選擇",
     "bbs.ui.timeline_toolbar.tracks": "軌道",
+    "bbs.ui.timeline_toolbar.transform": "變換",
     "bbs.ui.trackpad.global_amplifier": "已更新增量，新系數為 %.2f",
     "bbs.ui.transforms.context.copy": "拷貝變換",
     "bbs.ui.transforms.context.invert": "逆變換",

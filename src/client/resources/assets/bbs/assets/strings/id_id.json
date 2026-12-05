@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "Putar ulang",
     "bbs.ui.timeline_toolbar.select": "Pilih",
     "bbs.ui.timeline_toolbar.tracks": "Trek",
+    "bbs.ui.timeline_toolbar.transform": "Transformasi",
     "bbs.ui.trackpad.global_amplifier": "Updated amplitude, new factor is %.2f",
     "bbs.ui.transforms.context.copy": "Salin transformasi",
     "bbs.ui.transforms.context.invert": "Balikkan transformasi",

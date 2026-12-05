@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "재생",
     "bbs.ui.timeline_toolbar.select": "선택",
     "bbs.ui.timeline_toolbar.tracks": "트랙",
+    "bbs.ui.timeline_toolbar.transform": "변환",
     "bbs.ui.trackpad.global_amplifier": "Updated amplitude, new factor is %.2f",
     "bbs.ui.transforms.context.copy": "변환 복사",
     "bbs.ui.transforms.context.invert": "변환 반전",

@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "Wiedergabe",
     "bbs.ui.timeline_toolbar.select": "Auswählen",
     "bbs.ui.timeline_toolbar.tracks": "Spuren",
+    "bbs.ui.timeline_toolbar.transform": "Verwandeln",
     "bbs.ui.trackpad.global_amplifier": "Aktualisierte Amplitude, neuer Faktor ist %2f",
     "bbs.ui.transforms.context.copy": "Transformationen kopieren",
     "bbs.ui.transforms.context.invert": "Transformationen umkehren",

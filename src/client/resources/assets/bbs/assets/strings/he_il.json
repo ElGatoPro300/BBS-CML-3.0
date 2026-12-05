@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "הפעלה",
     "bbs.ui.timeline_toolbar.select": "בחירה",
     "bbs.ui.timeline_toolbar.tracks": "רצועות",
+    "bbs.ui.timeline_toolbar.transform": "שינוי צורה",
     "bbs.ui.trackpad.global_amplifier": "משרעת מעודכנת, גורם חדש הוא %.2f",
     "bbs.ui.transforms.context.copy": "העתק טרנספורמציות",
     "bbs.ui.transforms.context.invert": "הפוך טרנספורמציות",

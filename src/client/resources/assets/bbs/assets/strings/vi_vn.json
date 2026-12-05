@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "Phát lại",
     "bbs.ui.timeline_toolbar.select": "Chọn",
     "bbs.ui.timeline_toolbar.tracks": "Rãnh",
+    "bbs.ui.timeline_toolbar.transform": "chuyển đổi",
     "bbs.ui.trackpad.global_amplifier": "Cập nhật, Mới là %.2f",
     "bbs.ui.transforms.context.copy": "Sao chép Biến đổi",
     "bbs.ui.transforms.context.invert": "Đảo ngược các phép biến đổi",

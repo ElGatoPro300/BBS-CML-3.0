@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "Oynatma",
     "bbs.ui.timeline_toolbar.select": "Seç",
     "bbs.ui.timeline_toolbar.tracks": "İzler",
+    "bbs.ui.timeline_toolbar.transform": "Dönüştür",
     "bbs.ui.trackpad.global_amplifier": "Büyüklük güncellendi, yeni faktör artık %.2f",
     "bbs.ui.transforms.context.copy": "Dönüşümü kopyala",
     "bbs.ui.transforms.context.invert": "Dönüşümleri tersine çevir",

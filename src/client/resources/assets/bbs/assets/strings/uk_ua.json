@@ -4255,6 +4255,7 @@
     "bbs.ui.timeline_toolbar.replay": "Повтор",
     "bbs.ui.timeline_toolbar.select": "Виділення",
     "bbs.ui.timeline_toolbar.tracks": "Доріжки",
+    "bbs.ui.timeline_toolbar.transform": "Перетворення",
     "bbs.ui.trackpad.global_amplifier": "Оновлена амплітуда, новий коефіцієнт становить %.2f",
     "bbs.ui.transforms.context.copy": "Скопіювати трансформації",
     "bbs.ui.transforms.context.invert": "Інверсні перетворення",
