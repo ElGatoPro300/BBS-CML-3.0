@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.converter.domain.presets;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.converter.domain.forms.PoseTransformMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.SurfaceEffectsMigrator;
 import mchorse.bbs_mod.film.converter.domain.math.SecondaryRotationMigration;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
@@ -46,7 +47,7 @@ public final class KeyframePresetMigrator
 
             if (track instanceof MapType channel)
             {
-                values(channel, context);
+                PoseTransformMigrator.track(channel, context);
             }
 
             result.put(key, track);
@@ -56,25 +57,5 @@ public final class KeyframePresetMigrator
         SecondaryRotationMigration.apply(result, context);
 
         return result;
-    }
-
-    private static void values(MapType channel, MigrationContext context)
-    {
-        String type = channel.getString("type");
-
-        for (BaseType data : channel.getList("keyframes"))
-        {
-            if (data instanceof MapType key && key.get("value") instanceof MapType value)
-            {
-                if (type.equals("pose"))
-                {
-                    PoseTransformMigrator.pose(value, context);
-                }
-                else if (type.equals("pose_transform"))
-                {
-                    PoseTransformMigrator.migrate(value, context);
-                }
-            }
-        }
     }
 }

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.converter.domain.presets;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.converter.domain.forms.PoseTransformMigrator;
 import mchorse.bbs_mod.film.converter.domain.math.SecondaryRotationMigration;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 

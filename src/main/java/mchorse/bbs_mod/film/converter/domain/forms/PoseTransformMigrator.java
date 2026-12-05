@@ -1,4 +1,4 @@
-package mchorse.bbs_mod.film.converter.domain.presets;
+package mchorse.bbs_mod.film.converter.domain.forms;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -35,6 +35,45 @@ public final class PoseTransformMigrator
             if (bones.get(bone) instanceof MapType transform)
             {
                 migrate(transform, context);
+            }
+        }
+    }
+
+    /** Converts the poses of the static values of a form, whatever the layer they are in. */
+    public static void form(MapType form, MigrationContext context)
+    {
+        for (String key : form.keys())
+        {
+            if (form.get(key) instanceof MapType value && value.get("pose") instanceof MapType)
+            {
+                pose(value, context);
+            }
+        }
+    }
+
+    /** Converts the keys of a track of poses or of bone transforms, in place; other tracks are left alone. */
+    public static void track(MapType channel, MigrationContext context)
+    {
+        String type = channel.getString("type");
+        boolean pose = type.equals("pose");
+
+        if (!pose && !type.equals("pose_transform"))
+        {
+            return;
+        }
+
+        for (BaseType data : channel.getList("keyframes"))
+        {
+            if (data instanceof MapType key && key.get("value") instanceof MapType value)
+            {
+                if (pose)
+                {
+                    pose(value, context);
+                }
+                else
+                {
+                    migrate(value, context);
+                }
             }
         }
     }

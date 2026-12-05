@@ -1,6 +1,6 @@
 # CML 2 preset conversion — blueprint
 
-> **Status:** **Plan signed off in conversation (2026-12-05). F1 implemented (✅ in section 4); F2 to F4 pending.** One phase per request. Read from the code of 2.2 (`BBS-CML-EDITION`) and of 3.0; **no real 2.2 preset was available**.
+> **Status:** **Plan signed off in conversation (2026-12-05). F1 and F2 implemented (✅ in section 4); F3 and F4 pending.** One phase per request. Read from the code of 2.2 (`BBS-CML-EDITION`) and of 3.0; **no real 2.2 preset was available**.
 
 ## 1. Problem
 
@@ -21,13 +21,14 @@ The converter of the dashboard only converts films. Presets of 2.2 are in the sa
 - A pose bone of 2.2 may store `color` as a map; 3.0 reads a number and gets white. It also stores paint, glow and texture blend, which 3.0 keeps in modifiers: they are dropped and reported.
 - Keyframe presets name pose bone tracks `pose:<bone>`; 3.0 names them `pose.bones.<bone>`.
 - Paint and glow tracks need the form they are on to be combined: dropped from keyframe presets and reported.
-- **Open:** the film converter does not convert the `color` of pose bones either (`FormMigrator`, pose tracks). Not part of this series.
+- The film converter had the same `color` gap: fixed in F2 (`PoseTransformMigrator`, used by forms, replay tracks and presets). **Films converted before that keep white bones**; they have to be converted again from their backup.
+- Shape key presets have the same format in 2.2 and 3.0: nothing to convert.
 
 ## 4. Phases
 
 | Phase | Scope | Done when |
 |---|---|---|
 | **F1** ✅ | `PresetDetector`, `PosePresetMigrator`, `KeyframePresetMigrator` (pure domain, `film/converter/domain/presets`), not used by the window yet. | A plain Java check; the build passes. |
-| **F2** | Clips, body parts, animation states, shape keys. | — |
+| **F2** ✅ | Clips (camera, screen and actions), body parts, animation states; shape keys need nothing; the pose color in films. | A plain Java check; the build passes. |
 | **F3** | Textures, guns, particles: check what needs converting. | — |
 | **F4** | The list with ticks in the window, file reading and backups, strings in the 22 languages. | A 2.2 preset is converted and used in game. |

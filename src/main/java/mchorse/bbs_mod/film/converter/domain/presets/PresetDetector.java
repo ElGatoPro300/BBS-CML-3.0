@@ -3,6 +3,8 @@ package mchorse.bbs_mod.film.converter.domain.presets;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.FilmDetector.Kind;
+import mchorse.bbs_mod.film.converter.domain.clips.ScreenEffectsConsolidator;
+import mchorse.bbs_mod.film.converter.domain.forms.PoseTransformMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.SurfaceEffectsMigrator;
 import mchorse.bbs_mod.film.converter.domain.replays.PoseToLimbsMigrator;
 
@@ -66,6 +68,103 @@ public final class PresetDetector
                         found = join(found, transform(value));
                     }
                 }
+            }
+        }
+
+        return found;
+    }
+
+    /** @param preset the content of a clip preset */
+    public static Kind clips(MapType preset)
+    {
+        Kind found = Kind.INVALID;
+
+        for (BaseType data : preset.getList("clips"))
+        {
+            if (!(data instanceof MapType clip))
+            {
+                continue;
+            }
+
+            String type = clip.getString("type").replaceFirst("^bbs:", "");
+            boolean placed = type.equals("subtitle") || type.equals("image") || type.equals("video");
+
+            if (ScreenEffectsConsolidator.isScreenClipType(type) && !type.equals("effects"))
+            {
+                found = join(found, Kind.LEGACY);
+            }
+            else if (placed)
+            {
+                found = join(found, clip.has("placement") ? Kind.MODERN : Kind.LEGACY);
+            }
+            else
+            {
+                found = join(found, Kind.AMBIGUOUS);
+            }
+        }
+
+        return found;
+    }
+
+    /** @param preset the content of a body part preset */
+    public static Kind bodyParts(MapType preset)
+    {
+        if (!preset.has("body_parts"))
+        {
+            return preset.get("form") instanceof MapType form ? form(form) : Kind.INVALID;
+        }
+
+        Kind found = Kind.INVALID;
+
+        for (BaseType data : preset.getList("body_parts"))
+        {
+            if (data instanceof MapType part && part.get("form") instanceof MapType form)
+            {
+                found = join(found, form(form));
+            }
+        }
+
+        return found;
+    }
+
+    /** @param preset the content of an animation state preset */
+    public static Kind animationState(MapType preset)
+    {
+        if (!(preset.get("properties") instanceof MapType properties))
+        {
+            return Kind.INVALID;
+        }
+
+        Kind found = join(keyframes(properties), Kind.AMBIGUOUS);
+
+        /* Only version 3 states have modifiers */
+        return found != Kind.LEGACY && preset.has("modifier_keyframes") ? Kind.MODERN : found;
+    }
+
+    private static Kind form(MapType form)
+    {
+        String id = form.getString("id");
+
+        if ((!id.isEmpty() && !id.contains(":")) || form.has("bodyParts") || SurfaceEffectsMigrator.FIELDS.stream().anyMatch(form::has))
+        {
+            return Kind.LEGACY;
+        }
+
+        Kind found = Kind.AMBIGUOUS;
+
+        for (String key : form.keys())
+        {
+            if (form.get(key) instanceof MapType value && value.get("pose") instanceof MapType)
+            {
+                found = join(found, pose(value));
+            }
+        }
+
+        for (BaseType data : form.getList("parts"))
+        {
+            if (data instanceof MapType part && part.get("form") instanceof MapType child)
+            {
+                found = join(found, form(child));
             }
         }
 
