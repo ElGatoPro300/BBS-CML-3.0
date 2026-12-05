@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Панель гизмо",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Перетаскивайте, чтобы изменить порядок кнопок гизмо в окне просмотра фильма. Щёлкните правой кнопкой, чтобы скрыть или показать кнопку",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Горизонтальная панель гизмо",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "При включении (по умолчанию) кнопки режимов гизмо расположены горизонтально в верхней части окна просмотра фильма. Отключите, чтобы вернуть прежнюю вертикальную колонку слева",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Размещает кнопки гизмо в ряд вверху окна просмотра фильма вместо колонки слева",
     "bbs.config.gizmos.gizmo_trackball_scale": "Размер шара трекбола",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Множитель размера шара трекбола для свободного вращения в центре гизмо (1 = минимальный, 5 = максимальный)",
     "bbs.config.gizmos.gizmo_translate_speed": "Скорость перемещения гизмо",

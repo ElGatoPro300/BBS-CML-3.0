@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "نوار ابزار گیزمو",
     "bbs.config.gizmos.gizmo_toolbar-comment": "برای تغییر ترتیب دکمه‌های گیزمو در ویوپورت بکشید. راست‌کلیک برای مخفی یا نمایش دکمه",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "نوار ابزار Gizmo افقی",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "وقتی فعال است (پیش‌فرض)، دکمه‌های حالت Gizmo در یک ردیف افقی در امتداد بالای درگاه نمای فیلم قرار می‌گیرند. برای ستون عمودی قبلی در سمت چپ غیرفعال کنید",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "دکمه‌های گیزمو را به‌جای ستونی در سمت چپ، در یک ردیف بالای ویوپورت فیلم قرار می‌دهد",
     "bbs.config.gizmos.gizmo_trackball_scale": "اندازه کره trackball",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "ضریب اندازه کره چرخش آزاد وسط گیزمو (۱ = کوچک‌ترین، ۵ = بزرگ‌ترین)",
     "bbs.config.gizmos.gizmo_translate_speed": "سرعت جابه‌جایی گیزمو",

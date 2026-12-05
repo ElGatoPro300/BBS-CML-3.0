@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Gizmo paneli",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Film viewport-da gizmo düymələrinin sırasını dəyişmək üçün sürükləyin. Gizlətmək/göstərmək üçün sağ klik.",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Üfüqi gizmo paneli",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Aktiv olanda (standart) gizmo düymələri film viewport-un yuxarısında üfüqi cərgədədir. Söndürün: sol tərəfdə şaquli sütun.",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Gizmo düymələrini solda sütun əvəzinə film görünüş pəncərəsinin yuxarısında cərgə ilə yerləşdirir",
     "bbs.config.gizmos.gizmo_trackball_scale": "Trackball sphere size",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Size multiplier for the free-rotate trackball sphere at the center of the gizmo (1 = smallest, 5 = largest)",
     "bbs.config.gizmos.gizmo_translate_speed": "Gizmo hərəkət sürəti",

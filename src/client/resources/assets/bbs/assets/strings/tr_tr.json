@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Gizmo araç çubuğu",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Film görünüm portundaki gizmo düğmelerini yeniden sıralamak için sürükleyin. Bir düğmeyi gizlemek veya göstermek için sağ tıklayın",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Yatay gizmo araç çubuğu",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Etkinleştirildiğinde (varsayılan), gizmo modu düğmeleri, film görüntüleme alanının üst kısmı boyunca yatay bir sırada bulunur. Soldaki önceki dikey sütun için devre dışı bırakın",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Gizmo düğmelerini soldaki sütun yerine film görüntüleme alanının üstünde bir sıraya yerleştirir",
     "bbs.config.gizmos.gizmo_trackball_scale": "İztopu küre boyutu",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Gimmo'nun merkezindeki serbest dönen iztopu küresi için boyut çarpanı (1 = en küçük, 5 = en büyük)",
     "bbs.config.gizmos.gizmo_translate_speed": "Gizmo hareket hızı",

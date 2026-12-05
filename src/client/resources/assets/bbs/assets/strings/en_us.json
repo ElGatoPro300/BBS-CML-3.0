@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Gizmo toolbar",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Drag to reorder gizmo buttons in the film viewport. Right-click a button to hide or show it",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Horizontal gizmo toolbar",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "When enabled (default), gizmo mode buttons sit in a horizontal row along the top of the film viewport. Disable for the previous vertical column on the left",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Places the gizmo buttons in a row along the top of the film viewport instead of a column on its left",
     "bbs.config.gizmos.gizmo_trackball_scale": "Trackball sphere size",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Size multiplier for the free-rotate trackball sphere at the center of the gizmo (1 = smallest, 5 = largest)",
     "bbs.config.gizmos.gizmo_translate_speed": "Gizmo translate speed",

@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "小工具工具栏",
     "bbs.config.gizmos.gizmo_toolbar-comment": "拖动以重新排序影片视口中的小控件按钮。右键单击按钮可隐藏或显示它",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "水平小工具栏",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "启用后（默认），小工具模式按钮位于影片视口顶部的水平行中。禁用左侧上一个垂直列",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "将小工具按钮排成一行放在影片视口顶部，而不是放在左侧的列中",
     "bbs.config.gizmos.gizmo_trackball_scale": "轨迹球球尺寸",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "小控件中心的自由旋转轨迹球球体的尺寸乘数（1 = 最小，5 = 最大）",
     "bbs.config.gizmos.gizmo_translate_speed": "小发明移动速度",

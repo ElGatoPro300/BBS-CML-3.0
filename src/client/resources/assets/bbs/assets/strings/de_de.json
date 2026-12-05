@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Gizmo-Symbolleiste",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Ziehen Sie, um die Gizmo-Schaltflächen im Filmansichtsfenster neu anzuordnen. Klicken Sie mit der rechten Maustaste auf eine Schaltfläche, um sie auszublenden oder anzuzeigen",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Horizontale Gizmo-Symbolleiste",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Wenn diese Option aktiviert ist (Standardeinstellung), befinden sich die Schaltflächen für den Gizmo-Modus in einer horizontalen Reihe oben im Filmansichtsfenster. Für die vorherige vertikale Spalte links deaktivieren",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Ordnet die Gizmo-Schaltflächen in einer Reihe oben im Filmansichtsfenster an statt in einer Spalte links daneben",
     "bbs.config.gizmos.gizmo_trackball_scale": "Größe der Trackball-Kugel",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Größenmultiplikator für die frei drehbare Trackball-Kugel in der Mitte des Gizmos (1 = kleinste, 5 = größte)",
     "bbs.config.gizmos.gizmo_translate_speed": "Gizmo-Bewegungsgeschwindigkeit",

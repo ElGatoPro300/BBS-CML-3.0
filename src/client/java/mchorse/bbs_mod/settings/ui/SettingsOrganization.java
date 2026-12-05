@@ -63,7 +63,7 @@ public final class SettingsOrganization
         )),
         Map.entry("gizmos", List.of(
             new Subcategory("general", UIKeys.CONFIG_SUB_GIZMO_GENERAL, List.of(
-                "gizmos", "gizmos_world_rendering", "gizmo_toolbar", "form_gizmo_toolbar",
+                "gizmos", "gizmos_world_rendering", "gizmo_toolbar", "gizmo_toolbar_horizontal", "form_gizmo_toolbar",
                 "gizmo_default_mode", "gizmo_style", "gizmo_hide_inactive_handles",
                 "screen_clip_gizmo", "pose_pre_keyframes"
             )),

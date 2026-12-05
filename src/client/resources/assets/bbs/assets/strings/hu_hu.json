@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Gizmo eszköztár",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Húzza át a gizmogombok átrendezéséhez a filmnézetben. Kattintson a jobb gombbal egy gombra annak elrejtéséhez vagy megjelenítéséhez",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Vízszintes gizmo eszköztár",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Ha engedélyezve van (alapértelmezett), a gizmo mód gombjai vízszintes sorban helyezkednek el a film nézetablakának tetején. Letiltása az előző függőleges oszlopnál a bal oldalon",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "A gizmo gombjait a film nézetablakának tetején sorba rendezi a bal oldali oszlop helyett",
     "bbs.config.gizmos.gizmo_trackball_scale": "Trackball gömb mérete",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Méretszorzó a szabadon forgó hanyattegér-gömbhöz a gizmo közepén (1 = legkisebb, 5 = legnagyobb)",
     "bbs.config.gizmos.gizmo_translate_speed": "Gizmo mozgási sebesség",

@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "شريط أدوات جيزمو",
     "bbs.config.gizmos.gizmo_toolbar-comment": "اسحب لإعادة ترتيب أزرار الأداة في إطار عرض الفيلم. انقر بزر الماوس الأيمن فوق الزر لإخفائه أو إظهاره",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "شريط الأدوات الأفقي",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "عند التمكين (افتراضي)، تستقر أزرار وضع الأداة في صف أفقي على طول الجزء العلوي من إطار عرض الفيلم. قم بتعطيل العمود الرأسي السابق على اليسار",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "يضع أزرار أداة التحكم في صف أعلى منفذ عرض الفيلم بدلاً من عمود على يساره",
     "bbs.config.gizmos.gizmo_trackball_scale": "حجم كرة التتبع",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "مضاعف الحجم لكرة التتبع ذات الدوران الحر في مركز الأداة (1 = الأصغر، 5 = الأكبر)",
     "bbs.config.gizmos.gizmo_translate_speed": "سرعة تحرك الأداة",

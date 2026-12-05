@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "סרגל גיזמו",
     "bbs.config.gizmos.gizmo_toolbar-comment": "גרור לסידור מחדש של כפתורי הגיזמו בתצוגת הסרט. לחיצה ימנית להסתרה או הצגה",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "סרגל גיזמו אופקי",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "כשמופעל (ברירת מחדל), כפתורי מצב הגיזמו בשורה אופקית בראש תצוגת הסרט. כבוי: עמודה אנכית משמאל",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "מציב את כפתורי הגיזמו בשורה בראש תצוגת הסרט במקום בעמודה משמאלה",
     "bbs.config.gizmos.gizmo_trackball_scale": "גודל כדור ה-trackball",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "מכפיל גודל לכדור הסיבוב החופשי במרכז הגיזמו (1 = הקטן ביותר, 5 = הגדול ביותר)",
     "bbs.config.gizmos.gizmo_translate_speed": "מהירות הזזת גיזמו",

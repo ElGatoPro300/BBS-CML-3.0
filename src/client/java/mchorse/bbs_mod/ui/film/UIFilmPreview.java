@@ -289,9 +289,15 @@ public class UIFilmPreview extends UIElement
         }
     }
 
+    /* Asked for while the preview is still being built, before the gizmo bar exists */
+    private int getLaneWidth()
+    {
+        return this.gizmoToolbar == null ? FilmGizmoToolbar.SIDEBAR_WIDTH : this.gizmoToolbar.getLaneWidth();
+    }
+
     public int getViewportWidth()
     {
-        return Math.max(1, this.area.w - FilmGizmoToolbar.SIDEBAR_WIDTH);
+        return Math.max(1, this.area.w - this.getLaneWidth());
     }
 
     public int getViewportHeight()
@@ -385,7 +391,7 @@ public class UIFilmPreview extends UIElement
         Area area = new Area();
 
         area.setSize(size.x, size.y);
-        area.setPos(this.area.x + FilmGizmoToolbar.SIDEBAR_WIDTH + (w - area.w) / 2, this.area.y + (h - area.h) / 2);
+        area.setPos(this.area.x + this.getLaneWidth() + (w - area.w) / 2, this.area.y + (h - area.h) / 2);
 
         return area;
     }
@@ -425,6 +431,7 @@ public class UIFilmPreview extends UIElement
     public void render(UIContext context)
     {
         this.strip.update();
+        this.gizmoToolbar.update();
 
         Texture texture = BBSRendering.getTexture();
         Area area = this.getViewport();

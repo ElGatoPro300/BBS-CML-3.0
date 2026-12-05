@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Thanh công cụ Gizmo",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Kéo để sắp xếp lại các nút gizmo trong khung xem phim. Bấm chuột phải vào nút để ẩn hoặc hiển thị nó",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Thanh công cụ gizmo ngang",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Khi được bật (mặc định), các nút chế độ gizmo nằm ở hàng ngang dọc theo đầu khung xem phim. Vô hiệu hóa cho cột dọc trước bên trái",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Đặt các nút gizmo thành một hàng ở đầu khung xem phim thay vì một cột bên trái",
     "bbs.config.gizmos.gizmo_trackball_scale": "Kích thước quả cầu trackball",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Hệ số nhân kích thước cho quả cầu trackball xoay tự do ở trung tâm của gizmo (1 = nhỏ nhất, 5 = lớn nhất)",
     "bbs.config.gizmos.gizmo_translate_speed": "Tốc độ di chuyển Gizmo",

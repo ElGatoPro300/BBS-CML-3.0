@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Bilah alat alat",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Seret untuk menyusun ulang tombol alat di area pandang film. Klik kanan tombol untuk menyembunyikan atau menampilkannya",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Bilah alat alat horizontal",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Saat diaktifkan (default), tombol mode gizmo berada dalam baris horizontal di sepanjang bagian atas area pandang film. Nonaktifkan untuk kolom vertikal sebelumnya di sebelah kiri",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Menempatkan tombol gizmo dalam satu baris di bagian atas area pandang film, bukan dalam kolom di sebelah kirinya",
     "bbs.config.gizmos.gizmo_trackball_scale": "Ukuran bola trackball",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Pengganda ukuran untuk bola trackball yang berputar bebas di tengah alat (1 = terkecil, 5 = terbesar)",
     "bbs.config.gizmos.gizmo_translate_speed": "Kecepatan gerak alat",

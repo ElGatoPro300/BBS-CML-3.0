@@ -135,6 +135,7 @@ public class BBSSettings {
 	/** 1..20; neutral 5 matches baseline translate drag (2.2). */
 	public static ValueInt gizmoTranslateSpeed;
 	public static ValueGizmoToolbar editorGizmoToolbar;
+	public static ValueBoolean editorGizmoToolbarHorizontal;
 	public static ValueBoolean editorScreenClipGizmo;
 	public static ValueFormEditorGizmoToolbar editorFormGizmoToolbar;
 	public static ValueBoolean hideInactiveHandles;
@@ -627,6 +628,8 @@ public class BBSSettings {
 		gizmoDefaultMode = builder.getInt("gizmo_default_mode", 3, 0, 4);
 		gizmoTranslateSpeed = builder.getInt("gizmo_translate_speed", 5, 1, 20);
 		builder.register(editorGizmoToolbar = new ValueGizmoToolbar("gizmo_toolbar"));
+		/* 2.2 starts horizontal; 3.0 keeps its column unless asked */
+		editorGizmoToolbarHorizontal = builder.getBoolean("gizmo_toolbar_horizontal", false);
 		editorScreenClipGizmo = builder.getBoolean("screen_clip_gizmo", true);
 		builder.register(editorFormGizmoToolbar = new ValueFormEditorGizmoToolbar("form_gizmo_toolbar"));
 		hideInactiveHandles = builder.getBoolean("gizmo_hide_inactive_handles", true);

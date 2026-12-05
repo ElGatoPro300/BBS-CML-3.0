@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Gizmo ٹول بار",
     "bbs.config.gizmos.gizmo_toolbar-comment": "فلم ویو پورٹ میں گیزمو بٹنوں کو دوبارہ ترتیب دینے کے لیے گھسیٹیں۔ کسی بٹن کو چھپانے یا دکھانے کے لیے دائیں کلک کریں۔",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "افقی گیزمو ٹول بار",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "فعال ہونے پر (ڈیفالٹ)، گیزمو موڈ کے بٹن فلم ویو پورٹ کے اوپری حصے میں افقی قطار میں بیٹھتے ہیں۔ بائیں جانب پچھلے عمودی کالم کے لیے غیر فعال کریں۔",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "گیزمو کے بٹن بائیں کالم کے بجائے فلم ویو پورٹ کے اوپر ایک قطار میں رکھتا ہے",
     "bbs.config.gizmos.gizmo_trackball_scale": "ٹریک بال کے دائرے کا سائز",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "گیزمو کے مرکز میں ٹریک بال کے فری روٹیٹ اسفیئر کے لیے سائز ضرب (1 = سب سے چھوٹا، 5 = سب سے بڑا)",
     "bbs.config.gizmos.gizmo_translate_speed": "Gizmo حرکت کی رفتار",

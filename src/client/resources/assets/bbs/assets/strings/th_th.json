@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "แถบเครื่องมือ Gizmo",
     "bbs.config.gizmos.gizmo_toolbar-comment": "ลากเพื่อจัดลำดับปุ่ม Gizmo ใหม่ในวิวพอร์ตภาพยนตร์ คลิกขวาที่ปุ่มเพื่อซ่อนหรือแสดง",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "แถบเครื่องมือ Gizmo แนวนอน",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "เมื่อเปิดใช้งาน (ค่าเริ่มต้น) ปุ่มโหมด Gizmo จะเรียงเป็นแถวแนวนอนที่ด้านบนของวิวพอร์ตภาพยนตร์ ปิดใช้งานสำหรับคอลัมน์แนวตั้งก่อนหน้าทางด้านซ้าย",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "วางปุ่ม Gizmo เป็นแถวที่ด้านบนของวิวพอร์ตภาพยนตร์ แทนคอลัมน์ทางด้านซ้าย",
     "bbs.config.gizmos.gizmo_trackball_scale": "ขนาดทรงกลมแทร็กบอล",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "ตัวคูณขนาดสำหรับแทร็กบอลทรงกลมที่หมุนอย่างอิสระที่กึ่งกลางของ Gizmo (1 = เล็กที่สุด 5 = ใหญ่ที่สุด)",
     "bbs.config.gizmos.gizmo_translate_speed": "ความเร็วในการเคลื่อนที่ของกิสโม่",

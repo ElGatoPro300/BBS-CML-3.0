@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Barra de ferramentas do Gizmo",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Arraste para reordenar os botões do gizmo na janela de visualização do filme. Clique com o botão direito em um botão para ocultá-lo ou exibi-lo",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Barra de ferramentas horizontal do gizmo",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Quando ativados (padrão), os botões do modo gizmo ficam em uma linha horizontal na parte superior da janela de visualização do filme. Desativar para a coluna vertical anterior à esquerda",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Coloca os botões do gizmo numa linha no topo da janela do filme em vez de numa coluna à esquerda",
     "bbs.config.gizmos.gizmo_trackball_scale": "Tamanho da esfera do trackball",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Multiplicador de tamanho para a esfera do trackball de rotação livre no centro da meta-alça (1 = menor, 5 = maior)",
     "bbs.config.gizmos.gizmo_translate_speed": "Velocidade de movimento do dispositivo",

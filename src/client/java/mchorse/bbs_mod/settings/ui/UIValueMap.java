@@ -12,6 +12,9 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.settings.values.ui.IIconToolbarValue;
+import mchorse.bbs_mod.settings.values.ui.ValueFormEditorGizmoToolbar;
+import mchorse.bbs_mod.settings.values.ui.ValueGizmoToolbar;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueModelDebug;
@@ -19,8 +22,10 @@ import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.settings.values.ui.ValueViewportToolbar;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.GizmoToolbarButtons;
 import mchorse.bbs_mod.ui.film.ViewportToolbarButtons;
 import mchorse.bbs_mod.ui.film.converter.UICml2MigrationOverlay;
+import mchorse.bbs_mod.ui.forms.editors.FormEditorGizmoToolbarButtons;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIDebugOverlayContextMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -44,6 +49,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.ClientFFmpegDownloader;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.OS;
@@ -58,6 +64,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 public class UIValueMap
 {
@@ -86,19 +93,25 @@ public class UIValueMap
         UIOverlay.addOverlay(toggle.getContext(), panel);
     }
 
+    /** The order editor of a bar of icons, the same one its overlay shows. */
+    private static List<UIElement> toolbarOrderUI(BaseValue value, IIconToolbarValue toolbar, Function<String, Icon> icons, Function<String, IKey> tooltips)
+    {
+        UIIconToolbarOrderEditor editor = new UIIconToolbarOrderEditor(toolbar, icons, tooltips, null);
+
+        editor.w(1F);
+
+        return Arrays.asList(UIValueFactory.column(editor, value));
+    }
+
     public static void setup()
     {
         register(ValueIKDebug.class, (value, ui) -> debugOverlayUI(value));
         register(ValuePhysicsDebug.class, (value, ui) -> debugOverlayUI(value));
 
-        register(ValueViewportToolbar.class, (value, ui) ->
-        {
-            UIIconToolbarOrderEditor editor = new UIIconToolbarOrderEditor(value, ViewportToolbarButtons::getIcon, ViewportToolbarButtons::getTooltip, null);
+        register(ValueGizmoToolbar.class, (value, ui) -> toolbarOrderUI(value, value, GizmoToolbarButtons::getIcon, GizmoToolbarButtons::getTooltip));
+        register(ValueFormEditorGizmoToolbar.class, (value, ui) -> toolbarOrderUI(value, value, FormEditorGizmoToolbarButtons::getIcon, FormEditorGizmoToolbarButtons::getTooltip));
 
-            editor.w(1F);
-
-            return Arrays.asList(UIValueFactory.column(editor, value));
-        });
+        register(ValueViewportToolbar.class, (value, ui) -> toolbarOrderUI(value, value, ViewportToolbarButtons::getIcon, ViewportToolbarButtons::getTooltip));
 
         register(ValueBoolean.class, (value, ui) ->
         {

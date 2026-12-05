@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "기즈모 도구 모음",
     "bbs.config.gizmos.gizmo_toolbar-comment": "필름 뷰포트에서 기즈모 버튼을 드래그하여 재정렬합니다. 버튼을 숨기거나 표시하려면 마우스 오른쪽 버튼을 클릭하세요.",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "수평 기즈모 도구 모음",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "활성화되면(기본값) 기즈모 모드 버튼이 필름 뷰포트 상단을 따라 가로줄에 배치됩니다. 왼쪽의 이전 수직 열에 대해 비활성화",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "기즈모 버튼을 왼쪽 세로 열 대신 필름 뷰포트 상단에 가로줄로 배치합니다",
     "bbs.config.gizmos.gizmo_trackball_scale": "트랙볼 구 크기",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "기즈모 중심에 있는 자유 회전 트랙볼 구의 크기 승수(1 = 최소, 5 = 최대)",
     "bbs.config.gizmos.gizmo_translate_speed": "기즈모 이동 속도",

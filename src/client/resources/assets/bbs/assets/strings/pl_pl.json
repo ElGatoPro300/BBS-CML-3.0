@@ -447,7 +447,7 @@
     "bbs.config.gizmos.gizmo_toolbar": "Pasek narzędzi Gizmo",
     "bbs.config.gizmos.gizmo_toolbar-comment": "Przeciągnij, aby zmienić kolejność przycisków gadżetów w oknie podglądu filmu. Kliknij przycisk prawym przyciskiem myszy, aby go ukryć lub pokazać",
     "bbs.config.gizmos.gizmo_toolbar_horizontal": "Poziomy pasek narzędzi metauchwytów",
-    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Po włączeniu (domyślnie) przyciski trybu gadżetów są umieszczone w poziomym rzędzie wzdłuż górnej krawędzi okna kliszy. Wyłącz dla poprzedniej pionowej kolumny po lewej stronie",
+    "bbs.config.gizmos.gizmo_toolbar_horizontal-comment": "Umieszcza przyciski gizmo w rzędzie u góry okna filmu zamiast w kolumnie po jego lewej stronie",
     "bbs.config.gizmos.gizmo_trackball_scale": "Rozmiar kuli trackballa",
     "bbs.config.gizmos.gizmo_trackball_scale-comment": "Mnożnik rozmiaru swobodnie obracającej się kuli trackballa w środku gadżetu (1 = najmniejszy, 5 = największy)",
     "bbs.config.gizmos.gizmo_translate_speed": "Prędkość poruszania się Gizmo",
