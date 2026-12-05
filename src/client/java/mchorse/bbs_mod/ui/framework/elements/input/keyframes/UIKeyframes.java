@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.Operation;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -535,7 +536,7 @@ public class UIKeyframes extends UIElement
 
     public boolean shouldHighlightTrackPick(UIKeyframeSheet sheet)
     {
-        return this.trackPickHighlight != null && sheet != null && this.trackPickHighlight.test(sheet);
+        return this.interactions.highlights(sheet) || this.trackPickHighlight != null && sheet != null && this.trackPickHighlight.test(sheet);
     }
 
     public boolean tryTrackPick(UIKeyframeSheet sheet)
@@ -762,6 +763,11 @@ public class UIKeyframes extends UIElement
         context.batcher.unclip(context);
 
         this.interactions.renderHint(context, this.graphArea);
+
+        if (this.operations.getHint() != null)
+        {
+            ModifierTrackPickVisuals.renderHint(context, this.graphArea, this.operations.getHint());
+        }
 
         if (this.labelResizer.isVisible() && (this.labelResizer.area.isInside(context) || this.labelResizer.isDragging()))
         {

@@ -93,6 +93,33 @@ public class ClipTimelineActions
         this.showAddClips(context, this.checkSize(clip.tick.get(), clip.layer.get() + 1, clip.duration.get()));
     }
 
+    /** Tick, layer and duration of a new clip there, moved and shortened to leave the clips of the layer alone, or null. */
+    public Vector3i fit(int tick, int layer, int duration)
+    {
+        return this.checkSize(tick, layer, duration);
+    }
+
+    /** Opens the list of clip types to add one at a place. */
+    public void openPicker(Vector3i place)
+    {
+        this.showAddClips(this.host.getContext(), place);
+    }
+
+    public void add(Link type, Vector3i place)
+    {
+        this.addClip(type, place.x, place.y, place.z);
+    }
+
+    public int getReplayDuration(Replay replay)
+    {
+        return Math.max(1, createReplayClip(replay).duration.get());
+    }
+
+    public void addFromReplay(Replay replay, Vector3i place)
+    {
+        this.addClip(createReplayClip(replay), place.x, place.y, place.z);
+    }
+
     private Vector3i checkSize(int tick, int layer, int duration)
     {
         for (Clip clip : this.host.getClips().get())
@@ -401,38 +428,6 @@ public class ClipTimelineActions
         clip.duration.set((int) size);
 
         return clip;
-    }
-
-    /* Adding without pointing: at the playhead, on the first layer with room */
-
-    public void addAtPlayhead(Link type)
-    {
-        Clip clip = this.host.getFactory().create(type);
-
-        if (clip instanceof CameraClip cameraClip)
-        {
-            cameraClip.fromCamera(this.host.getDelegate().getCamera());
-        }
-
-        this.addAtPlayhead(clip, BBSSettings.getDefaultDuration());
-    }
-
-    public void addFromReplayAtPlayhead(Replay replay)
-    {
-        KeyframeClip clip = createReplayClip(replay);
-
-        this.addAtPlayhead(clip, Math.max(1, clip.duration.get()));
-    }
-
-    private void addAtPlayhead(Clip clip, int duration)
-    {
-        int tick = this.host.getDelegate().getCursor();
-
-        clip.layer.set(0);
-        clip.tick.set(tick);
-        clip.duration.set(duration);
-
-        this.addClip(clip, tick, this.host.getClips().findFreeLayer(clip), duration);
     }
 
     public void fadeIn()

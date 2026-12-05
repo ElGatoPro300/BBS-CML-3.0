@@ -4,13 +4,11 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UITransformKeyframeGraph;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.ui.utils.presets.UIPresetContextMenu;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.function.Supplier;
 
@@ -108,7 +106,7 @@ final class KeyframesContextAndKeys
             {
                 UIKeyframeSheet sheet = this.keyframes.getDopeSheet().getSheet(context.mouseY);
 
-                if (sheet != null && (KeyframeFactories.isNumeric(sheet.channel.getFactory()) || UITransformKeyframeGraph.supports(sheet)))
+                if (this.actions.canEditTrack(sheet))
                 {
                     menu.action(Icons.EDIT, UIKeys.KEYFRAMES_CONTEXT_EDIT_TRACK.format(sheet.title.get()), () -> this.keyframes.editSheet(sheet));
                 }

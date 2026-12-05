@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
@@ -35,6 +36,7 @@ final class KeyframesOperations
     private final Map<Keyframe, Float> scaleTicks = new HashMap<>();
 
     private boolean stacking;
+    private boolean hinted;
     private float stackOffset;
 
     KeyframesOperations(UIKeyframes keyframes)
@@ -161,13 +163,11 @@ final class KeyframesOperations
         if (keyframe == null)
         {
             UIContext context = this.keyframes.getContext();
-            UIKeyframeSheet sheet = graph.getSheet(context.mouseY);
-            KeyframeSegment segment = sheet.channel.find((float) this.keyframes.fromGraphX(context.mouseX));
 
-            if (segment != null)
+            keyframe = this.findNeighbor(graph.getSheet(context.mouseY), (float) this.keyframes.fromGraphX(context.mouseX), direction);
+
+            if (keyframe != null)
             {
-                keyframe = direction < 0 ? segment.a : segment.b;
-
                 graph.clearSelection();
                 graph.selectKeyframe(keyframe);
 
@@ -226,37 +226,118 @@ final class KeyframesOperations
         return best;
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    @SuppressWarnings("rawtypes")
+    Keyframe findNeighbor(UIKeyframeSheet sheet, float tick, int direction)
+    {
+        KeyframeSegment segment = sheet == null ? null : sheet.channel.find(tick);
+
+        return segment == null ? null : direction < 0 ? segment.a : segment.b;
+    }
+
     void selectSame()
     {
         UIContext context = this.keyframes.getContext();
-        IUIKeyframeGraph graph = this.keyframes.getGraph();
-        Pair<Keyframe, KeyframeType> keyframe = graph.findKeyframe(context.mouseX, context.mouseY);
 
-        if (keyframe != null)
+        this.selectSame(context.mouseX, context.mouseY, false, Window.isShiftPressed());
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    void selectSame(int mouseX, int mouseY, boolean trackOnly, boolean add)
+    {
+        IUIKeyframeGraph graph = this.keyframes.getGraph();
+        Pair<Keyframe, KeyframeType> keyframe = graph.findKeyframe(mouseX, mouseY);
+
+        if (keyframe == null)
         {
-            if (!Window.isShiftPressed())
+            return;
+        }
+
+        UIKeyframeSheet own = graph.getSheet(keyframe.a);
+
+        if (!add)
+        {
+            graph.clearSelection();
+        }
+
+        for (UIKeyframeSheet sheet : graph.getSheets())
+        {
+            if (trackOnly && sheet != own)
             {
-                graph.clearSelection();
+                continue;
             }
 
-            for (UIKeyframeSheet sheet : graph.getSheets())
+            List<Keyframe> list = sheet.channel.getList();
+
+            for (int i = 0; i < list.size(); i++)
             {
-                List<Keyframe> list = sheet.channel.getList();
+                Keyframe other = list.get(i);
 
-                for (int i = 0; i < list.size(); i++)
+                if (other.getFactory() == keyframe.a.getFactory() && other.getFactory().compare(keyframe.a.getValue(), other.getValue()))
                 {
-                    Keyframe kf = list.get(i);
-
-                    if (kf.getFactory().compare(keyframe.a.getValue(), kf.getValue()))
-                    {
-                        sheet.selection.add(i);
-                    }
+                    sheet.selection.add(i);
                 }
             }
-
-            graph.pickSelected();
         }
+
+        graph.pickSelected();
+    }
+
+    /** From the first selected keyframe to the last one. */
+    @SuppressWarnings("rawtypes")
+    float getSelectionLength()
+    {
+        float min = Float.MAX_VALUE;
+        float max = -Float.MAX_VALUE;
+
+        for (UIKeyframeSheet sheet : this.keyframes.getGraph().getSheets())
+        {
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                min = Math.min(min, keyframe.getTick());
+                max = Math.max(max, keyframe.getTick());
+            }
+        }
+
+        return max < min ? 0F : max - min;
+    }
+
+    /** What the gesture started from outside asks for, or null. */
+    IKey getHint()
+    {
+        if (!this.hinted)
+        {
+            return null;
+        }
+
+        return this.scaling ? UIKeys.TIMELINE_INTERACTION_SCALE_TIME : this.stacking ? UIKeys.TIMELINE_INTERACTION_STACK : null;
+    }
+
+    boolean isHinted()
+    {
+        return this.hinted;
+    }
+
+    @SuppressWarnings("rawtypes")
+    void scaleTimeWithHint()
+    {
+        this.scaleTime();
+
+        /* The drag is measured from the last selected keyframe, as the pointer is on a menu, away from the timeline */
+        float last = this.scalingAnchor;
+
+        for (Keyframe keyframe : this.scaleTicks.keySet())
+        {
+            last = Math.max(last, keyframe.getTick());
+        }
+
+        this.keyframes.setDragOrigin(this.keyframes.toGraphX(last), this.keyframes.area.my());
+        this.hinted = true;
+    }
+
+    void stackWithHint()
+    {
+        this.stackKeyframes(false);
+        this.hinted = true;
     }
 
     @SuppressWarnings("rawtypes")
@@ -272,6 +353,7 @@ final class KeyframesOperations
         UIContext context = this.keyframes.getContext();
 
         this.keyframes.getInteractions().cancel();
+        this.hinted = false;
         this.scaling = true;
         this.scaleTicks.clear();
         this.scalingAnchor = Integer.MAX_VALUE;
@@ -403,6 +485,7 @@ final class KeyframesOperations
         }
 
         this.keyframes.getInteractions().cancel();
+        this.hinted = false;
         this.stacking = true;
         this.stackOffset = 1;
     }

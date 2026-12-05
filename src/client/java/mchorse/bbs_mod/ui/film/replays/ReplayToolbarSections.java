@@ -44,10 +44,19 @@ final class ReplayToolbarSections
         List<ToolbarSection> sections = new ArrayList<>();
 
         sections.add(ReplaySections.replay(film));
-        sections.addAll(KeyframeSections.build(replay::getKeyframes, List.of(), List.of(filter), replay.getColumnItems()));
+        sections.addAll(KeyframeSections.build(replay::getKeyframes, List.of(), List.of(filter, replay.getAnimationItem()), replay.getColumnItems()));
         sections.add(HistorySection.history(film));
 
         return sections;
+    }
+
+    private ToolbarItem getAnimationItem()
+    {
+        return ToolbarItem.action(UIKeys.FILM_REPLAY_CONTEXT_ANIMATION_TO_KEYFRAMES, () -> KeyframeModes.pickTrack(this.getKeyframes(),
+            (sheet) -> ReplayKeyframeContextAndBg.getAnimatedForm(sheet) != null,
+            (sheet) -> ReplayKeyframeContextAndBg.openAnimationToKeyframes(this.editor, this.film, sheet, ReplayKeyframeContextAndBg.getAnimatedForm(sheet))))
+            .icon(Icons.POSE)
+            .enabledIf(() -> this.getKeyframes() != null && this.getKeyframes().getActions().canPlace());
     }
 
     private UIKeyframes getKeyframes()

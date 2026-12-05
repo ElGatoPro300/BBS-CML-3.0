@@ -32,6 +32,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 /** Studio-style microphone recorder overlay with live waveform, VU meter, pause and discard. */
 public class UIAudioRecorder extends UIElement
@@ -69,8 +70,20 @@ public class UIAudioRecorder extends UIElement
         menu.action(Icons.SOUND, UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE, () -> prompt(filmPanel));
     }
 
-    /** Asks for the name of the file and records into it. */
+    /** A recording whose file has a name, waiting to be told where its clip goes. */
+    public interface Recording
+    {
+        public void start(int tick, int layer);
+    }
+
+    /** Asks for the name of the file and records into it at the playhead, on a new layer. */
     public static void prompt(UIFilmPanel filmPanel)
+    {
+        prompt(filmPanel, (recording) -> recording.start(Math.max(0, filmPanel.getCursor()), -1));
+    }
+
+    /** Asks for the name of the file and hands the recording over, to be started where it should go. */
+    public static void prompt(UIFilmPanel filmPanel, Consumer<Recording> named)
     {
         UIContext context = filmPanel.getContext();
         String timestampFilename = StringUtils.createTimestampFilename();
@@ -78,7 +91,7 @@ public class UIAudioRecorder extends UIElement
         UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
             UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE_TITLE,
             UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE_DESCRIPTION,
-            (t) -> launchRecorder(filmPanel, context, t.isEmpty() ? timestampFilename : t, value)
+            (t) -> named.accept((tick, layer) -> launchRecorder(filmPanel, context, t.isEmpty() ? timestampFilename : t, value, tick, layer))
         );
 
         panel.text.setText(value);
@@ -87,9 +100,8 @@ public class UIAudioRecorder extends UIElement
         UIOverlay.addOverlay(context, panel);
     }
 
-    private static void launchRecorder(UIFilmPanel filmPanel, UIContext context, String targetName, String initialValue)
+    private static void launchRecorder(UIFilmPanel filmPanel, UIContext context, String targetName, String initialValue, int startCursor, int layer)
     {
-        int startCursor = Math.max(0, filmPanel.getCursor());
         UIElement overlay = context.menu.overlay;
         final UIAudioRecorder[] holder = new UIAudioRecorder[1];
 
@@ -113,7 +125,12 @@ public class UIAudioRecorder extends UIElement
                     clip.audio.set(Link.assets("audio/" + targetName + ".wav"));
                     clip.tick.set(clipTick);
                     clip.duration.set(clipDuration);
-                    clip.layer.set(clips.getTopLayer() + 1);
+                    clip.layer.set(layer < 0 ? clips.getTopLayer() + 1 : layer);
+
+                    if (layer >= 0)
+                    {
+                        clip.layer.set(clips.findFreeLayer(clip));
+                    }
 
                     clips.addClip(clip);
                     filmPanel.cameraEditor.clips.clearSelection();

@@ -239,6 +239,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     public void removeAllSheets()
     {
+        this.keyframes.getInteractions().cancel();
         this.elements.clear();
         this.sheets.clear();
         this.hierarchy.clearPoseState();
@@ -261,6 +262,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     public void replaceElements(List<UIKeyframeElement> elements)
     {
+        this.keyframes.getInteractions().cancel();
         this.elements.clear();
         this.sheets.clear();
 

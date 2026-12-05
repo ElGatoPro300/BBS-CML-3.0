@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.toolbar.modes;
 
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.Area;
 
 import org.lwjgl.glfw.GLFW;
@@ -21,6 +22,12 @@ public class TimelineInteractionController
         this.active = null;
     }
 
+    /** Whether the active mode is asking for a track and this one would do. */
+    public boolean highlights(UIKeyframeSheet sheet)
+    {
+        return this.active instanceof TrackPickInteraction pick && pick.isEligible(sheet);
+    }
+
     public boolean isActive()
     {
         return this.active != null;
@@ -34,7 +41,10 @@ public class TimelineInteractionController
             return false;
         }
 
-        if (context.mouseButton == 1 || this.active.confirm(context))
+        TimelineInteraction clicked = this.active;
+
+        /* What the mode does may start another one, which has to stay */
+        if (context.mouseButton == 1 || (clicked.confirm(context) && this.active == clicked))
         {
             this.cancel();
         }

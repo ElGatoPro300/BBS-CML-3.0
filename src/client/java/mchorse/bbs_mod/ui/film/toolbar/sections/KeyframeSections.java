@@ -147,8 +147,12 @@ public final class KeyframeSections
             this.item(UIKeys.KEYFRAMES_CONTEXT_SELECT_ALL, KeyframeActions::selectAll, KeyframeActions::canModify).shortcut(Keys.KEYFRAMES_SELECT_ALL),
             this.item(UIKeys.KEYFRAMES_KEYS_SELECT_LEFT, (a) -> a.selectSide(-1), KeyframeActions::canModify).shortcut(Keys.KEYFRAMES_SELECT_LEFT),
             this.item(UIKeys.KEYFRAMES_KEYS_SELECT_RIGHT, (a) -> a.selectSide(1), KeyframeActions::canModify).shortcut(Keys.KEYFRAMES_SELECT_RIGHT),
-            this.item(UIKeys.KEYFRAMES_KEYS_SELECT_PREV, (a) -> a.selectNeighbor(-1), KeyframeActions::hasSelection).shortcut(Keys.KEYFRAMES_SELECT_PREV),
-            this.item(UIKeys.KEYFRAMES_KEYS_SELECT_NEXT, (a) -> a.selectNeighbor(1), KeyframeActions::hasSelection).shortcut(Keys.KEYFRAMES_SELECT_NEXT),
+            this.mode(UIKeys.KEYFRAMES_KEYS_SELECT_PREV, (view) -> KeyframeModes.selectNeighbor(view, -1), KeyframeActions::canSelectNeighbor).shortcut(Keys.KEYFRAMES_SELECT_PREV),
+            this.mode(UIKeys.KEYFRAMES_KEYS_SELECT_NEXT, (view) -> KeyframeModes.selectNeighbor(view, 1), KeyframeActions::canSelectNeighbor).shortcut(Keys.KEYFRAMES_SELECT_NEXT),
+            ToolbarItem.submenu(UIKeys.KEYFRAMES_KEYS_SELECT_SAME,
+                this.mode(UIKeys.KEYFRAMES_KEYS_SELECT_SAME_ALL, (view) -> KeyframeModes.selectSame(view, false), KeyframeActions::canPlace),
+                this.mode(UIKeys.KEYFRAMES_KEYS_SELECT_SAME_TRACK, (view) -> KeyframeModes.selectSame(view, true), KeyframeActions::canPlace)
+            ).shortcut(Keys.KEYFRAMES_SELECT_SAME).enabledIf(() -> this.keyframes.get() != null && this.keyframes.get().getActions().canPlace()),
             ToolbarItem.separator(),
             this.item(UIKeys.KEYFRAMES_KEYS_SELECT_COLUMN, KeyframeActions::selectColumn, KeyframeActions::canModify).icon(Icons.FULLSCREEN)
         );
@@ -165,6 +169,8 @@ public final class KeyframeSections
                 this.interpolation(Interpolations.STEP).icon(Icons.INTERP_STEP)
             ).icon(Icons.CURVES),
             this.item(UIKeys.KEYFRAMES_CONTEXT_SPREAD, KeyframeActions::spread, KeyframeActions::canSpread).shortcut(Keys.KEYFRAMES_SPREAD),
+            this.item(UIKeys.KEYFRAMES_KEYS_SCALE_TIME, KeyframeActions::scaleTime, KeyframeActions::canScaleTime).icon(Icons.SCALE).shortcut(Keys.KEYFRAMES_SCALE_TIME),
+            this.item(UIKeys.KEYFRAMES_KEYS_STACK_KEYFRAMES, KeyframeActions::stack, KeyframeActions::hasSelection).icon(Icons.STRUCTURE).shortcut(Keys.KEYFRAMES_STACK_KEYFRAMES),
             ToolbarItem.submenu(UIKeys.KEYFRAMES_CONTEXT_ADJUST_VALUES,
                 this.item(UIKeys.KEYFRAMES_CONTEXT_ADJUST_VALUES_LEFT, (a) -> a.adjustValues(false), KeyframeActions::canAdjustValues).icon(Icons.ARROW_LEFT),
                 this.item(UIKeys.KEYFRAMES_CONTEXT_ADJUST_VALUES_RIGHT, (a) -> a.adjustValues(true), KeyframeActions::canAdjustValues).icon(Icons.ARROW_RIGHT)
@@ -183,6 +189,9 @@ public final class KeyframeSections
         }
 
         return section.add(
+            this.mode(UIKeys.TIMELINE_TOOLBAR_EDIT_TRACK,
+                (view) -> KeyframeModes.pickTrack(view, view.getActions()::canEditTrack, view.getActions()::editTrack),
+                KeyframeActions::canPickTrackToEdit).icon(Icons.EDIT),
             this.item(UIKeys.KEYFRAMES_CONTEXT_EXIT_TRACK, KeyframeActions::exitTrack, KeyframeActions::isEditingTrack).icon(Icons.CLOSE)
         );
     }

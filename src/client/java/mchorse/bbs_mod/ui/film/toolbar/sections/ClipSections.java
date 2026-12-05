@@ -14,9 +14,9 @@ import mchorse.bbs_mod.ui.film.ClipTimelineActions;
 import mchorse.bbs_mod.ui.film.UIClips;
 import mchorse.bbs_mod.ui.film.UIClipsPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.toolbar.ToolbarItem;
 import mchorse.bbs_mod.ui.film.toolbar.ToolbarSection;
+import mchorse.bbs_mod.ui.film.toolbar.modes.ClipModes;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clip;
 
@@ -71,18 +71,20 @@ public final class ClipSections
         return ReplaySections.replay(this.film).add(
             ToolbarItem.separator(),
             ToolbarItem.submenu(UIKeys.CAMERA_EDITOR_KEYS_MODES_LOOPING,
-                ToolbarItem.action(Keys.LOOPING_SET_MIN.label, this.clips::setLoopMin).icon(Icons.IN).shortcut(Keys.LOOPING_SET_MIN).enabledIf(this.canUse),
-                ToolbarItem.action(Keys.LOOPING_SET_MAX.label, this.clips::setLoopMax).icon(Icons.OUT).shortcut(Keys.LOOPING_SET_MAX).enabledIf(this.canUse),
+                ToolbarItem.action(Keys.LOOPING_SET_MIN.label, () -> ClipModes.loopStart(this.clips)).icon(Icons.IN).shortcut(Keys.LOOPING_SET_MIN).enabledIf(this.canUse),
+                ToolbarItem.action(Keys.LOOPING_SET_MAX.label, () -> ClipModes.loopEnd(this.clips)).icon(Icons.OUT).shortcut(Keys.LOOPING_SET_MAX).enabledIf(this.canUse),
                 ToolbarItem.action(Keys.LOOPING.label, () -> BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get())).shortcut(Keys.LOOPING)
             ).icon(Icons.REVERSE)
         );
     }
 
-    /* Add: new clips land at the playhead, on the first layer with room */
+    /* Add: a click on the layers says where the new clip goes */
 
     private ToolbarSection add()
     {
         ToolbarSection section = new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_ADD, Icons.ADD).add(
+            ToolbarItem.action(UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_AT_CURSOR, () -> ClipModes.add(this.clips, (Integer) null)).icon(Icons.CURSOR).shortcut(Keys.ADD_AT_CURSOR).enabledIf(this.canEdit),
+            ToolbarItem.action(UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_AT_TICK, () -> ClipModes.add(this.clips, this.film.getCursor())).icon(Icons.SHIFT_TO).shortcut(Keys.ADD_AT_TICK).enabledIf(this.canEdit),
             ToolbarItem.action(UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_ON_TOP, this.actions::showAddsOnTop).icon(Icons.UPLOAD).shortcut(Keys.ADD_ON_TOP).enabledIf(this.canEditClip),
             ToolbarItem.separator()
         );
@@ -94,7 +96,7 @@ public final class ClipSections
             section.add(
                 ToolbarItem.separator(),
                 this.fromRecording(),
-                ToolbarItem.action(UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE, () -> UIAudioRecorder.prompt(this.film)).icon(Icons.SOUND).enabledIf(this.canEdit)
+                ToolbarItem.action(UIKeys.CAMERA_TIMELINE_CONTEXT_RECORD_MICROPHONE, () -> ClipModes.record(this.film, this.clips)).icon(Icons.SOUND).enabledIf(this.canEdit)
             );
         }
 
@@ -153,7 +155,7 @@ public final class ClipSections
         {
             ClipFactoryData data = this.clips.getFactory().getData(type);
 
-            return ToolbarItem.action(UIKeys.C_CLIP.get(type), () -> this.actions.addAtPlayhead(type)).icon(data.icon).enabledIf(this.canEdit);
+            return ToolbarItem.action(UIKeys.C_CLIP.get(type), () -> ClipModes.add(this.clips, type)).icon(data.icon).enabledIf(this.canEdit);
         }).toArray(ToolbarItem[]::new);
 
         section.add(ToolbarItem.submenu(label, items));
@@ -179,7 +181,7 @@ public final class ClipSections
                 Form form = replay.form.get();
                 IKey label = IKey.constant(form == null ? "-" : form.getFormIdOrName());
 
-                items.add(ToolbarItem.action(label, () -> this.actions.addFromReplayAtPlayhead(replay)).icon(Icons.EDITOR).enabledIf(this.canEdit));
+                items.add(ToolbarItem.action(label, () -> ClipModes.addFromReplay(this.clips, replay)).icon(Icons.EDITOR).enabledIf(this.canEdit));
             }
         }
 

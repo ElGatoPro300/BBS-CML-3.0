@@ -202,6 +202,35 @@ final class ReplayKeyframeContextAndBg
         });
     }
 
+    static void openAnimationToKeyframes(UIReplaysEditor editor, UIFilmPanel filmPanel, UIKeyframeSheet sheet, ModelForm modelForm)
+    {
+        ModelInstance model = ModelFormRenderer.getModel(modelForm);
+
+        if (model == null)
+        {
+            return;
+        }
+
+        UIOverlay.addOverlay(editor.getContext(), new UIAnimationToPoseOverlayPanel((animationKey, onlyKeyframes, length, step) ->
+        {
+            int current = filmPanel.getCursor();
+            IEntity entity = filmPanel.getController().getCurrentEntity();
+
+            UIReplaysEditorUtils.animationToPoseKeyframes(editor.keyframeEditor, sheet, modelForm, entity, current, animationKey, onlyKeyframes, length, step);
+        }, modelForm, sheet), 200, 197);
+    }
+
+    /** The model whose animations can be turned into keyframes of the track, or null. */
+    static ModelForm getAnimatedForm(UIKeyframeSheet sheet)
+    {
+        if (sheet == null || sheet.property == null || sheet.channel.getFactory() != KeyframeFactories.POSE || !StringUtils.fileName(sheet.id).equals("pose"))
+        {
+            return null;
+        }
+
+        return FormUtils.getForm(sheet.property) instanceof ModelForm modelForm ? modelForm : null;
+    }
+
     private static void addModelFormActions(
         UIReplaysEditor editor,
         UIFilmPanel filmPanel,
@@ -217,40 +246,7 @@ final class ReplayKeyframeContextAndBg
             && sheet.channel.getFactory() == KeyframeFactories.POSE
             && StringUtils.fileName(sheet.id).equals("pose"))
         {
-            menu.action(Icons.POSE, UIKeys.FILM_REPLAY_CONTEXT_ANIMATION_TO_KEYFRAMES, () ->
-            {
-                ModelInstance model = ModelFormRenderer.getModel(modelForm);
-
-                if (model != null)
-                {
-                    UIOverlay.addOverlay(
-                        editor.getContext(),
-                        new UIAnimationToPoseOverlayPanel(
-                            (animationKey, onlyKeyframes, length, step) ->
-                            {
-                                int current = filmPanel.getCursor();
-                                IEntity entity = filmPanel.getController().getCurrentEntity();
-
-                                UIReplaysEditorUtils.animationToPoseKeyframes(
-                                    editor.keyframeEditor,
-                                    sheet,
-                                    modelForm,
-                                    entity,
-                                    current,
-                                    animationKey,
-                                    onlyKeyframes,
-                                    length,
-                                    step
-                                );
-                            },
-                            modelForm,
-                            sheet
-                        ),
-                        200,
-                        197
-                    );
-                }
-            });
+            menu.action(Icons.POSE, UIKeys.FILM_REPLAY_CONTEXT_ANIMATION_TO_KEYFRAMES, () -> openAnimationToKeyframes(editor, filmPanel, sheet, modelForm));
         }
 
         boolean isPoseTrack = sheet != null

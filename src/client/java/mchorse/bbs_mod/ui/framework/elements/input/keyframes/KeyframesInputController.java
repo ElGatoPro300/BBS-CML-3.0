@@ -95,7 +95,8 @@ final class KeyframesInputController
 
         if (this.operations.isScaling())
         {
-            this.operations.finishScaling(false);
+            /* A right click gives up on a scaling started from outside, whose hint says so */
+            this.operations.finishScaling(context.mouseButton == 1 && this.operations.isHinted());
 
             return true;
         }

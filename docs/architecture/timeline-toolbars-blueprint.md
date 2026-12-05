@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅, TB6 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅, TB6 ✅, TB7 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -126,7 +126,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 | **TB4** ✅ | Mount on embedded clip views, envelope, POV clips, modifiers, variables, animation states | Every timeline of section 4 has its sections | Medium |
 | **TB5** ✅ | Clip sections for camera and action timelines, swapped with the embedded view | Clip toolbar complete without modes | Medium |
 | **TB6** ✅ | Mode interface and controller; insert, duplicate, paste | Preview, confirm, cancel | High |
-| **TB7** | Select same, previous / next, pick track, place clip, loop marker, hints for stack and scale time | All timeline modes | High |
+| **TB7** ✅ | Select same, previous / next, pick track, place clip, loop marker, hints for stack and scale time | All timeline modes | High |
 | **TB8** | Actor section and viewport point mode | Add and move a replay from the viewport | Medium |
 | **TB9** | Dock drag, layout presets, layout reset | Position kept across restarts and presets | Medium |
 | **TB10** | Configurable viewport strip: order, hide, horizontal preference, hide overlays, restore blocks | Editable from settings and from the strip | Medium |
@@ -194,3 +194,11 @@ For TB4: `UIKeyframes#getTick` is the pointer, only the film editors return the 
 - The Alt+click ghosts now come from the same placement as the modes.
 - `Ctrl + LMB` and `Alt + LMB` are shown on their rows (`ToolbarItem#clickShortcut`) but are not `KeyCombo`s: they are mouse gestures nothing could rebind, and 2.2 defines them without registering them.
 - Column insert at the cursor is disabled in categories without tracks to interpolate, with no reason text: the 2.2 one speaks of another editor.
+
+**TB7.** Modes: select same value (all tracks or one), previous / next with nothing selected, pick a track (edit track, animation to keyframes), place a clip, add at cursor / tick, loop markers. Scale time and stack are rows of the Keyframes menu that show a hint.
+
+- `UIClips` has its own `TimelineInteractionController`; its modes take clicks on the layers only, so the ruler still moves the playhead.
+- Adding by type, from a recording and microphone places the clip with a click, which replaces the "at the playhead" of TB5.
+- A scaling started from the menu measures from the last selected keyframe, and a right click gives up (2.2 measures from wherever the menu was).
+- The loop keys still set the marker at the playhead at once.
+- A keyframe mode is dropped when the rows are rebuilt, so it can't act on another actor or tab (limit left by TB6).
