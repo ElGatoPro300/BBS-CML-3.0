@@ -18,6 +18,11 @@ public class TimelineToolbarCheck
         }
     }
 
+    private static Rect popup(Rect anchor, TimelineToolbarDock dock)
+    {
+        return TimelineToolbarLayout.popup(anchor, dock, 80, 60, 400, 300, 8, 1);
+    }
+
     public static void main(String[] args)
     {
         Rect host = new Rect(10, 20, 300, 200);
@@ -39,6 +44,20 @@ public class TimelineToolbarCheck
         check(TimelineToolbarLayout.dropDock(host, TimelineToolbarDock.BOTTOM, 305, 120) == TimelineToolbarDock.RIGHT, "drop on the right strip");
         check(TimelineToolbarLayout.dropDock(host, TimelineToolbarDock.LEFT, 12, 22) == TimelineToolbarDock.LEFT, "the current edge wins a corner");
         check(TimelineToolbarLayout.dropDock(host, TimelineToolbarDock.BOTTOM, -50, 120) == TimelineToolbarDock.LEFT, "outside the host, the nearest edge");
+
+        /* Popups open away from the dock, flip when they do not fit and stay on screen */
+        Rect section = new Rect(100, 200, 20, 20);
+
+        check(popup(section, TimelineToolbarDock.BOTTOM).y() == 139, "above a bottom bar");
+        check(popup(section, TimelineToolbarDock.TOP).y() == 221, "below a top bar");
+        check(popup(section, TimelineToolbarDock.LEFT).x() == 121, "right of a left bar");
+        check(popup(section, TimelineToolbarDock.RIGHT).x() == 19, "left of a right bar");
+        check(popup(new Rect(100, 10, 20, 20), TimelineToolbarDock.BOTTOM).y() == 31, "no room above: below");
+        check(popup(new Rect(370, 200, 20, 20), TimelineToolbarDock.LEFT).x() == 289, "no room on the right: flipped");
+
+        Rect crowded = popup(new Rect(390, 280, 20, 20), TimelineToolbarDock.TOP);
+
+        check(crowded.x() + crowded.w() <= 392 && crowded.y() + crowded.h() <= 292, "a popup never leaves the screen");
 
         ValueTimelineToolbarDocks docks = new ValueTimelineToolbarDocks("docks");
 

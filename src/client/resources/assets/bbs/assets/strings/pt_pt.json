@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "Guardar as alterações em %s antes de fechar?",
     "bbs.ui.textures.viewer.brightness": "Esse controle deslizante controla o brilho do padrão de fundo xadrez",
     "bbs.ui.textures.viewer.context.copy_hex": "Copie o pixel atual como hexadecimal",
+    "bbs.ui.timeline_toolbar.history": "História",
+    "bbs.ui.timeline_toolbar.replay": "Reprodução",
     "bbs.ui.trackpad.global_amplifier": "Amplitude atualizada, o novo fator é %.2f",
     "bbs.ui.transforms.context.copy": "Copiar Posições",
     "bbs.ui.transforms.context.invert": "Inverter transformações",

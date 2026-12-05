@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "Mented a(z) %s módosításait bezárás előtt?",
     "bbs.ui.textures.viewer.brightness": "Ez a csúszka szabályozza a kockás háttérmintázat fényerejét.",
     "bbs.ui.textures.viewer.context.copy_hex": "Az aktuális pixel másolása hexadecimális formában",
+    "bbs.ui.timeline_toolbar.history": "Előzmények",
+    "bbs.ui.timeline_toolbar.replay": "Újrajátszás",
     "bbs.ui.trackpad.global_amplifier": "Frissített amplitúdó, az új szorzó: %.2f",
     "bbs.ui.transforms.context.copy": "Átalakítások másolása",
     "bbs.ui.transforms.context.invert": "Invert transzformációk",

@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "關閉前儲存對 %s 的變更嗎？",
     "bbs.ui.textures.viewer.brightness": "此滑塊控制棋盤背景圖案的亮度",
     "bbs.ui.textures.viewer.context.copy_hex": "拷貝當前像素為 HEX 顏色代碼",
+    "bbs.ui.timeline_toolbar.history": "歷程記錄",
+    "bbs.ui.timeline_toolbar.replay": "重播",
     "bbs.ui.trackpad.global_amplifier": "已更新增量，新系數為 %.2f",
     "bbs.ui.transforms.context.copy": "拷貝變換",
     "bbs.ui.transforms.context.invert": "逆變換",

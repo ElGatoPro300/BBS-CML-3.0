@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "تغییرات %s پیش از بستن ذخیره شوند؟",
     "bbs.ui.textures.viewer.brightness": "این اسلایدر روشنایی الگوی پس‌زمینه شطرنجی را کنترل می‌کند",
     "bbs.ui.textures.viewer.context.copy_hex": "کپی پیکسل فعلی به صورت هگزادسیمال",
+    "bbs.ui.timeline_toolbar.history": "تاریخچه",
+    "bbs.ui.timeline_toolbar.replay": "ریپلی",
     "bbs.ui.trackpad.global_amplifier": "دامنه به‌روز شد، ضریب جدید %.2f است",
     "bbs.ui.transforms.context.copy": "کپی تبدیل‌ها",
     "bbs.ui.transforms.context.invert": "وارونه کردن تبدیل‌ها",

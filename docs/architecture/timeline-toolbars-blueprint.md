@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** **TB1 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅, TB2 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -121,7 +121,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 | Phase | Content | Done when | Difficulty |
 |---|---|---|---|
 | **TB1** ✅ | Dock enum, values, setting, warning on disable, pure dock maths with a check script | Values save and load; maths checked | Low |
-| **TB2** | Items, sections, bar, menus, host; mounted on the replay timeline with Replay and History | Menus work on all four docks (set by value) | High |
+| **TB2** ✅ | Items, sections, bar, menus, host; mounted on the replay timeline with Replay and History | Menus work on all four docks (set by value) | High |
 | **TB3** | `KeyframeSections` (Add, Edit, Select, Keyframes, Tracks) with the actions that need no mode; missing key combos | Replay timeline covered without modes | Medium |
 | **TB4** | Mount on embedded clip views, envelope, POV clips, modifiers, variables, animation states | Every timeline of section 4 has its sections | Medium |
 | **TB5** | Clip sections for camera and action timelines, swapped with the embedded view | Clip toolbar complete without modes | Medium |
@@ -154,3 +154,12 @@ Difficulty is the effort of porting and adapting existing code: **Low** mechanic
 ## 9. Phase notes
 
 **TB1.** `TimelineToolbarDock` and `TimelineToolbarLayout` (bar, content and drop edge, pure) in `ui/film/toolbar` of `src/main`; `ValueTimelineToolbarDocks`; setting `timeline_toolbar.enabled` with its category and warning; check `tools/check_timeline_toolbar.py`. 2.2 ships the warning text but no code shows it: 3.0 shows it when the setting is turned off, and closing the dialog without OK keeps the toolbars. The setting does nothing visible until TB2. Layout presets and reset stay in TB9; `ValueViewportToolbar` in TB10.
+
+**TB2.** `ToolbarItem`, `ToolbarSection`, `UITimelineToolbar`, `UIToolbarMenu`, `TimelineToolbarHost`, `sections/ReplaySections` and `HistorySection` in `src/client` `ui/film/toolbar`; popup placement joined `TimelineToolbarLayout`. Mounted on `UIReplaysEditor`, so the POV timeline has it too, with the same dock. Key bindings and toolbar share `FilmTransportActions` and `UIFilmController#restartActions`.
+
+Differences from 2.2:
+- The host reads the dock and the setting every frame, so there is no counterpart of `TimelineToolbarDockSync`.
+- Submenus are children of their menu; closing a root menu is deferred one frame.
+- Instead of a pointer block checked by every timeline, the host parks the pointer while it is over a menu (risk 1 of section 7).
+- Menus scroll vertically only, and use the surfaces and tooltips of 3.0.
+- The drag handle stays in TB9. Until then the dock is only changed by editing the saved value.

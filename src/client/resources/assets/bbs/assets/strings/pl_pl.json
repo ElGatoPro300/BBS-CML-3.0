@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "Zapisać zmiany w %s przed zamknięciem?",
     "bbs.ui.textures.viewer.brightness": "Ten suwak kontroluje jasność wzoru tła w kratkę",
     "bbs.ui.textures.viewer.context.copy_hex": "Kopiuje bieżący piksel w postaci szesnastkowej",
+    "bbs.ui.timeline_toolbar.history": "Historia",
+    "bbs.ui.timeline_toolbar.replay": "Odtwarzanie",
     "bbs.ui.trackpad.global_amplifier": "Zaktualizowano amplitudę, nowy współczynnik to %2f",
     "bbs.ui.transforms.context.copy": "Kopiuj przekształcenia",
     "bbs.ui.transforms.context.invert": "Odwróć transformacje",

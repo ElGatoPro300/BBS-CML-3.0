@@ -60,10 +60,10 @@ public final class FilmKeybindRegistrar
         Supplier<Boolean> active = () -> !host.isFlying();
 
         panel.keys().register(Keys.PLAUSE, () -> host.preview().plause.clickItself()).active(active).category(editor);
-        panel.keys().register(Keys.NEXT_CLIP, () -> host.setCursor(host.panel().getData().camera.findNextTick(host.getCursor()))).active(active).category(editor);
-        panel.keys().register(Keys.PREV_CLIP, () -> host.setCursor(host.panel().getData().camera.findPreviousTick(host.getCursor()))).active(active).category(editor);
-        panel.keys().register(Keys.NEXT, () -> host.setCursor(host.getCursor() + 1)).active(active).category(editor);
-        panel.keys().register(Keys.PREV, () -> host.setCursor(host.getCursor() - 1)).active(active).category(editor);
+        panel.keys().register(Keys.NEXT_CLIP, () -> FilmTransportActions.nextClip(panel)).active(active).category(editor);
+        panel.keys().register(Keys.PREV_CLIP, () -> FilmTransportActions.previousClip(panel)).active(active).category(editor);
+        panel.keys().register(Keys.NEXT, () -> FilmTransportActions.step(panel, 1)).active(active).category(editor);
+        panel.keys().register(Keys.PREV, () -> FilmTransportActions.step(panel, -1)).active(active).category(editor);
         panel.keys().register(Keys.UNDO, host::undo).category(editor);
         panel.keys().register(Keys.REDO, host::redo).category(editor);
         panel.keys().register(Keys.FLIGHT, host::toggleFlight).active(host::hasData).category(modes);
@@ -74,8 +74,8 @@ public final class FilmKeybindRegistrar
         }).active(active).category(looping);
         panel.keys().register(Keys.LOOPING_SET_MIN, () -> host.cameraEditor().clips.setLoopMin()).active(active).category(looping);
         panel.keys().register(Keys.LOOPING_SET_MAX, () -> host.cameraEditor().clips.setLoopMax()).active(active).category(looping);
-        panel.keys().register(Keys.JUMP_FORWARD, () -> host.setCursor(host.getCursor() + BBSSettings.editorJump.get())).active(active).category(editor);
-        panel.keys().register(Keys.JUMP_BACKWARD, () -> host.setCursor(host.getCursor() - BBSSettings.editorJump.get())).active(active).category(editor);
+        panel.keys().register(Keys.JUMP_FORWARD, () -> FilmTransportActions.jump(panel, 1)).active(active).category(editor);
+        panel.keys().register(Keys.JUMP_BACKWARD, () -> FilmTransportActions.jump(panel, -1)).active(active).category(editor);
         host.editorModes().registerCycleKeybind(panel, editor);
         panel.keys().register(Keys.FILM_CONTROLLER_NEXT_DOCK_TAB, () ->
         {

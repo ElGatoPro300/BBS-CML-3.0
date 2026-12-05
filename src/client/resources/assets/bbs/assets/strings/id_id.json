@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "Simpan perubahan pada %s sebelum menutup?",
     "bbs.ui.textures.viewer.brightness": "Slider ini mengontrol kecerahan pola latar belakang kotak-kotak",
     "bbs.ui.textures.viewer.context.copy_hex": "Salin piksel saat ini sebagai heksadesimal",
+    "bbs.ui.timeline_toolbar.history": "Riwayat",
+    "bbs.ui.timeline_toolbar.replay": "Putar ulang",
     "bbs.ui.trackpad.global_amplifier": "Updated amplitude, new factor is %.2f",
     "bbs.ui.transforms.context.copy": "Salin transformasi",
     "bbs.ui.transforms.context.invert": "Balikkan transformasi",

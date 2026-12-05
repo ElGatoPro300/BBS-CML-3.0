@@ -4251,6 +4251,8 @@
     "bbs.ui.textures.unsaved": "Save changes to %s before closing?",
     "bbs.ui.textures.viewer.brightness": "This slider controls the brightness of the checkered background pattern",
     "bbs.ui.textures.viewer.context.copy_hex": "Copy current pixel as hexadecimal",
+    "bbs.ui.timeline_toolbar.history": "History",
+    "bbs.ui.timeline_toolbar.replay": "Replay",
     "bbs.ui.trackpad.global_amplifier": "Updated amplitude, new factor is %.2f",
     "bbs.ui.transforms.context.copy": "Copy transformations",
     "bbs.ui.transforms.context.invert": "Invert transformations",

@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "Lưu thay đổi của %s trước khi đóng?",
     "bbs.ui.textures.viewer.brightness": "Thanh trượt này điều chỉnh độ sáng của mẫu nền caro",
     "bbs.ui.textures.viewer.context.copy_hex": "Sao chép pixel hiện tại dưới dạng mã hex",
+    "bbs.ui.timeline_toolbar.history": "Lịch sử",
+    "bbs.ui.timeline_toolbar.replay": "Phát lại",
     "bbs.ui.trackpad.global_amplifier": "Cập nhật, Mới là %.2f",
     "bbs.ui.transforms.context.copy": "Sao chép Biến đổi",
     "bbs.ui.transforms.context.invert": "Đảo ngược các phép biến đổi",

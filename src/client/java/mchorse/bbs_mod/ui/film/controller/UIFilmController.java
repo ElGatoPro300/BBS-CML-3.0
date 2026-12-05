@@ -129,11 +129,7 @@ public class UIFilmController extends UIElement
                 this.panel.replayEditor.moveReplay(result.getPos().x, result.getPos().y, result.getPos().z);
             }
         }).active(hasActor).category(category);
-        this.keys().register(Keys.FILM_CONTROLLER_RESTART_ACTIONS, () ->
-        {
-            this.panel.notifyServer(ActionState.RESTART);
-            this.createEntities();
-        }).category(category);
+        this.keys().register(Keys.FILM_CONTROLLER_RESTART_ACTIONS, this::restartActions).category(category);
         this.keys().register(Keys.FILM_CONTROLLER_TOGGLE_ONION_SKIN, () ->
         {
             this.getOnionSkin().enabled.toggle();
@@ -229,6 +225,12 @@ public class UIFilmController extends UIElement
     public void setPov(int pov)
     {
         this.povControl.setPov(pov);
+    }
+
+    public void restartActions()
+    {
+        this.panel.notifyServer(ActionState.RESTART);
+        this.createEntities();
     }
 
     public void createEntities()

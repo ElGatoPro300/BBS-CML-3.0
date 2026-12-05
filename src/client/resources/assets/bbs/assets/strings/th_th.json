@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "บันทึกการเปลี่ยนแปลงของ %s ก่อนปิดหรือไม่?",
     "bbs.ui.textures.viewer.brightness": "ตัวเลื่อนนี้ควบคุมความสว่างของรูปแบบพื้นหลังลายตาราง",
     "bbs.ui.textures.viewer.context.copy_hex": "คัดลอกพิกเซลปัจจุบันเป็นเลขฐานสิบหก",
+    "bbs.ui.timeline_toolbar.history": "ประวัติ",
+    "bbs.ui.timeline_toolbar.replay": "เล่นซ้ำ",
     "bbs.ui.trackpad.global_amplifier": "ได้อัปเดตค่าแอมพลิจูดแล้ว โดยค่าตัวคูณใหม่คือ %.2f",
     "bbs.ui.transforms.context.copy": "คัดลอกการเปลี่ยนแปลง",
     "bbs.ui.transforms.context.invert": "การแปลงกลับด้าน",

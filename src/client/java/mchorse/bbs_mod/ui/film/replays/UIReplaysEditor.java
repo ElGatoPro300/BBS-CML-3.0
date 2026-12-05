@@ -14,9 +14,13 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
+import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.toolbar.TimelineToolbarHost;
+import mchorse.bbs_mod.ui.film.toolbar.sections.HistorySection;
+import mchorse.bbs_mod.ui.film.toolbar.sections.ReplaySections;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -54,6 +58,7 @@ public class UIReplaysEditor extends UIElement {
     public UIReplayPropertiesPanel replayProperties;
 
     public UIElement iconBar;
+    private TimelineToolbarHost toolbarHost;
     private ReplayCategory category = ReplayCategory.PLAYER;
 
     /* Keyframes */
@@ -197,7 +202,9 @@ public class UIReplaysEditor extends UIElement {
         }
 
         this.iconBar = new UIReplayCategoryBar(this::getCategory, this::setCategory, povOnly);
-        this.iconBar.relative(this).x(0).y(0).w(this.getLabelWidth()).h(20);
+        this.toolbarHost = new TimelineToolbarHost(this, ValueTimelineToolbarDocks.REPLAY,
+            List.of(ReplaySections.replay(filmPanel), HistorySection.history(filmPanel)));
+        this.iconBar.relative(this.toolbarHost.getContent()).x(0).y(0).w(this.getLabelWidth()).h(20);
 
         this.setCategory(povOnly ? ReplayCategory.POV : ReplayCategory.ALL);
 
@@ -214,7 +221,7 @@ public class UIReplaysEditor extends UIElement {
                 .register(Keys.REPLAYS_CYCLE_TAB, this::cycleCategory)
                 .category(UIKeys.FILM_REPLAY_TITLE);
 
-        this.add(this.iconBar);
+        this.toolbarHost.getContent().add(this.iconBar);
         this.markContainer();
     }
 
@@ -436,14 +443,14 @@ public class UIReplaysEditor extends UIElement {
                     .target(this.filmPanel.editArea)
                     .editPanelTopOffset(this.filmPanel::getEditPanelTopOffsetPx)
                     .pickListener(this.filmPanel::focusInspectorTab);
-            this.keyframeEditor.relative(this).x(0).y(0).w(1F).h(1F);
+            this.keyframeEditor.relative(this.toolbarHost.getContent()).x(0).y(0).w(1F).h(1F);
             this.keyframeEditor.setUndoId("replay_keyframe_editor");
             this.keyframeEditor.setTimelineVisible(this.timelineVisible);
             this.keyframeEditor.setPropertiesVisible(this.propertiesVisible);
 
             /* Update iconBar width to match label width */
             int labelWidth = this.keyframeEditor.view.getLabelWidth();
-            this.iconBar.relative(this).x(0).y(0).w(labelWidth).h(20);
+            this.iconBar.relative(this.toolbarHost.getContent()).x(0).y(0).w(labelWidth).h(20);
             this.iconBar.resize();
 
             /* Reset */
@@ -502,12 +509,12 @@ public class UIReplaysEditor extends UIElement {
             this.keyframeEditor.view.getDopeSheet().configurePoseEye(this::hasHiddenBones, this::showsHiddenBones, this::toggleHiddenBones);
             this.keyframeEditor.view.getDopeSheet().poseTree.restore(collapsed);
 
-            this.add(this.keyframeEditor);
+            this.toolbarHost.getContent().add(this.keyframeEditor);
             /* Icon bar on top so it overlays the track names column (left labelWidth pixels) */
             if (this.iconBar.getParent() != null) {
                 this.iconBar.removeFromParent();
             }
-            this.add(this.iconBar);
+            this.toolbarHost.getContent().add(this.iconBar);
         }
 
         this.resize();
@@ -606,6 +613,7 @@ public class UIReplaysEditor extends UIElement {
     {
         this.timelineVisible = visible;
         this.iconBar.setVisible(visible);
+        this.toolbarHost.setTimelineVisible(visible);
 
         if (this.keyframeEditor != null)
         {
@@ -668,7 +676,7 @@ public class UIReplaysEditor extends UIElement {
                 && (this.keyframeEditor == null || !this.keyframeEditor.view.isEditing())
         );
 
-        super.render(context);
+        this.toolbarHost.render(context, () -> UIReplaysEditor.super.render(context));
 
         /* 2.2-style interaction hint card (bottom-left of Channels timeline). */
         if (this.timelineVisible && this.filmPanel.modifierTrackPick.isActive())
@@ -690,7 +698,7 @@ public class UIReplaysEditor extends UIElement {
         /* Update iconBar width when resizing */
         if (this.keyframeEditor != null) {
             int labelWidth = this.keyframeEditor.view.getLabelWidth();
-            this.iconBar.relative(this).x(0).y(0).w(labelWidth).h(20);
+            this.iconBar.relative(this.toolbarHost.getContent()).x(0).y(0).w(labelWidth).h(20);
             this.iconBar.resize();
         }
     }

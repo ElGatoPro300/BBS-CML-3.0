@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "کیا بند کرنے سے پہلے %s کی تبدیلیاں محفوظ کی جائیں؟",
     "bbs.ui.textures.viewer.brightness": "یہ سلائیڈر چیکرڈ پس منظر کے پیٹرن کی چمک کو کنٹرول کرتا ہے",
     "bbs.ui.textures.viewer.context.copy_hex": "موجودہ پکسل کو ہیکسا ڈیسیمل کے بطور کاپی کریں۔",
+    "bbs.ui.timeline_toolbar.history": "تاریخ",
+    "bbs.ui.timeline_toolbar.replay": "ری پلے",
     "bbs.ui.trackpad.global_amplifier": "ایمپلی ٹیوڈ اپ ڈیٹ؛ نیا فیکٹر %.2f ہے",
     "bbs.ui.transforms.context.copy": "ٹرانسفارمیشنز نقل کریں",
     "bbs.ui.transforms.context.invert": "تبدیلیوں کو الٹ دیں۔",

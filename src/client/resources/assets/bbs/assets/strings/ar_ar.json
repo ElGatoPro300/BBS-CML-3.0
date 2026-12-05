@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "هل تريد حفظ التغييرات على %s قبل الإغلاق؟",
     "bbs.ui.textures.viewer.brightness": "يتحكم هذا المنزلق في سطوع نمط الخلفية المربعة",
     "bbs.ui.textures.viewer.context.copy_hex": "نسخ البكسل الحالي كست عشري",
+    "bbs.ui.timeline_toolbar.history": "السجل",
+    "bbs.ui.timeline_toolbar.replay": "التشغيل",
     "bbs.ui.trackpad.global_amplifier": "تم تحديث السعة، العامل الجديد هو %.2f",
     "bbs.ui.transforms.context.copy": "نسخ التحولات",
     "bbs.ui.transforms.context.invert": "عكس التحولات",

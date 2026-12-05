@@ -61,6 +61,50 @@ public final class TimelineToolbarLayout
         return nearest;
     }
 
+    /**
+     * Where a popup of the given size opens next to its anchor: away from the docked edge, flipping to the other side
+     * when it does not fit, and always kept on screen. A submenu opens as if the bar were docked on the left.
+     */
+    public static Rect popup(Rect anchor, TimelineToolbarDock dock, int w, int h, int screenW, int screenH, int margin, int gap)
+    {
+        int x = anchor.x();
+        int y = anchor.y();
+
+        if (dock.isHorizontal())
+        {
+            int above = anchor.y() - gap - h;
+            int below = anchor.y() + anchor.h() + gap;
+
+            if (dock == TimelineToolbarDock.BOTTOM)
+            {
+                y = above >= margin ? above : below;
+            }
+            else
+            {
+                y = below + h <= screenH - margin ? below : above;
+            }
+        }
+        else
+        {
+            int right = anchor.x() + anchor.w() + gap;
+            int left = anchor.x() - gap - w;
+
+            if (dock == TimelineToolbarDock.LEFT)
+            {
+                x = right + w <= screenW - margin || left < margin ? right : left;
+            }
+            else
+            {
+                x = left >= margin || right + w > screenW - margin ? left : right;
+            }
+        }
+
+        x = Math.max(margin, Math.min(x, screenW - w - margin));
+        y = Math.max(margin, Math.min(y, screenH - h - margin));
+
+        return new Rect(x, y, w, h);
+    }
+
     public record Rect(int x, int y, int w, int h)
     {
         public boolean contains(int px, int py)

@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "Зберегти зміни в %s перед закриттям?",
     "bbs.ui.textures.viewer.brightness": "Цей повзунок регулює яскравість клітчастого тла",
     "bbs.ui.textures.viewer.context.copy_hex": "Скопіювати поточний піксель як шістнадцятковий",
+    "bbs.ui.timeline_toolbar.history": "Історія",
+    "bbs.ui.timeline_toolbar.replay": "Повтор",
     "bbs.ui.trackpad.global_amplifier": "Оновлена амплітуда, новий коефіцієнт становить %.2f",
     "bbs.ui.transforms.context.copy": "Скопіювати трансформації",
     "bbs.ui.transforms.context.invert": "Інверсні перетворення",

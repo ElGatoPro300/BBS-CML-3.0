@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "Änderungen an %s vor dem Schließen speichern?",
     "bbs.ui.textures.viewer.brightness": "Dieser Slider kontrolliert die Helligkeit des Schachbrett-Hintergrunds.",
     "bbs.ui.textures.viewer.context.copy_hex": "Kopiere aktuellen Pixel als Hexadezimal.",
+    "bbs.ui.timeline_toolbar.history": "Verlauf",
+    "bbs.ui.timeline_toolbar.replay": "Wiedergabe",
     "bbs.ui.trackpad.global_amplifier": "Aktualisierte Amplitude, neuer Faktor ist %2f",
     "bbs.ui.transforms.context.copy": "Transformationen kopieren",
     "bbs.ui.transforms.context.invert": "Transformationen umkehren",

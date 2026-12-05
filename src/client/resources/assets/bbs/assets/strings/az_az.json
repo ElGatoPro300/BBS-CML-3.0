@@ -4247,6 +4247,8 @@
     "bbs.ui.textures.unsaved": "Bağlamazdan əvvəl %s üçün dəyişikliklər yadda saxlanılsın?",
     "bbs.ui.textures.viewer.brightness": "Bu sürüşdürücü, damalı arxa plan naxışının parlaqlığını idarə edir",
     "bbs.ui.textures.viewer.context.copy_hex": "Cari pikseli hexadecimal olaraq kopyala",
+    "bbs.ui.timeline_toolbar.history": "Tarixçə",
+    "bbs.ui.timeline_toolbar.replay": "Təkrar",
     "bbs.ui.trackpad.global_amplifier": "Böyüklük yeniləndi, yeni faktor artıq %.2f",
     "bbs.ui.transforms.context.copy": "Transformasiyanı kopyala",
     "bbs.ui.transforms.context.invert": "Transformasiyaları çevirin",
