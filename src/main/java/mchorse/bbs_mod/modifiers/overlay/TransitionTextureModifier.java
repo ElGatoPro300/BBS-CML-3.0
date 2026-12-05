@@ -70,6 +70,9 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     /** How wide that glow is, as a share of its normal width: 1 is the normal one, 0 none. */
     public final ValueFloat flashWidth = new ValueFloat("flash_width", 1F, 0F, TextureTweenStyle.FLASH_WIDTH_MAX);
 
+    /** The index of a {@link TextureWaveShape}. Held from key to key: a wave does not morph from one shape into another. */
+    public final ValueFloat waveShape = new ValueFloat("wave_shape", (float) TextureWaveShape.SPHERE.ordinal(), 0F, TextureWaveShape.values().length - 1F);
+
     /*
      * Keyed only: a key that is on takes the layout of the body parts for the shared wave from the film at its tick, until the
      * next key; one that is off goes back to the rest layout
@@ -103,6 +106,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         this.add(this.edgeHardness);
         this.add(this.flashHardness);
         this.add(this.flashWidth);
+        this.add(this.waveShape);
         this.add(this.poseSnapshot);
         this.add(this.originSource);
         this.add(this.originReplay);
@@ -390,7 +394,15 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             this.keyedFloat(context, maps, "edge_hardness", tick, this.edgeHardness.get()),
             this.keyedFloat(context, maps, "flash_hardness", tick, this.flashHardness.get()),
             this.keyedFloat(context, maps, "flash_width", tick, this.flashWidth.get()),
-            TextureWaveShape.SPHERE);
+            this.shapeAt(context, maps, tick));
+    }
+
+    /** The shape of the nearer key: the one behind while the keys hold, as they do unless another interpolation is picked. */
+    private TextureWaveShape shapeAt(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        ModifierKeyframeResolver.ChoiceBlend shape = this.choice(context, maps, "wave_shape", tick, this.waveShape.get(), TextureWaveShape.values().length);
+
+        return TextureWaveShape.fromIndex(shape.mix() < 0.5F ? shape.from() : shape.to());
     }
 
     /** An origin in hundredths, so a moving one makes a bounded number of waves. */

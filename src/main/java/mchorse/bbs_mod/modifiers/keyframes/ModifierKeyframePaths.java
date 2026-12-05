@@ -109,14 +109,14 @@ public final class ModifierKeyframePaths
     }
 
     /**
-     * Whether {@code path} is the track of a choice whose first key holds: the way a Texture Transition goes and the format of its
-     * maps. Between two of their keys the choices blend, which is only wanted when it is asked for.
+     * Whether {@code path} is the track of a choice whose first key holds: the way a Texture Transition goes, the format of its
+     * maps and the shape of its wave. Between two of their keys the choices change over, which is only wanted when it is asked for.
      */
     public static boolean isHeldChoicePath(String path)
     {
         String param = extractParamId(path);
 
-        return param.equals("mode") || param.equals("pbr_format");
+        return param.equals("mode") || param.equals("pbr_format") || param.equals("wave_shape");
     }
 
     public static String maskPath(String instanceId, String componentId)

@@ -45,6 +45,14 @@ public enum TextureWaveShape
      */
     public abstract float distance(float dx, float dy, float dz, float widthRatio, float depthRatio);
 
+    /** @return the shape stored with that index, or {@link #SPHERE} for one out of range */
+    public static TextureWaveShape fromIndex(int index)
+    {
+        TextureWaveShape[] shapes = values();
+
+        return index >= 0 && index < shapes.length ? shapes[index] : SPHERE;
+    }
+
     private static float length(float x, float y, float z)
     {
         return (float) Math.sqrt(x * x + y * y + z * z);
