@@ -12,9 +12,6 @@ public final class TextureTweenMask
     /* Below this share of the band the glow is over, so rounding does not leave a solid glow at the ends of a tween */
     private static final float MIN_FLASH_RAMP = 0.0001F;
 
-    private static final float MAX_DIST_2D = 1.4142135F;
-    private static final float MAX_DIST_3D = 1.7320508F;
-
     private TextureTweenMask()
     {}
 
@@ -264,7 +261,7 @@ public final class TextureTweenMask
             float dy = coordinates.v(sampleX, sampleY) - originY;
             float dz = coordinates.z(sampleX, sampleY) - originZ;
 
-            return (float) Math.sqrt(dx * dx + dy * dy + dz * dz) / (reach > 0F ? reach : MAX_DIST_3D);
+            return waveDistance(dx, dy, dz, 1F, reach);
         }
 
         float nx = width <= 1 ? 0.5F : (sampleX + 0.5F) / (float) width;
@@ -272,6 +269,18 @@ public final class TextureTweenMask
         float dx = nx - originX;
         float dy = ny - originY;
 
-        return (float) Math.sqrt(dx * dx + dy * dy) / (reach > 0F ? reach : MAX_DIST_2D);
+        return waveDistance(dx, dy, 0F, 0F, reach);
+    }
+
+    /**
+     * The distance of an offset over the one the wave covers: {@code reach}, or while there is none the diagonal of the box,
+     * whose depth is {@code depth} (0 on the plane of an image).
+     */
+    private static float waveDistance(float dx, float dy, float dz, float depth, float reach)
+    {
+        /* Every wave is stretched as its box until the shape and the sides of the box are given to the generator */
+        TextureWaveShape shape = TextureWaveShape.ELLIPSE;
+
+        return shape.distance(dx, dy, dz, 1F, 1F) / (reach > 0F ? reach : shape.distance(1F, 1F, depth, 1F, 1F));
     }
 }
