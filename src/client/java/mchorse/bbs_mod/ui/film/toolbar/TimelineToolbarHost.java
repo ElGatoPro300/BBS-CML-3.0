@@ -35,6 +35,11 @@ public class TimelineToolbarHost
         return this.content;
     }
 
+    public void setSections(List<ToolbarSection> sections)
+    {
+        this.toolbar.setSections(sections);
+    }
+
     public void setTimelineVisible(boolean visible)
     {
         this.timelineVisible = visible;

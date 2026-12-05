@@ -57,6 +57,21 @@ final class ModifierTimelineContextActions
         this.folderActions = folderActions;
     }
 
+    boolean canAdd()
+    {
+        return this.canOpenAddPicker(this.host.getForm());
+    }
+
+    void openAdd()
+    {
+        this.openPicker(this.host.getForm());
+    }
+
+    ModifierFolderEditor rootFolders()
+    {
+        return ModifierFolderEditors.root(this.host, this.trackModel);
+    }
+
     void fillContextMenu(ContextMenuManager menu)
     {
         Form form = this.host.getForm();

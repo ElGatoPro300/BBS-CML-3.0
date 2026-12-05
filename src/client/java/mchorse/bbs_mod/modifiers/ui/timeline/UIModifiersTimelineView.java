@@ -168,6 +168,32 @@ public class UIModifiersTimelineView extends UIElement
         this.updateEmptyChrome();
     }
 
+    /** The keyframe editor of the timeline, for who acts on it from outside. */
+    public UIKeyframes getKeyframes()
+    {
+        return this.keyframeEditor.view;
+    }
+
+    public boolean canAddModifier()
+    {
+        return this.contextActions.canAdd();
+    }
+
+    public void openAddModifier()
+    {
+        this.contextActions.openAdd();
+    }
+
+    public boolean canAddFolder()
+    {
+        return this.canAddModifier() && this.contextActions.rootFolders() != null;
+    }
+
+    public void addFolder()
+    {
+        this.folderActions.askNewFolder(this.contextActions.rootFolders());
+    }
+
     public int getLabelWidth()
     {
         return this.keyframeEditor.view.getLabelWidth();

@@ -186,7 +186,7 @@ public class UIClips extends UIElement
      */
     public boolean isSelectionDimmed()
     {
-        return this.getParent() instanceof UIClipsPanel panel && !panel.isActiveEditor();
+        return this.delegate instanceof UIClipsPanel panel && !panel.isActiveEditor();
     }
 
     /** Moves the view (not the zoom) so the clip is in view, when it is not already */
@@ -346,7 +346,7 @@ public class UIClips extends UIElement
 
     boolean canEditTimeline()
     {
-        return !(this.getParent() instanceof UIClipsPanel clipsPanel) || BbsOpClientState.canEditPanel(clipsPanel.filmPanel);
+        return !(this.delegate instanceof UIClipsPanel clipsPanel) || BbsOpClientState.canEditPanel(clipsPanel.filmPanel);
     }
 
     public int getLayerHeight()
@@ -694,7 +694,7 @@ public class UIClips extends UIElement
             this.handleScrolling(context.mouseX, context.mouseY);
             this.timelineRenderer.paint(context);
 
-            if (this.getParent() instanceof UIClipsPanel clipsPanel)
+            if (this.delegate instanceof UIClipsPanel clipsPanel)
             {
                 CollabTimelineCursorRenderer.renderClipTimelinePresence(this, clipsPanel, context);
 

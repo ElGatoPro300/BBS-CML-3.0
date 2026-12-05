@@ -10,6 +10,8 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.film.toolbar.TimelineToolbarHost;
+import mchorse.bbs_mod.ui.film.toolbar.ToolbarSection;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -59,6 +61,9 @@ public class UIVariablesTimelinePanel extends UIElement
     private final UIIcon addButton;
     private final UIIcon issuesButton;
     private final VariableTrackActions actions;
+    /** Where the widgets of the panel live: the panel itself, or the room a toolbar leaves. */
+    private UIElement body = this;
+    private TimelineToolbarHost toolbar;
 
     private final List<VariableTrack> tracks = new ArrayList<>();
     private final List<UIKeyframeSheet> sheets = new ArrayList<>();
@@ -126,6 +131,35 @@ public class UIVariablesTimelinePanel extends UIElement
         }
     }
 
+    public void mountToolbar(String dockId, List<ToolbarSection> sections)
+    {
+        this.toolbar = new TimelineToolbarHost(this, dockId, sections);
+        this.body = this.toolbar.getContent();
+
+        for (UIElement element : new UIElement[] {this.editor, this.scopeBar, this.addButton, this.issuesButton, this.inspector})
+        {
+            if (element.getParent() == this)
+            {
+                element.removeFromParent();
+                this.body.add(element);
+            }
+        }
+
+        this.inspector.relative(this.body);
+        this.editor.relative(this.body);
+        this.layoutChrome();
+    }
+
+    public UIKeyframes getKeyframes()
+    {
+        return this.editor.view;
+    }
+
+    public boolean canAddVariable()
+    {
+        return this.currentStore() != null;
+    }
+
     public VariableScope getScope()
     {
         return this.scope;
@@ -173,9 +207,9 @@ public class UIVariablesTimelinePanel extends UIElement
 
         int bar = labelWidth - ADD_WIDTH * (this.issues.isEmpty() ? 1 : 2);
 
-        this.scopeBar.relative(this).x(0).y(0).w(bar).h(TimelineChrome.HEADER_HEIGHT);
-        this.issuesButton.relative(this).x(bar).y(0).w(ADD_WIDTH).h(TimelineChrome.HEADER_HEIGHT);
-        this.addButton.relative(this).x(labelWidth - ADD_WIDTH).y(0).w(ADD_WIDTH).h(TimelineChrome.HEADER_HEIGHT);
+        this.scopeBar.relative(this.body).x(0).y(0).w(bar).h(TimelineChrome.HEADER_HEIGHT);
+        this.issuesButton.relative(this.body).x(bar).y(0).w(ADD_WIDTH).h(TimelineChrome.HEADER_HEIGHT);
+        this.addButton.relative(this.body).x(labelWidth - ADD_WIDTH).y(0).w(ADD_WIDTH).h(TimelineChrome.HEADER_HEIGHT);
     }
 
     /* The data this panel shows */
@@ -503,7 +537,7 @@ public class UIVariablesTimelinePanel extends UIElement
     /* Menus */
 
     /** A new variable is always a float; its type is changed afterwards with the button of its track. */
-    private void addVariable()
+    public void addVariable()
     {
         VariableTracks store = this.currentStore();
 
@@ -613,7 +647,14 @@ public class UIVariablesTimelinePanel extends UIElement
         this.syncInspector();
         this.sweepIssues();
 
-        super.render(context);
+        if (this.toolbar == null)
+        {
+            super.render(context);
+        }
+        else
+        {
+            this.toolbar.render(context, () -> UIVariablesTimelinePanel.super.render(context));
+        }
 
         this.renderEmptyState(context);
     }
@@ -630,7 +671,7 @@ public class UIVariablesTimelinePanel extends UIElement
 
         this.inspectorShown = shown;
         this.inspector.setVisible(shown && this.isVisible());
-        this.editor.relative(this).x(0).y(0).w(1F, shown ? -INSPECTOR_WIDTH : 0).h(1F);
+        this.editor.relative(this.body).x(0).y(0).w(1F, shown ? -INSPECTOR_WIDTH : 0).h(1F);
         this.resize();
     }
 

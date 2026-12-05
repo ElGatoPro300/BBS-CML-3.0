@@ -8,9 +8,14 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.ui.film.clips.UIClip;
+import mchorse.bbs_mod.ui.film.toolbar.TimelineToolbarHost;
+import mchorse.bbs_mod.ui.film.toolbar.sections.TimelineSections;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
@@ -25,6 +30,8 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     public UIClips clips;
     public UIFilmPanel filmPanel;
 
+    private final TimelineToolbarHost toolbar;
+
     private UIClip panel;
     private boolean hasClips;
     private boolean timelineVisible = true;
@@ -38,7 +45,22 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
         this.filmPanel = panel;
         this.clips = new UIClips(this, factory);
 
-        this.add(this.clips.full(this));
+        /* The clip timeline has no sections yet, so the bar only shows over an embedded keyframe editor */
+        this.toolbar = new TimelineToolbarHost(this, ValueTimelineToolbarDocks.REPLAY, TimelineSections.embedded(panel, this::getEmbeddedKeyframes));
+        this.toolbar.setTimelineVisible(false);
+        this.toolbar.getContent().add(this.clips.full(this.toolbar.getContent()));
+    }
+
+    private UIKeyframes getEmbeddedKeyframes()
+    {
+        return this.clips.getEmbeddedView() instanceof UIKeyframeEditor editor ? editor.view : null;
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        this.toolbar.setTimelineVisible(this.timelineVisible && this.clips.isVisible() && this.getEmbeddedKeyframes() != null);
+        this.toolbar.render(context, () -> UIClipsPanel.super.render(context));
     }
 
     public UIClipsPanel target(UIElement target)

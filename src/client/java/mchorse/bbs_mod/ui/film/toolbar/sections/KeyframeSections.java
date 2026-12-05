@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -32,13 +33,20 @@ public final class KeyframeSections
 
     /**
      * @param add rows the timeline puts first in Add
-     * @param tracks rows the timeline puts first in Tracks
+     * @param tracks rows the timeline puts first in Tracks, or null for a timeline without that section
      */
     public static List<ToolbarSection> build(Supplier<UIKeyframes> keyframes, List<ToolbarItem> add, List<ToolbarItem> tracks)
     {
         KeyframeSections sections = new KeyframeSections(keyframes);
 
-        return List.of(sections.add(add), sections.edit(), sections.select(), sections.keyframes(), sections.tracks(tracks));
+        List<ToolbarSection> built = new ArrayList<>(List.of(sections.add(add), sections.edit(), sections.select(), sections.keyframes()));
+
+        if (tracks != null)
+        {
+            built.add(sections.tracks(tracks));
+        }
+
+        return built;
     }
 
     private ToolbarSection add(List<ToolbarItem> extra)

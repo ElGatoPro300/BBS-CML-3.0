@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -123,7 +123,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 | **TB1** ✅ | Dock enum, values, setting, warning on disable, pure dock maths with a check script | Values save and load; maths checked | Low |
 | **TB2** ✅ | Items, sections, bar, menus, host; mounted on the replay timeline with Replay and History | Menus work on all four docks (set by value) | High |
 | **TB3** ✅ | `KeyframeSections` (Add, Edit, Select, Keyframes, Tracks) with the actions that need no mode; missing key combos | Replay timeline covered without modes | Medium |
-| **TB4** | Mount on embedded clip views, envelope, POV clips, modifiers, variables, animation states | Every timeline of section 4 has its sections | Medium |
+| **TB4** ✅ | Mount on embedded clip views, envelope, POV clips, modifiers, variables, animation states | Every timeline of section 4 has its sections | Medium |
 | **TB5** | Clip sections for camera and action timelines, swapped with the embedded view | Clip toolbar complete without modes | Medium |
 | **TB6** | Mode interface and controller; insert, duplicate, paste | Preview, confirm, cancel | High |
 | **TB7** | Select same, previous / next, pick track, place clip, loop marker, hints for stack and scale time | All timeline modes | High |
@@ -172,3 +172,9 @@ Left for the mode phases, because 2.2 runs them as modes:
 - **TB11:** rename track, pose to limbs. Animation to keyframes needs the track pick of TB7.
 
 For TB4: `UIKeyframes#getTick` is the pointer, only the film editors return the playhead.
+
+**TB4.** `sections/TimelineSections` says which sections each timeline has. Mounted on `UIClipsPanel` (embedded editors of camera and action clips, envelopes and POV clips; dock of the replay timeline), `UIModifiersTimelinePanel`, `UIVariablesTimelinePanel` (`mountToolbar`, called by `FilmWorkspace`) and `UIAnimationStateEditor` (one bar for its three views, with the undo of the form editor and no Replay section).
+
+- The clip panel bar only shows over an embedded keyframe editor; TB5 gives the clip timeline its own sections.
+- `UIClips` asks its delegate, not its parent, for its panel: it now sits inside the content of the toolbar.
+- Modifiers and variables have no Tracks section (D5), so exit track stays in their context menu.

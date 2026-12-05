@@ -54,9 +54,12 @@ public final class ModifierFolderActions
     /** The entry that makes an empty folder. */
     public void fillAdd(ContextMenuManager menu, ModifierFolderEditor editor)
     {
-        menu.action(Icons.FOLDER, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, () ->
-            this.askName(UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, "", (name) -> editor.createFolder(name))
-        );
+        menu.action(Icons.FOLDER, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, () -> this.askNewFolder(editor));
+    }
+
+    public void askNewFolder(ModifierFolderEditor editor)
+    {
+        this.askName(UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, "", (name) -> editor.createFolder(name));
     }
 
     /** The entries of a modifier row: into a folder, into a new one, out of its folder. */

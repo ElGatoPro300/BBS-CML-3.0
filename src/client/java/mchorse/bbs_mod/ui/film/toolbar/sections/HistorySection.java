@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.util.function.BooleanSupplier;
 
-/** Undo and redo of the film editor. */
+/** Undo and redo of the editor that owns the timeline. */
 public final class HistorySection
 {
     private HistorySection()
@@ -17,11 +17,14 @@ public final class HistorySection
 
     public static ToolbarSection history(UIFilmPanel panel)
     {
-        BooleanSupplier loaded = () -> panel.getData() != null;
+        return history(panel::undo, panel::redo, () -> panel.getData() != null);
+    }
 
+    public static ToolbarSection history(Runnable undo, Runnable redo, BooleanSupplier available)
+    {
         return new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_HISTORY, Icons.UNDO).add(
-            ToolbarItem.action(Keys.UNDO.label, panel::undo).icon(Icons.UNDO).shortcut(Keys.UNDO).enabledIf(loaded),
-            ToolbarItem.action(Keys.REDO.label, panel::redo).icon(Icons.REDO).shortcut(Keys.REDO).enabledIf(loaded)
+            ToolbarItem.action(Keys.UNDO.label, undo).icon(Icons.UNDO).shortcut(Keys.UNDO).enabledIf(available),
+            ToolbarItem.action(Keys.REDO.label, redo).icon(Icons.REDO).shortcut(Keys.REDO).enabledIf(available)
         );
     }
 }
