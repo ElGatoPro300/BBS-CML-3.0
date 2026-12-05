@@ -21,6 +21,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.settings.values.ui.ValueOverlayLayouts;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
+import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -199,6 +200,8 @@ public class BBSSettings {
 	public static ValueBoolean editorOrbitMovementRequiresFlight;
 	public static ValueBoolean editorPlayerFollowsCamera;
 	public static ValueEditorLayout editorLayoutSettings;
+	public static ValueBoolean editorTimelineToolbar;
+	public static ValueTimelineToolbarDocks timelineToolbarDocks;
 	public static ValueOnionSkin editorOnionSkin;
 	public static ValueBoolean editorSnapToMarkers;
 	public static ValueBoolean editorClipPreview;
@@ -740,6 +743,11 @@ public class BBSSettings {
 		outlineFaintAfterFrame = builder.getBoolean("outline_faint_after_frame", false);
 		framebufferEmission = builder.getBoolean("framebuffer_emission", true);
 		framebufferPbrFormatFallback = builder.getInt("framebuffer_pbr_format_fallback", 0, 0, 1);
+
+		builder.category("timeline_toolbar");
+		editorTimelineToolbar = builder.getBoolean("enabled", true);
+		builder.register(timelineToolbarDocks = new ValueTimelineToolbarDocks("docks"));
+		timelineToolbarDocks.invisible();
 
 		builder.category("variables");
 		variablesRemoveGroupDeletesVariables = builder.getBoolean("remove_group_deletes_variables", true);

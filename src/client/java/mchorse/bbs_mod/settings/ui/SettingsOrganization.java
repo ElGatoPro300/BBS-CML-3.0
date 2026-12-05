@@ -23,7 +23,7 @@ public final class SettingsOrganization
         new SidebarGroup("ui", UIKeys.CONFIG_GROUP_UI, Icons.GEAR,
             List.of("appearance", "background", "scrollbars", "tutorials")),
         new SidebarGroup("editors", UIKeys.CONFIG_GROUP_EDITORS, Icons.CAMERA,
-            List.of("editor", "gizmos", "replays", "model_blocks", "entity_selectors", "behaviors")),
+            List.of("editor", "timeline_toolbar", "gizmos", "replays", "model_blocks", "entity_selectors", "behaviors")),
         new SidebarGroup("capture", UIKeys.CONFIG_GROUP_CAPTURE, Icons.VIDEO_CAMERA,
             List.of("video", "recording", "audio")),
         new SidebarGroup("rendering", UIKeys.CONFIG_GROUP_RENDERING, Icons.LIGHT,

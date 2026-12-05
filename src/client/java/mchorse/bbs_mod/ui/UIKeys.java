@@ -531,6 +531,8 @@ public class UIKeys
     public static final IKey CONFIG_GROUP_CAPTURE = L10n.lang("bbs.ui.config.group.capture");
     public static final IKey CONFIG_GROUP_RENDERING = L10n.lang("bbs.ui.config.group.rendering");
     public static final IKey CONFIG_GROUP_NETWORK = L10n.lang("bbs.ui.config.group.network");
+    public static final IKey CONFIG_TIMELINE_TOOLBAR_TITLE = L10n.lang("bbs.config.timeline_toolbar.title");
+    public static final IKey CONFIG_TIMELINE_TOOLBAR_WARNING = L10n.lang("bbs.config.timeline_toolbar.warning");
     public static final IKey CONFIG_GROUP_OTHER = L10n.lang("bbs.ui.config.group.other");
     public static final IKey CONFIG_SUB_THEME = L10n.lang("bbs.ui.config.sub.theme");
     public static final IKey CONFIG_SUB_WORKSPACE = L10n.lang("bbs.ui.config.sub.workspace");

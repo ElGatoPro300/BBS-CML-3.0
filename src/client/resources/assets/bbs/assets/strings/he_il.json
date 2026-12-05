@@ -1,4 +1,9 @@
 {
+    "bbs.config.timeline_toolbar.enabled": "הצגת סרגלי כלים בצירי הזמן",
+    "bbs.config.timeline_toolbar.enabled-comment": "מציג סרגל כלים בצירי הזמן של המצלמה, הפעולות וההילוכים החוזרים, ובתצוגות מפתחות מוטמעות",
+    "bbs.config.timeline_toolbar.title": "סרגלי כלים של צירי הזמן",
+    "bbs.config.timeline_toolbar.tooltip": "הצגה או הסתרה של סרגלי הכלים בצירי הזמן של עורך הסרטים",
+    "bbs.config.timeline_toolbar.warning": "הסתרת סרגלי הכלים של צירי הזמן מסירה את הגישה לפעולות מסוימות שזמינות רק בתפריטים אלה. קיצורי המקשים ימשיכו לפעול היכן שהוגדרו.",
     "bbs.collab.assets.file_too_large": "הקובץ גדול מדי",
     "bbs.collab.assets.model_too_large": "הדגם גדול מדי",
     "bbs.collab.bbsop.context.allowed": "מותר",

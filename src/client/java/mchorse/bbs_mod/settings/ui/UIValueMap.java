@@ -35,6 +35,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
@@ -63,6 +64,26 @@ public class UIValueMap
 
     private static Map<Class<? extends BaseValue>, IUIValueFactory<? extends BaseValue>> factories = new HashMap<>();
 
+    /** Some actions only live in the toolbar menus, so hiding the toolbars asks first; closing the dialog keeps them. */
+    private static void warnHiddenToolbar(ValueBoolean value, UIToggle toggle)
+    {
+        if (toggle.getValue())
+        {
+            return;
+        }
+
+        UIConfirmOverlayPanel panel = new UIConfirmOverlayPanel(UIKeys.CONFIG_TIMELINE_TOOLBAR_TITLE, UIKeys.CONFIG_TIMELINE_TOOLBAR_WARNING, (confirmed) ->
+        {
+            if (!confirmed)
+            {
+                value.set(true);
+                toggle.setValue(true);
+            }
+        });
+
+        UIOverlay.addOverlay(toggle.getContext(), panel);
+    }
+
     public static void setup()
     {
         register(ValueIKDebug.class, (value, ui) -> debugOverlayUI(value));
@@ -70,7 +91,9 @@ public class UIValueMap
 
         register(ValueBoolean.class, (value, ui) ->
         {
-            UIToggle toggle = UIValueFactory.booleanUI(value, null);
+            UIToggle toggle = UIValueFactory.booleanUI(value, value == BBSSettings.editorTimelineToolbar
+                ? (element) -> warnHiddenToolbar(value, element)
+                : null);
             toggle.resetFlex();
             return Arrays.asList(toggle);
         });

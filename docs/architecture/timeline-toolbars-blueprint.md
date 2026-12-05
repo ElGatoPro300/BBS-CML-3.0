@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** plan only, no code. Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -120,7 +120,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 
 | Phase | Content | Done when | Difficulty |
 |---|---|---|---|
-| **TB1** | Dock enum, values, setting, warning on disable, pure dock maths with a check script | Values save and load; maths checked | Low |
+| **TB1** ✅ | Dock enum, values, setting, warning on disable, pure dock maths with a check script | Values save and load; maths checked | Low |
 | **TB2** | Items, sections, bar, menus, host; mounted on the replay timeline with Replay and History | Menus work on all four docks (set by value) | High |
 | **TB3** | `KeyframeSections` (Add, Edit, Select, Keyframes, Tracks) with the actions that need no mode; missing key combos | Replay timeline covered without modes | Medium |
 | **TB4** | Mount on embedded clip views, envelope, POV clips, modifiers, variables, animation states | Every timeline of section 4 has its sections | Medium |
@@ -150,3 +150,7 @@ Difficulty is the effort of porting and adapting existing code: **Low** mechanic
 - How 2.2 lays out menus, overflow and tooltips (only skimmed so far; read at TB2).
 - What "hide overlays" and "restore blocks" do in 2.2 (read at TB10).
 - Which clip actions of section 2.1 have no 3.0 method (read at TB5).
+
+## 9. Phase notes
+
+**TB1.** `TimelineToolbarDock` and `TimelineToolbarLayout` (bar, content and drop edge, pure) in `ui/film/toolbar` of `src/main`; `ValueTimelineToolbarDocks`; setting `timeline_toolbar.enabled` with its category and warning; check `tools/check_timeline_toolbar.py`. 2.2 ships the warning text but no code shows it: 3.0 shows it when the setting is turned off, and closing the dialog without OK keeps the toolbars. The setting does nothing visible until TB2. Layout presets and reset stay in TB9; `ValueViewportToolbar` in TB10.
