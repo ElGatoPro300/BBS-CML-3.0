@@ -84,6 +84,9 @@ public class UIDashboard extends UIBaseMenu
     private UIChalkboard chalkboard;
     private final EasterEggEventHost easterEggs = new EasterEggEventHost();
 
+    /** The world this dashboard, and so every document it has open, belongs to (see {@link BBSModClient#getWorldSession()}). */
+    public final int worldSession = BBSModClient.getWorldSession();
+
     public UIDashboard()
     {
         super();

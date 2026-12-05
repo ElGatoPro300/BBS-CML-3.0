@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
@@ -825,6 +826,12 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
     public void forceSave()
     {
+        /* Saves go to the world that is open now, which would copy there a document of another one */
+        if (this.dashboard.worldSession != BBSModClient.getWorldSession())
+        {
+            return;
+        }
+
         if (!BbsOpClientState.canEditPanel(this))
         {
             return;
