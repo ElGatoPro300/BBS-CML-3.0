@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅, TB6 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -125,7 +125,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 | **TB3** ✅ | `KeyframeSections` (Add, Edit, Select, Keyframes, Tracks) with the actions that need no mode; missing key combos | Replay timeline covered without modes | Medium |
 | **TB4** ✅ | Mount on embedded clip views, envelope, POV clips, modifiers, variables, animation states | Every timeline of section 4 has its sections | Medium |
 | **TB5** ✅ | Clip sections for camera and action timelines, swapped with the embedded view | Clip toolbar complete without modes | Medium |
-| **TB6** | Mode interface and controller; insert, duplicate, paste | Preview, confirm, cancel | High |
+| **TB6** ✅ | Mode interface and controller; insert, duplicate, paste | Preview, confirm, cancel | High |
 | **TB7** | Select same, previous / next, pick track, place clip, loop marker, hints for stack and scale time | All timeline modes | High |
 | **TB8** | Actor section and viewport point mode | Add and move a replay from the viewport | Medium |
 | **TB9** | Dock drag, layout presets, layout reset | Position kept across restarts and presets | Medium |
@@ -185,3 +185,12 @@ For TB4: `UIKeyframes#getTick` is the pointer, only the film editors return the 
 - Loop markers are set at the playhead; the marker mode is TB7.
 - Clip types of 3.0 are grouped like 2.2; types in no group go to Extras (camera) or Other (action).
 - Lock is a row 2.2 does not have.
+
+**TB6.** `modes/`: `TimelineInteraction` (the contract of section 5), `TimelineInteractionController` (one per `UIKeyframes#getInteractions`), `KeyframeModes` (entry points) and the insert, column and placement modes; duplicate and paste are the same mode with another source. The hint is the card of the modifier track pick.
+
+- Insert submenu: single track at the playhead or the cursor; the replay timeline adds the column ones (at the playhead it records, as its key; at the cursor it keys the current value of the position and rotation tracks, `ReplayKeyframes#insertInterpolated`, or of the pose bones).
+- Duplicate submenu and, in Edit, Paste submenu. Several tracks "on the timeline" are placed at once, as in 2.2.
+- A left click confirms, Escape or a right click cancels, middle button still pans; entering, stacking, scaling, editing a track or closing an embedded editor drops the mode.
+- The Alt+click ghosts now come from the same placement as the modes.
+- `Ctrl + LMB` and `Alt + LMB` are shown on their rows (`ToolbarItem#clickShortcut`) but are not `KeyCombo`s: they are mouse gestures nothing could rebind, and 2.2 defines them without registering them.
+- Column insert at the cursor is disabled in categories without tracks to interpolate, with no reason text: the 2.2 one speaks of another editor.

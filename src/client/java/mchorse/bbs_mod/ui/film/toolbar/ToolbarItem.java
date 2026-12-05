@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.toolbar;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.keys.KeyCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 
 import java.util.List;
@@ -16,6 +17,7 @@ public class ToolbarItem
     private Runnable action;
     private Icon icon;
     private KeyCombo shortcut;
+    private String gesture;
     private BooleanSupplier enabled;
     private Supplier<IKey> disabledReason;
     private boolean destructive;
@@ -80,6 +82,14 @@ public class ToolbarItem
         return this;
     }
 
+    /** The row also happens on a left click on the timeline with a key held, which is not a key binding. */
+    public ToolbarItem clickShortcut(int modifier)
+    {
+        this.gesture = KeyCodes.getName(modifier) + " + " + KeyCodes.LEFT_MOUSE;
+
+        return this;
+    }
+
     public ToolbarItem enabledIf(BooleanSupplier enabled)
     {
         this.enabled = enabled;
@@ -140,6 +150,12 @@ public class ToolbarItem
     public KeyCombo getShortcut()
     {
         return this.shortcut;
+    }
+
+    /** What is written on the right of the row, or null. */
+    public String getShortcutText()
+    {
+        return this.gesture != null || this.shortcut == null ? this.gesture : this.shortcut.getKeyCombo();
     }
 
     public List<ToolbarItem> getChildren()

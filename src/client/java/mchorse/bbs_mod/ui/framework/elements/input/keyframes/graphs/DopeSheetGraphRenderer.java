@@ -15,6 +15,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
@@ -31,6 +32,7 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -199,6 +201,11 @@ final class DopeSheetGraphRenderer
                 }
             }
         }
+        else if (keyframes.getInteractions().isActive())
+        {
+            /* A mode draws its own ghosts */
+            return;
+        }
         else if (Window.isCtrlPressed())
         {
             UIKeyframeSheet sheet = this.owner.getSheet(context.mouseY);
@@ -217,66 +224,32 @@ final class DopeSheetGraphRenderer
         }
         else if (Window.isAltPressed() && !Window.isShiftPressed())
         {
-            List<UIKeyframeSheet> sheets = new ArrayList<>();
+            Map<String, UIKeyframes.PastedKeyframes> selected = new HashMap<>();
 
             for (UIKeyframeSheet sheet : this.owner.getInteractiveSheets())
             {
                 if (sheet.selection.hasAny())
                 {
-                    sheets.add(sheet);
+                    UIKeyframes.PastedKeyframes track = new UIKeyframes.PastedKeyframes(sheet.channel.getFactory());
+
+                    track.keyframes.addAll(sheet.selection.getSelected());
+                    selected.put(sheet.id, track);
                 }
             }
 
-            if (sheets.size() == 1)
+            float tick = Math.round(keyframes.fromGraphX(context.mouseX));
+
+            for (Pair<UIKeyframeSheet, Float> target : keyframes.getActions().getPlacement(selected, tick, context.mouseY))
             {
-                UIKeyframeSheet current = sheets.get(0);
-                UIKeyframeSheet hovered = this.owner.getSheet(context.mouseY);
-
-                if (hovered == null || current.channel.getFactory() != hovered.channel.getFactory())
+                if (this.hierarchy.isVisible(target.a))
                 {
-                    return;
-                }
-
-                List<Keyframe> selected = current.selection.getSelected();
-
-                for (int i = 0; i < selected.size(); i++)
-                {
-                    Keyframe first = selected.get(0);
-                    Keyframe keyframe = selected.get(i);
-
-                    this.renderPreviewKeyframe(context, hovered, Math.round(keyframes.fromGraphX(context.mouseX)) + (keyframe.getTick() - first.getTick()), Colors.YELLOW);
-                }
-            }
-            else
-            {
-                float min = Float.MAX_VALUE;
-
-                for (UIKeyframeSheet sheet : sheets)
-                {
-                    List<Keyframe> selected = sheet.selection.getSelected();
-
-                    for (Keyframe keyframe : selected)
-                    {
-                        min = Math.min(min, keyframe.getTick());
-                    }
-                }
-
-                for (UIKeyframeSheet sheet : sheets)
-                {
-                    List<Keyframe> selected = sheet.selection.getSelected();
-
-                    for (int i = 0; i < selected.size(); i++)
-                    {
-                        Keyframe keyframe = selected.get(i);
-
-                        this.renderPreviewKeyframe(context, sheet, Math.round(keyframes.fromGraphX(context.mouseX)) + (keyframe.getTick() - min), Colors.YELLOW);
-                    }
+                    this.renderPreviewKeyframe(context, target.a, target.b, Colors.YELLOW);
                 }
             }
         }
     }
 
-    private void renderPreviewKeyframe(UIContext context, UIKeyframeSheet sheet, double tick, int color)
+    void renderPreviewKeyframe(UIContext context, UIKeyframeSheet sheet, double tick, int color)
     {
         int x = this.owner.getKeyframes().toGraphX(tick);
         int y = this.owner.getDopeSheetY(sheet) + (int) this.owner.getTrackHeight() / 2;

@@ -5,11 +5,14 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.toolbar.ToolbarItem;
 import mchorse.bbs_mod.ui.film.toolbar.ToolbarSection;
+import mchorse.bbs_mod.ui.film.toolbar.modes.KeyframeModes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.KeyframeActions;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,9 +40,18 @@ public final class KeyframeSections
      */
     public static List<ToolbarSection> build(Supplier<UIKeyframes> keyframes, List<ToolbarItem> add, List<ToolbarItem> tracks)
     {
+        return build(keyframes, add, tracks, List.of());
+    }
+
+    /**
+     * @param columns rows that insert on several tracks at once, put first in the insert submenu; the first is also what
+     * clicking that submenu does
+     */
+    public static List<ToolbarSection> build(Supplier<UIKeyframes> keyframes, List<ToolbarItem> add, List<ToolbarItem> tracks, List<ToolbarItem> columns)
+    {
         KeyframeSections sections = new KeyframeSections(keyframes);
 
-        List<ToolbarSection> built = new ArrayList<>(List.of(sections.add(add), sections.edit(), sections.select(), sections.keyframes()));
+        List<ToolbarSection> built = new ArrayList<>(List.of(sections.add(add, columns), sections.edit(), sections.select(), sections.keyframes()));
 
         if (tracks != null)
         {
@@ -49,7 +61,7 @@ public final class KeyframeSections
         return built;
     }
 
-    private ToolbarSection add(List<ToolbarItem> extra)
+    private ToolbarSection add(List<ToolbarItem> extra, List<ToolbarItem> columns)
     {
         ToolbarSection section = new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_ADD, Icons.ADD);
 
@@ -60,8 +72,59 @@ public final class KeyframeSections
         }
 
         return section.add(
+            this.insert(columns),
+            this.duplicate(),
+            ToolbarItem.separator(),
             this.item(Keys.PRESETS.label, KeyframeActions::openPresets, KeyframeActions::canModify).icon(Icons.MORE).shortcut(Keys.PRESETS)
         );
+    }
+
+    private ToolbarItem insert(List<ToolbarItem> columns)
+    {
+        List<ToolbarItem> rows = new ArrayList<>(columns);
+
+        if (!rows.isEmpty())
+        {
+            rows.add(ToolbarItem.separator());
+        }
+
+        rows.add(this.mode(UIKeys.KEYFRAMES_INSERT_SINGLE_AT_TIMELINE, (view) -> KeyframeModes.insertSingle(view, true), KeyframeActions::canPlace).icon(Icons.ADD));
+        rows.add(this.mode(UIKeys.KEYFRAMES_INSERT_SINGLE_AT_CURSOR, (view) -> KeyframeModes.insertSingle(view, false), KeyframeActions::canPlace)
+            .icon(Icons.POINTER)
+            .clickShortcut(GLFW.GLFW_KEY_LEFT_CONTROL));
+
+        ToolbarItem insert = ToolbarItem.submenu(Keys.FILM_CONTROLLER_INSERT_FRAME.label, rows.toArray(new ToolbarItem[0]))
+            .icon(Icons.ADD)
+            .enabledIf(() -> this.keyframes.get() != null && this.keyframes.get().getActions().canModify());
+
+        if (!columns.isEmpty())
+        {
+            ToolbarItem first = columns.get(0);
+
+            insert.defaultAction(first::run).shortcut(first.getShortcut());
+        }
+
+        return insert;
+    }
+
+    private ToolbarItem duplicate()
+    {
+        Predicate<KeyframeActions> available = (actions) -> actions.canPlace() && actions.hasSelection();
+
+        return ToolbarItem.submenu(UIKeys.KEYFRAMES_DUPLICATE,
+            this.mode(UIKeys.KEYFRAMES_DUPLICATE_AT_CURSOR, (view) -> KeyframeModes.duplicate(view, false), available)
+                .icon(Icons.CURSOR)
+                .clickShortcut(GLFW.GLFW_KEY_LEFT_ALT),
+            this.mode(UIKeys.KEYFRAMES_DUPLICATE_AT_TIMELINE, (view) -> KeyframeModes.duplicate(view, true), available).icon(Icons.ADD)
+        ).icon(Icons.COPY).enabledIf(() -> this.keyframes.get() != null && available.test(this.keyframes.get().getActions()));
+    }
+
+    private ToolbarItem paste()
+    {
+        return ToolbarItem.submenu(UIKeys.KEYFRAMES_CONTEXT_PASTE,
+            this.mode(UIKeys.KEYFRAMES_CONTEXT_PASTE_AT_CURSOR, (view) -> KeyframeModes.paste(view, false), KeyframeActions::canPaste).icon(Icons.PASTE),
+            this.mode(UIKeys.KEYFRAMES_CONTEXT_PASTE_AT_TIMELINE, (view) -> KeyframeModes.paste(view, true), KeyframeActions::canPaste).icon(Icons.PASTE)
+        ).icon(Icons.PASTE).shortcut(Keys.PASTE).enabledIf(() -> this.keyframes.get() != null && this.keyframes.get().getActions().canPaste());
     }
 
     private ToolbarSection edit()
@@ -69,6 +132,7 @@ public final class KeyframeSections
         return new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_EDIT, Icons.EDIT).add(
             this.item(UIKeys.KEYFRAMES_CONTEXT_COPY, KeyframeActions::copy, KeyframeActions::hasSelection).icon(Icons.COPY).shortcut(Keys.COPY),
             this.item(Keys.CUT.label, KeyframeActions::cut, KeyframeActions::hasSelection).icon(Icons.CUT).shortcut(Keys.CUT),
+            this.paste(),
             ToolbarItem.separator(),
             this.item(UIKeys.KEYFRAMES_CONTEXT_MAXIMIZE, KeyframeActions::viewAll, KeyframeActions::canModify).icon(Icons.MAXIMIZE).shortcut(Keys.KEYFRAMES_MAXIMIZE),
             this.item(UIKeys.KEYFRAMES_CONTEXT_ROUND, KeyframeActions::round, KeyframeActions::hasSelection).icon(Icons.OUTLINE_SPHERE),
@@ -126,6 +190,14 @@ public final class KeyframeSections
     private ToolbarItem interpolation(IInterp interp)
     {
         return this.item(UIKeys.C_INTERPOLATION.get(interp.getKey()), (a) -> a.setInterpolation(interp), KeyframeActions::hasSelection);
+    }
+
+    /** A row that starts a mode, which needs the editor and not only its actions. */
+    private ToolbarItem mode(IKey label, Consumer<UIKeyframes> start, Predicate<KeyframeActions> enabled)
+    {
+        BooleanSupplier available = () -> this.keyframes.get() != null && enabled.test(this.keyframes.get().getActions());
+
+        return ToolbarItem.action(label, () -> start.accept(this.keyframes.get())).enabledIf(available);
     }
 
     private ToolbarItem item(IKey label, Consumer<KeyframeActions> action, Predicate<KeyframeActions> enabled)

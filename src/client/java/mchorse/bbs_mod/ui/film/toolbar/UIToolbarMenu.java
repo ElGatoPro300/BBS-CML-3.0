@@ -68,9 +68,9 @@ class UIToolbarMenu extends UIElement
             labels = Math.max(labels, font.getWidth(item.getLabel().get()));
             submenus |= item.hasChildren();
 
-            if (item.getShortcut() != null)
+            if (item.getShortcutText() != null)
             {
-                shortcuts = Math.max(shortcuts, font.getWidth(item.getShortcut().getKeyCombo()));
+                shortcuts = Math.max(shortcuts, font.getWidth(item.getShortcutText()));
             }
         }
 
@@ -415,11 +415,11 @@ class UIToolbarMenu extends UIElement
 
         context.batcher.text(item.getLabel().get(), iconX + TimelineToolbarStyle.ICON_SLOT + TimelineToolbarStyle.ICON_GAP, textY, color, false);
 
-        if (item.getShortcut() != null)
+        if (item.getShortcutText() != null)
         {
             int shortcutColor = enabled ? Colors.GRAY : Colors.DARK_GRAY;
 
-            context.batcher.text(item.getShortcut().getKeyCombo(), x + this.shortcutColumn, textY, shortcutColor, false);
+            context.batcher.text(item.getShortcutText(), x + this.shortcutColumn, textY, shortcutColor, false);
         }
 
         if (item.hasChildren())

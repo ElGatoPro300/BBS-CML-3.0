@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.Operation;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
@@ -94,6 +95,7 @@ public class UIKeyframes extends UIElement
 
     private UICopyPasteController copyPasteController;
     private final KeyframeActions actions;
+    private final TimelineInteractionController interactions = new TimelineInteractionController();
     private UIDraggable labelResizer;
 
     public static Map<String, PastedKeyframes> parseKeyframes(MapType data)
@@ -136,6 +138,12 @@ public class UIKeyframes extends UIElement
 
         this.actions = new KeyframeActions(this, this.operations, this.copyPasteController);
         new KeyframesContextAndKeys(this, this.operations, this.copyPasteController, this.actions).register();
+    }
+
+    /** The mode the timeline is in, if any. */
+    public TimelineInteractionController getInteractions()
+    {
+        return this.interactions;
     }
 
     public KeyframeActions getActions()
@@ -219,6 +227,8 @@ public class UIKeyframes extends UIElement
 
     public void editSheet(UIKeyframeSheet sheet)
     {
+        this.interactions.cancel();
+
         if (sheet == null)
         {
             this.currentGraph = this.dopeSheet;
@@ -733,6 +743,14 @@ public class UIKeyframes extends UIElement
         }
 
         this.currentGraph.postRender(context);
+
+        if (this.interactions.isActive() && this.graphArea.isInside(context))
+        {
+            context.batcher.clip(this.graphArea, context);
+            this.interactions.renderPreview(context);
+            context.batcher.unclip(context);
+        }
+
         context.batcher.unclip(context);
 
         if (this.hasTimelineChrome())
@@ -742,6 +760,8 @@ public class UIKeyframes extends UIElement
 
         this.renderForeground(context);
         context.batcher.unclip(context);
+
+        this.interactions.renderHint(context, this.graphArea);
 
         if (this.labelResizer.isVisible() && (this.labelResizer.area.isInside(context) || this.labelResizer.isDragging()))
         {

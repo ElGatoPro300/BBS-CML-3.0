@@ -1,12 +1,19 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
+import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
+import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * What can be done to the keyframes of an editor without pointing at them, shared by its key bindings and the timeline
@@ -169,6 +176,61 @@ public class KeyframeActions
     public void exitTrack()
     {
         this.keyframes.editSheet(null);
+    }
+
+    /* What the modes of the timeline need */
+
+    /** Keyframes can only be placed on the rows of the tracks, not on the graph of one. */
+    public boolean canPlace()
+    {
+        return this.canModify() && !this.keyframes.isEditing();
+    }
+
+    public boolean canPaste()
+    {
+        return this.canPlace() && this.copyPaste.canPaste();
+    }
+
+    /** A copy of the selected keyframes, by track. */
+    public Map<String, UIKeyframes.PastedKeyframes> getSelection()
+    {
+        return UIKeyframes.parseKeyframes(this.copyPaste.getSupplier().get());
+    }
+
+    public Map<String, UIKeyframes.PastedKeyframes> getClipboard()
+    {
+        return UIKeyframes.parseKeyframes(Window.getClipboardMap(this.copyPaste.copyPrefix));
+    }
+
+    public UIKeyframeSheet getSheetAt(int mouseY)
+    {
+        return this.keyframes.getGraph().getSheet(mouseY);
+    }
+
+    /** The track and tick each keyframe of a copy would take, if it were placed there. */
+    public List<Pair<UIKeyframeSheet, Float>> getPlacement(Map<String, UIKeyframes.PastedKeyframes> copy, float tick, int mouseY)
+    {
+        return KeyframesClipboard.getPlacement(this.keyframes.getGraph(), copy, tick, mouseY);
+    }
+
+    public void place(Map<String, UIKeyframes.PastedKeyframes> copy, float tick, int mouseY)
+    {
+        this.keyframes.pasteKeyframes(copy, tick, mouseY);
+    }
+
+    public void insert(UIKeyframeSheet sheet, float tick)
+    {
+        this.keyframes.getGraph().addKeyframe(sheet, tick, null);
+    }
+
+    public void renderPreview(UIContext context, UIKeyframeSheet sheet, float tick, int color)
+    {
+        UIKeyframeDopeSheet dopeSheet = this.keyframes.getDopeSheet();
+
+        if (dopeSheet.isRowVisible(sheet))
+        {
+            dopeSheet.renderPreviewKeyframe(context, sheet, tick, color);
+        }
     }
 
     private int getPlayheadX()

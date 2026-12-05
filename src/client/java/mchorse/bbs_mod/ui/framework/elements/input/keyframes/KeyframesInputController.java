@@ -109,6 +109,11 @@ final class KeyframesInputController
 
         if (this.keyframes.graphArea.isInside(context))
         {
+            if (this.keyframes.getInteractions().click(context))
+            {
+                return true;
+            }
+
             this.lastX = this.originalX = context.mouseX;
             this.lastY = this.originalY = context.mouseY;
 
@@ -198,6 +203,11 @@ final class KeyframesInputController
 
     boolean handleKeyPressed(UIContext context)
     {
+        if (this.keyframes.getInteractions().keyPressed(context))
+        {
+            return true;
+        }
+
         if (this.keyframes.isTrackPickActive() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
             this.keyframes.cancelTrackPick();

@@ -271,6 +271,7 @@ final class KeyframesOperations
 
         UIContext context = this.keyframes.getContext();
 
+        this.keyframes.getInteractions().cancel();
         this.scaling = true;
         this.scaleTicks.clear();
         this.scalingAnchor = Integer.MAX_VALUE;
@@ -401,6 +402,7 @@ final class KeyframesOperations
             return;
         }
 
+        this.keyframes.getInteractions().cancel();
         this.stacking = true;
         this.stackOffset = 1;
     }

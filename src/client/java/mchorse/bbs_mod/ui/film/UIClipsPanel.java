@@ -75,6 +75,11 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
 
         if (loaded && (!this.toolbarBuilt || embedded != this.toolbarEmbedded))
         {
+            if (this.toolbarEmbedded instanceof UIKeyframeEditor previous)
+            {
+                previous.view.getInteractions().cancel();
+            }
+
             this.toolbarBuilt = true;
             this.toolbarEmbedded = embedded;
 

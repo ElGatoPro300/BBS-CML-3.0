@@ -19,11 +19,6 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.toolbar.TimelineToolbarHost;
-import mchorse.bbs_mod.ui.film.toolbar.ToolbarItem;
-import mchorse.bbs_mod.ui.film.toolbar.ToolbarSection;
-import mchorse.bbs_mod.ui.film.toolbar.sections.HistorySection;
-import mchorse.bbs_mod.ui.film.toolbar.sections.KeyframeSections;
-import mchorse.bbs_mod.ui.film.toolbar.sections.ReplaySections;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -43,7 +38,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -207,7 +201,7 @@ public class UIReplaysEditor extends UIElement {
 
         this.iconBar = new UIReplayCategoryBar(this::getCategory, this::setCategory, povOnly);
         this.toolbarHost = new TimelineToolbarHost(this, ValueTimelineToolbarDocks.REPLAY,
-            this.createToolbarSections());
+            ReplayToolbarSections.build(this, filmPanel, this.keys, this.filterLabels));
         this.iconBar.relative(this.toolbarHost.getContent()).x(0).y(0).w(this.getLabelWidth()).h(20);
 
         this.setCategory(povOnly ? ReplayCategory.POV : ReplayCategory.ALL);
@@ -227,24 +221,6 @@ public class UIReplaysEditor extends UIElement {
 
         this.toolbarHost.getContent().add(this.iconBar);
         this.markContainer();
-    }
-
-    private List<ToolbarSection> createToolbarSections()
-    {
-        ToolbarItem insert = ToolbarItem.action(Keys.FILM_CONTROLLER_INSERT_FRAME.label, () -> this.filmPanel.getController().insertFrame())
-            .icon(Icons.ADD)
-            .shortcut(Keys.FILM_CONTROLLER_INSERT_FRAME)
-            .enabledIf(() -> this.keyframeEditor != null && this.getReplay() != null);
-        ToolbarItem filter = ToolbarItem.action(UIKeys.FILM_REPLAY_FILTER_SHEETS, () -> ReplayKeyframeContextAndBg.openTrackFilter(this, this.keys, this.filterLabels))
-            .icon(Icons.FILTER)
-            .enabledIf(() -> this.keyframeEditor != null && !this.keyframeEditor.view.isEditing());
-        List<ToolbarSection> sections = new ArrayList<>();
-
-        sections.add(ReplaySections.replay(this.filmPanel));
-        sections.addAll(KeyframeSections.build(() -> this.keyframeEditor == null ? null : this.keyframeEditor.view, List.of(insert), List.of(filter)));
-        sections.add(HistorySection.history(this.filmPanel));
-
-        return sections;
     }
 
     public boolean isPovOnly()
