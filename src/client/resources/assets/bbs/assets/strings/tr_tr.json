@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "Ekle",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "İmlecin bulunduğu yere tekrar ekle",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "Devre Dışı: kamera görüntüleme alanı gizli veya daraltılmış",
+    "bbs.ui.timeline_toolbar.drag": "Araç çubuğunu yeniden konumlandırmak için sürükleyin",
+    "bbs.ui.timeline_toolbar.drag_locked": "Araç çubuğunu yeniden konumlandırmak için düzenin kilidini açın",
     "bbs.ui.timeline_toolbar.edit": "Düzenle",
     "bbs.ui.timeline_toolbar.edit_track": "Parçayı düzenle",
     "bbs.ui.timeline_toolbar.history": "Geçmiş",

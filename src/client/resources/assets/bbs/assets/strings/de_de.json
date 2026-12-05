@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "Hinzufügen",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "Am Cursor eine Wiederholung hinzufügen",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "Deaktiviert: Das Kameraansichtsfenster ist ausgeblendet oder reduziert",
+    "bbs.ui.timeline_toolbar.drag": "Ziehen Sie, um die Symbolleiste neu zu positionieren",
+    "bbs.ui.timeline_toolbar.drag_locked": "Entsperren Sie das Layout, um die Symbolleiste neu zu positionieren",
     "bbs.ui.timeline_toolbar.edit": "Bearbeiten",
     "bbs.ui.timeline_toolbar.edit_track": "Spur bearbeiten",
     "bbs.ui.timeline_toolbar.history": "Verlauf",

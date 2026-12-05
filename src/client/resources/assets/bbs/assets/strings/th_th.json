@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "เพิ่ม",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "เพิ่มการเล่นซ้ำที่เคอร์เซอร์",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "ปิดการใช้งาน: วิวพอร์ตของกล้องถูกซ่อนหรือยุบ",
+    "bbs.ui.timeline_toolbar.drag": "ลากเพื่อเปลี่ยนตำแหน่งแถบเครื่องมือ",
+    "bbs.ui.timeline_toolbar.drag_locked": "ปลดล็อคเค้าโครงเพื่อเปลี่ยนตำแหน่งแถบเครื่องมือ",
     "bbs.ui.timeline_toolbar.edit": "แก้ไข",
     "bbs.ui.timeline_toolbar.edit_track": "แก้ไขแทร็ก",
     "bbs.ui.timeline_toolbar.history": "ประวัติ",

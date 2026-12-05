@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "הוספה",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "הוספת הילוך חוזר בסמן",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "מושבת: חלון התצוגה של המצלמה מוסתר או מכווץ",
+    "bbs.ui.timeline_toolbar.drag": "גררו כדי להזיז את סרגל הכלים",
+    "bbs.ui.timeline_toolbar.drag_locked": "בטלו את נעילת הפריסה כדי להזיז את סרגל הכלים",
     "bbs.ui.timeline_toolbar.edit": "עריכה",
     "bbs.ui.timeline_toolbar.edit_track": "עריכת רצועה",
     "bbs.ui.timeline_toolbar.history": "היסטוריה",

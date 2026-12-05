@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "Tambahkan",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "Tambahkan pemutaran ulang di kursor",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "Dinonaktifkan: area pandang kamera disembunyikan atau diciutkan",
+    "bbs.ui.timeline_toolbar.drag": "Seret untuk mengubah posisi toolbar",
+    "bbs.ui.timeline_toolbar.drag_locked": "Buka kunci tata letak untuk mengubah posisi toolbar",
     "bbs.ui.timeline_toolbar.edit": "Sunting",
     "bbs.ui.timeline_toolbar.edit_track": "Sunting trek",
     "bbs.ui.timeline_toolbar.history": "Riwayat",

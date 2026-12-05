@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "Əlavə et",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "Kursorda təkrar əlavə et",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "Deaktivdir: kamera görünüş pəncərəsi gizlidir və ya yığılıb",
+    "bbs.ui.timeline_toolbar.drag": "Alətlər panelini köçürmək üçün sürüşdürün",
+    "bbs.ui.timeline_toolbar.drag_locked": "Alətlər panelini köçürmək üçün maketin kilidini açın",
     "bbs.ui.timeline_toolbar.edit": "Redaktə",
     "bbs.ui.timeline_toolbar.edit_track": "Treki redaktə et",
     "bbs.ui.timeline_toolbar.history": "Tarixçə",

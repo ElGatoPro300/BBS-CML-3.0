@@ -4267,6 +4267,8 @@
     "bbs.ui.timeline_toolbar.add": "Add",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "Add a replay at the cursor",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "Disabled: the camera viewport is hidden or collapsed",
+    "bbs.ui.timeline_toolbar.drag": "Drag to reposition the toolbar",
+    "bbs.ui.timeline_toolbar.drag_locked": "Unlock the layout to reposition the toolbar",
     "bbs.ui.timeline_toolbar.edit": "Edit",
     "bbs.ui.timeline_toolbar.edit_track": "Edit track",
     "bbs.ui.timeline_toolbar.history": "History",

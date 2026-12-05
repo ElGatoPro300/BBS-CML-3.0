@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "Hozzáadás",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "Adjon hozzá egy ismétlést a kurzorhoz",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "Letiltva: a kamera nézetablaka el van rejtve vagy összecsukva",
+    "bbs.ui.timeline_toolbar.drag": "Húzza át az eszköztárat",
+    "bbs.ui.timeline_toolbar.drag_locked": "Oldja fel az elrendezés zárolását az eszköztár áthelyezéséhez",
     "bbs.ui.timeline_toolbar.edit": "Szerkesztés",
     "bbs.ui.timeline_toolbar.edit_track": "Sáv szerkesztése",
     "bbs.ui.timeline_toolbar.history": "Előzmények",

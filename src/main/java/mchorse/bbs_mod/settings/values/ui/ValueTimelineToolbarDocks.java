@@ -41,6 +41,18 @@ public class ValueTimelineToolbarDocks extends BaseValue
         BaseValue.edit(this, (v) -> this.docks.put(panelId, dock));
     }
 
+    /** Takes the docks of a layout preset. */
+    public void apply(BaseType data)
+    {
+        BaseValue.edit(this, (v) -> this.fromData(data));
+    }
+
+    /** Back to every toolbar at the bottom. */
+    public void reset()
+    {
+        BaseValue.edit(this, (v) -> this.docks.clear());
+    }
+
     @Override
     public BaseType toData()
     {

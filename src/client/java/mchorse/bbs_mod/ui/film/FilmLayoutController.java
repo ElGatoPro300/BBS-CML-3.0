@@ -31,6 +31,8 @@ import java.util.Set;
 /** Film window commands and persistence; the shared dock owns all geometry. */
 final class FilmLayoutController
 {
+    private static final String TOOLBAR_DOCKS = "timeline_toolbar_docks";
+
     private final UIFilmPanel panel;
     private final ValueEditorLayout settings;
     private final UICopyPasteController presets;
@@ -279,6 +281,7 @@ final class FilmLayoutController
         this.panel.dock.pushLayoutUndoSnapshot();
         this.settings.setHiddenPanels(ValueEditorLayout.FILM, Set.of());
         this.settings.setFilmLayoutRoot(EditorLayoutNode.defaultFilmLayout());
+        BBSSettings.timelineToolbarDocks.reset();
         this.refresh();
     }
 
@@ -301,6 +304,7 @@ final class FilmLayoutController
 
         data.put("film_layout", this.settings.getFilmLayoutRoot().toData());
         data.put("hidden_panels", hidden);
+        data.put(TOOLBAR_DOCKS, BBSSettings.timelineToolbarDocks.toData());
         Film film = this.panel.getData();
         if (film != null)
         {
@@ -340,6 +344,13 @@ final class FilmLayoutController
         this.panel.dock.pushLayoutUndoSnapshot();
         this.settings.setHiddenPanels(ValueEditorLayout.FILM, hidden);
         this.settings.setFilmLayoutRoot(this.ensure(root, hidden));
+
+        /* Presets saved before the toolbars leave them where they are */
+        if (data.has(TOOLBAR_DOCKS))
+        {
+            BBSSettings.timelineToolbarDocks.apply(data.get(TOOLBAR_DOCKS));
+        }
+
         Film film = this.panel.getData();
         if (film != null && data.has("resolution", BaseType.TYPE_MAP))
         {

@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "شامل کریں",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "کرسر پر ری پلے شامل کریں",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "غیر فعال: کیمرہ ویو پورٹ پوشیدہ یا منہدم ہے۔",
+    "bbs.ui.timeline_toolbar.drag": "ٹول بار کو تبدیل کرنے کے لیے گھسیٹیں۔",
+    "bbs.ui.timeline_toolbar.drag_locked": "ٹول بار کی جگہ بدلنے کے لیے لے آؤٹ کو غیر مقفل کریں۔",
     "bbs.ui.timeline_toolbar.edit": "ترمیم",
     "bbs.ui.timeline_toolbar.edit_track": "ٹریک میں ترمیم کریں",
     "bbs.ui.timeline_toolbar.history": "تاریخ",

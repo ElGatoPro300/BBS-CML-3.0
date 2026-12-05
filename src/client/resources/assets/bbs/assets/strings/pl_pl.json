@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "Dodaj",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "Dodaj powtórkę przy kursorze",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "Wyłączone: rzutnia kamery jest ukryta lub zwinięta",
+    "bbs.ui.timeline_toolbar.drag": "Przeciągnij, aby zmienić położenie paska narzędzi",
+    "bbs.ui.timeline_toolbar.drag_locked": "Odblokuj układ, aby zmienić położenie paska narzędzi",
     "bbs.ui.timeline_toolbar.edit": "Edytuj",
     "bbs.ui.timeline_toolbar.edit_track": "Edytuj ścieżkę",
     "bbs.ui.timeline_toolbar.history": "Historia",

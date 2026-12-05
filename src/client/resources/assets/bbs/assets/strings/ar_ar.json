@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "أضف",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "إضافة إعادة عند المؤشر",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "معطل: منفذ عرض الكاميرا مخفي أو مطوي",
+    "bbs.ui.timeline_toolbar.drag": "اسحب لتغيير موضع شريط الأدوات",
+    "bbs.ui.timeline_toolbar.drag_locked": "قم بإلغاء قفل التخطيط لتغيير موضع شريط الأدوات",
     "bbs.ui.timeline_toolbar.edit": "تحرير",
     "bbs.ui.timeline_toolbar.edit_track": "تحرير المسار",
     "bbs.ui.timeline_toolbar.history": "السجل",

@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "추가",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "커서에 다시보기 추가",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "비활성화됨: 카메라 뷰포트가 숨겨지거나 축소됩니다.",
+    "bbs.ui.timeline_toolbar.drag": "드래그하여 도구 모음 위치를 변경하세요.",
+    "bbs.ui.timeline_toolbar.drag_locked": "도구 모음 위치를 변경하려면 레이아웃 잠금을 해제하세요.",
     "bbs.ui.timeline_toolbar.edit": "편집",
     "bbs.ui.timeline_toolbar.edit_track": "트랙 편집",
     "bbs.ui.timeline_toolbar.history": "기록",

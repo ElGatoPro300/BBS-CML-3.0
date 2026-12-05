@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.toolbar;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
@@ -19,6 +20,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Bar of section buttons docked to an edge of a timeline. Horizontal bars show the labels that fit; a bar too small for
@@ -29,6 +31,7 @@ public class UITimelineToolbar extends UIElement
     private final List<ToolbarSection> sections = new ArrayList<>();
     private final List<Area> sectionAreas = new ArrayList<>();
     private final Area viewport = new Area();
+    private final TimelineToolbarDockDrag drag = new TimelineToolbarDockDrag(this);
     private final Scroll scroll = new Scroll(this.viewport, 0, ScrollDirection.HORIZONTAL).noScrollbar();
     private boolean[] labelled = new boolean[0];
     private TimelineToolbarDock dock = TimelineToolbarDock.BOTTOM;
@@ -67,6 +70,12 @@ public class UITimelineToolbar extends UIElement
         this.pressed = false;
     }
 
+    /** What to do when the bar is dragged to another edge. */
+    public void setDockListener(Consumer<TimelineToolbarDock> listener)
+    {
+        this.drag.setListener(listener);
+    }
+
     public void setDock(TimelineToolbarDock dock)
     {
         if (this.dock != dock)
@@ -74,6 +83,7 @@ public class UITimelineToolbar extends UIElement
             this.closeMenu();
             this.scroll.setScroll(0D);
             this.pressed = false;
+            this.drag.cancel();
             this.dock = dock;
         }
     }
@@ -166,11 +176,11 @@ public class UITimelineToolbar extends UIElement
 
         if (horizontal)
         {
-            this.viewport.set(this.area.x + padding, this.area.y, Math.max(0, this.area.w - padding * 2), this.area.h);
+            this.viewport.set(this.area.x + padding, this.area.y, Math.max(0, this.area.w - padding * 2 - TimelineToolbarDockDrag.RESERVED), this.area.h);
         }
         else
         {
-            this.viewport.set(this.area.x + (this.area.w - size) / 2, this.area.y + padding, size, Math.max(0, this.area.h - padding * 2));
+            this.viewport.set(this.area.x + (this.area.w - size) / 2, this.area.y + padding, size, Math.max(0, this.area.h - padding * 2 - TimelineToolbarDockDrag.RESERVED));
         }
 
         int total = 0;
@@ -237,6 +247,15 @@ public class UITimelineToolbar extends UIElement
         }
 
         this.layoutSections(context.batcher.getFont());
+        this.drag.layout(this.dock);
+
+        if (this.drag.isOnHandle(context.mouseX, context.mouseY))
+        {
+            this.closeMenu();
+            this.drag.start();
+
+            return true;
+        }
 
         int index = this.getSectionIndex(context.mouseX, context.mouseY);
 
@@ -262,6 +281,19 @@ public class UITimelineToolbar extends UIElement
         if (this.pressed && context.mouseButton == 0)
         {
             this.release(context);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    @Override
+    protected boolean subKeyPressed(UIContext context)
+    {
+        if (this.drag.isDragging() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        {
+            this.drag.cancel();
 
             return true;
         }
@@ -338,6 +370,10 @@ public class UITimelineToolbar extends UIElement
 
         context.batcher.unclip(context);
 
+        this.drag.layout(this.dock);
+        this.drag.renderHandle(context, this.dock);
+        this.drag.update(context, this.dock);
+
         if (this.menu != null && !this.pressed && hovered >= 0 && hovered != this.openIndex)
         {
             this.openSection(context, hovered);
@@ -403,7 +439,9 @@ public class UITimelineToolbar extends UIElement
             UITimelineToolbar bar = UITimelineToolbar.this;
             int index = bar.getSectionIndex(context.mouseX, context.mouseY);
 
-            if (index < 0 || bar.labelled[index] || bar.menu != null)
+            boolean handle = bar.drag.isOnHandle(context.mouseX, context.mouseY) && !bar.drag.isDragging();
+
+            if (!handle && (index < 0 || bar.labelled[index] || bar.menu != null))
             {
                 return;
             }
@@ -416,8 +454,20 @@ public class UITimelineToolbar extends UIElement
                 case RIGHT -> Direction.LEFT;
             };
 
-            context.tooltip.area.copy(bar.sectionAreas.get(index));
-            new LabelTooltip(bar.sections.get(index).label, direction).renderTooltip(context);
+            IKey label;
+
+            if (handle)
+            {
+                label = bar.drag.isLocked() ? UIKeys.TIMELINE_TOOLBAR_DRAG_LOCKED : UIKeys.TIMELINE_TOOLBAR_DRAG;
+                context.tooltip.area.set(context.mouseX, context.mouseY, 1, 1);
+            }
+            else
+            {
+                label = bar.sections.get(index).label;
+                context.tooltip.area.copy(bar.sectionAreas.get(index));
+            }
+
+            new LabelTooltip(label, direction).renderTooltip(context);
         }
     }
 }

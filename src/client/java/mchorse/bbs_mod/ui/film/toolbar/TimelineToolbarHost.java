@@ -25,6 +25,8 @@ public class TimelineToolbarHost
         this.owner = owner;
         this.panelId = panelId;
         this.toolbar.setSections(sections);
+        /* The next frame lays the owner out again, as with any other change of the saved dock */
+        this.toolbar.setDockListener((dock) -> BBSSettings.timelineToolbarDocks.setDock(this.panelId, dock));
 
         owner.add(this.content, this.toolbar);
         this.layout();

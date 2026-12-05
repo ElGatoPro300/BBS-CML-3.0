@@ -72,6 +72,11 @@ public class TimelineToolbarCheck
         loaded.fromData(new MapType());
         check(loaded.getDock(ValueTimelineToolbarDocks.REPLAY) == TimelineToolbarDock.BOTTOM, "loading replaces what was there");
 
+        docks.reset();
+        check(docks.getDock(ValueTimelineToolbarDocks.REPLAY) == TimelineToolbarDock.BOTTOM, "a layout reset docks every bar at the bottom");
+        docks.apply(loaded.toData());
+        check(docks.getDock(ValueTimelineToolbarDocks.REPLAY) == TimelineToolbarDock.BOTTOM, "a preset replaces the docks");
+
         System.out.println(failures == 0 ? "OK" : failures + " failures");
         System.exit(failures == 0 ? 0 : 1);
     }

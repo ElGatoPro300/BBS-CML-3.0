@@ -4263,6 +4263,8 @@
     "bbs.ui.timeline_toolbar.add": "Добавить",
     "bbs.ui.timeline_toolbar.add_replay_at_cursor": "Добавить повтор в позиции курсора",
     "bbs.ui.timeline_toolbar.disabled.viewport_hidden": "Отключено: окно просмотра камеры скрыто или свёрнуто",
+    "bbs.ui.timeline_toolbar.drag": "Перетащите, чтобы изменить положение панели",
+    "bbs.ui.timeline_toolbar.drag_locked": "Разблокируйте компоновку, чтобы изменить положение панели",
     "bbs.ui.timeline_toolbar.edit": "Изменить",
     "bbs.ui.timeline_toolbar.edit_track": "Изменить трек",
     "bbs.ui.timeline_toolbar.history": "История",

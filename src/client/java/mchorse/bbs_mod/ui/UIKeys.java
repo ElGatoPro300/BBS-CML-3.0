@@ -676,6 +676,8 @@ public class UIKeys
     public static final IKey TIMELINE_TOOLBAR_DISABLED_VIEWPORT_HIDDEN = L10n.lang("bbs.ui.timeline_toolbar.disabled.viewport_hidden");
     public static final IKey TIMELINE_INTERACTION_VIEWPORT_ADD = L10n.lang("bbs.ui.timeline_toolbar.interaction.viewport_add");
     public static final IKey TIMELINE_INTERACTION_VIEWPORT_MOVE = L10n.lang("bbs.ui.timeline_toolbar.interaction.viewport_move");
+    public static final IKey TIMELINE_TOOLBAR_DRAG = L10n.lang("bbs.ui.timeline_toolbar.drag");
+    public static final IKey TIMELINE_TOOLBAR_DRAG_LOCKED = L10n.lang("bbs.ui.timeline_toolbar.drag_locked");
     public static final IKey TIMELINE_TOOLBAR_HISTORY = L10n.lang("bbs.ui.timeline_toolbar.history");
     public static final IKey FILM_CONTROLLER_KEYS_RESTART_ACTIONS = L10n.lang("bbs.ui.film.controller.keys.restart_actions");
     public static final IKey FILM_CONTROLLER_KEYS_START_RECORDING = L10n.lang("bbs.ui.film.controller.keys.start_recording");
