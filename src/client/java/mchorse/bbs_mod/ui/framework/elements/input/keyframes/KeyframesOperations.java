@@ -73,7 +73,7 @@ final class KeyframesOperations
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private void adjustValues(boolean last)
+    void adjustValues(boolean last)
     {
         for (UIKeyframeSheet sheet : this.keyframes.getGraph().getSheets())
         {

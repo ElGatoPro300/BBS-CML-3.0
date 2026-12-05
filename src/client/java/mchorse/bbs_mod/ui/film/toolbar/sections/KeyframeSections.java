@@ -1,0 +1,129 @@
+package mchorse.bbs_mod.ui.film.toolbar.sections;
+
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.Keys;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.toolbar.ToolbarItem;
+import mchorse.bbs_mod.ui.film.toolbar.ToolbarSection;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.KeyframeActions;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.interps.Interpolations;
+
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+/**
+ * Sections of a keyframe editor. The editor is asked for every time, because timelines rebuild theirs; while there is
+ * none, every row is disabled.
+ */
+public final class KeyframeSections
+{
+    private final Supplier<UIKeyframes> keyframes;
+
+    private KeyframeSections(Supplier<UIKeyframes> keyframes)
+    {
+        this.keyframes = keyframes;
+    }
+
+    /**
+     * @param add rows the timeline puts first in Add
+     * @param tracks rows the timeline puts first in Tracks
+     */
+    public static List<ToolbarSection> build(Supplier<UIKeyframes> keyframes, List<ToolbarItem> add, List<ToolbarItem> tracks)
+    {
+        KeyframeSections sections = new KeyframeSections(keyframes);
+
+        return List.of(sections.add(add), sections.edit(), sections.select(), sections.keyframes(), sections.tracks(tracks));
+    }
+
+    private ToolbarSection add(List<ToolbarItem> extra)
+    {
+        ToolbarSection section = new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_ADD, Icons.ADD);
+
+        if (!extra.isEmpty())
+        {
+            section.add(extra.toArray(new ToolbarItem[0]));
+            section.add(ToolbarItem.separator());
+        }
+
+        return section.add(
+            this.item(Keys.PRESETS.label, KeyframeActions::openPresets, KeyframeActions::canModify).icon(Icons.MORE).shortcut(Keys.PRESETS)
+        );
+    }
+
+    private ToolbarSection edit()
+    {
+        return new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_EDIT, Icons.EDIT).add(
+            this.item(UIKeys.KEYFRAMES_CONTEXT_COPY, KeyframeActions::copy, KeyframeActions::hasSelection).icon(Icons.COPY).shortcut(Keys.COPY),
+            this.item(Keys.CUT.label, KeyframeActions::cut, KeyframeActions::hasSelection).icon(Icons.CUT).shortcut(Keys.CUT),
+            ToolbarItem.separator(),
+            this.item(UIKeys.KEYFRAMES_CONTEXT_MAXIMIZE, KeyframeActions::viewAll, KeyframeActions::canModify).icon(Icons.MAXIMIZE).shortcut(Keys.KEYFRAMES_MAXIMIZE),
+            this.item(UIKeys.KEYFRAMES_CONTEXT_ROUND, KeyframeActions::round, KeyframeActions::hasSelection).icon(Icons.OUTLINE_SPHERE),
+            ToolbarItem.separator(),
+            this.item(UIKeys.KEYFRAMES_CONTEXT_REMOVE, KeyframeActions::remove, KeyframeActions::hasSelection).icon(Icons.REMOVE).shortcut(Keys.DELETE).destructive()
+        );
+    }
+
+    private ToolbarSection select()
+    {
+        return new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_SELECT, Icons.POINTER).add(
+            this.item(UIKeys.KEYFRAMES_CONTEXT_SELECT_ALL, KeyframeActions::selectAll, KeyframeActions::canModify).shortcut(Keys.KEYFRAMES_SELECT_ALL),
+            this.item(UIKeys.KEYFRAMES_KEYS_SELECT_LEFT, (a) -> a.selectSide(-1), KeyframeActions::canModify).shortcut(Keys.KEYFRAMES_SELECT_LEFT),
+            this.item(UIKeys.KEYFRAMES_KEYS_SELECT_RIGHT, (a) -> a.selectSide(1), KeyframeActions::canModify).shortcut(Keys.KEYFRAMES_SELECT_RIGHT),
+            this.item(UIKeys.KEYFRAMES_KEYS_SELECT_PREV, (a) -> a.selectNeighbor(-1), KeyframeActions::hasSelection).shortcut(Keys.KEYFRAMES_SELECT_PREV),
+            this.item(UIKeys.KEYFRAMES_KEYS_SELECT_NEXT, (a) -> a.selectNeighbor(1), KeyframeActions::hasSelection).shortcut(Keys.KEYFRAMES_SELECT_NEXT),
+            ToolbarItem.separator(),
+            this.item(UIKeys.KEYFRAMES_KEYS_SELECT_COLUMN, KeyframeActions::selectColumn, KeyframeActions::canModify).icon(Icons.FULLSCREEN)
+        );
+    }
+
+    private ToolbarSection keyframes()
+    {
+        return new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_KEYFRAMES, Icons.MAIN_HANDLE).add(
+            this.item(UIKeys.KEYFRAMES_KEYS_TOGGLE_INTERP, KeyframeActions::openInterpolation, KeyframeActions::hasSelection).icon(Icons.CURVES).shortcut(Keys.KEYFRAMES_INTERP),
+            ToolbarItem.submenu(UIKeys.CAMERA_PANELS_INTERPOLATION,
+                this.interpolation(Interpolations.LINEAR).icon(Icons.INTERP_LINEAR),
+                this.interpolation(Interpolations.BEZIER).icon(Icons.ARC),
+                this.interpolation(Interpolations.HERMITE).icon(Icons.CURVES),
+                this.interpolation(Interpolations.STEP).icon(Icons.INTERP_STEP)
+            ).icon(Icons.CURVES),
+            this.item(UIKeys.KEYFRAMES_CONTEXT_SPREAD, KeyframeActions::spread, KeyframeActions::canSpread).shortcut(Keys.KEYFRAMES_SPREAD),
+            ToolbarItem.submenu(UIKeys.KEYFRAMES_CONTEXT_ADJUST_VALUES,
+                this.item(UIKeys.KEYFRAMES_CONTEXT_ADJUST_VALUES_LEFT, (a) -> a.adjustValues(false), KeyframeActions::canAdjustValues).icon(Icons.ARROW_LEFT),
+                this.item(UIKeys.KEYFRAMES_CONTEXT_ADJUST_VALUES_RIGHT, (a) -> a.adjustValues(true), KeyframeActions::canAdjustValues).icon(Icons.ARROW_RIGHT)
+            ).icon(Icons.SEARCH)
+        );
+    }
+
+    private ToolbarSection tracks(List<ToolbarItem> extra)
+    {
+        ToolbarSection section = new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_TRACKS, Icons.LAYOUT);
+
+        if (!extra.isEmpty())
+        {
+            section.add(extra.toArray(new ToolbarItem[0]));
+            section.add(ToolbarItem.separator());
+        }
+
+        return section.add(
+            this.item(UIKeys.KEYFRAMES_CONTEXT_EXIT_TRACK, KeyframeActions::exitTrack, KeyframeActions::isEditingTrack).icon(Icons.CLOSE)
+        );
+    }
+
+    private ToolbarItem interpolation(IInterp interp)
+    {
+        return this.item(UIKeys.C_INTERPOLATION.get(interp.getKey()), (a) -> a.setInterpolation(interp), KeyframeActions::hasSelection);
+    }
+
+    private ToolbarItem item(IKey label, Consumer<KeyframeActions> action, Predicate<KeyframeActions> enabled)
+    {
+        BooleanSupplier available = () -> this.keyframes.get() != null && enabled.test(this.keyframes.get().getActions());
+
+        return ToolbarItem.action(label, () -> action.accept(this.keyframes.get().getActions())).enabledIf(available);
+    }
+}

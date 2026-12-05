@@ -93,6 +93,7 @@ public class UIKeyframes extends UIElement
     private Runnable trackPickCancel;
 
     private UICopyPasteController copyPasteController;
+    private final KeyframeActions actions;
     private UIDraggable labelResizer;
 
     public static Map<String, PastedKeyframes> parseKeyframes(MapType data)
@@ -133,7 +134,13 @@ public class UIKeyframes extends UIElement
             })
             .canCopy(() -> this.currentGraph.getSelected() != null);
 
-        new KeyframesContextAndKeys(this, this.operations, this.copyPasteController).register();
+        this.actions = new KeyframeActions(this, this.operations, this.copyPasteController);
+        new KeyframesContextAndKeys(this, this.operations, this.copyPasteController, this.actions).register();
+    }
+
+    public KeyframeActions getActions()
+    {
+        return this.actions;
     }
 
     public int getLabelWidth()

@@ -172,33 +172,34 @@ final class ReplayKeyframeContextAndBg
 
         if (editor.keyframeEditor.view.getGraph() instanceof UIKeyframeDopeSheet)
         {
-            menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () ->
-            {
-                Set<String> disabledSet = ReplayChannelSheetBuilder.normalizeDisabledFilters(BBSSettings.disabledSheets.get());
-                Map<String, Integer> keyToColor = new HashMap<>();
-
-                for (UIKeyframeSheet sheet : editor.keyframeEditor.view.getGraph().getSheets())
-                {
-                    String k = ReplayChannelSheetBuilder.filterKey(sheet);
-                    keyToColor.put(k, sheet.color);
-                }
-
-                UIKeyframeSheetFilterOverlayPanel panel = new UIKeyframeSheetFilterOverlayPanel(
-                    disabledSet,
-                    keys,
-                    keyToColor,
-                    filterLabels
-                );
-
-                UIOverlay.addOverlay(editor.getContext(), panel, 240, 0.9F);
-
-                panel.onClose(e ->
-                {
-                    BBSSettings.disabledSheets.set(disabledSet);
-                    editor.updateChannelsList();
-                });
-            });
+            menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () -> openTrackFilter(editor, keys, filterLabels));
         }
+    }
+
+    static void openTrackFilter(UIReplaysEditor editor, Set<String> keys, Map<String, IKey> filterLabels)
+    {
+        if (editor.keyframeEditor == null)
+        {
+            return;
+        }
+
+        Set<String> disabledSet = ReplayChannelSheetBuilder.normalizeDisabledFilters(BBSSettings.disabledSheets.get());
+        Map<String, Integer> keyToColor = new HashMap<>();
+
+        for (UIKeyframeSheet sheet : editor.keyframeEditor.view.getGraph().getSheets())
+        {
+            keyToColor.put(ReplayChannelSheetBuilder.filterKey(sheet), sheet.color);
+        }
+
+        UIKeyframeSheetFilterOverlayPanel panel = new UIKeyframeSheetFilterOverlayPanel(disabledSet, keys, keyToColor, filterLabels);
+
+        UIOverlay.addOverlay(editor.getContext(), panel, 240, 0.9F);
+
+        panel.onClose((e) ->
+        {
+            BBSSettings.disabledSheets.set(disabledSet);
+            editor.updateChannelsList();
+        });
     }
 
     private static void addModelFormActions(

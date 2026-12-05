@@ -23,8 +23,11 @@ final class KeyframesContextAndKeys
     private final KeyframesOperations operations;
     private final UICopyPasteController copyPasteController;
 
-    KeyframesContextAndKeys(UIKeyframes keyframes, KeyframesOperations operations, UICopyPasteController copyPasteController)
+    private final KeyframeActions actions;
+
+    KeyframesContextAndKeys(UIKeyframes keyframes, KeyframesOperations operations, UICopyPasteController copyPasteController, KeyframeActions actions)
     {
+        this.actions = actions;
         this.keyframes = keyframes;
         this.operations = operations;
         this.copyPasteController = copyPasteController;
@@ -42,20 +45,8 @@ final class KeyframesContextAndKeys
         this.keyframes.keys().register(Keys.KEYFRAMES_SELECT_TRACK, this.operations::selectAllOnTrackUnderCursor).inside().category(category).active(canModify);
         this.keyframes.keys().register(Keys.KEYFRAMES_SELECT_TRACK_LEFT, () -> this.operations.selectTrackSideUnderCursor(-1)).inside().category(category).active(canModify);
         this.keyframes.keys().register(Keys.KEYFRAMES_SELECT_TRACK_RIGHT, () -> this.operations.selectTrackSideUnderCursor(1)).inside().category(category).active(canModify);
-        this.keyframes.keys().register(Keys.COPY, () ->
-        {
-            if (this.copyPasteController.copy())
-            {
-                UIUtils.playClick();
-            }
-        }).inside().category(category);
-        this.keyframes.keys().register(Keys.CUT, () ->
-        {
-            if (this.copyPasteController.cut(() -> this.keyframes.getGraph().removeSelected()))
-            {
-                UIUtils.playClick();
-            }
-        }).inside().category(category).active(() -> canModify.get() && this.copyPasteController.canCopy());
+        this.keyframes.keys().register(Keys.COPY, this.actions::copy).inside().category(category);
+        this.keyframes.keys().register(Keys.CUT, this.actions::cut).inside().category(category).active(() -> canModify.get() && this.copyPasteController.canCopy());
         this.keyframes.keys().register(Keys.PASTE, () ->
         {
             UIContext context = this.keyframes.getContext();
@@ -75,7 +66,7 @@ final class KeyframesContextAndKeys
                 UIUtils.playClick();
             }
         }).category(category).active(canModify);
-        this.keyframes.keys().register(Keys.DELETE, () -> this.keyframes.getGraph().removeSelected()).inside().category(category).active(canModify);
+        this.keyframes.keys().register(Keys.DELETE, this.actions::remove).inside().category(category).active(canModify);
         this.keyframes.keys().register(Keys.KEYFRAMES_SELECT_LEFT, () ->
         {
             UIContext context = this.keyframes.getContext();

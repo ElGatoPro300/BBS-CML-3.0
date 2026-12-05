@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** **TB1 ✅, TB2 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -122,7 +122,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 |---|---|---|---|
 | **TB1** ✅ | Dock enum, values, setting, warning on disable, pure dock maths with a check script | Values save and load; maths checked | Low |
 | **TB2** ✅ | Items, sections, bar, menus, host; mounted on the replay timeline with Replay and History | Menus work on all four docks (set by value) | High |
-| **TB3** | `KeyframeSections` (Add, Edit, Select, Keyframes, Tracks) with the actions that need no mode; missing key combos | Replay timeline covered without modes | Medium |
+| **TB3** ✅ | `KeyframeSections` (Add, Edit, Select, Keyframes, Tracks) with the actions that need no mode; missing key combos | Replay timeline covered without modes | Medium |
 | **TB4** | Mount on embedded clip views, envelope, POV clips, modifiers, variables, animation states | Every timeline of section 4 has its sections | Medium |
 | **TB5** | Clip sections for camera and action timelines, swapped with the embedded view | Clip toolbar complete without modes | Medium |
 | **TB6** | Mode interface and controller; insert, duplicate, paste | Preview, confirm, cancel | High |
@@ -163,3 +163,12 @@ Differences from 2.2:
 - Instead of a pointer block checked by every timeline, the host parks the pointer while it is over a menu (risk 1 of section 7).
 - Menus scroll vertically only, and use the surfaces and tooltips of 3.0.
 - The drag handle stays in TB9. Until then the dock is only changed by editing the saved value.
+
+**TB3.** `KeyframeActions` (keyframes package, `UIKeyframes#getActions`) holds what needs no pointer; key bindings and toolbar share it. `sections/KeyframeSections` builds Add, Edit, Select, Keyframes and Tracks from a supplier of the editor; the replay timeline adds insert at the playhead (`UIFilmController#insertFrame`, the same as its key) and the track filter.
+
+Left for the mode phases, because 2.2 runs them as modes:
+- **TB6:** insert at cursor and on a single track, duplicate, paste, and the two mouse key combos (`KEYFRAMES_DUPLICATE`, `KEYFRAMES_INSERT_INDIVIDUAL`), moved there from TB3.
+- **TB7:** select same value, previous / next with nothing selected (disabled until then), scale time, stack, edit track.
+- **TB11:** rename track, pose to limbs. Animation to keyframes needs the track pick of TB7.
+
+For TB4: `UIKeyframes#getTick` is the pointer, only the film editors return the playhead.
