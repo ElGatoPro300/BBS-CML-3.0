@@ -432,6 +432,7 @@ public class UIReplaysEditor extends UIElement {
         }
 
         ReplayChannelSheetBuilder.applyDisabledFilter(sheets, BBSSettings.disabledSheets.get());
+        ReplayTrackActions.applyStyles(this.replay, sheets);
         ReplayChannelSheetBuilder.markFormSeparators(sheets);
 
         if (!sheets.isEmpty()) {

@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅, TB6 ✅, TB7 ✅, TB8 ✅, TB9 ✅, TB10 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅, TB6 ✅, TB7 ✅, TB8 ✅, TB9 ✅, TB10 ✅, TB11 ✅.** All phases implemented; in-game verification pending. Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -130,7 +130,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 | **TB8** ✅ | Actor section and viewport point mode | Add and move a replay from the viewport | Medium |
 | **TB9** ✅ | Dock drag, layout presets, layout reset | Position kept across restarts and presets | Medium |
 | **TB10** ✅ | Configurable viewport strip: order, hide, horizontal preference, hide overlays, restore blocks | Editable from settings and from the strip | Medium |
-| **TB11** | Rename track (name and colour, saved per replay, from 2.2 `UIRenameSheetOverlayPanel` and the custom titles of `Replay`) and pose to limbs; toolbar item, context menu entry and track pick | Names and colours survive a reload; both work from toolbar and menu | Medium |
+| **TB11** ✅ | Rename track (name and colour, saved per replay, from 2.2 `UIRenameSheetOverlayPanel` and the custom titles of `Replay`) and pose to limbs; toolbar item, context menu entry and track pick | Names and colours survive a reload; both work from toolbar and menu | Medium |
 
 Difficulty is the effort of porting and adapting existing code: **Low** mechanical; **Medium** several known places to connect; **High** large 2.2 files to split, or input handling shared by every timeline.
 
@@ -214,3 +214,10 @@ For TB4: `UIKeyframes#getTick` is the pointer, only the film editors return the 
 - No horizontal preference: 2.2 has none for this strip, only for the gizmo bar.
 - Playback by key and toolbar no longer clicks the strip button, which can now be hidden.
 - Buttons addons add to the strip stay after the configured ones.
+
+**TB11.** Rename track (name and color per replay, `ValueTrackTitles` / `ValueTrackColors`, saved under the 2.2 ids so its films keep them) and pose to limbs, in `ReplayTrackActions`, from the context menu and from the Tracks menu with a track pick.
+
+- Only what was changed in the dialog is stored; an empty name gives the track back its own name and color (2.2 has no way to reset the color).
+- The names are applied after the track filters, which keep going by the original ones.
+- Pose to limbs is the 3.0 one that already existed; the animation state editor does not get it.
+- Rename keeps its own dialog; those of modifiers and variables were left as they are.

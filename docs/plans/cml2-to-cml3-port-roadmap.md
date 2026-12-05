@@ -296,7 +296,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Menus (G4) + form/film strips (G5/G7); horizontal pref `gizmo_toolbar_horizontal` |
 | ✅ | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Shared under `ui/film/controller/` (G4); form + future film reuse |
 | ✅ | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Hide buttons, hide camera preview and customize (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)) |
-| 🟨 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/`* (`TimelineToolbar`, docks, wiring, interactions) | Sections on every timeline (TB1–TB5), every timeline mode (TB6–TB7), the actor section (TB8) and dock drag (TB9); rename track and pose to limbs pending (TB11) — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
+| ✅ | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/`* (`TimelineToolbar`, docks, wiring, interactions) | TB1–TB11 of [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md); in-game verification pending |
 | ✅ | Timeline toolbar: clip placement interaction | `ClipPlacementInteractionState`, `UIClipPlacementInteraction` | Mode of TB7, besides the keys and context actions; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
 | ✅ | Timeline toolbar: keyframe insert / duplicate / paste | `Keyframe*InteractionState`, `UIKeyframe*Interaction` | Modes of TB6 on every keyframe timeline, besides the keys and Alt / Ctrl clicks; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
 | ✅ | Timeline toolbar: select same / neighbor keyframes | `KeyframeSelect*InteractionState` | Mode of TB7, besides the keys and context actions; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
@@ -386,7 +386,7 @@ Replay shell exists in 3.0; several **recording** and **quick-access** overlays 
 | ✅ | Replay category bar / list actions | 3.0 collaborators | Present |
 | 🔳 | **Quick replay** overlay (pick replay while playing) | `UIQuickReplayOverlayPanel` | **Missing** — high UX value |
 | 🔳 | Mob-capture record overlay | `UIMobCaptureRecordOverlayPanel` | Missing |
-| 🔳 | Rename keyframe sheet overlay | `UIRenameSheetOverlayPanel` | Missing |
+| ✅ | Rename keyframe sheet overlay | `UIRenameSheetOverlayPanel` | Name and color per replay, from the context menu and the toolbar (TB11 of [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)); in-game verification pending |
 | 🔳 | Replay preset preview widget | `UIReplayPresetPreview` | Missing |
 | 🟨 | Film pose gizmo drag | `FilmPoseGizmoDrag` | Confirm 3.0 equivalent |
 | 🔳 | Recording auto-capture mobs / projectiles | `recordingAutoCaptureMobs`, `recordingAutoCaptureProjectiles`, `recordingAutoCaptureMobActions` | Missing settings + behaviour |
@@ -413,7 +413,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Horizontal clip editor | `editorHorizontalClipEditor` | Present |
 | 🔳 | Global clip panels | `editorGlobalClipPanels` | Missing |
 | 🔳 | Embedded keyframe side panel | `editorEmbeddedKeyframeSidePanel` | Missing |
-| 🟨 | Timeline toolbar enable flag | `editorTimelineToolbar` | Setting and warning in (TB1), applied to every timeline toolbar (TB5) — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
+| ✅ | Timeline toolbar enable flag | `editorTimelineToolbar` | Setting and warning, applied to every timeline toolbar (TB1–TB5); in-game verification pending |
 | 🟨 | Anchored replays panel + height | `editorAnchoredReplaysPanel*` | Replaced by the shared film dock: Actors is the dockable `replaysList` panel (drag, split, stack, hide); there is no separate anchored-panel setting |
 | ✅ | Separate replay properties panel | `editorSeparateReplayPropertiesPanel` | Properties is its own dock panel by default; opt-in `editor.merge_replay_properties` merges it into Actors (list on top, persisted divider, position restored on unmerge) — [replay-panels-merge-blueprint.md](../architecture/replay-panels-merge-blueprint.md) (M0–M5; in-game check by the developer) |
 | 🔳 | Replay HUD (enable / position / display name) | `editorReplayHud*` | Missing |

@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.film.toolbar.modes.KeyframeModes;
 import mchorse.bbs_mod.ui.film.toolbar.sections.HistorySection;
 import mchorse.bbs_mod.ui.film.toolbar.sections.KeyframeSections;
 import mchorse.bbs_mod.ui.film.toolbar.sections.ReplaySections;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -22,6 +23,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /** The toolbar of the replay timeline: the shared sections plus what only a replay can do. */
 final class ReplayToolbarSections
@@ -44,7 +47,7 @@ final class ReplayToolbarSections
         List<ToolbarSection> sections = new ArrayList<>();
 
         sections.add(ReplaySections.replay(film));
-        sections.addAll(KeyframeSections.build(replay::getKeyframes, List.of(), List.of(filter, replay.getAnimationItem()), replay.getColumnItems()));
+        sections.addAll(KeyframeSections.build(replay::getKeyframes, List.of(), List.of(replay.getRenameItem(), filter, replay.getAnimationItem(), replay.getLimbsItem()), replay.getColumnItems()));
         /* The POV timeline has no list of actors to add to */
         if (!editor.isPovOnly())
         {
@@ -62,6 +65,27 @@ final class ReplayToolbarSections
             (sheet) -> ReplayKeyframeContextAndBg.getAnimatedForm(sheet) != null,
             (sheet) -> ReplayKeyframeContextAndBg.openAnimationToKeyframes(this.editor, this.film, sheet, ReplayKeyframeContextAndBg.getAnimatedForm(sheet))))
             .icon(Icons.POSE)
+            .enabledIf(() -> this.getKeyframes() != null && this.getKeyframes().getActions().canPlace());
+    }
+
+    private ToolbarItem getRenameItem()
+    {
+        return this.pickItem(UIKeys.FILM_REPLAY_RENAME_SHEET, (sheet) -> true, (sheet) -> ReplayTrackActions.rename(this.editor, sheet))
+            .icon(Icons.FONT);
+    }
+
+    /** Only the pose tracks with selected keyframes can be picked. */
+    private ToolbarItem getLimbsItem()
+    {
+        return this.pickItem(UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS,
+            (sheet) -> ReplayTrackActions.getLimbForm(this.editor, sheet) != null,
+            (sheet) -> ReplayTrackActions.posesToLimbs(this.editor, sheet))
+            .icon(Icons.LIMB);
+    }
+
+    private ToolbarItem pickItem(IKey label, Predicate<UIKeyframeSheet> eligible, Consumer<UIKeyframeSheet> action)
+    {
+        return ToolbarItem.action(label, () -> KeyframeModes.pickTrack(this.getKeyframes(), eligible, action))
             .enabledIf(() -> this.getKeyframes() != null && this.getKeyframes().getActions().canPlace());
     }
 

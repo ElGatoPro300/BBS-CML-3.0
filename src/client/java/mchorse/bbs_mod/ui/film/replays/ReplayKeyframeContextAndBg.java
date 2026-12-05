@@ -8,7 +8,6 @@ import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -163,6 +162,11 @@ final class ReplayKeyframeContextAndBg
 
         PoseTrackMenus.add(menu, editor.keyframeEditor.view.getDopeSheet(), clicked, editor::updateChannelsList);
 
+        if (clicked != null)
+        {
+            menu.action(Icons.FONT, UIKeys.FILM_REPLAY_RENAME_SHEET, () -> ReplayTrackActions.rename(editor, clicked));
+        }
+
         Form sheetForm = clicked != null && clicked.property != null ? FormUtils.getForm(clicked.property) : null;
 
         if (sheetForm instanceof ModelForm modelForm)
@@ -249,23 +253,9 @@ final class ReplayKeyframeContextAndBg
             menu.action(Icons.POSE, UIKeys.FILM_REPLAY_CONTEXT_ANIMATION_TO_KEYFRAMES, () -> openAnimationToKeyframes(editor, filmPanel, sheet, modelForm));
         }
 
-        boolean isPoseTrack = sheet != null
-            && sheet.channel.getFactory() == KeyframeFactories.POSE
-            && PerLimbService.isPoseName(StringUtils.fileName(sheet.id));
-
-        boolean limbTracksOn = sheetForm instanceof ModelForm m && m.boneTracks.get();
-
-        if (!category.isPov() && isPoseTrack && sheet.selection.hasAny() && limbTracksOn)
+        if (ReplayTrackActions.getLimbForm(editor, sheet) != null)
         {
-            ModelForm poseModelForm = sheetForm instanceof ModelForm m ? m : modelForm;
-
-            menu.action(Icons.LIMB, UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS, () ->
-            {
-                UIReplaysEditorUtils.posesToLimbTracks(replay, sheet, poseModelForm);
-
-                sheet.selection.removeSelected();
-                editor.updateChannelsList();
-            });
+            menu.action(Icons.LIMB, UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS, () -> ReplayTrackActions.posesToLimbs(editor, sheet));
         }
     }
 }
