@@ -205,7 +205,7 @@ For TB4: `UIKeyframes#getTick` is the pointer, only the film editors return the 
 
 **TB8.** Actor section on the replay timeline (not on the POV one): add a replay or move the selected one by clicking the viewport (`ReplayActorSection`, `ViewportPointInteraction`). `UIFilmPreview` has its own controller; the ray is the one of the right click menu of the viewport (`ReplayViewportInput#traceWorld`), so Shift snaps to the block. A click on the sky keeps the mode. The rows are disabled, with the reason, while flying or without a visible viewport.
 
-**TB9.** `TimelineToolbarDockDrag`: handle at the end of the bar, drop zones on the four edges while dragging, release to dock, Escape to give up. The film toolbars follow the layout lock of the film editor (locked until unlocked, so the handle is greyed out by default); the animation state editor has no lock. Layout presets carry `timeline_toolbar_docks` (older ones leave the docks alone) and the layout reset docks every bar at the bottom.
+**TB9.** `TimelineToolbarDockDrag`: handle at the end of the bar, drop zones on the four edges while dragging, release to dock, Escape to give up. The film toolbars follow the layout lock of the film editor (unlocked by default since the series closed; locking greys the handle out); the animation state editor has no lock. Layout presets carry `timeline_toolbar_docks` (older ones leave the docks alone) and the layout reset docks every bar at the bottom.
 
 **TB10.** `ValueViewportToolbar` (`editor.viewport_toolbar`), `FilmViewportStrip`, order editor in the settings and in an overlay (right click on the bare transport bar, or on the hide button). Default order is the one of 2.2, without the render queue (D8).
 
