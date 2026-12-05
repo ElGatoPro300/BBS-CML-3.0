@@ -10,23 +10,32 @@ import org.joml.Matrix4f;
  *                 a material
  * @param toSpace  takes a position of the model to the space the origin is in, or {@code null} for the box of the model itself;
  *                 not to be changed once given
- * @param reach    the distance in that space the wave covers from its start to its end, or {@code 0} for the diagonal of the
- *                 box
+ * @param reach    the distance the wave covers from its start to its end, as its {@link TextureWaveShape} measures it, or
+ *                 {@code 0} when whoever makes the wave has to find it
+ * @param widthRatio the width of the box of that space over its height
+ * @param depthRatio the depth of the box over its height
  * @param flat     the quad of a flat form that crosses a shared wave, or {@code null}
  */
-public record TextureSurface(String model, String material, Matrix4f toSpace, float reach, FlatShape flat)
+public record TextureSurface(String model, String material, Matrix4f toSpace, float reach, FlatShape flat, float widthRatio, float depthRatio)
 {
-    public TextureSurface(String model, String material, Matrix4f toSpace, float reach)
+
+    /** The plane of an image: its size, and so its sides and the reach of a wave over it, are known where the wave is made. */
+    public static TextureSurface plane()
     {
-        this(model, material, toSpace, reach, null);
+        return new TextureSurface(null, "", null, 0F, null, 1F, 1F);
     }
 
-    /** The plane of an image, whose farthest corner from the origin is where the wave ends. */
-    public static TextureSurface plane(float originX, float originY)
+    public boolean isPlane()
+    {
+        return this.model == null && this.flat == null && this.toSpace == null;
+    }
+
+    /** @return the distance to the corner of a plane that is the farthest from the origin: where a wave over it ends */
+    public static float planeReach(TextureWaveShape shape, float originX, float originY, float widthRatio)
     {
         float x = Math.max(Math.abs(originX), Math.abs(1F - originX));
         float y = Math.max(Math.abs(originY), Math.abs(1F - originY));
 
-        return new TextureSurface(null, "", null, (float) Math.sqrt(x * x + y * y));
+        return shape.distance(x, y, 0F, widthRatio, 1F);
     }
 }

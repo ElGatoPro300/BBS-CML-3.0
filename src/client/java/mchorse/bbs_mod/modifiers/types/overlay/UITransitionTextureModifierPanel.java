@@ -31,6 +31,7 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureWaveShape;
 
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -397,7 +398,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             () -> new TextureTweenStyle(
                 TextureTweenMode.DISSIPATION, false, 1, this.readFlag("flash", transition.flash.get()), this.flashColor.picker.color.getRGBColor(),
                 false, 0F, 0F, 0F, false,
-                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F, 0F, 1F
+                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F, 0F, 1F, TextureWaveShape.SPHERE
             ),
             (picked) ->
             {

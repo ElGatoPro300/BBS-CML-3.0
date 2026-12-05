@@ -1,6 +1,6 @@
 # Wave shapes of Texture Transition — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-05). F1 implemented (✅ in section 5); F2 and F3 pending, F4 needs its own design.** One phase per request. Written from a read of the code; nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-05). F1 and F2 implemented (✅ in section 5); F3 pending, F4 needs its own design.** One phase per request. Written from a read of the code; nothing run in game.
 > Related: [texture-modifiers-blueprint.md](texture-modifiers-blueprint.md) (the Texture Transition modifier, the owner box of D-X7 and the pose snapshots).
 
 ## 1. Problem
@@ -39,7 +39,7 @@ A keyed **wave shape** on the modifier:
 | Phase | Scope | Done when |
 |---|---|---|
 | **F1** ✅ | `TextureWaveShape` with the three distances; `TextureTweenMask` measures through it, still always as an ellipse, so nothing changes yet. | A plain Java check of the distances; the build passes. |
-| **F2** | The ratios of the box in `TextureSurface` and for the plane of an image; the shape in `TextureTweenStyle`; reach and wave cache keys by shape. | A sphere and a cube are not stretched on a tall model, billboards, mobs and body parts included, and end with the transition. |
+| **F2** ✅ | The ratios of the box in `TextureSurface` and for the plane of an image; the shape in `TextureTweenStyle`; reach and wave cache keys by shape. | A sphere and a cube are not stretched on a tall model, billboards, mobs and body parts included, and end with the transition. Until F3 every transition is a sphere. |
 | **F3** | The keyed parameter (held), the inspector, the Variables target, strings in the 22 languages. | The shape is chosen and keyed in a film. |
 | **F4** | Custom texture, after its design. | — |
 

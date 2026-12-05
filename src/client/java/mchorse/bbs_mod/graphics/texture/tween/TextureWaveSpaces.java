@@ -20,6 +20,8 @@ import mchorse.bbs_mod.utils.keyframes.texture.FlatShape;
 import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureWaveShape;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -54,7 +56,7 @@ final class TextureWaveSpaces
     {
     }
 
-    private record ReachKey(List<Face> faces, float x, float y, float z)
+    private record ReachKey(List<Face> faces, float x, float y, float z, TextureWaveShape shape, float widthRatio, float depthRatio)
     {
     }
 
@@ -94,7 +96,7 @@ final class TextureWaveSpaces
     }
 
     /** @return the surface of each target whose form is a model or flat; the others cross the plane of their image */
-    Map<String, TextureSurface> of(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ, PoseSnapshot snapshot)
+    Map<String, TextureSurface> of(Form root, List<SurfaceTarget> targets, TextureTweenStyle style, PoseSnapshot snapshot)
     {
         Map<String, Matrix4f> layout = layoutOf(root);
 
@@ -111,6 +113,9 @@ final class TextureWaveSpaces
         }
 
         Matrix4f box = boxOf(root, placed);
+        /* The box takes each side to 1, so its scales tell how long the sides are */
+        float widthRatio = box.m11() / box.m00();
+        float depthRatio = box.m11() / box.m22();
         List<Face> faces = new ArrayList<>(placed.size());
 
         for (Placed surface : placed)
@@ -118,14 +123,14 @@ final class TextureWaveSpaces
             faces.add(new Face(surface.geometry(), surface.target().material(), new Matrix4f(box).mul(surface.toOwner())));
         }
 
-        float reach = this.reaches.computeIfAbsent(new ReachKey(faces, originX, originY, originZ), TextureWaveSpaces::reachOf);
+        float reach = this.reaches.computeIfAbsent(new ReachKey(faces, style.originX(), style.originY(), style.originZ(), style.shape(), widthRatio, depthRatio), TextureWaveSpaces::reachOf);
         Map<String, TextureSurface> surfaces = new HashMap<>();
 
         for (int i = 0; i < placed.size(); i++)
         {
             Placed surface = placed.get(i);
 
-            surfaces.put(surface.target().id(), new TextureSurface(surface.model(), surface.target().material(), faces.get(i).toSpace(), reach, surface.flat()));
+            surfaces.put(surface.target().id(), new TextureSurface(surface.model(), surface.target().material(), faces.get(i).toSpace(), reach, surface.flat(), widthRatio, depthRatio));
         }
 
         return surfaces;
@@ -248,13 +253,18 @@ final class TextureWaveSpaces
 
             for (ModelBindingGeometry.SurfaceTriangle face : ModelBindingGeometry.facesOf(surface.geometry(), surface.material()))
             {
-                reach = Math.max(reach, toSpace.transformPosition(face.x0(), face.y0(), face.z0(), point).distance(origin));
-                reach = Math.max(reach, toSpace.transformPosition(face.x1(), face.y1(), face.z1(), point).distance(origin));
-                reach = Math.max(reach, toSpace.transformPosition(face.x2(), face.y2(), face.z2(), point).distance(origin));
+                reach = Math.max(reach, distance(key, origin, toSpace.transformPosition(face.x0(), face.y0(), face.z0(), point)));
+                reach = Math.max(reach, distance(key, origin, toSpace.transformPosition(face.x1(), face.y1(), face.z1(), point)));
+                reach = Math.max(reach, distance(key, origin, toSpace.transformPosition(face.x2(), face.y2(), face.z2(), point)));
             }
         }
 
         return reach;
+    }
+
+    private static float distance(ReachKey key, Vector3f origin, Vector3f point)
+    {
+        return key.shape().distance(point.x - origin.x, point.y - origin.y, point.z - origin.z, key.widthRatio(), key.depthRatio());
     }
 
     /**

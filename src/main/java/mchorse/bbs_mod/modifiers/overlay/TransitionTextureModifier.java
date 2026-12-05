@@ -24,6 +24,7 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbrFormat;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureWaveShape;
 
 import org.joml.Vector3f;
 
@@ -146,7 +147,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
 
             if (surface == null)
             {
-                surface = TextureSurface.plane(styles.style().originX(), styles.style().originY());
+                surface = TextureSurface.plane();
             }
 
             int block = this.blockOf(maps, path, tick, styles.style().blockSize());
@@ -240,7 +241,7 @@ public class TransitionTextureModifier extends OverlayTextureModifier
      */
     private Map<String, TextureSurface> surfaces(ModifierKeyframeMaps maps, Form root, List<String> paths, TextureTweenStyle style, PoseSnapshot snapshot)
     {
-        return TextureTweenBridge.surfaces(root, targets(maps, paths), style.originX(), style.originY(), style.originZ(), snapshot);
+        return TextureTweenBridge.surfaces(root, targets(maps, paths), style, snapshot);
     }
 
     /** What a wave has to cross: every texture with keys. */
@@ -388,7 +389,8 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             this.origin(context, maps, "origin_z", tick, this.originZ.get()),
             this.keyedFloat(context, maps, "edge_hardness", tick, this.edgeHardness.get()),
             this.keyedFloat(context, maps, "flash_hardness", tick, this.flashHardness.get()),
-            this.keyedFloat(context, maps, "flash_width", tick, this.flashWidth.get()));
+            this.keyedFloat(context, maps, "flash_width", tick, this.flashWidth.get()),
+            TextureWaveShape.SPHERE);
     }
 
     /** An origin in hundredths, so a moving one makes a bounded number of waves. */

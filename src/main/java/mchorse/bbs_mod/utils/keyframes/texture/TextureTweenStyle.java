@@ -13,6 +13,7 @@ package mchorse.bbs_mod.utils.keyframes.texture;
  *                     starts outside
  * @param flashHardness how sharp the glow along an edge is, from fading (0) to solid (1); its width stays
  * @param flashWidth   how wide that glow is, as a share of its normal width: 1 is the normal one, 0 none
+ * @param shape        how the wave of a dissipation measures its way; {@code null} is the default, a sphere
  */
 public record TextureTweenStyle(
     int mode,
@@ -30,7 +31,8 @@ public record TextureTweenStyle(
     float originZ,
     float edgeHardness,
     float flashHardness,
-    float flashWidth
+    float flashWidth,
+    TextureWaveShape shape
 )
 {
     /* An origin can lie well outside the box: a body part may be above or beside the owner */
@@ -54,6 +56,7 @@ public record TextureTweenStyle(
         edgeHardness = unit(edgeHardness);
         flashHardness = unit(flashHardness);
         flashWidth = Math.max(0F, Math.min(FLASH_WIDTH_MAX, flashWidth));
+        shape = shape == null ? TextureWaveShape.SPHERE : shape;
     }
 
     /** This style with blocks of another side. */
@@ -61,7 +64,7 @@ public record TextureTweenStyle(
     {
         return side == this.blockSize ? this : new TextureTweenStyle(
             this.mode, this.reverse, side, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
-            this.labEmission, this.seusEmission, this.replace, this.originX, this.originY, this.originZ, this.edgeHardness, this.flashHardness, this.flashWidth
+            this.labEmission, this.seusEmission, this.replace, this.originX, this.originY, this.originZ, this.edgeHardness, this.flashHardness, this.flashWidth, this.shape
         );
     }
 
@@ -69,7 +72,7 @@ public record TextureTweenStyle(
     {
         return new TextureTweenStyle(
             this.mode, this.reverse, this.blockSize, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
-            this.labEmission, this.seusEmission, this.replace, x, y, z, this.edgeHardness, this.flashHardness, this.flashWidth
+            this.labEmission, this.seusEmission, this.replace, x, y, z, this.edgeHardness, this.flashHardness, this.flashWidth, this.shape
         );
     }
 

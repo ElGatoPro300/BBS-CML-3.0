@@ -120,19 +120,7 @@ public final class TextureTweenMask
     )
     {
         int blockSize = style.blockSize();
-        float reach = coordinates instanceof DissipationActivations wave ? wave.reach() : 0F;
-        float normalizedDistance = computeNormalizedDistance(
-            sampleX,
-            sampleY,
-            width,
-            height,
-            style.originX(),
-            style.originY(),
-            style.originZ(),
-            coordinates,
-            use3D,
-            reach
-        );
+        float normalizedDistance = computeNormalizedDistance(sampleX, sampleY, width, height, style, coordinates, use3D);
         float jitter = (blockNoise(sampleX / blockSize, sampleY / blockSize, seed) - 0.5F) * 0.14F;
         float activation = clamp01(normalizedDistance * 0.88F + jitter);
 
@@ -242,45 +230,39 @@ public final class TextureTweenMask
         return Math.max(0F, Math.min(1F, value));
     }
 
+    /** The way from the origin to a block over the one the wave covers, as its shape measures both. */
     private static float computeNormalizedDistance(
         int sampleX,
         int sampleY,
         int width,
         int height,
-        float originX,
-        float originY,
-        float originZ,
+        TextureTweenStyle style,
         TextureCoordinates coordinates,
-        boolean use3D,
-        float reach
+        boolean use3D
     )
     {
+        DissipationActivations wave = coordinates instanceof DissipationActivations activations ? activations : null;
+        /* With no wave there is only the plane of the image, whose sides are the ones of the image */
+        float widthRatio = wave != null ? wave.widthRatio() : width / (float) Math.max(1, height);
+        float depthRatio = wave != null ? wave.depthRatio() : 1F;
+        float dx;
+        float dy;
+        float dz = 0F;
+
         if (use3D)
         {
-            float dx = coordinates.u(sampleX, sampleY) - originX;
-            float dy = coordinates.v(sampleX, sampleY) - originY;
-            float dz = coordinates.z(sampleX, sampleY) - originZ;
-
-            return waveDistance(dx, dy, dz, 1F, reach);
+            dx = coordinates.u(sampleX, sampleY) - style.originX();
+            dy = coordinates.v(sampleX, sampleY) - style.originY();
+            dz = coordinates.z(sampleX, sampleY) - style.originZ();
+        }
+        else
+        {
+            dx = (width <= 1 ? 0.5F : (sampleX + 0.5F) / (float) width) - style.originX();
+            dy = (height <= 1 ? 0.5F : (sampleY + 0.5F) / (float) height) - style.originY();
         }
 
-        float nx = width <= 1 ? 0.5F : (sampleX + 0.5F) / (float) width;
-        float ny = height <= 1 ? 0.5F : (sampleY + 0.5F) / (float) height;
-        float dx = nx - originX;
-        float dy = ny - originY;
+        float reach = wave != null && wave.reach() > 0F ? wave.reach() : style.shape().distance(1F, 1F, use3D ? 1F : 0F, widthRatio, depthRatio);
 
-        return waveDistance(dx, dy, 0F, 0F, reach);
-    }
-
-    /**
-     * The distance of an offset over the one the wave covers: {@code reach}, or while there is none the diagonal of the box,
-     * whose depth is {@code depth} (0 on the plane of an image).
-     */
-    private static float waveDistance(float dx, float dy, float dz, float depth, float reach)
-    {
-        /* Every wave is stretched as its box until the shape and the sides of the box are given to the generator */
-        TextureWaveShape shape = TextureWaveShape.ELLIPSE;
-
-        return shape.distance(dx, dy, dz, 1F, 1F) / (reach > 0F ? reach : shape.distance(1F, 1F, depth, 1F, 1F));
+        return style.shape().distance(dx, dy, dz, widthRatio, depthRatio) / reach;
     }
 }

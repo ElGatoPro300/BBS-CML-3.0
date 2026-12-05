@@ -16,6 +16,7 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureWaveShape;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import org.joml.Vector3f;
@@ -50,7 +51,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     {}
 
     /* What the activations of a dissipation depend on: not the step, which is what changes from frame to frame */
-    private record WaveKey(TextureSurface surface, int width, int height, float x, float y, float z, int block, int seed, boolean inwards)
+    private record WaveKey(TextureSurface surface, int width, int height, float x, float y, float z, int block, int seed, boolean inwards, TextureWaveShape shape)
     {}
 
     private static final int MAX_WAVES = 16;
@@ -344,9 +345,23 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         /* While a model is not there yet, its wave is not the one it will have */
         TextureSurface known = surface == null || (surface.model() != null && placed == null) ? null : surface;
-        WaveKey key = new WaveKey(known, width, height, style.originX(), style.originY(), style.originZ(), style.blockSize(), seed, style.reverse() && style.replace());
+        WaveKey key = new WaveKey(known, width, height, style.originX(), style.originY(), style.originZ(), style.blockSize(), seed, style.reverse() && style.replace(), style.shape());
 
-        return this.waves.computeIfAbsent(key, (k) -> new DissipationActivations(placed, width, height, known == null ? 0F : known.reach()));
+        return this.waves.computeIfAbsent(key, (k) -> activations(known, placed, style, width, height));
+    }
+
+    /** A new wave: over the plane of the image it has the sides of the image, over a surface the ones of the box of that. */
+    private static DissipationActivations activations(TextureSurface surface, TextureCoordinates placed, TextureTweenStyle style, int width, int height)
+    {
+        if (surface == null || surface.isPlane())
+        {
+            float ratio = width / (float) height;
+            float reach = surface == null ? 0F : TextureSurface.planeReach(style.shape(), style.originX(), style.originY(), ratio);
+
+            return new DissipationActivations(placed, width, height, reach, ratio, 1F);
+        }
+
+        return new DissipationActivations(placed, width, height, surface.reach(), surface.widthRatio(), surface.depthRatio());
     }
 
     /** The positions of the model in the space of the origin. */
@@ -362,9 +377,9 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     }
 
     @Override
-    public Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, float originX, float originY, float originZ, PoseSnapshot snapshot)
+    public Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, TextureTweenStyle style, PoseSnapshot snapshot)
     {
-        return this.spaces.of(root, targets, originX, originY, originZ, snapshot);
+        return this.spaces.of(root, targets, style, snapshot);
     }
 
     private Pixels nothing()
