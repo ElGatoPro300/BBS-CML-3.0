@@ -19,7 +19,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -75,7 +74,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
     private final UIButton replayButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_REPLAY_NONE, (b) -> this.pickReplay());
     private final UIElement replayBox = UI.column(2);
     private final UIElement replayRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SPACE_REPLAY, this.replayButton);
-    private final UIElement textureRow = new UIElement().h(20);
+    private final UIElement textureRow;
     private final UIButton pickButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_PICK, (b) -> this.togglePick());
 
     public UIColorMaskModifierPanel()
@@ -152,7 +151,7 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
         this.replayRotation = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_VAR_REPLAY_ROTATION, "replay_rotation", (m, v) -> m.replayRotation.set(v));
 
         /* The X takes the image off: the stored image is cleared, a keyed one loses its key or becomes a key with no image */
-        UIIcon clearTexture = new UIIcon(Icons.CLOSE, (b) ->
+        this.textureRow = imageRow(this.pickTexture, () ->
         {
             if (this.color == null)
             {
@@ -168,11 +167,6 @@ public class UIColorMaskModifierPanel extends UIColorModifierPanel<ColorMaskModi
                 this.color.texture.set(null);
             }
         });
-
-        clearTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE);
-        this.pickTexture.relative(this.textureRow).xy(0, 0).w(1F, -22).h(20);
-        clearTexture.relative(this.textureRow).x(1F, -20).y(0).wh(20, 20);
-        this.textureRow.add(this.pickTexture, clearTexture);
 
         /* A tip on every option */
         this.shape.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("mask.shape"));

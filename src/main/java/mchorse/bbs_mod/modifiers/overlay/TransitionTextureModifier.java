@@ -7,15 +7,18 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierLinks;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
+import mchorse.bbs_mod.utils.keyframes.texture.SilhouetteWave;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
@@ -25,6 +28,8 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbrFormat;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureWaveShape;
+import mchorse.bbs_mod.utils.keyframes.texture.WaveDepth;
+import mchorse.bbs_mod.utils.keyframes.texture.WaveSilhouette;
 
 import org.joml.Vector3f;
 
@@ -73,6 +78,15 @@ public class TransitionTextureModifier extends OverlayTextureModifier
     /** The index of a {@link TextureWaveShape}. Held from key to key: a wave does not morph from one shape into another. */
     public final ValueFloat waveShape = new ValueFloat("wave_shape", (float) TextureWaveShape.SPHERE.ordinal(), 0F, TextureWaveShape.values().length - 1F);
 
+    /** The image whose outline a {@link TextureWaveShape#TEXTURE} wave grows as; keyed as a track of links, held. */
+    public final ValueLink waveTexture = new ValueLink("wave_texture", null);
+    /** The index of a {@link WaveDepth}, held from key to key. */
+    public final ValueFloat waveDepth = new ValueFloat("wave_depth", (float) WaveDepth.PRISM.ordinal(), 0F, WaveDepth.values().length - 1F);
+    /** In degrees, counterclockwise as seen from the front. */
+    public final ValueFloat waveRotation = new ValueFloat("wave_rotation", 0F, -3600F, 3600F);
+    public final ValueFloat waveWidth = new ValueFloat("wave_width", 1F, SilhouetteWave.MIN_STRETCH, 4F);
+    public final ValueFloat waveHeight = new ValueFloat("wave_height", 1F, SilhouetteWave.MIN_STRETCH, 4F);
+
     /*
      * Keyed only: a key that is on takes the layout of the body parts for the shared wave from the film at its tick, until the
      * next key; one that is off goes back to the rest layout
@@ -107,6 +121,11 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         this.add(this.flashHardness);
         this.add(this.flashWidth);
         this.add(this.waveShape);
+        this.add(this.waveTexture);
+        this.add(this.waveDepth);
+        this.add(this.waveRotation);
+        this.add(this.waveWidth);
+        this.add(this.waveHeight);
         this.add(this.poseSnapshot);
         this.add(this.originSource);
         this.add(this.originReplay);
@@ -377,6 +396,8 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             | channel(context, maps, "flash_g", tick, this.flashG.get()) << 8
             | channel(context, maps, "flash_b", tick, this.flashB.get());
 
+        TextureWaveShape shape = this.shapeAt(context, maps, tick);
+
         return new TextureTweenStyle(
             TransitionTextureMode.fromIndex(mode).tweenMode,
             this.keyedFlag(context, maps, "reverse", tick, this.reverse.get()),
@@ -394,7 +415,8 @@ public class TransitionTextureModifier extends OverlayTextureModifier
             this.keyedFloat(context, maps, "edge_hardness", tick, this.edgeHardness.get()),
             this.keyedFloat(context, maps, "flash_hardness", tick, this.flashHardness.get()),
             this.keyedFloat(context, maps, "flash_width", tick, this.flashWidth.get()),
-            this.shapeAt(context, maps, tick));
+            shape,
+            shape == TextureWaveShape.TEXTURE ? this.silhouetteAt(context, maps, tick) : null);
     }
 
     /** The shape of the nearer key: the one behind while the keys hold, as they do unless another interpolation is picked. */
@@ -403,6 +425,33 @@ public class TransitionTextureModifier extends OverlayTextureModifier
         ModifierKeyframeResolver.ChoiceBlend shape = this.choice(context, maps, "wave_shape", tick, this.waveShape.get(), TextureWaveShape.values().length);
 
         return TextureWaveShape.fromIndex(shape.mix() < 0.5F ? shape.from() : shape.to());
+    }
+
+    /**
+     * The outline a custom wave grows as, turned and stretched in whole degrees and hundredths, so a moving one makes a bounded
+     * number of waves.
+     *
+     * @return {@code null} with no image that can be read, which leaves a sphere
+     */
+    private SilhouetteWave silhouetteAt(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    {
+        Link image = ModifierParamResolver.resolveLink(context, maps, this.instanceId.get(), "wave_texture", tick, this.waveTexture.get());
+        WaveSilhouette outline = TextureTweenBridge.silhouette(ModifierLinks.normalize(image));
+
+        if (outline == null)
+        {
+            return null;
+        }
+
+        ModifierKeyframeResolver.ChoiceBlend depth = this.choice(context, maps, "wave_depth", tick, this.waveDepth.get(), WaveDepth.values().length);
+
+        return new SilhouetteWave(
+            outline,
+            Math.round(this.keyedFloat(context, maps, "wave_rotation", tick, this.waveRotation.get())),
+            Math.round(this.keyedFloat(context, maps, "wave_width", tick, this.waveWidth.get()) * 100F) / 100F,
+            Math.round(this.keyedFloat(context, maps, "wave_height", tick, this.waveHeight.get()) * 100F) / 100F,
+            WaveDepth.fromIndex(depth.mix() < 0.5F ? depth.from() : depth.to())
+        );
     }
 
     /** An origin in hundredths, so a moving one makes a bounded number of waves. */

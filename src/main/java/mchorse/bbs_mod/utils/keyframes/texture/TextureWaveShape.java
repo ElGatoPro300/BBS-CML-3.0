@@ -33,13 +33,25 @@ public enum TextureWaveShape
         {
             return Math.max(Math.abs(dy), Math.max(Math.abs(dx * widthRatio), Math.abs(dz * depthRatio)));
         }
+    },
+    /**
+     * The outline of an image, which a {@link SilhouetteWave} measures; this distance is the one of the sphere, for when there
+     * is no image to read.
+     */
+    TEXTURE
+    {
+        @Override
+        public float distance(float dx, float dy, float dz, float widthRatio, float depthRatio)
+        {
+            return SPHERE.distance(dx, dy, dz, widthRatio, depthRatio);
+        }
     };
 
     /**
      * @param dx         the offset from the origin, in shares of the width of the box
      * @param dy         the same, of its height
      * @param dz         the same, of its depth; 0 on the plane of an image
-     * @param widthRatio the width of the box over its height
+     * @param widthRatio the width of the box over its height, negative when the box is seen mirrored from the front
      * @param depthRatio the depth of the box over its height
      * @return how far the wave has to go to get there: in heights of the box, or in the shares of the box for {@link #ELLIPSE}
      */

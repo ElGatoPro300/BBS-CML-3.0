@@ -258,11 +258,12 @@ public final class TextureTweenMask
         else
         {
             dx = (width <= 1 ? 0.5F : (sampleX + 0.5F) / (float) width) - style.originX();
-            dy = (height <= 1 ? 0.5F : (sampleY + 0.5F) / (float) height) - style.originY();
+            /* The rows of an image go down and an outline measures up; the other shapes are the same both ways */
+            dy = style.originY() - (height <= 1 ? 0.5F : (sampleY + 0.5F) / (float) height);
         }
 
-        float reach = wave != null && wave.reach() > 0F ? wave.reach() : style.shape().distance(1F, 1F, use3D ? 1F : 0F, widthRatio, depthRatio);
+        float reach = wave != null && wave.reach() > 0F ? wave.reach() : style.distance(1F, 1F, use3D ? 1F : 0F, widthRatio, depthRatio);
 
-        return style.shape().distance(dx, dy, dz, widthRatio, depthRatio) / reach;
+        return style.distance(dx, dy, dz, widthRatio, depthRatio) / reach;
     }
 }

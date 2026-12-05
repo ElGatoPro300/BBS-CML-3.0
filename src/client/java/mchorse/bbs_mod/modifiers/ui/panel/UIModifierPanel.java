@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
@@ -27,6 +28,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -263,6 +265,20 @@ public abstract class UIModifierPanel extends UIElement
             this.remountFilterChrome(scope == ModifierScope.LIMB, channelOverlay);
             this.relayoutInspector();
         });
+    }
+
+    /** A button that picks an image, with an X beside it that takes the image off. */
+    protected static UIElement imageRow(UIButton pick, Runnable clear)
+    {
+        UIElement row = new UIElement().h(20);
+        UIIcon remove = new UIIcon(Icons.CLOSE, (b) -> clear.run());
+
+        remove.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE);
+        pick.relative(row).xy(0, 0).w(1F, -22).h(20);
+        remove.relative(row).x(1F, -20).y(0).wh(20, 20);
+        row.add(pick, remove);
+
+        return row;
     }
 
     /**

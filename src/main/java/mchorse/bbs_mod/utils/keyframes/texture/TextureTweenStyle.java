@@ -14,6 +14,7 @@ package mchorse.bbs_mod.utils.keyframes.texture;
  * @param flashHardness how sharp the glow along an edge is, from fading (0) to solid (1); its width stays
  * @param flashWidth   how wide that glow is, as a share of its normal width: 1 is the normal one, 0 none
  * @param shape        how the wave of a dissipation measures its way; {@code null} is the default, a sphere
+ * @param silhouette   the outline a {@link TextureWaveShape#TEXTURE} wave grows as, or {@code null}
  */
 public record TextureTweenStyle(
     int mode,
@@ -32,7 +33,8 @@ public record TextureTweenStyle(
     float edgeHardness,
     float flashHardness,
     float flashWidth,
-    TextureWaveShape shape
+    TextureWaveShape shape,
+    SilhouetteWave silhouette
 )
 {
     /* An origin can lie well outside the box: a body part may be above or beside the owner */
@@ -64,7 +66,7 @@ public record TextureTweenStyle(
     {
         return side == this.blockSize ? this : new TextureTweenStyle(
             this.mode, this.reverse, side, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
-            this.labEmission, this.seusEmission, this.replace, this.originX, this.originY, this.originZ, this.edgeHardness, this.flashHardness, this.flashWidth, this.shape
+            this.labEmission, this.seusEmission, this.replace, this.originX, this.originY, this.originZ, this.edgeHardness, this.flashHardness, this.flashWidth, this.shape, this.silhouette
         );
     }
 
@@ -72,8 +74,16 @@ public record TextureTweenStyle(
     {
         return new TextureTweenStyle(
             this.mode, this.reverse, this.blockSize, this.flash, this.flashColor, this.pbrGlow, this.pbrGlowStrength,
-            this.labEmission, this.seusEmission, this.replace, x, y, z, this.edgeHardness, this.flashHardness, this.flashWidth, this.shape
+            this.labEmission, this.seusEmission, this.replace, x, y, z, this.edgeHardness, this.flashHardness, this.flashWidth, this.shape, this.silhouette
         );
+    }
+
+    /** The way the wave of a dissipation has to go to an offset from its origin (see {@link TextureWaveShape#distance}). */
+    public float distance(float dx, float dy, float dz, float widthRatio, float depthRatio)
+    {
+        return this.silhouette != null
+            ? this.silhouette.distance(dx, dy, dz, widthRatio, depthRatio)
+            : this.shape.distance(dx, dy, dz, widthRatio, depthRatio);
     }
 
     /** A dissipation that leaves nothing of its first image instead of turning it into the second. */

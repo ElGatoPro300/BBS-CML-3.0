@@ -28,6 +28,9 @@ public final class TextureTweenBridge
 
         /** What a wave shared by several textures of a tree of forms crosses, by the id of each target. */
         Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, TextureTweenStyle style, PoseSnapshot snapshot);
+
+        /** The outline of an image for a wave to grow as, or {@code null} while it cannot be read. */
+        WaveSilhouette silhouette(Link image);
     }
 
     private TextureTweenBridge()
@@ -101,6 +104,11 @@ public final class TextureTweenBridge
      * What a wave shared by the textures of a tree of forms crosses. A target with no entry crosses the plane of its image,
      * which is every one without an evaluator.
      */
+    public static WaveSilhouette silhouette(Link image)
+    {
+        return evaluator == null || image == null ? null : evaluator.silhouette(image);
+    }
+
     public static Map<String, TextureSurface> surfaces(Form root, List<SurfaceTarget> targets, TextureTweenStyle style, PoseSnapshot snapshot)
     {
         return evaluator == null ? Map.of() : evaluator.surfaces(root, targets, style, snapshot);

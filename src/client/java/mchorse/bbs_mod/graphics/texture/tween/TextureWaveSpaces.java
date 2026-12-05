@@ -20,8 +20,8 @@ import mchorse.bbs_mod.utils.keyframes.texture.FlatShape;
 import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureWaveShape;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
@@ -46,6 +46,10 @@ import java.util.Map;
 final class TextureWaveSpaces
 {
     private static final int KEPT = 64;
+    /* Points looked at to find the reach over an outline, shared by the faces */
+    private static final int SAMPLES = 100000;
+    private static final int MIN_DIVISIONS = 4;
+    private static final int MAX_DIVISIONS = 64;
 
     private record Placed(SurfaceTarget target, String model, ModelBindingGeometry.ExtractedGeometry geometry, Matrix4f toOwner, FlatShape flat)
     {
@@ -56,7 +60,7 @@ final class TextureWaveSpaces
     {
     }
 
-    private record ReachKey(List<Face> faces, float x, float y, float z, TextureWaveShape shape, float widthRatio, float depthRatio)
+    private record ReachKey(List<Face> faces, float x, float y, float z, TextureTweenStyle style, float widthRatio, float depthRatio)
     {
     }
 
@@ -115,6 +119,13 @@ final class TextureWaveSpaces
         Matrix4f box = boxOf(root, placed);
         /* The box takes each side to 1, so its scales tell how long the sides are */
         float widthRatio = box.m11() / box.m00();
+
+        /* The space of a model is a half turn away from its form: seen from the front its right is the other way */
+        if (root instanceof ModelForm model && geometryOf(model) != null)
+        {
+            widthRatio = -widthRatio;
+        }
+
         float depthRatio = box.m11() / box.m22();
         List<Face> faces = new ArrayList<>(placed.size());
 
@@ -123,7 +134,7 @@ final class TextureWaveSpaces
             faces.add(new Face(surface.geometry(), surface.target().material(), new Matrix4f(box).mul(surface.toOwner())));
         }
 
-        float reach = this.reaches.computeIfAbsent(new ReachKey(faces, style.originX(), style.originY(), style.originZ(), style.shape(), widthRatio, depthRatio), TextureWaveSpaces::reachOf);
+        float reach = this.reaches.computeIfAbsent(new ReachKey(faces, style.originX(), style.originY(), style.originZ(), waveOnly(style), widthRatio, depthRatio), TextureWaveSpaces::reachOf);
         Map<String, TextureSurface> surfaces = new HashMap<>();
 
         for (int i = 0; i < placed.size(); i++)
@@ -247,15 +258,32 @@ final class TextureWaveSpaces
         Vector3f point = new Vector3f();
         float reach = 0F;
 
+        /* An outline is not convex: the farthest point of a face may be inside it */
+        int divisions = key.style().silhouette() == null ? 1 : divisionsFor(key.faces());
+
         for (Face surface : key.faces())
         {
             Matrix4f toSpace = surface.toSpace();
 
             for (ModelBindingGeometry.SurfaceTriangle face : ModelBindingGeometry.facesOf(surface.geometry(), surface.material()))
             {
-                reach = Math.max(reach, distance(key, origin, toSpace.transformPosition(face.x0(), face.y0(), face.z0(), point)));
-                reach = Math.max(reach, distance(key, origin, toSpace.transformPosition(face.x1(), face.y1(), face.z1(), point)));
-                reach = Math.max(reach, distance(key, origin, toSpace.transformPosition(face.x2(), face.y2(), face.z2(), point)));
+                for (int i = 0; i <= divisions; i++)
+                {
+                    for (int j = 0; i + j <= divisions; j++)
+                    {
+                        float b = i / (float) divisions;
+                        float c = j / (float) divisions;
+                        float a = 1F - b - c;
+
+                        toSpace.transformPosition(
+                            face.x0() * a + face.x1() * b + face.x2() * c,
+                            face.y0() * a + face.y1() * b + face.y2() * c,
+                            face.z0() * a + face.z1() * b + face.z2() * c,
+                            point
+                        );
+                        reach = Math.max(reach, distance(key, origin, point));
+                    }
+                }
             }
         }
 
@@ -264,7 +292,31 @@ final class TextureWaveSpaces
 
     private static float distance(ReachKey key, Vector3f origin, Vector3f point)
     {
-        return key.shape().distance(point.x - origin.x, point.y - origin.y, point.z - origin.z, key.widthRatio(), key.depthRatio());
+        return key.style().distance(point.x - origin.x, point.y - origin.y, point.z - origin.z, key.widthRatio(), key.depthRatio());
+    }
+
+    /** How many parts each side of a face is cut into, so that all the faces make about {@link #SAMPLES} points. */
+    private static int divisionsFor(List<Face> faces)
+    {
+        int count = 0;
+
+        for (Face surface : faces)
+        {
+            count += ModelBindingGeometry.facesOf(surface.geometry(), surface.material()).size();
+        }
+
+        int divisions = (int) Math.sqrt(2D * SAMPLES / Math.max(1, count));
+
+        return Math.max(MIN_DIVISIONS, Math.min(MAX_DIVISIONS, divisions));
+    }
+
+    /** A style with only what a reach comes from, so that another colour or block does not look for it again. */
+    private static TextureTweenStyle waveOnly(TextureTweenStyle style)
+    {
+        return new TextureTweenStyle(
+            TextureTweenMode.DISSIPATION, false, 1, false, 0, false, 0F, 0F, 0F, false,
+            0F, 0F, 0F, 0F, 0F, 1F, style.shape(), style.silhouette()
+        );
     }
 
     /**

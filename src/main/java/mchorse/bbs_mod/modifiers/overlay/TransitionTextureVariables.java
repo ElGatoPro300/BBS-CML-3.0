@@ -18,7 +18,10 @@ public final class TransitionTextureVariables
     public static final List<String> PBR_FORMATS = List.of("labpbr", "seuspbr", "both");
 
     /** The shapes of the wave of a dissipation, in the order of their stored index. */
-    public static final List<String> WAVE_SHAPES = List.of("sphere", "ellipse", "square");
+    public static final List<String> WAVE_SHAPES = List.of("sphere", "ellipse", "square", "texture");
+
+    /** What a custom wave does in depth, in the order of its stored index. */
+    public static final List<String> WAVE_DEPTHS = List.of("prism", "projection", "revolve");
 
     public static final List<ExposedVariable> ALL = List.of(
         ExposedVariable.instance("envelope", ValueType.FLOAT, 1D, "bbs.ui.forms.editors.modifiers.envelope", PREFIX + "param.description"),
@@ -40,6 +43,10 @@ public final class TransitionTextureVariables
         origin("origin_z"),
         variable("edge_hardness", ValueType.FLOAT, 0D),
         ExposedVariable.instanceEnum("wave_shape", WAVE_SHAPES, 0, NAME + "wave_shape", PREFIX + "wave_shape.description"),
+        ExposedVariable.instanceEnum("wave_depth", WAVE_DEPTHS, 0, NAME + "wave_depth", PREFIX + "wave_depth.description"),
+        variable("wave_rotation", ValueType.FLOAT, 0D),
+        variable("wave_width", ValueType.FLOAT, 1D),
+        variable("wave_height", ValueType.FLOAT, 1D),
         ExposedVariable.instanceEnum("origin_source", List.of("numbers", "replay"), 0, NAME + "origin_source", PREFIX + "origin_source.description"),
         /* A rule only switches off, or back on, what a key of the track holds */
         ExposedVariable.instance("pose_snapshot", ValueType.BOOL, 0D, NAME + "pose_snapshot", PREFIX + "pose_capture.description"),

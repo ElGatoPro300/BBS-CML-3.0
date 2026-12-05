@@ -5,6 +5,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.utils.keyframes.texture.DissipationActivations;
 import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
+import mchorse.bbs_mod.utils.keyframes.texture.SilhouetteWave;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureCoordinates;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenPbr;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureWaveShape;
+import mchorse.bbs_mod.utils.keyframes.texture.WaveSilhouette;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import org.joml.Vector3f;
@@ -39,6 +41,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     private final TextureTweenSourceCache sourceCache = new TextureTweenSourceCache();
     private final TextureRuntimeSlots slots = new TextureRuntimeSlots();
     private final TextureFrames frames = new TextureFrames(this.sourceCache, this.slots);
+    private final WaveSilhouettes silhouettes = new WaveSilhouettes(this.sourceCache, this.frames);
     private final MobGeometries mobs = new MobGeometries();
     private final ModelTextureCoordinateCache coordinateCache = new ModelTextureCoordinateCache(this.mobs);
     private final TextureWaveSpaces spaces = new TextureWaveSpaces(this.mobs);
@@ -51,7 +54,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     {}
 
     /* What the activations of a dissipation depend on: not the step, which is what changes from frame to frame */
-    private record WaveKey(TextureSurface surface, int width, int height, float x, float y, float z, int block, int seed, boolean inwards, TextureWaveShape shape)
+    private record WaveKey(TextureSurface surface, int width, int height, float x, float y, float z, int block, int seed, boolean inwards, TextureWaveShape shape, SilhouetteWave silhouette)
     {}
 
     private static final int MAX_WAVES = 16;
@@ -345,7 +348,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
 
         /* While a model is not there yet, its wave is not the one it will have */
         TextureSurface known = surface == null || (surface.model() != null && placed == null) ? null : surface;
-        WaveKey key = new WaveKey(known, width, height, style.originX(), style.originY(), style.originZ(), style.blockSize(), seed, style.reverse() && style.replace(), style.shape());
+        WaveKey key = new WaveKey(known, width, height, style.originX(), style.originY(), style.originZ(), style.blockSize(), seed, style.reverse() && style.replace(), style.shape(), style.silhouette());
 
         return this.waves.computeIfAbsent(key, (k) -> activations(known, placed, style, width, height));
     }
@@ -356,7 +359,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         if (surface == null || surface.isPlane())
         {
             float ratio = width / (float) height;
-            float reach = surface == null ? 0F : TextureSurface.planeReach(style.shape(), style.originX(), style.originY(), ratio);
+            float reach = surface == null ? 0F : TextureSurface.planeReach(style, ratio);
 
             return new DissipationActivations(placed, width, height, reach, ratio, 1F);
         }
@@ -382,6 +385,12 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         return this.spaces.of(root, targets, style, snapshot);
     }
 
+    @Override
+    public WaveSilhouette silhouette(Link image)
+    {
+        return this.silhouettes.of(image);
+    }
+
     private Pixels nothing()
     {
         if (this.nothing == null)
@@ -400,6 +409,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         }
 
         this.sourceCache.invalidate(link);
+        this.silhouettes.invalidate(link);
         this.sourceCache.invalidate(TextureTweenPbr.companionLink(link, "_n"));
         this.sourceCache.invalidate(TextureTweenPbr.companionLink(link, "_s"));
         this.composer.invalidate(link);
@@ -419,6 +429,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
         this.spaces.clear();
         this.composer.clear();
         this.frames.clear();
+        this.silhouettes.clear();
         this.slots.clear();
     }
 }

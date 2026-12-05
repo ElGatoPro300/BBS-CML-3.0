@@ -13,6 +13,7 @@ import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -21,6 +22,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UITextureTweenOrigin3DPicker;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
@@ -64,6 +66,13 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     private UIElement blockSizeRow;
     private UIElement edgeHardnessRow;
     private UIElement waveShapeRow;
+    private final UIButton pickWaveTexture;
+    private final UIElement waveTextureRow;
+    private final UIModifierChoiceStrip waveDepth;
+    private final UITrackpad waveRotation;
+    private final UITrackpad waveWidth;
+    private final UITrackpad waveHeight;
+    private UISection waveTextureSection;
     private UIElement flashHardnessRow;
     private UIElement flashWidthRow;
     private UIElement flashColorRow;
@@ -101,7 +110,16 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.pickOrigin.tooltip(UIKeys.KEYFRAMES_TEXTURE_TWEEN_ORIGIN_TOOLTIP);
         this.edgeHardness = this.percent("edge_hardness", 1F, (m) -> m.edgeHardness);
         this.waveShape = this.strip("wave_shape", TransitionTextureVariables.WAVE_SHAPES.toArray(String[]::new),
-            new Icon[] {Icons.SPHERE, Icons.CIRCLE, Icons.SQUARE}, (m) -> m.waveShape);
+            new Icon[] {Icons.SPHERE, Icons.CIRCLE, Icons.SQUARE, Icons.IMAGE}, (m) -> m.waveShape);
+        this.pickWaveTexture = new UIButton(UIKeys.FORMS_EDITORS_BILLBOARD_PICK_TEXTURE, (b) -> this.pickImage());
+        this.pickWaveTexture.tooltip(description("wave_texture"));
+        this.waveTextureRow = imageRow(this.pickWaveTexture, this::clearImage);
+        this.waveDepth = this.strip("wave_depth", TransitionTextureVariables.WAVE_DEPTHS.toArray(String[]::new),
+            new Icon[] {Icons.BLOCK, Icons.SQUARE, Icons.REFRESH}, (m) -> m.waveDepth);
+        this.waveRotation = this.trackpad("wave_rotation", (m) -> m.waveRotation);
+        this.waveRotation.values(5D, 1D, 15D);
+        this.waveWidth = this.percent("wave_width", 4F, (m) -> m.waveWidth);
+        this.waveHeight = this.percent("wave_height", 4F, (m) -> m.waveHeight);
         this.flashWidth = this.percent("flash_width", TextureTweenStyle.FLASH_WIDTH_MAX, (m) -> m.flashWidth);
         this.flashHardness = this.percent("flash_hardness", 1F, (m) -> m.flashHardness);
 
@@ -115,6 +133,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         /* What the keyed controls that are not trackpads write, for the key markers of the sections */
         this.keyedParams(this.flashColor, "flash_r", "flash_g", "flash_b");
         this.keyedParams(this.originReplay, "origin_replay");
+        this.keyedParams(this.pickWaveTexture, "wave_texture");
 
         this.mountLayout();
     }
@@ -139,6 +158,14 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             this.waveShapeRow,
             this.edgeHardnessRow
         ));
+        this.waveTextureSection = section("wave_texture", true,
+            this.waveTextureRow,
+            UI.labelRow(label("wave_depth"), this.waveDepth),
+            UI.labelRow(label("wave_rotation"), this.waveRotation),
+            UI.labelRow(label("wave_width"), this.waveWidth),
+            UI.labelRow(label("wave_height"), this.waveHeight)
+        );
+        this.addTypeControl(this.waveTextureSection);
         this.addTypeControl(section("flash", false,
             this.flash,
             this.flashColorRow,
@@ -199,6 +226,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.originSource.setValue(this.readChoice("origin_source", transition.originSource.get()));
         this.updateReplayControls(transition);
         this.mode.setValue(this.readChoice("mode", transition.mode.get()));
+        this.waveShape.setValue(this.readChoice("wave_shape", transition.waveShape.get()));
         this.refreshModeRows();
         this.reverse.setValue(this.readFlag("reverse", transition.reverse.get()));
         this.blockSize.setValue(Math.round(this.read("block_size", transition.blockSize.get())));
@@ -211,7 +239,10 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.originY.setValue(this.read("origin_y", transition.originY.get()));
         this.originZ.setValue(this.read("origin_z", transition.originZ.get()));
         this.edgeHardness.setValue(Math.round(this.read("edge_hardness", transition.edgeHardness.get()) * 100F));
-        this.waveShape.setValue(this.readChoice("wave_shape", transition.waveShape.get()));
+        this.waveDepth.setValue(this.readChoice("wave_depth", transition.waveDepth.get()));
+        this.waveRotation.setValue(this.read("wave_rotation", transition.waveRotation.get()));
+        this.waveWidth.setValue(Math.round(this.read("wave_width", transition.waveWidth.get()) * 100F));
+        this.waveHeight.setValue(Math.round(this.read("wave_height", transition.waveHeight.get()) * 100F));
         this.flashHardness.setValue(Math.round(this.read("flash_hardness", transition.flashHardness.get()) * 100F));
         this.flashWidth.setValue(Math.round(this.read("flash_width", transition.flashWidth.get()) * 100F));
 
@@ -228,6 +259,46 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         finally
         {
             this.showingColor = false;
+        }
+    }
+
+    /** In a film or a state the image is keyed at the playhead; in the form editor it is the stored one. */
+    private void pickImage()
+    {
+        if (!(this.modifier instanceof TransitionTextureModifier transition))
+        {
+            return;
+        }
+
+        Link current = this.animatableSink != null ? this.animatableSink.readLink("wave_texture", transition.waveTexture.get()) : transition.waveTexture.get();
+
+        UITexturePicker.open(this.getContext(), current, (link) ->
+        {
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeLink("wave_texture", link);
+            }
+            else
+            {
+                transition.waveTexture.set(link);
+            }
+        });
+    }
+
+    private void clearImage()
+    {
+        if (!(this.modifier instanceof TransitionTextureModifier transition))
+        {
+            return;
+        }
+
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.clearLink("wave_texture");
+        }
+        else
+        {
+            transition.waveTexture.set(null);
         }
     }
 
@@ -321,6 +392,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         this.modeRows.dim(mode != TransitionTextureMode.PIXEL_DISSOLVE && !dissipation, this.blockSizeRow);
         this.modeRows.dim(!dissipation, this.reverse, this.replace, this.waveShapeRow, this.edgeHardnessRow, this.originSection);
         this.modeRows.dim(mode == TransitionTextureMode.OFF, this.flash, this.flashColorRow);
+        this.modeRows.dim(!dissipation || this.waveShape.getValue() != TextureWaveShape.TEXTURE.ordinal(), this.waveTextureSection);
         this.modeRows.dim(mode != TransitionTextureMode.PIXEL_DISSOLVE && !dissipation, this.flashWidthRow, this.flashHardnessRow);
     }
 
@@ -344,7 +416,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
     {
         this.writeFloat(param, index, value);
 
-        if (param.equals("mode"))
+        if (param.equals("mode") || param.equals("wave_shape"))
         {
             this.refreshModeRows();
         }
@@ -405,7 +477,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             () -> new TextureTweenStyle(
                 TextureTweenMode.DISSIPATION, false, 1, this.readFlag("flash", transition.flash.get()), this.flashColor.picker.color.getRGBColor(),
                 false, 0F, 0F, 0F, false,
-                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F, 0F, 1F, TextureWaveShape.fromIndex(this.readChoice("wave_shape", transition.waveShape.get()))
+                this.read("origin_x", transition.originX.get()), this.read("origin_y", transition.originY.get()), this.read("origin_z", transition.originZ.get()), 0F, 0F, 1F, TextureWaveShape.fromIndex(this.readChoice("wave_shape", transition.waveShape.get())), null
             ),
             (picked) ->
             {

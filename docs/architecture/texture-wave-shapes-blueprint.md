@@ -1,6 +1,6 @@
 # Wave shapes of Texture Transition — blueprint
 
-> **Status:** **Design signed off in conversation (2026-12-05). F1 to F3 and F4a implemented (✅ in section 5), F4b pending, the in-game checklist of section 6 pending.** One phase per request. Written from a read of the code; nothing run in game.
+> **Status:** **Design signed off in conversation (2026-12-05). All phases (F1 to F4b) implemented (✅ in section 5); the in-game checklist of section 6 is pending.** One phase per request. Written from a read of the code; nothing run in game.
 > Related: [texture-modifiers-blueprint.md](texture-modifiers-blueprint.md) (the Texture Transition modifier, the owner box of D-X7 and the pose snapshots).
 
 ## 1. Problem
@@ -47,13 +47,14 @@ A keyed **wave shape** on the modifier:
 | **F2** ✅ | The ratios of the box in `TextureSurface` and for the plane of an image; the shape in `TextureTweenStyle`; reach and wave cache keys by shape. | A sphere and a cube are not stretched on a tall model, billboards, mobs and body parts included, and end with the transition. Until F3 every transition is a sphere. |
 | **F3** ✅ | The keyed parameter (held), the inspector, the Variables target, strings in the 22 languages. | The shape is chosen and keyed in a film. |
 | **F4a** ✅ | `WaveSilhouette` (outline and gauge), `WaveDepth` and `SilhouetteWave`, pure domain, not used by the generator yet. | A plain Java check; the build passes. |
-| **F4b** | The Texture shape: image, depth, rotation, width and height; the outline read once per image; reach and cache keys; the inspector, Variables, strings in the 22 languages. | A custom silhouette grows over a form in a film and ends with the transition. |
+| **F4b** ✅ | The Texture shape: image, depth, rotation, width and height; the outline read once per image; reach and cache keys; the inspector, Variables, strings in the 22 languages. | A custom silhouette grows over a form in a film and ends with the transition. |
 
-### Notes for F4b
+### How F4b answered its risks
 
-- The silhouette is **not convex**: the reach cannot be taken from the corners of the faces only, as for the other shapes. Faces have to be sampled inside, or texels past the reach would all change at the very end.
-- The plane of an image measures `y` **down** and a box measures it up: the offset has to be turned over there, or the silhouette is upside down.
-- Check that the silhouette is not mirrored seen from the front of a model, and of a billboard.
+- The silhouette is **not convex**: for it the reach looks at a grid of points inside every face (about 100 000 over all of them), and at a 65 × 65 grid over the plane of an image.
+- The plane of an image measures `y` **down**: the offset is turned over there.
+- The box of a model is a half turn away from its form: its width ratio is negative, which mirrors the offset. **To be confirmed in game**, as the box of mobs, billboards and other owners.
+- A rotation or a stretch that moves finds a new wave on each whole degree or hundredth: cost to be watched in game.
 
 ## 6. In-game checklist (after F3)
 
@@ -62,3 +63,5 @@ A keyed **wave shape** on the modifier:
 - Body parts and a mob part stay in one wave.
 - Origin taken from a replay.
 - With and without a shader pack.
+- Custom texture: an image that is not symmetrical (an arrow, a letter) is upright and not mirrored from the front of a model, a mob and a billboard.
+- Custom texture: the three depths, rotation and stretch, also keyed; an animated image; no image (a sphere).
