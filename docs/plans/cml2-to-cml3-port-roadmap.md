@@ -284,18 +284,18 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
-| 🔳 | Configurable **viewport toolbar** (order + hide) | `ValueViewportToolbar`, `ViewportToolbarButtons` | Missing settings type |
-| 🟨 | Preview icon strip (playback, teleport, flight, control, perspective, record replay/video, onion) | Same + `UIFilmPreview` | Fixed icons in `UIFilmPreview` (onion, play/pause, teleport, flight, control, perspective, record replay / video, plus toggle shaders when Iris is present); not user-reorderable or hideable |
-| 🔳 | Viewport: **hide overlays** button | `HIDE_OVERLAYS` | Not on 3.0 strip |
-| 🟨 | Viewport: **toggle shaders** button | `TOGGLE_SHADERS` | Present on the fixed `UIFilmPreview` strip; not reorderable / hideable |
-| 🔳 | Viewport: **restore blocks** button | `RESTORE_BLOCKS` | Not on 3.0 strip |
+| ✅ | Configurable **viewport toolbar** (order + hide) | `ValueViewportToolbar`, `ViewportToolbarButtons` | Order and hide, from the settings and the strip (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)) |
+| ✅ | Preview icon strip (playback, teleport, flight, control, perspective, record replay/video, onion) | Same + `UIFilmPreview` | Reorderable and hideable `FilmViewportStrip` (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)); render queue button waits for Block H |
+| ✅ | Viewport: **hide overlays** button | `HIDE_OVERLAYS` | Hides the guides; the audio waveform and actor name of 2.2 do not exist in the 3.0 viewport (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)) |
+| ✅ | Viewport: **toggle shaders** button | `TOGGLE_SHADERS` | Part of the configurable strip (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)) |
+| ✅ | Viewport: **restore blocks** button | `RESTORE_BLOCKS` | TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
 | 🔳 | Viewport: **render queue** button | `RENDER_QUEUE` | Not on 3.0 strip (also Block H) |
-| 🔳 | Viewport toolbar **horizontal** preference | `editorGizmoToolbarHorizontal` pattern / viewport prefs | Missing with configurable bars |
+| ❌ | Viewport toolbar **horizontal** preference | `editorGizmoToolbarHorizontal` pattern / viewport prefs | 2.2 has no such preference for this strip (only for the gizmo bar) |
 | ✅ | Configurable **gizmo toolbar** (order + hide) | `ValueGizmoToolbar`, `GizmoToolbarButtons`, `FilmGizmoToolbar` | Done (G4 Value + G7 film strip) — [`form-gizmo-toolbar-port-plan.md`](form-gizmo-toolbar-port-plan.md) |
 | ✅ | Gizmo toolbar: move / scale / rotate / combined modes | `MOVE`, `SCALE`, `ROTATE`, `COMBINED` | Shared `GizmoDrawMode` + form (G5) + film (G7) strips |
 | ✅ | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Menus (G4) + form/film strips (G5/G7); horizontal pref `gizmo_toolbar_horizontal` |
 | ✅ | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Shared under `ui/film/controller/` (G4); form + future film reuse |
-| 🔳 | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Missing |
+| ✅ | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Hide buttons, hide camera preview and customize (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)) |
 | 🟨 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/`* (`TimelineToolbar`, docks, wiring, interactions) | Sections on every timeline (TB1–TB5), every timeline mode (TB6–TB7), the actor section (TB8) and dock drag (TB9); rename track and pose to limbs pending (TB11) — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
 | ✅ | Timeline toolbar: clip placement interaction | `ClipPlacementInteractionState`, `UIClipPlacementInteraction` | Mode of TB7, besides the keys and context actions; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
 | ✅ | Timeline toolbar: keyframe insert / duplicate / paste | `Keyframe*InteractionState`, `UIKeyframe*Interaction` | Modes of TB6 on every keyframe timeline, besides the keys and Alt / Ctrl clicks; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
@@ -406,7 +406,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Rule of thirds / center lines / crosshair | `editorRuleOfThirds`, `editorCenterLines`, `editorCrosshair` | Present |
 | ✅ | Guides color | `editorGuidesColor` | Present |
 | 🔳 | Safe margins + color | `editorSafeMargins`, `editorSafeMarginsColor` | **Missing** in 3.0 settings |
-| 🔳 | Film overlay visible toggle | `editorFilmOverlayVisible` | Missing |
+| ✅ | Film overlay visible toggle | `editorFilmOverlayVisible` | `editor.film_overlay_visible`, toggled by the hide button (TB10) |
 | ✅ | Snap to markers | `editorSnapToMarkers` | Present |
 | ✅ | Clip preview | `editorClipPreview` | Present |
 | 🔳 | Clip type labels | `editorClipTypeLabels` | Missing |

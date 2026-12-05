@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Masquer les boutons de la fenêtre",
+    "bbs.ui.film.preview.hide_camera_preview": "Masquer les aperçus de la caméra",
+    "bbs.ui.film.preview.restore_blocks": "Restaurer les blocs cassés",
+    "bbs.ui.film.preview.toggle_overlays": "Masquer les superpositions de films",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Faites glisser pour réorganiser. Cliquez avec le bouton droit pour masquer ou afficher un bouton dans la fenêtre.",
     "bbs.collab.assets.file_too_large": "Fichier trop volumineux",
     "bbs.collab.assets.model_too_large": "Modèle trop grand",
     "bbs.collab.bbsop.context.allowed": "autorisé",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Options de configuration qui sont utilisés dans l'éditeur de caméra",
     "bbs.config.editor.undo_focuses_tab": "Annuler revient à l'onglet de la modification",
     "bbs.config.editor.undo_focuses_tab-comment": "Si activé, annuler ou rétablir affiche l'onglet de la timeline où la modification a été faite, s'il est visible et n'est pas déjà celui en cours d'utilisation. Si désactivé, l'onglet en cours d'utilisation reste au premier plan.",
+    "bbs.config.editor.viewport_toolbar": "Barre d'outils de la fenêtre",
+    "bbs.config.editor.viewport_toolbar-comment": "Faites glisser pour réorganiser les boutons de la barre d'outils de la fenêtre. Cliquez avec le bouton droit sur un bouton pour le masquer ou l'afficher dans la fenêtre du film",
     "bbs.config.entity_selectors.title": "Selecteurs d'entité",
     "bbs.config.entity_selectors.tooltip": "Options liées aux sélecteurs d'entités",
     "bbs.config.entity_selectors.whitelist": "Liste blanche",

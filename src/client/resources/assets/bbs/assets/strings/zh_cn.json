@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "隐藏视口按钮",
+    "bbs.ui.film.preview.hide_camera_preview": "隐藏相机预览",
+    "bbs.ui.film.preview.restore_blocks": "恢复损坏的块",
+    "bbs.ui.film.preview.toggle_overlays": "隐藏影片叠加层",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "拖动以重新排序。右键单击可隐藏或显示视口中的按钮。",
     "bbs.collab.assets.file_too_large": "文件过大",
     "bbs.collab.assets.model_too_large": "模型过大",
     "bbs.collab.bbsop.context.allowed": "允许",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "相机编辑器中使用的配置选项",
     "bbs.config.editor.undo_focuses_tab": "撤销时回到更改所在的标签页",
     "bbs.config.editor.undo_focuses_tab-comment": "启用后，撤销或重做会将进行更改的时间轴标签页置于前台（该标签页可见且不是当前使用的标签页时）。禁用时，保持当前使用的标签页在前。",
+    "bbs.config.editor.viewport_toolbar": "视口工具栏",
+    "bbs.config.editor.viewport_toolbar-comment": "拖动以重新排序视口工具栏按钮。右键单击按钮可在影片视口中隐藏或显示它",
     "bbs.config.entity_selectors.title": "实体选择器",
     "bbs.config.entity_selectors.tooltip": "与实体选择器相关的选项",
     "bbs.config.entity_selectors.whitelist": "白名单",

@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Ansichtsfensterschaltflächen ausblenden",
+    "bbs.ui.film.preview.hide_camera_preview": "Kameravorschauen ausblenden",
+    "bbs.ui.film.preview.restore_blocks": "Zerstörte Blöcke wiederherstellen",
+    "bbs.ui.film.preview.toggle_overlays": "Filmüberlagerungen ausblenden",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Zum Neuanordnen ziehen. Klicken Sie mit der rechten Maustaste, um eine Schaltfläche im Ansichtsfenster auszublenden oder anzuzeigen.",
     "bbs.collab.assets.file_too_large": "Datei zu groß",
     "bbs.collab.assets.model_too_large": "Modell zu groß",
     "bbs.collab.bbsop.context.allowed": "erlaubt",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Config-Optionen welche im Kamera-Editor verwendet werden",
     "bbs.config.editor.undo_focuses_tab": "Rückgängig wechselt zum Tab der Änderung",
     "bbs.config.editor.undo_focuses_tab-comment": "Wenn aktiviert, bringt ein Rückgängig oder Wiederholen den Zeitleisten-Tab nach vorn, in dem die Änderung vorgenommen wurde, sofern er sichtbar und nicht schon der aktive ist. Wenn deaktiviert, bleibt der aktuelle Tab vorn.",
+    "bbs.config.editor.viewport_toolbar": "Symbolleiste des Ansichtsfensters",
+    "bbs.config.editor.viewport_toolbar-comment": "Ziehen Sie, um die Schaltflächen der Ansichtsfenster-Symbolleiste neu anzuordnen. Klicken Sie mit der rechten Maustaste auf eine Schaltfläche, um sie im Filmansichtsfenster auszublenden oder anzuzeigen",
     "bbs.config.entity_selectors.title": "Entity Selektoren",
     "bbs.config.entity_selectors.tooltip": "Optionen für Entity Selektoren",
     "bbs.config.entity_selectors.whitelist": "Whitelist",

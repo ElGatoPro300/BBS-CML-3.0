@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅, TB6 ✅, TB7 ✅, TB8 ✅, TB9 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅, TB6 ✅, TB7 ✅, TB8 ✅, TB9 ✅, TB10 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -129,7 +129,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 | **TB7** ✅ | Select same, previous / next, pick track, place clip, loop marker, hints for stack and scale time | All timeline modes | High |
 | **TB8** ✅ | Actor section and viewport point mode | Add and move a replay from the viewport | Medium |
 | **TB9** ✅ | Dock drag, layout presets, layout reset | Position kept across restarts and presets | Medium |
-| **TB10** | Configurable viewport strip: order, hide, horizontal preference, hide overlays, restore blocks | Editable from settings and from the strip | Medium |
+| **TB10** ✅ | Configurable viewport strip: order, hide, horizontal preference, hide overlays, restore blocks | Editable from settings and from the strip | Medium |
 | **TB11** | Rename track (name and colour, saved per replay, from 2.2 `UIRenameSheetOverlayPanel` and the custom titles of `Replay`) and pose to limbs; toolbar item, context menu entry and track pick | Names and colours survive a reload; both work from toolbar and menu | Medium |
 
 Difficulty is the effort of porting and adapting existing code: **Low** mechanical; **Medium** several known places to connect; **High** large 2.2 files to split, or input handling shared by every timeline.
@@ -206,3 +206,11 @@ For TB4: `UIKeyframes#getTick` is the pointer, only the film editors return the 
 **TB8.** Actor section on the replay timeline (not on the POV one): add a replay or move the selected one by clicking the viewport (`ReplayActorSection`, `ViewportPointInteraction`). `UIFilmPreview` has its own controller; the ray is the one of the right click menu of the viewport (`ReplayViewportInput#traceWorld`), so Shift snaps to the block. A click on the sky keeps the mode. The rows are disabled, with the reason, while flying or without a visible viewport.
 
 **TB9.** `TimelineToolbarDockDrag`: handle at the end of the bar, drop zones on the four edges while dragging, release to dock, Escape to give up. The film toolbars follow the layout lock of the film editor (locked until unlocked, so the handle is greyed out by default); the animation state editor has no lock. Layout presets carry `timeline_toolbar_docks` (older ones leave the docks alone) and the layout reset docks every bar at the bottom.
+
+**TB10.** `ValueViewportToolbar` (`editor.viewport_toolbar`), `FilmViewportStrip`, order editor in the settings and in an overlay (right click on the bare transport bar, or on the hide button). Default order is the one of 2.2, without the render queue (D8).
+
+- Hide overlays: 2.2 hides the audio waveform and the actor name drawn over the viewport, which 3.0 does not have; here it hides the guides (thirds, center lines, crosshair), saved in `editor.film_overlay_visible`. Its menu hides the buttons and the gizmo bar, or the camera preview.
+- Restore blocks: new `ActionState.RESTORE`, `ActionManager#restoreDamage` for the playbacks and the editor session.
+- No horizontal preference: 2.2 has none for this strip, only for the gizmo bar.
+- Playback by key and toolbar no longer clicks the strip button, which can now be hidden.
+- Buttons addons add to the strip stay after the configured ones.

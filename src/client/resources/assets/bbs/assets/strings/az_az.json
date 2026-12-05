@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Hamısını gizlət",
+    "bbs.ui.film.preview.hide_camera_preview": "Kamera önizləməsini gizlət",
+    "bbs.ui.film.preview.restore_blocks": "Sınmış blokları bərpa et",
+    "bbs.ui.film.preview.toggle_overlays": "Film örtüklərini gizlət",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Sıralamaq üçün sürüşdürün. Düyməni gizlətmək və ya göstərmək üçün sağ klikləyin.",
     "bbs.collab.assets.file_too_large": "Fayl çox böyükdür",
     "bbs.collab.assets.model_too_large": "Model çox böyükdür",
     "bbs.collab.bbsop.context.allowed": "icazə verilir",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Kamera redaktorunda istifadə olunan konfiqurasiya seçimləri",
     "bbs.config.editor.undo_focuses_tab": "Geri qaytarma dəyişikliyin sekmesinə qayıdır",
     "bbs.config.editor.undo_focuses_tab-comment": "Aktiv olduqda, geri qaytarma və ya təkrar dəyişikliyin edildiyi zaman xətti sekmesini, əgər görünürsə və artıq istifadədə deyilsə, önə çıxarır. Deaktiv olduqda istifadədə olan sekme önündə qalır.",
+    "bbs.config.editor.viewport_toolbar": "Görünüş pəncərəsi alətlər paneli",
+    "bbs.config.editor.viewport_toolbar-comment": "Düymələri yenidən sıralamaq üçün sürüşdürün. Film görünüşündə düyməni gizlətmək və ya göstərmək üçün sağ klikləyin",
     "bbs.config.entity_selectors.title": "Entity seçiciləri",
     "bbs.config.entity_selectors.tooltip": "Entity seçiciləri haqqında parametrlər",
     "bbs.config.entity_selectors.whitelist": "Ağ siyahı",

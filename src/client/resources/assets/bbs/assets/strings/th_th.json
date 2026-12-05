@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "ซ่อนปุ่มวิวพอร์ต",
+    "bbs.ui.film.preview.hide_camera_preview": "ซ่อนตัวอย่างกล้อง",
+    "bbs.ui.film.preview.restore_blocks": "คืนค่าบล็อกที่เสียหาย",
+    "bbs.ui.film.preview.toggle_overlays": "ซ่อนการซ้อนทับของฟิล์ม",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "ลากเพื่อเรียงลำดับใหม่ คลิกขวาเพื่อซ่อนหรือแสดงปุ่มในวิวพอร์ต",
     "bbs.collab.assets.file_too_large": "ไฟล์มีขนาดใหญ่เกินไป",
     "bbs.collab.assets.model_too_large": "โมเดลมีขนาดใหญ่เกินไป",
     "bbs.collab.bbsop.context.allowed": "อนุญาต",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "ตัวเลือกการตั้งค่าที่ใช้ภายในตัวแก้ไขกล้อง",
     "bbs.config.editor.undo_focuses_tab": "ย้อนกลับไปยังแท็บที่แก้ไข",
     "bbs.config.editor.undo_focuses_tab-comment": "เมื่อเปิดใช้ การเลิกทำหรือทำซ้ำจะนำแท็บไทม์ไลน์ที่ทำการแก้ไขขึ้นมาด้านหน้า หากแท็บนั้นมองเห็นอยู่และไม่ใช่แท็บที่ใช้งานอยู่แล้ว เมื่อปิดใช้ แท็บที่ใช้งานอยู่จะอยู่ด้านหน้าต่อไป",
+    "bbs.config.editor.viewport_toolbar": "แถบเครื่องมือวิวพอร์ต",
+    "bbs.config.editor.viewport_toolbar-comment": "ลากเพื่อจัดลำดับปุ่มแถบเครื่องมือวิวพอร์ตใหม่ คลิกขวาที่ปุ่มเพื่อซ่อนหรือแสดงในวิวพอร์ตภาพยนตร์",
     "bbs.config.entity_selectors.title": "ตัวเลือกเอนทิตี",
     "bbs.config.entity_selectors.tooltip": "ตัวเลือกที่เกี่ยวข้องกับตัวเลือกเอนทิตี",
     "bbs.config.entity_selectors.whitelist": "ไวท์ลิสต์",

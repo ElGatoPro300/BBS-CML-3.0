@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Ocultar botones del visor",
+    "bbs.ui.film.preview.hide_camera_preview": "Ocultar vistas previas de cámara",
+    "bbs.ui.film.preview.restore_blocks": "Restaurar bloques rotos",
+    "bbs.ui.film.preview.toggle_overlays": "Ocultar superposiciones de la película",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Arrastra para reordenar. Clic derecho para ocultar o mostrar un botón en el visor.",
     "bbs.collab.assets.file_too_large": "Archivo demasiado grande",
     "bbs.collab.assets.model_too_large": "Modelo demasiado grande",
     "bbs.collab.bbsop.context.allowed": "permitido",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Opciones de configuración que se utilizan dentro del editor de cámara",
     "bbs.config.editor.undo_focuses_tab": "Deshacer vuelve a la pestaña del cambio",
     "bbs.config.editor.undo_focuses_tab-comment": "Si está activado, al deshacer o rehacer se muestra la pestaña de la línea de tiempo donde se hizo el cambio, si es visible y no es la que ya se está usando. Si está desactivado, se mantiene al frente la pestaña en uso.",
+    "bbs.config.editor.viewport_toolbar": "Barra del visor",
+    "bbs.config.editor.viewport_toolbar-comment": "Arrastra para reordenar los botones de la barra del visor. Clic derecho en un botón para ocultarlo o mostrarlo en el visor de la película",
     "bbs.config.entity_selectors.title": "Selectores de entidades",
     "bbs.config.entity_selectors.tooltip": "Opciones relacionadas con los selectores de entidades",
     "bbs.config.entity_selectors.whitelist": "Lista blanca",

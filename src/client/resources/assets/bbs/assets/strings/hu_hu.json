@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "A nézetablak gombjainak elrejtése",
+    "bbs.ui.film.preview.hide_camera_preview": "A kamera előnézeteinek elrejtése",
+    "bbs.ui.film.preview.restore_blocks": "Helyezze vissza a törött blokkokat",
+    "bbs.ui.film.preview.toggle_overlays": "A filmrétegek elrejtése",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Húzza át az átrendezéshez. Kattintson a jobb gombbal egy gomb elrejtéséhez vagy megjelenítéséhez a nézetablakban.",
     "bbs.collab.assets.file_too_large": "A fájl túl nagy",
     "bbs.collab.assets.model_too_large": "A modell túl nagy",
     "bbs.collab.bbsop.context.allowed": "engedélyezett",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Konfigurációs beállítások, amelyeket a kamera szerkesztőben használnak",
     "bbs.config.editor.undo_focuses_tab": "A visszavonás a módosítás fülére lép",
     "bbs.config.editor.undo_focuses_tab-comment": "Bekapcsolva a visszavonás vagy az ismétlés előtérbe hozza azt az idővonal-fület, ahol a módosítás történt, ha látható és nem az éppen használt. Kikapcsolva a használatban lévő fül marad elöl.",
+    "bbs.config.editor.viewport_toolbar": "Nézetablak eszköztár",
+    "bbs.config.editor.viewport_toolbar-comment": "Húzással átrendezheti a nézetablak eszköztár gombjait. Kattintson a jobb gombbal egy gombra, hogy elrejtse vagy megjelenítse a film nézetablakban",
     "bbs.config.entity_selectors.title": "Entitásválasztók  ",
     "bbs.config.entity_selectors.tooltip": "Az entitásválasztókkal kapcsolatos beállítások",
     "bbs.config.entity_selectors.whitelist": "Fehérlista",

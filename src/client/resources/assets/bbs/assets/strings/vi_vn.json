@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Ẩn các nút khung nhìn",
+    "bbs.ui.film.preview.hide_camera_preview": "Ẩn bản xem trước của máy ảnh",
+    "bbs.ui.film.preview.restore_blocks": "Khôi phục các khối bị hỏng",
+    "bbs.ui.film.preview.toggle_overlays": "Ẩn lớp phủ phim",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Kéo để sắp xếp lại. Bấm chuột phải để ẩn hoặc hiển thị một nút trong khung nhìn.",
     "bbs.collab.assets.file_too_large": "Tệp quá lớn",
     "bbs.collab.assets.model_too_large": "Mẫu quá lớn",
     "bbs.collab.bbsop.context.allowed": "được phép",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Các tùy chọn cấu hình được sử dụng trong trình chỉnh sửa máy ảnh",
     "bbs.config.editor.undo_focuses_tab": "Hoàn tác quay về tab của thay đổi",
     "bbs.config.editor.undo_focuses_tab-comment": "Khi bật, hoàn tác hoặc làm lại sẽ đưa tab dòng thời gian nơi thay đổi được thực hiện lên trước, nếu tab đó đang hiển thị và chưa phải là tab đang dùng. Khi tắt, tab đang dùng vẫn ở phía trước.",
+    "bbs.config.editor.viewport_toolbar": "Thanh công cụ khung nhìn",
+    "bbs.config.editor.viewport_toolbar-comment": "Kéo để sắp xếp lại các nút trên thanh công cụ khung nhìn. Bấm chuột phải vào nút để ẩn hoặc hiển thị nút đó trong khung xem phim",
     "bbs.config.entity_selectors.title": "Bộ chọn entity/mob",
     "bbs.config.entity_selectors.tooltip": "Tùy chọn liên quan đến bộ chọn entity/mob",
     "bbs.config.entity_selectors.whitelist": "Danh sách cho phép (Whitelist)",

@@ -59,7 +59,7 @@ public final class FilmKeybindRegistrar
         IKey looping = UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TITLE;
         Supplier<Boolean> active = () -> !host.isFlying();
 
-        panel.keys().register(Keys.PLAUSE, () -> host.preview().plause.clickItself()).active(active).category(editor);
+        panel.keys().register(Keys.PLAUSE, () -> FilmTransportActions.togglePlayback(host.panel())).active(active).category(editor);
         panel.keys().register(Keys.NEXT_CLIP, () -> FilmTransportActions.nextClip(panel)).active(active).category(editor);
         panel.keys().register(Keys.PREV_CLIP, () -> FilmTransportActions.previousClip(panel)).active(active).category(editor);
         panel.keys().register(Keys.NEXT, () -> FilmTransportActions.step(panel, 1)).active(active).category(editor);
@@ -106,7 +106,7 @@ public final class FilmKeybindRegistrar
             }
         }).active(active).category(editor);
 
-        host.secretPlay().keys().register(Keys.PLAUSE, () -> host.preview().plause.clickItself())
+        host.secretPlay().keys().register(Keys.PLAUSE, () -> FilmTransportActions.togglePlayback(host.panel()))
             .active(() -> !host.isFlying() && !host.canBeSeen() && host.hasData())
             .category(editor);
     }

@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Ukryj przyciski rzutni",
+    "bbs.ui.film.preview.hide_camera_preview": "Ukryj podglądy z kamer",
+    "bbs.ui.film.preview.restore_blocks": "Przywróć uszkodzone bloki",
+    "bbs.ui.film.preview.toggle_overlays": "Ukryj nakładki filmowe",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Przeciągnij, aby zmienić kolejność. Kliknij prawym przyciskiem myszy, aby ukryć lub wyświetlić przycisk w rzutni.",
     "bbs.collab.assets.file_too_large": "Plik jest za duży",
     "bbs.collab.assets.model_too_large": "Model za duży",
     "bbs.collab.bbsop.context.allowed": "dozwolone",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Konfiguracja opcji które są używane w edytorze kamery",
     "bbs.config.editor.undo_focuses_tab": "Cofnij wraca do karty zmiany",
     "bbs.config.editor.undo_focuses_tab-comment": "Po włączeniu cofnięcie lub ponowienie wysuwa na wierzch kartę osi czasu, na której wprowadzono zmianę, jeśli jest widoczna i nie jest już używaną kartą. Po wyłączeniu używana karta pozostaje na wierzchu.",
+    "bbs.config.editor.viewport_toolbar": "Pasek narzędzi rzutni",
+    "bbs.config.editor.viewport_toolbar-comment": "Przeciągnij, aby zmienić kolejność przycisków paska narzędzi rzutni. Kliknij przycisk prawym przyciskiem myszy, aby ukryć lub pokazać go w oknie podglądu kliszy",
     "bbs.config.entity_selectors.title": "Selektor istot",
     "bbs.config.entity_selectors.tooltip": "Opcje związane z selektorami istot",
     "bbs.config.entity_selectors.whitelist": "Biała lista",

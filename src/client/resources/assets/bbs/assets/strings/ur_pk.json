@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "ویو پورٹ کے بٹن چھپائیں",
+    "bbs.ui.film.preview.hide_camera_preview": "کیمرے کے پیش نظارے چھپائیں",
+    "bbs.ui.film.preview.restore_blocks": "ٹوٹے ہوئے بلاکس بحال کریں",
+    "bbs.ui.film.preview.toggle_overlays": "فلم کے اوورلیز چھپائیں",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "دوبارہ ترتیب دینے کے لیے گھسیٹیں۔ ویو پورٹ میں بٹن کو چھپانے یا دکھانے کے لیے دائیں کلک کریں۔",
     "bbs.collab.assets.file_too_large": "فائل بہت بڑی ہے۔",
     "bbs.collab.assets.model_too_large": "ماڈل بہت بڑا ہے۔",
     "bbs.collab.bbsop.context.allowed": "اجازت ہے۔",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "وہ کنفیگ اختیارات جو کیمرہ ایڈیٹر میں استعمال ہوتے ہیں",
     "bbs.config.editor.undo_focuses_tab": "واپسی تبدیلی والے ٹیب پر جاتی ہے",
     "bbs.config.editor.undo_focuses_tab-comment": "فعال ہونے پر، واپس کرنے یا دوبارہ کرنے سے وہ ٹائم لائن ٹیب سامنے آتا ہے جہاں تبدیلی کی گئی تھی، بشرطیکہ وہ نظر آ رہا ہو اور پہلے سے استعمال میں نہ ہو۔ غیر فعال ہونے پر استعمال میں موجود ٹیب سامنے رہتا ہے۔",
+    "bbs.config.editor.viewport_toolbar": "ویو پورٹ ٹول بار",
+    "bbs.config.editor.viewport_toolbar-comment": "ویو پورٹ ٹول بار کے بٹنوں کو دوبارہ ترتیب دینے کے لیے گھسیٹیں۔ فلم ویو پورٹ میں چھپانے یا دکھانے کے لیے کسی بٹن پر دائیں کلک کریں۔",
     "bbs.config.entity_selectors.title": "اینٹیٹی سلیکٹرز",
     "bbs.config.entity_selectors.tooltip": "اینٹیٹی سلیکٹرز سے متعلق اختیارات",
     "bbs.config.entity_selectors.whitelist": "وائٹ لسٹ",

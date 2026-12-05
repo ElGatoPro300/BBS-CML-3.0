@@ -23,6 +23,7 @@ import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
+import mchorse.bbs_mod.settings.values.ui.ValueViewportToolbar;
 import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -201,6 +202,8 @@ public class BBSSettings {
 	public static ValueBoolean editorPlayerFollowsCamera;
 	public static ValueEditorLayout editorLayoutSettings;
 	public static ValueBoolean editorTimelineToolbar;
+	public static ValueViewportToolbar editorViewportToolbar;
+	public static ValueBoolean editorFilmOverlayVisible;
 	public static ValueTimelineToolbarDocks timelineToolbarDocks;
 	public static ValueOnionSkin editorOnionSkin;
 	public static ValueBoolean editorSnapToMarkers;
@@ -698,6 +701,9 @@ public class BBSSettings {
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
 		builder.register(editorLayoutSettings = new ValueEditorLayout("layout"));
 		builder.register(editorOnionSkin = new ValueOnionSkin("onion_skin"));
+		builder.register(editorViewportToolbar = new ValueViewportToolbar("viewport_toolbar"));
+		editorFilmOverlayVisible = builder.getBoolean("film_overlay_visible", true);
+		editorFilmOverlayVisible.invisible();
 		editorSnapToMarkers = builder.getBoolean("snap_to_markers", false);
 		editorClipPreview = builder.getBoolean("clip_preview", true);
 		editorRewind = builder.getBoolean("rewind", true);

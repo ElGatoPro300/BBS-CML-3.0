@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "隱藏視窗按鈕",
+    "bbs.ui.film.preview.hide_camera_preview": "隱藏相機預覽",
+    "bbs.ui.film.preview.restore_blocks": "恢復損壞的區塊",
+    "bbs.ui.film.preview.toggle_overlays": "隱藏影片疊加層",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "拖曳以重新排序。右键单击可隐藏或显示视口中的按钮。",
     "bbs.collab.assets.file_too_large": "檔案過大",
     "bbs.collab.assets.model_too_large": "模型過大",
     "bbs.collab.bbsop.context.allowed": "允許",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "相機編輯器中使用的配置選項",
     "bbs.config.editor.undo_focuses_tab": "復原時回到變更所在的分頁",
     "bbs.config.editor.undo_focuses_tab-comment": "啟用後，復原或重做會將進行變更的時間軸分頁置於前景（該分頁可見且不是目前使用的分頁時）。停用時，維持目前使用的分頁在前。",
+    "bbs.config.editor.viewport_toolbar": "视口工具栏",
+    "bbs.config.editor.viewport_toolbar-comment": "拖曳以重新排序視口工具列按鈕。右鍵單擊按鈕可在影片視窗中隱藏或顯示它",
     "bbs.config.entity_selectors.title": "實體選擇器",
     "bbs.config.entity_selectors.tooltip": "與實體選擇器相關的選項",
     "bbs.config.entity_selectors.whitelist": "白名單",

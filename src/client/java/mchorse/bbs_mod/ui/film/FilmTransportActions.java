@@ -1,12 +1,19 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.utils.UIUtils;
 
 /** Moves of the film cursor shared by the key bindings and the timeline toolbar. */
 public final class FilmTransportActions
 {
     private FilmTransportActions()
     {}
+
+    public static void togglePlayback(UIFilmPanel panel)
+    {
+        panel.togglePlayback();
+        UIUtils.playClick();
+    }
 
     public static void step(UIFilmPanel panel, int ticks)
     {

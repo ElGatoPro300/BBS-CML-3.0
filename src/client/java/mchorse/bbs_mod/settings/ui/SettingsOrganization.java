@@ -97,7 +97,7 @@ public final class SettingsOrganization
             new Subcategory("preview", UIKeys.CONFIG_SUB_EDITOR_PREVIEW, List.of(
                 "preview_size_mode", "preview_custom_width", "preview_custom_height",
                 "preview_resolution_scale", "guides_color", "rule_of_thirds",
-                "center_lines", "crosshair"
+                "center_lines", "crosshair", "viewport_toolbar"
             )),
             new Subcategory("layout", UIKeys.CONFIG_SUB_EDITOR_LAYOUT, List.of(
                 "layout", "periodic_save", "minutes_backup"

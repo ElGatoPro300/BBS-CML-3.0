@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Приховати кнопки вікна перегляду",
+    "bbs.ui.film.preview.hide_camera_preview": "Приховати попередній перегляд камери",
+    "bbs.ui.film.preview.restore_blocks": "Відновити зламані блоки",
+    "bbs.ui.film.preview.toggle_overlays": "Приховати накладення фільму",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Перетягніть, щоб змінити порядок. Клацніть правою кнопкою миші, щоб приховати або показати кнопку у вікні перегляду.",
     "bbs.collab.assets.file_too_large": "Файл завеликий",
     "bbs.collab.assets.model_too_large": "Модель занадто велика",
     "bbs.collab.bbsop.context.allowed": "дозволено",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Параметри конфігурації, котрі використовуються у редакторі камери",
     "bbs.config.editor.undo_focuses_tab": "Скасування повертає на вкладку зміни",
     "bbs.config.editor.undo_focuses_tab-comment": "Якщо ввімкнено, скасування або повтор виводять уперед вкладку часової шкали, на якій було зроблено зміну, якщо вона видима й не є вже використовуваною. Якщо вимкнено, використовувана вкладка залишається на передньому плані.",
+    "bbs.config.editor.viewport_toolbar": "Панель інструментів Viewport",
+    "bbs.config.editor.viewport_toolbar-comment": "Перетягніть, щоб змінити порядок кнопок панелі інструментів вікна перегляду. Клацніть правою кнопкою миші, щоб приховати або показати її у вікні перегляду фільму",
     "bbs.config.entity_selectors.title": "Селектори сутностей",
     "bbs.config.entity_selectors.tooltip": "Налаштування пов'язанні із селекторами сутностей",
     "bbs.config.entity_selectors.whitelist": "Білий список",

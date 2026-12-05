@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Ocultar botões da janela de visualização",
+    "bbs.ui.film.preview.hide_camera_preview": "Ocultar visualizações da câmera",
+    "bbs.ui.film.preview.restore_blocks": "Restaurar blocos quebrados",
+    "bbs.ui.film.preview.toggle_overlays": "Ocultar sobreposições de filme",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Arraste para reordenar. Clique com o botão direito para ocultar ou mostrar um botão na viewport.",
     "bbs.collab.assets.file_too_large": "Ficheiro muito grande",
     "bbs.collab.assets.model_too_large": "Modelo demasiado grande",
     "bbs.collab.bbsop.context.allowed": "permitido",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Configurar opções que serão usadas no editor de câmara",
     "bbs.config.editor.undo_focuses_tab": "Anular volta ao separador da alteração",
     "bbs.config.editor.undo_focuses_tab-comment": "Se ativado, anular ou repetir traz para a frente o separador da linha de tempo em que a alteração foi feita, se estiver visível e não for o que já está em uso. Se desativado, o separador em uso mantém-se à frente.",
+    "bbs.config.editor.viewport_toolbar": "Barra de ferramentas da janela de visualização",
+    "bbs.config.editor.viewport_toolbar-comment": "Arraste para reordenar os botões da barra de ferramentas da viewport. Clique com o botão direito em um botão para ocultá-lo ou exibi-lo na janela de visualização do filme",
     "bbs.config.entity_selectors.title": "Seletores de entidade",
     "bbs.config.entity_selectors.tooltip": "Opções relacionadas aos seletores de entidade",
     "bbs.config.entity_selectors.whitelist": "Lista branca",

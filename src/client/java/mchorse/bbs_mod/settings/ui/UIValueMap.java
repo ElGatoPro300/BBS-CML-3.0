@@ -17,7 +17,9 @@ import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueModelDebug;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
+import mchorse.bbs_mod.settings.values.ui.ValueViewportToolbar;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.ViewportToolbarButtons;
 import mchorse.bbs_mod.ui.film.converter.UICml2MigrationOverlay;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIDebugOverlayContextMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -88,6 +90,15 @@ public class UIValueMap
     {
         register(ValueIKDebug.class, (value, ui) -> debugOverlayUI(value));
         register(ValuePhysicsDebug.class, (value, ui) -> debugOverlayUI(value));
+
+        register(ValueViewportToolbar.class, (value, ui) ->
+        {
+            UIIconToolbarOrderEditor editor = new UIIconToolbarOrderEditor(value, ViewportToolbarButtons::getIcon, ViewportToolbarButtons::getTooltip, null);
+
+            editor.w(1F);
+
+            return Arrays.asList(UIValueFactory.column(editor, value));
+        });
 
         register(ValueBoolean.class, (value, ui) ->
         {

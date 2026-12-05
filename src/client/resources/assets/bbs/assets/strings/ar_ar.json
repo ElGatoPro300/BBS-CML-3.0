@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "إخفاء أزرار إطار العرض",
+    "bbs.ui.film.preview.hide_camera_preview": "إخفاء معاينات الكاميرا",
+    "bbs.ui.film.preview.restore_blocks": "استعادة الكتل المكسورة",
+    "bbs.ui.film.preview.toggle_overlays": "إخفاء تراكبات الفيلم",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "اسحب لإعادة الترتيب. انقر بزر الماوس الأيمن لإخفاء زر أو إظهاره في إطار العرض.",
     "bbs.collab.assets.file_too_large": "الملف كبير جدًا",
     "bbs.collab.assets.model_too_large": "الموديل كبير جدًا",
     "bbs.collab.bbsop.context.allowed": "مسموح",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "خيارات التكوين التي يتم استخدامها داخل محرر الكاميرا",
     "bbs.config.editor.undo_focuses_tab": "التراجع يعيد إلى تبويب التغيير",
     "bbs.config.editor.undo_focuses_tab-comment": "عند التفعيل، يعرض التراجع أو الإعادة تبويب الخط الزمني الذي أُجري فيه التغيير، إن كان ظاهرًا وليس هو المستخدم حاليًا. عند التعطيل يبقى التبويب المستخدم في المقدمة.",
+    "bbs.config.editor.viewport_toolbar": "شريط أدوات منفذ العرض",
+    "bbs.config.editor.viewport_toolbar-comment": "اسحب لإعادة ترتيب أزرار شريط أدوات إطار العرض. انقر بزر الماوس الأيمن فوق زر لإخفائه أو إظهاره في إطار عرض الفيلم",
     "bbs.config.entity_selectors.title": "محددات الكيانات",
     "bbs.config.entity_selectors.tooltip": "الخيارات المتعلقة بمحددات الكيانات",
     "bbs.config.entity_selectors.whitelist": "القائمة البيضاء",

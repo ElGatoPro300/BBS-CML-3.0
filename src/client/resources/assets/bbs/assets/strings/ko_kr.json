@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "뷰포트 버튼 숨기기",
+    "bbs.ui.film.preview.hide_camera_preview": "카메라 미리보기 숨기기",
+    "bbs.ui.film.preview.restore_blocks": "깨진 블록 복원",
+    "bbs.ui.film.preview.toggle_overlays": "필름 오버레이 숨기기",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "재정렬하려면 드래그하세요. 뷰포트에서 버튼을 숨기거나 표시하려면 마우스 오른쪽 버튼을 클릭하세요.",
     "bbs.collab.assets.file_too_large": "파일이 너무 큼",
     "bbs.collab.assets.model_too_large": "모델이 너무 큼",
     "bbs.collab.bbsop.context.allowed": "허용됨",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "카메라 편집기 내에서 사용되는 구성 옵션",
     "bbs.config.editor.undo_focuses_tab": "실행 취소 시 변경한 탭으로 이동",
     "bbs.config.editor.undo_focuses_tab-comment": "켜면 실행 취소나 다시 실행이 변경을 한 타임라인 탭을 앞으로 가져옵니다(탭이 보이고 이미 사용 중인 탭이 아닐 때). 끄면 사용 중인 탭이 그대로 앞에 유지됩니다.",
+    "bbs.config.editor.viewport_toolbar": "뷰포트 도구 모음",
+    "bbs.config.editor.viewport_toolbar-comment": "뷰포트 도구 모음 버튼을 드래그하여 재정렬합니다. 필름 뷰포트에서 버튼을 숨기거나 표시하려면 버튼을 마우스 오른쪽 버튼으로 클릭하세요.",
     "bbs.config.entity_selectors.title": "엔티티 선택기",
     "bbs.config.entity_selectors.tooltip": "엔티티 선택기와 관련된 옵션",
     "bbs.config.entity_selectors.whitelist": "화이트리스트",

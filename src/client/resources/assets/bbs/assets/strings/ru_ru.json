@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Скрыть кнопки окна просмотра",
+    "bbs.ui.film.preview.hide_camera_preview": "Скрыть предпросмотры камеры",
+    "bbs.ui.film.preview.restore_blocks": "Восстановить сломанные блоки",
+    "bbs.ui.film.preview.toggle_overlays": "Скрыть наложения фильма",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Перетаскивайте, чтобы изменить порядок. Щёлкните правой кнопкой, чтобы скрыть или показать кнопку в окне просмотра.",
     "bbs.collab.assets.file_too_large": "Файл слишком большой.",
     "bbs.collab.assets.model_too_large": "Модель слишком большая.",
     "bbs.collab.bbsop.context.allowed": "разрешено",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Настройки редактора камеры",
     "bbs.config.editor.undo_focuses_tab": "Отмена возвращает на вкладку изменения",
     "bbs.config.editor.undo_focuses_tab-comment": "Если включено, отмена или повтор выводят вперёд вкладку временной шкалы, на которой было сделано изменение, если она видима и не является уже используемой. Если выключено, используемая вкладка остаётся на переднем плане.",
+    "bbs.config.editor.viewport_toolbar": "Панель окна просмотра",
+    "bbs.config.editor.viewport_toolbar-comment": "Перетаскивайте кнопки панели окна просмотра, чтобы изменить их порядок. Щёлкните правой кнопкой, чтобы скрыть или показать кнопку в окне просмотра фильма",
     "bbs.config.entity_selectors.title": "Селектора сущностей",
     "bbs.config.entity_selectors.tooltip": "Настройки связанные с селекторами сущностей, механизм для замены сущностей формами",
     "bbs.config.entity_selectors.whitelist": "Белый список",

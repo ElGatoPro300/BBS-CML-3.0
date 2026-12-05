@@ -24,7 +24,7 @@ public final class ReplaySections
         BooleanSupplier loaded = () -> panel.getData() != null;
 
         return new ToolbarSection(UIKeys.TIMELINE_TOOLBAR_REPLAY, Icons.PLAY).add(
-            item(Keys.PLAUSE, Icons.PLAY, () -> panel.preview.plause.clickItself(), editing),
+            item(Keys.PLAUSE, Icons.PLAY, () -> FilmTransportActions.togglePlayback(panel), editing),
             ToolbarItem.separator(),
             item(Keys.NEXT, Icons.FRAME_NEXT, () -> FilmTransportActions.step(panel, 1), editing),
             item(Keys.PREV, Icons.FRAME_PREV, () -> FilmTransportActions.step(panel, -1), editing),

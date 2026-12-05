@@ -1,4 +1,9 @@
 {
+    "bbs.ui.film.preview.hide_all": "Hide viewport buttons",
+    "bbs.ui.film.preview.hide_camera_preview": "Hide camera previews",
+    "bbs.ui.film.preview.restore_blocks": "Restore broken blocks",
+    "bbs.ui.film.preview.toggle_overlays": "Hide film overlays",
+    "bbs.ui.film.preview.viewport_toolbar.hint": "Drag to reorder. Right-click to hide or show a button in the viewport.",
     "bbs.collab.assets.file_too_large": "File too large",
     "bbs.collab.assets.model_too_large": "Model too large",
     "bbs.collab.bbsop.context.allowed": "allowed",
@@ -386,6 +391,8 @@
     "bbs.config.editor.tooltip": "Config options which are used within camera editor",
     "bbs.config.editor.undo_focuses_tab": "Undo goes back to the tab of the change",
     "bbs.config.editor.undo_focuses_tab-comment": "When enabled, an undo or a redo brings forward the timeline tab where the change was made, if that tab is visible and is not the one in use already. When disabled, the tab in use stays in front.",
+    "bbs.config.editor.viewport_toolbar": "Viewport toolbar",
+    "bbs.config.editor.viewport_toolbar-comment": "Drag to reorder viewport toolbar buttons. Right-click a button to hide or show it in the film viewport",
     "bbs.config.entity_selectors.title": "Entity selectors",
     "bbs.config.entity_selectors.tooltip": "Options related to entity selectors",
     "bbs.config.entity_selectors.whitelist": "Whitelist",
