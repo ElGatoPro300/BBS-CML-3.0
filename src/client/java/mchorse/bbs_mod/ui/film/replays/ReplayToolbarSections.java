@@ -45,6 +45,12 @@ final class ReplayToolbarSections
 
         sections.add(ReplaySections.replay(film));
         sections.addAll(KeyframeSections.build(replay::getKeyframes, List.of(), List.of(filter, replay.getAnimationItem()), replay.getColumnItems()));
+        /* The POV timeline has no list of actors to add to */
+        if (!editor.isPovOnly())
+        {
+            sections.add(ReplayActorSection.build(editor, film));
+        }
+
         sections.add(HistorySection.history(film));
 
         return sections;

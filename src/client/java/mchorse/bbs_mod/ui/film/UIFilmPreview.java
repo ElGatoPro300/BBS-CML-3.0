@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
 import mchorse.bbs_mod.ui.film.gizmo.UIPlacementGizmo2D;
+import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -80,6 +81,7 @@ public class UIFilmPreview extends UIElement
     public UIIcon recordReplay;
     public UIIcon recordVideo;
     public UIIcon shaders;
+    private final TimelineInteractionController interactions = new TimelineInteractionController();
 
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
@@ -342,6 +344,18 @@ public class UIFilmPreview extends UIElement
         this.recordReplay.setEnabled(BbsOpClientState.canRecord());
     }
 
+    /** The mode that waits for a click in the viewport, if any. */
+    public TimelineInteractionController getInteractions()
+    {
+        return this.interactions;
+    }
+
+    @Override
+    protected boolean subKeyPressed(UIContext context)
+    {
+        return this.interactions.keyPressed(context) || super.subKeyPressed(context);
+    }
+
     public Area getViewport()
     {
         SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
@@ -374,6 +388,11 @@ public class UIFilmPreview extends UIElement
     protected boolean subMouseClicked(UIContext context)
     {
         Area area = this.getViewport();
+
+        if (area.isInside(context) && !this.panel.isFlying() && this.interactions.click(context))
+        {
+            return true;
+        }
 
         if (area.isInside(context))
         {
@@ -478,6 +497,12 @@ public class UIFilmPreview extends UIElement
         context.batcher.clip(this.area, context);
         super.render(context);
         context.batcher.unclip(context);
+
+        if (this.interactions.isActive())
+        {
+            this.interactions.renderPreview(context);
+            this.interactions.renderHint(context, this.getViewport());
+        }
     }
 
     /**

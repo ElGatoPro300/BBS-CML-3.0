@@ -1,6 +1,6 @@
 # Timeline and viewport toolbars — blueprint
 
-> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅, TB6 ✅, TB7 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
+> **Status:** **TB1 ✅, TB2 ✅, TB3 ✅, TB4 ✅, TB5 ✅, TB6 ✅, TB7 ✅, TB8 ✅** (in-game verification pending). Phases **TB1–TB11**, one per request. Decisions of section 3 signed off.
 > Roadmap: Block **K** of [cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Related: [shared-dock.md](shared-dock.md), [film-shell.md](film-shell.md), [form-gizmo-toolbar-port-plan.md](../plans/form-gizmo-toolbar-port-plan.md).
 
@@ -127,7 +127,7 @@ Each phase compiles, runs `tools/organize_imports.py`, adds its strings in the 2
 | **TB5** ✅ | Clip sections for camera and action timelines, swapped with the embedded view | Clip toolbar complete without modes | Medium |
 | **TB6** ✅ | Mode interface and controller; insert, duplicate, paste | Preview, confirm, cancel | High |
 | **TB7** ✅ | Select same, previous / next, pick track, place clip, loop marker, hints for stack and scale time | All timeline modes | High |
-| **TB8** | Actor section and viewport point mode | Add and move a replay from the viewport | Medium |
+| **TB8** ✅ | Actor section and viewport point mode | Add and move a replay from the viewport | Medium |
 | **TB9** | Dock drag, layout presets, layout reset | Position kept across restarts and presets | Medium |
 | **TB10** | Configurable viewport strip: order, hide, horizontal preference, hide overlays, restore blocks | Editable from settings and from the strip | Medium |
 | **TB11** | Rename track (name and colour, saved per replay, from 2.2 `UIRenameSheetOverlayPanel` and the custom titles of `Replay`) and pose to limbs; toolbar item, context menu entry and track pick | Names and colours survive a reload; both work from toolbar and menu | Medium |
@@ -202,3 +202,5 @@ For TB4: `UIKeyframes#getTick` is the pointer, only the film editors return the 
 - A scaling started from the menu measures from the last selected keyframe, and a right click gives up (2.2 measures from wherever the menu was).
 - The loop keys still set the marker at the playhead at once.
 - A keyframe mode is dropped when the rows are rebuilt, so it can't act on another actor or tab (limit left by TB6).
+
+**TB8.** Actor section on the replay timeline (not on the POV one): add a replay or move the selected one by clicking the viewport (`ReplayActorSection`, `ViewportPointInteraction`). `UIFilmPreview` has its own controller; the ray is the one of the right click menu of the viewport (`ReplayViewportInput#traceWorld`), so Shift snaps to the block. A click on the sky keeps the mode. The rows are disabled, with the reason, while flying or without a visible viewport.
