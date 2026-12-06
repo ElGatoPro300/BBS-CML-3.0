@@ -91,7 +91,7 @@ public final class SettingsOrganization
                 "orbit_smooth_transition", "orbit_transition_duration", "player_follows_camera"
             )),
             new Subcategory("playback", UIKeys.CONFIG_SUB_EDITOR_PLAYBACK, List.of(
-                "duration", "jump", "loop", "display_time", "snap_to_markers",
+                "duration", "jump", "loop", "mute_render_audio_clips", "display_time", "snap_to_markers",
                 "clip_preview", "rewind", "horizontal_clip_editor",
                 "merge_replay_properties", "onion_skin"
             )),

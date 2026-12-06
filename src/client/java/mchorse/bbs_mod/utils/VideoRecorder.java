@@ -44,6 +44,7 @@ public class VideoRecorder implements AutoCloseable
     private WritableByteChannel channel;
     private boolean recording;
     private volatile boolean playbackMuted;
+    private boolean muteClipAudio;
     private GameAudioCapture gameAudio;
     private GameAudioExport gameExport;
     private CompletableFuture<Void> finalization = CompletableFuture.completedFuture(null);
@@ -63,6 +64,12 @@ public class VideoRecorder implements AutoCloseable
     public boolean isRecording()
     {
         return this.recording;
+    }
+
+    /** Whether the audio clips of the film stay silent in the game while it is rendered, as the setting was when it started. */
+    public boolean isMutingClipAudio()
+    {
+        return this.recording && this.muteClipAudio;
     }
 
     public boolean isCapturingGameAudio()
@@ -112,6 +119,7 @@ public class VideoRecorder implements AutoCloseable
         }
 
         this.counter = 0;
+        this.muteClipAudio = BBSSettings.editorMuteRenderAudioClips.get();
         this.textureId = textureId;
         this.textureWidth = width;
         this.textureHeight = height;

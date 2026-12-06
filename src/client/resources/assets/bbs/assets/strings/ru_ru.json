@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "Показывает актёров и свойства в одной панели, список расположен сверху. Отключите, чтобы оставить их в отдельных панелях.",
     "bbs.config.editor.minutes_backup": "Минутный бэкап",
     "bbs.config.editor.minutes_backup-comment": "Данные будут сохранены каждые 10 минут вместо почасово",
+    "bbs.config.editor.mute_render_audio_clips": "Отключать звук клипов при рендеринге",
+    "bbs.config.editor.mute_render_audio_clips-comment": "Не воспроизводить звуковые клипы камеры в реальном времени во время рендера видео",
     "bbs.config.editor.orbit_movement_requires_flight": "Перемещение в орбитальной камере только в полёте",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "Если включено, перемещение WASD требует режим полёта: без полёта нужны СКМ и клавиша-модификатор орбиты. Если выключено — по-старому: WASD и орбита по СКМ без входа в полёт.",
     "bbs.config.editor.orbit_restrict_to_viewport": "Ограничить орбиту окном просмотра",

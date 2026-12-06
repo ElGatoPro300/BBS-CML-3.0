@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "Aktyorları və xüsusiyyətləri tək paneldə göstərir, siyahı yuxarıda olur. Ayrı paneller kimi saxlamaq üçün söndürün.",
     "bbs.config.editor.minutes_backup": "Dəqiqələrin ehtiyat nüsxəsi",
     "bbs.config.editor.minutes_backup-comment": "Məlumat hər saat əvəzinə hər 10 dəqiqədən bir yadda saxlanılacaq",
+    "bbs.config.editor.mute_render_audio_clips": "Render zamanı klip səsini söndür",
+    "bbs.config.editor.mute_render_audio_clips-comment": "Video render zamanı kamera audio kliplərinin real vaxtda oxunmasının qarşısını alır",
     "bbs.config.editor.orbit_movement_requires_flight": "Orbit kamerasında hərəkət yalnız uçuş zamanı",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "Aktiv edildikdə, orbit kamerasında WASD hərəkəti uçuş tələb edir: uçuş olmadan orta siçan və orbit dəyişdirici düyməsi lazımdır. Əlil olduqda, WASD və orta siçan orbiti uçuşa girmədən işləyir.",
     "bbs.config.editor.orbit_restrict_to_viewport": "Orbiti görüntü sahəsi ilə məhdudlaşdır",

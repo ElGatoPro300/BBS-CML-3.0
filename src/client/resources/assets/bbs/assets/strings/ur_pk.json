@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "اداکاروں اور خصوصیات کو ایک ہی پینل میں دکھاتا ہے، فہرست اوپر ہوتی ہے۔ انہیں الگ پینلز میں رکھنے کے لیے اسے بند کریں۔",
     "bbs.config.editor.minutes_backup": "منٹ بیک اپ",
     "bbs.config.editor.minutes_backup-comment": "ڈیٹا ہر گھنٹے کے بجائے ہر 10 منٹ بعد محفوظ ہوگا",
+    "bbs.config.editor.mute_render_audio_clips": "رینڈرنگ کے دوران کلپ آڈیو کو خاموش کریں۔",
+    "bbs.config.editor.mute_render_audio_clips-comment": "ویڈیو رینڈر کے دوران کیمرہ آڈیو کلپس کو حقیقی وقت میں چلنے سے روکیں۔",
     "bbs.config.editor.orbit_movement_requires_flight": "مداری کیمرے کی حرکت کے لیے پرواز ضروری",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "فعال: مداری کیمرے میں WASD حرکت کے لیے فلائٹ موڈ ضروری ہے۔",
     "bbs.config.editor.orbit_restrict_to_viewport": "مدار کو ویو پورٹ تک محدود کریں۔",

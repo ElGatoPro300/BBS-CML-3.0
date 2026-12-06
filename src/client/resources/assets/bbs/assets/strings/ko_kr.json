@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "액터와 속성을 하나의 패널에 표시하며, 목록이 위쪽에 놓입니다. 끄면 별도의 패널로 유지됩니다.",
     "bbs.config.editor.minutes_backup": "10분 자동 백업",
     "bbs.config.editor.minutes_backup-comment": "데이터를 1시간 대신 10분마다 저장합니다.",
+    "bbs.config.editor.mute_render_audio_clips": "렌더링하는 동안 클립 오디오 음소거",
+    "bbs.config.editor.mute_render_audio_clips-comment": "비디오 렌더링 중에 카메라 오디오 클립이 실시간으로 재생되지 않도록 방지",
     "bbs.config.editor.orbit_movement_requires_flight": "궤도 이동 시 비행 모드 필요",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "활성화 시 궤도 카메라에서 WASD 이동을 위해 비행 모드가 필요합니다.",
     "bbs.config.editor.orbit_restrict_to_viewport": "궤도를 뷰포트로 제한",

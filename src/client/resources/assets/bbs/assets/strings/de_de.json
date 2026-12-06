@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "Zeigt die Akteure und die Eigenschaften in einem einzigen Bereich an, mit der Liste oben. Deaktivieren, um sie als getrennte Bereiche beizubehalten.",
     "bbs.config.editor.minutes_backup": "Minuten Backup",
     "bbs.config.editor.minutes_backup-comment": "Daten werden alle 10 Minuten anstatt jeder Stunde gespeichert",
+    "bbs.config.editor.mute_render_audio_clips": "Clip-Audio während des Renderns stumm schalten",
+    "bbs.config.editor.mute_render_audio_clips-comment": "Verhindern Sie, dass Audioclips der Kamera beim Rendern von Videos in Echtzeit abgespielt werden",
     "bbs.config.editor.orbit_movement_requires_flight": "Orbit-Kamera-Bewegung nur im Flugmodus",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "Aktiviert: WASD-Bewegung erfordert Flugmodus.",
     "bbs.config.editor.orbit_restrict_to_viewport": "Beschränken Sie die Umlaufbahn auf das Ansichtsfenster",

@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "Aktörleri ve özellikleri tek bir panelde gösterir, liste üstte yer alır. Ayrı paneller olarak tutmak için kapatın.",
     "bbs.config.editor.minutes_backup": "10 dakikada bir yedekleme",
     "bbs.config.editor.minutes_backup-comment": "Veriler her saat yerine 10 dakikada bir kaydedilir.",
+    "bbs.config.editor.mute_render_audio_clips": "Oluşturma sırasında klibin sesini kapat",
+    "bbs.config.editor.mute_render_audio_clips-comment": "Video oluşturma sırasında kamera ses kliplerinin gerçek zamanlı olarak oynatılmasını önleyin",
     "bbs.config.editor.orbit_movement_requires_flight": "Yörünge hareketi uçuş modu gerektirir",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "Açık: yörünge kamerasında WASD hareketi uçuş modunu gerektirir.",
     "bbs.config.editor.orbit_restrict_to_viewport": "Yörüngeyi görünüm alanıyla sınırla",

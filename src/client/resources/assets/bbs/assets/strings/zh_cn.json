@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "将演员和属性显示在同一个面板中，列表位于上方。关闭后保持为独立面板。",
     "bbs.config.editor.minutes_backup": "以分钟备份",
     "bbs.config.editor.minutes_backup-comment": "数据将每 10 分钟保存一次，而非每小时保存一次",
+    "bbs.config.editor.mute_render_audio_clips": "渲染时静音剪辑音频",
+    "bbs.config.editor.mute_render_audio_clips-comment": "防止相机音频剪辑在视频渲染期间实时播放",
     "bbs.config.editor.orbit_movement_requires_flight": "环绕相机仅在飞行中移动",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "开启：环绕相机中的 WASD 移动需要飞行模式。",
     "bbs.config.editor.orbit_restrict_to_viewport": "将轨道限制在视口内",

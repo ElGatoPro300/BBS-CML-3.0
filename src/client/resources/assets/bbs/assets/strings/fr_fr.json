@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "Affiche les acteurs et les propriétés dans un seul panneau, avec la liste en haut. Désactivez cette option pour les garder dans des panneaux séparés.",
     "bbs.config.editor.minutes_backup": "Minutes de sauvegarde (backup)",
     "bbs.config.editor.minutes_backup-comment": "Les données seront enregistrées toutes les 10 minutes au lieu de chaque heure.",
+    "bbs.config.editor.mute_render_audio_clips": "Couper le son du clip pendant le rendu",
+    "bbs.config.editor.mute_render_audio_clips-comment": "Empêcher la lecture des clips audio de la caméra en temps réel pendant le rendu vidéo",
     "bbs.config.editor.orbit_movement_requires_flight": "Déplacement caméra orbite uniquement en vol",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "Activé: le déplacement ZQSD en caméra orbite requiert le vol.",
     "bbs.config.editor.orbit_restrict_to_viewport": "Restreindre l'orbite à la fenêtre",

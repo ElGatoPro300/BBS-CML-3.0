@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "מציג את השחקנים ואת הנכסים בחלונית אחת, כשהרשימה בחלק העליון. יש לכבות כדי להשאיר אותם בחלוניות נפרדות.",
     "bbs.config.editor.minutes_backup": "דקות גיבוי",
     "bbs.config.editor.minutes_backup-comment": "הנתונים יישמרו כל 10 דקות במקום כל שעה",
+    "bbs.config.editor.mute_render_audio_clips": "השתק את שמע הקליפים בזמן עיבוד",
+    "bbs.config.editor.mute_render_audio_clips-comment": "מונע השמעה בזמן אמת של קליפי שמע של המצלמה בזמן עיבוד וידאו",
     "bbs.config.editor.orbit_movement_requires_flight": "תנועה במסלול מצלמה רק בטיסה",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "כאשר מופעלת, תנועת WASD במצלמת מסלול דורשת טיסה: ללא טיסה אתה צריך עכבר אמצעי בתוספת מקש שינוי המסלול. כשהם מושבתים, WASD ומסלול העכבר האמצעי פועלים מבלי להיכנס לטיסה.",
     "bbs.config.editor.orbit_restrict_to_viewport": "הגבל את המסלול לאזור התצוגה",

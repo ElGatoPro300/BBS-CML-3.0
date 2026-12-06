@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "แสดงนักแสดงและคุณสมบัติในแผงเดียว โดยมีรายการอยู่ด้านบน ปิดเพื่อแยกเป็นแผงต่างหาก",
     "bbs.config.editor.minutes_backup": "การสำรองข้อมูลเป็นรายนาที",
     "bbs.config.editor.minutes_backup-comment": "ข้อมูลจะถูกบันทึกทุกๆ 10 นาที แทนที่จะเป็นทุกชั่วโมง",
+    "bbs.config.editor.mute_render_audio_clips": "ปิดเสียงคลิปขณะเรนเดอร์",
+    "bbs.config.editor.mute_render_audio_clips-comment": "ป้องกันไม่ให้คลิปเสียงของกล้องเล่นแบบเรียลไทม์ระหว่างการเรนเดอร์วิดีโอ",
     "bbs.config.editor.orbit_movement_requires_flight": "การหมุนกล้องรอบจุดต้องใช้โหมดบิน",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "เปิด: การเคลื่อนที่ WASD ในกล้องโคจรรอบจุดต้องเปิดโหมดบิน",
     "bbs.config.editor.orbit_restrict_to_viewport": "จำกัดวงโคจรไว้ที่วิวพอร์ต",

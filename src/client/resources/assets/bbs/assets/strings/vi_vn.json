@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "Hiển thị diễn viên và thuộc tính trong một bảng duy nhất, danh sách nằm ở trên. Tắt để giữ chúng thành các bảng riêng.",
     "bbs.config.editor.minutes_backup": "Sao lưu 10 phút",
     "bbs.config.editor.minutes_backup-comment": "Tự động lưu mỗi 10 phút thay vì mỗi giờ",
+    "bbs.config.editor.mute_render_audio_clips": "Tắt âm thanh clip trong khi kết xuất",
+    "bbs.config.editor.mute_render_audio_clips-comment": "Ngăn các clip âm thanh của máy ảnh phát trong thời gian thực trong khi kết xuất video",
     "bbs.config.editor.orbit_movement_requires_flight": "Di chuyển quỹ đạo cần chế độ bay",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "Bật: di chuyển WASD trong camera quỹ đạo yêu cầu bật chế độ bay.",
     "bbs.config.editor.orbit_restrict_to_viewport": "Hạn chế quỹ đạo vào khung nhìn",

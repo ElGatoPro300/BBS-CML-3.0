@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "A szereplőket és a tulajdonságokat egyetlen panelen jeleníti meg, a lista felül. Kapcsolja ki, hogy külön panelek maradjanak.",
     "bbs.config.editor.minutes_backup": "Perces mentés",
     "bbs.config.editor.minutes_backup-comment": "Az adatok óránkénti mentés helyett 10 percenként kerülnek mentésre.",
+    "bbs.config.editor.mute_render_audio_clips": "A klip hangjának némítása renderelés közben",
+    "bbs.config.editor.mute_render_audio_clips-comment": "Akadályozza meg, hogy a kamera hangfelvételei valós időben játsszanak le videó renderelés közben",
     "bbs.config.editor.orbit_movement_requires_flight": "A keringő kamera mozgása repülést igényel",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "Bekapcsolva: a WASD mozgás keringő kamerában repülési módot igényel.",
     "bbs.config.editor.orbit_restrict_to_viewport": "Keringési pálya korlátozása a nézetablakra",

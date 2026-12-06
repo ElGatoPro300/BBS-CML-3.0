@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "Wyświetla aktorów i właściwości w jednym panelu, z listą na górze. Wyłącz, aby zachować je w osobnych panelach.",
     "bbs.config.editor.minutes_backup": "10minutowa kopia zapasowa",
     "bbs.config.editor.minutes_backup-comment": "Dane będą zapisywane co 10 minut zamiast co godzinę",
+    "bbs.config.editor.mute_render_audio_clips": "Wycisz dźwięk klipu podczas renderowania",
+    "bbs.config.editor.mute_render_audio_clips-comment": "Zapobiegaj odtwarzaniu klipów audio z kamery w czasie rzeczywistym podczas renderowania wideo",
     "bbs.config.editor.orbit_movement_requires_flight": "Ruch kamerą orbitalną tylko w locie",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "Włączone: ruch WASD w kamerze orbitalnej wymaga trybu lotu.",
     "bbs.config.editor.orbit_restrict_to_viewport": "Ogranicz orbitę do rzutni",

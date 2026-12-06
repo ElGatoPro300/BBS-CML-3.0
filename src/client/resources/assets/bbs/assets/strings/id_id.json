@@ -359,6 +359,8 @@
     "bbs.config.editor.merge_replay_properties-comment": "Menampilkan aktor dan properti dalam satu panel, dengan daftar di bagian atas. Nonaktifkan untuk tetap memisahkannya menjadi panel terpisah.",
     "bbs.config.editor.minutes_backup": "Cadangan 10 menit",
     "bbs.config.editor.minutes_backup-comment": "Data akan disimpan setiap 10 menit alih-alih setiap jam",
+    "bbs.config.editor.mute_render_audio_clips": "Bisukan audio klip saat rendering",
+    "bbs.config.editor.mute_render_audio_clips-comment": "Cegah klip audio kamera diputar secara real-time selama rendering video",
     "bbs.config.editor.orbit_movement_requires_flight": "Pergerakan orbit membutuhkan mode terbang",
     "bbs.config.editor.orbit_movement_requires_flight-comment": "Aktif: pergerakan WASD pada kamera orbit memerlukan mode terbang.",
     "bbs.config.editor.orbit_restrict_to_viewport": "Batasi orbit ke area pandang",
