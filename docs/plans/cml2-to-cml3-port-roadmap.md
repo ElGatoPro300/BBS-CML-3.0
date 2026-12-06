@@ -442,7 +442,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Clip preview | `editorClipPreview` | Present |
 | ✅ | Clip type labels | `editorClipTypeLabels` | Ported (`appearance.clip_type_labels`, off by default, next to `clip_auto_name`): a titled clip shows `Type - Title` in the timeline (`UIClips.getClipDisplayName`); untitled clips keep the auto name; in-game verification pending |
 | ✅ | Horizontal clip editor | `editorHorizontalClipEditor` | Present |
-| 🔳 | Global clip panels | `editorGlobalClipPanels` | Missing |
+| ✅ | Global clip panels | `editorGlobalClipPanels` | Covered by the always-on global mode: 3.0 saves the open / closed state of every `UISection` in `ValueEditorLayout`, under a path that includes the owner class (`UISectionIdentity`), so the sections of a clip panel are remembered per clip type across films, which is what 2.2 does with the setting on (its default). Not ported on purpose: 2.2's off mode, which kept those states inside each film (`projectData`); it would need `UISection`, used all over the app, to take a second store |
 | ✅ | Embedded keyframe side panel | `editorEmbeddedKeyframeSidePanel` | Replaced by the dock: the keyframe inspector of an embedded editor is a dock panel (`showEditPanel`), so there is no setting for it; 3.0 has no stacked / side layout toggle for the same reason |
 | ✅ | Timeline toolbar enable flag | `editorTimelineToolbar` | Setting and warning, applied to every timeline toolbar (TB1–TB5); in-game verification pending |
 | ✅ | Anchored replays panel + height | `editorAnchoredReplaysPanel*` | Replaced by the shared film dock: Actors is the dockable `replaysList` panel (drag, split, stack, hide), so there is no separate anchored-panel setting |
