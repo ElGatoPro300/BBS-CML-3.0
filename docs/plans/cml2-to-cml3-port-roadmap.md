@@ -318,7 +318,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Film recorder + video settings entry points | `UIFilmRecorder` | Present |
 | ✅ | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Parity checked: same key and cycler (Shift cycles backwards: 3.0 keybinds accept Shift by default, so 2.2's `allowShift()` is not needed); the not-flying `active` guard of 2.2 was added; in-game verification pending |
 | ✅ | Clip timeline editors | `UIClipsPanel`, clip UI classes | Parity checked against 2.2: the toolbar methods of `UIClips` live on as `ClipSections` / `ClipTimelineActions` (TB5, TB7); placement hints use `TIMELINE_INTERACTION_ADD_AT_*`; the stacked / side layout of the embedded keyframe editor and its side-panel resizer are replaced by the dock (inspector as a dock panel). Only gap found: the "View all clips" entry of the context menu, now added (also used by the toolbar item, which showed the keyframes label). Clip types: see the ScreenNode and discrete effect clip rows (via `EffectsClip`); in-game verification pending |
-| 🟨 | Replay timeline editor shell | `UIReplaysEditor` | Present; see Block N for overlays |
+| ✅ | Replay timeline editor shell | `UIReplaysEditor` | Checked: 3.0 splits the 2.2 class (5126 lines) into 29 files under `ui/film/replays`; its toolbar, viewport interaction and keyframe-column methods live on in the toolbar phases (TB6, TB8, TB11). The recording and quick-access overlays are the open rows of Block N, not of the shell |
 
 #### Render queue analysis (2.2 → 3.0, ported; in-game verification pending)
 
@@ -419,7 +419,7 @@ Replay shell exists in 3.0; several **recording** and **quick-access** overlays 
 | 🔳 | Mob-capture record overlay | `UIMobCaptureRecordOverlayPanel` | Missing |
 | ✅ | Rename keyframe sheet overlay | `UIRenameSheetOverlayPanel` | Name and color per replay, from the context menu and the toolbar (TB11 of [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)); in-game verification pending |
 | 🔳 | Replay preset preview widget | `UIReplayPresetPreview` | Missing |
-| 🟨 | Film pose gizmo drag | `FilmPoseGizmoDrag` | Confirm 3.0 equivalent |
+| ✅ | Film pose gizmo drag | `FilmPoseGizmoDrag` | Equivalent in 3.0: `FilmGizmoDrag` (`ui/film/controller`), used by `FilmPickingController`; in-game parity check pending |
 | 🔳 | Recording auto-capture mobs / projectiles | `recordingAutoCaptureMobs`, `recordingAutoCaptureProjectiles`, `recordingAutoCaptureMobActions` | Missing settings + behaviour |
 | 🔳 | Mob capture on Alt / conditions / summary | `recordingMobCaptureOnAlt`, `recordingMobCaptureConditions*` | Missing |
 | 🟨 | Recording pose / transform overlays | 2.2 `recordingPoseTransformOverlays` / 3.0 `recordingPoseOverlays` | Verify parity |
