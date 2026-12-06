@@ -6,6 +6,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.IIconToolbarValue;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -115,7 +116,32 @@ public class UIIconToolbarOrderEditor extends UIElement
 
         this.w(visibleCount * BUTTON_SIZE + 4);
         this.h(BUTTON_SIZE + 8);
-        this.row(0).resize();
+
+        /* The flex size is applied the next time the parent lays out; the area is the one that counts meanwhile */
+        this.area.w = visibleCount * BUTTON_SIZE + 4;
+        this.area.h = BUTTON_SIZE + 8;
+        this.placeChildren();
+    }
+
+    /**
+     * Puts the children in a row by hand. The slots are made again after a drop and the
+     * order of the children changes while dragging; this needs neither a layout of the
+     * parent (which moves the editor down the column each time) nor a row resizer.
+     */
+    private void placeChildren()
+    {
+        int x = this.area.x + 2;
+        int y = this.area.y + 4;
+
+        for (IUIElement child : this.getChildren())
+        {
+            if (child instanceof UIElement element)
+            {
+                element.area.set(x, y, BUTTON_SIZE, BUTTON_SIZE);
+
+                x += BUTTON_SIZE;
+            }
+        }
     }
 
     private void updateDragLayout(int previewIndex)
@@ -261,6 +287,7 @@ public class UIIconToolbarOrderEditor extends UIElement
             }
         }
 
+        this.placeChildren();
         super.render(context);
 
         if (this.hoveredIndex >= 0 && this.dragId == null)
