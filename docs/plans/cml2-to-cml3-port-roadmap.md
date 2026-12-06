@@ -477,7 +477,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Morphing auto-morph | `morphingAutoMorph` | Missing |
 | 🔳 | Realtime / auto keyframes | `realtimeKeyframes`, `autoKeyframes` | Missing |
 | ✅ | Auto spectator in editors | `autoSpectatorInEditors` | `autoSpectatorInEditors` + `EditorSpectatorHelper` |
-| 🔳 | Default interpolations (camera / path / model / keyframe shape) | `default*Interpolation`, `defaultKeyframeShape` | 3.0 has `keyframeDefaultShape`; others missing |
+| ✅ | Default interpolations (camera / path / model / keyframe shape) | `default*Interpolation`, `defaultKeyframeShape` | Covered with 3.0's own design: `keyframe_default_shape` and `keyframe_default_interpolation` (+ its enable toggle) were already there and apply to the replay (world) tracks; new `keyframe_default_model_interpolation` is used for the tracks of form properties (`KeyframeChannel.isModel`, parent `FormProperties`) when the toggle is on, and new `path_default_interpolation` (Hermite by default) starts a new Path clip's point and angle interpolation. 2.2's `default_camera_keyframe_interpolation` was declared but never read, so it was not ported. Unlike 2.2 the defaults apply to keys inserted from the keyframe editors, not to every insert in code; in-game verification pending |
 | 🔳 | Keyframe preview color / opacity | `keyframePreviewColor`, `keyframePreviewOpacity` | Missing |
 | ✅ | Replay FP bobbing prefs | `replayFpBobbing*` | Parity checked by key: `replay_fp_bobbing_intensity` and `replay_fp_bobbing_frequency` exist in 3.0 (Replays › Effects), none of the 2.2 keys is missing |
 | 🔳 | Replay marked-bones-only | `replayMarkedBonesOnly` | Missing |

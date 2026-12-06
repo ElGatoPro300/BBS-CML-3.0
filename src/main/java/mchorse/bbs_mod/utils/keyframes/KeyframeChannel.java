@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.keyframes;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.resources.Link;
@@ -274,6 +275,12 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
                 kfB.getInterpolation().copy(segment.a.getInterpolation());
             });
         }
+    }
+
+    /** Whether this is a track of a property of a form (color, scale, pose...), which has a default interpolation of its own; the others are of the replay itself (position, rotation...). */
+    public boolean isModel()
+    {
+        return this.getParent() instanceof FormProperties;
     }
 
     /** Whether this is a track of choices that hold unless a key is told otherwise (see {@link ModifierKeyframePaths#isHeldChoicePath}). */

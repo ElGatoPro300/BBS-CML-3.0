@@ -30,6 +30,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
 import java.util.HashSet;
@@ -231,6 +232,8 @@ public class BBSSettings {
 	public static ValueInt keyframeDefaultShape;
 	public static ValueBoolean keyframeDefaultInterpolationEnabled;
 	public static ValueKeyframeInterpolation keyframeDefaultInterpolation;
+	public static ValueKeyframeInterpolation keyframeDefaultModelInterpolation;
+	public static ValueKeyframeInterpolation pathDefaultInterpolation;
 	public static ValueInt editorPreviewSizeMode;
 	public static ValueInt editorPreviewCustomWidth;
 	public static ValueInt editorPreviewCustomHeight;
@@ -507,6 +510,23 @@ public class BBSSettings {
 		return keyframeDefaultInterpolation == null ? Interpolations.LINEAR : keyframeDefaultInterpolation.getInterpolation();
 	}
 
+	/** The default of a new key of the track: the keys of a form property have their own, the rest (replay) use the general one. */
+	public static IInterp getDefaultKeyframeInterpolation(KeyframeChannel<?> channel)
+	{
+		if (channel != null && channel.isModel() && keyframeDefaultModelInterpolation != null)
+		{
+			return keyframeDefaultModelInterpolation.getInterpolation();
+		}
+
+		return getDefaultKeyframeInterpolation();
+	}
+
+	/** The interpolation a new Path clip starts with, for its points and its angles. */
+	public static IInterp getDefaultPathInterpolation()
+	{
+		return pathDefaultInterpolation == null ? Interpolations.HERMITE : pathDefaultInterpolation.getInterpolation();
+	}
+
 	public static void register(SettingsBuilder builder) {
 		HashSet<String> defaultFilters = new HashSet<>();
 
@@ -607,6 +627,10 @@ public class BBSSettings {
 		keyframeDefaultInterpolationEnabled = builder.getBoolean("keyframe_default_interpolation_enabled", false);
 		keyframeDefaultInterpolation = new ValueKeyframeInterpolation("keyframe_default_interpolation", 0);
 		builder.register(keyframeDefaultInterpolation);
+		keyframeDefaultModelInterpolation = new ValueKeyframeInterpolation("keyframe_default_model_interpolation", 0);
+		builder.register(keyframeDefaultModelInterpolation);
+		pathDefaultInterpolation = new ValueKeyframeInterpolation("path_default_interpolation", ValueKeyframeInterpolation.indexOf(Interpolations.HERMITE));
+		builder.register(pathDefaultInterpolation);
 		favoriteColors = new ValueColors("favorite_colors");
 		recentColors = new ValueColors("recent_colors");
 		disabledSheets = new ValueStringKeys("disabled_sheets");

@@ -58,6 +58,7 @@ public final class SettingsOrganization
                 "track_lines", "track_width", "track_opacity", "body_parts_collapsed",
                 "clip_auto_name", "clip_type_labels", "keyframe_default_shape",
                 "keyframe_default_interpolation_enabled", "keyframe_default_interpolation",
+                "keyframe_default_model_interpolation", "path_default_interpolation",
                 "disabled_sheets"
             ))
         )),
