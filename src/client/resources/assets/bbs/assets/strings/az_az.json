@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "HSV seçici",
     "bbs.config.appearance.hsv_color_picker-comment": "Bu seçim aktiv edildikdə bütün rəng seçiciləri RGB əvəzinə daha intuitiv olan HSV rəng modelini istifadə edəcək şəkildə dəyişdirilir",
     "bbs.config.appearance.keyframe_default_interpolation": "Standart açar kadr interpolasiyası",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Aktiv olduqda yeni yaradılan açar kadrlara təyin edilən interpolasiya. Mövcud açar kadrlara təsir etmir.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Aktiv olduqda replayin yeni yaradılan keyframe-lərinə (mövqe, fırlanma və s.) təyin olunan interpolyasiya. Forma xassələrinin keyframe-ləri standart model interpolyasiyasından istifadə edir. Mövcud keyframe-lərə təsir etmir.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Xüsusi standart açar kadr interpolasiyası",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Yeni yaradılan açar kadrlar üçün xüsusi standart interpolasiyanın istifadəsini aktivləşdirir.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Standart model interpolyasiyası",

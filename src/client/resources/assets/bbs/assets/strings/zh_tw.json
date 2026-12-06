@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "HSV 選擇器",
     "bbs.config.appearance.hsv_color_picker-comment": "啟用此選項後，所有顏色選擇器將從 RGB 切換為使用 HSV 顏色模型，更為直觀",
     "bbs.config.appearance.keyframe_default_interpolation": "預設關鍵幀插值",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "啟用時指派給新建關鍵幀的插值方式。不會影響現有關鍵幀。",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "啟用後分配給回放新建立關鍵影格（位置、旋轉等）的插值方式。表單屬性的關鍵影格使用預設模型插值。不影響現有關鍵影格。",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "自訂預設關鍵幀插值",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "啟用後，將為新建的關鍵幀套用自訂的預設插值方式。",
     "bbs.config.appearance.keyframe_default_model_interpolation": "預設模型插值",

@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "منتقي ألوان HSV",
     "bbs.config.appearance.hsv_color_picker-comment": "ﻋﻨﺪ ﺍﻟﺘﻤﻜﻴﻦ، ﺳﻴﺘﻢ ﺍﺳﺘﺨﺪﺍﻡ ﻧﻤﻮﺫﺝ ﺃﻟﻮﺍﻥ HSV ﺑﺪﻻ ﻣﻦ RGB ﻓﻲ ﺟﻤﻴﻊ ﻣﻨﺘﻘﻲ ﺍﻷﻟﻮﺍﻥ، ﻣﻤﺎ ﻳﺠﻌﻠﻪ ﺃﻛﺜﺮ ﺳﻬﻮﻟﺔ",
     "bbs.config.appearance.keyframe_default_interpolation": "الاستيفاء الافتراضي للإطارات",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "نوع الاستيفاء المعيّن للإطارات المفتاحية الجديدة عند التفعيل. لا تتأثر الإطارات الحالية.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "التداخل الذي يُعيَّن للإطارات المفتاحية الجديدة الخاصة بالريبلاي (الموضع والدوران وغيرها) عند التفعيل. أما إطارات خصائص الأشكال فتستخدم تداخل النموذج الافتراضي. لا تتأثر الإطارات الموجودة.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "تفعيل الاستيفاء الافتراضي المخصص",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "تفعيل استخدام نوع استيفاء افتراضي مخصص للإطارات المفتاحية المنشأة حديثاً.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "الاستيفاء النموذجي الافتراضي",

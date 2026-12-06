@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "Selector HSV",
     "bbs.config.appearance.hsv_color_picker-comment": "Cuando está habilitada, esta opción cambia todos los selectores de color para usar el modelo de color HSV en lugar de RGB, que es más intuitivo",
     "bbs.config.appearance.keyframe_default_interpolation": "Interpolación predeterminada",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolación asignada a los nuevos fotogramas clave cuando está activada. No afecta a los existentes.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolación asignada a los nuevos fotogramas clave del replay (posición, rotación, etc.) cuando está activada. Los de las propiedades de las formas usan la interpolación de modelo por defecto. No afecta a los existentes.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Interpolación predeterminada personalizada",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Activa una interpolación predeterminada personalizada para los fotogramas clave recién creados.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Interpolación del modelo por defecto",

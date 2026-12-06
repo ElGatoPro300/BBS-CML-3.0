@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "Chọn màu kiểu HSV",
     "bbs.config.appearance.hsv_color_picker-comment": "Dùng HSV thay vì RGB để chọn màu (dễ dùng hơn)",
     "bbs.config.appearance.keyframe_default_interpolation": "Nội suy khung hình chính mặc định",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Phép nội suy được gán cho khung hình chính mới tạo khi bật tùy chọn này. Không ảnh hưởng đến các khung hình hiện có.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Phép nội suy gán cho các keyframe mới của replay (vị trí, xoay, v.v.) khi được bật. Keyframe của thuộc tính form dùng phép nội suy mô hình mặc định. Các keyframe hiện có không bị ảnh hưởng.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Nội suy khung hình chính mặc định tùy chỉnh",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Bật việc sử dụng phép nội suy mặc định tùy chỉnh cho các khung hình chính mới tạo.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Nội suy mô hình mặc định",

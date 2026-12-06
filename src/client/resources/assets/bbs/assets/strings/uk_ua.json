@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "HSV кольори",
     "bbs.config.appearance.hsv_color_picker-comment": "Якщо ввімкнено, цей параметр перемикає всі засоби вибору кольорів кольорів HSV замість RGB, що є більш інтуїтивно зрозумілим",
     "bbs.config.appearance.keyframe_default_interpolation": "Типова інтерполяція ключових кадрів",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Інтерполяція, що призначається новим ключовим кадрам, коли параметр увімкнено. На наявні кадри не впливає.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Інтерполяція, що призначається новим ключовим кадрам реплею (позиція, обертання тощо) під час увімкнення. Ключові кадри властивостей форм використовують інтерполяцію моделі за замовчуванням. Наявні кадри не змінюються.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Власна типова інтерполяція ключових кадрів",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Вмикає використання власної типової інтерполяції для новостворених ключових кадрів.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Інтерполяція моделі за замовчуванням",

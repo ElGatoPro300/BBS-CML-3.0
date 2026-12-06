@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "Couleurs TSL",
     "bbs.config.appearance.hsv_color_picker-comment": "Lorsqu'elle est activée, cette option change toute les couleurs choisies pour être au format TSL (Teinte Saturation Luminosité) qui, contrairement au modèle RGB, est plus intuitif",
     "bbs.config.appearance.keyframe_default_interpolation": "Interpolation par défaut des images clés",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolation attribuée aux nouvelles images clés lorsque l'option est activée. Les images clés existantes ne sont pas modifiées.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolation attribuée aux nouvelles images clés du replay (position, rotation, etc.) lorsque l'option est activée. Les images clés des propriétés de forme utilisent l'interpolation de modèle par défaut. Les images clés existantes ne sont pas modifiées.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Interpolation par défaut personnalisée",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Active l'utilisation d'une interpolation par défaut personnalisée pour les nouvelles images clés.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Interpolation du modèle par défaut",

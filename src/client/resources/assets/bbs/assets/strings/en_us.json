@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "HSV picker",
     "bbs.config.appearance.hsv_color_picker-comment": "When enabled, this option switches all color pickers to use HSV color model instead of RGB, which is more intuitive",
     "bbs.config.appearance.keyframe_default_interpolation": "Default keyframe interpolation",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolation assigned to newly created keyframes when enabled. Existing keyframes are not affected.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolation assigned to newly created keyframes of the replay (position, rotation, etc.) when enabled. The keyframes of form properties use the default model interpolation. Existing keyframes are not affected.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Custom default keyframe interpolation",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Enable using a custom default interpolation for newly created keyframes.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Default model interpolation",

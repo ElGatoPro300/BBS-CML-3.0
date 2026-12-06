@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "เครื่องมือเลือกสี",
     "bbs.config.appearance.hsv_color_picker-comment": "เมื่อเปิดใช้งาน ตัวเลือกนี้จะเปลี่ยนเครื่องมือเลือกสีทั้งหมดให้ใช้โมเดลสีแบบ HSV แทน RGB ซึ่งใช้งานได้ง่ายกว่า",
     "bbs.config.appearance.keyframe_default_interpolation": "การประมาณค่าคีย์เฟรมเริ่มต้น",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "รูปแบบการประมาณค่าที่จะกำหนดให้กับคีย์เฟรมใหม่เมื่อเปิดใช้งาน ไม่มีผลต่อคีย์เฟรมที่มีอยู่แล้ว",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "การสอดแทรกที่กำหนดให้คีย์เฟรมใหม่ของรีเพลย์ (ตำแหน่ง การหมุน ฯลฯ) เมื่อเปิดใช้งาน คีย์เฟรมของคุณสมบัติฟอร์มใช้การสอดแทรกโมเดลเริ่มต้น คีย์เฟรมที่มีอยู่จะไม่ได้รับผลกระทบ",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "ใช้การประมาณค่าคีย์เฟรมเริ่มต้นแบบกำหนดเอง",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "เปิดใช้งานการกำหนดรูปแบบการประมาณค่าเริ่มต้นสำหรับคีย์เฟรมที่สร้างใหม่",
     "bbs.config.appearance.keyframe_default_model_interpolation": "การแก้ไขโมเดลเริ่มต้น",

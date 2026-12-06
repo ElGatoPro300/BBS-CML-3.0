@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "Wybieracz HSV",
     "bbs.config.appearance.hsv_color_picker-comment": "Gdy włączone to ta opcja zmienia wszystkie wybieracze kolorów by używała model kolorów HSV zamiast RGB, który jest bardziej intuicyjny",
     "bbs.config.appearance.keyframe_default_interpolation": "Domyślna interpolacja klatek kluczowych",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolacja przypisywana nowo utworzonym klatkom kluczowym po włączeniu. Nie wpływa na istniejące klatki.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolacja przypisywana nowym klatkom kluczowym powtórki (pozycja, obrót itp.) po włączeniu. Klatki kluczowe właściwości formy używają domyślnej interpolacji modelu. Istniejące klatki kluczowe nie są zmieniane.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Własna domyślna interpolacja klatek kluczowych",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Włącza używanie własnej domyślnej interpolacji dla nowo utworzonych klatek kluczowych.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Domyślna interpolacja modelu",

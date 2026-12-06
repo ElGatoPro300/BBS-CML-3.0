@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "HSV seçici",
     "bbs.config.appearance.hsv_color_picker-comment": "Bu seçenek etkinleştirildiğinde tüm renk seçicileri RGB yerine daha sezgisel olan HSV renk modelini kullanacak şekilde değiştirilir",
     "bbs.config.appearance.keyframe_default_interpolation": "Varsayılan anahtar kare enterpolasyonu",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Etkinleştirildiğinde yeni oluşturulan anahtar karelere atanan enterpolasyon. Mevcut anahtar kareler etkilenmez.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Etkinleştirildiğinde replay'in yeni oluşturulan anahtar karelerine (konum, dönüş vb.) atanan ara değerleme. Form özelliklerinin anahtar kareleri varsayılan model ara değerlemesini kullanır. Mevcut anahtar kareler etkilenmez.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Özel varsayılan anahtar kare enterpolasyonu",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Yeni oluşturulan anahtar kareler için özel bir varsayılan enterpolasyon kullanımını etkinleştirir.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Varsayılan model enterpolasyonu",

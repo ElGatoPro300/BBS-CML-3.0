@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "HSV színválasztó ",
     "bbs.config.appearance.hsv_color_picker-comment": "Ha engedélyezve van, ez az opció az összes színválasztót HSV színmodell használatára kapcsolja át az RGB helyett, ami intuitívabb.",
     "bbs.config.appearance.keyframe_default_interpolation": "Alapértelmezett kulcskép-interpoláció",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Az újonnan létrehozott kulcsképekhez rendelt interpoláció bekapcsolt állapotban. A meglévő kulcsképeket nem érinti.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Bekapcsolva a replay újonnan létrehozott kulcskockáihoz (pozíció, forgatás stb.) rendelt interpoláció. Az űrlaptulajdonságok kulcskockái az alapértelmezett modellinterpolációt használják. A meglévő kulcskockákat nem érinti.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Egyéni alapértelmezett kulcskép-interpoláció",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Egyéni alapértelmezett interpoláció használatának engedélyezése az újonnan létrehozott kulcsképeknél.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Alapértelmezett modellinterpoláció",

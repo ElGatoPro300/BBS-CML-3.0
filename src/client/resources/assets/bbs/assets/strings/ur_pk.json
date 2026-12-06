@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "HSV پِکر",
     "bbs.config.appearance.hsv_color_picker-comment": "فعال کرنے پر تمام کلر پِکرز کو RGB کے بجائے HSV کلر ماڈل پر بدل دیتا ہے، جو زیادہ فہم ہے",
     "bbs.config.appearance.keyframe_default_interpolation": "طے شدہ کی فریم انٹرپولیشن",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "فعال ہونے پر نئے بنائے جانے والے کی فریمز کو تفویض کی جانے والی انٹرپولیشن۔ موجودہ کی فریمز متاثر نہیں ہوتے۔",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "فعال ہونے پر ریپلے کے نئے کی فریمز (پوزیشن، گردش وغیرہ) کو تفویض کی جانے والی انٹرپولیشن۔ فارم کی خصوصیات کے کی فریمز ڈیفالٹ ماڈل انٹرپولیشن استعمال کرتے ہیں۔ موجودہ کی فریمز متاثر نہیں ہوتے۔",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "حسبِ منشا طے شدہ کی فریم انٹرپولیشن",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "نئے بنائے جانے والے کی فریمز کے لیے حسبِ منشا طے شدہ انٹرپولیشن کا استعمال فعال کرتا ہے۔",
     "bbs.config.appearance.keyframe_default_model_interpolation": "پہلے سے طے شدہ ماڈل انٹرپولیشن",

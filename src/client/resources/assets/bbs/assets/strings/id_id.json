@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "Pemilih warna HSV",
     "bbs.config.appearance.hsv_color_picker-comment": "Jika diaktifkan, opsi ini mengubah semua pemilih warna untuk menggunakan model warna HSV alih-alih RGB, yang lebih intuitif",
     "bbs.config.appearance.keyframe_default_interpolation": "Interpolasi default keyframe",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolasi yang diberikan ke keyframe yang baru dibuat saat aktif. Keyframe yang sudah ada tidak terpengaruh.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Interpolasi yang diberikan pada keyframe baru milik replay (posisi, rotasi, dll.) saat diaktifkan. Keyframe properti form memakai interpolasi model default. Keyframe yang sudah ada tidak terpengaruh.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Interpolasi default keyframe kustom",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Mengaktifkan penggunaan interpolasi default kustom untuk keyframe yang baru dibuat.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Interpolasi model default",

@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "HSV пипетка",
     "bbs.config.appearance.hsv_color_picker-comment": "Позволяет поменять цветовую модель цветовой пипетки на HSV вместо RGB, которая является более интуитивной",
     "bbs.config.appearance.keyframe_default_interpolation": "Интерполяция ключевых кадров по умолчанию",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "Интерполяция, назначаемая новым ключевым кадрам при включении. На существующие кадры не влияет.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "Интерполяция, назначаемая новым ключевым кадрам реплея (позиция, поворот и т. д.) при включении. Ключевые кадры свойств форм используют интерполяцию модели по умолчанию. На существующие кадры не влияет.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "Своя интерполяция ключевых кадров по умолчанию",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "Включает использование заданной интерполяции по умолчанию для новых ключевых кадров.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "Интерполяция модели по умолчанию",

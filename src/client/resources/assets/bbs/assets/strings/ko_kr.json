@@ -206,7 +206,7 @@
     "bbs.config.appearance.hsv_color_picker": "HSV 선택기",
     "bbs.config.appearance.hsv_color_picker-comment": "이 옵션을 활성화하면 모든 컬러 피커가 더 직관적인 RGB 대신 HSV 컬러 모델을 사용하도록 전환됩니다",
     "bbs.config.appearance.keyframe_default_interpolation": "기본 키프레임 보간",
-    "bbs.config.appearance.keyframe_default_interpolation-comment": "활성화 시 새로 만든 키프레임에 지정되는 보간 방식입니다. 기존 키프레임에는 영향을 주지 않습니다.",
+    "bbs.config.appearance.keyframe_default_interpolation-comment": "활성화하면 리플레이의 새 키프레임(위치, 회전 등)에 지정되는 보간입니다. 폼 속성의 키프레임은 기본 모델 보간을 사용합니다. 기존 키프레임에는 영향을 주지 않습니다.",
     "bbs.config.appearance.keyframe_default_interpolation_enabled": "사용자 지정 기본 키프레임 보간",
     "bbs.config.appearance.keyframe_default_interpolation_enabled-comment": "새로 만든 키프레임에 사용자 지정 기본 보간을 사용하도록 설정합니다.",
     "bbs.config.appearance.keyframe_default_model_interpolation": "기본 모델 보간",
