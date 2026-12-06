@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "برش کلیپ(ها)",
     "bbs.ui.camera.timeline.context.from_player_recording": "از ضبط بازیکن...",
     "bbs.ui.camera.timeline.context.lock": "قفل کردن کلیپ(ها)",
+    "bbs.ui.camera.timeline.context.maximize": "مشاهده تمام کلیپ ها",
     "bbs.ui.camera.timeline.context.paste": "چسباندن کلیپ(ها)",
     "bbs.ui.camera.timeline.context.record_microphone": "ضبط میکروفون...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "نام فایل برای لایه صوتی ضبط شده را تایپ کنید:",

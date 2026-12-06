@@ -54,6 +54,7 @@ final class ClipTimelineKeys
             menu.action(Icons.SHIFT_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION, clips.actions::shiftDurationToCursor);
         }
 
+        menu.action(Icons.MAXIMIZE, UIKeys.CAMERA_TIMELINE_CONTEXT_MAXIMIZE, clips::viewAll);
         menu.action(Icons.EXCHANGE, UIKeys.CAMERA_TIMELINE_CONTEXT_REORGANIZE, () -> clips.clips.sortLayers());
 
         if (hasSelected)

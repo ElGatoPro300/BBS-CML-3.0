@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Обрезать клип(ы)",
     "bbs.ui.camera.timeline.context.from_player_recording": "Из записи игрока...",
     "bbs.ui.camera.timeline.context.lock": "Заблокировать клип(ы)",
+    "bbs.ui.camera.timeline.context.maximize": "Посмотреть все клипы",
     "bbs.ui.camera.timeline.context.paste": "Вставить клип(ы)",
     "bbs.ui.camera.timeline.context.record_microphone": "Записать микрофон...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Введите имя файла для записанного аудио трека:",

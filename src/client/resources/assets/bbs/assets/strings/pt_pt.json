@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Cortar clipe(s)",
     "bbs.ui.camera.timeline.context.from_player_recording": "A partir da gravação do jogador...",
     "bbs.ui.camera.timeline.context.lock": "Bloquear clipe(s)",
+    "bbs.ui.camera.timeline.context.maximize": "Ver todos os clipes",
     "bbs.ui.camera.timeline.context.paste": "Colar clipe(s)",
     "bbs.ui.camera.timeline.context.record_microphone": "Gravar microfone...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Digite o nome do arquivo para a faixa de audio gravada:",

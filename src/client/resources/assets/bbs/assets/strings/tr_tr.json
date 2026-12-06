@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Klipleri kes",
     "bbs.ui.camera.timeline.context.from_player_recording": "Oyuncu kaydından...",
     "bbs.ui.camera.timeline.context.lock": "Klibi/klipleri kilitle",
+    "bbs.ui.camera.timeline.context.maximize": "Tüm klipleri görüntüle",
     "bbs.ui.camera.timeline.context.paste": "Klipleri yapıştır",
     "bbs.ui.camera.timeline.context.record_microphone": "Mikrofondan kaydet...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Kaydedilmiş ses parçası için dosya adını gir:",

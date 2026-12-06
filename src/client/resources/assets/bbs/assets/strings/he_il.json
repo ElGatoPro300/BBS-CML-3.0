@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "חתוך קליפ(ים)",
     "bbs.ui.camera.timeline.context.from_player_recording": "מהקלטת הנגן...",
     "bbs.ui.camera.timeline.context.lock": "נעל קליפ(ים)",
+    "bbs.ui.camera.timeline.context.maximize": "הצג את כל הקליפים",
     "bbs.ui.camera.timeline.context.paste": "הדבק קליפים",
     "bbs.ui.camera.timeline.context.record_microphone": "הקלטת מיקרופון...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "הקלד את שם הקובץ עבור רצועת האודיו המוקלטת:",

@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Cắt clip(s)",
     "bbs.ui.camera.timeline.context.from_player_recording": "Từ ghi hình của người chơi...",
     "bbs.ui.camera.timeline.context.lock": "Khóa clip",
+    "bbs.ui.camera.timeline.context.maximize": "Xem tất cả clip",
     "bbs.ui.camera.timeline.context.paste": "Dán clip(s)",
     "bbs.ui.camera.timeline.context.record_microphone": "Ghi âm từ mic...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Ghi tên của bản ghi âm:",

@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "클립 잘라내기",
     "bbs.ui.camera.timeline.context.from_player_recording": "플레이어 녹화에서...",
     "bbs.ui.camera.timeline.context.lock": "클립 잠그기",
+    "bbs.ui.camera.timeline.context.maximize": "모든 클립 보기",
     "bbs.ui.camera.timeline.context.paste": "클립 붙여넣기",
     "bbs.ui.camera.timeline.context.record_microphone": "Record microphone...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Type in the filename for the recorded audio track:",

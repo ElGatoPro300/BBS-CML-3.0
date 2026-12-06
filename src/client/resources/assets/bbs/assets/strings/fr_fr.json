@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Couper le(s) clip(s)",
     "bbs.ui.camera.timeline.context.from_player_recording": "Sur l'enregistrement du joueur...",
     "bbs.ui.camera.timeline.context.lock": "Verrouiller le(s) clip(s)",
+    "bbs.ui.camera.timeline.context.maximize": "Voir tous les extraits",
     "bbs.ui.camera.timeline.context.paste": "Coller le(s) clip(s)",
     "bbs.ui.camera.timeline.context.record_microphone": "Enregistrer le micro...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Entrez le nom de l'audio à enregistrer:",

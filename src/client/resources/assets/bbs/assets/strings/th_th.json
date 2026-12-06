@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "ตัดคลิป(s)",
     "bbs.ui.camera.timeline.context.from_player_recording": "จากการบันทึกของผู้เล่น...",
     "bbs.ui.camera.timeline.context.lock": "ล็อกคลิป",
+    "bbs.ui.camera.timeline.context.maximize": "ดูคลิปทั้งหมด",
     "bbs.ui.camera.timeline.context.paste": "วางคลิป(s)",
     "bbs.ui.camera.timeline.context.record_microphone": "บันทึกเสียงไมค์โครโฟน...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "พิมพ์ชื่อไฟล์สำหรับแทร็กเสียงที่บันทึก:",

@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Wytnij klip(y)",
     "bbs.ui.camera.timeline.context.from_player_recording": "Z nagrania gracza...",
     "bbs.ui.camera.timeline.context.lock": "Zablokuj klip(y)",
+    "bbs.ui.camera.timeline.context.maximize": "Zobacz wszystkie klipy",
     "bbs.ui.camera.timeline.context.paste": "Wklej klip(y)",
     "bbs.ui.camera.timeline.context.record_microphone": "Nagraj mikrofon...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Wpisz nazwę pliku dla nagranego audio:",

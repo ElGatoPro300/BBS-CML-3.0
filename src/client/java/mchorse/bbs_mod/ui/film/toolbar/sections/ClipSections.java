@@ -198,7 +198,7 @@ public final class ClipSections
             ToolbarItem.action(UIKeys.CAMERA_TIMELINE_CONTEXT_PASTE, this.clips::pasteAtPlayhead).icon(Icons.PASTE).shortcut(Keys.PASTE).enabledIf(this.canEdit),
             ToolbarItem.action(Keys.PRESETS.label, this.clips::openPresetsAtPlayhead).icon(Icons.MORE).shortcut(Keys.PRESETS).enabledIf(this.canUse),
             ToolbarItem.separator(),
-            ToolbarItem.action(Keys.KEYFRAMES_MAXIMIZE.label, this.clips::viewAll).icon(Icons.MAXIMIZE).shortcut(Keys.KEYFRAMES_MAXIMIZE).enabledIf(this.canUse),
+            ToolbarItem.action(UIKeys.CAMERA_TIMELINE_CONTEXT_MAXIMIZE, this.clips::viewAll).icon(Icons.MAXIMIZE).shortcut(Keys.KEYFRAMES_MAXIMIZE).enabledIf(this.canUse),
             ToolbarItem.separator(),
             ToolbarItem.action(UIKeys.CAMERA_TIMELINE_CONTEXT_CUT, this.actions::cut).icon(Icons.CUT).shortcut(Keys.CLIP_CUT).enabledIf(this.canEdit),
             ToolbarItem.action(UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT, this.actions::shiftToCursor).icon(Icons.MOVE_TO).shortcut(Keys.CLIP_SHIFT).enabledIf(this.canEditClip),

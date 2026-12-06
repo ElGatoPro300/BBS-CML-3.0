@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "剪切剪輯",
     "bbs.ui.camera.timeline.context.from_player_recording": "來自玩家錄製...",
     "bbs.ui.camera.timeline.context.lock": "鎖定片段",
+    "bbs.ui.camera.timeline.context.maximize": "查看所有剪輯",
     "bbs.ui.camera.timeline.context.paste": "粘貼剪輯",
     "bbs.ui.camera.timeline.context.record_microphone": "錄製麥克風...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "輸入錄製音軌的文件名：",

@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Potong klip",
     "bbs.ui.camera.timeline.context.from_player_recording": "Dari rekaman pemain...",
     "bbs.ui.camera.timeline.context.lock": "Kunci klip",
+    "bbs.ui.camera.timeline.context.maximize": "Lihat semua klip",
     "bbs.ui.camera.timeline.context.paste": "Tempel klip",
     "bbs.ui.camera.timeline.context.record_microphone": "Record microphone...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Type in the filename for the recorded audio track:",

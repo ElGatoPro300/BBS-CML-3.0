@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Обрізати кліп(и)",
     "bbs.ui.camera.timeline.context.from_player_recording": "Із запису гравця...",
     "bbs.ui.camera.timeline.context.lock": "Заблокувати кліп(и)",
+    "bbs.ui.camera.timeline.context.maximize": "Переглянути всі кліпи",
     "bbs.ui.camera.timeline.context.paste": "Вставити кліп(и)",
     "bbs.ui.camera.timeline.context.record_microphone": "Записати мікрофон...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Введіть назву файлу для запису аудіо доріжки:",

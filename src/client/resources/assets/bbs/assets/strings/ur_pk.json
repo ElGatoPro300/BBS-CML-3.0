@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "کلپ(س) کاٹیں",
     "bbs.ui.camera.timeline.context.from_player_recording": "کھلاڑی ریکارڈنگ سے...",
     "bbs.ui.camera.timeline.context.lock": "کلپ لاک کریں",
+    "bbs.ui.camera.timeline.context.maximize": "تمام کلپس دیکھیں",
     "bbs.ui.camera.timeline.context.paste": "کلپ(س) چسپاں کریں",
     "bbs.ui.camera.timeline.context.record_microphone": "مائیکروفون ریکارڈ کریں...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "ریکارڈ شدہ آڈیو ٹریک کے لیے فائل نام درج کریں:",

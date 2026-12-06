@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Klipləri kəs",
     "bbs.ui.camera.timeline.context.from_player_recording": "Oyunçu qeydindən...",
     "bbs.ui.camera.timeline.context.lock": "Klipləri kilidlə",
+    "bbs.ui.camera.timeline.context.maximize": "Bütün klipləri göstər",
     "bbs.ui.camera.timeline.context.paste": "Klipləri yapışdır",
     "bbs.ui.camera.timeline.context.record_microphone": "Mikrofondan qeyd et...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Qeyd edilmiş səs parçası üçün fayl adını daxil et:",

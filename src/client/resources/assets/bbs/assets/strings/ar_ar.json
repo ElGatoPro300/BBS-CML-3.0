@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "قص المقطع (المقاطع)",
     "bbs.ui.camera.timeline.context.from_player_recording": "من تسجيل اللاعب...",
     "bbs.ui.camera.timeline.context.lock": "قفل المقطع (المقاطع)",
+    "bbs.ui.camera.timeline.context.maximize": "عرض جميع المقاطع",
     "bbs.ui.camera.timeline.context.paste": "لصق المقطع (المقاطع)",
     "bbs.ui.camera.timeline.context.record_microphone": "تسجيل الميكروفون...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "اكتب اسم الملف لمسار الصوت المسجل:",

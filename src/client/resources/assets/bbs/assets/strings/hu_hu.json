@@ -1245,6 +1245,7 @@
     "bbs.ui.camera.timeline.context.cut": "Klip(ek) kivágása",
     "bbs.ui.camera.timeline.context.from_player_recording": "Játékosból felvétel...  ",
     "bbs.ui.camera.timeline.context.lock": "Klip(ek) zárolása",
+    "bbs.ui.camera.timeline.context.maximize": "Az összes klip megtekintése",
     "bbs.ui.camera.timeline.context.paste": "Kilp(ek) beillesztése",
     "bbs.ui.camera.timeline.context.record_microphone": "Mikrofon felvétele...",
     "bbs.ui.camera.timeline.context.record_microphone-description": "Add meg a rögzített hangsáv fájlnevét:",
