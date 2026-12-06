@@ -927,6 +927,9 @@ public class UIKeys
     public static final IKey FORMS_CATEGORIES_MODELS = L10n.lang("bbs.ui.forms.categories.models");
     public static final IKey FORMS_CATEGORIES_PARTICLES = L10n.lang("bbs.ui.forms.categories.particles");
     public static final IKey FORMS_CATEGORIES_RECENT = L10n.lang("bbs.ui.forms.categories.recent");
+    public static final IKey FORMS_LIST_TAB_FAVORITES = L10n.lang("bbs.ui.forms.list.tab.favorites");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_TO_FAVORITES = L10n.lang("bbs.ui.forms.categories.context.add_to_favorites");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_REMOVE_FROM_FAVORITES = L10n.lang("bbs.ui.forms.categories.context.remove_from_favorites");
     public static final IKey FORMS_CATEGORIES_USER = L10n.lang("bbs.ui.forms.categories.user");
     public static final IKey FORMS_CATEGORIES_REMOVE_CATEGORY_DESCRIPTION = L10n.lang("bbs.ui.forms.categories.remove_category-description");
     public static final IKey FORMS_CATEGORIES_REMOVE_CATEGORY_TITLE = L10n.lang("bbs.ui.forms.categories.remove_category-title");
