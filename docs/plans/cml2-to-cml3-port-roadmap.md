@@ -449,7 +449,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Separate replay properties panel | `editorSeparateReplayPropertiesPanel` | Properties is its own dock panel by default; opt-in `editor.merge_replay_properties` merges it into Actors (list on top, persisted divider, position restored on unmerge) — [replay-panels-merge-blueprint.md](../architecture/replay-panels-merge-blueprint.md) (M0–M5; in-game check by the developer) |
 | 🔳 | Replay HUD (enable / position / display name) | `editorReplayHud*` | Missing |
 | 🔳 | Replay context options bitmask | `replayContextOptions` | Missing |
-| 🔳 | Command editor size / auto-wrap | `editorCommandWidth/Height/AutoWrap` | Missing: the command action clip editor exists (`UICommandActionClip`) but without these three settings |
+| ✅ | Command editor size / auto-wrap | `editorCommandWidth/Height/AutoWrap` | Ported as behaviour, not as settings: 2.2 declares the three fields but never registers them (always null, so its code runs on the defaults: width 140, wrapping on, height growing with the wrapped lines), so they were never visible there. `UICommandActionClip` in 3.0 is now the same wrapping multi-line editor (it was a one-line textbox); in-game verification pending |
 | 🔳 | Orbit restrict-to-viewport / smooth transition | `editorOrbitRestrictToViewport`, `editorOrbitSmoothTransition*` | Missing |
 | 🟨 | Orbit without flight / fisheye widen FOV | `editorOrbitWithoutFlight`, `editorFisheyeWidenFov` | Orbit likely covered by `orbit_movement_requires_flight` (semantics to confirm); fisheye missing |
 | ✅ | Horizontal flight | `editorHorizontalFlight` | Present |
