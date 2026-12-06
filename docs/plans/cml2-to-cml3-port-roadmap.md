@@ -443,13 +443,13 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Clip type labels | `editorClipTypeLabels` | Missing |
 | ✅ | Horizontal clip editor | `editorHorizontalClipEditor` | Present |
 | 🔳 | Global clip panels | `editorGlobalClipPanels` | Missing |
-| 🔳 | Embedded keyframe side panel | `editorEmbeddedKeyframeSidePanel` | Missing |
+| ✅ | Embedded keyframe side panel | `editorEmbeddedKeyframeSidePanel` | Replaced by the dock: the keyframe inspector of an embedded editor is a dock panel (`showEditPanel`), so there is no setting for it; 3.0 has no stacked / side layout toggle for the same reason |
 | ✅ | Timeline toolbar enable flag | `editorTimelineToolbar` | Setting and warning, applied to every timeline toolbar (TB1–TB5); in-game verification pending |
 | 🟨 | Anchored replays panel + height | `editorAnchoredReplaysPanel*` | Replaced by the shared film dock: Actors is the dockable `replaysList` panel (drag, split, stack, hide); there is no separate anchored-panel setting |
 | ✅ | Separate replay properties panel | `editorSeparateReplayPropertiesPanel` | Properties is its own dock panel by default; opt-in `editor.merge_replay_properties` merges it into Actors (list on top, persisted divider, position restored on unmerge) — [replay-panels-merge-blueprint.md](../architecture/replay-panels-merge-blueprint.md) (M0–M5; in-game check by the developer) |
 | 🔳 | Replay HUD (enable / position / display name) | `editorReplayHud*` | Missing |
 | 🔳 | Replay context options bitmask | `replayContextOptions` | Missing |
-| 🔳 | Command editor size / auto-wrap | `editorCommandWidth/Height/AutoWrap` | Missing |
+| 🔳 | Command editor size / auto-wrap | `editorCommandWidth/Height/AutoWrap` | Missing: the command action clip editor exists (`UICommandActionClip`) but without these three settings |
 | 🔳 | Orbit restrict-to-viewport / smooth transition | `editorOrbitRestrictToViewport`, `editorOrbitSmoothTransition*` | Missing |
 | 🟨 | Orbit without flight / fisheye widen FOV | `editorOrbitWithoutFlight`, `editorFisheyeWidenFov` | Orbit likely covered by `orbit_movement_requires_flight` (semantics to confirm); fisheye missing |
 | ✅ | Horizontal flight | `editorHorizontalFlight` | Present |
@@ -460,9 +460,9 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Actor damage flash / animation prefs | `actorDamageFlash`, `actorDamageAnimation` | `replayActorDamageFlash`, `replayActorDamageAnimation` |
 | ✅ | Eating arm animation pref | `eatingArmAnimation` | `eatingArmAnimation` |
 | ✅ | Replay death timeline sync | `replayDeathTimelineSync` | `replaySyncDeathTimeline` (`sync_death_timeline`) |
-| 🔳 | Mute render audio clips / simplify animations | `editorMuteRenderAudioClips`, `editorSimplifyAnimations` | Missing |
+| 🔳 | Mute render audio clips / simplify animations | `editorMuteRenderAudioClips`, `editorSimplifyAnimations` | Missing: 3.0 mutes the game audio while capturing it (`VideoRecorder.isPlaybackMuted`), which is not the 2.2 option of skipping the film's audio clips while rendering; no simplify-animations option in the form list |
 | ✅ | Periodic save / minutes backup | `editorPeriodicSave`, `editorMinutesBackup` | Present |
-| 🔳 | Import mode / time mode | `editorImportMode`, `editorTimeMode` | Missing |
+| 🟨 | Import mode / time mode | `editorImportMode`, `editorTimeMode` | Time mode is covered: `editor.display_time` has the same three modes (ticks / seconds / frames, `TimeUtilsClient`). Import mode (safe or full project import, `FilmProjectHandler`) is missing |
 | 🟨 | UI layout preferences value | `ValueUILayoutPreferences` / `uiLayoutPreferences` | Existing `ValueEditorLayout` persists docks, splitters and all `UISection` expansion choices (`5f4b5f6`); other legacy preferences require mapping |
 | 🟨 | Dock layout persistence | `ValueEditorLayout` | Present; parity audit |
 | ✅ | Keystroke / cursor / mouse-button OSD | `enableKeystrokeRendering`, `enableCursorRendering`, `enableMouseButtonRendering` | Present (+ offset/mode) |
