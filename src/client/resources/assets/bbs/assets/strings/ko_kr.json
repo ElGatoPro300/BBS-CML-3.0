@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "이 옵션을 활성화하면 버튼 클릭으로 BBS Studio의 맞춤형 클릭 사운드 효과가 재생됩니다",
     "bbs.config.appearance.clip_auto_name": "클립 자동 이름 지정",
     "bbs.config.appearance.clip_auto_name-comment": "활성화 시 빈 클립 제목에 유형이나 파일명이 표시됩니다. 비활성화 시 사용자 정의 제목만 표시됩니다.",
+    "bbs.config.appearance.clip_type_labels": "클립 유형 라벨 표시",
+    "bbs.config.appearance.clip_type_labels-comment": "카메라 및 액션 편집기의 타임라인에 클립 유형을 표시합니다",
     "bbs.config.appearance.colored_ui": "컬러 UI 테마",
     "bbs.config.appearance.colored_ui-comment": "활성화 시 패널 표면이 기본 색상으로 채색됩니다. 비활성화 시 중립 회색을 사용합니다.",
     "bbs.config.appearance.confirm_window_close": "창 닫기 확인",

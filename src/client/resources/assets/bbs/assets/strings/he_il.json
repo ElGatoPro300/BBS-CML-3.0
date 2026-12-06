@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "על ידי הפעלת אפשרות זו, לחיצות על כפתור ינגנו את אפקט הלחיצה המותאם אישית של BBS Studio",
     "bbs.config.appearance.clip_auto_name": "שם קליפ אוטומטי",
     "bbs.config.appearance.clip_auto_name-comment": "כאשר פועל: כותרת קליפ ריקה מציגה סוג או שם משאב (למשל שם קובץ אודיו). כאשר כבוי: רק הכותרת המותאמת אישית שלך מוצגת.",
+    "bbs.config.appearance.clip_type_labels": "הצג תוויות סוג קליפ",
+    "bbs.config.appearance.clip_type_labels-comment": "הצג את סוג הקליפ גם בקליפים בעלי כותרת, בציר הזמן של עורכי המצלמה והפעולה",
     "bbs.config.appearance.colored_ui": "ממשק משתמש צבעוני",
     "bbs.config.appearance.colored_ui-comment": "כאשר מופעלת, משטחים שטוחים כמו לוח וגופי כרטיסים מקבלים גוון עם הצבע העיקרי. כשהם מושבתים, הם משתמשים באפור נייטרלי, והצבע הראשי נותר לאלמנטים והדגשות: לחצנים, בחירות, גבולות, פסי תוויות, כרטיסיות פעילות, מעברי באנר ותפאורת רקע",
     "bbs.config.appearance.confirm_window_close": "אישור סגירת חלון",

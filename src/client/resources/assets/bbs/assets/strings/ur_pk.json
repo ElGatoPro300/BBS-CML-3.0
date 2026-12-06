@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "اس اختیار کو فعال کرنے پر بٹن کلک کرنے پر BBS اسٹوڈیو کی مخصوص کلک کی آواز بجے گی",
     "bbs.config.appearance.clip_auto_name": "خودکار کلپ نام",
     "bbs.config.appearance.clip_auto_name-comment": "فعال: خالی عنوان قسم یا فائل کا نام دکھاتا ہے۔ غیر فعال: صرف آپ کا مخصوص عنوان۔",
+    "bbs.config.appearance.clip_type_labels": "کلپ ٹائپ لیبل دکھائیں",
+    "bbs.config.appearance.clip_type_labels-comment": "کیمرہ اور ایکشن ایڈیٹرز کی ٹائم لائن میں کلپ ٹائپ دکھاتا ہے",
     "bbs.config.appearance.colored_ui": "رنگین انٹرفیس",
     "bbs.config.appearance.colored_ui-comment": "فعال: ہموار سطحیں بنیادی رنگ سے رنگی جائیں گی۔ غیر فعال: غیر جانبدار سرمئی رنگ۔",
     "bbs.config.appearance.confirm_window_close": "ونڈو بند کرنے کی تصدیق",

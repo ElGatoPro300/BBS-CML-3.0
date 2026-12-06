@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "Якщо ця опція увімкнена, то звук клацання буде програватись як з ББС Студії",
     "bbs.config.appearance.clip_auto_name": "Автоматична назва кліпу",
     "bbs.config.appearance.clip_auto_name-comment": "Увімкнено: пуста назва показує тип або назву файлу. Вимкнено: лише користувацька назва.",
+    "bbs.config.appearance.clip_type_labels": "Показувати мітки типу кліпу",
+    "bbs.config.appearance.clip_type_labels-comment": "Показує тип кліпу на таймлайні для редакторів Камери та Дій",
     "bbs.config.appearance.colored_ui": "Кольоровий інтерфейс",
     "bbs.config.appearance.colored_ui-comment": "Увімкнено: пласкі поверхні забарвлюються основним кольором. Вимкнено: нейтральний сірий.",
     "bbs.config.appearance.confirm_window_close": "Підтверджувати закриття вікна",

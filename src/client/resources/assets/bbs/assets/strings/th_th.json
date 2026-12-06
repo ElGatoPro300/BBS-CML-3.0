@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "เมื่อเปิดใช้งานตัวเลือกนี้ การคลิกปุ่มจะเล่นเสียงคลิกพิเศษของ BBS Studio",
     "bbs.config.appearance.clip_auto_name": "ชื่อคลิปอัตโนมัติ",
     "bbs.config.appearance.clip_auto_name-comment": "เปิด: หากชื่อว่างจะแสดงประเภทหรือชื่อไฟล์ ปิด: แสดงเฉพาะชื่อที่คุณกำหนดเอง",
+    "bbs.config.appearance.clip_type_labels": "แสดงป้ายชนิดคลิป",
+    "bbs.config.appearance.clip_type_labels-comment": "แสดงชนิดคลิปบนไทม์ไลน์สำหรับตัวแก้ไขกล้องและแอ็กชัน",
     "bbs.config.appearance.colored_ui": "อินเทอร์เฟซแบบมีสีสัน",
     "bbs.config.appearance.colored_ui-comment": "เปิด: พื้นผิวแบนจะใช้โทนสีหลัก ปิด: ใช้สีเทากลางและเน้นสีหลักเฉพาะปุ่มและขอบ",
     "bbs.config.appearance.confirm_window_close": "ยืนยันการปิดหน้าต่าง",

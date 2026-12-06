@@ -228,6 +228,7 @@ public class BBSSettings {
 	public static ValueInt editorPreviewCustomHeight;
 	public static ValueFloat editorPreviewResolutionScale;
 	public static ValueBoolean editorClipAutoName;
+	public static ValueBoolean editorClipTypeLabels;
 	public static ValueBoolean editorShowBlueCamera;
 	public static ValueString editorCml2Migration;
 
@@ -599,6 +600,7 @@ public class BBSSettings {
 		builder.register(recentColors);
 		builder.register(disabledSheets);
 		editorClipAutoName = builder.getBoolean("clip_auto_name", true);
+		editorClipTypeLabels = builder.getBoolean("clip_type_labels", false);
 
 		builder.category("gizmos");
 		builder.register(ikDebug = new ValueIKDebug("ik_debug"));

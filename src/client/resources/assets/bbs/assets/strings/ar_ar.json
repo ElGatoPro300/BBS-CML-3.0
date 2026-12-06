@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "BBS Studio ﻋﻨﺪ ﺗﻤﻜﻴﻦ ﻫﺬﺍ ﺍﻟﺨﻴﺎﺭ، ﺳﻴﺘﻢ ﺗﺸﻐﻴﻞ ﺗﺄﺛﻴﺮ ﺻﻮﺗﻲ ﻣﺨﺼﺺ ﻋﻨﺪ ﺍﻟﻨﻘﺮ ﻓﻲ",
     "bbs.config.appearance.clip_auto_name": "اسم المقطع التلقائي",
     "bbs.config.appearance.clip_auto_name-comment": "مفعل: العنوان الفارغ يعرض النوع أو اسم الملف. معطل: يعرض عنوانك المخصص فقط.",
+    "bbs.config.appearance.clip_type_labels": "عرض تسميات نوع المقطع",
+    "bbs.config.appearance.clip_type_labels-comment": "يعرض نوع المقطع في المخطط الزمني لمحرري الكاميرا والإجراء",
     "bbs.config.appearance.colored_ui": "واجهة ملونة",
     "bbs.config.appearance.colored_ui-comment": "مفعل: تتلون الأسطح المسطحة باللون الأساسي. معطل: تستخدم الرمادي الحيادي.",
     "bbs.config.appearance.confirm_window_close": "تأكيد إغلاق النافذة",

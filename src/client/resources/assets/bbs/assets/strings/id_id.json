@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "Mengaktifkan efek suara klik khas BBS Studio saat tombol diklik.",
     "bbs.config.appearance.clip_auto_name": "Nama klip otomatis",
     "bbs.config.appearance.clip_auto_name-comment": "Aktif: judul kosong menampilkan jenis atau nama file. Nonaktif: hanya menampilkan judul khusus.",
+    "bbs.config.appearance.clip_type_labels": "Tampilkan label tipe klip",
+    "bbs.config.appearance.clip_type_labels-comment": "Menampilkan tipe klip di timeline untuk editor Kamera dan Aksi",
     "bbs.config.appearance.colored_ui": "Antarmuka berwarna",
     "bbs.config.appearance.colored_ui-comment": "Aktif: permukaan panel diwarnai dengan warna utama. Nonaktif: menggunakan warna abu-abu netral.",
     "bbs.config.appearance.confirm_window_close": "Konfirmasi tutup jendela",

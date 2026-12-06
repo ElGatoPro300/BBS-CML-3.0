@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "Khi bật, âm thanh nhấp chuột trong giao diện sẽ được thay thế bằng âm thanh của BBS",
     "bbs.config.appearance.clip_auto_name": "Tên đoạn phim tự động",
     "bbs.config.appearance.clip_auto_name-comment": "Bật: tiêu đề trống sẽ hiển thị loại hoặc tên tệp. Tắt: chỉ hiển thị tiêu đề tùy chỉnh của bạn.",
+    "bbs.config.appearance.clip_type_labels": "Hiển thị nhãn loại clip",
+    "bbs.config.appearance.clip_type_labels-comment": "Hiển thị loại clip trên timeline cho trình chỉnh sửa Camera và Action",
     "bbs.config.appearance.colored_ui": "Giao diện màu",
     "bbs.config.appearance.colored_ui-comment": "Bật: các bề mặt phẳng được nhuộm bằng màu chủ đạo. Tắt: sử dụng màu xám trung tính.",
     "bbs.config.appearance.confirm_window_close": "Xác nhận đóng cửa sổ",

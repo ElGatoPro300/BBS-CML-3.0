@@ -440,7 +440,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Film overlay visible toggle | `editorFilmOverlayVisible` | `editor.film_overlay_visible`, toggled by the hide button (TB10) |
 | ✅ | Snap to markers | `editorSnapToMarkers` | Present |
 | ✅ | Clip preview | `editorClipPreview` | Present |
-| 🔳 | Clip type labels | `editorClipTypeLabels` | Missing |
+| ✅ | Clip type labels | `editorClipTypeLabels` | Ported (`appearance.clip_type_labels`, off by default, next to `clip_auto_name`): a titled clip shows `Type - Title` in the timeline (`UIClips.getClipDisplayName`); untitled clips keep the auto name; in-game verification pending |
 | ✅ | Horizontal clip editor | `editorHorizontalClipEditor` | Present |
 | 🔳 | Global clip panels | `editorGlobalClipPanels` | Missing |
 | ✅ | Embedded keyframe side panel | `editorEmbeddedKeyframeSidePanel` | Replaced by the dock: the keyframe inspector of an embedded editor is a dock panel (`showEditPanel`), so there is no setting for it; 3.0 has no stacked / side layout toggle for the same reason |

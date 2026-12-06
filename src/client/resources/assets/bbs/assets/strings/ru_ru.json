@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "Когда эта опция включена, нажатие по кнопкам будет проигрывать звуковой эффект из ББС Студии",
     "bbs.config.appearance.clip_auto_name": "Авто название клипов",
     "bbs.config.appearance.clip_auto_name-comment": "Вкл: при пустом названии показывается тип или имя ресурса (например файла аудио). Выкл: отображается только введённое вами название.",
+    "bbs.config.appearance.clip_type_labels": "Показывать метки типа клипа",
+    "bbs.config.appearance.clip_type_labels-comment": "Показывает тип клипа на таймлайне в редакторах Камеры и Действий",
     "bbs.config.appearance.colored_ui": "Цветной интерфейс",
     "bbs.config.appearance.colored_ui-comment": "Если включено, плоские поверхности панелей окрашиваются в основной цвет. Если отключено, используется нейтральный серый, а основной цвет остаётся для кнопок, рамок и акцентов.",
     "bbs.config.appearance.confirm_window_close": "Подтверждать закрытие окна",

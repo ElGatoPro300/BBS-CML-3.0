@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "By enabling this option, button clicks will play BBS Studio's custom clicking sound effect",
     "bbs.config.appearance.clip_auto_name": "Auto clip name",
     "bbs.config.appearance.clip_auto_name-comment": "When on: empty clip title shows type or resource name (e.g. audio filename). When off: only your custom title is shown.",
+    "bbs.config.appearance.clip_type_labels": "Show clip type labels",
+    "bbs.config.appearance.clip_type_labels-comment": "Display the clip type in the timeline for Camera and Action editors",
     "bbs.config.appearance.colored_ui": "Colored UI",
     "bbs.config.appearance.colored_ui-comment": "When enabled, flat surfaces like panel and card bodies get tinted with the primary color. When disabled, they use a neutral gray, and the primary color is left to elements and highlights: buttons, selections, borders, label bars, active tabs, banner and backdrop gradients",
     "bbs.config.appearance.confirm_window_close": "Confirm window close",

@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "Bu seçim aktiv edildikdə, düymələrə klikləndiyində BBS Studio-nun xüsusi klik səs effekti çalınacaqdır",
     "bbs.config.appearance.clip_auto_name": "Avtomatik klip adı",
     "bbs.config.appearance.clip_auto_name-comment": "Aktiv olduqda: boş klip başlığı növü və ya resursun adını göstərir (məsələn, audio fayl adı). Deaktiv olduqda: yalnız fərdi başlığınız göstərilir.",
+    "bbs.config.appearance.clip_type_labels": "Klip tipi etiketlərini göstər",
+    "bbs.config.appearance.clip_type_labels-comment": "Kamera və Hərəkət redaktorlarının zaman xəttində başlığı olan klipin tipini də göstər",
     "bbs.config.appearance.colored_ui": "Rəngli UI",
     "bbs.config.appearance.colored_ui-comment": "Aktivləşdirildikdə, panel və kart gövdələri kimi düz səthlər əsas rənglə rənglənir. Deaktiv edildikdə onlar neytral boz rəngdən istifadə edirlər və əsas rəng elementlərə və vurğulamalara qalır: düymələr, seçimlər, haşiyələr, etiket çubuqları, aktiv tablar, banner və fon qradientləri",
     "bbs.config.appearance.confirm_window_close": "Pəncərə bağlanmasını təsdiqlə",

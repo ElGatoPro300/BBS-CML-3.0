@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "Al habilitar esta opción, los clicks de los botones reproducirán el efecto de sonido de click personalizado de BBS Studio.",
     "bbs.config.appearance.clip_auto_name": "Nombre automático de clips",
     "bbs.config.appearance.clip_auto_name-comment": "Activado: título vacío muestra tipo o nombre de recurso (ej. archivo de audio). Desactivado: solo muestra tu título personalizado.",
+    "bbs.config.appearance.clip_type_labels": "Mostrar etiquetas de tipo de clip",
+    "bbs.config.appearance.clip_type_labels-comment": "Muestra el tipo de clip en la línea de tiempo del Editor de Cámara y Acciones",
     "bbs.config.appearance.colored_ui": "Interfaz con color",
     "bbs.config.appearance.colored_ui-comment": "Activado: superficies planas se tiñen con el color primario. Desactivado: usan un gris neutro y el color primario se reserva para botones, bordes, pestañas y acentos.",
     "bbs.config.appearance.confirm_window_close": "Confirmar cierre de ventana",

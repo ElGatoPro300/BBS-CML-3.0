@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "启用该选项后，按钮点击声将变为 BBS Studio 的独特点击音效",
     "bbs.config.appearance.clip_auto_name": "自动片段名称",
     "bbs.config.appearance.clip_auto_name-comment": "开启：空标题显示类型或资源名称。关闭：仅显示自定义标题。",
+    "bbs.config.appearance.clip_type_labels": "显示剪辑类型标签",
+    "bbs.config.appearance.clip_type_labels-comment": "在相机与动作编辑器的时间线中显示剪辑类型",
     "bbs.config.appearance.colored_ui": "彩色界面",
     "bbs.config.appearance.colored_ui-comment": "开启：扁平表面渲染为主色调。关闭：使用中性灰色。",
     "bbs.config.appearance.confirm_window_close": "确认关闭窗口",

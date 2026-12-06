@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "Ha ez az opció be van kapcsolva, a gombkattintások a BBS Studio egyedi kattintási hangeffektjét fogják lejátszani",
     "bbs.config.appearance.clip_auto_name": "Automatikus klipnév",
     "bbs.config.appearance.clip_auto_name-comment": "Bekapcsolva: az üres cím a típust vagy fájlnevet mutatja. Kikapcsolva: csak az egyéni címet.",
+    "bbs.config.appearance.clip_type_labels": "Klip típus címkék megjelenítése",
+    "bbs.config.appearance.clip_type_labels-comment": "Megjeleníti a klip típusát az idővonalon a Kamera és Akció szerkesztőkben",
     "bbs.config.appearance.colored_ui": "Színes felület",
     "bbs.config.appearance.colored_ui-comment": "Bekapcsolva: a felületek az elsődleges színt kapják. Kikapcsolva: semleges szürke.",
     "bbs.config.appearance.confirm_window_close": "Ablak bezárásának megerősítése",

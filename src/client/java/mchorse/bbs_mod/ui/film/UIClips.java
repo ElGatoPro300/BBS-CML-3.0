@@ -138,8 +138,19 @@ public class UIClips extends UIElement
 
     public String getClipDisplayName(Clip clip)
     {
-        if (!clip.title.get().isEmpty()) return clip.title.get();
-        if (!BBSSettings.editorClipAutoName.get()) return "";
+        String title = clip.title.get();
+
+        if (!title.isEmpty())
+        {
+            /* The type goes before the title only when asked for */
+            return BBSSettings.editorClipTypeLabels.get() ? UIKeys.C_CLIP.get(this.factory.getType(clip)).get() + " - " + title : title;
+        }
+
+        if (!BBSSettings.editorClipAutoName.get())
+        {
+            return "";
+        }
+
         return this.renderers.get(clip).getDefaultLabel(this, clip);
     }
 

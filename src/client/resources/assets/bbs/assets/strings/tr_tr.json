@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "Bu seçenek etkinleştirildiğinde, butonlara tıklandığında BBS Studio'nun özel tıklama ses efekti çalacaktır",
     "bbs.config.appearance.clip_auto_name": "Otomatik klip adı",
     "bbs.config.appearance.clip_auto_name-comment": "Açık: boş klip başlığı türü veya dosya adını gösterir. Kapalı: sadece özel başlığı gösterir.",
+    "bbs.config.appearance.clip_type_labels": "Klip türü etiketlerini göster",
+    "bbs.config.appearance.clip_type_labels-comment": "Kamera ve Aksiyon editörlerinin zaman çizelgesinde klip türünü göster",
     "bbs.config.appearance.colored_ui": "Renkli arayüz",
     "bbs.config.appearance.colored_ui-comment": "Açık: düz yüzeyler ana renkle renklendirilir. Kapalı: nötr gri kullanılır.",
     "bbs.config.appearance.confirm_window_close": "Pencere kapatmayı onayla",

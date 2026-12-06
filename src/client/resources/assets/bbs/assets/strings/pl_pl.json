@@ -191,6 +191,8 @@
     "bbs.config.appearance.click_sound-comment": "Po włączeniu tej opcji kliknięcia przycisków będą odtwarzać customowy efekt dźwiękowy kliknięcia BBS Studio",
     "bbs.config.appearance.clip_auto_name": "Automatyczna nazwa klipu",
     "bbs.config.appearance.clip_auto_name-comment": "Włączone: pusty tytuł pokazuje typ lub nazwę zasobu. Wyłączone: pokazuje tylko własny tytuł.",
+    "bbs.config.appearance.clip_type_labels": "Pokaż etykiety typu klipu",
+    "bbs.config.appearance.clip_type_labels-comment": "Wyświetla typ klipu na osi czasu w edytorach Kamery i Akcji",
     "bbs.config.appearance.colored_ui": "Kolorowy interfejs",
     "bbs.config.appearance.colored_ui-comment": "Włączone: płaskie powierzchnie są barwione kolorem głównym.",
     "bbs.config.appearance.confirm_window_close": "Potwierdź zamknięcie okna",
