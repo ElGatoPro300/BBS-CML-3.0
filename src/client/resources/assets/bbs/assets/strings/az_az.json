@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "Klassik",
     "bbs.config.appearance.model_preview_mode.frozen": "Dondurulmuş",
     "bbs.config.appearance.model_preview_mode.optimized": "Optimallaşdırılmış",
+    "bbs.config.appearance.preview_equipment": "Önizləmə redaktorlarında avadanlıq",
+    "bbs.config.appearance.preview_equipment-comment": "Aktiv olduqda (standart), zireh, əldə tutulan əşyalar, kəllələr və digər geyilən hissələr forma və model bloku önizləmə redaktorlarında göstərilir. Yalnız həmin önizləmələrdə gizlətmək üçün söndürün (dünya / F7 avadanlığı yenə göstərir)",
     "bbs.config.appearance.primary_color": "Əsas rəng",
     "bbs.config.appearance.primary_color-comment": "İnterfeysin hər yerində istifadə olunan rəng",
     "bbs.config.appearance.secondary_color": "İkinci dərəcəli rəng",

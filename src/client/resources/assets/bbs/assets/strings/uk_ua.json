@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "Класичний",
     "bbs.config.appearance.model_preview_mode.frozen": "Заморожений",
     "bbs.config.appearance.model_preview_mode.optimized": "Оптимізований",
+    "bbs.config.appearance.preview_equipment": "Обладнання в редакторах попереднього перегляду",
+    "bbs.config.appearance.preview_equipment-comment": "Якщо ввімкнено (за замовчуванням), броня, предмети, черепи та інші предмети спорядження відображаються в редакторах попереднього перегляду форм і блоків моделей. Вимкніть, щоб приховати їх лише в цих попередніх переглядах (світ / F7 все одно показує обладнання)",
     "bbs.config.appearance.primary_color": "Основний колір",
     "bbs.config.appearance.primary_color-comment": "Колір що використовується по всьому інтерфейсу",
     "bbs.config.appearance.secondary_color": "Вторинний колір",

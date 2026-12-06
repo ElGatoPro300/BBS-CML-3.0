@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "کلاسیکی",
     "bbs.config.appearance.model_preview_mode.frozen": "منجمد",
     "bbs.config.appearance.model_preview_mode.optimized": "بہتر بنایا گیا",
+    "bbs.config.appearance.preview_equipment": "پیش نظارہ ایڈیٹرز میں سامان",
+    "bbs.config.appearance.preview_equipment-comment": "فعال ہونے پر (پہلے سے طے شدہ)، کوچ، رکھی ہوئی اشیاء، کھوپڑی اور دیگر لیس ٹکڑے فارم اور ماڈل بلاک پیش نظارہ ایڈیٹرز میں پیش ہوتے ہیں۔ انہیں صرف ان پیش نظاروں میں چھپانے کے لیے غیر فعال کریں (دنیا / F7 اب بھی آلات دکھاتا ہے)",
     "bbs.config.appearance.primary_color": "بنیادی رنگ",
     "bbs.config.appearance.primary_color-comment": "وہ رنگ جو GUI سسٹم میں ہر جگہ استعمال ہوتا ہے",
     "bbs.config.appearance.secondary_color": "ثانوی رنگ",

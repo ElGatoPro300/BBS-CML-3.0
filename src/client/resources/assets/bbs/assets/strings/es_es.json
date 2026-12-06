@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "Clásico",
     "bbs.config.appearance.model_preview_mode.frozen": "Congelado",
     "bbs.config.appearance.model_preview_mode.optimized": "Optimizado",
+    "bbs.config.appearance.preview_equipment": "Equipamiento en editores de preview",
+    "bbs.config.appearance.preview_equipment-comment": "Si está activado (por defecto), las armaduras, objetos en mano, calaveras y demás piezas equipadas se renderizan en los editores de formas y bloques de modelo. Desactívalo para ocultarlos solo en esos previews (el mundo / F7 sigue mostrando el equipamiento)",
     "bbs.config.appearance.primary_color": "Color principal",
     "bbs.config.appearance.primary_color-comment": "El color que se utiliza en todas las partes de la Interfaz Gráfica de Usuario (GUI)",
     "bbs.config.appearance.secondary_color": "Color secundario",

@@ -35,6 +35,8 @@ public class FormRenderingContext
     public boolean ui;
     public int color;
     public boolean modelRenderer;
+    /** Whether the armor, the held items and the other pieces worn by a model are drawn: an editor preview can leave them out. */
+    public boolean renderEquipment = true;
     /**
      * F7 / world-preview gizmos: orbit stack still has {@code camera.view}, but look-at
      * content (Framebuffer camera-content, etc.) must match the live world ENTITY draw.
@@ -90,6 +92,7 @@ public class FormRenderingContext
         this.ui = entity != null && entity.isRenderingInUI();
         this.color = 0xffffffff;
         this.modelRenderer = false;
+        this.renderEquipment = true;
         this.matchWorldLookAt = false;
         this.bakedPoses = null;
         this.mobStates = null;
@@ -134,6 +137,7 @@ public class FormRenderingContext
         copy.ui = this.ui;
         copy.color = this.color;
         copy.modelRenderer = this.modelRenderer;
+        copy.renderEquipment = this.renderEquipment;
         copy.matchWorldLookAt = this.matchWorldLookAt;
         copy.bakedPoses = this.bakedPoses;
         copy.mobStates = this.mobStates;
@@ -220,6 +224,13 @@ public class FormRenderingContext
     public FormRenderingContext color(int color)
     {
         this.color = color;
+
+        return this;
+    }
+
+    public FormRenderingContext equipment(boolean renderEquipment)
+    {
+        this.renderEquipment = renderEquipment;
 
         return this;
     }

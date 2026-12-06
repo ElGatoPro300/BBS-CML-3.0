@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "کلاسیک",
     "bbs.config.appearance.model_preview_mode.frozen": "ثابت",
     "bbs.config.appearance.model_preview_mode.optimized": "بهینه‌شده",
+    "bbs.config.appearance.preview_equipment": "تجهیزات در ویرایشگرهای پیش نمایش",
+    "bbs.config.appearance.preview_equipment-comment": "وقتی فعال باشد (پیش‌فرض)، زره، آیتم‌های نگه‌داشته شده، جمجمه‌ها و سایر قطعات مجهز در ویرایشگرهای پیش‌نمایش فرم و بلوک مدل ارائه می‌شوند. غیرفعال کنید تا آنها را فقط در آن پیش نمایش ها پنهان کنید (جهان / F7 هنوز تجهیزات را نشان می دهد)",
     "bbs.config.appearance.primary_color": "رنگ اصلی",
     "bbs.config.appearance.primary_color-comment": "رنگی که در همه جای سیستم رابط کاربری استفاده می‌شود",
     "bbs.config.appearance.secondary_color": "رنگ ثانویه",

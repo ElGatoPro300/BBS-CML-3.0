@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "Clássico",
     "bbs.config.appearance.model_preview_mode.frozen": "Congelado",
     "bbs.config.appearance.model_preview_mode.optimized": "Otimizado",
+    "bbs.config.appearance.preview_equipment": "Equipamento em editores de visualização",
+    "bbs.config.appearance.preview_equipment-comment": "Quando ativado (padrão), armaduras, itens retidos, crânios e outras peças equipadas são renderizados em editores de visualização de formulário e bloco de modelo. Desative para ocultá-los apenas nessas pré-visualizações (o mundo/F7 ainda mostra o equipamento)",
     "bbs.config.appearance.primary_color": "Cor Primária",
     "bbs.config.appearance.primary_color-comment": "A cor usada em todo o sistema de GUI",
     "bbs.config.appearance.secondary_color": "Cor Secundária",

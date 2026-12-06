@@ -75,6 +75,7 @@ public class BBSSettings {
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
 	public static ValueInt modelPreviewMode;
+	public static ValueBoolean previewEquipment;
 	public static ValueBoolean modifiersEnabled;
 	public static ValueBoolean modifiersRemoveFolderDeletesModifiers;
 	public static ValueBoolean variablesRemoveGroupDeletesVariables;
@@ -585,6 +586,7 @@ public class BBSSettings {
 		fov = builder.getFloat("fov", 40, 0, 180);
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
+		previewEquipment = builder.getBoolean("preview_equipment", true);
 		modelPreviewMode = builder.getInt("model_preview_mode", MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_OPTIMIZED);
 		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
         poseBoneMarks = new ValueBoneMarks("pose_bone_marks");

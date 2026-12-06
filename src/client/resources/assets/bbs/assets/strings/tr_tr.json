@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "Klasik",
     "bbs.config.appearance.model_preview_mode.frozen": "Dondurulmuş",
     "bbs.config.appearance.model_preview_mode.optimized": "Optimize edilmiş",
+    "bbs.config.appearance.preview_equipment": "Önizleme düzenleyicilerindeki ekipmanlar",
+    "bbs.config.appearance.preview_equipment-comment": "Etkinleştirildiğinde (varsayılan), zırh, tutulan öğeler, kafatasları ve diğer donatılmış parçalar form ve model bloğu önizleme düzenleyicilerinde oluşturulur. Bunları yalnızca bu önizlemelerde gizlemeyi devre dışı bırakın (dünya / F7 hala ekipmanı gösteriyor)",
     "bbs.config.appearance.primary_color": "Birincil renk",
     "bbs.config.appearance.primary_color-comment": "Arayüzün her yerinde kullanılan renk",
     "bbs.config.appearance.secondary_color": "İkincil renk",

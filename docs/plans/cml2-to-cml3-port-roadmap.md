@@ -471,7 +471,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Favorite / recent colors | `favoriteColors` (+ 3.0 `recentColors`) | `favoriteColors` (`ValueColors`) present; 3.0 added recent colors |
 | 🟨 | Model editor hover colors / alt-hover multi-color | `modelEditorHover*`, `modelEditorAltHover*` | Configurable model and gizmo highlight colors landed (`b86ce017`, `stencilHighlightColor`); the alt-hover multi-color set is not mapped |
 | 🟨 | Gizmo visual prefs unique to 2.2 (style, rings, guides, constant size, flip axes, trackball, hitbox, translate speed, default mode, …) | many `gizmo*` | Most are in `BBSSettings` (`gizmo_style`, `gizmo_full_rotation_rings`, guides, `gizmo_keep_screen_size`, `gizmo_flip_axes`, `gizmo_trackball_scale`, `gizmo_hitbox`, `gizmo_translate_speed`, `gizmo_default_mode`); remaining gaps not mapped |
-| 🔳 | Preview equipment in editors | `previewEquipment` | Missing |
+| ✅ | Preview equipment in editors | `previewEquipment` | Ported (`appearance.preview_equipment`, on by default, next to `model_preview_mode`): off hides the armor, held items and other worn pieces of model forms in the form editor previews (`UIFormRenderer`, `UIPickableFormRenderer`) while the world and F7 still draw them. The flag is `FormRenderingContext.renderEquipment`, carried through `ModelFormWorldDraw` and `ModelFormDrawPipeline`; in-game verification pending |
 | ✅ | Freeze models pref | `freezeModels` | Present |
 | 🔳 | Optimized morph menu | `optimizedMorphMenu` | Missing |
 | 🔳 | Morphing auto-morph | `morphingAutoMorph` | Missing |

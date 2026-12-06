@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "كلاسيكي",
     "bbs.config.appearance.model_preview_mode.frozen": "مجمّد",
     "bbs.config.appearance.model_preview_mode.optimized": "محسّن",
+    "bbs.config.appearance.preview_equipment": "المعدات في محرري المعاينة",
+    "bbs.config.appearance.preview_equipment-comment": "عند التمكين (افتراضي)، يتم عرض الدروع والعناصر المعلقة والجماجم والقطع المجهزة الأخرى في محررات معاينة النماذج وكتل النماذج. تعطيل لإخفائها في تلك المعاينات فقط (لا يزال العالم / F7 يعرض المعدات)",
     "bbs.config.appearance.primary_color": "اللون الأساسي",
     "bbs.config.appearance.primary_color-comment": "ﺍﻟﻠﻮﻥ ﺍﻟﻤﺴﺘﺨﺪﻡ ﻓﻲ ﺟﻤﻴﻊ ﺃﻧﺤﺎﺀ ﻧﻈﺎﻡ ﻭﺍﺟﻬﺔ ﺍﻟﻤﺴﺘﺨﺪﻡ ﺍﻟﺮﺳﻮﻣﻴﺔ",
     "bbs.config.appearance.secondary_color": "اللون الثانوي",

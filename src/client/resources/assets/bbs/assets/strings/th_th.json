@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "คลาสสิก",
     "bbs.config.appearance.model_preview_mode.frozen": "ตรึง",
     "bbs.config.appearance.model_preview_mode.optimized": "ปรับให้เหมาะสม",
+    "bbs.config.appearance.preview_equipment": "อุปกรณ์ในโปรแกรมแก้ไขตัวอย่าง",
+    "bbs.config.appearance.preview_equipment-comment": "เมื่อเปิดใช้งาน (ค่าเริ่มต้น) ชุดเกราะ ไอเท็มที่ถือ กะโหลก และชิ้นส่วนที่ติดตั้งอื่น ๆ จะเรนเดอร์ในรูปแบบและเครื่องมือแก้ไขตัวอย่างบล็อกโมเดล ปิดการใช้งานเพื่อซ่อนไว้ในตัวอย่างเหล่านั้นเท่านั้น (โลก / F7 ยังคงแสดงอุปกรณ์)",
     "bbs.config.appearance.primary_color": "แม่สี",
     "bbs.config.appearance.primary_color-comment": "สีที่มองเห็นได้ในส่วนอินเทอร์เฟซผู้ใช้แบบกราฟิก (GUI)",
     "bbs.config.appearance.secondary_color": "สีรอง",

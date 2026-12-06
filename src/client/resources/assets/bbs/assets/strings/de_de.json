@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "Klassisch",
     "bbs.config.appearance.model_preview_mode.frozen": "Eingefroren",
     "bbs.config.appearance.model_preview_mode.optimized": "Optimiert",
+    "bbs.config.appearance.preview_equipment": "Ausstattung in Vorschau-Editoren",
+    "bbs.config.appearance.preview_equipment-comment": "Wenn diese Option aktiviert ist (Standardeinstellung), werden Rüstungen, gehaltene Gegenstände, Schädel und andere ausgerüstete Teile in Form- und Modellblock-Vorschau-Editoren gerendert. Deaktivieren Sie, um sie nur in diesen Vorschauen auszublenden (Welt / F7 zeigt weiterhin Ausrüstung an).",
     "bbs.config.appearance.primary_color": "Primäre Farbe",
     "bbs.config.appearance.primary_color-comment": "Die Farbe die überall im Benutzeroberflächen-System verwendet wird",
     "bbs.config.appearance.secondary_color": "Sekundäre Farbe",

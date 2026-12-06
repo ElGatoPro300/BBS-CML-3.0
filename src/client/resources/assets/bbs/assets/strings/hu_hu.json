@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "Klasszikus",
     "bbs.config.appearance.model_preview_mode.frozen": "Fagyasztott",
     "bbs.config.appearance.model_preview_mode.optimized": "Optimalizált",
+    "bbs.config.appearance.preview_equipment": "Berendezés előnézeti szerkesztőkben",
+    "bbs.config.appearance.preview_equipment-comment": "Ha engedélyezve van (alapértelmezett), a páncélok, a tartott tárgyak, a koponyák és más felszerelt darabok megjelennek a forma- és modellblokk előnézeti szerkesztőiben. Tiltsa le, ha csak az előnézetekben szeretné elrejteni őket (a világ / F7 továbbra is a felszerelést mutatja)",
     "bbs.config.appearance.primary_color": "Elsődleges szín",
     "bbs.config.appearance.primary_color-comment": "A szín, amelyet a GUI rendszerben mindenhol használnak.",
     "bbs.config.appearance.secondary_color": "Másodlagos szín",

@@ -51,7 +51,7 @@ public final class SettingsOrganization
                 "favorite_colors", "recent_colors"
             )),
             new Subcategory("models", UIKeys.CONFIG_SUB_MODELS, List.of(
-                "fov", "model_preview_mode", "apply_model_bone_filters",
+                "fov", "model_preview_mode", "preview_equipment", "apply_model_bone_filters",
                 "uniform_scale", "auto_spectator_in_editors"
             )),
             new Subcategory("timeline", UIKeys.CONFIG_SUB_TIMELINE, List.of(

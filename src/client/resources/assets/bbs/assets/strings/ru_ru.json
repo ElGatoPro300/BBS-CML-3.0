@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "Классический",
     "bbs.config.appearance.model_preview_mode.frozen": "Замороженный",
     "bbs.config.appearance.model_preview_mode.optimized": "Оптимизированный",
+    "bbs.config.appearance.preview_equipment": "Экипировка в редакторах предпросмотра",
+    "bbs.config.appearance.preview_equipment-comment": "При включении (по умолчанию) броня, предметы в руках, головы и другие элементы экипировки отображаются в редакторах предпросмотра форм и блоков моделей. Отключение скрывает их только в этих предпросмотрах (мир / F7 по-прежнему показывает экипировку)",
     "bbs.config.appearance.primary_color": "Основной цвет",
     "bbs.config.appearance.primary_color-comment": "Основной цвет используемый во всём интерфейсе",
     "bbs.config.appearance.secondary_color": "Вторичный цвет",

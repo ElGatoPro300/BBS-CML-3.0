@@ -218,6 +218,8 @@
     "bbs.config.appearance.model_preview_mode.classic": "經典",
     "bbs.config.appearance.model_preview_mode.frozen": "凍結",
     "bbs.config.appearance.model_preview_mode.optimized": "最佳化",
+    "bbs.config.appearance.preview_equipment": "預覽編輯器中的設備",
+    "bbs.config.appearance.preview_equipment-comment": "啟用後（預設），盔甲、持有的物品、頭骨和其他裝備部件會在表單和模型塊預覽編輯器中渲染。禁用仅在这些预览中隐藏它们（世界/F7仍然显示设备）",
     "bbs.config.appearance.primary_color": "主要顏色",
     "bbs.config.appearance.primary_color-comment": "GUI 系統中使用的顏色",
     "bbs.config.appearance.secondary_color": "次要顏色",
