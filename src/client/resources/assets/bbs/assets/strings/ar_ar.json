@@ -2011,6 +2011,8 @@
     "bbs.ui.forms.editors.label.background": "الخلفية",
     "bbs.ui.forms.editors.label.font": "الخط",
     "bbs.ui.forms.editors.label.label": "تسمية",
+    "bbs.ui.forms.editors.label.nametag": "بطاقة الاسم",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "عندما تنحني الكيانات، ينخفض النص بمقدار 0.5 كتلة ويصبح شبه شفاف، مثل بطاقة الاسم.",
     "bbs.ui.forms.editors.label.shadow_color": "لون الظل",
     "bbs.ui.forms.editors.label.shadow_offset": "إزاحة الظل",
     "bbs.ui.forms.editors.label.title": "خيارات التسمية",

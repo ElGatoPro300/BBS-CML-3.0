@@ -2011,6 +2011,8 @@
     "bbs.ui.forms.editors.label.background": "Tło",
     "bbs.ui.forms.editors.label.font": "Czcionka",
     "bbs.ui.forms.editors.label.label": "Napis",
+    "bbs.ui.forms.editors.label.nametag": "Znacznik",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Gdy byt się skrada, tekst obniża się o 0,5 bloku i staje się prawie przezroczysty, jak znacznik.",
     "bbs.ui.forms.editors.label.shadow_color": "Kolor cienia",
     "bbs.ui.forms.editors.label.shadow_offset": "Odchylenie cienia",
     "bbs.ui.forms.editors.label.title": "Opcje napisu",

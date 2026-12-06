@@ -2011,6 +2011,8 @@
     "bbs.ui.forms.editors.label.background": "پس‌زمینه",
     "bbs.ui.forms.editors.label.font": "فونت",
     "bbs.ui.forms.editors.label.label": "برچسب",
+    "bbs.ui.forms.editors.label.nametag": "برچسب نام",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "وقتی موجودیت خم می‌شود، متن ۰٫۵ بلوک پایین می‌آید و مانند برچسب نام تقریباً شفاف می‌شود.",
     "bbs.ui.forms.editors.label.shadow_color": "رنگ سایه",
     "bbs.ui.forms.editors.label.shadow_offset": "موقعیت سایه",
     "bbs.ui.forms.editors.label.title": "گزینه‌های برچسب",

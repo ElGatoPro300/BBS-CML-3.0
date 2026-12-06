@@ -2011,6 +2011,8 @@
     "bbs.ui.forms.editors.label.background": "Fundo",
     "bbs.ui.forms.editors.label.font": "Tipo de letra",
     "bbs.ui.forms.editors.label.label": "Rótulo",
+    "bbs.ui.forms.editors.label.nametag": "Etiqueta de nome",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Quando a entidade se agacha, o texto desce 0,5 blocos e fica quase transparente, como uma etiqueta de nome.",
     "bbs.ui.forms.editors.label.shadow_color": "Cor da sombra",
     "bbs.ui.forms.editors.label.shadow_offset": "Desvio da sombra",
     "bbs.ui.forms.editors.label.title": "Opções do rótulo",

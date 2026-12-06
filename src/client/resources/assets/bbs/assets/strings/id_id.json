@@ -2011,6 +2011,8 @@
     "bbs.ui.forms.editors.label.background": "Latar belakang",
     "bbs.ui.forms.editors.label.font": "Fon",
     "bbs.ui.forms.editors.label.label": "Label teks",
+    "bbs.ui.forms.editors.label.nametag": "Name tag",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Saat entitas menyelinap, teks turun 0,5 blok dan menjadi hampir transparan, seperti name tag.",
     "bbs.ui.forms.editors.label.shadow_color": "Warna bayangan",
     "bbs.ui.forms.editors.label.shadow_offset": "Offset bayangan",
     "bbs.ui.forms.editors.label.title": "Label",

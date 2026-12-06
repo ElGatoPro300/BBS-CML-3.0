@@ -2011,6 +2011,8 @@
     "bbs.ui.forms.editors.label.background": "Тло",
     "bbs.ui.forms.editors.label.font": "Шрифт",
     "bbs.ui.forms.editors.label.label": "Текст",
+    "bbs.ui.forms.editors.label.nametag": "Іменний теґ",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Коли сутність підкрадається, текст опускається на 0,5 блока і стає майже прозорим, як іменний теґ.",
     "bbs.ui.forms.editors.label.shadow_color": "Колір тіні",
     "bbs.ui.forms.editors.label.shadow_offset": "Зміщення кольору",
     "bbs.ui.forms.editors.label.title": "Налаштування тексту",

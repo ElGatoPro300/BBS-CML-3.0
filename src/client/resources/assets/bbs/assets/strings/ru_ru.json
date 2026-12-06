@@ -2011,6 +2011,8 @@
     "bbs.ui.forms.editors.label.background": "Цвет фона ",
     "bbs.ui.forms.editors.label.font": "Шрифт",
     "bbs.ui.forms.editors.label.label": "Текст",
+    "bbs.ui.forms.editors.label.nametag": "Именной тэг",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Когда сущность крадётся, текст опускается на 0,5 блока и становится почти прозрачным, как именной тэг.",
     "bbs.ui.forms.editors.label.shadow_color": "Цвет тени",
     "bbs.ui.forms.editors.label.shadow_offset": "Смещение тени",
     "bbs.ui.forms.editors.label.title": "Настройки текста",

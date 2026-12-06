@@ -2011,6 +2011,8 @@
     "bbs.ui.forms.editors.label.background": "背景",
     "bbs.ui.forms.editors.label.font": "字型",
     "bbs.ui.forms.editors.label.label": "文字標籤",
+    "bbs.ui.forms.editors.label.nametag": "名稱標籤",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "實體潛行時，文字下移 0.5 格並變得幾乎透明，就像名稱標籤一樣。",
     "bbs.ui.forms.editors.label.shadow_color": "陰影顏色",
     "bbs.ui.forms.editors.label.shadow_offset": "陰影偏移",
     "bbs.ui.forms.editors.label.title": "文字標籤選項",
