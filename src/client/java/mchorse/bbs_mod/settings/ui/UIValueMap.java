@@ -100,6 +100,7 @@ public class UIValueMap
 
         editor.w(1F);
 
+        /* On the row of its label, like the other options; what does not fit scrolls sideways */
         return Arrays.asList(UIValueFactory.column(editor, value));
     }
 

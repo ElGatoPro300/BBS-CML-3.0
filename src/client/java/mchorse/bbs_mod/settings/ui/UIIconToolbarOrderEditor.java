@@ -24,6 +24,8 @@ public class UIIconToolbarOrderEditor extends UIElement
 {
     private static final int BUTTON_SIZE = 20;
     private static final int DRAG_THRESHOLD = 3;
+    private static final int EDGE_SCROLL = 14;
+    private static final int EDGE_SCROLL_SPEED = 4;
 
     private final IIconToolbarValue value;
     private final Function<String, Icon> iconProvider;
@@ -37,6 +39,8 @@ public class UIIconToolbarOrderEditor extends UIElement
     private int pendingDragX;
     private int hoveredIndex = -1;
     private int dropPreviewIndex = -1;
+    private int scrollX;
+    private int contentWidth;
     private final DropPlaceholder dropPlaceholder = new DropPlaceholder();
 
     public UIIconToolbarOrderEditor(IIconToolbarValue value, Function<String, Icon> iconProvider, Function<String, IKey> tooltipProvider, Runnable onChange)
@@ -91,7 +95,7 @@ public class UIIconToolbarOrderEditor extends UIElement
 
     private int getVisualInsertIndex(int mouseX)
     {
-        int startX = this.area.x + 2;
+        int startX = this.area.x + 2 - this.scrollX;
         int columns = this.slots.size();
 
         for (int i = 0; i < columns; i++)
@@ -114,13 +118,23 @@ public class UIIconToolbarOrderEditor extends UIElement
             visibleCount += 1;
         }
 
-        this.w(visibleCount * BUTTON_SIZE + 4);
+        this.contentWidth = visibleCount * BUTTON_SIZE + 4;
+
+        /* The width is the one the parent gives; a row that does not fit scrolls sideways */
         this.h(BUTTON_SIZE + 8);
 
-        /* The flex size is applied the next time the parent lays out; the area is the one that counts meanwhile */
-        this.area.w = visibleCount * BUTTON_SIZE + 4;
         this.area.h = BUTTON_SIZE + 8;
         this.placeChildren();
+    }
+
+    private int getMaxScroll()
+    {
+        return Math.max(0, this.contentWidth - this.area.w);
+    }
+
+    private void scrollBy(int delta)
+    {
+        this.scrollX = Math.max(0, Math.min(this.getMaxScroll(), this.scrollX + delta));
     }
 
     /**
@@ -130,7 +144,7 @@ public class UIIconToolbarOrderEditor extends UIElement
      */
     private void placeChildren()
     {
-        int x = this.area.x + 2;
+        int x = this.area.x + 2 - this.scrollX;
         int y = this.area.y + 4;
 
         for (IUIElement child : this.getChildren())
@@ -260,9 +274,38 @@ public class UIIconToolbarOrderEditor extends UIElement
     }
 
     @Override
+    protected boolean subMouseScrolled(UIContext context)
+    {
+        if (this.area.isInside(context) && this.getMaxScroll() > 0)
+        {
+            double wheel = context.mouseWheelHorizontal != 0D ? context.mouseWheelHorizontal : context.mouseWheel;
+
+            this.scrollBy((int) -Math.signum(wheel) * BUTTON_SIZE);
+
+            return true;
+        }
+
+        return super.subMouseScrolled(context);
+    }
+
+    @Override
     public void render(UIContext context)
     {
         this.hoveredIndex = -1;
+        this.scrollBy(0);
+
+        /* A dragged icon near an edge takes the row with it */
+        if (this.dragId != null && this.getMaxScroll() > 0)
+        {
+            if (context.mouseX < this.area.x + EDGE_SCROLL)
+            {
+                this.scrollBy(-EDGE_SCROLL_SPEED);
+            }
+            else if (context.mouseX > this.area.ex() - EDGE_SCROLL)
+            {
+                this.scrollBy(EDGE_SCROLL_SPEED);
+            }
+        }
 
         if (this.pendingDragId != null && this.dragId == null && Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT))
         {
@@ -288,7 +331,18 @@ public class UIIconToolbarOrderEditor extends UIElement
         }
 
         this.placeChildren();
+
+        context.batcher.clip(this.area, context);
         super.render(context);
+        context.batcher.unclip(context);
+
+        if (this.getMaxScroll() > 0)
+        {
+            int barW = Math.max(12, this.area.w * this.area.w / this.contentWidth);
+            int barX = this.area.x + (this.area.w - barW) * this.scrollX / this.getMaxScroll();
+
+            context.batcher.box(barX, this.area.ey() - 2, barX + barW, this.area.ey(), Colors.setA(Colors.WHITE, 0.4F));
+        }
 
         if (this.hoveredIndex >= 0 && this.dragId == null)
         {
