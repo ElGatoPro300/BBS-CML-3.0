@@ -80,6 +80,11 @@ final class ClientSettingsBootstrap
             UIKeys.ENGINE_KEYSTROKES_POSITION_BOTTOM_RIGHT
         );
 
+        BBSSettings.editorImportMode.modes(
+            UIKeys.CONFIG_EDITOR_IMPORT_MODE_SAFE,
+            UIKeys.CONFIG_EDITOR_IMPORT_MODE_ORIGINAL
+        );
+
         BBSSettings.tooltipStyle.modes(
             UIKeys.ENGINE_TOOLTIP_STYLE_LIGHT,
             UIKeys.ENGINE_TOOLTIP_STYLE_DARK

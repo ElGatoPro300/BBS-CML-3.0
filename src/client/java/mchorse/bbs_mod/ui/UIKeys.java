@@ -2521,6 +2521,8 @@ public class UIKeys
     public static final IKey CONFIG_MODEL_PREVIEW_CLASSIC = L10n.lang("bbs.config.appearance.model_preview_mode.classic");
     public static final IKey CONFIG_MODEL_PREVIEW_FROZEN = L10n.lang("bbs.config.appearance.model_preview_mode.frozen");
     public static final IKey CONFIG_MODEL_PREVIEW_OPTIMIZED = L10n.lang("bbs.config.appearance.model_preview_mode.optimized");
+    public static final IKey CONFIG_EDITOR_IMPORT_MODE_SAFE = L10n.lang("bbs.config.editor.import_mode.safe");
+    public static final IKey CONFIG_EDITOR_IMPORT_MODE_ORIGINAL = L10n.lang("bbs.config.editor.import_mode.original");
     public static final IKey CONFIG_EDITOR_DISPLAY_TIME_TICKS = L10n.lang("bbs.config.editor.display_time.ticks");
     public static final IKey CONFIG_EDITOR_DISPLAY_TIME_SECONDS = L10n.lang("bbs.config.editor.display_time.seconds");
     public static final IKey CONFIG_EDITOR_DISPLAY_TIME_FRAMES = L10n.lang("bbs.config.editor.display_time.frames");

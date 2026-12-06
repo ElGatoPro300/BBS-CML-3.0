@@ -101,7 +101,7 @@ public final class SettingsOrganization
                 "center_lines", "crosshair", "safe_margins", "safe_margins_color", "viewport_toolbar"
             )),
             new Subcategory("layout", UIKeys.CONFIG_SUB_EDITOR_LAYOUT, List.of(
-                "layout", "periodic_save", "minutes_backup", "film_status_icons"
+                "layout", "periodic_save", "minutes_backup", "film_status_icons", "import_mode"
             ))
         )),
         Map.entry("video", List.of(
