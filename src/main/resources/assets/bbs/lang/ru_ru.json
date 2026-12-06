@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "Записать текующую запись",
     "key.bbs.record_video": "Записать видео",
     "key.bbs.teleport": "Телепортироваться к тек. записи",
+    "key.bbs.toggle_replay_hud": "Переключить HUD повтора",
     "key.bbs.zoom": "Прицелиться (ББС ружьё)"
 }

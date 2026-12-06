@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "Jelenlegi visszajátszás felvétele",
     "key.bbs.record_video": "Videó felvétele",
     "key.bbs.teleport": "Teleportálás a visszajátszáshoz",
+    "key.bbs.toggle_replay_hud": "A HUD visszajátszásának váltása",
     "key.bbs.zoom": "Nagyítás (BBS fegyver)"
 }

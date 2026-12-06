@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "Seçili aktörü kaydet",
     "key.bbs.record_video": "Video kaydet",
     "key.bbs.teleport": "Seçili aktöre ışınlan",
+    "key.bbs.toggle_replay_hud": "Tekrar oynatma HUD'unu aç/kapat",
     "key.bbs.zoom": "Yakınlaştır (BBS silahı)"
 }

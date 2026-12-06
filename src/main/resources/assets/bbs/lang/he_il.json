@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "הקלט שחזור נוכחי",
     "key.bbs.record_video": "הקלט סרטון",
     "key.bbs.teleport": "טלפורט לשחזור נוכחי",
+    "key.bbs.toggle_replay_hud": "החלף HUD שחזור",
     "key.bbs.zoom": "זום (אקדח BBS)"
 }

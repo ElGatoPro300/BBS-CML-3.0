@@ -424,7 +424,7 @@ Replay shell exists in 3.0; several **recording** and **quick-access** overlays 
 | 🔳 | Mob capture on Alt / conditions / summary | `recordingMobCaptureOnAlt`, `recordingMobCaptureConditions*` | Missing |
 | 🟨 | Recording pose / transform overlays | 2.2 `recordingPoseTransformOverlays` / 3.0 `recordingPoseOverlays` | Verify parity |
 | 🔳 | Recording camera preview future frames | `recordingCameraPreviewFutureCount` | Missing |
-| 🔳 | Replay HUD chrome (see also Block O) | `editorReplayHud*` | Missing |
+| ✅ | Replay HUD chrome (see also Block O) | `editorReplayHud*` | Ported, see the Replay HUD row of Block O |
 | 🟨 | Replay editor title limit | `editorReplayEditorTitleLimit` | Missing setting |
 
 ### 🔳 Block O — Film / editor UX settings & guides
@@ -447,7 +447,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Timeline toolbar enable flag | `editorTimelineToolbar` | Setting and warning, applied to every timeline toolbar (TB1–TB5); in-game verification pending |
 | 🟨 | Anchored replays panel + height | `editorAnchoredReplaysPanel*` | Replaced by the shared film dock: Actors is the dockable `replaysList` panel (drag, split, stack, hide); there is no separate anchored-panel setting |
 | ✅ | Separate replay properties panel | `editorSeparateReplayPropertiesPanel` | Properties is its own dock panel by default; opt-in `editor.merge_replay_properties` merges it into Actors (list on top, persisted divider, position restored on unmerge) — [replay-panels-merge-blueprint.md](../architecture/replay-panels-merge-blueprint.md) (M0–M5; in-game check by the developer) |
-| 🔳 | Replay HUD (enable / position / display name) | `editorReplayHud*` | Missing |
+| ✅ | Replay HUD (enable / position / display name) | `editorReplayHud*` | Ported (`ReplayHudRenderer`, settings `replay_hud`, `replay_hud_position`, `replay_hud_display_name` in Replays › Actors, key `toggle_replay_hud` on P): card with the form and name of the replay open in the film editor, drawn over the game while the editor is closed. The replay comes from the open film instead of a static `selectedReplay`; in-game verification pending |
 | 🔳 | Replay context options bitmask | `replayContextOptions` | Missing |
 | ✅ | Command editor size / auto-wrap | `editorCommandWidth/Height/AutoWrap` | Ported as behaviour, not as settings: 2.2 declares the three fields but never registers them (always null, so its code runs on the defaults: width 140, wrapping on, height growing with the wrapped lines), so they were never visible there. `UICommandActionClip` in 3.0 is now the same wrapping multi-line editor (it was a one-line textbox); in-game verification pending |
 | 🔳 | Orbit restrict-to-viewport / smooth transition | `editorOrbitRestrictToViewport`, `editorOrbitSmoothTransition*` | Missing |

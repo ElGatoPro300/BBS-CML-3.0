@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "บันทึกรีเพลย์ปัจจุบัน",
     "key.bbs.record_video": "บันทึกวิดิโอ",
     "key.bbs.teleport": "โทรพอร์ตไปยังรีเพลย์ปัจจุบัน",
+    "key.bbs.toggle_replay_hud": "สลับการเล่นซ้ำ HUD",
     "key.bbs.zoom": "ซูม (ปืน BBS)"
 }

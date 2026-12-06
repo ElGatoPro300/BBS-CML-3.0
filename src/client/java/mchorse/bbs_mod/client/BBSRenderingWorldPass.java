@@ -213,6 +213,13 @@ final class BBSRenderingWorldPass
                 renderRecordingTimerOverlay(batcher2D, label, 5, 5);
             }
         }
+
+        if (BBSSettings.replayHud.get() && UIScreen.getCurrentMenu() == null)
+        {
+            boolean recordingLabel = BBSSettings.recordingOverlays.get() && (BBSModClient.isVideoExportDelayPending() || videoRecorder.isRecording());
+
+            ReplayHudRenderer.render(drawContext, batcher2D, recordingLabel ? 20 : 0);
+        }
     }
 
     static void renderRecordingTimerOverlay(Batcher2D batcher2D, String label, int x, int y)

@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "Rekam ulang rekaman saat ini",
     "key.bbs.record_video": "Rekam video",
     "key.bbs.teleport": "Teleportasi ke replay saat ini",
+    "key.bbs.toggle_replay_hud": "Alihkan pemutaran ulang HUD",
     "key.bbs.zoom": "Zoom (Pistol BBS)"
 }

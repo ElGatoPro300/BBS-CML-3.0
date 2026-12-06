@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "Seçilmiş aktyoru qeyd et",
     "key.bbs.record_video": "Video qeyd et",
     "key.bbs.teleport": "Seçilmiş aktyora işınlan",
+    "key.bbs.toggle_replay_hud": "Qeyd HUD-unu aç/söndür",
     "key.bbs.zoom": "Yaxınlaşdır (BBS silahı)"
 }

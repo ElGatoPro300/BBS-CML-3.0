@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "录制当前回放",
     "key.bbs.record_video": "录制视频",
     "key.bbs.teleport": "传送至当前回放",
+    "key.bbs.toggle_replay_hud": "切换重播HUD",
     "key.bbs.zoom": "瞄准 (BBS 枪)"
 }

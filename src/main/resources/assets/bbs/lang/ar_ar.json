@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "ﺗﺴﺠﻴﻞ ﺍﻹﻋﺎﺩﺓ ﺍﻟﺤﺎﻟﻴﺔ",
     "key.bbs.record_video": "ﺗﺴﺠﻴﻞ ﻓﻴﺪﻳﻮ",
     "key.bbs.teleport": "ﺍﻻﻧﺘﻘﺎﻝ ﺇﻟﻰ ﺍﻹﻋﺎﺩﺓ ﺍﻟﺤﺎﻟﻴﺔ",
+    "key.bbs.toggle_replay_hud": "تبديل إعادة تشغيل HUD",
     "key.bbs.zoom": "ﺗﻜﺒﻴﺮ (ﺳﻼﺡ BBS)"
 }

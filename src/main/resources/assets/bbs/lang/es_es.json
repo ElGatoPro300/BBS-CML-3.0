@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "Grabar reproducción actual",
     "key.bbs.record_video": "Grabar vídeo",
     "key.bbs.teleport": "Teletransportarse a la reproducción actual",
+    "key.bbs.toggle_replay_hud": "Alternar HUD de replay",
     "key.bbs.zoom": "Zoom (Pistola BBS)"
 }

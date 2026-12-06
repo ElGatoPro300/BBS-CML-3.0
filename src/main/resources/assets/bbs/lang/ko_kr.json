@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "현재 녹화 리플레이",
     "key.bbs.record_video": "영상 녹화",
     "key.bbs.teleport": "녹화 위치로 텔레포트",
+    "key.bbs.toggle_replay_hud": "재생 HUD 전환",
     "key.bbs.zoom": "Zoom (BBS gun)"
 }

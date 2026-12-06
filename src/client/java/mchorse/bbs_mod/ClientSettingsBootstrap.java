@@ -73,6 +73,13 @@ final class ClientSettingsBootstrap
             UIKeys.CONFIG_EDITOR_DISPLAY_TIME_FRAMES
         );
 
+        BBSSettings.replayHudPosition.modes(
+            UIKeys.ENGINE_KEYSTROKES_POSITION_TOP_LEFT,
+            UIKeys.ENGINE_KEYSTROKES_POSITION_TOP_RIGHT,
+            UIKeys.ENGINE_KEYSTROKES_POSITION_BOTTOM_LEFT,
+            UIKeys.ENGINE_KEYSTROKES_POSITION_BOTTOM_RIGHT
+        );
+
         BBSSettings.tooltipStyle.modes(
             UIKeys.ENGINE_TOOLTIP_STYLE_LIGHT,
             UIKeys.ENGINE_TOOLTIP_STYLE_DARK

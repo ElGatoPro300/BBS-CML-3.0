@@ -244,6 +244,9 @@ public class BBSSettings {
 
 	/** Actor natural limb swing and emoticon/BOBJ animations pause with the film timeline. */
 	public static ValueBoolean replayActorPauseAnimations;
+	public static ValueBoolean replayHud;
+	public static ValueInt replayHudPosition;
+	public static ValueBoolean replayHudDisplayName;
 	/** Paused actor emoticon/BOBJ forms keep looping run/walk instead of settling to idle. */
 	public static ValueBoolean replayActorPausedRunInPlace;
 	/** Parking the film on a swipe tick keeps repeating the actor arm swing. */
@@ -771,6 +774,9 @@ public class BBSSettings {
 
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);
+		replayHud = builder.getBoolean("replay_hud", false);
+		replayHudPosition = builder.getInt("replay_hud_position", 0, 0, 3);
+		replayHudDisplayName = builder.getBoolean("replay_hud_display_name", true);
 		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
 		replayActorPausedSwipeLoop = builder.getBoolean("actor_paused_swipe_loop", false);
 		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);

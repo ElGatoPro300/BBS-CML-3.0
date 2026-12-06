@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "ضبط ری‌پلی فعلی",
     "key.bbs.record_video": "ضبط ویدیو",
     "key.bbs.teleport": "تلپورت به ری‌پلی",
+    "key.bbs.toggle_replay_hud": "نمایش/مخفی HUD ری‌پلی",
     "key.bbs.zoom": "زوم (تفنگ BBS)"
 }

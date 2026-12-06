@@ -127,6 +127,7 @@ public class BBSModClient implements ClientModInitializer
     private static KeyBinding keyOpenMorphing;
     private static KeyBinding keyDemorph;
     private static KeyBinding keyTeleport;
+    private static KeyBinding keyToggleReplayHud;
     private static KeyBinding keyZoom;
 
     private static UIDashboard dashboard;
@@ -522,6 +523,7 @@ public class BBSModClient implements ClientModInitializer
         keyOpenMorphing = this.createKey("open_morphing", GLFW.GLFW_KEY_B);
         keyDemorph = this.createKey("demorph", GLFW.GLFW_KEY_PERIOD);
         keyTeleport = this.createKey("teleport", GLFW.GLFW_KEY_Y);
+        keyToggleReplayHud = this.createKey("toggle_replay_hud", GLFW.GLFW_KEY_P);
         keyZoom = this.createKeyMouse("zoom", 2);
     }
 
@@ -656,6 +658,7 @@ public class BBSModClient implements ClientModInitializer
             }
             while (keyDemorph.wasPressed()) ClientNetwork.sendPlayerForm(null);
             while (keyTeleport.wasPressed()) ClientKeyActions.teleport();
+            while (keyToggleReplayHud.wasPressed()) BBSSettings.replayHud.set(!BBSSettings.replayHud.get());
 
             if (mc.player != null)
             {

@@ -64,5 +64,6 @@
     "key.bbs.record_replay": "quay phát lại",
     "key.bbs.record_video": "quay video",
     "key.bbs.teleport": "Dịch chuyển đến phát lại hiện tại",
+    "key.bbs.toggle_replay_hud": "Chuyển đổi HUD phát lại",
     "key.bbs.zoom": "Zoom (Súng BBS)"
 }
