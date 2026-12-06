@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "Отменяет ли BBS ванильную яркость с помощью ползунка мировой гаммы. При отключении применяются внешние моды Fullbright и ванильная гамма.",
     "bbs.config.appearance.world_gamma_percent": "Гамма мира",
     "bbs.config.appearance.world_gamma_percent-comment": "Множитель яркости игрового окна мира (100 = по умолчанию, больше = ярче)",
+    "bbs.config.appearance.world_sun_path_rotation": "Вращение солнца в мире",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Азимутальный поворот траектории солнца для обычного мира (градусы). При воспроизведении кривая фильма переопределяет это значение.",
     "bbs.config.audio.title": "Аудио",
     "bbs.config.audio.tooltip": "Опции связанные с аудиодорожками и их визуализации",
     "bbs.config.audio.waveform_density": "Толщина аудиодорожки",

@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "Indica si BBS sobrescribe el brillo de vanilla con el control deslizante de gamma del mundo. Si está desactivado, se aplicarán los mods externos de brillo máximo y la gamma de vanilla.",
     "bbs.config.appearance.world_gamma_percent": "Gamma del mundo",
     "bbs.config.appearance.world_gamma_percent-comment": "Multiplicador de brillo para el visor del mundo (100 = predeterminado, mayor = más brillante)",
+    "bbs.config.appearance.world_sun_path_rotation": "Rotación solar del mundo",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Rotación azimutal de la trayectoria del sol para el mundo normal (grados). La curva de la película anula esto durante la reproducción.",
     "bbs.config.audio.title": "Audio",
     "bbs.config.audio.tooltip": "Opciones para la función de sincronización de audio en el juego",
     "bbs.config.audio.waveform_density": "Densidad de la forma de onda",

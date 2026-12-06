@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "BBS จะแทนที่ความสว่างวานิลลาด้วยแถบเลื่อนแกมม่าโลกหรือไม่ เมื่อปิดใช้งาน จะมีการใช้ม็อดฟูลไบรท์ภายนอกและแกมมาวานิลลา",
     "bbs.config.appearance.world_gamma_percent": "แกมม่าโลก",
     "bbs.config.appearance.world_gamma_percent-comment": "ตัวคูณความสว่างสำหรับวิวพอร์ตในโลก (100 = ค่าเริ่มต้น สูงกว่า = สว่างกว่า)",
+    "bbs.config.appearance.world_sun_path_rotation": "การหมุนรอบดวงอาทิตย์โลก",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "การหมุนเส้นทางดวงอาทิตย์อะซิมุธัลสำหรับโลกปกติ (องศา) เส้นโค้งของฟิล์มจะแทนที่สิ่งนี้ขณะเล่น",
     "bbs.config.audio.title": "เสียง",
     "bbs.config.audio.tooltip": "ตัวเลือกสำหรับการซิงค์เสียงในเกม",
     "bbs.config.audio.waveform_density": "ความหนาแน่นของคลื่นเสียง",

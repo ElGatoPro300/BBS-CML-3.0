@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "ما إذا كان BBS سيتجاوز سطوع الفانيليا باستخدام شريط تمرير جاما العالمي. عند التعطيل، يتم تطبيق تعديلات Fullbright الخارجية وغاما الفانيليا.",
     "bbs.config.appearance.world_gamma_percent": "غاما العالم",
     "bbs.config.appearance.world_gamma_percent-comment": "مضاعف السطوع لإطار العرض الداخلي (100 = افتراضي، أعلى = أكثر سطوعًا)",
+    "bbs.config.appearance.world_sun_path_rotation": "دوران شمس العالم",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "دوران مسار الشمس السمتي للعالم الطبيعي (بالدرجات). يتجاوز منحنى الفيلم هذا أثناء اللعب.",
     "bbs.config.audio.title": "الصوت",
     "bbs.config.audio.tooltip": "خيارات ميزة مزامنة الصوت داخل اللعبة",
     "bbs.config.audio.waveform_density": "كثافة الشكل الموجي",

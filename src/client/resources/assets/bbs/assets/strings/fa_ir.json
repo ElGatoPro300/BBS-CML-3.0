@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "اینکه آیا BBS با لغزنده گامای جهانی روشنایی وانیلی را نادیده می گیرد یا خیر. در صورت غیرفعال شدن، حالت‌های تمام روشن خارجی و گامای وانیلی اعمال می‌شوند.",
     "bbs.config.appearance.world_gamma_percent": "گامای جهان",
     "bbs.config.appearance.world_gamma_percent-comment": "ضریب روشنایی ویوپورت درون‌جهان (۱۰۰ = پیش‌فرض، بیشتر = روشن‌تر)",
+    "bbs.config.appearance.world_sun_path_rotation": "چرخش خورشید جهان",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "چرخش مسیر خورشید برای جهان عادی (درجه). منحنی فیلم هنگام پخش این مقدار را جایگزین می‌کند.",
     "bbs.config.audio.title": "صدا",
     "bbs.config.audio.tooltip": "گزینه‌هایی برای ویژگی همگام‌سازی صدای درون بازی",
     "bbs.config.audio.waveform_density": "تراکم شکل موج",

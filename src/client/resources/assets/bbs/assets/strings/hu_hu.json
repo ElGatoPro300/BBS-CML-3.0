@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "A BBS felülírja-e a vanília fényességét a világ gamma csúszkával. Ha le van tiltva, külső fullbright modok és vanília gamma érvényesek.",
     "bbs.config.appearance.world_gamma_percent": "Világ gamma",
     "bbs.config.appearance.world_gamma_percent-comment": "Világossági szorzó a világban lévő nézethez (100 = alapértelmezett, magasabb = világosabb)",
+    "bbs.config.appearance.world_sun_path_rotation": "Világnap forgása",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Azimutális napút forgása a normál világban (fokban). A filmgörbe ezt felülírja játék közben.",
     "bbs.config.audio.title": "Hang",
     "bbs.config.audio.tooltip": "Beállítások a játék közbeni hangszinkronizálási funkcióhoz",
     "bbs.config.audio.waveform_density": "Hullámforma sűrűsége",

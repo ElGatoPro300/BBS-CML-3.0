@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "BBS가 월드 감마 슬라이더를 사용하여 바닐라 밝기를 재정의하는지 여부입니다. 비활성화되면 외부 전체 밝기 모드와 바닐라 감마가 적용됩니다.",
     "bbs.config.appearance.world_gamma_percent": "월드 감마",
     "bbs.config.appearance.world_gamma_percent-comment": "월드 내 뷰포트의 밝기 승수(100 = 기본값, 높을수록 밝음)",
+    "bbs.config.appearance.world_sun_path_rotation": "세계 태양 회전",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "일반 세계의 방위각 태양 경로 회전(도)입니다. 재생하는 동안 필름 곡선이 이를 무시합니다.",
     "bbs.config.audio.title": "오디오",
     "bbs.config.audio.tooltip": "인게임 오디오 동기화 기능 옵션",
     "bbs.config.audio.waveform_density": "파형 밀도",

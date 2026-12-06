@@ -79,6 +79,7 @@ public class BBSSettings {
 	public static ValueInt modelPreviewMode;
 	public static ValueBoolean worldGammaOverride;
 	public static ValueDouble worldGammaPercent;
+	public static ValueFloat worldSunPathRotation;
 	public static ValueBoolean previewEquipment;
 	public static ValueBoolean modifiersEnabled;
 	public static ValueBoolean modifiersRemoveFolderDeletesModifiers;
@@ -614,6 +615,7 @@ public class BBSSettings {
 		previewEquipment = builder.getBoolean("preview_equipment", true);
 		worldGammaOverride = builder.getBoolean("world_gamma_override", false);
 		worldGammaPercent = builder.getDouble("world_gamma_percent", 100D, 0D, 1500D);
+		worldSunPathRotation = builder.getFloat("world_sun_path_rotation", 0F, -180F, 180F);
 		modelPreviewMode = builder.getInt("model_preview_mode", MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_OPTIMIZED);
 		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
         poseBoneMarks = new ValueBoneMarks("pose_bone_marks");

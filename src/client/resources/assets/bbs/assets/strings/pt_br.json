@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "Se o BBS substitui o brilho baunilha pelo controle deslizante de gama mundial. Quando desativado, mods fullbright externos e gama vanilla se aplicam.",
     "bbs.config.appearance.world_gamma_percent": "Gama mundial",
     "bbs.config.appearance.world_gamma_percent-comment": "Multiplicador de brilho para a janela de visualização interna (100 = padrão, maior = mais brilhante)",
+    "bbs.config.appearance.world_sun_path_rotation": "Rotação solar mundial",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Rotação azimutal do caminho solar para o mundo normal (graus). A curva do filme substitui isso durante a reprodução.",
     "bbs.config.audio.title": "Áudio",
     "bbs.config.audio.tooltip": "Opções de sincronização de áudio no jogo",
     "bbs.config.audio.waveform_density": "Densidade da Waveform",

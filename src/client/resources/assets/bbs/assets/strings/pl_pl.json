@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "Czy BBS zastępuje jasność waniliową za pomocą suwaka gamma świata. Po wyłączeniu obowiązują zewnętrzne modyfikacje Fullbright i waniliowa gamma.",
     "bbs.config.appearance.world_gamma_percent": "Światowa gamma",
     "bbs.config.appearance.world_gamma_percent-comment": "Mnożnik jasności dla widocznego obszaru świata (100 = domyślny, wyższy = jaśniejszy)",
+    "bbs.config.appearance.world_sun_path_rotation": "Światowy obrót słońca",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Azymutalny obrót ścieżki słońca dla normalnego świata (stopnie). Krzywa filmu zastępuje to podczas odtwarzania.",
     "bbs.config.audio.title": "Audio",
     "bbs.config.audio.tooltip": "Opcje dla synchronizacji dźwięku w grze",
     "bbs.config.audio.waveform_density": "Gęstość fali dźwiękowej",

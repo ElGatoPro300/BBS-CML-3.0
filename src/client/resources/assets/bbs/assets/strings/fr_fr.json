@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "Si BBS remplace la luminosité vanille avec le curseur gamma mondial. Lorsqu'ils sont désactivés, les mods externes fullbright et le gamma vanille s'appliquent.",
     "bbs.config.appearance.world_gamma_percent": "Gamma mondial",
     "bbs.config.appearance.world_gamma_percent-comment": "Multiplicateur de luminosité pour la fenêtre d'affichage du monde (100 = par défaut, plus élevé = plus lumineux)",
+    "bbs.config.appearance.world_sun_path_rotation": "Rotation du soleil mondial",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Rotation azimutale de la trajectoire du soleil pour le monde normal (degrés). La courbe du film remplace cela pendant la lecture.",
     "bbs.config.audio.title": "Audio",
     "bbs.config.audio.tooltip": "Options pour la fonctionalitée de synchro. de l'audio en jeu",
     "bbs.config.audio.waveform_density": "Densitée de l'audio.wav",

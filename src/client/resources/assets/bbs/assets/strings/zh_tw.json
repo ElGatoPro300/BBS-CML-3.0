@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "BBS 是否使用世界伽瑪滑桿覆蓋普通亮度。停用後，將套用外部全亮模式和普通伽瑪。",
     "bbs.config.appearance.world_gamma_percent": "世界伽瑪",
     "bbs.config.appearance.world_gamma_percent-comment": "世界視口的亮度乘數（100 = 默認，更高 = 更亮）",
+    "bbs.config.appearance.world_sun_path_rotation": "世界太陽自轉",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "正常世界的方位角太陽路徑旋轉（度）。播放時膠片曲線會覆蓋此設定。",
     "bbs.config.audio.title": "音频",
     "bbs.config.audio.tooltip": "有關遊戲內音頻同步功能的選項",
     "bbs.config.audio.waveform_density": "波形密度",

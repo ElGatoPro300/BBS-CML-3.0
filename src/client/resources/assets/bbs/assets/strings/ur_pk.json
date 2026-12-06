@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "آیا BBS ورلڈ گاما سلائیڈر کے ساتھ ونیلا کی چمک کو اوور رائیڈ کرتا ہے۔ غیر فعال ہونے پر، بیرونی فل برائٹ موڈز اور ونیلا گاما لاگو ہوتے ہیں۔",
     "bbs.config.appearance.world_gamma_percent": "ورلڈ گاما",
     "bbs.config.appearance.world_gamma_percent-comment": "ان ورلڈ ویو پورٹ کے لیے برائٹنیس ضرب (100 = ڈیفالٹ، زیادہ = روشن)",
+    "bbs.config.appearance.world_sun_path_rotation": "عالمی سورج کی گردش",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "عام دنیا (ڈگری) کے لیے ایزیمتھل سورج کے راستے کی گردش۔ چلتے وقت فلم کا وکر اس کو اوور رائیڈ کرتا ہے۔",
     "bbs.config.audio.title": "آڈیو",
     "bbs.config.audio.tooltip": "ان-گیم آڈیو ہم آہنگی فیچر کے اختیارات",
     "bbs.config.audio.waveform_density": "ویو فارم کی کثافت",

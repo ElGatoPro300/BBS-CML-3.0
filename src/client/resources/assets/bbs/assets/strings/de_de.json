@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "Ob BBS die Vanilla-Helligkeit mit dem Welt-Gamma-Schieberegler überschreibt. Wenn deaktiviert, gelten externe Fullbright-Mods und Vanilla-Gamma.",
     "bbs.config.appearance.world_gamma_percent": "Weltgamma",
     "bbs.config.appearance.world_gamma_percent-comment": "Helligkeitsmultiplikator für das In-World-Ansichtsfenster (100 = Standard, höher = heller)",
+    "bbs.config.appearance.world_sun_path_rotation": "Rotation der Weltsonne",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Azimutale Sonnenbahnrotation für die normale Welt (Grad). Die Filmkurve überschreibt dies während der Wiedergabe.",
     "bbs.config.audio.title": "Audio",
     "bbs.config.audio.tooltip": "Optionen für Audio Synchronisierung im Spiel",
     "bbs.config.audio.waveform_density": "Wellenform Dichte",

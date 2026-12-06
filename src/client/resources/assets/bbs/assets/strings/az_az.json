@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "BBS-in standart parlaqlığı dünya qamma sürüşdürücüsü ilə əvəz edib-etməməsi. Söndürüldükdə xarici fullbright modları və standart qamma tətbiq olunur.",
     "bbs.config.appearance.world_gamma_percent": "Dünya qammı",
     "bbs.config.appearance.world_gamma_percent-comment": "Dünya görüntü sahəsi üçün parlaqlıq vuruğu (100 = standart, yüksək = daha parlaq)",
+    "bbs.config.appearance.world_sun_path_rotation": "Dünya günəş fırlanması",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Normal dünya üçün günəş yolunun azimut fırlanması (dərəcə ilə). Oxutma zamanı film əyrisi bunu əvəz edir.",
     "bbs.config.audio.title": "Səs",
     "bbs.config.audio.tooltip": "Oyun daxili səs sinxronizasiyası xüsusiyyəti üçün seçimlər",
     "bbs.config.audio.waveform_density": "Dalğa forması sıxlığı",

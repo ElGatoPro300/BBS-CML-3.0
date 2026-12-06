@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "Визначає, чи BBS перекриває ванільну яскравість повзунком світової гами. Якщо вимкнено, застосовуються зовнішні повнояскраві моди та ванільна гамма.",
     "bbs.config.appearance.world_gamma_percent": "Світова гамма",
     "bbs.config.appearance.world_gamma_percent-comment": "Множник яскравості для внутрішнього вікна перегляду (100 = за замовчуванням, вище = яскравіше)",
+    "bbs.config.appearance.world_sun_path_rotation": "Світове обертання сонця",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Азимутальне обертання Сонця для звичайного світу (градуси). Крива плівки перекриває це під час відтворення.",
     "bbs.config.audio.title": "Аудіо",
     "bbs.config.audio.tooltip": "Опція для внутрішньоігрової синхронізації аудіо",
     "bbs.config.audio.waveform_density": "Товщина аудіодоріжки",

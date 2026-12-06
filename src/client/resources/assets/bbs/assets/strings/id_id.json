@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "Apakah BBS mengesampingkan kecerahan vanilla dengan penggeser gamma dunia. Saat dinonaktifkan, mod fullbright eksternal dan vanilla gamma berlaku.",
     "bbs.config.appearance.world_gamma_percent": "Gamma dunia",
     "bbs.config.appearance.world_gamma_percent-comment": "Pengganda kecerahan untuk area pandang dalam dunia (100 = default, lebih tinggi = lebih cerah)",
+    "bbs.config.appearance.world_sun_path_rotation": "Rotasi matahari dunia",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Rotasi jalur matahari azimut untuk dunia normal (derajat). Kurva film mengesampingkan ini saat diputar.",
     "bbs.config.audio.title": "Audio",
     "bbs.config.audio.tooltip": "Opsi untuk fitur sinkronisasi audio dalam game",
     "bbs.config.audio.waveform_density": "Kepadatan gelombang suara",

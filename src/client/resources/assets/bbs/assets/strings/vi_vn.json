@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "Liệu BBS có ghi đè độ sáng vani bằng thanh trượt gamma thế giới hay không. Khi bị tắt, các chế độ toàn độ sáng bên ngoài và gamma vani sẽ được áp dụng.",
     "bbs.config.appearance.world_gamma_percent": "Gamma thế giới",
     "bbs.config.appearance.world_gamma_percent-comment": "Hệ số độ sáng cho khung nhìn trong thế giới (100 = mặc định, cao hơn = sáng hơn)",
+    "bbs.config.appearance.world_sun_path_rotation": "Vòng quay mặt trời thế giới",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "Đường quay mặt trời phương vị cho thế giới bình thường (độ). Đường cong phim ghi đè điều này trong khi phát.",
     "bbs.config.audio.title": "Âm thanh",
     "bbs.config.audio.tooltip": "Các tùy chọn cho tính năng đồng bộ âm thanh trong trò chơi",
     "bbs.config.audio.waveform_density": "Độ chi tiết sóng âm",

@@ -260,6 +260,8 @@
     "bbs.config.appearance.world_gamma_override-comment": "האם BBS עוקף את הבהירות הרגילה באמצעות מחוון הגאמה של העולם. כשהאפשרות כבויה, מודים חיצוניים של fullbright והגאמה הרגילה חלים.",
     "bbs.config.appearance.world_gamma_percent": "גאמה של העולם",
     "bbs.config.appearance.world_gamma_percent-comment": "מכפיל בהירות לאזור התצוגה בעולם (100 = ברירת מחדל, גבוה יותר = בהיר יותר)",
+    "bbs.config.appearance.world_sun_path_rotation": "סיבוב השמש בעולם",
+    "bbs.config.appearance.world_sun_path_rotation-comment": "סיבוב אזימוטלי של מסלול השמש בעולם הרגיל (במעלות). עקומת הסרט עוקפת אותו בזמן ניגון.",
     "bbs.config.audio.title": "אודיו",
     "bbs.config.audio.tooltip": "אפשרויות לתכונת סינכרון אודיו במשחק",
     "bbs.config.audio.waveform_density": "צפיפות צורת גל",

@@ -25,7 +25,6 @@ public class WorldControlHelper
 {
     private static volatile long clientTimeOverride = -1L;
     private static volatile double gammaOverride = -1D;
-    private static volatile float sunPathRotation = 0F;
 
     private WorldControlHelper()
     {}
@@ -102,12 +101,12 @@ public class WorldControlHelper
             degrees = -180F;
         }
 
-        sunPathRotation = degrees;
+        BBSSettings.worldSunPathRotation.set(degrees);
     }
 
     public static float getSunPathRotation()
     {
-        return sunPathRotation;
+        return BBSSettings.worldSunPathRotation.get();
     }
 
     /* Gamma / Brightness */
