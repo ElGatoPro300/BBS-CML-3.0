@@ -193,6 +193,8 @@ public class BBSSettings {
 	public static ValueBoolean editorRuleOfThirds;
 	public static ValueBoolean editorCenterLines;
 	public static ValueBoolean editorCrosshair;
+	public static ValueBoolean editorSafeMargins;
+	public static ValueInt editorSafeMarginsColor;
 	public static ValueInt editorDisplayTime;
 	public static ValueInt editorPeriodicSave;
 	/** An undo or a redo brings forward the timeline tab where the change was made; OFF keeps the tab that is in use. */
@@ -697,6 +699,8 @@ public class BBSSettings {
 		editorRuleOfThirds = builder.getBoolean("rule_of_thirds", false);
 		editorCenterLines = builder.getBoolean("center_lines", false);
 		editorCrosshair = builder.getBoolean("crosshair", false);
+		editorSafeMargins = builder.getBoolean("safe_margins", false);
+		editorSafeMarginsColor = builder.getInt("safe_margins_color", 0xcccc0000).colorAlpha();
 		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);

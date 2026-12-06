@@ -371,6 +371,20 @@ public class UIFilmPreview extends UIElement
         return this.interactions.keyPressed(context) || super.subKeyPressed(context);
     }
 
+    /** The action safe area (90 % of the frame) and the title safe area (80 %), drawn as two frames. */
+    private void renderSafeMargins(UIContext context, Area area)
+    {
+        int color = BBSSettings.editorSafeMarginsColor.get();
+
+        for (float margin : new float[] {0.05F, 0.1F})
+        {
+            int x = Math.round(area.w * margin);
+            int y = Math.round(area.h * margin);
+
+            context.batcher.outline(area.x + x, area.y + y, area.ex() - x, area.ey() - y, color);
+        }
+    }
+
     public Area getViewport()
     {
         SceneInteractionScope scope = SecondarySceneRenderer.get().getInteraction();
@@ -454,7 +468,8 @@ public class UIFilmPreview extends UIElement
 
         boolean needGuides = BBSSettings.editorRuleOfThirds.get()
             || BBSSettings.editorCenterLines.get()
-            || BBSSettings.editorCrosshair.get();
+            || BBSSettings.editorCrosshair.get()
+            || BBSSettings.editorSafeMargins.get();
         if (needGuides && BBSSettings.editorFilmOverlayVisible.get())
         {
             if (BBSSettings.editorRuleOfThirds.get())
@@ -485,6 +500,11 @@ public class UIFilmPreview extends UIElement
 
                 context.batcher.box(x - 4, y - 1, x + 3, y, Colors.setA(Colors.WHITE, 0.5F));
                 context.batcher.box(x - 1, y - 4, x, y + 3, Colors.setA(Colors.WHITE, 0.5F));
+            }
+
+            if (BBSSettings.editorSafeMargins.get())
+            {
+                this.renderSafeMargins(context, area);
             }
         }
 

@@ -436,7 +436,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🟨 | Onion skin settings value | `ValueOnionSkin` / `editorOnionSkin` | Present; parity audit |
 | ✅ | Rule of thirds / center lines / crosshair | `editorRuleOfThirds`, `editorCenterLines`, `editorCrosshair` | Present |
 | ✅ | Guides color | `editorGuidesColor` | Present |
-| 🔳 | Safe margins + color | `editorSafeMargins`, `editorSafeMarginsColor` | **Missing** in 3.0 settings |
+| ✅ | Safe margins + color | `editorSafeMargins`, `editorSafeMarginsColor` | Ported (`safe_margins`, `safe_margins_color`, Editor › Preview): action safe (90 %) and title safe (80 %) frames over the viewport, hidden with the other guides by the hide-overlays button; in-game verification pending |
 | ✅ | Film overlay visible toggle | `editorFilmOverlayVisible` | `editor.film_overlay_visible`, toggled by the hide button (TB10) |
 | ✅ | Snap to markers | `editorSnapToMarkers` | Present |
 | ✅ | Clip preview | `editorClipPreview` | Present |
