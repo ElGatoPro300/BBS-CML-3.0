@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.world;
 
+import mchorse.bbs_mod.BBSSettings;
+
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
@@ -119,7 +121,7 @@ public class WorldControlHelper
     {
         if (enabled)
         {
-            setGammaPercent(100D);
+            setGammaPercent(BBSSettings.worldGammaPercent.get());
         }
         else
         {
@@ -127,14 +129,25 @@ public class WorldControlHelper
         }
     }
 
+    /** Back to the brightness of the game; saved, so it stays so the next time. */
     public static void clearGammaOverride()
     {
-        gammaOverride = -1D;
+        BBSSettings.worldGammaOverride.set(false);
+        applyGammaSettings();
     }
 
+    /** Overrides the brightness of the game with this percentage; saved, so it comes back the next time. */
     public static void setGammaPercent(double percent)
     {
-        gammaOverride = Math.max(0D, percent) / 100D;
+        BBSSettings.worldGammaPercent.set(percent);
+        BBSSettings.worldGammaOverride.set(true);
+        applyGammaSettings();
+    }
+
+    /** Makes the override be what the settings say, as at the start and when they are changed in the settings screen. */
+    public static void applyGammaSettings()
+    {
+        gammaOverride = BBSSettings.worldGammaOverride.get() ? Math.max(0D, BBSSettings.worldGammaPercent.get()) / 100D : -1D;
     }
 
     public static Double getGammaOverride()

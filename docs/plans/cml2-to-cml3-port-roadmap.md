@@ -486,7 +486,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Recording auto-capture (mobs / projectiles / conditions) | `recordingAutoCapture*`, `recordingMobCapture*` | Missing (see Block N) |
 | 🔳 | Recording camera preview future count | `recordingCameraPreviewFutureCount` | Missing |
 | ✅ | Recording pose transform overlays (2.2 naming) | `recordingPoseTransformOverlays` | Parity checked: 3.0 splits the one 2.2 setting into `transform_overlays` and `pose_overlays`, both with the same 0–42 range |
-| 🟨 | Shader / opacity / gamma world prefs | `shaderShadow*`, `worldGamma*`, `worldSunPathRotation`, `*OpacityFix` | Audited by key: missing in 3.0 `world_gamma_override`, `world_gamma_percent`, `world_sun_path_rotation` and `lod_shader_reload_fix`; `shader_shadow_opacity` was dropped on purpose (inert in 2.2); the Iris improvements group is in (not yet verified in game) |
+| 🟨 | Shader / opacity / gamma world prefs | `shaderShadow*`, `worldGamma*`, `worldSunPathRotation`, `*OpacityFix` | Audited by key: gamma done (`world_gamma_override` and `world_gamma_percent` in Appearance, saved; the World › Gamma menu of the menu bar writes them and the override is applied at start and when they change, `WorldControlHelper.applyGammaSettings`; in-game verification pending); still missing in 3.0 `world_sun_path_rotation` and `lod_shader_reload_fix`; `shader_shadow_opacity` was dropped on purpose (inert in 2.2); the Iris improvements group is in (not yet verified in game) |
 | 🔳 | Global assets path / enable | `globalAssetsEnabled`, `globalAssetsPath` | Missing |
 | 🔳 | UI font / font size / link UI scale | `uiFont`, `uiFontSize`, `linkUiScaleToGame` | Missing |
 | 🔳 | Presets grid prefs | `presetsGrid*` | Missing (see Block M) |

@@ -24,6 +24,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
+import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UIValueMap;
@@ -50,6 +51,9 @@ final class ClientSettingsBootstrap
     static void setupSettingsAndRegistries(TrackPresentationRegistry trackPresentations)
     {
         BBSSettings.language.postCallback((v, f) -> BBSModClient.reloadLanguage(BBSModClient.getLanguageKey()));
+        BBSSettings.worldGammaOverride.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
+        BBSSettings.worldGammaPercent.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
+        WorldControlHelper.applyGammaSettings();
         BBSSettings.shaderShadowDither.postCallback((v, f) ->
         {
             if (BBSRendering.isIrisPresent())

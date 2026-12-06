@@ -48,7 +48,7 @@ public final class SettingsOrganization
             new Subcategory("workspace", UIKeys.CONFIG_SUB_WORKSPACE, List.of(
                 "ui_scale", "tooltip_style", "task_bar_position", "force_qwerty",
                 "trackpad_increments", "trackpad_scrolling", "hsv_color_picker",
-                "favorite_colors", "recent_colors"
+                "favorite_colors", "recent_colors", "world_gamma_override", "world_gamma_percent"
             )),
             new Subcategory("models", UIKeys.CONFIG_SUB_MODELS, List.of(
                 "fov", "model_preview_mode", "preview_equipment", "apply_model_bone_filters",
