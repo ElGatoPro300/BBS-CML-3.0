@@ -927,6 +927,8 @@ public class UIKeys
     public static final IKey FORMS_CATEGORIES_MODELS = L10n.lang("bbs.ui.forms.categories.models");
     public static final IKey FORMS_CATEGORIES_PARTICLES = L10n.lang("bbs.ui.forms.categories.particles");
     public static final IKey FORMS_CATEGORIES_RECENT = L10n.lang("bbs.ui.forms.categories.recent");
+    public static final IKey MODEL_BLOCKS_CHROMA_SKY = L10n.lang("bbs.ui.model_blocks.chroma_sky");
+    public static final IKey MODEL_BLOCKS_CHROMA_SKY_TOOLTIP = L10n.lang("bbs.ui.model_blocks.chroma_sky-tooltip");
     public static final IKey FORMS_LIST_TAB_FAVORITES = L10n.lang("bbs.ui.forms.list.tab.favorites");
     public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_TO_FAVORITES = L10n.lang("bbs.ui.forms.categories.context.add_to_favorites");
     public static final IKey FORMS_CATEGORIES_CONTEXT_REMOVE_FROM_FAVORITES = L10n.lang("bbs.ui.forms.categories.context.remove_from_favorites");

@@ -198,7 +198,7 @@ flowchart TB
 | ✅ | Select / edit form + world transform + gizmo | `UIModelBlockPanel` | Present |
 | ✅ | Undo / redo for properties | 2.2 capture / 3.0 `ModelBlockUndoHandler` | Present |
 | 🔳 | Hitbox toggle | `ModelProperties.hitbox` | Missing |
-| 🔳 | Chroma sky | `chromaSky` | Missing |
+| ✅ | Chroma sky | `chromaSky` | Ported: model block property `chroma_sky` (saved with the block, toggle in the model block panel with undo); the block is still drawn while chroma sky hides the terrain. In-game verification pending |
 | 🔳 | Local lighting + light level | `localLighting`, `lightLevel` | Missing |
 | 🔳 | Hardness | `hardness` | Missing |
 | ✅ | Equipment: main/off hand + armor slots | item stacks on properties | Present (`ModelProperties` equipment, editor "Equipment" section; not yet verified in game) — see [armor-heads-iris-port-blueprint.md](../architecture/armor-heads-iris-port-blueprint.md) |
@@ -466,7 +466,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🟨 | UI layout preferences value | `ValueUILayoutPreferences` / `uiLayoutPreferences` | Existing `ValueEditorLayout` persists docks, splitters and all `UISection` expansion choices (`5f4b5f6`); other legacy preferences require mapping |
 | 🟨 | Dock layout persistence | `ValueEditorLayout` | Present; parity audit |
 | ✅ | Keystroke / cursor / mouse-button OSD | `enableKeystrokeRendering`, `enableCursorRendering`, `enableMouseButtonRendering` | Present (+ offset/mode) |
-| 🟨 | Chroma sky global settings | `chromaSky*` | Core, terrain, clouds and billboard present; `modelBlocks` not found |
+| ✅ | Chroma sky global settings | `chromaSky*` | Core, terrain, clouds and billboard were present; `chroma_sky.model_blocks` ported ("Render model blocks", off by default): when terrain is hidden it keeps every model block drawn and overrides the per-block toggle (`BBSRendering.shouldHideChromaBlockEntity`, `BlockEntityRenderDispatcherMixin`). 2.2's extra rule that the model / trigger editors keep the world visible behind their UI was not ported; in-game verification pending |
 | 🟨 | Favorite model forms + favorite form categories | `favoriteModelForms`, `favoriteFormCategoriesData` | Star set ported (`FormFavorites`, setting `favorite_model_forms` keyed by the lower-case model id, as 2.2's legacy key so its favorites carry over): "Add to / Remove from favorites" in the context menu of a model form, a star on the tile, and a Favorites card (`FavoriteFormSection`, after Recent, hidden while empty) that lists the starred model forms live from the model categories. 2.2's custom favorite categories (name / icon / colour) were not ported on purpose: the user categories of 3.0 cover them; in-game verification pending |
 | ✅ | Favorite / recent colors | `favoriteColors` (+ 3.0 `recentColors`) | `favoriteColors` (`ValueColors`) present; 3.0 added recent colors |
 | 🟨 | Model editor hover colors / alt-hover multi-color | `modelEditorHover*`, `modelEditorAltHover*` | Configurable model and gizmo highlight colors landed (`b86ce017`, `stencilHighlightColor`); the alt-hover multi-color set is not mapped |
