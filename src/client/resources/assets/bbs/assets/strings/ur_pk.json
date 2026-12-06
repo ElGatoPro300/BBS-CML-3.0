@@ -2034,6 +2034,8 @@
     "bbs.ui.forms.editors.label.background": "پس منظر",
     "bbs.ui.forms.editors.label.font": "فونٹ",
     "bbs.ui.forms.editors.label.label": "لیبل",
+    "bbs.ui.forms.editors.label.nametag": "نام ٹیگ",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "جب ہستی جھکتی ہے تو متن 0.5 بلاک نیچے آ جاتا ہے اور نام ٹیگ کی طرح تقریباً شفاف ہو جاتا ہے۔",
     "bbs.ui.forms.editors.label.shadow_color": "سائے کا رنگ",
     "bbs.ui.forms.editors.label.shadow_offset": "سائے کا اوف سیٹ",
     "bbs.ui.forms.editors.label.title": "لیبل کے اختیارات",

@@ -2034,6 +2034,8 @@
     "bbs.ui.forms.editors.label.background": "Arka plan",
     "bbs.ui.forms.editors.label.font": "Yazı tipi",
     "bbs.ui.forms.editors.label.label": "Etiket",
+    "bbs.ui.forms.editors.label.nametag": "İsim etiketi",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Varlık eğildiğinde metin 0,5 blok aşağı iner ve bir isim etiketi gibi neredeyse saydam olur.",
     "bbs.ui.forms.editors.label.shadow_color": "Gölge rengi",
     "bbs.ui.forms.editors.label.shadow_offset": "Gölge ötelemesi",
     "bbs.ui.forms.editors.label.title": "Etiket seçenekleri",

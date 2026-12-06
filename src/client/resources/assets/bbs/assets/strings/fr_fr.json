@@ -2034,6 +2034,8 @@
     "bbs.ui.forms.editors.label.background": "Arrière-plan",
     "bbs.ui.forms.editors.label.font": "Police",
     "bbs.ui.forms.editors.label.label": "Texte",
+    "bbs.ui.forms.editors.label.nametag": "Nametag",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Quand l'entité s'accroupit, le texte descend de 0,5 bloc et devient presque transparent, comme un nametag.",
     "bbs.ui.forms.editors.label.shadow_color": "Couleur de l'ombre",
     "bbs.ui.forms.editors.label.shadow_offset": "Décalage de l'ombre",
     "bbs.ui.forms.editors.label.title": "Options du texte",

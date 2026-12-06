@@ -2038,6 +2038,8 @@
     "bbs.ui.forms.editors.label.background": "Fondo",
     "bbs.ui.forms.editors.label.font": "Fuente",
     "bbs.ui.forms.editors.label.label": "Texto",
+    "bbs.ui.forms.editors.label.nametag": "Etiqueta de nombre",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Cuando la entidad se agacha, el texto baja 0,5 bloques y se vuelve casi transparente, como una etiqueta de nombre.",
     "bbs.ui.forms.editors.label.shadow_color": "Color de sombra",
     "bbs.ui.forms.editors.label.shadow_offset": "Desplazamiento de sombra",
     "bbs.ui.forms.editors.label.title": "Opciones de texto",

@@ -2034,6 +2034,8 @@
     "bbs.ui.forms.editors.label.background": "Hintergrund",
     "bbs.ui.forms.editors.label.font": "Schriftart",
     "bbs.ui.forms.editors.label.label": "Text",
+    "bbs.ui.forms.editors.label.nametag": "Namensschild",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Wenn die Entität schleicht, sinkt der Text um 0,5 Blöcke und wird fast durchsichtig, wie ein Namensschild.",
     "bbs.ui.forms.editors.label.shadow_color": "Schattenfarbe",
     "bbs.ui.forms.editors.label.shadow_offset": "Schatten Versatz",
     "bbs.ui.forms.editors.label.title": "Text Optionen",

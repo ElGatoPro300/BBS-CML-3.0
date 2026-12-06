@@ -2034,6 +2034,8 @@
     "bbs.ui.forms.editors.label.background": "Háttér",
     "bbs.ui.forms.editors.label.font": "Betűtípus",
     "bbs.ui.forms.editors.label.label": "Címke",
+    "bbs.ui.forms.editors.label.nametag": "Névtábla",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Amikor az entitás lopakodik, a szöveg 0,5 blokkal lejjebb kerül, és szinte átlátszóvá válik, mint egy névtábla.",
     "bbs.ui.forms.editors.label.shadow_color": "Árnyék szín",
     "bbs.ui.forms.editors.label.shadow_offset": "Árnyék eltolás",
     "bbs.ui.forms.editors.label.title": "Címke opciók",

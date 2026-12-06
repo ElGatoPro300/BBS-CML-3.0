@@ -2038,6 +2038,8 @@
     "bbs.ui.forms.editors.label.background": "Background",
     "bbs.ui.forms.editors.label.font": "Font",
     "bbs.ui.forms.editors.label.label": "Label",
+    "bbs.ui.forms.editors.label.nametag": "Name tag",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "When the entity sneaks, the text moves down 0.5 blocks and becomes almost transparent, like a name tag.",
     "bbs.ui.forms.editors.label.shadow_color": "Shadow color",
     "bbs.ui.forms.editors.label.shadow_offset": "Shadow offset",
     "bbs.ui.forms.editors.label.title": "Label options",

@@ -2034,6 +2034,8 @@
     "bbs.ui.forms.editors.label.background": "배경",
     "bbs.ui.forms.editors.label.font": "글꼴",
     "bbs.ui.forms.editors.label.label": "라벨",
+    "bbs.ui.forms.editors.label.nametag": "이름표",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "엔티티가 웅크리면 텍스트가 0.5블록 내려가고 이름표처럼 거의 투명해집니다.",
     "bbs.ui.forms.editors.label.shadow_color": "그림자 색상",
     "bbs.ui.forms.editors.label.shadow_offset": "그림자 오프셋",
     "bbs.ui.forms.editors.label.title": "라벨 옵션",

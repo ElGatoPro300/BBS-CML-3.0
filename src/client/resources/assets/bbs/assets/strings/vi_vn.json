@@ -2034,6 +2034,8 @@
     "bbs.ui.forms.editors.label.background": "Nền",
     "bbs.ui.forms.editors.label.font": "Phông chữ",
     "bbs.ui.forms.editors.label.label": "Nhãn",
+    "bbs.ui.forms.editors.label.nametag": "Thẻ tên",
+    "bbs.ui.forms.editors.label.nametag_tooltip": "Khi thực thể ngồi xuống, văn bản hạ xuống 0,5 khối và gần như trong suốt, giống thẻ tên.",
     "bbs.ui.forms.editors.label.shadow_color": "Màu bóng",
     "bbs.ui.forms.editors.label.shadow_offset": "Độ lệch bóng",
     "bbs.ui.forms.editors.label.title": "Tùy chọn nhãn",
