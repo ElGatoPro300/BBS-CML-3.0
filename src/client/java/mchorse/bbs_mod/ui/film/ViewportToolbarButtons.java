@@ -27,6 +27,7 @@ public final class ViewportToolbarButtons
             case ValueViewportToolbar.PERSPECTIVE -> Icons.CAMERA;
             case ValueViewportToolbar.RECORD_REPLAY -> Icons.SPHERE;
             case ValueViewportToolbar.RECORD_VIDEO -> Icons.VIDEO_CAMERA;
+            case ValueViewportToolbar.RENDER_QUEUE -> Icons.FILM;
             default -> Icons.GEAR;
         };
     }
@@ -46,6 +47,7 @@ public final class ViewportToolbarButtons
             case ValueViewportToolbar.PERSPECTIVE -> UIKeys.FILM_CONTROLLER_KEYS_CHANGE_CAMERA_MODE;
             case ValueViewportToolbar.RECORD_REPLAY -> UIKeys.FILM_REPLAY_RECORD;
             case ValueViewportToolbar.RECORD_VIDEO -> UIKeys.CAMERA_TOOLTIPS_RECORD;
+            case ValueViewportToolbar.RENDER_QUEUE -> UIKeys.FILM_OPEN_RENDER_QUEUE;
             default -> IKey.constant(id);
         };
     }

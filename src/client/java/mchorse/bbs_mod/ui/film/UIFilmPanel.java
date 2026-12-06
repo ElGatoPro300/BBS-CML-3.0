@@ -821,6 +821,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.documentController.fillDefaultData(data);
     }
 
+    public void openRenderQueueOverlay()
+    {
+        UIOverlay.addOverlay(this.getContext(), new UIRenderQueueOverlayPanel(this), 500, 0.65F);
+    }
+
     @Override
     public void fill(Film data)
     {

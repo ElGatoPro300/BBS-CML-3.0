@@ -72,6 +72,7 @@ final class FilmViewportStrip
         this.buttons.put(ValueViewportToolbar.PERSPECTIVE, preview.perspective);
         this.buttons.put(ValueViewportToolbar.RECORD_REPLAY, preview.recordReplay);
         this.buttons.put(ValueViewportToolbar.RECORD_VIDEO, preview.recordVideo);
+        this.buttons.put(ValueViewportToolbar.RENDER_QUEUE, preview.renderQueue);
     }
 
     /** Whether the button is in the strip, so something can be drawn around it. */

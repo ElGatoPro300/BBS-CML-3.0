@@ -750,6 +750,14 @@ public class UIKeys
     public static final IKey FILM_RECORDING_NO_FILM = L10n.lang("bbs.ui.film.recording_no_film");
     public static final IKey FILM_RECORDING_NO_REPLAY = L10n.lang("bbs.ui.film.recording_no_replay");
     public static final IKey FILM_TOGGLE_SHADERS = L10n.lang("bbs.ui.film.toggle_shaders");
+    public static final IKey FILM_OPEN_RENDER_QUEUE = L10n.lang("bbs.ui.film.open_render_queue");
+    public static final IKey RENDER_QUEUE_TITLE = L10n.lang("bbs.ui.render_queue.title");
+    public static final IKey RENDER_QUEUE_ADD = L10n.lang("bbs.ui.render_queue.add");
+    public static final IKey RENDER_QUEUE_REMOVE = L10n.lang("bbs.ui.render_queue.remove");
+    public static final IKey RENDER_QUEUE_RENDER = L10n.lang("bbs.ui.render_queue.render");
+    public static final IKey RENDER_QUEUE_NO_PREVIEW = L10n.lang("bbs.ui.render_queue.no_preview");
+    public static final IKey RENDER_QUEUE_PICK_TITLE = L10n.lang("bbs.ui.render_queue.pick.title");
+    public static final IKey RENDER_QUEUE_LOAD_ERROR = L10n.lang("bbs.ui.render_queue.load_error");
     public static final IKey FILM_OPEN_SCREENSHOTS = L10n.lang("bbs.ui.film.open_screenshots");
     public static final IKey GENERAL_BROWSE_FOLDER = L10n.lang("bbs.ui.general.browse_folder");
     public static final IKey FILM_GIZMO_SCREEN_CLIPS = L10n.lang("bbs.config.gizmos.screen_clip_gizmo-comment");

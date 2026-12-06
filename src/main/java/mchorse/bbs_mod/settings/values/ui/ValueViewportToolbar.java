@@ -27,6 +27,7 @@ public class ValueViewportToolbar extends BaseValue implements IIconToolbarValue
     public static final String PERSPECTIVE = "perspective";
     public static final String RECORD_REPLAY = "record_replay";
     public static final String RECORD_VIDEO = "record_video";
+    public static final String RENDER_QUEUE = "render_queue";
 
     public static final List<String> DEFAULT_ORDER = Collections.unmodifiableList(Arrays.asList(
         HIDE_OVERLAYS,
@@ -39,7 +40,8 @@ public class ValueViewportToolbar extends BaseValue implements IIconToolbarValue
         CONTROL,
         PERSPECTIVE,
         RECORD_REPLAY,
-        RECORD_VIDEO
+        RECORD_VIDEO,
+        RENDER_QUEUE
     ));
 
     private final List<String> order = new ArrayList<>(DEFAULT_ORDER);

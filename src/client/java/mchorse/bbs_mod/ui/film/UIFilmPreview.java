@@ -80,6 +80,7 @@ public class UIFilmPreview extends UIElement
     public UIIcon perspective;
     public UIIcon recordReplay;
     public UIIcon recordVideo;
+    public UIIcon renderQueue;
     public UIIcon shaders;
     private final FilmViewportStrip strip;
     private final TimelineInteractionController interactions = new TimelineInteractionController();
@@ -198,6 +199,8 @@ public class UIFilmPreview extends UIElement
             });
         });
         this.recordVideo.tooltip(UIKeys.CAMERA_TOOLTIPS_RECORD);
+        this.renderQueue = new UIIcon(Icons.FILM, (b) -> this.panel.openRenderQueueOverlay());
+        this.renderQueue.tooltip(UIKeys.FILM_OPEN_RENDER_QUEUE);
         this.recordVideo.context((menu) ->
         {
             menu.action(Icons.CAMERA, UIKeys.FILM_SCREENSHOT, () ->

@@ -220,7 +220,7 @@ flowchart TB
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
-| 🔳 | Render queue overlay + list | `UIRenderQueueOverlayPanel`, `UIRenderQueueList` | Missing |
+| ✅ | Render queue overlay + list | `UIRenderQueueOverlayPanel`, `UIRenderQueueList`, `UIFilmPickerOverlayPanel` | Ported (`RenderQueue` domain, `FilmRenderQueueRunner`, overlay, list, picker); in-game verification pending; see "Render queue analysis" below Block K |
 | 🔳 | Cross-world film scanner / loader / browser | `CrossWorldFilm*`, `UIWorldFilmsBrowserPanel` | Missing |
 | 🔳 | World list grid (cross-world chrome) | `UIWorldListGrid` | Missing |
 | 🟨 | Project zip / asset pack import-export / home DnD | home flows | Audit 3.0 home / open-asset |
@@ -285,11 +285,11 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
 | ✅ | Configurable **viewport toolbar** (order + hide) | `ValueViewportToolbar`, `ViewportToolbarButtons` | Order and hide, from the settings and the strip (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)) |
-| ✅ | Preview icon strip (playback, teleport, flight, control, perspective, record replay/video, onion) | Same + `UIFilmPreview` | Reorderable and hideable `FilmViewportStrip` (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)); render queue button waits for Block H |
+| ✅ | Preview icon strip (playback, teleport, flight, control, perspective, record replay/video, onion) | Same + `UIFilmPreview` | Reorderable and hideable `FilmViewportStrip` (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)); render queue button added with the render queue; in-game verification pending |
 | ✅ | Viewport: **hide overlays** button | `HIDE_OVERLAYS` | Hides the guides; the audio waveform and actor name of 2.2 do not exist in the 3.0 viewport (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)) |
 | ✅ | Viewport: **toggle shaders** button | `TOGGLE_SHADERS` | Part of the configurable strip (TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)) |
 | ✅ | Viewport: **restore blocks** button | `RESTORE_BLOCKS` | TB10; in-game verification pending — [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md) |
-| 🔳 | Viewport: **render queue** button | `RENDER_QUEUE` | Not on 3.0 strip (also Block H) |
+| ✅ | Viewport: **render queue** button | `RENDER_QUEUE` | Last button of the strip by default (`render_queue`); in-game verification pending |
 | ❌ | Viewport toolbar **horizontal** preference | `editorGizmoToolbarHorizontal` pattern / viewport prefs | 2.2 has no such preference for this strip (only for the gizmo bar) |
 | ✅ | Configurable **gizmo toolbar** (order + hide) | `ValueGizmoToolbar`, `GizmoToolbarButtons`, `FilmGizmoToolbar` | Done (G4 Value + G7 film strip) — [`form-gizmo-toolbar-port-plan.md`](form-gizmo-toolbar-port-plan.md) |
 | ✅ | Gizmo toolbar: move / scale / rotate / combined modes | `MOVE`, `SCALE`, `ROTATE`, `COMBINED` | Shared `GizmoDrawMode` + form (G5) + film (G7) strips |
@@ -308,9 +308,9 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Placement gizmo 2D (image/subtitle overlays) | 2.2 placeables / 3.0 `ui/film/gizmo/*` | Present (3.0 peel) |
 | ✅ | Onion skin UI | `UIOnionSkinContextMenu` | Same menu as 2.2 (enable, previous / next frames and colours, all, group), opened from the preview strip icon, highlighted while active; the configurable-toolbar entry is tracked in the toolbar rows |
 | 🔳 | Film status / HUD chrome | `UIFilmStatusIcons` (2.2) | Missing |
-| 🔳 | World films browser panel | `UIWorldFilmsBrowserPanel` | Missing (also Block H) |
+| ⏸ | World films browser panel | `UIWorldFilmsBrowserPanel` | Paused until further notice (also Block H); only the domain `WorldFilmScanner` exists |
 | 🔳 | Film mosaic grid | `UIFilmMosaicGrid` | Missing (3.0 home mosaic is different) |
-| 🔳 | Film picker overlay | `UIFilmPickerOverlayPanel` | Missing (open-asset / home partially cover pick flows) |
+| ✅ | Film picker overlay | `UIFilmPickerOverlayPanel` | Ported for the render queue (searchable list of the world's films); in-game verification pending |
 | 🟨 | Film move overlay | `UIFilmMoveOverlayPanel` | Present in 3.0; parity check |
 | 🟨 | Film details / export / player-settings overlays | 3.0 `UIFilmDetails*`, `UIExportMovie*`, `UIFilmPlayerSettings*` | Present; compare 2.2 set |
 | ✅ | Film log overlay | `UIFilmLogOverlayPanel` (2.2) | `UIFilmWorkLogOverlay` (time-spent log of the film), opened from `UIMenuBar` |
@@ -319,6 +319,37 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | 🟨 | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Present; not the same as timeline toolbar |
 | 🟨 | Clip timeline editors | `UIClipsPanel`, clip UI classes | Shared transform controls, responsive horizontal/vertical properties, inventory slots and persisted sections landed (`ee270b1`, `5f4b5f6`); legacy toolbar/tool parity remains open |
 | 🟨 | Replay timeline editor shell | `UIReplaysEditor` | Present; see Block N for overlays |
+
+#### Render queue analysis (2.2 → 3.0, ported; in-game verification pending)
+
+**What 2.2 does.** A viewport-strip button (`RENDER_QUEUE` id in `ValueViewportToolbar`, `Icons.FILM`, tooltip `FILM_OPEN_RENDER_QUEUE`) calls `UIFilmPanel.openRenderQueueOverlay()`, which opens `UIRenderQueueOverlayPanel` (500 wide, 0.65 high). The overlay has:
+
+- `UIRenderQueueList`: a `UIList<String>` of film names, kept in insertion order (`sortElements()` false), rows shown as `1. name`.
+- Add / remove icon buttons. Add opens `UIFilmPickerOverlayPanel` (a `UISearchList` over a `UIDataPathList` filled with `UIDataUtils.requestNames(ContentType.FILMS, ...)`; picking a non-folder path calls back with its name). Duplicates are ignored.
+- A preview area that draws the current `BBSRendering.getTexture()` at the video aspect ratio (or "no preview" text).
+- A Render button: does nothing on an empty queue; warns with `GENERAL_FFMPEG_ERROR_DESCRIPTION` if `FFMpegUtils.checkFFMPEG()` fails; otherwise closes the overlay and renders the films one after another.
+
+**How the chain works.** `renderNext(remaining)` takes the first name, loads it with `ContentType.FILMS.getRepository().load(name, ...)`, calls `panel.fill(film)`, sets `panel.recorder.onStop = () -> renderNext(remaining)` and starts `recorder.startRecordingAfterLoad(film.camera.calculateDuration(), BBSRendering.getTexture(), 60)` (60 ticks of warmup so the replay entities and assets load). `UIFilmRecorder.stop()` runs `onStop` on the next render tick (`postRunnable`) after stopping the recorder, and clears it. The queue lives only in the overlay: it is not saved and the strip button state is not persisted anywhere.
+
+**What 3.0 already has.** `UIFilmRecorder` (`startRecording(duration, id, w, h)`, `stop()`, `resetReplays`), `UIFilmPanel.fill(Film)`, the repository `load(...)`, `FFMpegUtils.checkFFMPEG()`, `BBSRendering` texture and size, `UIDataUtils`-style name requests, and `FilmViewportStrip` / `ViewportToolbarButtons` with their ids.
+
+**What is missing, so what to port.**
+
+1. `ValueViewportToolbar.RENDER_QUEUE = "render_queue"` (added to the default list, so old saved orders get it appended) plus the entry in `ViewportToolbarButtons` (icon, tooltip) and the button in `FilmViewportStrip` / `UIFilmPreview`.
+2. `UIFilmRecorder`: the `onStop` hook and `startRecordingAfterLoad(duration, id, w, h, warmup)` (3.0 has only the immediate `startRecording`, no warmup ticks); `stop()` must also run `onStop`, and a stop during warmup must clean up.
+3. The overlay and list (`UIRenderQueueOverlayPanel`, `UIRenderQueueList`) and the film picker, rebuilt as 3.0 classes: the overlay stays a thin orchestrator and the chain logic goes to a small zero-UI class (queue + "next film" step), so it can be checked as plain Java.
+4. Strings: the 9 keys `bbs.ui.film.open_render_queue` and `bbs.ui.render_queue.*` exist in the 2.2 language files of all 22 languages and can be reused (`add.title` and `add.message` are unused by 2.2's overlay, so they can be left out).
+
+**Port result.** Done as listed above, with these 3.0 differences: the chain is `FilmRenderQueueRunner` over the pure `RenderQueue`; `UIFilmRecorder` got `onFinish`, `warmupMs` (the 60 ticks become a 3 s wait that joins the video delay setting, whichever is longer) and `cancel()` (manual cancel, drops the chain) next to `stop()`; a film that fails to load stops the queue with a message naming it (new key `render_queue.load_error`, 22 languages); a film with no camera clips is skipped. The edited film is still replaced and not restored, and the queue is not saved.
+
+**Limits of 2.2 (kept in mind while porting)** (2.2 behaviour, probably worth improving):
+
+- If one film fails to load, the chain stops silently; the user is not told which film failed.
+- Stopping a render by hand runs `onStop` too (`stop()` is the same path), so the chain moves on to the next film instead of ending; there is no way to cancel the whole queue. Stopping during warmup does not run it, which ends the chain.
+  **Decided:** in 3.0 a manual cancel empties the queue (also during warmup) and only the natural end of a recording moves on to the next film.
+- The queue is not remembered: it is empty every time the overlay opens.
+- All films render with the current video settings and the 60-tick warmup, with no per-film settings.
+- The film being edited is replaced by each queued film (`panel.fill`), and nothing restores it at the end.
 
 ### 🔳 Block L — Dashboard / shell extras (2.2 chrome outside film)
 
