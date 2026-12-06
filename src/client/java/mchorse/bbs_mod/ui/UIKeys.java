@@ -929,6 +929,10 @@ public class UIKeys
     public static final IKey FORMS_CATEGORIES_RECENT = L10n.lang("bbs.ui.forms.categories.recent");
     public static final IKey MODEL_BLOCKS_CHROMA_SKY = L10n.lang("bbs.ui.model_blocks.chroma_sky");
     public static final IKey MODEL_BLOCKS_CHROMA_SKY_TOOLTIP = L10n.lang("bbs.ui.model_blocks.chroma_sky-tooltip");
+    public static final IKey SCENE_REPLAYS_CONTEXT_MORE_OPTIONS = L10n.lang("bbs.ui.scene.replays.context.more_options");
+    public static final IKey CONFIG_GENERAL_COMPACTED_OPTIONS_DEFAULT = L10n.lang("bbs.config.replays.compacted_options.default");
+    public static final IKey CONFIG_GENERAL_COMPACTED_OPTIONS_SEPARATED = L10n.lang("bbs.config.replays.compacted_options.separated");
+    public static final IKey CONFIG_GENERAL_COMPACTED_OPTIONS_COMPACTED = L10n.lang("bbs.config.replays.compacted_options.compacted");
     public static final IKey FORMS_LIST_TAB_FAVORITES = L10n.lang("bbs.ui.forms.list.tab.favorites");
     public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_TO_FAVORITES = L10n.lang("bbs.ui.forms.categories.context.add_to_favorites");
     public static final IKey FORMS_CATEGORIES_CONTEXT_REMOVE_FROM_FAVORITES = L10n.lang("bbs.ui.forms.categories.context.remove_from_favorites");

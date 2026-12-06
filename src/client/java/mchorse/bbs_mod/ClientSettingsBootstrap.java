@@ -77,6 +77,12 @@ final class ClientSettingsBootstrap
             UIKeys.CONFIG_EDITOR_DISPLAY_TIME_FRAMES
         );
 
+        BBSSettings.replayContextOptions.modes(
+            UIKeys.CONFIG_GENERAL_COMPACTED_OPTIONS_DEFAULT,
+            UIKeys.CONFIG_GENERAL_COMPACTED_OPTIONS_SEPARATED,
+            UIKeys.CONFIG_GENERAL_COMPACTED_OPTIONS_COMPACTED
+        );
+
         BBSSettings.replayHudPosition.modes(
             UIKeys.ENGINE_KEYSTROKES_POSITION_TOP_LEFT,
             UIKeys.ENGINE_KEYSTROKES_POSITION_TOP_RIGHT,
