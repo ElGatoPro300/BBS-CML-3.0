@@ -311,12 +311,12 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ⏸ | World films browser panel | `UIWorldFilmsBrowserPanel` | Paused until further notice (also Block H); only the domain `WorldFilmScanner` exists |
 | ✅ | Film mosaic grid | `UIFilmMosaicGrid` | Not ported on purpose: 2.2 drew it on the film panel's own home page, which 3.0 no longer has. Covered by the dashboard grids with film thumbnails, folders, search and list / mosaic toggle: `SelectionListingView` (home) and `OpenAssetListingView` + `OpenAssetMosaic` (open asset). In-game parity check pending (selection, double click, remembering the view) |
 | ✅ | Film picker overlay | `UIFilmPickerOverlayPanel` | Ported for the render queue (searchable list of the world's films); in-game verification pending |
-| 🟨 | Film move overlay | `UIFilmMoveOverlayPanel` | Present in 3.0; parity check |
-| 🟨 | Film details / export / player-settings overlays | 3.0 `UIFilmDetails*`, `UIExportMovie*`, `UIFilmPlayerSettings*` | Present; compare 2.2 set |
+| ✅ | Film move overlay | `UIFilmMoveOverlayPanel` | Parity checked: the 3.0 file is identical to 2.2 |
+| ✅ | Film details / export / player-settings overlays | 3.0 `UIFilmDetails*`, `UIExportMovie*`, `UIFilmPlayerSettings*` | Parity checked: 2.2 has no details or player-settings overlay and draws its export progress inside `UIFilmRecorder`, so 3.0 is a superset |
 | ✅ | Film log overlay | `UIFilmLogOverlayPanel` (2.2) | `UIFilmWorkLogOverlay` (time-spent log of the film), opened from `UIMenuBar` |
-| 🟨 | Screenplay / audio player in film | `ui/film/screenplay/UIAudioPlayer` | Present; confirm full screenplay suite |
+| ✅ | Screenplay / audio player in film | `ui/film/screenplay/UIAudioPlayer` | Parity checked: 2.2 has only `UIAudioPlayer` there, and 3.0's is the same plus a null guard; the microphone recorder (`ui/film/audio`) is a larger 3.0 redesign |
 | ✅ | Film recorder + video settings entry points | `UIFilmRecorder` | Present |
-| 🟨 | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Present; not the same as timeline toolbar |
+| 🟨 | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Same key and cycler; 3.0 registers it without 2.2's `allowShift()` (reverse with Shift may not fire) and without the not-flying `active` guard; check in game |
 | 🟨 | Clip timeline editors | `UIClipsPanel`, clip UI classes | Shared transform controls, responsive horizontal/vertical properties, inventory slots and persisted sections landed (`ee270b1`, `5f4b5f6`); legacy toolbar/tool parity remains open |
 | 🟨 | Replay timeline editor shell | `UIReplaysEditor` | Present; see Block N for overlays |
 
