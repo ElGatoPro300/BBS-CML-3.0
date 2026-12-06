@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "Tick",
     "bbs.config.editor.duration": "Durasi klip",
     "bbs.config.editor.duration-comment": "Berapa durasi default dari klip kamera (dalam tick)",
+    "bbs.config.editor.film_status_icons": "Ikon status film",
+    "bbs.config.editor.film_status_icons-comment": "Menampilkan peringatan jarak adegan, sakelar loop, dan tombol simpan sebagai ikon di ujung kanan bilah menu saat film dibuka. Jika dimatikan, notifikasi klasik ditampilkan sebagai gantinya",
     "bbs.config.editor.flight_free_look": "Pandangan bebas saat terbang",
     "bbs.config.editor.flight_free_look-comment": "Saat diaktifkan, Anda dapat melihat sekitar dalam mode terbang tanpa menahan tombol mouse",
     "bbs.config.editor.guides_color": "Warna panduan",

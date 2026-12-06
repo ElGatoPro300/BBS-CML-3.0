@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "Ticks",
     "bbs.config.editor.duration": "Duração de Clipes",
     "bbs.config.editor.duration-comment": "Define qual é a duração padrão de um clipe de câmera (em ticks)",
+    "bbs.config.editor.film_status_icons": "Ícones de estado do filme",
+    "bbs.config.editor.film_status_icons-comment": "Mostra o aviso de cena distante, o interruptor de ciclo e o botão de guardar como ícones na extremidade direita da barra de menus enquanto um filme está aberto. Se desativado, as notificações clássicas são mostradas no lugar",
     "bbs.config.editor.flight_free_look": "Olhar livre em voo",
     "bbs.config.editor.flight_free_look-comment": "Quando ativado, permite olhar em redor no modo de voo sem manter premidos os botões do rato",
     "bbs.config.editor.guides_color": "Cor das Guias",

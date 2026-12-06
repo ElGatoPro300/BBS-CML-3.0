@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "טיקים",
     "bbs.config.editor.duration": "משך קליפ",
     "bbs.config.editor.duration-comment": "מהו משך ברירת המחדל של קליפ מצלמה (בתיקיות)",
+    "bbs.config.editor.film_status_icons": "סמלי מצב הסרט",
+    "bbs.config.editor.film_status_icons-comment": "מציג את אזהרת מרחק הסצנה, מתג הלולאה וכפתור השמירה כסמלים בקצה הימני של שורת התפריטים בזמן שסרט פתוח. כשהאפשרות כבויה, מוצגות במקומם ההתראות הקלאסיות",
     "bbs.config.editor.flight_free_look": "מבט חופשי בטיסה",
     "bbs.config.editor.flight_free_look-comment": "כאשר האפשרות מופעלת, ניתן להביט סביב במצב טיסה בלי להחזיק את לחצני העכבר לחוצים",
     "bbs.config.editor.guides_color": "צבע מנחה",

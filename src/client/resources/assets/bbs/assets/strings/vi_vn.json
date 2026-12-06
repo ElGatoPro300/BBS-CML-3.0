@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "Tick",
     "bbs.config.editor.duration": "Thời lượng clip",
     "bbs.config.editor.duration-comment": "Thời lượng mặc định của một clip máy ảnh (đơn vị: tick, 20 tick = 1 giây)",
+    "bbs.config.editor.film_status_icons": "Biểu tượng trạng thái phim",
+    "bbs.config.editor.film_status_icons-comment": "Hiển thị cảnh báo khoảng cách cảnh, công tắc lặp và nút lưu dưới dạng biểu tượng ở đầu bên phải thanh menu khi đang mở phim. Khi tắt, các thông báo cổ điển sẽ hiển thị thay thế",
     "bbs.config.editor.flight_free_look": "Nhìn tự do khi bay",
     "bbs.config.editor.flight_free_look-comment": "Khi bật, có thể nhìn xung quanh ở chế độ bay mà không cần giữ nút chuột",
     "bbs.config.editor.guides_color": "Màu hướng dẫn",

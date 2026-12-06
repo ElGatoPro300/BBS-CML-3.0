@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "Ticks",
     "bbs.config.editor.duration": "Clip duration",
     "bbs.config.editor.duration-comment": "What is default duration of a camera clip (in ticks)",
+    "bbs.config.editor.film_status_icons": "Film status icons",
+    "bbs.config.editor.film_status_icons-comment": "Shows the scene distance warning, the loop switch and the save button as icons at the right end of the menu bar while a film is open. When off, the classic notifications are shown instead",
     "bbs.config.editor.flight_free_look": "Flight free look",
     "bbs.config.editor.flight_free_look-comment": "When enabled, you can look around in flight mode without holding mouse buttons",
     "bbs.config.editor.guides_color": "Guides color",

@@ -100,7 +100,7 @@ public final class SettingsOrganization
                 "center_lines", "crosshair", "viewport_toolbar"
             )),
             new Subcategory("layout", UIKeys.CONFIG_SUB_EDITOR_LAYOUT, List.of(
-                "layout", "periodic_save", "minutes_backup"
+                "layout", "periodic_save", "minutes_backup", "film_status_icons"
             ))
         )),
         Map.entry("video", List.of(

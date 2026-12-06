@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "Ticks",
     "bbs.config.editor.duration": "Clip Länge",
     "bbs.config.editor.duration-comment": "Was ist die Standardlänge für einen Kamera Clip (in Ticks)",
+    "bbs.config.editor.film_status_icons": "Film-Statussymbole",
+    "bbs.config.editor.film_status_icons-comment": "Zeigt die Warnung zur Szenenentfernung, den Schleifenschalter und die Speichern-Schaltfläche als Symbole am rechten Ende der Menüleiste an, solange ein Film geöffnet ist. Wenn deaktiviert, werden stattdessen die klassischen Benachrichtigungen angezeigt",
     "bbs.config.editor.flight_free_look": "Freies Umschauen im Flug",
     "bbs.config.editor.flight_free_look-comment": "Wenn aktiviert, kannst du dich im Flugmodus ohne gedrückte Maustasten umsehen",
     "bbs.config.editor.guides_color": "Hilfen Farbe",

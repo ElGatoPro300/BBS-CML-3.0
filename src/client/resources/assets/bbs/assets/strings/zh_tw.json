@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "刻 (Ticks)",
     "bbs.config.editor.duration": "剪輯持續時間",
     "bbs.config.editor.duration-comment": "相機剪輯的默認持續時間（以「刻」為單位）",
+    "bbs.config.editor.film_status_icons": "影片狀態圖示",
+    "bbs.config.editor.film_status_icons-comment": "開啟影片時，在選單列右端以圖示形式顯示場景距離警告、循環開關和儲存按鈕。關閉後將改為顯示傳統通知",
     "bbs.config.editor.flight_free_look": "飛行自由視角",
     "bbs.config.editor.flight_free_look-comment": "啟用後，可在飛行模式下不必按住滑鼠鍵即可四處查看",
     "bbs.config.editor.guides_color": "參考線顏色",

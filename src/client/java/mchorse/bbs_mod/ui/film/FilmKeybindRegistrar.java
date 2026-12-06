@@ -70,7 +70,11 @@ public final class FilmKeybindRegistrar
         panel.keys().register(Keys.LOOPING, () ->
         {
             BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get());
-            panel.getContext().notifyInfo(UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TOGGLE_NOTIFICATION);
+
+            if (!UIFilmStatusIcons.isActive(panel))
+            {
+                panel.getContext().notifyInfo(UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TOGGLE_NOTIFICATION);
+            }
         }).active(active).category(looping);
         panel.keys().register(Keys.LOOPING_SET_MIN, () -> host.cameraEditor().clips.setLoopMin()).active(active).category(looping);
         panel.keys().register(Keys.LOOPING_SET_MAX, () -> host.cameraEditor().clips.setLoopMax()).active(active).category(looping);

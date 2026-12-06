@@ -307,7 +307,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Fullscreen playback bar | `UIFilmFullscreenPlaybackBar` | Present |
 | ✅ | Placement gizmo 2D (image/subtitle overlays) | 2.2 placeables / 3.0 `ui/film/gizmo/*` | Present (3.0 peel) |
 | ✅ | Onion skin UI | `UIOnionSkinContextMenu` | Same menu as 2.2 (enable, previous / next frames and colours, all, group), opened from the preview strip icon, highlighted while active; the configurable-toolbar entry is tracked in the toolbar rows |
-| 🔳 | Film status / HUD chrome | `UIFilmStatusIcons` (2.2) | Missing |
+| ✅ | Film status / HUD chrome | `UIFilmStatusIcons` (2.2) | Ported (`UIFilmStatusIcons`, `film_status_icons` setting, on by default): scene-distance warning, loop switch and save button at the right end of the menu bar (3.0 has no document tab bar). Off brings back the toasts (scene far, loop shortcut, saved); on suppresses them. The save icon shows saved / unsaved and flashes green on a save; in-game verification pending |
 | ⏸ | World films browser panel | `UIWorldFilmsBrowserPanel` | Paused until further notice (also Block H); only the domain `WorldFilmScanner` exists |
 | 🔳 | Film mosaic grid | `UIFilmMosaicGrid` | Missing (3.0 home mosaic is different) |
 | ✅ | Film picker overlay | `UIFilmPickerOverlayPanel` | Ported for the render queue (searchable list of the world's films); in-game verification pending |

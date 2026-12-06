@@ -811,9 +811,15 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
             if (context != null)
             {
-                context.notifySuccess(UIKeys.PANELS_SAVED_NOTIFICATION.format(this.data.getId()));
+                this.notifySaved(context);
             }
         }
+    }
+
+    /** Tells the user the document was saved; a panel can show it its own way. */
+    protected void notifySaved(UIContext context)
+    {
+        context.notifySuccess(UIKeys.PANELS_SAVED_NOTIFICATION.format(this.data.getId()));
     }
 
     public void save()
@@ -920,7 +926,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
                 else
                 {
                     this.save();
-                    context.notifySuccess(UIKeys.PANELS_SAVED_NOTIFICATION.format(this.data.getId()));
+                    this.notifySaved(context);
                 }
             }
         }

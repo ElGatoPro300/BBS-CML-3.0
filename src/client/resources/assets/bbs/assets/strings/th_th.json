@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "ทิก",
     "bbs.config.editor.duration": "ระยะเวลาของคลิป",
     "bbs.config.editor.duration-comment": "ระยะเวลามาตรฐานของคลิปกล้อง (ในหน่วยติ๊ก)",
+    "bbs.config.editor.film_status_icons": "ไอคอนสถานะภาพยนตร์",
+    "bbs.config.editor.film_status_icons-comment": "แสดงคำเตือนระยะห่างของฉาก สวิตช์เล่นวนซ้ำ และปุ่มบันทึกเป็นไอคอนที่ปลายด้านขวาของแถบเมนูขณะเปิดภาพยนตร์ เมื่อปิด จะแสดงการแจ้งเตือนแบบเดิมแทน",
     "bbs.config.editor.flight_free_look": "มองอิสระในโหมดบิน",
     "bbs.config.editor.flight_free_look-comment": "เมื่อเปิดใช้ คุณสามารถมองรอบๆ ในโหมดบินได้โดยไม่ต้องกดปุ่มเมาส์ค้าง",
     "bbs.config.editor.guides_color": "สีของแนวเส้น",

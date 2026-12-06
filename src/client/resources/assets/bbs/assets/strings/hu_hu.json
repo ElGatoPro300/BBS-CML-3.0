@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "Tickek",
     "bbs.config.editor.duration": "Klip időtartama",
     "bbs.config.editor.duration-comment": "Mi legyen a kamera klip alapértelmezett időtartama (tick-ben megadva).",
+    "bbs.config.editor.film_status_icons": "Film állapotikonjai",
+    "bbs.config.editor.film_status_icons-comment": "A jelenet távolságára figyelmeztetést, a ciklus kapcsolóját és a mentés gombot ikonként jeleníti meg a menüsor jobb szélén, amíg egy film nyitva van. Kikapcsolva a klasszikus értesítések jelennek meg helyette",
     "bbs.config.editor.flight_free_look": "Szabad nézet repülés közben",
     "bbs.config.editor.flight_free_look-comment": "Ha engedélyezve van, repülési módban az egérgombok nyomva tartása nélkül nézhetsz körbe",
     "bbs.config.editor.guides_color": "Segédvonalak színe",

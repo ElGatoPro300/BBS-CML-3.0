@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "Tiklər",
     "bbs.config.editor.duration": "Klip müddəti",
     "bbs.config.editor.duration-comment": "Kamera klipinin standart müddətini müəyyən edir (tik olaraq)",
+    "bbs.config.editor.film_status_icons": "Film vəziyyəti ikonları",
+    "bbs.config.editor.film_status_icons-comment": "Film açıq olarkən səhnə məsafəsi xəbərdarlığını, təkrar düyməsini və saxla düyməsini menyu panelinin sağ ucunda ikon kimi göstərir. Söndürüldükdə klassik bildirişlər göstərilir",
     "bbs.config.editor.flight_free_look": "Uçuşda sərbəst baxış",
     "bbs.config.editor.flight_free_look-comment": "Aktiv olduqda, uçuş rejimində siçan düymələrini basmadan ətrafa baxa bilərsiniz",
     "bbs.config.editor.guides_color": "Arayış rəngi",

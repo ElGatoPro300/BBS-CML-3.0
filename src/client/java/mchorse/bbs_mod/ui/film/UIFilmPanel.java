@@ -135,6 +135,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     UIFilmFullscreenPlaybackBar fullscreenPlaybackBar;
 
     private boolean closingPanel;
+    private long saveFlashStart = -1L;
     final FilmPresentationController presentation = new FilmPresentationController(this);
     private final FilmDocumentController documentController = new FilmDocumentController(this);
 
@@ -819,6 +820,25 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         super.fillDefaultData(data);
 
         this.documentController.fillDefaultData(data);
+    }
+
+    /** When the document was last saved, for the save icon to flash; -1 before the first save. */
+    public long getSaveFlashStart()
+    {
+        return this.saveFlashStart;
+    }
+
+    @Override
+    protected void notifySaved(UIContext context)
+    {
+        if (UIFilmStatusIcons.isActive(this))
+        {
+            this.saveFlashStart = System.currentTimeMillis();
+        }
+        else
+        {
+            super.notifySaved(context);
+        }
     }
 
     public void openRenderQueueOverlay()

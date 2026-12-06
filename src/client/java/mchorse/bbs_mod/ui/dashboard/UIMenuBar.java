@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.dashboard.addons.UIAddonsOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.UIFilmStatusIcons;
 import mchorse.bbs_mod.ui.film.UIFilmWorkLogOverlay;
 import mchorse.bbs_mod.ui.film.project.FilmProjectActions;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -78,6 +79,7 @@ public class UIMenuBar extends UIElement
 
     private final UIDashboard dashboard;
     private final UIElement items;
+    private final UIFilmStatusIcons filmStatus;
     private final Set<String> addonIds = new HashSet<>();
 
     /** Width every menu in the bar takes, measured off the File menu once. */
@@ -104,7 +106,10 @@ public class UIMenuBar extends UIElement
             this.item(UIKeys.MENU_HELP, this::helpMenu)
         );
 
-        this.add(new UIRenderable(this::renderBackground), this.items);
+        this.filmStatus = new UIFilmStatusIcons(dashboard);
+        this.filmStatus.relative(this).x(1F, -UIFilmStatusIcons.WIDTH - 4).y(0).w(UIFilmStatusIcons.WIDTH).h(1F);
+
+        this.add(new UIRenderable(this::renderBackground), this.items, this.filmStatus);
     }
 
     public void registerMenu(String id, IKey label, BooleanSupplier visible, Consumer<ContextMenuManager> builder)
@@ -270,6 +275,8 @@ public class UIMenuBar extends UIElement
 
     private void renderBackground(UIContext context)
     {
+        this.filmStatus.refresh();
+
         int ey = this.area.ey();
 
         if (BBSSettings.isSurfaceBlur())

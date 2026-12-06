@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -110,23 +111,29 @@ public final class FilmEditorUserActivity
 
         this.entered = false;
 
+        /* With the status icons the warning stays on screen as an icon, not as a toast */
+        if (!BBSSettings.editorFilmStatusIcons.get() && isFarFromScene(camera))
+        {
+            context.notifyError(UIKeys.FILM_TELEPORT_DESCRIPTION);
+        }
+    }
+
+    /** Whether the camera is further from the player than the world is drawn. */
+    public static boolean isFarFromScene(Camera camera)
+    {
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity player = mc.player;
 
         if (player == null || camera == null)
         {
-            return;
+            return false;
         }
 
         Vec3d pos = player.getPos();
         Vector3d cameraPos = camera.position;
         double distance = cameraPos.distance(pos.x, pos.y, pos.z);
-        int value = mc.options.getViewDistance().getValue();
 
-        if (distance > value * 12)
-        {
-            context.notifyError(UIKeys.FILM_TELEPORT_DESCRIPTION);
-        }
+        return distance > mc.options.getViewDistance().getValue() * 12;
     }
 
     /**

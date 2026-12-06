@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "Тики",
     "bbs.config.editor.duration": "Длительность клипа",
     "bbs.config.editor.duration-comment": "Какой будет длительности клипа камеру по умолчанию (в тиках)",
+    "bbs.config.editor.film_status_icons": "Значки состояния фильма",
+    "bbs.config.editor.film_status_icons-comment": "Показывает предупреждение об удалении сцены, переключатель зацикливания и кнопку сохранения в виде значков на правом краю строки меню, пока открыт фильм. Если отключено, вместо них показываются классические уведомления",
     "bbs.config.editor.flight_free_look": "Свободный обзор в полёте",
     "bbs.config.editor.flight_free_look-comment": "Если включено, можно осматриваться в режиме полёта без удержания кнопок мыши",
     "bbs.config.editor.guides_color": "Цвет линий",

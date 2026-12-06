@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "تكات",
     "bbs.config.editor.duration": "مدة المقطع",
     "bbs.config.editor.duration-comment": "ﺍﻟﻤﺪﺓ ﺍﻻﻓﺘﺮﺍﺿﻴﺔ ﻟﻤﻘﻄﻊ ﺍﻟﻜﺎﻣﻴﺮﺍ (ﺑﺎﻟﻘﺮﺍﺩ)",
+    "bbs.config.editor.film_status_icons": "أيقونات حالة الفيلم",
+    "bbs.config.editor.film_status_icons-comment": "تعرض تحذير بُعد المشهد ومفتاح التكرار وزر الحفظ كأيقونات في الطرف الأيمن من شريط القوائم أثناء فتح فيلم. عند إيقافها تظهر الإشعارات التقليدية بدلاً منها",
     "bbs.config.editor.flight_free_look": "نظرة حرة أثناء الطيران",
     "bbs.config.editor.flight_free_look-comment": "عند التفعيل، يمكنك النظر حولك في وضع الطيران دون الضغط على أزرار الفأرة",
     "bbs.config.editor.guides_color": "لون الأدلة",

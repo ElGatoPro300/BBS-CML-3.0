@@ -337,6 +337,8 @@
     "bbs.config.editor.display_time.ticks": "ٹکس",
     "bbs.config.editor.duration": "کلپ کی مدت",
     "bbs.config.editor.duration-comment": "کیمرہ کلپ کی طے شدہ مدت (ٹِکس)",
+    "bbs.config.editor.film_status_icons": "فلم کی حالت کے آئیکن",
+    "bbs.config.editor.film_status_icons-comment": "جب فلم کھلی ہو تو منظر کی دوری کی وارننگ، لوپ سوئچ اور محفوظ کرنے کا بٹن مینو بار کے دائیں سرے پر آئیکن کی صورت میں دکھاتا ہے۔ بند کرنے پر ان کی جگہ روایتی اطلاعات دکھائی جاتی ہیں",
     "bbs.config.editor.flight_free_look": "پرواز میں آزادانہ نظر",
     "bbs.config.editor.flight_free_look-comment": "فعال ہونے پر، آپ پرواز کے موڈ میں ماؤس کے بٹن دبائے رکھے بغیر ارد گرد دیکھ سکتے ہیں",
     "bbs.config.editor.guides_color": "رہنما لکیروں کا رنگ",
