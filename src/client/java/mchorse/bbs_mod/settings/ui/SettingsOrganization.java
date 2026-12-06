@@ -87,7 +87,8 @@ public final class SettingsOrganization
         Map.entry("editor", List.of(
             new Subcategory("camera", UIKeys.CONFIG_SUB_EDITOR_CAMERA, List.of(
                 "speed", "angle_speed", "horizontal_flight", "flight_free_look",
-                "rotation_2", "orbit_movement_requires_flight", "player_follows_camera"
+                "rotation_2", "orbit_movement_requires_flight", "orbit_restrict_to_viewport",
+                "orbit_smooth_transition", "orbit_transition_duration", "player_follows_camera"
             )),
             new Subcategory("playback", UIKeys.CONFIG_SUB_EDITOR_PLAYBACK, List.of(
                 "duration", "jump", "loop", "display_time", "snap_to_markers",

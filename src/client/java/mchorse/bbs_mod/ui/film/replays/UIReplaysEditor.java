@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.toolbar.TimelineToolbarHost;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -353,6 +355,18 @@ public class UIReplaysEditor extends UIElement {
         Replay previousReplay = this.replay;
 
         this.filmPanel.getController().orbit.saveReplayState(previousReplay);
+
+        /* The orbit camera glides to the new replay when it is the one in use */
+        Camera glideFrom = null;
+
+        if (replay != null && replay != previousReplay
+            && this.filmPanel.getController().getPovMode() == UIFilmController.CAMERA_MODE_ORBIT
+            && this.filmPanel.getController().orbit.enabled)
+        {
+            glideFrom = new Camera();
+            glideFrom.copy(this.filmPanel.getCamera());
+        }
+
         this.replay = replay;
 
         if (resetOrbit) {
@@ -362,6 +376,8 @@ public class UIReplaysEditor extends UIElement {
         {
             this.filmPanel.getController().orbit.restoreReplayState(replay, true);
         }
+
+        this.filmPanel.getController().orbit.animateFrom(glideFrom);
 
         this.replayProperties.setReplay(replay);
         this.filmPanel.syncActionEditorClips();

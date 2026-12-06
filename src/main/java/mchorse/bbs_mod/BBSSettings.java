@@ -203,6 +203,9 @@ public class BBSSettings {
 	public static ValueBoolean editorFlightFreeLook;
 	public static ValueBoolean editorRotation2;
 	public static ValueBoolean editorOrbitMovementRequiresFlight;
+	public static ValueBoolean editorOrbitRestrictToViewport;
+	public static ValueBoolean editorOrbitSmoothTransition;
+	public static ValueFloat editorOrbitTransitionDuration;
 	public static ValueBoolean editorPlayerFollowsCamera;
 	public static ValueEditorLayout editorLayoutSettings;
 	public static ValueBoolean editorTimelineToolbar;
@@ -712,6 +715,9 @@ public class BBSSettings {
 		editorFlightFreeLook = builder.getBoolean("flight_free_look", false);
 		editorRotation2 = builder.getBoolean("rotation_2", false);
 		editorOrbitMovementRequiresFlight = builder.getBoolean("orbit_movement_requires_flight", true);
+		editorOrbitRestrictToViewport = builder.getBoolean("orbit_restrict_to_viewport", false);
+		editorOrbitSmoothTransition = builder.getBoolean("orbit_smooth_transition", false);
+		editorOrbitTransitionDuration = builder.getFloat("orbit_transition_duration", 1.25F, 0.1F, 10F);
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
 		builder.register(editorLayoutSettings = new ValueEditorLayout("layout"));
 		builder.register(editorOnionSkin = new ValueOnionSkin("onion_skin"));

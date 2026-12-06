@@ -99,6 +99,16 @@ public class UIDashboard extends UIBaseMenu
         {
             this.orbitUI.setControl(this.panels.isFlightSupported());
 
+            /* With Restrict on, dragging only starts inside the 3D viewport of the film, not on its whole panel */
+            if (this.panels.panel instanceof UIFilmPanel film)
+            {
+                this.orbitUI.setViewport(() -> BBSSettings.editorOrbitRestrictToViewport.get() ? film.preview.getViewport() : null);
+            }
+            else
+            {
+                this.orbitUI.setViewport(null);
+            }
+
             if (this.panels.panel instanceof IFlightSupported panel)
             {
                 this.orbit.setFovRoll(panel.supportsRollFOVControl());
