@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "衝擊幀強度",
     "bbs.ui.camera.panels.effects.impact.threshold": "衝擊亮度閾值",
     "bbs.ui.camera.panels.effects.intensity": "強度",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "距離因素",
     "bbs.ui.camera.panels.effects.lens.distortion": "鏡頭畸變",
     "bbs.ui.camera.panels.effects.lens.hardness": "鏡頭邊緣硬度",
     "bbs.ui.camera.panels.effects.lens.radius_x": "鏡頭水平半徑 X",

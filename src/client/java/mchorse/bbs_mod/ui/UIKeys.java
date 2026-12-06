@@ -262,6 +262,7 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_LENS_RADIUS_Y = L10n.lang("bbs.ui.camera.panels.effects.lens.radius_y");
     public static final IKey CAMERA_PANELS_EFFECTS_LENS_HARDNESS = L10n.lang("bbs.ui.camera.panels.effects.lens.hardness");
     public static final IKey CAMERA_PANELS_EFFECTS_LENS_SHARPEN = L10n.lang("bbs.ui.camera.panels.effects.lens.sharpen");
+    public static final IKey CAMERA_PANELS_EFFECTS_LENS_DISTANCE_FACTOR = L10n.lang("bbs.ui.camera.panels.effects.lens.distance_factor");
     public static final IKey CAMERA_PANELS_EFFECTS_GRADE_EXPOSURE = L10n.lang("bbs.ui.camera.panels.effects.grade.exposure");
     public static final IKey CAMERA_PANELS_EFFECTS_GRADE_BRIGHTNESS = L10n.lang("bbs.ui.camera.panels.effects.grade.brightness");
     public static final IKey CAMERA_PANELS_EFFECTS_GRADE_CONTRAST = L10n.lang("bbs.ui.camera.panels.effects.grade.contrast");

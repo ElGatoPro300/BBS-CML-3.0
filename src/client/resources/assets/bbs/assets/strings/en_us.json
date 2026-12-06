@@ -1093,6 +1093,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "Impact Strength",
     "bbs.ui.camera.panels.effects.impact.threshold": "Impact Luminance Threshold",
     "bbs.ui.camera.panels.effects.intensity": "Intensity",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "Distance Factor",
     "bbs.ui.camera.panels.effects.lens.distortion": "Lens Distortion",
     "bbs.ui.camera.panels.effects.lens.hardness": "Lens Hardness",
     "bbs.ui.camera.panels.effects.lens.radius_x": "Lens Radius X",

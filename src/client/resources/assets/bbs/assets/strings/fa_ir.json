@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "شدت فریم برخورد",
     "bbs.ui.camera.panels.effects.impact.threshold": "آستانه درخشندگی برخورد",
     "bbs.ui.camera.panels.effects.intensity": "شدت",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "فاکتور فاصله",
     "bbs.ui.camera.panels.effects.lens.distortion": "اعوجاج لنز",
     "bbs.ui.camera.panels.effects.lens.hardness": "سختی لنز",
     "bbs.ui.camera.panels.effects.lens.radius_x": "لنز شعاع X",

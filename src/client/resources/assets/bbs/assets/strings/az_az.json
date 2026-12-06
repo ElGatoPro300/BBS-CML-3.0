@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "Zərbə Gücü",
     "bbs.ui.camera.panels.effects.impact.threshold": "Parlaqlıq Həddi",
     "bbs.ui.camera.panels.effects.intensity": "İntensivlik",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "Məsafə əmsalı",
     "bbs.ui.camera.panels.effects.lens.distortion": "Lensin təhrifi",
     "bbs.ui.camera.panels.effects.lens.hardness": "Lens sərtliyi",
     "bbs.ui.camera.panels.effects.lens.radius_x": "Lens radiusu X",

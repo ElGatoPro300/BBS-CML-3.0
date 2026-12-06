@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "עוצמת פריים פגיעה",
     "bbs.ui.camera.panels.effects.impact.threshold": "סף בהירות הפגיעה",
     "bbs.ui.camera.panels.effects.intensity": "עוצמה",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "מקדם מרחק",
     "bbs.ui.camera.panels.effects.lens.distortion": "עיוות עדשה",
     "bbs.ui.camera.panels.effects.lens.hardness": "קשיות עדשה",
     "bbs.ui.camera.panels.effects.lens.radius_x": "עדשה רדיוס X",

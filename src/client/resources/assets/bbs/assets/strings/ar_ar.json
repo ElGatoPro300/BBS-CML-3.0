@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "شدة إطار الاصطدام",
     "bbs.ui.camera.panels.effects.impact.threshold": "عتبة نصوع الاصطدام",
     "bbs.ui.camera.panels.effects.intensity": "الشدة",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "عامل المسافة",
     "bbs.ui.camera.panels.effects.lens.distortion": "تشويه العدسة",
     "bbs.ui.camera.panels.effects.lens.hardness": "صلابة حافة العدسة",
     "bbs.ui.camera.panels.effects.lens.radius_x": "نصف قطر العدسة X",

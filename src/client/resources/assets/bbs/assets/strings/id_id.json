@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "Kekuatan Hantaman",
     "bbs.ui.camera.panels.effects.impact.threshold": "Ambang Luminansi",
     "bbs.ui.camera.panels.effects.intensity": "Intensitas",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "Faktor Jarak",
     "bbs.ui.camera.panels.effects.lens.distortion": "Distorsi Lensa",
     "bbs.ui.camera.panels.effects.lens.hardness": "Kekerasan Lensa",
     "bbs.ui.camera.panels.effects.lens.radius_x": "Radius X Lensa",

@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "Cường độ khung va chạm",
     "bbs.ui.camera.panels.effects.impact.threshold": "Ngưỡng độ sáng",
     "bbs.ui.camera.panels.effects.intensity": "Cường độ",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "Yếu tố khoảng cách",
     "bbs.ui.camera.panels.effects.lens.distortion": "Méo ống kính",
     "bbs.ui.camera.panels.effects.lens.hardness": "Độ cứng viền ống kính",
     "bbs.ui.camera.panels.effects.lens.radius_x": "Bán kính X ống kính",

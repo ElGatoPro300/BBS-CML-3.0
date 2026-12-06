@@ -104,6 +104,7 @@ final class EffectsClipTrackCatalog
             case EffectsClip.LENS_RADIUS_Y -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_RADIUS_Y;
             case EffectsClip.LENS_HARDNESS -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_HARDNESS;
             case EffectsClip.LENS_SHARPEN -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_SHARPEN;
+            case EffectsClip.LENS_DISTANCE_FACTOR -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_DISTANCE_FACTOR;
 
             /* Color Grading */
             case EffectsClip.GRADE_EXPOSURE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_EXPOSURE;

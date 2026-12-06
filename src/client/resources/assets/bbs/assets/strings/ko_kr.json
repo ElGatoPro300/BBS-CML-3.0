@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "임팩트 강도",
     "bbs.ui.camera.panels.effects.impact.threshold": "임팩트 휘도 임계값",
     "bbs.ui.camera.panels.effects.intensity": "강도",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "거리 계수",
     "bbs.ui.camera.panels.effects.lens.distortion": "렌즈 왜곡",
     "bbs.ui.camera.panels.effects.lens.hardness": "렌즈 경도",
     "bbs.ui.camera.panels.effects.lens.radius_x": "렌즈 반경 X",

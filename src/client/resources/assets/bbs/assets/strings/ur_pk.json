@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "تصادم فریم کی شدت",
     "bbs.ui.camera.panels.effects.impact.threshold": "چمک کی حد",
     "bbs.ui.camera.panels.effects.intensity": "شدت",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "فاصلاتی عنصر",
     "bbs.ui.camera.panels.effects.lens.distortion": "لینس کا بگاڑ",
     "bbs.ui.camera.panels.effects.lens.hardness": "لینس کی سختی",
     "bbs.ui.camera.panels.effects.lens.radius_x": "لینس کا رداس X",

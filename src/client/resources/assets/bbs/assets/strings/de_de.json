@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "Aufprallstärke",
     "bbs.ui.camera.panels.effects.impact.threshold": "Helligkeitsschwelle",
     "bbs.ui.camera.panels.effects.intensity": "Intensität",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "Distanzfaktor",
     "bbs.ui.camera.panels.effects.lens.distortion": "Linsenverzerrung",
     "bbs.ui.camera.panels.effects.lens.hardness": "Linsenhärte",
     "bbs.ui.camera.panels.effects.lens.radius_x": "Linsenradius X",

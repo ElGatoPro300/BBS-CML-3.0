@@ -79,6 +79,7 @@ public final class EffectsParameters
         return switch (id)
         {
             case EffectsClip.GRADE_EXPOSURE -> -4D;
+            case EffectsClip.LENS_DISTANCE_FACTOR -> -2D;
             case EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST, EffectsClip.GRADE_SATURATION,
                 EffectsClip.GRADE_VIBRANCE, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT,
                 EffectsClip.LENS_DISTORTION, EffectsClip.ABERRATION_BALANCE -> -1D;
@@ -142,6 +143,7 @@ public final class EffectsParameters
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 5D;
             case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> 1.5D;
             case EffectsClip.IMPACT_SLASH_WIDTH -> 0.5D;
+            case EffectsClip.LENS_DISTANCE_FACTOR -> 2D;
             default -> 1D;
         };
     }

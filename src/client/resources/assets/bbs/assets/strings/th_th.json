@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "ความแรงเฟรมปะทะ",
     "bbs.ui.camera.panels.effects.impact.threshold": "เกณฑ์ความสว่างการปะทะ",
     "bbs.ui.camera.panels.effects.intensity": "ความเข้ม",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "ปัจจัยระยะทาง",
     "bbs.ui.camera.panels.effects.lens.distortion": "การบิดเบี้ยวของเลนส์",
     "bbs.ui.camera.panels.effects.lens.hardness": "ความคมชัดขอบเลนส์",
     "bbs.ui.camera.panels.effects.lens.radius_x": "รัศมีเลนส์ X",

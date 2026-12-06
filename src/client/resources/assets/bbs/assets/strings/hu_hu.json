@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "Becsapódás erőssége",
     "bbs.ui.camera.panels.effects.impact.threshold": "Fényerő-küszöbérték",
     "bbs.ui.camera.panels.effects.intensity": "Intenzitás",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "Távolságfaktor",
     "bbs.ui.camera.panels.effects.lens.distortion": "Lencsetorzítás",
     "bbs.ui.camera.panels.effects.lens.hardness": "Lencse keménysége",
     "bbs.ui.camera.panels.effects.lens.radius_x": "Lencsesugár X",

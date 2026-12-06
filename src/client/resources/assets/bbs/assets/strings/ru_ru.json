@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "Сила ударного кадра",
     "bbs.ui.camera.panels.effects.impact.threshold": "Порог яркости удара",
     "bbs.ui.camera.panels.effects.intensity": "Интенсивность",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "Коэффициент расстояния",
     "bbs.ui.camera.panels.effects.lens.distortion": "Искажение линзы",
     "bbs.ui.camera.panels.effects.lens.hardness": "Твёрдость края линзы",
     "bbs.ui.camera.panels.effects.lens.radius_x": "Радиус X линзы",

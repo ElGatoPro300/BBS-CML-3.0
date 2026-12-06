@@ -1089,6 +1089,7 @@
     "bbs.ui.camera.panels.effects.impact.strength": "Darbe Gücü",
     "bbs.ui.camera.panels.effects.impact.threshold": "Parlaklık Eşiği",
     "bbs.ui.camera.panels.effects.intensity": "Yoğunluk",
+    "bbs.ui.camera.panels.effects.lens.distance_factor": "Mesafe Faktörü",
     "bbs.ui.camera.panels.effects.lens.distortion": "Lens Bozulması",
     "bbs.ui.camera.panels.effects.lens.hardness": "Lens Sertliği",
     "bbs.ui.camera.panels.effects.lens.radius_x": "Lens Yarıçapı X",
