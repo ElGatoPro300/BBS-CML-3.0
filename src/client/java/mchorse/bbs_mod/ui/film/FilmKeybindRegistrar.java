@@ -80,7 +80,7 @@ public final class FilmKeybindRegistrar
         panel.keys().register(Keys.LOOPING_SET_MAX, () -> host.cameraEditor().clips.setLoopMax()).active(active).category(looping);
         panel.keys().register(Keys.JUMP_FORWARD, () -> FilmTransportActions.jump(panel, 1)).active(active).category(editor);
         panel.keys().register(Keys.JUMP_BACKWARD, () -> FilmTransportActions.jump(panel, -1)).active(active).category(editor);
-        host.editorModes().registerCycleKeybind(panel, editor);
+        host.editorModes().registerCycleKeybind(panel, editor, active);
         panel.keys().register(Keys.FILM_CONTROLLER_NEXT_DOCK_TAB, () ->
         {
             if (host.dock().cycleDockStackTab(1))

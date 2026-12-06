@@ -316,7 +316,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Film log overlay | `UIFilmLogOverlayPanel` (2.2) | `UIFilmWorkLogOverlay` (time-spent log of the film), opened from `UIMenuBar` |
 | ✅ | Screenplay / audio player in film | `ui/film/screenplay/UIAudioPlayer` | Parity checked: 2.2 has only `UIAudioPlayer` there, and 3.0's is the same plus a null guard; the microphone recorder (`ui/film/audio`) is a larger 3.0 redesign |
 | ✅ | Film recorder + video settings entry points | `UIFilmRecorder` | Present |
-| 🟨 | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Same key and cycler; 3.0 registers it without 2.2's `allowShift()` (reverse with Shift may not fire) and without the not-flying `active` guard; check in game |
+| ✅ | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Parity checked: same key and cycler (Shift cycles backwards: 3.0 keybinds accept Shift by default, so 2.2's `allowShift()` is not needed); the not-flying `active` guard of 2.2 was added; in-game verification pending |
 | 🟨 | Clip timeline editors | `UIClipsPanel`, clip UI classes | Shared transform controls, responsive horizontal/vertical properties, inventory slots and persisted sections landed (`ee270b1`, `5f4b5f6`); legacy toolbar/tool parity remains open |
 | 🟨 | Replay timeline editor shell | `UIReplaysEditor` | Present; see Block N for overlays |
 

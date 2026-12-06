@@ -11,6 +11,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Film editor focus, independent timeline visibility and inspector selection.
@@ -79,13 +80,14 @@ public class FilmEditorModeController
         this.selectedMainEditorPanel = cameraEditor;
     }
 
-    public void registerCycleKeybind(UIElement keyOwner, IKey category)
+    /** Shift held cycles backwards; the key is off while {@code active} says so (flying). */
+    public void registerCycleKeybind(UIElement keyOwner, IKey category, Supplier<Boolean> active)
     {
         keyOwner.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, () ->
         {
             this.cycleEditors();
             UIUtils.playClick();
-        }).category(category);
+        }).active(active).category(category);
     }
 
     public void cycleEditors()
