@@ -67,6 +67,9 @@ public class BBSSettings {
     public static ValueStringKeys favoriteBiomes;
     public static ValueStringKeys favoriteModelForms;
     public static ValueStringKeys favoritePoses;
+    public static ValueStringKeys favoritePresets;
+    public static ValueStringKeys favoriteItems;
+    public static ValueStringKeys favoriteBlocks;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
     public static TextureBrowserPreferences textureBrowser;
@@ -611,6 +614,15 @@ public class BBSSettings {
         favoritePoses = new ValueStringKeys("favorite_poses");
         favoritePoses.invisible();
         builder.register(favoritePoses);
+        favoritePresets = new ValueStringKeys("favorite_presets");
+        favoritePresets.invisible();
+        builder.register(favoritePresets);
+        favoriteItems = new ValueStringKeys("favorite_items");
+        favoriteItems.invisible();
+        builder.register(favoriteItems);
+        favoriteBlocks = new ValueStringKeys("favorite_blocks");
+        favoriteBlocks.invisible();
+        builder.register(favoriteBlocks);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override

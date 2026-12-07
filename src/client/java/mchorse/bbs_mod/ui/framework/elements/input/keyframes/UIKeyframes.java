@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.math.Operation;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.resources.Link;
@@ -135,6 +137,7 @@ public class UIKeyframes extends UIElement
 
                 this.pasteKeyframes(parseKeyframes(data), (float) offset, mouseY);
             })
+            .previewForm(this::findContextForm)
             .canCopy(() -> this.currentGraph.getSelected() != null);
 
         this.actions = new KeyframeActions(this, this.operations, this.copyPasteController);
@@ -145,6 +148,29 @@ public class UIKeyframes extends UIElement
     public TimelineInteractionController getInteractions()
     {
         return this.interactions;
+    }
+
+    private Form findContextForm()
+    {
+        if (this.currentGraph == null)
+        {
+            return null;
+        }
+
+        for (UIKeyframeSheet sheet : this.currentGraph.getSheets())
+        {
+            if (sheet.property != null)
+            {
+                Form form = FormUtils.getForm(sheet.property);
+
+                if (form != null)
+                {
+                    return form;
+                }
+            }
+        }
+
+        return null;
     }
 
     public KeyframeActions getActions()

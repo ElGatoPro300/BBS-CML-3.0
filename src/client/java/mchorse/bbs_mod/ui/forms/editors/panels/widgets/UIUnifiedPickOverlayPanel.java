@@ -1,30 +1,38 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.ui.KeyFavorites;
+import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
-import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UITabStrip;
+import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.RegistryNamespaceCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.BlockItem;
@@ -34,134 +42,30 @@ import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
 import net.minecraft.state.property.Property;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
 import com.mojang.brigadier.StringReader;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+/**
+ * Tabbed Item and Block picker overlay with All/Favorites tabs, mod/namespace filter,
+ * 2x live preview card, labeled item fields (custom name, count, NBT), block state
+ * properties, and player inventory quick-pick grid.
+ */
 public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 {
     private static final int PADDING = 6;
     private static final int GAP = 6;
-    private static final int HEADER_HEIGHT = 20;
-
-    private static final List<String> ITEM_IDS = new ArrayList<>();
-    private static final List<String> BLOCK_IDS = new ArrayList<>();
-
-    private static final Map<String, String> ITEM_LABEL_CACHE = new HashMap<>();
-    private static final Map<String, String> BLOCK_LABEL_CACHE = new HashMap<>();
-
-    /** Row height: two text lines + vertical padding (see {@link RegistryIdList}). */
-    private static final int LIST_ROW_HEIGHT = 32;
-
-    /** Slot behind list icon; item drawn at +1 px inset (16×16). */
-    private static final int LIST_ICON_SLOT = 18;
-    private static final int LIST_ICON_GAP = 4;
-
-    private static final Map<String, ItemStack> PREVIEW_STACK_CACHE = new HashMap<>();
-
-    static
-    {
-        for (RegistryKey<Item> key : Registries.ITEM.getKeys())
-        {
-            ITEM_IDS.add(key.getValue().toString());
-        }
-
-        for (RegistryKey<Block> key : Registries.BLOCK.getKeys())
-        {
-            BLOCK_IDS.add(key.getValue().toString());
-        }
-
-        ITEM_IDS.sort(String::compareToIgnoreCase);
-        BLOCK_IDS.sort(String::compareToIgnoreCase);
-    }
-
-    /**
-     * Vanilla Minecraft UI language ({@code options.language}, e.g. {@code ru_ru}).
-     * Label caches are keyed with this so names update when the player changes language.
-     */
-    private static String minecraftLanguageKey()
-    {
-        MinecraftClient mc = MinecraftClient.getInstance();
-
-        if (mc == null || mc.options == null)
-        {
-            return "en_us";
-        }
-
-        String lang = mc.options.language;
-
-        return lang == null || lang.isEmpty() ? "en_us" : lang;
-    }
-
-    private static String itemLabel(String id)
-    {
-        String cacheKey = minecraftLanguageKey() + "\0" + id;
-
-        return ITEM_LABEL_CACHE.computeIfAbsent(cacheKey, (k) ->
-        {
-            try
-            {
-                Item item = Registries.ITEM.get(Identifier.of(id));
-
-                return new ItemStack(item).getName().getString();
-            }
-            catch (Exception e)
-            {
-                return id;
-            }
-        });
-    }
-
-    private static String blockLabel(String id)
-    {
-        String cacheKey = minecraftLanguageKey() + "\0" + id;
-
-        return BLOCK_LABEL_CACHE.computeIfAbsent(cacheKey, (k) ->
-        {
-            try
-            {
-                return Registries.BLOCK.get(Identifier.of(id)).getName().getString();
-            }
-            catch (Exception e)
-            {
-                return id;
-            }
-        });
-    }
-
-    private static ItemStack previewStackFor(PickerMode mode, String id)
-    {
-        return PREVIEW_STACK_CACHE.computeIfAbsent(mode.name() + "\0" + id, (k) ->
-        {
-            try
-            {
-                Identifier rid = Identifier.of(id);
-
-                if (mode == PickerMode.ITEM)
-                {
-                    return new ItemStack(Registries.ITEM.get(rid));
-                }
-
-                Block block = Registries.BLOCK.get(rid);
-                Item item = block.asItem();
-
-                return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
-            }
-            catch (Exception e)
-            {
-                return ItemStack.EMPTY;
-            }
-        });
-    }
+    private static final int TAB_BAR_HEIGHT = 22;
+    private static final int CONTROL_HEIGHT = 20;
+    private static final int HEADER_CARD_HEIGHT = 38;
+    private static final int PREVIEW_SLOT_SIZE = 34;
+    private static final int STAR_ACTIVE_COLOR = 0xffffc845;
 
     public enum PickerMode
     {
@@ -169,22 +73,36 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         BLOCK
     }
 
+    private enum Tab
+    {
+        ALL,
+        FAVORITES
+    }
+
     private final PickerMode mode;
+    private final ValueStringKeys favoritesStore;
     private final Consumer<ItemStack> itemCallback;
     private final Consumer<BlockState> blockCallback;
+    private final Map<String, Integer> namespaceCounts;
 
+    private final UITabStrip tabs;
+    private final UIElement leftPane;
+    private final UIElement rightPane;
+    private final UIButton modButton;
     private final UISearchList<String> list;
-    private final UIElement itemPanel;
-    private final UIElement itemDetailsWrap;
-    private final UIElement blockPanel;
-    private final UIElement blockPropertiesWrap;
-    private final UIElement blockProperties;
+    private final UILabel emptyLabel;
+    private final UILabel selectedTitleLabel;
+    private final UILabel selectedIdLabel;
+    private final UIIcon favoriteButton;
+    private final UIIcon clearButton;
     private final UIPlayerInventoryGrid inventoryGrid;
-    private final UITrackpad itemCount;
     private final UITextbox itemName;
+    private final UITrackpad itemCount;
     private final UITextarea itemNbt;
+    private final UIElement blockProperties;
 
-    /* True while the NBT text area is the source of the change: rewriting its text would reset the cursor. */
+    private Tab activeTab = Tab.ALL;
+    private String selectedNamespace = RegistryNamespaceCatalog.NAMESPACE_ALL;
     private boolean editingItemNbt;
     private ItemStack itemStack = ItemStack.EMPTY;
     private BlockState blockState = Blocks.AIR.getDefaultState();
@@ -204,41 +122,73 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
     {
         super(mode == PickerMode.ITEM ? UIKeys.ACTIONS_ITEM_STACK : UIKeys.FORMS_EDITORS_BLOCK_TITLE);
 
-        this.resizable(400, 260);
+        this.resizable(460, 300);
 
         this.mode = mode;
+        this.favoritesStore = mode == PickerMode.ITEM ? BBSSettings.favoriteItems : BBSSettings.favoriteBlocks;
         this.itemCallback = itemCallback;
         this.blockCallback = blockCallback;
         this.itemStack = itemStack;
         this.blockState = blockState;
+        this.namespaceCounts = RegistryNamespaceCatalog.countNamespaces(this.allIds());
 
-        this.list = new UISearchList<>(new RegistryIdList((values) ->
-        {
-            if (values.isEmpty())
+        this.tabs = this.buildTabStrip();
+        this.tabs.relative(this.content).xy(PADDING, 4).w(1F, -PADDING * 2).h(TAB_BAR_HEIGHT);
+
+        int bodyTop = TAB_BAR_HEIGHT + 8;
+
+        this.leftPane = new UIElement();
+        this.leftPane.relative(this.content).xy(PADDING, bodyTop).w(0.47F, -PADDING - GAP / 2).h(1F, -(bodyTop + PADDING));
+
+        this.rightPane = new UIElement();
+        this.rightPane.relative(this.content).x(0.47F, GAP / 2).y(bodyTop).w(0.53F, -PADDING - GAP / 2).h(1F, -(bodyTop + PADDING));
+
+        this.modButton = new UIButton(IKey.EMPTY, (b) -> this.openNamespaceMenu());
+        this.modButton.relative(this.leftPane).xy(0, 0).w(1F).h(CONTROL_HEIGHT);
+
+        UIRegistryIdList idList = new UIRegistryIdList(
+            (values) ->
             {
-                return;
-            }
+                if (!values.isEmpty())
+                {
+                    this.selectId(values.get(0));
+                }
+            },
+            mode,
+            this.favoritesStore,
+            this::toggleFavorite
+        );
+        idList.background();
 
-            this.selectId(values.get(0));
-        }, mode));
+        this.list = new UISearchList<>(idList);
         this.list.label(UIKeys.GENERAL_SEARCH);
-        this.list.list.background();
 
-        this.itemPanel = new UIElement();
-        this.itemPanel.relative(this.content).xy(PADDING, PADDING).w(1F, -PADDING * 2).h(1F, -PADDING * 2);
-        this.itemPanel.setVisible(mode == PickerMode.ITEM);
+        this.emptyLabel = UI.label(IKey.EMPTY).labelAnchor(0.5F, 0.5F).color(Colors.LIGHTEST_GRAY);
+        this.emptyLabel.relative(this.list.list).xy(6, 0).w(1F, -12).h(1F);
 
-        this.itemDetailsWrap = new UIElement();
-        this.itemDetailsWrap.relative(this.itemPanel).x(0.5F, GAP).y(0).w(0.5F, -GAP).h(1F);
-        this.itemDetailsWrap.setVisible(mode == PickerMode.ITEM);
+        this.leftPane.add(this.modButton, this.list, this.emptyLabel);
 
-        this.blockPanel = new UIElement();
-        this.blockPanel.relative(this.content).xy(PADDING, PADDING).w(1F, -PADDING * 2).h(1F, -PADDING * 2);
-        this.blockPanel.setVisible(mode == PickerMode.BLOCK);
+        UIElement headerCard = this.buildHeaderCard();
 
-        this.blockPropertiesWrap = new UIElement();
-        this.blockPropertiesWrap.relative(this.blockPanel).x(0.5F, GAP).y(0).w(0.5F, -GAP).h(1F);
+        headerCard.relative(this.rightPane).xy(0, 0).w(1F).h(HEADER_CARD_HEIGHT);
+
+        this.selectedTitleLabel = UI.label(IKey.EMPTY).color(Colors.WHITE);
+        this.selectedTitleLabel.relative(headerCard).xy(PREVIEW_SLOT_SIZE + 8, 5).w(1F, -(PREVIEW_SLOT_SIZE + 56)).h(12);
+
+        this.selectedIdLabel = UI.label(IKey.EMPTY).color(Colors.LIGHTEST_GRAY);
+        this.selectedIdLabel.relative(headerCard).xy(PREVIEW_SLOT_SIZE + 8, 20).w(1F, -(PREVIEW_SLOT_SIZE + 56)).h(12);
+
+        this.favoriteButton = new UIIcon(Icons.FAVORITE, (b) -> this.toggleFavorite(this.selectedId));
+        this.favoriteButton.relative(headerCard).x(1F, -42).y(9).wh(20, 20);
+
+        this.clearButton = new UIIcon(Icons.CLOSE, (b) -> this.clearSelection());
+        this.clearButton.tooltip(UIKeys.UNIFIED_PICK_CLEAR, Direction.LEFT);
+        this.clearButton.relative(headerCard).x(1F, -20).y(9).wh(20, 20);
+
+        headerCard.add(this.selectedTitleLabel, this.selectedIdLabel, this.favoriteButton, this.clearButton);
+
         this.inventoryGrid = new UIPlayerInventoryGrid(this::pickFromInventory);
+        this.inventoryGrid.relative(this.rightPane).x(0).y(1F, -UIPlayerInventoryGrid.GRID_HEIGHT).w(1F).h(UIPlayerInventoryGrid.GRID_HEIGHT);
 
         this.itemName = new UITextbox(1000, (value) ->
         {
@@ -250,6 +200,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             this.itemStack.set(DataComponentTypes.CUSTOM_NAME, value.isEmpty() ? null : Text.literal(value));
             this.acceptItem(this.itemStack.copy());
             this.updateItemNbt();
+            this.updateSelectionHeader();
         });
         this.itemCount = new UITrackpad((v) ->
         {
@@ -261,9 +212,17 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             this.itemStack.setCount(v.intValue());
             this.acceptItem(this.itemStack.copy());
             this.updateItemNbt();
-        });
+        })
+        {
+            @Override
+            public boolean isSlider()
+            {
+                return false;
+            }
+        };
         this.itemCount.integer().limit(1, 64, true);
-        this.itemNbt = new UITextarea((v) ->
+
+        this.itemNbt = new UITextarea<>((v) ->
         {
             if (this.mode != PickerMode.ITEM)
             {
@@ -290,43 +249,49 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         this.itemNbt.wrap();
 
         this.blockProperties = UI.scrollView(4, 0);
-        this.blockProperties.relative(this.blockPropertiesWrap).xy(0, 20).w(1F).h(1F, -20);
+
+        this.rightPane.add(headerCard);
+
+        int detailTop = HEADER_CARD_HEIGHT + GAP;
 
         if (mode == PickerMode.ITEM)
         {
-            UIElement fields = UI.column(5, 6, this.itemName, this.itemCount);
+            UILabel nameLabel = UI.label(UIKeys.UNIFIED_PICK_ITEM_NAME, 12, Colors.LIGHTEST_GRAY);
+            UILabel countLabel = UI.label(UIKeys.UNIFIED_PICK_ITEM_COUNT, 12, Colors.LIGHTEST_GRAY);
 
-            fields.relative(this.itemPanel).y(1F).w(0.5F, -GAP).anchorY(1F);
-            this.inventoryGrid.relative(this.itemPanel).x(0.5F, GAP).y(1F, -UIPlayerInventoryGrid.GRID_HEIGHT).w(0.5F, -GAP).h(UIPlayerInventoryGrid.GRID_HEIGHT);
-            this.itemNbt.relative(this.itemPanel).x(0.5F, GAP).y(0).w(0.5F, -GAP).h(1F, -UIPlayerInventoryGrid.GRID_HEIGHT - GAP);
-            this.list.relative(this.itemPanel).xy(0, 0).w(0.5F, -GAP).hTo(fields.area, 0F, -GAP);
+            nameLabel.relative(this.rightPane).xy(0, detailTop).w(0.66F, -3).h(12);
+            countLabel.relative(this.rightPane).x(0.66F, 3).y(detailTop).w(0.34F, -3).h(12);
 
-            this.itemPanel.add(this.itemNbt, fields, this.list, this.inventoryGrid);
+            this.itemName.relative(this.rightPane).xy(0, detailTop + 14).w(0.66F, -3).h(CONTROL_HEIGHT);
+            this.itemCount.relative(this.rightPane).x(0.66F, 3).y(detailTop + 14).w(0.34F, -3).h(CONTROL_HEIGHT);
+
+            int nbtTop = detailTop + 38;
+            int nbtBoxTop = nbtTop + 14;
+            UILabel nbtLabel = UI.label(UIKeys.UNIFIED_PICK_ITEM_NBT, 12, Colors.LIGHTEST_GRAY);
+
+            nbtLabel.relative(this.rightPane).xy(0, nbtTop).w(1F).h(12);
+            this.itemNbt.relative(this.rightPane).xy(0, nbtBoxTop).w(1F).h(1F, -(nbtBoxTop + UIPlayerInventoryGrid.GRID_HEIGHT + GAP));
+
+            this.rightPane.add(nameLabel, countLabel, this.itemName, this.itemCount, nbtLabel, this.itemNbt, this.inventoryGrid);
         }
         else
         {
-            this.inventoryGrid.relative(this.blockPropertiesWrap).x(0).y(1F, -UIPlayerInventoryGrid.GRID_HEIGHT).w(1F).h(UIPlayerInventoryGrid.GRID_HEIGHT);
-            this.list.relative(this.blockPanel).xy(0, 0).w(0.5F, -GAP).h(1F);
-            this.blockPropertiesWrap.add(UI.label(UIKeys.FORMS_EDITORS_BLOCK_PROPERTIES).relative(this.blockPropertiesWrap).xy(0, 0).w(1F).h(HEADER_HEIGHT));
-            this.blockPropertiesWrap.add(this.blockProperties);
-            this.blockProperties.h(1F, -HEADER_HEIGHT - UIPlayerInventoryGrid.GRID_HEIGHT - GAP);
-            this.blockPanel.add(this.list, this.blockPropertiesWrap, this.inventoryGrid);
+            int propsBoxTop = detailTop + 16;
+            UILabel propsLabel = UI.label(UIKeys.FORMS_EDITORS_BLOCK_PROPERTIES, 14, Colors.LIGHTEST_GRAY);
+
+            propsLabel.relative(this.rightPane).xy(0, detailTop).w(1F).h(14);
+            this.blockProperties.relative(this.rightPane).xy(0, propsBoxTop).w(1F).h(1F, -(propsBoxTop + UIPlayerInventoryGrid.GRID_HEIGHT + GAP));
+
+            this.rightPane.add(propsLabel, this.blockProperties, this.inventoryGrid);
         }
 
-        if (mode == PickerMode.ITEM)
-        {
-            this.content.add(this.itemPanel);
-        }
-        else
-        {
-            this.content.add(this.blockPanel);
-        }
+        this.content.add(this.tabs, this.leftPane, this.rightPane);
 
         if (mode == PickerMode.ITEM)
         {
             this.selectedId = Registries.ITEM.getId(this.itemStack.getItem()).toString();
-            this.itemCount.limit(1, this.itemStack.getMaxCount(), true).setValue(this.itemStack.getCount());
-            this.itemName.setText(this.itemStack.getName().getString());
+            this.itemCount.limit(1, Math.max(1, this.itemStack.getMaxCount()), true).setValue(Math.max(1, this.itemStack.getCount()));
+            this.itemName.setText(this.itemStack.isEmpty() ? "" : this.itemStack.getName().getString());
             this.updateItemNbt();
         }
         else
@@ -335,24 +300,281 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             this.fillBlockProperties(this.blockState);
         }
 
+        this.switchTab(Tab.ALL);
+        this.updateSelectionHeader();
+    }
+
+    @Override
+    protected void onAdd(UIElement parent)
+    {
+        super.onAdd(parent);
+
+        this.getContext().focus(this.list.search);
+    }
+
+    private UIElement buildHeaderCard()
+    {
+        return new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                this.area.render(context.batcher, 0x33000000);
+                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A25);
+
+                int slotX = this.area.x + 2;
+                int slotY = this.area.y + 2;
+
+                context.batcher.box(slotX, slotY, slotX + PREVIEW_SLOT_SIZE, slotY + PREVIEW_SLOT_SIZE, 0x55000000);
+                context.batcher.outline(slotX, slotY, slotX + PREVIEW_SLOT_SIZE, slotY + PREVIEW_SLOT_SIZE, Colors.A25);
+
+                ItemStack preview = UIUnifiedPickOverlayPanel.this.getPreviewStack();
+
+                if (!preview.isEmpty())
+                {
+                    MatrixStack matrices = context.batcher.getContext().getMatrices();
+                    CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+                    matrices.push();
+                    matrices.translate(slotX + 1, slotY + 1, 0F);
+                    matrices.scale(2F, 2F, 1F);
+                    consumers.setUI(true);
+                    context.batcher.getContext().drawItem(preview, 0, 0);
+                    consumers.setUI(false);
+                    matrices.pop();
+                }
+
+                super.render(context);
+            }
+        };
+    }
+
+    private ItemStack getPreviewStack()
+    {
+        if (this.mode == PickerMode.ITEM)
+        {
+            return this.itemStack;
+        }
+
+        Item item = this.blockState == null ? Items.AIR : this.blockState.getBlock().asItem();
+
+        return item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    private UITabStrip buildTabStrip()
+    {
+        UITabStrip strip = new UITabStrip(ScrollDirection.HORIZONTAL);
+
+        strip.active(() -> this.activeTab.ordinal());
+        strip.background(() -> 0xff10151e);
+        strip.fixed();
+        strip.row(0);
+
+        strip.addTab(this.createTabButton(Tab.ALL, Icons.BLOCK, UIKeys.UNIFIED_PICK_TAB_ALL));
+        strip.addTab(this.createTabButton(Tab.FAVORITES, Icons.FAVORITE, UIKeys.OVERLAYS_MODELS_TAB_FAVORITES));
+
+        return strip;
+    }
+
+    private UIButton createTabButton(Tab tab, Icon icon, IKey label)
+    {
+        UIButton button = new UIButton(label, (b) -> this.switchTab(tab))
+        {
+            @Override
+            protected void renderSkin(UIContext context)
+            {
+                boolean selected = UIUnifiedPickOverlayPanel.this.activeTab == tab;
+                int color = selected || this.hover ? Colors.WHITE : 0xffaab3c2;
+
+                if (selected || this.hover)
+                {
+                    this.area.render(context.batcher, selected
+                        ? Colors.setA(BBSSettings.primaryColor.get(), 0.22F)
+                        : Colors.A12);
+                }
+
+                context.batcher.box(this.area.ex() - 1, this.area.y + 4, this.area.ex(), this.area.ey() - 4, Colors.A12);
+
+                String rawText = this.label.get();
+                int iconSize = 14;
+                int gap = 4;
+                int maxTextW = Math.max(0, this.area.w - iconSize - gap - 8);
+                String text = context.batcher.getFont().limitToWidth(rawText, maxTextW);
+                int textW = context.batcher.getFont().getWidth(text);
+                int totalW = iconSize + gap + textW;
+                int startX = this.area.mx() - totalW / 2;
+
+                context.batcher.icon(icon, color, startX + iconSize / 2, this.area.my(), 0.5F, 0.5F);
+                context.batcher.textShadow(text, startX + iconSize + gap, this.area.my() - context.batcher.getFont().getHeight() / 2, color);
+            }
+        };
+
+        button.wh(0, TAB_BAR_HEIGHT);
+
+        return button;
+    }
+
+    private List<String> allIds()
+    {
+        return this.mode == PickerMode.ITEM ? UIRegistryIdList.ITEM_IDS : UIRegistryIdList.BLOCK_IDS;
+    }
+
+    private void switchTab(Tab tab)
+    {
+        this.activeTab = tab;
+
+        boolean showMods = tab == Tab.ALL && this.namespaceCounts.size() > 1;
+
+        this.modButton.setVisible(showMods);
+
+        if (showMods)
+        {
+            this.list.relative(this.leftPane).xy(0, CONTROL_HEIGHT + 4).w(1F).h(1F, -(CONTROL_HEIGHT + 4));
+        }
+        else
+        {
+            this.list.relative(this.leftPane).xy(0, 0).w(1F).h(1F);
+        }
+
+        this.leftPane.resize();
+        this.updateNamespaceLabel();
+        this.refreshEntries();
+    }
+
+    private void updateNamespaceLabel()
+    {
+        String current = this.selectedNamespace.isEmpty()
+            ? UIKeys.UNIFIED_PICK_MOD_ALL.get()
+            : this.selectedNamespace;
+
+        this.modButton.label = UIKeys.UNIFIED_PICK_MOD_LABEL.format(current);
+    }
+
+    private void openNamespaceMenu()
+    {
+        this.getContext().replaceContextMenu((menu) ->
+        {
+            IKey allLabel = UIKeys.OVERLAYS_MODELS_FOLDER_COUNT.format(
+                UIKeys.UNIFIED_PICK_MOD_ALL.get(),
+                this.allIds().size()
+            );
+
+            menu.action(Icons.FILTER, allLabel, this.selectedNamespace.isEmpty(), () -> this.selectNamespace(RegistryNamespaceCatalog.NAMESPACE_ALL));
+
+            for (Map.Entry<String, Integer> entry : this.namespaceCounts.entrySet())
+            {
+                String ns = entry.getKey();
+                IKey label = UIKeys.OVERLAYS_MODELS_FOLDER_COUNT.format(ns, entry.getValue());
+
+                menu.action(Icons.BLOCK, label, ns.equals(this.selectedNamespace), () -> this.selectNamespace(ns));
+            }
+        });
+    }
+
+    private void selectNamespace(String namespace)
+    {
+        this.selectedNamespace = namespace == null ? RegistryNamespaceCatalog.NAMESPACE_ALL : namespace;
+        this.updateNamespaceLabel();
         this.refreshEntries();
     }
 
     private void refreshEntries()
     {
+        List<String> source = this.activeTab == Tab.FAVORITES
+            ? KeyFavorites.getSorted(this.favoritesStore)
+            : RegistryNamespaceCatalog.filterByNamespace(this.allIds(), this.selectedNamespace);
+
         this.list.list.clear();
+        this.list.list.add(source);
 
-        List<String> source = this.mode == PickerMode.ITEM ? ITEM_IDS : BLOCK_IDS;
+        String query = this.list.search.getText();
 
-        for (String id : source)
+        this.list.list.filter("");
+
+        if (!query.isEmpty())
         {
-            this.list.list.add(id);
+            this.list.filter(query, false);
         }
 
-        if (!this.selectedId.isEmpty())
+        if (!this.selectedId.isEmpty() && source.contains(this.selectedId))
         {
             this.list.list.setCurrentScroll(this.selectedId);
         }
+
+        this.emptyLabel.setVisible(source.isEmpty());
+        this.emptyLabel.label = this.activeTab == Tab.FAVORITES
+            ? UIKeys.UNIFIED_PICK_EMPTY_FAVORITES
+            : UIKeys.UNIFIED_PICK_EMPTY_ALL;
+    }
+
+    private void toggleFavorite(String id)
+    {
+        if (id == null || id.isEmpty())
+        {
+            return;
+        }
+
+        KeyFavorites.toggle(this.favoritesStore, id);
+        this.updateFavoriteButton();
+
+        if (this.activeTab == Tab.FAVORITES)
+        {
+            this.refreshEntries();
+        }
+    }
+
+    private void clearSelection()
+    {
+        if (this.mode == PickerMode.ITEM)
+        {
+            this.selectedId = Registries.ITEM.getId(Items.AIR).toString();
+            this.acceptItem(ItemStack.EMPTY);
+            this.itemCount.limit(1, 64, true).setValue(1);
+            this.itemName.setText("");
+            this.updateItemNbt();
+        }
+        else
+        {
+            this.selectedId = Registries.BLOCK.getId(Blocks.AIR).toString();
+            this.acceptBlock(Blocks.AIR.getDefaultState());
+            this.fillBlockProperties(this.blockState);
+        }
+
+        this.updateSelectionHeader();
+    }
+
+    private void updateSelectionHeader()
+    {
+        String title = this.mode == PickerMode.ITEM && !this.itemStack.isEmpty()
+            ? this.itemStack.getName().getString()
+            : UIRegistryIdList.labelFor(this.mode, this.selectedId);
+
+        this.selectedTitleLabel.label = IKey.constant(title == null ? "" : title);
+        this.selectedIdLabel.label = IKey.constant(this.selectedId == null ? "" : this.selectedId);
+        this.updateFavoriteButton();
+    }
+
+    private void updateFavoriteButton()
+    {
+        boolean hasSelection = this.selectedId != null && !this.selectedId.isEmpty();
+
+        this.favoriteButton.setEnabled(hasSelection);
+
+        if (!hasSelection)
+        {
+            this.favoriteButton.iconColor(Colors.GRAY);
+            this.favoriteButton.tooltip(UIKeys.OVERLAYS_MODELS_FAVORITE_ADD, Direction.LEFT);
+
+            return;
+        }
+
+        boolean favorite = KeyFavorites.isFavorite(this.favoritesStore, this.selectedId);
+
+        this.favoriteButton.iconColor(favorite ? STAR_ACTIVE_COLOR : Colors.WHITE);
+        this.favoriteButton.tooltip(
+            favorite ? UIKeys.OVERLAYS_MODELS_FAVORITE_REMOVE : UIKeys.OVERLAYS_MODELS_FAVORITE_ADD,
+            Direction.LEFT
+        );
     }
 
     private void selectId(String id)
@@ -371,13 +593,11 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
             if (!this.itemStack.isEmpty() && this.itemStack.getItem() == item)
             {
-                /* The stack already is this item (a hotbar copy or pasted NBT): keep all its components, such as armor trims and enchantments. */
                 selected = this.itemStack.copy();
             }
             else
             {
                 selected = new ItemStack(item);
-
                 selected.setCount(Math.max(1, this.itemStack.getCount()));
 
                 if (this.itemStack.contains(DataComponentTypes.CUSTOM_NAME))
@@ -387,8 +607,8 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             }
 
             this.acceptItem(selected);
-            this.itemCount.limit(1, selected.getMaxCount(), true).setValue(selected.getCount());
-            this.itemName.setText(selected.getName().getString());
+            this.itemCount.limit(1, Math.max(1, selected.getMaxCount()), true).setValue(Math.max(1, selected.getCount()));
+            this.itemName.setText(selected.isEmpty() ? "" : selected.getName().getString());
             this.updateItemNbt();
         }
         else
@@ -404,6 +624,8 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             this.acceptBlock(selectedState);
             this.fillBlockProperties(this.blockState);
         }
+
+        this.updateSelectionHeader();
     }
 
     private void acceptItem(ItemStack stack)
@@ -526,83 +748,6 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             this.acceptBlock(state);
             this.selectId(id);
             this.list.list.setCurrentScroll(id);
-        }
-    }
-
-    /**
-     * Registry id list with display name on the first line and id on the second (muted).
-     * {@link UIList#filter(String)} matches both label and id via {@link #elementToString}.
-     */
-    private static final class RegistryIdList extends UIStringList
-    {
-        private final PickerMode mode;
-
-        RegistryIdList(Consumer<List<String>> callback, PickerMode mode)
-        {
-            super(callback);
-
-            this.mode = mode;
-            this.scroll.scrollItemSize = LIST_ROW_HEIGHT;
-        }
-
-        private String labelFor(String id)
-        {
-            return this.mode == PickerMode.ITEM ? itemLabel(id) : blockLabel(id);
-        }
-
-        @Override
-        protected String elementToString(UIContext context, int i, String element)
-        {
-            return this.labelFor(element) + " " + element;
-        }
-
-        @Override
-        protected void renderElementPart(UIContext context, String element, int i, int x, int y, boolean hover, boolean selected)
-        {
-            var font = context.batcher.getFont();
-            int lineH = font.getHeight();
-
-            int iconLeft = x + LIST_ICON_GAP;
-            int iconTop = y + (this.scroll.scrollItemSize - LIST_ICON_SLOT) / 2;
-
-            context.batcher.box(iconLeft, iconTop, iconLeft + LIST_ICON_SLOT, iconTop + LIST_ICON_SLOT, Colors.A25);
-            context.batcher.box(iconLeft + 1, iconTop + 1, iconLeft + LIST_ICON_SLOT - 1, iconTop + LIST_ICON_SLOT - 1, Colors.A12);
-
-            ItemStack stack = previewStackFor(this.mode, element);
-
-            if (!stack.isEmpty())
-            {
-                MatrixStack matrices = context.batcher.getContext().getMatrices();
-                CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-
-                matrices.push();
-                consumers.setUI(true);
-                context.batcher.getContext().drawItem(stack, iconLeft + 1, iconTop + 1);
-                context.batcher.getContext().drawItemInSlot(context.batcher.getFont().getRenderer(), stack, iconLeft + 1, iconTop + 1);
-                consumers.setUI(false);
-                matrices.pop();
-            }
-
-            int textX = iconLeft + LIST_ICON_SLOT + LIST_ICON_GAP;
-            int maxW = this.area.w - (textX - x) - LIST_ICON_GAP;
-            if (maxW < 8)
-            {
-                maxW = 8;
-            }
-
-            String title = font.limitToWidth(this.labelFor(element), maxW);
-            String idLine = font.limitToWidth(element, maxW);
-            int colorTitle = hover ? Colors.HIGHLIGHT : Colors.WHITE;
-            int colorId = hover ? Colors.LIGHTER_GRAY : Colors.GRAY;
-
-            int padY = (this.scroll.scrollItemSize - (lineH * 2 + 2)) / 2;
-            if (padY < 2)
-            {
-                padY = 2;
-            }
-
-            context.batcher.textShadow(title, textX, y + padY, colorTitle);
-            context.batcher.textShadow(idLine, textX, y + padY + lineH + 1, colorId);
         }
     }
 }
