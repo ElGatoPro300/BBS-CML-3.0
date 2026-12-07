@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Aktiviert: Fenster, Menüleiste und Dropdowns werden mit mattem Unschärfeeffekt gerendert.",
     "bbs.config.appearance.task_bar_position": "Position der Dashboard-Leiste",
     "bbs.config.appearance.task_bar_position-comment": "An welchem Rand des Dashboards die Leiste verläuft",
+    "bbs.config.appearance.texture_default_path": "Standardpfad der Textur",
+    "bbs.config.appearance.texture_default_path-comment": "Ordner, in dem sich die Texturauswahl öffnet, wenn keine Textur ausgewählt ist. Leer lassen, um im Stammverzeichnis der Assets zu beginnen.",
     "bbs.config.appearance.title": "Erscheinung",
     "bbs.config.appearance.tooltip": "Allgemeine Einstellungen der Erscheinung der Benutzeroberfläche",
     "bbs.config.appearance.tooltip_style": "Quick-Info Stil",

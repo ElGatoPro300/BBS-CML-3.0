@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "כאשר מופעל, משטחי החלונות, שורת התפריטים והתפריטים הנפתחים מוצגים באווירת טשטוש חלבית עדינה.",
     "bbs.config.appearance.task_bar_position": "מיקום סרגל לוח המחוונים",
     "bbs.config.appearance.task_bar_position-comment": "באיזה קצה של לוח המחוונים עובר סרגל הפאנל",
+    "bbs.config.appearance.texture_default_path": "נתיב ברירת מחדל של מרקם",
+    "bbs.config.appearance.texture_default_path-comment": "התיקייה שבה בוחר המרקמים נפתח כשלא נבחר מרקם. השאר ריק כדי להתחיל מתיקיית השורש של הנכסים.",
     "bbs.config.appearance.title": "מראה",
     "bbs.config.appearance.tooltip": "אפשרויות כלליות לגבי המראה של ממשקי המשתמש והמסגרת",
     "bbs.config.appearance.tooltip_style": "סגנון טיפים",

@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Увімкнено: вікна, панель меню та спадні списки рендеряться з матовим розмиттям.",
     "bbs.config.appearance.task_bar_position": "Положення панелі керування",
     "bbs.config.appearance.task_bar_position-comment": "Уздовж якого краю панелі інструментів розташована смуга",
+    "bbs.config.appearance.texture_default_path": "Шлях текстури за замовчуванням",
+    "bbs.config.appearance.texture_default_path-comment": "Папка, у якій відкривається вибір текстур, коли текстуру не вибрано. Залиште порожнім, щоб починати з кореня ассетів.",
     "bbs.config.appearance.title": "Зовнішній вигляд",
     "bbs.config.appearance.tooltip": "Загальні параметри зовнішнього вигляду GUI та фреймворк",
     "bbs.config.appearance.tooltip_style": "Стиль підказок",

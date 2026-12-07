@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "هنگامی که فعال باشد، سطوح پنجره، نوار منو، و منوهای کشویی با یک فضای مات و تاری ظریف نمایش داده می شوند.",
     "bbs.config.appearance.task_bar_position": "موقعیت نوار داشبورد",
     "bbs.config.appearance.task_bar_position-comment": "نوار پانل در امتداد کدام لبه داشبورد قرار دارد",
+    "bbs.config.appearance.texture_default_path": "مسیر پیش‌فرض پوسته",
+    "bbs.config.appearance.texture_default_path-comment": "پوشه‌ای که انتخابگر پوسته وقتی هیچ پوسته‌ای انتخاب نشده در آن باز می‌شود. برای شروع از ریشهٔ دارایی‌ها خالی بگذارید.",
     "bbs.config.appearance.title": "ظاهر",
     "bbs.config.appearance.tooltip": "گزینه‌های مربوط به ظاهر",
     "bbs.config.appearance.tooltip_style": "سبک راهنما",

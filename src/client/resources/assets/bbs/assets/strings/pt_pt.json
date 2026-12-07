@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Ativado: janelas, barra de menu e menus suspensos renderizam com desfoque fosco sutil.",
     "bbs.config.appearance.task_bar_position": "Posição da barra do painel",
     "bbs.config.appearance.task_bar_position-comment": "Em qual borda do painel a barra de ferramentas fica posicionada",
+    "bbs.config.appearance.texture_default_path": "Caminho padrão da textura",
+    "bbs.config.appearance.texture_default_path-comment": "Pasta em que o seletor de texturas abre quando nenhuma textura está selecionada. Deixe vazio para começar na raiz dos assets.",
     "bbs.config.appearance.title": "Aparência",
     "bbs.config.appearance.tooltip": "Opções gerais relacionadas com a aparência do GUI e da framework",
     "bbs.config.appearance.tooltip_style": "Aparência das Dicas",

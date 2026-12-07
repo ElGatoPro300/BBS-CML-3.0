@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Aktif: jendela, bilah menu, dan menu dropdown dirender dengan efek buram kaca es.",
     "bbs.config.appearance.task_bar_position": "Posisi bilah dasbor",
     "bbs.config.appearance.task_bar_position-comment": "Tepi dasbor tempat bilah panel ditempatkan",
+    "bbs.config.appearance.texture_default_path": "Jalur default tekstur",
+    "bbs.config.appearance.texture_default_path-comment": "Folder tempat pemilih tekstur terbuka saat tidak ada tekstur yang dipilih. Biarkan kosong untuk memulai dari akar aset.",
     "bbs.config.appearance.title": "Tampilan",
     "bbs.config.appearance.tooltip": "Opsi umum mengenai penampilan GUI dan kerangka kerja",
     "bbs.config.appearance.tooltip_style": "Gaya tooltip",

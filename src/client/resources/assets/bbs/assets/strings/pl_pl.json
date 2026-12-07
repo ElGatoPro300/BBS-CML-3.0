@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Włączone: okna, pasek menu i listy renderowane są z matowym rozmyciem.",
     "bbs.config.appearance.task_bar_position": "Pozycja paska panelu",
     "bbs.config.appearance.task_bar_position-comment": "Wzdłuż której krawędzi panelu biegnie pasek",
+    "bbs.config.appearance.texture_default_path": "Domyślna ścieżka tekstury",
+    "bbs.config.appearance.texture_default_path-comment": "Folder, w którym otwiera się wybór tekstur, gdy żadna tekstura nie jest wybrana. Pozostaw puste, aby zacząć w katalogu głównym zasobów.",
     "bbs.config.appearance.title": "Wygląd",
     "bbs.config.appearance.tooltip": "Ogólne opcje dotyczące wyglądu GUIów i frameworka",
     "bbs.config.appearance.tooltip_style": "Styl podpowiedzi",

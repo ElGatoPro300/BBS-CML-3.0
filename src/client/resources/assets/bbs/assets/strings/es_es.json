@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Activado: las ventanas, barra de menú y desplegables se renderizan con un sutil efecto de desenfoque esmerilado.",
     "bbs.config.appearance.task_bar_position": "Posición de la barra del dashboard",
     "bbs.config.appearance.task_bar_position-comment": "En qué borde del dashboard se ubica la barra de paneles",
+    "bbs.config.appearance.texture_default_path": "Ruta predeterminada de texturas",
+    "bbs.config.appearance.texture_default_path-comment": "Carpeta en la que se abre el selector de texturas cuando no hay ninguna textura seleccionada. Déjala vacía para empezar en la raíz de los assets.",
     "bbs.config.appearance.title": "Apariencia",
     "bbs.config.appearance.tooltip": "Opciones generales con respecto a la apariencia de las GUI y el marco",
     "bbs.config.appearance.tooltip_style": "Estilo de descripción emergente",

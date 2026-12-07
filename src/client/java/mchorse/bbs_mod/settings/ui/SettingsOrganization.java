@@ -52,7 +52,7 @@ public final class SettingsOrganization
             )),
             new Subcategory("models", UIKeys.CONFIG_SUB_MODELS, List.of(
                 "fov", "model_preview_mode", "preview_equipment", "apply_model_bone_filters",
-                "uniform_scale", "auto_spectator_in_editors", "auto_morph"
+                "uniform_scale", "auto_spectator_in_editors", "auto_morph", "texture_default_path"
             )),
             new Subcategory("timeline", UIKeys.CONFIG_SUB_TIMELINE, List.of(
                 "track_lines", "track_width", "track_opacity", "body_parts_collapsed",

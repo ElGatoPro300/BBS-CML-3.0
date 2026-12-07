@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "开启：窗口、菜单栏和下拉菜单具有微毛玻璃模糊效果。",
     "bbs.config.appearance.task_bar_position": "控制台栏位置",
     "bbs.config.appearance.task_bar_position-comment": "面板栏沿控制台的哪个边缘排列",
+    "bbs.config.appearance.texture_default_path": "纹理默认路径",
+    "bbs.config.appearance.texture_default_path-comment": "未选择纹理时，纹理选择器打开的文件夹。留空则从资源根目录开始。",
     "bbs.config.appearance.title": "外观",
     "bbs.config.appearance.tooltip": "与 GUI 和框架外观相关的常规选项",
     "bbs.config.appearance.tooltip_style": "工具提示样式",

@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Если включено, окна, строка меню и выпадающие списки отображаются с матовым размытием.",
     "bbs.config.appearance.task_bar_position": "Положение панели задач",
     "bbs.config.appearance.task_bar_position-comment": "Вдоль какого края дашборда располагается панель управления",
+    "bbs.config.appearance.texture_default_path": "Путь к текстурам по умолчанию",
+    "bbs.config.appearance.texture_default_path-comment": "Папка, в которой открывается выбор текстур, когда текстура не выбрана. Оставьте пустым, чтобы начинать с корня ассетов.",
     "bbs.config.appearance.title": "Внешний вид",
     "bbs.config.appearance.tooltip": "Общие параметры внешнего вида графического интерфейса",
     "bbs.config.appearance.tooltip_style": "Стиль подсказок",

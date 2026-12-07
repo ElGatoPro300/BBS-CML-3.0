@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Aktivləşdirildikdə, pəncərə səthləri, menyu paneli və açılan menyular zərif buzlu bulanıqlıq atmosferi yaradır.",
     "bbs.config.appearance.task_bar_position": "İdarə paneli çubuğunun mövqeyi",
     "bbs.config.appearance.task_bar_position-comment": "Panel çubuğu tablosunun hansı kənarı boyunca keçir",
+    "bbs.config.appearance.texture_default_path": "Teksturun defolt yolu",
+    "bbs.config.appearance.texture_default_path-comment": "Heç bir tekstur seçilmədikdə tekstur seçicinin açıldığı qovluq. Aktivlərin kök qovluğundan başlamaq üçün boş buraxın.",
     "bbs.config.appearance.title": "Görünüş",
     "bbs.config.appearance.tooltip": "Görünüşlə bağlı seçimlər",
     "bbs.config.appearance.tooltip_style": "Məlumat qutusu tərzi",

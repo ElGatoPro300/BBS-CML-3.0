@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "When enabled, window surfaces, the menu bar, and dropdowns render with a subtle frosted blur atmosphere.",
     "bbs.config.appearance.task_bar_position": "Dashboard bar position",
     "bbs.config.appearance.task_bar_position-comment": "Which edge of the dashboard the panel bar runs along",
+    "bbs.config.appearance.texture_default_path": "Texture default path",
+    "bbs.config.appearance.texture_default_path-comment": "Folder the texture picker opens in when no texture is selected. Leave empty to start at the root of the assets.",
     "bbs.config.appearance.title": "Appearance",
     "bbs.config.appearance.tooltip": "General options regarding the appearance of GUIs and the framework",
     "bbs.config.appearance.tooltip_style": "Tooltip style",

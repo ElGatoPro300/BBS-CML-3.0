@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Activé: fenêtres, barre de menu et menus déroulants ont un effet de flou dépoli.",
     "bbs.config.appearance.task_bar_position": "Position de la barre du tableau de bord",
     "bbs.config.appearance.task_bar_position-comment": "Sur quel bord du tableau de bord la barre s'affiche",
+    "bbs.config.appearance.texture_default_path": "Chemin par défaut de la texture",
+    "bbs.config.appearance.texture_default_path-comment": "Dossier dans lequel le sélecteur de textures s'ouvre lorsqu'aucune texture n'est sélectionnée. Laissez vide pour commencer à la racine des assets.",
     "bbs.config.appearance.title": "Apparence",
     "bbs.config.appearance.tooltip": "Options générales concernant l'apparence des interfaces et de l'espace de travail",
     "bbs.config.appearance.tooltip_style": "Style des infosbulles",

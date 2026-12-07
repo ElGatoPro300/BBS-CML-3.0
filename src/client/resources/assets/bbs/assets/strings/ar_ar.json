@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "مفعل: النوافذ وشريط القوائم والقوائم المنسدلة تظهر بضبابية زجاجية أنيقة.",
     "bbs.config.appearance.task_bar_position": "موضع شريط لوحة التحكم",
     "bbs.config.appearance.task_bar_position-comment": "أي حافة من لوحة التحكم يمتد على طولها شريط اللوحات",
+    "bbs.config.appearance.texture_default_path": "المسار الافتراضي للنسيج",
+    "bbs.config.appearance.texture_default_path-comment": "المجلد الذي يفتح فيه محدد النسيج عندما لا يكون أي نسيج محددًا. اتركه فارغًا للبدء من جذر الأصول.",
     "bbs.config.appearance.title": "المظهر",
     "bbs.config.appearance.tooltip": "خيارات عامة تتعلق بمظهر واجهة المستخدم الرسومية والإطار",
     "bbs.config.appearance.tooltip_style": "نمط تلميح الأدوات",

@@ -273,7 +273,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         else
         {
             this.current = link;
-            Link folder = (link != null && !link.path.isEmpty()) ? link.parent() : Link.assets("");
+            Link folder = (link != null && !link.path.isEmpty()) ? link.parent() : this.getDefaultFolder();
 
             this.browser.navigate(folder);
 
@@ -282,6 +282,25 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
                 this.browser.selectByLink(link);
             }
         }
+    }
+
+    /**
+     * Folder opened when there is no current texture: the one from the settings if it is still
+     * a folder of the assets, otherwise the root of the assets.
+     */
+    private Link getDefaultFolder()
+    {
+        Link root = Link.assets("");
+        Link configured = BBSSettings.textureDefaultPath.get();
+
+        if (configured == null || configured.path.isEmpty())
+        {
+            return root;
+        }
+
+        Link folder = configured.path.endsWith("/") ? configured : configured.parent();
+
+        return TextureFiles.isFolder(folder) ? folder : root;
     }
 
     public void selectCurrent(Link link)

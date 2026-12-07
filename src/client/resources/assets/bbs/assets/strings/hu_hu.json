@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Bekapcsolva: az ablakok, menüsávok és legördülők finom matt elmosással jelennek meg.",
     "bbs.config.appearance.task_bar_position": "Vezérlősáv elhelyezkedése",
     "bbs.config.appearance.task_bar_position-comment": "A vezérlőpult melyik széle mentén fusson a panelsáv",
+    "bbs.config.appearance.texture_default_path": "A textúra alapértelmezett elérési útja",
+    "bbs.config.appearance.texture_default_path-comment": "Az a mappa, amelyben a textúraválasztó megnyílik, ha nincs kiválasztott textúra. Hagyd üresen, hogy az assetek gyökérmappájából induljon.",
     "bbs.config.appearance.title": "Megjelenés",
     "bbs.config.appearance.tooltip": "A felhasználói felületek és a keretrendszer megjelenésével kapcsolatos általános beállítások.",
     "bbs.config.appearance.tooltip_style": "Eszköztipp stílus",

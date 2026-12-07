@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Bật: cửa sổ, thanh menu và danh sách thả xuống hiển thị hiệu ứng mờ sương tinh tế.",
     "bbs.config.appearance.task_bar_position": "Vị trí thanh bảng điều khiển",
     "bbs.config.appearance.task_bar_position-comment": "Cạnh nào của bảng điều khiển mà thanh công cụ chạy dọc theo",
+    "bbs.config.appearance.texture_default_path": "Đường dẫn mặc định của kết cấu",
+    "bbs.config.appearance.texture_default_path-comment": "Thư mục mà bộ chọn kết cấu mở ra khi chưa chọn kết cấu nào. Để trống để bắt đầu từ thư mục gốc của tài nguyên.",
     "bbs.config.appearance.title": "Giao diện",
     "bbs.config.appearance.tooltip": "Các tùy chọn chung liên quan đến giao diện của GUI và khung hệ thống",
     "bbs.config.appearance.tooltip_style": "Màu tooltip",

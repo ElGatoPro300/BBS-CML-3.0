@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "เปิด: หน้าต่าง แถบเมนู และเมนูแบบเลื่อนลงจะแสดงผลด้วยเอฟเฟกต์เบลอกระจกฝ้า",
     "bbs.config.appearance.task_bar_position": "ตำแหน่งแถบแดชบอร์ด",
     "bbs.config.appearance.task_bar_position-comment": "ขอบด้านใดของแดชบอร์ดที่แถบแผงควบคุมจะแสดงผล",
+    "bbs.config.appearance.texture_default_path": "เส้นทางเริ่มต้นของพื้นผิว",
+    "bbs.config.appearance.texture_default_path-comment": "โฟลเดอร์ที่ตัวเลือกพื้นผิวจะเปิดเมื่อไม่ได้เลือกพื้นผิวใดไว้ เว้นว่างไว้เพื่อเริ่มที่รากของแอสเซต",
     "bbs.config.appearance.title": "ลักษณะ",
     "bbs.config.appearance.tooltip": "ตัวเลือกทั่วไปเกี่ยวกับลักษณะที่ปรากฏของ GUI และเฟรมเวิร์ก",
     "bbs.config.appearance.tooltip_style": "รูปแบบการแสดงคำอธิบาย",

@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "فعال: کھڑکیاں اور مینیو بار شیشے کے دھندلے پن کے ساتھ ظاہر ہوں گے۔",
     "bbs.config.appearance.task_bar_position": "ڈیش بورڈ بار کی پوزیشن",
     "bbs.config.appearance.task_bar_position-comment": "ڈیش بورڈ کے کس کنارے پر پینل بار ظاہر ہوگی",
+    "bbs.config.appearance.texture_default_path": "ساخت کا طے شدہ راستہ",
+    "bbs.config.appearance.texture_default_path-comment": "وہ فولڈر جس میں ساخت منتخب کرنے والا اس وقت کھلتا ہے جب کوئی ساخت منتخب نہ ہو۔ اثاثوں کی جڑ سے شروع کرنے کے لیے خالی چھوڑ دیں۔",
     "bbs.config.appearance.title": "ظاہری شکل",
     "bbs.config.appearance.tooltip": "GUIز اور فریم ورک کی شکل و صورت سے متعلق عمومی اختیارات",
     "bbs.config.appearance.tooltip_style": "ٹوول ٹِپ کا انداز",

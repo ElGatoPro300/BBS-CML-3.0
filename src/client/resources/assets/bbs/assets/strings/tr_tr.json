@@ -238,6 +238,8 @@
     "bbs.config.appearance.surface_blur-comment": "Açık: pencereler, menü çubuğu ve açılır menüler buzlu cam bulanıklığı ile işlenir.",
     "bbs.config.appearance.task_bar_position": "Panel çubuğu konumu",
     "bbs.config.appearance.task_bar_position-comment": "Panel çubuğunun kontrol panelinin hangi kenarında duracağı",
+    "bbs.config.appearance.texture_default_path": "Doku varsayılan yolu",
+    "bbs.config.appearance.texture_default_path-comment": "Hiçbir doku seçili olmadığında doku seçicinin açıldığı klasör. Varlıkların kök klasöründen başlamak için boş bırakın.",
     "bbs.config.appearance.title": "Görünüm",
     "bbs.config.appearance.tooltip": "Arayüzün ve yazılım çerçevesinin görünümüne ilişkin genel seçenekler",
     "bbs.config.appearance.tooltip_style": "Bilgi kutucuğu tarzı",

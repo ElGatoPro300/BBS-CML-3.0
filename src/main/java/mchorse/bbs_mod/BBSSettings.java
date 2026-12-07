@@ -181,6 +181,7 @@ public class BBSSettings {
 	public static ValueInt keystrokeMode;
 
 	public static ValueLink backgroundImage;
+	public static ValueLink textureDefaultPath;
 	public static ValueInt backgroundColor;
 
 	public static ValueBoolean chromaSkyEnabled;
@@ -690,6 +691,7 @@ public class BBSSettings {
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
 		keyframePreviewColor = builder.getInt("keyframe_preview_color", Colors.RGB).color();
 		keyframePreviewOpacity = builder.getFloat("keyframe_preview_opacity", 0.5F, 0F, 1F);
+		textureDefaultPath = builder.getRL("texture_default_path", null);
 		keyframeDefaultInterpolationEnabled = builder.getBoolean("keyframe_default_interpolation_enabled", false);
 		keyframeDefaultInterpolation = new ValueKeyframeInterpolation("keyframe_default_interpolation", 0);
 		builder.register(keyframeDefaultInterpolation);
