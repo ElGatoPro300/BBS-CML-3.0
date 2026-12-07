@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "Kamera düzenleyicide kullanılan seçenekler",
     "bbs.config.editor.undo_focuses_tab": "Geri alma değişikliğin sekmesine döner",
     "bbs.config.editor.undo_focuses_tab-comment": "Etkinse, geri alma veya yineleme, değişikliğin yapıldığı zaman çizelgesi sekmesini görünür ve zaten kullanımda değilse öne getirir. Devre dışıysa kullanımdaki sekme önde kalır.",
+    "bbs.config.editor.using_in_memory_clipboard": "Bellek içi panoyu kullanma",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "Etkinleştirildiğinde, kopyalanan klip verileri genel sistem panosuna kaydedilmeyecektir.",
     "bbs.config.editor.viewport_toolbar": "Görünüm alanı araç çubuğu",
     "bbs.config.editor.viewport_toolbar-comment": "Görünüm alanı araç çubuğu düğmelerini yeniden sıralamak için sürükleyin. Film görünüm alanında gizlemek veya göstermek için bir düğmeye sağ tıklayın",
     "bbs.config.entity_selectors.title": "Entity seçicileri",

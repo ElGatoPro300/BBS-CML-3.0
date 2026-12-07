@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "Configurar opções que serão usadas no editor de câmara",
     "bbs.config.editor.undo_focuses_tab": "Desfazer volta para a aba da alteração",
     "bbs.config.editor.undo_focuses_tab-comment": "Se ativado, desfazer ou refazer traz para a frente a aba da linha do tempo em que a alteração foi feita, se ela estiver visível e não for a que já está em uso. Se desativado, a aba em uso continua na frente.",
+    "bbs.config.editor.using_in_memory_clipboard": "Usando a área de transferência na memória",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "Quando ativado, os dados do clipe copiados não serão salvos na área de transferência global do sistema",
     "bbs.config.editor.viewport_toolbar": "Barra de ferramentas da janela de visualização",
     "bbs.config.editor.viewport_toolbar-comment": "Arraste para reordenar os botões da barra de ferramentas da viewport. Clique com o botão direito em um botão para ocultá-lo ou exibi-lo na janela de visualização do filme",
     "bbs.config.entity_selectors.title": "Seletores de entidade",

@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "Kamera redaktorunda istifadə olunan konfiqurasiya seçimləri",
     "bbs.config.editor.undo_focuses_tab": "Geri qaytarma dəyişikliyin sekmesinə qayıdır",
     "bbs.config.editor.undo_focuses_tab-comment": "Aktiv olduqda, geri qaytarma və ya təkrar dəyişikliyin edildiyi zaman xətti sekmesini, əgər görünürsə və artıq istifadədə deyilsə, önə çıxarır. Deaktiv olduqda istifadədə olan sekme önündə qalır.",
+    "bbs.config.editor.using_in_memory_clipboard": "Yaddaşdaxili mübadilə buferindən istifadə",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "Aktiv olduqda, kopyalanan klip məlumatları sistemin ümumi mübadilə buferinə yazılmır.",
     "bbs.config.editor.viewport_toolbar": "Görünüş pəncərəsi alətlər paneli",
     "bbs.config.editor.viewport_toolbar-comment": "Düymələri yenidən sıralamaq üçün sürüşdürün. Film görünüşündə düyməni gizlətmək və ya göstərmək üçün sağ klikləyin",
     "bbs.config.entity_selectors.title": "Entity seçiciləri",

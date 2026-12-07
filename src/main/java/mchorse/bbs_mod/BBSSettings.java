@@ -241,6 +241,7 @@ public class BBSSettings {
 	public static ValueOnionSkin editorOnionSkin;
 	public static ValueBoolean editorSnapToMarkers;
 	public static ValueBoolean replayMarkedBonesOnly;
+	public static ValueBoolean usingInMemoryClipboard;
 	public static ValueBoolean editorClipPreview;
 	public static ValueBoolean editorRewind;
 	public static ValueBoolean editorHorizontalClipEditor;
@@ -833,6 +834,7 @@ public class BBSSettings {
 		editorJump = builder.getInt("jump", 5, 1, 1000);
 		editorLoop = builder.getBoolean("loop", false);
 		realtimeKeyframes = builder.getBoolean("realtime_keyframes", false);
+		usingInMemoryClipboard = builder.getBoolean("using_in_memory_clipboard", false);
 		editorImportMode = builder.getInt("import_mode", 0, 0, 1);
 		editorMuteRenderAudioClips = builder.getBoolean("mute_render_audio_clips", false);
 		editorFilmStatusIcons = builder.getBoolean("film_status_icons", true);

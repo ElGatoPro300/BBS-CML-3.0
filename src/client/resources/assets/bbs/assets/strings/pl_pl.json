@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "Konfiguracja opcji które są używane w edytorze kamery",
     "bbs.config.editor.undo_focuses_tab": "Cofnij wraca do karty zmiany",
     "bbs.config.editor.undo_focuses_tab-comment": "Po włączeniu cofnięcie lub ponowienie wysuwa na wierzch kartę osi czasu, na której wprowadzono zmianę, jeśli jest widoczna i nie jest już używaną kartą. Po wyłączeniu używana karta pozostaje na wierzchu.",
+    "bbs.config.editor.using_in_memory_clipboard": "Korzystanie ze schowka w pamięci",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "Po włączeniu kopiowane dane klipu nie będą zapisywane w globalnym schowku systemowym",
     "bbs.config.editor.viewport_toolbar": "Pasek narzędzi rzutni",
     "bbs.config.editor.viewport_toolbar-comment": "Przeciągnij, aby zmienić kolejność przycisków paska narzędzi rzutni. Kliknij przycisk prawym przyciskiem myszy, aby ukryć lub pokazać go w oknie podglądu kliszy",
     "bbs.config.entity_selectors.title": "Selektor istot",

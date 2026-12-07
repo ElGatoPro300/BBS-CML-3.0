@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "相機編輯器中使用的配置選項",
     "bbs.config.editor.undo_focuses_tab": "復原時回到變更所在的分頁",
     "bbs.config.editor.undo_focuses_tab-comment": "啟用後，復原或重做會將進行變更的時間軸分頁置於前景（該分頁可見且不是目前使用的分頁時）。停用時，維持目前使用的分頁在前。",
+    "bbs.config.editor.using_in_memory_clipboard": "使用記憶體剪貼簿",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "啟用後，複製的剪輯資料不會儲存到全域系統剪貼簿",
     "bbs.config.editor.viewport_toolbar": "视口工具栏",
     "bbs.config.editor.viewport_toolbar-comment": "拖曳以重新排序視口工具列按鈕。右鍵單擊按鈕可在影片視窗中隱藏或顯示它",
     "bbs.config.entity_selectors.title": "實體選擇器",

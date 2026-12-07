@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "خيارات التكوين التي يتم استخدامها داخل محرر الكاميرا",
     "bbs.config.editor.undo_focuses_tab": "التراجع يعيد إلى تبويب التغيير",
     "bbs.config.editor.undo_focuses_tab-comment": "عند التفعيل، يعرض التراجع أو الإعادة تبويب الخط الزمني الذي أُجري فيه التغيير، إن كان ظاهرًا وليس هو المستخدم حاليًا. عند التعطيل يبقى التبويب المستخدم في المقدمة.",
+    "bbs.config.editor.using_in_memory_clipboard": "استخدام الحافظة في الذاكرة",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "عند التمكين، لن يتم حفظ بيانات المقطع التي تم نسخها في حافظة النظام العامة",
     "bbs.config.editor.viewport_toolbar": "شريط أدوات منفذ العرض",
     "bbs.config.editor.viewport_toolbar-comment": "اسحب لإعادة ترتيب أزرار شريط أدوات إطار العرض. انقر بزر الماوس الأيمن فوق زر لإخفائه أو إظهاره في إطار عرض الفيلم",
     "bbs.config.entity_selectors.title": "محددات الكيانات",

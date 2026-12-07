@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "카메라 편집기 내에서 사용되는 구성 옵션",
     "bbs.config.editor.undo_focuses_tab": "실행 취소 시 변경한 탭으로 이동",
     "bbs.config.editor.undo_focuses_tab-comment": "켜면 실행 취소나 다시 실행이 변경을 한 타임라인 탭을 앞으로 가져옵니다(탭이 보이고 이미 사용 중인 탭이 아닐 때). 끄면 사용 중인 탭이 그대로 앞에 유지됩니다.",
+    "bbs.config.editor.using_in_memory_clipboard": "메모리 내 클립보드 사용",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "활성화되면 복사된 클립 데이터가 글로벌 시스템 클립보드에 저장되지 않습니다.",
     "bbs.config.editor.viewport_toolbar": "뷰포트 도구 모음",
     "bbs.config.editor.viewport_toolbar-comment": "뷰포트 도구 모음 버튼을 드래그하여 재정렬합니다. 필름 뷰포트에서 버튼을 숨기거나 표시하려면 버튼을 마우스 오른쪽 버튼으로 클릭하세요.",
     "bbs.config.entity_selectors.title": "엔티티 선택기",

@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "وہ کنفیگ اختیارات جو کیمرہ ایڈیٹر میں استعمال ہوتے ہیں",
     "bbs.config.editor.undo_focuses_tab": "واپسی تبدیلی والے ٹیب پر جاتی ہے",
     "bbs.config.editor.undo_focuses_tab-comment": "فعال ہونے پر، واپس کرنے یا دوبارہ کرنے سے وہ ٹائم لائن ٹیب سامنے آتا ہے جہاں تبدیلی کی گئی تھی، بشرطیکہ وہ نظر آ رہا ہو اور پہلے سے استعمال میں نہ ہو۔ غیر فعال ہونے پر استعمال میں موجود ٹیب سامنے رہتا ہے۔",
+    "bbs.config.editor.using_in_memory_clipboard": "ان میموری کلپ بورڈ کا استعمال",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "فعال ہونے پر، کاپی کیا گیا کلپ ڈیٹا گلوبل سسٹم کلپ بورڈ میں محفوظ نہیں ہوگا۔",
     "bbs.config.editor.viewport_toolbar": "ویو پورٹ ٹول بار",
     "bbs.config.editor.viewport_toolbar-comment": "ویو پورٹ ٹول بار کے بٹنوں کو دوبارہ ترتیب دینے کے لیے گھسیٹیں۔ فلم ویو پورٹ میں چھپانے یا دکھانے کے لیے کسی بٹن پر دائیں کلک کریں۔",
     "bbs.config.entity_selectors.title": "اینٹیٹی سلیکٹرز",

@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "گزینه‌های پیکربندی مورد استفاده در ویرایشگر دوربین",
     "bbs.config.editor.undo_focuses_tab": "بازگشت به زبانه‌ی تغییر هنگام واگرد",
     "bbs.config.editor.undo_focuses_tab-comment": "در صورت فعال بودن، واگرد یا ازنو زبانه‌ی خط زمانی‌ای را که تغییر در آن انجام شده جلو می‌آورد، به شرط آنکه نمایان باشد و همان زبانه‌ی در حال استفاده نباشد. در صورت غیرفعال بودن، زبانه‌ی در حال استفاده در جلو می‌ماند.",
+    "bbs.config.editor.using_in_memory_clipboard": "استفاده از کلیپ‌بورد در حافظه",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "در صورت فعال بودن، داده کلیپ کپی‌شده در کلیپ‌بورد سراسری سیستم ذخیره نمی‌شود",
     "bbs.config.editor.viewport_toolbar": "نوار ابزار ویوپورت",
     "bbs.config.editor.viewport_toolbar-comment": "برای تغییر ترتیب دکمه‌های نوار ابزار ویوپورت بکشید. راست‌کلیک روی دکمه برای مخفی یا نمایش آن در ویوپورت فیلم",
     "bbs.config.entity_selectors.title": "انتخابگرهای موجودیت",

@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "ตัวเลือกการตั้งค่าที่ใช้ภายในตัวแก้ไขกล้อง",
     "bbs.config.editor.undo_focuses_tab": "ย้อนกลับไปยังแท็บที่แก้ไข",
     "bbs.config.editor.undo_focuses_tab-comment": "เมื่อเปิดใช้ การเลิกทำหรือทำซ้ำจะนำแท็บไทม์ไลน์ที่ทำการแก้ไขขึ้นมาด้านหน้า หากแท็บนั้นมองเห็นอยู่และไม่ใช่แท็บที่ใช้งานอยู่แล้ว เมื่อปิดใช้ แท็บที่ใช้งานอยู่จะอยู่ด้านหน้าต่อไป",
+    "bbs.config.editor.using_in_memory_clipboard": "การใช้คลิปบอร์ดในหน่วยความจำ",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "เมื่อเปิดใช้งาน ข้อมูลคลิปที่คัดลอกจะไม่ถูกบันทึกลงในคลิปบอร์ดของระบบส่วนกลาง",
     "bbs.config.editor.viewport_toolbar": "แถบเครื่องมือวิวพอร์ต",
     "bbs.config.editor.viewport_toolbar-comment": "ลากเพื่อจัดลำดับปุ่มแถบเครื่องมือวิวพอร์ตใหม่ คลิกขวาที่ปุ่มเพื่อซ่อนหรือแสดงในวิวพอร์ตภาพยนตร์",
     "bbs.config.entity_selectors.title": "ตัวเลือกเอนทิตี",

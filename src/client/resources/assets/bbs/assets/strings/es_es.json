@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "Opciones de configuración que se utilizan dentro del editor de cámara",
     "bbs.config.editor.undo_focuses_tab": "Deshacer vuelve a la pestaña del cambio",
     "bbs.config.editor.undo_focuses_tab-comment": "Si está activado, al deshacer o rehacer se muestra la pestaña de la línea de tiempo donde se hizo el cambio, si es visible y no es la que ya se está usando. Si está desactivado, se mantiene al frente la pestaña en uso.",
+    "bbs.config.editor.using_in_memory_clipboard": "Usar portapapeles en memoria",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "Cuando está habilitado, los datos de los clips copiados no se guardarán en el portapapeles global del sistema",
     "bbs.config.editor.viewport_toolbar": "Barra del visor",
     "bbs.config.editor.viewport_toolbar-comment": "Arrastra para reordenar los botones de la barra del visor. Clic derecho en un botón para ocultarlo o mostrarlo en el visor de la película",
     "bbs.config.entity_selectors.title": "Selectores de entidades",

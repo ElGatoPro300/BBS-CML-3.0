@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "Config-Optionen welche im Kamera-Editor verwendet werden",
     "bbs.config.editor.undo_focuses_tab": "Rückgängig wechselt zum Tab der Änderung",
     "bbs.config.editor.undo_focuses_tab-comment": "Wenn aktiviert, bringt ein Rückgängig oder Wiederholen den Zeitleisten-Tab nach vorn, in dem die Änderung vorgenommen wurde, sofern er sichtbar und nicht schon der aktive ist. Wenn deaktiviert, bleibt der aktuelle Tab vorn.",
+    "bbs.config.editor.using_in_memory_clipboard": "Verwendung der Zwischenablage im Arbeitsspeicher",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "Wenn diese Option aktiviert ist, werden die kopierten Clipdaten nicht in der globalen Systemzwischenablage gespeichert",
     "bbs.config.editor.viewport_toolbar": "Symbolleiste des Ansichtsfensters",
     "bbs.config.editor.viewport_toolbar-comment": "Ziehen Sie, um die Schaltflächen der Ansichtsfenster-Symbolleiste neu anzuordnen. Klicken Sie mit der rechten Maustaste auf eine Schaltfläche, um sie im Filmansichtsfenster auszublenden oder anzuzeigen",
     "bbs.config.entity_selectors.title": "Entity Selektoren",

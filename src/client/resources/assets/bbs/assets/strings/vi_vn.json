@@ -436,6 +436,8 @@
     "bbs.config.editor.tooltip": "Các tùy chọn cấu hình được sử dụng trong trình chỉnh sửa máy ảnh",
     "bbs.config.editor.undo_focuses_tab": "Hoàn tác quay về tab của thay đổi",
     "bbs.config.editor.undo_focuses_tab-comment": "Khi bật, hoàn tác hoặc làm lại sẽ đưa tab dòng thời gian nơi thay đổi được thực hiện lên trước, nếu tab đó đang hiển thị và chưa phải là tab đang dùng. Khi tắt, tab đang dùng vẫn ở phía trước.",
+    "bbs.config.editor.using_in_memory_clipboard": "Sử dụng clipboard trong bộ nhớ",
+    "bbs.config.editor.using_in_memory_clipboard-comment": "Khi được bật, dữ liệu clip được sao chép sẽ không được lưu vào bảng tạm hệ thống chung",
     "bbs.config.editor.viewport_toolbar": "Thanh công cụ khung nhìn",
     "bbs.config.editor.viewport_toolbar-comment": "Kéo để sắp xếp lại các nút trên thanh công cụ khung nhìn. Bấm chuột phải vào nút để ẩn hoặc hiển thị nút đó trong khung xem phim",
     "bbs.config.entity_selectors.title": "Bộ chọn entity/mob",
