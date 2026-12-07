@@ -46,6 +46,19 @@ public class AudioClientClip extends AudioClip
 
         Map<Object, Playback> playback = getPlayback(context);
 
+        /* The film's audio is mixed into the video apart from the game: nothing plays in real time meanwhile */
+        if (BBSModClient.getVideoRecorder().isMutingClipAudio())
+        {
+            for (Map.Entry<Object, Playback> entry : playback.entrySet())
+            {
+                BBSModClient.getSounds().stop(entry.getKey(), entry.getValue().link);
+            }
+
+            playback.clear();
+
+            return;
+        }
+
         for (Map.Entry<Object, Playback> entry : playback.entrySet())
         {
             Playback state = entry.getValue();

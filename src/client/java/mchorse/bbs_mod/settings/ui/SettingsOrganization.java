@@ -48,16 +48,17 @@ public final class SettingsOrganization
             new Subcategory("workspace", UIKeys.CONFIG_SUB_WORKSPACE, List.of(
                 "ui_scale", "tooltip_style", "task_bar_position", "force_qwerty",
                 "trackpad_increments", "trackpad_scrolling", "hsv_color_picker",
-                "favorite_colors", "recent_colors"
+                "favorite_colors", "recent_colors", "world_gamma_override", "world_gamma_percent", "world_sun_path_rotation"
             )),
             new Subcategory("models", UIKeys.CONFIG_SUB_MODELS, List.of(
-                "fov", "model_preview_mode", "apply_model_bone_filters",
-                "uniform_scale", "auto_spectator_in_editors"
+                "fov", "model_preview_mode", "preview_equipment", "apply_model_bone_filters",
+                "uniform_scale", "auto_spectator_in_editors", "auto_morph"
             )),
             new Subcategory("timeline", UIKeys.CONFIG_SUB_TIMELINE, List.of(
                 "track_lines", "track_width", "track_opacity", "body_parts_collapsed",
                 "clip_auto_name", "clip_type_labels", "keyframe_default_shape",
                 "keyframe_default_interpolation_enabled", "keyframe_default_interpolation",
+                "keyframe_default_model_interpolation", "path_default_interpolation",
                 "disabled_sheets"
             ))
         )),
@@ -91,7 +92,7 @@ public final class SettingsOrganization
                 "orbit_smooth_transition", "orbit_transition_duration", "player_follows_camera"
             )),
             new Subcategory("playback", UIKeys.CONFIG_SUB_EDITOR_PLAYBACK, List.of(
-                "duration", "jump", "loop", "display_time", "snap_to_markers",
+                "duration", "jump", "loop", "mute_render_audio_clips", "display_time", "snap_to_markers",
                 "clip_preview", "rewind", "horizontal_clip_editor",
                 "merge_replay_properties", "onion_skin"
             )),
@@ -101,7 +102,7 @@ public final class SettingsOrganization
                 "center_lines", "crosshair", "safe_margins", "safe_margins_color", "viewport_toolbar"
             )),
             new Subcategory("layout", UIKeys.CONFIG_SUB_EDITOR_LAYOUT, List.of(
-                "layout", "periodic_save", "minutes_backup", "film_status_icons"
+                "layout", "periodic_save", "minutes_backup", "film_status_icons", "import_mode"
             ))
         )),
         Map.entry("video", List.of(
@@ -124,7 +125,7 @@ public final class SettingsOrganization
             new Subcategory("actors", UIKeys.CONFIG_SUB_REPLAYS_ACTORS, List.of(
                 "actor_pause_animations", "actor_paused_run_in_place", "actor_paused_swipe_loop",
                 "actor_damage_flash", "actor_damage_animation", "sync_death_timeline",
-                "replay_hud", "replay_hud_position", "replay_hud_display_name"
+                "replay_hud", "replay_hud_position", "replay_hud_display_name", "compacted_options"
             )),
             new Subcategory("effects", UIKeys.CONFIG_SUB_REPLAYS_EFFECTS, List.of(
                 "replay_sprint_particles", "replay_step_sound",

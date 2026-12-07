@@ -8,6 +8,7 @@ import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueBoneMarks;
@@ -30,6 +31,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
 import java.util.HashSet;
@@ -59,6 +61,7 @@ public class BBSSettings {
     public static ValueStringKeys readNews;
     public static ValueStringKeys shownPriorityAnnouncements;
     public static ValueStringKeys favoriteStructures;
+    public static ValueStringKeys favoriteModelForms;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
     public static TextureBrowserPreferences textureBrowser;
@@ -74,6 +77,10 @@ public class BBSSettings {
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
 	public static ValueInt modelPreviewMode;
+	public static ValueBoolean worldGammaOverride;
+	public static ValueDouble worldGammaPercent;
+	public static ValueFloat worldSunPathRotation;
+	public static ValueBoolean previewEquipment;
 	public static ValueBoolean modifiersEnabled;
 	public static ValueBoolean modifiersRemoveFolderDeletesModifiers;
 	public static ValueBoolean variablesRemoveGroupDeletesVariables;
@@ -104,6 +111,7 @@ public class BBSSettings {
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
+	public static ValueBoolean morphingAutoMorph;
 	public static ValueBoolean clickSound;
 	/** The Film editor switches the player to Spectator while it is open, so the body does not collide with replays. */
 	public static ValueBoolean autoSpectatorInEditors;
@@ -167,6 +175,7 @@ public class BBSSettings {
 	public static ValueBoolean chromaSkyEnabled;
 	public static ValueInt chromaSkyColor;
 	public static ValueBoolean chromaSkyTerrain;
+	public static ValueBoolean chromaSkyModelBlocks;
 	public static ValueBoolean chromaSkyClouds;
 	public static ValueFloat chromaSkyBillboard;
 
@@ -187,6 +196,8 @@ public class BBSSettings {
 	public static ValueFloat editorCameraAngleSpeed;
 	public static ValueInt duration;
 	public static ValueBoolean editorLoop;
+	public static ValueInt editorImportMode;
+	public static ValueBoolean editorMuteRenderAudioClips;
 	public static ValueBoolean editorFilmStatusIcons;
 	public static ValueInt editorJump;
 	public static ValueInt editorGuidesColor;
@@ -226,6 +237,8 @@ public class BBSSettings {
 	public static ValueInt keyframeDefaultShape;
 	public static ValueBoolean keyframeDefaultInterpolationEnabled;
 	public static ValueKeyframeInterpolation keyframeDefaultInterpolation;
+	public static ValueKeyframeInterpolation keyframeDefaultModelInterpolation;
+	public static ValueKeyframeInterpolation pathDefaultInterpolation;
 	public static ValueInt editorPreviewSizeMode;
 	public static ValueInt editorPreviewCustomWidth;
 	public static ValueInt editorPreviewCustomHeight;
@@ -248,6 +261,7 @@ public class BBSSettings {
 	/** Actor natural limb swing and emoticon/BOBJ animations pause with the film timeline. */
 	public static ValueBoolean replayActorPauseAnimations;
 	public static ValueBoolean replayHud;
+	public static ValueInt replayContextOptions;
 	public static ValueInt replayHudPosition;
 	public static ValueBoolean replayHudDisplayName;
 	/** Paused actor emoticon/BOBJ forms keep looping run/walk instead of settling to idle. */
@@ -502,6 +516,23 @@ public class BBSSettings {
 		return keyframeDefaultInterpolation == null ? Interpolations.LINEAR : keyframeDefaultInterpolation.getInterpolation();
 	}
 
+	/** The default of a new key of the track: the keys of a form property have their own, the rest (replay) use the general one. */
+	public static IInterp getDefaultKeyframeInterpolation(KeyframeChannel<?> channel)
+	{
+		if (channel != null && channel.isModel() && keyframeDefaultModelInterpolation != null)
+		{
+			return keyframeDefaultModelInterpolation.getInterpolation();
+		}
+
+		return getDefaultKeyframeInterpolation();
+	}
+
+	/** The interpolation a new Path clip starts with, for its points and its angles. */
+	public static IInterp getDefaultPathInterpolation()
+	{
+		return pathDefaultInterpolation == null ? Interpolations.HERMITE : pathDefaultInterpolation.getInterpolation();
+	}
+
 	public static void register(SettingsBuilder builder) {
 		HashSet<String> defaultFilters = new HashSet<>();
 
@@ -557,6 +588,9 @@ public class BBSSettings {
         favoriteStructures = new ValueStringKeys("favorite_structures");
         favoriteStructures.invisible();
         builder.register(favoriteStructures);
+        favoriteModelForms = new ValueStringKeys("favorite_model_forms");
+        favoriteModelForms.invisible();
+        builder.register(favoriteModelForms);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override
@@ -580,6 +614,10 @@ public class BBSSettings {
 		fov = builder.getFloat("fov", 40, 0, 180);
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
+		previewEquipment = builder.getBoolean("preview_equipment", true);
+		worldGammaOverride = builder.getBoolean("world_gamma_override", false);
+		worldGammaPercent = builder.getDouble("world_gamma_percent", 100D, 0D, 1500D);
+		worldSunPathRotation = builder.getFloat("world_sun_path_rotation", 0F, -180F, 180F);
 		modelPreviewMode = builder.getInt("model_preview_mode", MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_OPTIMIZED);
 		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
         poseBoneMarks = new ValueBoneMarks("pose_bone_marks");
@@ -588,6 +626,7 @@ public class BBSSettings {
         poseBonesFilterMarked = builder.getBoolean("pose_bones_filter_marked", false);
         poseBonesFilterMarked.invisible();
 		uniformScale = builder.getBoolean("uniform_scale", false);
+		morphingAutoMorph = builder.getBoolean("auto_morph", true);
 		clickSound = builder.getBoolean("click_sound", true);
 		autoSpectatorInEditors = builder.getBoolean("auto_spectator_in_editors", true);
 		editorTrackLines = builder.getBoolean("track_lines", true);
@@ -598,6 +637,10 @@ public class BBSSettings {
 		keyframeDefaultInterpolationEnabled = builder.getBoolean("keyframe_default_interpolation_enabled", false);
 		keyframeDefaultInterpolation = new ValueKeyframeInterpolation("keyframe_default_interpolation", 0);
 		builder.register(keyframeDefaultInterpolation);
+		keyframeDefaultModelInterpolation = new ValueKeyframeInterpolation("keyframe_default_model_interpolation", 0);
+		builder.register(keyframeDefaultModelInterpolation);
+		pathDefaultInterpolation = new ValueKeyframeInterpolation("path_default_interpolation", ValueKeyframeInterpolation.indexOf(Interpolations.HERMITE));
+		builder.register(pathDefaultInterpolation);
 		favoriteColors = new ValueColors("favorite_colors");
 		recentColors = new ValueColors("recent_colors");
 		disabledSheets = new ValueStringKeys("disabled_sheets");
@@ -676,6 +719,7 @@ public class BBSSettings {
 		chromaSkyEnabled = builder.getBoolean("enabled", false);
 		chromaSkyColor = builder.getInt("color", Colors.A75).color();
 		chromaSkyTerrain = builder.getBoolean("terrain", true);
+		chromaSkyModelBlocks = builder.getBoolean("model_blocks", false);
 		chromaSkyClouds = builder.getBoolean("clouds", true);
 		chromaSkyBillboard = builder.getFloat("billboard", 0F, 0F, 256F);
 
@@ -702,6 +746,8 @@ public class BBSSettings {
 		duration = builder.getInt("duration", 30, 1, 1000);
 		editorJump = builder.getInt("jump", 5, 1, 1000);
 		editorLoop = builder.getBoolean("loop", false);
+		editorImportMode = builder.getInt("import_mode", 0, 0, 1);
+		editorMuteRenderAudioClips = builder.getBoolean("mute_render_audio_clips", false);
 		editorFilmStatusIcons = builder.getBoolean("film_status_icons", true);
 		editorGuidesColor = builder.getInt("guides_color", 0xcccc0000).colorAlpha();
 		editorRuleOfThirds = builder.getBoolean("rule_of_thirds", false);
@@ -781,6 +827,7 @@ public class BBSSettings {
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);
 		replayHud = builder.getBoolean("replay_hud", false);
+		replayContextOptions = builder.getInt("compacted_options", 0, 0, 2);
 		replayHudPosition = builder.getInt("replay_hud_position", 0, 0, 3);
 		replayHudDisplayName = builder.getBoolean("replay_hud_display_name", true);
 		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);

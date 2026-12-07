@@ -93,6 +93,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     public UIToggle shadow;
     public UIToggle global;
     public UIToggle lookAt;
+    public UIToggle chromaSky;
     public final UIModelBlockLockSection lockSection = new UIModelBlockLockSection(
         () -> this.modelBlock,
         () -> this.scrollView.resize()
@@ -219,6 +220,12 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             if (this.modelBlock == null) return;
             this.undoHandler.capture(() -> this.modelBlock.getProperties().setLookAt(b.getValue()));
         });
+        this.chromaSky = new UIToggle(UIKeys.MODEL_BLOCKS_CHROMA_SKY, (b) ->
+        {
+            if (this.modelBlock == null) return;
+            this.undoHandler.capture(() -> this.modelBlock.getProperties().setChromaSky(b.getValue()));
+        });
+        this.chromaSky.tooltip(UIKeys.MODEL_BLOCKS_CHROMA_SKY_TOOLTIP);
 
         for (EquipmentSlot slot : EQUIPMENT_SLOTS)
         {
@@ -242,6 +249,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.shadow,
             this.global,
             this.lookAt,
+            this.chromaSky,
             this.lockSection,
             UI.label(UIKeys.MODEL_BLOCKS_EQUIPMENT).background().marginTop(UIConstants.SECTION_GAP),
             UI.row(UIConstants.MARGIN, this.equipmentColumn(EquipmentSlot.MAINHAND, UIKeys.MODELS_ITEMS_MAIN), this.equipmentColumn(EquipmentSlot.OFFHAND, UIKeys.MODELS_ITEMS_OFF), this.equipmentColumn(EquipmentSlot.HEAD, UIKeys.MODEL_BLOCKS_ARMOR_HEAD)),
@@ -586,6 +594,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.shadow.setValue(properties.isShadow());
         this.global.setValue(properties.isGlobal());
         this.lookAt.setValue(properties.isLookAt());
+        this.chromaSky.setValue(properties.isChromaSky());
 
         for (EquipmentSlot slot : EQUIPMENT_SLOTS)
         {

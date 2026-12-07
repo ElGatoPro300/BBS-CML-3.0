@@ -927,6 +927,16 @@ public class UIKeys
     public static final IKey FORMS_CATEGORIES_MODELS = L10n.lang("bbs.ui.forms.categories.models");
     public static final IKey FORMS_CATEGORIES_PARTICLES = L10n.lang("bbs.ui.forms.categories.particles");
     public static final IKey FORMS_CATEGORIES_RECENT = L10n.lang("bbs.ui.forms.categories.recent");
+    public static final IKey MODEL_BLOCKS_CHROMA_SKY = L10n.lang("bbs.ui.model_blocks.chroma_sky");
+    public static final IKey MODEL_BLOCKS_CHROMA_SKY_TOOLTIP = L10n.lang("bbs.ui.model_blocks.chroma_sky-tooltip");
+    public static final IKey SCENE_REPLAYS_CONTEXT_MORE_OPTIONS = L10n.lang("bbs.ui.scene.replays.context.more_options");
+    public static final IKey CONFIG_GENERAL_COMPACTED_OPTIONS_DEFAULT = L10n.lang("bbs.config.replays.compacted_options.default");
+    public static final IKey CONFIG_GENERAL_COMPACTED_OPTIONS_SEPARATED = L10n.lang("bbs.config.replays.compacted_options.separated");
+    public static final IKey CONFIG_GENERAL_COMPACTED_OPTIONS_COMPACTED = L10n.lang("bbs.config.replays.compacted_options.compacted");
+    public static final IKey MORPHING_MORPH = L10n.lang("bbs.ui.morphing.morph");
+    public static final IKey FORMS_LIST_TAB_FAVORITES = L10n.lang("bbs.ui.forms.list.tab.favorites");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_ADD_TO_FAVORITES = L10n.lang("bbs.ui.forms.categories.context.add_to_favorites");
+    public static final IKey FORMS_CATEGORIES_CONTEXT_REMOVE_FROM_FAVORITES = L10n.lang("bbs.ui.forms.categories.context.remove_from_favorites");
     public static final IKey FORMS_CATEGORIES_USER = L10n.lang("bbs.ui.forms.categories.user");
     public static final IKey FORMS_CATEGORIES_REMOVE_CATEGORY_DESCRIPTION = L10n.lang("bbs.ui.forms.categories.remove_category-description");
     public static final IKey FORMS_CATEGORIES_REMOVE_CATEGORY_TITLE = L10n.lang("bbs.ui.forms.categories.remove_category-title");
@@ -2518,6 +2528,8 @@ public class UIKeys
     public static final IKey CONFIG_MODEL_PREVIEW_CLASSIC = L10n.lang("bbs.config.appearance.model_preview_mode.classic");
     public static final IKey CONFIG_MODEL_PREVIEW_FROZEN = L10n.lang("bbs.config.appearance.model_preview_mode.frozen");
     public static final IKey CONFIG_MODEL_PREVIEW_OPTIMIZED = L10n.lang("bbs.config.appearance.model_preview_mode.optimized");
+    public static final IKey CONFIG_EDITOR_IMPORT_MODE_SAFE = L10n.lang("bbs.config.editor.import_mode.safe");
+    public static final IKey CONFIG_EDITOR_IMPORT_MODE_ORIGINAL = L10n.lang("bbs.config.editor.import_mode.original");
     public static final IKey CONFIG_EDITOR_DISPLAY_TIME_TICKS = L10n.lang("bbs.config.editor.display_time.ticks");
     public static final IKey CONFIG_EDITOR_DISPLAY_TIME_SECONDS = L10n.lang("bbs.config.editor.display_time.seconds");
     public static final IKey CONFIG_EDITOR_DISPLAY_TIME_FRAMES = L10n.lang("bbs.config.editor.display_time.frames");

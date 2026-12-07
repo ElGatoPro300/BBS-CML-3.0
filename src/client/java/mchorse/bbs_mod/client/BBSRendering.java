@@ -22,6 +22,7 @@ import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
 
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gui.DrawContext;
@@ -490,6 +491,25 @@ public class BBSRendering
     public static boolean isChromaSkyTerrain()
     {
         return BBSRenderingCurves.isChromaSkyTerrain();
+    }
+
+    /**
+     * Whether a block entity is skipped while chroma sky hides the terrain. Model blocks can opt in,
+     * and the global chroma sky setting overrides their own toggle.
+     */
+    public static boolean shouldHideChromaBlockEntity(BlockEntity blockEntity)
+    {
+        if (!isChromaSkyEnabled() || isChromaSkyTerrain())
+        {
+            return false;
+        }
+
+        return !(blockEntity instanceof ModelBlockEntity modelBlock) || !shouldRenderModelBlockOnChroma(modelBlock);
+    }
+
+    public static boolean shouldRenderModelBlockOnChroma(ModelBlockEntity modelBlock)
+    {
+        return BBSSettings.chromaSkyModelBlocks.get() || modelBlock.getProperties().isChromaSky();
     }
 
     public static boolean isChromaSkyClouds()

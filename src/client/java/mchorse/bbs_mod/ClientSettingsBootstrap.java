@@ -24,6 +24,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
+import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UIValueMap;
@@ -50,6 +51,9 @@ final class ClientSettingsBootstrap
     static void setupSettingsAndRegistries(TrackPresentationRegistry trackPresentations)
     {
         BBSSettings.language.postCallback((v, f) -> BBSModClient.reloadLanguage(BBSModClient.getLanguageKey()));
+        BBSSettings.worldGammaOverride.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
+        BBSSettings.worldGammaPercent.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
+        WorldControlHelper.applyGammaSettings();
         BBSSettings.shaderShadowDither.postCallback((v, f) ->
         {
             if (BBSRendering.isIrisPresent())
@@ -73,11 +77,22 @@ final class ClientSettingsBootstrap
             UIKeys.CONFIG_EDITOR_DISPLAY_TIME_FRAMES
         );
 
+        BBSSettings.replayContextOptions.modes(
+            UIKeys.CONFIG_GENERAL_COMPACTED_OPTIONS_DEFAULT,
+            UIKeys.CONFIG_GENERAL_COMPACTED_OPTIONS_SEPARATED,
+            UIKeys.CONFIG_GENERAL_COMPACTED_OPTIONS_COMPACTED
+        );
+
         BBSSettings.replayHudPosition.modes(
             UIKeys.ENGINE_KEYSTROKES_POSITION_TOP_LEFT,
             UIKeys.ENGINE_KEYSTROKES_POSITION_TOP_RIGHT,
             UIKeys.ENGINE_KEYSTROKES_POSITION_BOTTOM_LEFT,
             UIKeys.ENGINE_KEYSTROKES_POSITION_BOTTOM_RIGHT
+        );
+
+        BBSSettings.editorImportMode.modes(
+            UIKeys.CONFIG_EDITOR_IMPORT_MODE_SAFE,
+            UIKeys.CONFIG_EDITOR_IMPORT_MODE_ORIGINAL
         );
 
         BBSSettings.tooltipStyle.modes(

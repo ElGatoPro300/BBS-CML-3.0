@@ -989,7 +989,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.playerToCamera = BBSSettings.editorPlayerFollowsCamera.get();
         this.controller.update();
 
-        if (this.playerToCamera && this.data != null && !this.controller.isControlling())
+        /* Only with the camera POV: the player has to be where the film camera is, not where the orbit or the flight look from */
+        if (this.playerToCamera && this.data != null && !this.controller.isControlling() && this.controller.getPovMode() == UIFilmController.CAMERA_MODE_CAMERA)
         {
             this.teleportToCamera();
         }
