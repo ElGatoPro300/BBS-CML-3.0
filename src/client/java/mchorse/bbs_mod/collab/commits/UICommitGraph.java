@@ -4,17 +4,22 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.locks.UIPlayerFaceRenderer;
 import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
+import mchorse.bbs_mod.collab.ui.UICollabChrome;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.color.UIColorPicker;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scroll;
+import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,23 +27,23 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Interactive commit DAG canvas: renders one column per visible film, branch lanes,
- * active/inactive edge paths, branch badges, player avatars, and commit colour pickers.
+ * Interactive CML 3.0 commit DAG canvas: renders commit lanes, active/inactive edges,
+ * full-row selection, all branch tip pills, player avatars, and smooth vertical/horizontal scrolling.
  *
  * <p>Adapted from Together Link, Copyright (c) 2026 yizhenlingfeng, MIT; see licenses/Together-Link.md.</p>
  */
 public class UICommitGraph extends UIElement
 {
-    public static final int HEADER = 20;
-    public static final int ROW_H = 18;
-    public static final int NODE = 9;
+    public static final int HEADER = 24;
+    public static final int ROW_H = 24;
+    public static final int NODE = 8;
 
-    private static final int LANE = 14;
-    private static final int MIN_COLUMN = 220;
-    private static final int LINE_COLOR = 0xFF4A4A4A;
-    private static final int INACTIVE_LINE = 0xFF303030;
-    private static final int WATCHER_SIZE = 10;
-    private static final int WATCHER_GAP = 1;
+    private static final int LANE = 15;
+    private static final int MIN_COLUMN = 260;
+    private static final int LINE_COLOR = 0xff5a6478;
+    private static final int INACTIVE_LINE = 0xff363d4a;
+    private static final int WATCHER_SIZE = 12;
+    private static final int WATCHER_GAP = 2;
     private static final int WATCHER_MAX = 4;
 
     public static final class Node
@@ -66,6 +71,7 @@ public class UICommitGraph extends UIElement
     private final Map<String, Integer> maxAbsLanes = new HashMap<>();
     private final Area body = new Area();
     private final Scroll scroll = new Scroll(this.body, ROW_H);
+    private final Scroll hScroll = new Scroll(this.body, 32, ScrollDirection.HORIZONTAL);
 
     private Node selected;
     private String selectionFilm = "";
@@ -74,6 +80,14 @@ public class UICommitGraph extends UIElement
     private String solo;
 
     public SelectionListener listener;
+
+    public UICommitGraph()
+    {
+        super();
+
+        this.scroll.scrollSpeed = ROW_H * 2;
+        this.hScroll.scrollSpeed = 48;
+    }
 
     public boolean isShown(String filmId)
     {
@@ -88,7 +102,14 @@ public class UICommitGraph extends UIElement
     public void showOnly(String filmId)
     {
         this.solo = filmId == null || filmId.isEmpty() ? null : filmId;
+        this.pinned = true;
+        this.hScroll.setScroll(0D);
         this.rebuild();
+    }
+
+    public String getSoloFilm()
+    {
+        return this.solo == null ? "" : this.solo;
     }
 
     public String actionFilm()
@@ -117,6 +138,30 @@ public class UICommitGraph extends UIElement
         FilmCommitClient.Graph graph = FilmCommitClient.graph(filmId);
 
         return graph == null ? "" : graph.current;
+    }
+
+    public String currentCommitId(String filmId)
+    {
+        return this.currentCommit(filmId);
+    }
+
+    public List<String> branchesOf(String filmId)
+    {
+        FilmCommitClient.Graph graph = FilmCommitClient.graph(filmId);
+
+        if (graph == null)
+        {
+            return Collections.emptyList();
+        }
+
+        List<String> names = new ArrayList<>(graph.branches.keySet());
+
+        if (!graph.current.isEmpty() && !names.contains(graph.current))
+        {
+            names.add(0, graph.current);
+        }
+
+        return names;
     }
 
     public Node selected()
@@ -162,7 +207,7 @@ public class UICommitGraph extends UIElement
     {
         String previousFilm = this.selected == null ? "" : this.selected.filmId;
         String previousId = this.selected == null ? "" : this.selected.layout.commit.id;
-        boolean wasAtEnd = this.pinned || this.atEnd();
+        boolean wasPinned = this.pinned;
 
         this.version = FilmCommitClient.version();
         this.columnOrder.clear();
@@ -207,11 +252,7 @@ public class UICommitGraph extends UIElement
 
         this.updateScroll();
 
-        if (wasAtEnd && !previousId.isEmpty() && this.selected == null)
-        {
-            this.scrollToEnd();
-        }
-        else if (wasAtEnd && previousId.isEmpty())
+        if (wasPinned && this.selected == null)
         {
             this.scrollToEnd();
         }
@@ -239,6 +280,11 @@ public class UICommitGraph extends UIElement
 
     private void request(String filmId)
     {
+        if (!UICollabChrome.isCollabConnected())
+        {
+            return;
+        }
+
         Long last = this.requested.get(filmId);
 
         if (last == null || System.currentTimeMillis() - last > 3000L)
@@ -260,7 +306,7 @@ public class UICommitGraph extends UIElement
         UIColorPicker picker = new UIColorPicker((color) -> CollabCommitClientNetwork.queueCommitColor(filmId, commitId, color));
 
         picker.setColor(current);
-        picker.wh(200, 85);
+        picker.wh(200, 140);
 
         context.menu.overlay.add(picker);
         picker.setup(context.globalX(x), context.globalY(y));
@@ -270,11 +316,20 @@ public class UICommitGraph extends UIElement
 
     public Node nodeAt(int x, int y)
     {
+        if (!this.body.isInside(x, y))
+        {
+            return null;
+        }
+
         this.layoutScreenNodes();
 
         for (Node node : this.nodes)
         {
-            if (Math.abs(node.layout.x - x) <= NODE && Math.abs(node.layout.y - y) <= NODE)
+            int top = this.rowTop(node.layout.row);
+            int colLeft = this.columnLeft(node.layout.column);
+            int colRight = colLeft + this.columnWidth();
+
+            if (y >= top && y < top + ROW_H && x >= colLeft && x < colRight)
             {
                 return node;
             }
@@ -288,12 +343,10 @@ public class UICommitGraph extends UIElement
     {
         super.resize();
 
-        boolean wasAtEnd = this.pinned || this.atEnd();
-
         this.body.set(this.area.x, this.area.y + HEADER, this.area.w, Math.max(0, this.area.h - HEADER));
         this.updateScroll();
 
-        if (wasAtEnd)
+        if (this.pinned)
         {
             this.scrollToEnd();
         }
@@ -308,41 +361,29 @@ public class UICommitGraph extends UIElement
         }
 
         this.scroll.drag(context.mouseX, context.mouseY);
+        this.hScroll.drag(context.mouseX, context.mouseY);
         this.updateScroll();
         this.layoutScreenNodes();
 
-        int header = Colors.A50 | (BBSSettings.chromeSurface() & 0xFFFFFF);
-
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + HEADER, header);
-        context.batcher.box(this.area.x, this.area.y + HEADER - 1, this.area.ex(), this.area.y + HEADER, BBSSettings.dividerColor());
-
-        for (int i = 0; i < this.columnOrder.size(); i++)
-        {
-            String filmId = this.columnOrder.get(i);
-            String branch = this.headBranch(filmId);
-            String name = this.shortName(filmId);
-            int x = this.columnX(i);
-            int y = this.area.y + (HEADER - context.batcher.getFont().getHeight()) / 2;
-
-            context.batcher.textShadow(name, x, y, CommitRowStyle.textColor(true));
-
-            if (!branch.isEmpty())
-            {
-                context.batcher.textShadow("\u00B7 " + branch, x + context.batcher.getFont().getWidth(name) + 5, y, Colors.GRAY);
-            }
-        }
+        this.renderHeader(context);
 
         context.batcher.clip(this.body, context);
 
         if (this.nodes.isEmpty())
         {
+            FontRenderer font = context.batcher.getFont();
             String empty = UIKeys.COLLAB_COMMITS_EMPTY.get();
 
-            context.batcher.text(empty, this.body.x + (this.body.w - context.batcher.getFont().getWidth(empty)) / 2,
-                this.body.my() - context.batcher.getFont().getHeight() / 2, Colors.GRAY);
+            context.batcher.textShadow(
+                empty,
+                this.body.mx() - font.getWidth(empty) / 2,
+                this.body.my() - font.getHeight() / 2,
+                Colors.LIGHTEST_GRAY
+            );
         }
         else
         {
+            this.renderColumnDividers(context);
             this.renderRows(context);
             this.renderEdges(context);
             this.renderNodes(context);
@@ -350,14 +391,17 @@ public class UICommitGraph extends UIElement
 
         context.batcher.unclip(context);
         this.scroll.renderScrollbar(context.batcher);
+        this.hScroll.renderScrollbar(context.batcher);
         super.render(context);
     }
 
     @Override
     public boolean subMouseClicked(UIContext context)
     {
-        if (context.mouseButton == 0 && this.scroll.mouseClicked(context))
+        if (context.mouseButton == 0 && (this.scroll.mouseClicked(context) || this.hScroll.mouseClicked(context)))
         {
+            this.pinned = false;
+
             return true;
         }
 
@@ -375,6 +419,7 @@ public class UICommitGraph extends UIElement
     public boolean subMouseReleased(UIContext context)
     {
         this.scroll.mouseReleased(context);
+        this.hScroll.mouseReleased(context);
 
         return super.subMouseReleased(context);
     }
@@ -384,10 +429,17 @@ public class UICommitGraph extends UIElement
     {
         if (this.body.isInside(context) && context.mouseWheel != 0D)
         {
+            if (Window.isShiftPressed() && this.hScroll.hasScrollbar())
+            {
+                this.hScroll.mouseScroll(context);
+
+                return true;
+            }
+
             this.pinned = false;
             this.scroll.mouseScroll(context);
 
-            if (this.atEnd())
+            if (context.mouseWheel < 0D && this.atEnd())
             {
                 this.pinned = true;
             }
@@ -398,9 +450,63 @@ public class UICommitGraph extends UIElement
         return super.subMouseScrolled(context);
     }
 
+    private void renderHeader(UIContext context)
+    {
+        Area headerArea = new Area(this.area.x, this.area.y, this.area.w, HEADER);
+        int bg = 0xff1c212c;
+
+        context.batcher.box(headerArea.x, headerArea.y, headerArea.ex(), headerArea.ey(), bg);
+        context.batcher.box(headerArea.x, headerArea.ey() - 1, headerArea.ex(), headerArea.ey(), BBSSettings.dividerColor());
+
+        context.batcher.clip(headerArea, context);
+
+        FontRenderer font = context.batcher.getFont();
+        int colW = this.columnWidth();
+
+        for (int i = 0; i < this.columnOrder.size(); i++)
+        {
+            String filmId = this.columnOrder.get(i);
+            String branch = this.headBranch(filmId);
+            String name = this.shortName(filmId);
+            int colX = this.columnLeft(i);
+            int y = this.area.y + (HEADER - font.getHeight()) / 2;
+            int pillW = branch.isEmpty() ? 0 : font.getWidth(branch) + 12;
+            int maxNameW = Math.max(24, colW - pillW - 22);
+            String clipped = font.limitToWidth(name, maxNameW);
+
+            if (i > 0)
+            {
+                context.batcher.box(colX, headerArea.y + 3, colX + 1, headerArea.ey() - 3, BBSSettings.dividerColor());
+            }
+
+            context.batcher.textShadow(clipped, colX + 8, y, Colors.WHITE);
+
+            if (!branch.isEmpty())
+            {
+                int accent = Colors.A100 | BBSSettings.primaryColor.get();
+                int pillX = colX + colW - pillW - 8;
+
+                UICollabChrome.renderPill(context, pillX, this.area.y + (HEADER - 14) / 2, branch, accent);
+            }
+        }
+
+        context.batcher.unclip(context);
+    }
+
+    private void renderColumnDividers(UIContext context)
+    {
+        for (int i = 1; i < this.columnOrder.size(); i++)
+        {
+            int x = this.columnLeft(i);
+
+            context.batcher.box(x, this.body.y, x + 1, this.body.ey(), 0x33ffffff);
+        }
+    }
+
     private void renderRows(UIContext context)
     {
-        int accent = BBSSettings.primaryColor();
+        int accent = Colors.A100 | BBSSettings.primaryColor.get();
+        int colW = this.columnWidth();
 
         for (Node node : this.nodes)
         {
@@ -411,17 +517,29 @@ public class UICommitGraph extends UIElement
                 continue;
             }
 
-            int x = this.columnX(node.layout.column) - 8;
-            int w = this.columnWidth() - 4;
+            int x = this.columnLeft(node.layout.column);
             boolean selected = node == this.selected;
+            boolean head = node.layout.commit.id.equals(this.currentCommit(node.filmId));
+            boolean hover = this.isHover(context, node, top);
 
-            if (!selected && node.layout.commit.id.equals(this.currentCommit(node.filmId)))
+            if (selected)
             {
-                CommitRowStyle.carried(context.batcher, x, top, w, ROW_H);
-                context.batcher.box(x, top, x + 2, top + ROW_H, accent);
+                context.batcher.box(x + 1, top, x + colW - 1, top + ROW_H, Colors.setA(accent, 0.28F));
+                context.batcher.box(x + 1, top, x + 4, top + ROW_H, accent);
             }
-
-            CommitRowStyle.row(context.batcher, x, top, w, ROW_H, 0, false, this.isHover(context, node, top), selected);
+            else if (head)
+            {
+                context.batcher.box(x + 1, top, x + colW - 1, top + ROW_H, Colors.setA(accent, 0.14F));
+                context.batcher.box(x + 1, top, x + 3, top + ROW_H, accent);
+            }
+            else if (hover)
+            {
+                context.batcher.box(x + 1, top, x + colW - 1, top + ROW_H, 0x22ffffff);
+            }
+            else if ((node.layout.row & 1) == 1)
+            {
+                context.batcher.box(x + 1, top, x + colW - 1, top + ROW_H, 0x0effffff);
+            }
         }
     }
 
@@ -478,7 +596,9 @@ public class UICommitGraph extends UIElement
 
     private void renderNodes(UIContext context)
     {
-        int accent = BBSSettings.primaryColor();
+        int accent = Colors.A100 | BBSSettings.primaryColor.get();
+        FontRenderer font = context.batcher.getFont();
+        int colW = this.columnWidth();
 
         for (Node node : this.nodes)
         {
@@ -491,22 +611,25 @@ public class UICommitGraph extends UIElement
 
             boolean hover = this.isHover(context, node, rowTop);
             boolean lit = hover || node == this.selected;
+            boolean head = node.layout.commit.id.equals(this.currentCommit(node.filmId));
             int left = node.layout.x - NODE / 2;
             int top = node.layout.y - NODE / 2;
             int right = node.layout.x + NODE / 2 + 1;
             int bottom = node.layout.y + NODE / 2 + 1;
-            int color = this.commitColor(node.filmId, node.layout.commit);
+            int color = 0xff000000 | (this.commitColor(node.filmId, node.layout.commit) & 0xffffff);
 
             if (node.layout.active)
             {
                 context.batcher.box(left, top, right, bottom, color);
+                context.batcher.box(left + 2, top + 2, right - 2, bottom - 2, Colors.setA(Colors.WHITE, 0.35F));
             }
             else
             {
-                context.batcher.outline(left, top, right, bottom, Colors.mulA(color, 0.35F));
+                context.batcher.box(left, top, right, bottom, 0xff161b24);
+                context.batcher.outline(left, top, right, bottom, Colors.mulA(color, 0.55F));
             }
 
-            if (node.layout.tip && node.layout.commit.id.equals(this.currentCommit(node.filmId)))
+            if (head)
             {
                 context.batcher.outline(left - 2, top - 2, right + 2, bottom + 2, accent);
             }
@@ -518,31 +641,78 @@ public class UICommitGraph extends UIElement
 
             List<UUID> watchers = this.watchers(node);
             int avatarSpace = this.avatarSpace(watchers);
-            int rowRight = this.columnX(node.layout.column) + this.columnWidth() - 12;
-            int textRight = rowRight - 4 - avatarSpace;
-            String label = node.layout.commit.shortId() + "  " + CommitUi.displayMessage(node.layout.commit);
-            String text = this.fit(context, label, Math.max(24, textRight - this.textX(node)));
-            int textY = node.layout.y - context.batcher.getFont().getHeight() / 2;
+            int colRight = this.columnLeft(node.layout.column) + colW - 8;
+            int contentRight = colRight - avatarSpace;
+            int cursorX = this.textX(node);
+            int textY = node.layout.y - font.getHeight() / 2;
 
-            context.batcher.textShadow(text, this.textX(node), textY,
-                node.layout.active ? CommitRowStyle.textColor(lit) : CommitRowStyle.textColor(lit, Colors.GRAY));
+            /* Short commit hash pill */
+            String hash = node.layout.commit.shortId();
+            int hashW = font.getWidth(hash) + 8;
 
-            if (node.layout.tip)
+            context.batcher.box(cursorX, node.layout.y - 6, cursorX + hashW, node.layout.y + 7, 0x44000000);
+            context.batcher.outline(cursorX, node.layout.y - 6, cursorX + hashW, node.layout.y + 7, 0x30ffffff);
+            context.batcher.textShadow(hash, cursorX + 4, textY, node.layout.active ? Colors.LIGHTER_GRAY : Colors.GRAY);
+            cursorX += hashW + 6;
+
+            /* Branch pointer pills on tip commits (shows ALL branches pointing here) */
+            List<String> branchesHere = this.branchesPointingTo(node.filmId, node.layout.commit.id);
+            String currentBranch = this.headBranch(node.filmId);
+
+            for (String branchName : branchesHere)
             {
-                String branch = node.layout.commit.branch;
-                int tagX = this.textX(node) + context.batcher.getFont().getWidth(text) + 8;
-                int tagWidth = 10 + context.batcher.getFont().getWidth(branch);
+                int pillW = font.getWidth(branchName) + 12;
 
-                if (tagX + tagWidth <= rowRight - 4 - avatarSpace)
+                if (cursorX + pillW + 24 > contentRight)
                 {
-                    context.batcher.box(tagX, node.layout.y - 1, tagX + 3, node.layout.y + 2, node.layout.active ? accent : Colors.GRAY);
-                    context.batcher.textShadow(branch, tagX + 7, textY,
-                        node.layout.active ? Colors.GRAY : CommitRowStyle.textColor(false, Colors.GRAY));
+                    break;
                 }
+
+                boolean activeBranch = branchName.equals(currentBranch);
+                int pillColor = activeBranch ? accent : 0xff6b7a94;
+
+                UICollabChrome.renderPill(context, cursorX, node.layout.y - 7, branchName, pillColor);
+                cursorX += pillW + 4;
             }
+
+            /* Commit message */
+            int msgMaxW = Math.max(20, contentRight - cursorX - 4);
+            String message = font.limitToWidth(CommitUi.displayMessage(node.layout.commit), msgMaxW);
+            int msgColor = node.layout.active ? (lit ? Colors.WHITE : Colors.LIGHTER_GRAY) : Colors.GRAY;
+
+            context.batcher.textShadow(message, cursorX, textY, msgColor);
 
             this.renderWatchers(context, node, rowTop, watchers);
         }
+    }
+
+    private List<String> branchesPointingTo(String filmId, String commitId)
+    {
+        FilmCommitClient.Graph graph = FilmCommitClient.graph(filmId);
+
+        if (graph == null || graph.branches.isEmpty() || commitId == null)
+        {
+            return Collections.emptyList();
+        }
+
+        List<String> result = new ArrayList<>();
+
+        for (Map.Entry<String, String> entry : graph.branches.entrySet())
+        {
+            if (commitId.equals(entry.getValue()))
+            {
+                if (entry.getKey().equals(graph.current))
+                {
+                    result.add(0, entry.getKey());
+                }
+                else
+                {
+                    result.add(entry.getKey());
+                }
+            }
+        }
+
+        return result;
     }
 
     private List<UUID> watchers(Node node)
@@ -603,7 +773,7 @@ public class UICommitGraph extends UIElement
     {
         int count = Math.min(watchers.size(), WATCHER_MAX);
 
-        return count == 0 ? 0 : count * WATCHER_SIZE + (count - 1) * WATCHER_GAP + 6;
+        return count == 0 ? 0 : count * WATCHER_SIZE + (count - 1) * WATCHER_GAP + 8;
     }
 
     private void renderWatchers(UIContext context, Node node, int rowTop, List<UUID> watchers)
@@ -616,7 +786,7 @@ public class UICommitGraph extends UIElement
         }
 
         int total = count * WATCHER_SIZE + (count - 1) * WATCHER_GAP;
-        int x = this.columnX(node.layout.column) + this.columnWidth() - 12 - 4 - total;
+        int x = this.columnLeft(node.layout.column) + this.columnWidth() - 10 - total;
         int y = rowTop + (ROW_H - WATCHER_SIZE) / 2;
 
         for (int i = 0; i < count; i++)
@@ -626,7 +796,7 @@ public class UICommitGraph extends UIElement
 
             if (color != null)
             {
-                context.batcher.box(x - 1, y - 1, x + WATCHER_SIZE + 1, y + WATCHER_SIZE + 1, color | 0xFF000000);
+                context.batcher.box(x - 1, y - 1, x + WATCHER_SIZE + 1, y + WATCHER_SIZE + 1, color | 0xff000000);
             }
 
             UIPlayerFaceRenderer.draw(context.batcher, CollabCommitClientNetwork.playerName(uuid), uuid, x, y, WATCHER_SIZE);
@@ -656,17 +826,19 @@ public class UICommitGraph extends UIElement
 
     private int columnWidth()
     {
-        return Math.max(MIN_COLUMN, this.area.w / Math.max(1, this.columnOrder.size()));
+        int cols = Math.max(1, this.columnOrder.size());
+
+        return cols == 1 ? Math.max(120, this.area.w) : Math.max(MIN_COLUMN, this.area.w / cols);
     }
 
-    private int columnX(int column)
+    private int columnLeft(int column)
     {
-        return this.area.x + 10 + column * this.columnWidth();
+        return this.area.x + column * this.columnWidth() - (int) this.hScroll.getScroll();
     }
 
     private int laneBase(int column, String filmId)
     {
-        return this.columnX(column) + 10 + this.maxAbsLane(filmId) * LANE;
+        return this.columnLeft(column) + 16 + this.maxAbsLane(filmId) * LANE;
     }
 
     private int laneX(int column, String filmId, int lane)
@@ -698,10 +870,12 @@ public class UICommitGraph extends UIElement
 
     private boolean isHover(UIContext context, Node node, int top)
     {
+        int colLeft = this.columnLeft(node.layout.column);
+
         return this.body.isInside(context.mouseX, context.mouseY)
             && context.mouseY >= top && context.mouseY < top + ROW_H
-            && context.mouseX >= this.columnX(node.layout.column) - 8
-            && context.mouseX < this.columnX(node.layout.column) + this.columnWidth() - 4;
+            && context.mouseX >= colLeft
+            && context.mouseX < colLeft + this.columnWidth();
     }
 
     private void layoutScreenNodes()
@@ -738,8 +912,11 @@ public class UICommitGraph extends UIElement
             }
         }
 
-        this.scroll.scrollSize = (this.nodes.isEmpty() ? 0 : (maxRow + 1) * ROW_H) + 8;
+        this.scroll.scrollSize = (this.nodes.isEmpty() ? 0 : (maxRow + 1) * ROW_H) + 12;
         this.scroll.clamp();
+
+        this.hScroll.scrollSize = this.columnOrder.size() <= 1 ? 0 : this.columnOrder.size() * this.columnWidth();
+        this.hScroll.clamp();
     }
 
     private String headBranch(String filmId)
@@ -796,20 +973,5 @@ public class UICommitGraph extends UIElement
         String tip = graph.branches.get(graph.current);
 
         return tip == null ? graph.head : tip;
-    }
-
-    private String fit(UIContext context, String text, int width)
-    {
-        if (context.batcher.getFont().getWidth(text) <= width)
-        {
-            return text;
-        }
-
-        while (text.length() > 3 && context.batcher.getFont().getWidth(text + "...") > width)
-        {
-            text = text.substring(0, text.length() - 1);
-        }
-
-        return text + "...";
     }
 }

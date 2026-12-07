@@ -3129,6 +3129,8 @@ public class UIKeys
     public static final IKey COLLAB_COMMITS_BRANCH = L10n.lang("bbs.collab.commits.branch");
     public static final IKey COLLAB_COMMITS_BRANCH_CREATE = L10n.lang("bbs.collab.commits.branch_create");
     public static final IKey COLLAB_COMMITS_BRANCH_CHECKOUT = L10n.lang("bbs.collab.commits.branch_checkout");
+    public static final IKey COLLAB_COMMITS_BRANCH_SELECTOR = L10n.lang("bbs.collab.commits.branch_selector");
+    public static final IKey COLLAB_COMMITS_COMPARE_ALL = L10n.lang("bbs.collab.commits.compare_all");
     public static final IKey COLLAB_COMMITS_BRANCH_HERE = L10n.lang("bbs.collab.commits.branch_here");
     public static final IKey COLLAB_COMMITS_BRANCH_CHECKOUT_HERE = L10n.lang("bbs.collab.commits.branch_checkout_here");
     public static final IKey COLLAB_COMMITS_REVERT = L10n.lang("bbs.collab.commits.revert");
@@ -3194,4 +3196,56 @@ public class UIKeys
     public static final IKey COLLAB_COOP_ROOM_START = L10n.lang("bbs.collab.coop.room.start");
     public static final IKey COLLAB_COOP_ROOM_LEAVE = L10n.lang("bbs.collab.coop.room.leave");
     public static final IKey COLLAB_COOP_ROOM_REPLAY = L10n.lang("bbs.collab.coop.room.replay");
+    public static final IKey COLLAB_COOP_ROOM_SLOTS_HEADER = L10n.lang("bbs.collab.coop.room.slots_header");
+    public static final IKey COLLAB_COOP_ROOM_MEMBERS_HEADER = L10n.lang("bbs.collab.coop.room.members_header");
+    public static final IKey COLLAB_COOP_ROOM_RELEASE = L10n.lang("bbs.collab.coop.room.release");
+    public static final IKey COLLAB_COOP_ROOM_FILM = L10n.lang("bbs.collab.coop.room.film");
+    public static final IKey COLLAB_COOP_ROOM_READY_COUNT = L10n.lang("bbs.collab.coop.room.ready_count");
+    public static final IKey COLLAB_COOP_ROOM_CLICK_CLAIM = L10n.lang("bbs.collab.coop.room.click_claim");
+    public static final IKey COLLAB_COOP_ROOM_WAITING = L10n.lang("bbs.collab.coop.room.waiting");
+
+    /* Collab Hub & Shared Player Picker */
+    public static final IKey COLLAB_PLAYERS_EMPTY = L10n.lang("bbs.collab.players.empty");
+    public static final IKey COLLAB_PLAYERS_NO_MATCH = L10n.lang("bbs.collab.players.no_match");
+    public static final IKey COLLAB_PLAYERS_SELECT_ALL = L10n.lang("bbs.collab.players.select_all");
+    public static final IKey COLLAB_PLAYERS_CLEAR = L10n.lang("bbs.collab.players.clear");
+    public static final IKey COLLAB_PLAYERS_SELECTED_COUNT = L10n.lang("bbs.collab.players.selected_count");
+    public static final IKey COLLAB_PLAYER_ONLINE = L10n.lang("bbs.collab.players.online");
+    public static final IKey COLLAB_PLAYER_OFFLINE = L10n.lang("bbs.collab.players.offline");
+
+    public static final IKey COLLAB_HUB_TITLE = L10n.lang("bbs.collab.hub.title");
+    public static final IKey COLLAB_HUB_TAB_SESSION = L10n.lang("bbs.collab.hub.tab.session");
+    public static final IKey COLLAB_HUB_TAB_COMMITS = L10n.lang("bbs.collab.hub.tab.commits");
+    public static final IKey COLLAB_HUB_TAB_BEHAVIORS = L10n.lang("bbs.collab.hub.tab.behaviors");
+    public static final IKey COLLAB_HUB_STATUS_ONLINE = L10n.lang("bbs.collab.hub.status.online");
+    public static final IKey COLLAB_HUB_STATUS_OFFLINE = L10n.lang("bbs.collab.hub.status.offline");
+    public static final IKey COLLAB_HUB_STATUS_COOP = L10n.lang("bbs.collab.hub.status.coop");
+    public static final IKey COLLAB_HUB_ROLE_LOCAL = L10n.lang("bbs.collab.hub.role.local");
+    public static final IKey COLLAB_HUB_ROLE_ADMIN = L10n.lang("bbs.collab.hub.role.admin");
+    public static final IKey COLLAB_HUB_ROLE_EDITOR = L10n.lang("bbs.collab.hub.role.editor");
+    public static final IKey COLLAB_HUB_ROLE_VIEWER = L10n.lang("bbs.collab.hub.role.viewer");
+    public static final IKey COLLAB_HUB_PRESENCE_TITLE = L10n.lang("bbs.collab.hub.presence.title");
+    public static final IKey COLLAB_HUB_PRESENCE_EMPTY = L10n.lang("bbs.collab.hub.presence.empty");
+    public static final IKey COLLAB_HUB_COOP_TITLE = L10n.lang("bbs.collab.hub.coop.title");
+    public static final IKey COLLAB_HUB_COOP_ACTIVE = L10n.lang("bbs.collab.hub.coop.active");
+    public static final IKey COLLAB_HUB_COOP_OPEN_ROOM = L10n.lang("bbs.collab.hub.coop.open_room");
+    public static final IKey COLLAB_HUB_COOP_NO_PERMISSION = L10n.lang("bbs.collab.hub.coop.no_permission");
+    public static final IKey COLLAB_HUB_COOP_OPEN_FILM = L10n.lang("bbs.collab.hub.coop.open_film");
+    public static final IKey COLLAB_HUB_COOP_NEED_REPLAYS = L10n.lang("bbs.collab.hub.coop.need_replays");
+    public static final IKey COLLAB_HUB_COOP_READY = L10n.lang("bbs.collab.hub.coop.ready");
+    public static final IKey COLLAB_HUB_LOCKS_TITLE = L10n.lang("bbs.collab.hub.locks.title");
+    public static final IKey COLLAB_HUB_LOCKS_EMPTY = L10n.lang("bbs.collab.hub.locks.empty");
+    public static final IKey COLLAB_HUB_LOCKS_UNLOCK = L10n.lang("bbs.collab.hub.locks.unlock");
+    public static final IKey COLLAB_HUB_LOCK_TYPE_FILM = L10n.lang("bbs.collab.hub.locks.type.film");
+    public static final IKey COLLAB_HUB_LOCK_TYPE_MODEL = L10n.lang("bbs.collab.hub.locks.type.model");
+    public static final IKey COLLAB_HUB_LOCK_TYPE_BLOCK = L10n.lang("bbs.collab.hub.locks.type.block");
+    public static final IKey COLLAB_HUB_LOCK_MODE_ALL = L10n.lang("bbs.collab.hub.locks.mode.all");
+    public static final IKey COLLAB_HUB_PLAYER_YOU = L10n.lang("bbs.collab.hub.player.you");
+    public static final IKey COLLAB_HUB_PLAYER_IDLE = L10n.lang("bbs.collab.hub.player.idle");
+    public static final IKey COLLAB_HUB_PLAYER_EDITING = L10n.lang("bbs.collab.hub.player.editing");
+    public static final IKey COLLAB_HUB_OFFLINE_SESSION = L10n.lang("bbs.collab.hub.offline.session");
+    public static final IKey COLLAB_HUB_OFFLINE_COOP = L10n.lang("bbs.collab.hub.offline.coop");
+    public static final IKey COLLAB_HUB_OFFLINE_LOCKS = L10n.lang("bbs.collab.hub.offline.locks");
+    public static final IKey COLLAB_HUB_OFFLINE_COMMITS = L10n.lang("bbs.collab.hub.offline.commits");
+    public static final IKey COLLAB_HUB_OFFLINE_BEHAVIORS = L10n.lang("bbs.collab.hub.offline.behaviors");
 }
