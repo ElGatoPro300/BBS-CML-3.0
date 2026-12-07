@@ -2,6 +2,7 @@ package mchorse.bbs_mod.settings.ui;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.api.client.events.SettingsPanelEvents;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.Settings;
@@ -363,6 +364,25 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
     }
 
     private void refreshOptions()
+    {
+        SettingsPanelEvents.Options options = this.category == null || this.settings == null
+            ? null
+            : new SettingsPanelEvents.Options(this.settings, this.category, this.options, this.filter, this::refresh);
+
+        if (options != null)
+        {
+            SettingsPanelEvents.BEFORE_OPTIONS.invoker().onOptions(options);
+        }
+
+        this.buildOptions();
+
+        if (options != null)
+        {
+            SettingsPanelEvents.AFTER_OPTIONS.invoker().onOptions(options);
+        }
+    }
+
+    private void buildOptions()
     {
         this.options.removeAll();
 
@@ -759,6 +779,11 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
             /* The table is keyed by bbs category ids, and other modules can reuse those
              * ids for something unrelated, so only bbs may look them up */
             Icon icon = "bbs".equals(settings.getId()) ? CATEGORY_ICONS.get(this.group.getId()) : null;
+
+            if (icon == null)
+            {
+                icon = settings.getCategoryIcon(this.group.getId());
+            }
 
             if (icon == null)
             {

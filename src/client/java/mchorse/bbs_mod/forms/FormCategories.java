@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.forms.categories.FormCategory;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.sections.ExtraFormSection;
 import mchorse.bbs_mod.forms.sections.FormSection;
 import mchorse.bbs_mod.forms.sections.ModelFormSection;
@@ -12,12 +13,15 @@ import mchorse.bbs_mod.utils.watchdog.WatchDogEvent;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class FormCategories implements IWatchDogListener
 {
     private static final List<Function<FormCategories, FormSection>> EXTRA_SECTIONS = new ArrayList<>();
+    private static final List<Supplier<Form>> EXTRA_FORMS = new ArrayList<>();
 
     public final VisibilityManager visibility = new VisibilityManager();
 
@@ -30,6 +34,18 @@ public class FormCategories implements IWatchDogListener
     public static void registerSection(Function<FormCategories, FormSection> factory)
     {
         EXTRA_SECTIONS.add(factory);
+    }
+
+    /** A form an addon adds at the end of the "Extra" category; the factory makes a new one each time the palette is built. */
+    public static void registerExtraForm(Supplier<Form> factory)
+    {
+        EXTRA_FORMS.add(factory);
+    }
+
+    /** The forms addons registered for the "Extra" category, in their order of registration. */
+    public static List<Supplier<Form>> getExtraForms()
+    {
+        return Collections.unmodifiableList(EXTRA_FORMS);
     }
 
     /* Setup */

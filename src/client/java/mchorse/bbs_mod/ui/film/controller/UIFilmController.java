@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
+import mchorse.bbs_mod.api.client.events.EditorViewportEvents;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.entity.ActorEntity;
@@ -388,6 +389,11 @@ public class UIFilmController extends UIElement
             return true;
         }
 
+        if (EditorViewportEvents.FILM_MOUSE_CLICKED.invoker().onMouse(this, context))
+        {
+            return true;
+        }
+
         if (this.picking.mouseClicked(context))
         {
             return true;
@@ -400,6 +406,11 @@ public class UIFilmController extends UIElement
     protected boolean subMouseReleased(UIContext context)
     {
         if (this.canControl())
+        {
+            return true;
+        }
+
+        if (EditorViewportEvents.FILM_MOUSE_RELEASED.invoker().onMouse(this, context))
         {
             return true;
         }
@@ -610,6 +621,8 @@ public class UIFilmController extends UIElement
 
     public void renderHUD(UIContext context, Area area)
     {
+        EditorViewportEvents.FILM_FRAME.invoker().onFrame(this, context);
+
         this.actorControl.renderStickGuides(context, area);
         this.recordingSession.renderRecordingBadge(context, area);
         this.picking.renderChromeHud(context, area);
