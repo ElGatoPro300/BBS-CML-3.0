@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.particles.ParticleScheme;
@@ -137,6 +138,14 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> 
 
         this.overlay.namesList.setFileIcon(Icons.PARTICLE);
 
+        /* ` (and Shift+`) cycles the docked stack under the cursor, or the active stack when hovering preview. */
+        this.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, () ->
+        {
+            if (this.dock.cycleAnyDockStackTab(Window.isShiftPressed() ? -1 : 1))
+            {
+                UIUtils.playClick();
+            }
+        }).category(UIKeys.SNOWSTORM_TITLE);
         /* Ctrl+Tab / Ctrl+Shift+Tab cycle the tabs of the dock stack under the cursor (like the film editor). */
         this.keys().register(Keys.FILM_CONTROLLER_NEXT_DOCK_TAB, () ->
         {

@@ -231,6 +231,96 @@ public class FilmDockLayout
 
         DockStackInfo stack = this.resolveDockStackForKeyboardCycle();
 
+        return this.cycleStack(stack, offset);
+    }
+
+    /**
+     * Cycle the stack under the cursor, or fall back to the first visible stacked group in the
+     * layout (useful when the cursor sits over an unstacked preview viewport).
+     */
+    public boolean cycleAnyDockStackTab(int offset)
+    {
+        if (offset == 0)
+        {
+            return false;
+        }
+
+        if (this.cycleDockStackTab(offset))
+        {
+            return true;
+        }
+
+        for (DockStackTabs tabs : this.dockStackTabs)
+        {
+            if (!tabs.isVisible())
+            {
+                continue;
+            }
+
+            DockStackInfo stack = this.dockStackByPanelId.get(tabs.getAnchorPanelId());
+
+            if (this.cycleStack(stack, offset))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Activate {@code panelId} inside whichever dock stack owns it (if stacked),
+     * or simply focus it when it is mounted as a standalone dock cell.
+     */
+    public boolean activatePanelInDock(String panelId)
+    {
+        if (panelId == null)
+        {
+            return false;
+        }
+
+        DockStackInfo stack = this.dockStackByPanelId.get(panelId);
+
+        if (stack == null)
+        {
+            return false;
+        }
+
+        if (stack.isStacked())
+        {
+            this.activateDockStackTab(stack.getAnchorPanelId(), panelId);
+        }
+        else
+        {
+            this.host.onDockPanelActivated(panelId);
+        }
+
+        return true;
+    }
+
+    /**
+     * Return all panel IDs currently mounted in the active dock tree in their visual leaf/tab order.
+     */
+    public List<String> getOrderedPanelIds()
+    {
+        List<String> ordered = new ArrayList<>();
+        EditorLayoutNode root = this.effectiveLayoutTree(this.host.getLayoutRoot());
+
+        if (root == null)
+        {
+            return ordered;
+        }
+
+        for (DockStackInfo stack : DockStackCollector.collect(root))
+        {
+            ordered.addAll(stack.panelIds);
+        }
+
+        return ordered;
+    }
+
+    private boolean cycleStack(DockStackInfo stack, int offset)
+    {
         if (stack == null || !stack.isStacked() || stack.panelIds.isEmpty())
         {
             return false;
