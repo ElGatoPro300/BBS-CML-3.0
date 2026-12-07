@@ -55,6 +55,7 @@ import mchorse.bbs_mod.settings.SettingsThread;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.addons.AddonIconSourcePack;
+import mchorse.bbs_mod.ui.film.replays.overlays.UIQuickReplayOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
@@ -124,6 +125,7 @@ public class BBSModClient implements ClientModInitializer
     private static KeyBinding keyRecordVideo;
     private static KeyBinding keyPlayFilmAndRecord;
     private static KeyBinding keyOpenReplays;
+    private static KeyBinding keyOpenQuickReplays;
     private static KeyBinding keyOpenMorphing;
     private static KeyBinding keyDemorph;
     private static KeyBinding keyTeleport;
@@ -250,6 +252,11 @@ public class BBSModClient implements ClientModInitializer
     public static KeyBinding getKeyZoom()
     {
         return keyZoom;
+    }
+
+    public static KeyBinding getKeyOpenQuickReplays()
+    {
+        return keyOpenQuickReplays;
     }
 
     public static KeyBinding getKeyRecordVideo()
@@ -520,6 +527,7 @@ public class BBSModClient implements ClientModInitializer
         keyRecordVideo = this.createKey("record_video", GLFW.GLFW_KEY_F4);
         keyPlayFilmAndRecord = this.createKey("play_film_and_record", GLFW.GLFW_KEY_F6);
         keyOpenReplays = this.createKey("open_replays", GLFW.GLFW_KEY_RIGHT_SHIFT);
+        keyOpenQuickReplays = this.createKey("open_quick_replays", GLFW.GLFW_KEY_RIGHT_BRACKET);
         keyOpenMorphing = this.createKey("open_morphing", GLFW.GLFW_KEY_B);
         keyDemorph = this.createKey("demorph", GLFW.GLFW_KEY_PERIOD);
         keyTeleport = this.createKey("teleport", GLFW.GLFW_KEY_Y);
@@ -649,6 +657,13 @@ public class BBSModClient implements ClientModInitializer
             while (keyRecordVideo.wasPressed()) videoExport.keyRecordVideo(mc, films, videoRecorder);
             while (keyPlayFilmAndRecord.wasPressed()) videoExport.keyPlayFilmAndRecord(films, videoRecorder);
             while (keyOpenReplays.wasPressed()) ClientKeyActions.openReplays();
+            while (keyOpenQuickReplays.wasPressed())
+            {
+                if (!UIQuickReplayOverlayPanel.isOpened())
+                {
+                    ClientKeyActions.openQuickReplays();
+                }
+            }
             while (keyOpenMorphing.wasPressed())
             {
                 UIDashboard d = getDashboard();
