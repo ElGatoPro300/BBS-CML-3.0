@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UISurfaceControl;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
@@ -80,10 +81,10 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
     private final UIIcon favoriteButton;
     private final UIButton applyButton;
     private final UIButton applySelectedButton;
-    private final UIIcon overwriteButton;
-    private final UIIcon renameButton;
-    private final UIIcon copyButton;
-    private final UIIcon deleteButton;
+    private final UIButton overwriteButton;
+    private final UIButton renameButton;
+    private final UIButton copyButton;
+    private final UIButton deleteButton;
 
     private MapType data;
     private Tab activeTab = Tab.ALL;
@@ -224,18 +225,10 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
 
         applyRow.relative(footer).xy(0, 38).w(1F).h(CONTROL_HEIGHT);
 
-        this.overwriteButton = new UIIcon(Icons.SAVED, (b) -> this.promptOverwrite(this.selectedName));
-        this.overwriteButton.tooltip(UIKeys.OVERLAYS_POSES_OVERWRITE, Direction.TOP);
-
-        this.renameButton = new UIIcon(Icons.EDIT, (b) -> this.promptRename(this.selectedName));
-        this.renameButton.tooltip(UIKeys.GENERAL_RENAME, Direction.TOP);
-
-        this.copyButton = new UIIcon(Icons.COPY, (b) -> this.copyPreset(this.selectedName));
-        this.copyButton.tooltip(UIKeys.POSE_CONTEXT_COPY, Direction.TOP);
-
-        this.deleteButton = new UIIcon(Icons.TRASH, (b) -> this.promptDelete(this.selectedName));
-        this.deleteButton.tooltip(UIKeys.GENERAL_REMOVE, Direction.TOP);
-        this.deleteButton.iconColor(Colors.NEGATIVE);
+        this.overwriteButton = this.createManageButton(Icons.SAVED, UIKeys.OVERLAYS_POSES_OVERWRITE, false, () -> this.promptOverwrite(this.selectedName));
+        this.renameButton = this.createManageButton(Icons.EDIT, UIKeys.GENERAL_RENAME, false, () -> this.promptRename(this.selectedName));
+        this.copyButton = this.createManageButton(Icons.COPY, UIKeys.POSE_CONTEXT_COPY, false, () -> this.copyPreset(this.selectedName));
+        this.deleteButton = this.createManageButton(Icons.TRASH, UIKeys.GENERAL_REMOVE, true, () -> this.promptDelete(this.selectedName));
 
         UIElement manageRow = UI.row(4, this.overwriteButton, this.renameButton, this.copyButton, this.deleteButton);
 
@@ -269,6 +262,32 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
         }
 
         return super.subKeyPressed(context);
+    }
+
+    private UIButton createManageButton(Icon icon, IKey tooltip, boolean destructive, Runnable action)
+    {
+        UIButton button = new UIButton(IKey.EMPTY, (b) -> action.run())
+        {
+            @Override
+            protected void renderSkin(UIContext context)
+            {
+                int color1 = destructive ? Colors.NEGATIVE : BBSSettings.primaryColor.get();
+                int color2 = destructive ? Colors.NEGATIVE : BBSSettings.secondaryColor.get();
+
+                UISurfaceControl.renderButton(context, this.area, color1, color2, this.getHoverFactor(), false, destructive);
+
+                int iconColor = this.isEnabled()
+                    ? (destructive ? (this.hover ? Colors.WHITE : Colors.NEGATIVE) : Colors.WHITE)
+                    : Colors.GRAY;
+
+                context.batcher.icon(icon, iconColor, this.area.mx(), this.area.my(), 0.5F, 0.5F);
+            }
+        };
+
+        button.tooltip(tooltip, Direction.TOP);
+        button.h(CONTROL_HEIGHT);
+
+        return button;
     }
 
     private UITabStrip buildTabStrip()

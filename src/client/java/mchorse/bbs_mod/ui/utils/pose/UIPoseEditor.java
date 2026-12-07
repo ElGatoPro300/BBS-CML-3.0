@@ -24,6 +24,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UIDataContextMenu;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.CollectionUtils;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseManager;
@@ -90,8 +91,8 @@ public class UIPoseEditor extends UIElement
             });
             UIIcon flip = new UIIcon(Icons.CONVERT, (b) -> this.flipPose());
 
-            presets.tooltip(UIKeys.OVERLAYS_POSES_OPEN);
-            flip.tooltip(UIKeys.POSE_CONTEXT_FLIP_POSE);
+            presets.tooltip(UIKeys.OVERLAYS_POSES_OPEN, Direction.TOP);
+            flip.tooltip(UIKeys.POSE_CONTEXT_FLIP_POSE, Direction.TOP);
             menu.row.addBefore(menu.copy, presets);
             menu.row.addBefore(menu.save, flip);
 
