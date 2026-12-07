@@ -285,11 +285,11 @@ public class UIMenuBar extends UIElement
         }
         else
         {
-            context.batcher.box(this.area.x, this.area.y, this.area.ex(), ey, BBSSettings.SURFACE_DARKEST);
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), ey, BBSSettings.neutralDarkest());
         }
 
         context.batcher.box(this.area.x, ey - 1, this.area.ex(), ey,
-            BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
+            BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
     }
 
     /* Menus */

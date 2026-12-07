@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "활성화하면 모핑 탭에서 폼을 고르는 즉시 그 폼으로 변신합니다. 비활성화하면 고르기만 하고, 모프 버튼을 눌러야 적용됩니다.",
     "bbs.config.appearance.auto_spectator_in_editors": "필름 편집기 자동 관전 모드",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "필름 편집기가 열려 있는 동안 관전 모드로 전환되어 몸이 리플레이와 충돌하지 않습니다. 편집기나 BBS를 나가면 이전 게임 모드로 복원됩니다. 액터를 조종하는 동안에는 일시적으로 플레이 가능한 모드로 돌아갑니다. 다른 메뉴는 게임 모드를 바꾸지 않습니다.",
+    "bbs.config.appearance.background_brightness": "배경 밝기",
+    "bbs.config.appearance.background_brightness-comment": "인터페이스 표면을 더 어둡게(1 미만) 또는 더 밝게(1 초과) 만듭니다. 1이면 테마가 그대로 유지됩니다.",
     "bbs.config.appearance.body_parts_collapsed": "신체 부위를 기본적으로 접기",
     "bbs.config.appearance.body_parts_collapsed-comment": "새 신체 부위 트랙 그룹은 접힌 상태로 시작합니다. 기억된 접기 상태는 유지됩니다.",
     "bbs.config.appearance.click_sound": "클릭 사운드",

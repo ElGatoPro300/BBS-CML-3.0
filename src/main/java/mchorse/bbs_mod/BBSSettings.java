@@ -53,6 +53,7 @@ public class BBSSettings {
 	public static ValueInt primaryColor;
 	public static ValueInt secondaryColor;
 	public static ValueBoolean coloredUI;
+	public static ValueFloat backgroundBrightness;
 	public static ValueBoolean surfaceBlur;
 	public static ValueBoolean uiAnimations;
 	public static ValueBoolean confirmWindowClose;
@@ -370,14 +371,15 @@ public class BBSSettings {
 	private static final int NEUTRAL_SURFACE = 0x646473;
 
 	/* The three neutral surface tones, recessed to raised. Chrome that has to stay gray
-	 * regardless of the colored UI toggle uses these directly; everything else goes
-	 * through the accessors below, which swap in a factor of the primary color. */
-	public static final int SURFACE_DARKEST = Colors.A100 | 0x111115;
-	public static final int SURFACE_DARK = Colors.A100 | 0x141418;
-	public static final int SURFACE_LIGHT = Colors.A100 | 0x1a1a22;
+	 * regardless of the colored UI toggle reads them through neutralDarkest(), neutralDark()
+	 * and neutralLight(); everything else goes through the accessors below, which swap in a
+	 * factor of the primary color. Both follow the background brightness. */
+	private static final int SURFACE_DARKEST = Colors.A100 | 0x111115;
+	private static final int SURFACE_DARK = Colors.A100 | 0x141418;
+	private static final int SURFACE_LIGHT = Colors.A100 | 0x1a1a22;
 
 	/** Blue gray line drawn between one UI surface and the next. */
-	public static final int SURFACE_OUTLINE = Colors.A100 | 0x2a2a35;
+	private static final int SURFACE_OUTLINE = Colors.A100 | 0x2a2a35;
 
 	/** How far an outline steps from its surface, and the brightness it turns around at. */
 	private static final int OUTLINE_STEP = 22;
@@ -453,7 +455,29 @@ public class BBSSettings {
 	 * to read as dark chrome with a hint of the primary color in it, not as a colored panel.
 	 */
 	public static int surfaceTone(int neutral, float factor) {
+		return applyBackgroundBrightness(rawSurfaceTone(neutral, factor));
+	}
+
+	private static int rawSurfaceTone(int neutral, float factor) {
 		return isColoredUI() ? (Colors.mulRGB(primaryColor.get() | Colors.A100, factor)) : (neutral | Colors.A100);
+	}
+
+	/** Moves a surface tone toward black or white by the background brightness setting. */
+	public static int applyBackgroundBrightness(int color) {
+		return Colors.shade(color, backgroundBrightness == null ? 1F : backgroundBrightness.get());
+	}
+
+	/** Recessed neutral tone, the gray chrome keeps whatever the colored UI says. */
+	public static int neutralDarkest() {
+		return applyBackgroundBrightness(SURFACE_DARKEST);
+	}
+
+	public static int neutralDark() {
+		return applyBackgroundBrightness(SURFACE_DARK);
+	}
+
+	public static int neutralLight() {
+		return applyBackgroundBrightness(SURFACE_LIGHT);
 	}
 
 	/** Middle surface tone, for panel bodies, sidebars and floating panels. #141418 when neutral. */
@@ -470,12 +494,12 @@ public class BBSSettings {
 	public static int surfaceRecessed() {
 		int rgb = isColoredUI() ? (Colors.mulRGB(primaryColor.get(), 0.07F) & Colors.RGB) : (SURFACE_DARKEST & Colors.RGB);
 
-		return Colors.A100 | rgb;
+		return applyBackgroundBrightness(Colors.A100 | rgb);
 	}
 
 	/** Outline separating surfaces, so they read as distinct panes rather than one slab. */
 	public static int surfaceOutline() {
-		return surfaceTone(SURFACE_OUTLINE, 0.35F);
+		return rawSurfaceTone(SURFACE_OUTLINE, 0.35F);
 	}
 
 	/**
@@ -587,6 +611,7 @@ public class BBSSettings {
 		primaryColor = builder.getInt("primary_color", 0xe08820).color();
 		secondaryColor = builder.getInt("secondary_color", 0x7209b7).color();
 		coloredUI = builder.getBoolean("colored_ui", false);
+		backgroundBrightness = builder.getFloat("background_brightness", 1F, 0.5F, 1.5F);
 		surfaceBlur = builder.getBoolean("surface_blur", true);
 		uiAnimations = builder.getBoolean("ui_animations", true);
 		confirmWindowClose = builder.getBoolean("confirm_window_close", true);
@@ -1023,27 +1048,27 @@ public class BBSSettings {
 
 	public static int chromeSurface()
 	{
-		return surface(SURFACE_CHROME);
+		return applyBackgroundBrightness(surface(SURFACE_CHROME));
 	}
 
 	public static int baseSurface()
 	{
-		return surface(SURFACE_BASE);
+		return applyBackgroundBrightness(surface(SURFACE_BASE));
 	}
 
 	public static int raisedSurface()
 	{
-		return surface(SURFACE_RAISED);
+		return applyBackgroundBrightness(surface(SURFACE_RAISED));
 	}
 
 	public static int deepSurface()
 	{
-		return surface(SURFACE_DEEP);
+		return applyBackgroundBrightness(surface(SURFACE_DEEP));
 	}
 
 	public static int sunkenSurface()
 	{
-		return surface(SURFACE_SUNKEN);
+		return applyBackgroundBrightness(surface(SURFACE_SUNKEN));
 	}
 
 	public static int dividerColor()

@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "เมื่อเปิดใช้งาน การเลือกฟอร์มในแท็บมอร์ฟจะเปลี่ยนคุณเป็นฟอร์มนั้นทันที เมื่อปิด การเลือกจะเป็นเพียงการไฮไลต์ และปุ่มมอร์ฟจะนำไปใช้",
     "bbs.config.appearance.auto_spectator_in_editors": "โหมดผู้ชมอัตโนมัติในตัวแก้ไขฟิล์ม",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "ขณะที่ตัวแก้ไขฟิล์มเปิดอยู่ คุณจะถูกสลับเป็นโหมดผู้ชม เพื่อไม่ให้ร่างกายชนกับรีเพลย์ การออกจากตัวแก้ไขหรือ BBS จะคืนโหมดเกมเดิม การควบคุมนักแสดงจะกลับไปเป็นโหมดที่เล่นได้ชั่วคราว เมนูอื่นจะไม่เปลี่ยนโหมดเกมเลย",
+    "bbs.config.appearance.background_brightness": "ความสว่างของพื้นหลัง",
+    "bbs.config.appearance.background_brightness-comment": "ทำให้พื้นผิวของอินเทอร์เฟซมืดลง (ต่ำกว่า 1) หรือสว่างขึ้น (สูงกว่า 1) ที่ค่า 1 ธีมจะคงเดิม",
     "bbs.config.appearance.body_parts_collapsed": "ยุบส่วนต่าง ๆ ของร่างกายเป็นค่าเริ่มต้น",
     "bbs.config.appearance.body_parts_collapsed-comment": "กลุ่มแทร็กของส่วนร่างกายที่สร้างใหม่จะแสดงแบบยุบ โดยยังคงสถานะการยุบที่บันทึกไว้",
     "bbs.config.appearance.click_sound": "เสียงคลิก",

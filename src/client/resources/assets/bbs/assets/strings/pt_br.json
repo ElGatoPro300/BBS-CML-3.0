@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "Se ativado, escolher uma forma na aba de morphing transforma você nela na hora. Se desativado, escolher apenas a seleciona e o botão Transformar a aplica.",
     "bbs.config.appearance.auto_spectator_in_editors": "Espectador automático no editor de filmes",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Enquanto o editor de filmes está aberto, você passa para o modo Espectador, para que seu corpo não colida com os replays. Sair do editor ou do BBS restaura o modo de jogo anterior. Controlar um ator volta temporariamente a um modo jogável. Os outros menus nunca mudam o modo de jogo.",
+    "bbs.config.appearance.background_brightness": "Brilho de fundo",
+    "bbs.config.appearance.background_brightness-comment": "Escurece (abaixo de 1) ou clareia (acima de 1) as superfícies da interface. Com 1, o tema fica como está.",
     "bbs.config.appearance.body_parts_collapsed": "Recolher partes do corpo por padrão",
     "bbs.config.appearance.body_parts_collapsed-comment": "Novos grupos de faixas de partes do corpo aparecem recolhidos. Os estados de recolhimento memorizados são preservados.",
     "bbs.config.appearance.click_sound": "Sons de clique",

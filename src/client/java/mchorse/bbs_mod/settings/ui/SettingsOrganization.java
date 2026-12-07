@@ -42,7 +42,7 @@ public final class SettingsOrganization
     private static final Map<String, List<Subcategory>> SUBCATEGORIES = Map.ofEntries(
         Map.entry("appearance", List.of(
             new Subcategory("theme", UIKeys.CONFIG_SUB_THEME, List.of(
-                "language", "primary_color", "secondary_color", "colored_ui", "surface_blur",
+                "language", "primary_color", "secondary_color", "colored_ui", "background_brightness", "surface_blur",
                 "ui_animations", "click_sound"
             )),
             new Subcategory("workspace", UIKeys.CONFIG_SUB_WORKSPACE, List.of(

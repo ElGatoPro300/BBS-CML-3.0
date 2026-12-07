@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "Jika diaktifkan, memilih form di tab morphing langsung mengubah Anda menjadi form itu. Jika dinonaktifkan, memilih hanya menyorotnya dan tombol Morph yang menerapkannya.",
     "bbs.config.appearance.auto_spectator_in_editors": "Mode penonton otomatis di editor film",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Selama editor film terbuka, Anda dialihkan ke mode Penonton agar tubuh Anda tidak bertabrakan dengan replay. Keluar dari editor atau BBS mengembalikan mode permainan sebelumnya. Mengendalikan aktor sementara kembali ke mode yang bisa dimainkan. Menu lain tidak pernah mengubah mode permainan.",
+    "bbs.config.appearance.background_brightness": "Kecerahan latar belakang",
+    "bbs.config.appearance.background_brightness-comment": "Membuat permukaan antarmuka lebih gelap (di bawah 1) atau lebih terang (di atas 1). Dengan 1, tema tetap seperti semula.",
     "bbs.config.appearance.body_parts_collapsed": "Ciutkan bagian tubuh secara bawaan",
     "bbs.config.appearance.body_parts_collapsed-comment": "Grup trek bagian tubuh yang baru ditampilkan dalam keadaan diciutkan. Status penciutan yang tersimpan tetap dipertahankan.",
     "bbs.config.appearance.click_sound": "Suara klik",

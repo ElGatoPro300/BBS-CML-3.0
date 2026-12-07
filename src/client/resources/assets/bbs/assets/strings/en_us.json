@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "When enabled, picking a form in the morphing tab morphs you into it right away. When disabled, picking only selects it and the Morph button applies it.",
     "bbs.config.appearance.auto_spectator_in_editors": "Auto spectator in Film editor",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "While the Film editor is open you are switched to Spectator mode, so your body cannot collide with replays. Leaving the editor or BBS restores your previous game mode. Controlling an actor temporarily returns to a playable mode. Other menus never change the game mode.",
+    "bbs.config.appearance.background_brightness": "Background brightness",
+    "bbs.config.appearance.background_brightness-comment": "Makes the surfaces of the interface darker (below 1) or lighter (above 1). 1 keeps the theme as it is.",
     "bbs.config.appearance.body_parts_collapsed": "Collapse body parts by default",
     "bbs.config.appearance.body_parts_collapsed-comment": "New body-part track groups start collapsed. Remembered fold states are preserved.",
     "bbs.config.appearance.click_sound": "Click sounds",

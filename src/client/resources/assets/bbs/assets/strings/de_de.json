@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "Wenn aktiviert, verwandelt dich die Auswahl einer Form im Morphing-Tab sofort in sie. Wenn deaktiviert, wählt die Auswahl sie nur aus und die Schaltfläche „Morphen“ wendet sie an.",
     "bbs.config.appearance.auto_spectator_in_editors": "Automatischer Zuschauermodus im Film-Editor",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Solange der Film-Editor geöffnet ist, wechselst du in den Zuschauermodus, damit dein Körper nicht mit Aufnahmen kollidiert. Beim Verlassen des Editors oder von BBS wird dein vorheriger Spielmodus wiederhergestellt. Beim Steuern eines Schauspielers wird vorübergehend ein spielbarer Modus verwendet. Andere Menüs ändern den Spielmodus nie.",
+    "bbs.config.appearance.background_brightness": "Hintergrundhelligkeit",
+    "bbs.config.appearance.background_brightness-comment": "Macht die Oberflächen der Benutzeroberfläche dunkler (unter 1) oder heller (über 1). Bei 1 bleibt das Design unverändert.",
     "bbs.config.appearance.body_parts_collapsed": "Körperteile standardmäßig einklappen",
     "bbs.config.appearance.body_parts_collapsed-comment": "Neue Spurgruppen für Körperteile sind zunächst eingeklappt. Gespeicherte Klappzustände bleiben erhalten.",
     "bbs.config.appearance.click_sound": "Klick Geräusche",

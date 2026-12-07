@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "در صورت فعال بودن، انتخاب یک فرم در زبانه مورف شما را بلافاصله به آن تبدیل می‌کند. در صورت غیرفعال بودن، انتخاب فقط آن را برمی‌گزیند و دکمه مورف آن را اعمال می‌کند.",
     "bbs.config.appearance.auto_spectator_in_editors": "حالت تماشاگر خودکار در ویرایشگر فیلم",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "تا زمانی که ویرایشگر فیلم باز است به حالت تماشاگر می‌روید تا بدنتان با بازپخش‌ها برخورد نکند. خروج از ویرایشگر یا BBS حالت بازی قبلی را بازمی‌گرداند. کنترل یک بازیگر موقتاً به حالت قابل‌بازی برمی‌گردد. منوهای دیگر هرگز حالت بازی را تغییر نمی‌دهند.",
+    "bbs.config.appearance.background_brightness": "روشنایی پس‌زمینه",
+    "bbs.config.appearance.background_brightness-comment": "سطح‌های رابط کاربری را تیره‌تر (کمتر از ۱) یا روشن‌تر (بیشتر از ۱) می‌کند. با مقدار ۱ زمینه بدون تغییر می‌ماند.",
     "bbs.config.appearance.body_parts_collapsed": "جمع کردن پیش‌فرض بخش‌های بدن",
     "bbs.config.appearance.body_parts_collapsed-comment": "گروه‌های جدید مسیرهای بخش‌های بدن ابتدا جمع‌شده نمایش داده می‌شوند. وضعیت‌های جمع‌شدن ذخیره‌شده حفظ می‌شوند.",
     "bbs.config.appearance.click_sound": "صداهای کلیک",

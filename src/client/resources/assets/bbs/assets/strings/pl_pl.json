@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "Po włączeniu wybranie formy na karcie morphingu od razu zmienia cię w nią. Po wyłączeniu wybór tylko ją zaznacza, a przycisk Morfuj ją stosuje.",
     "bbs.config.appearance.auto_spectator_in_editors": "Automatyczny tryb obserwatora w edytorze filmów",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Gdy edytor filmów jest otwarty, przełączasz się w tryb obserwatora, aby twoje ciało nie kolidowało z powtórkami. Wyjście z edytora lub BBS przywraca poprzedni tryb gry. Sterowanie aktorem tymczasowo wraca do trybu, w którym można grać. Inne menu nigdy nie zmieniają trybu gry.",
+    "bbs.config.appearance.background_brightness": "Jasność tła",
+    "bbs.config.appearance.background_brightness-comment": "Przyciemnia (poniżej 1) lub rozjaśnia (powyżej 1) powierzchnie interfejsu. Przy wartości 1 motyw pozostaje bez zmian.",
     "bbs.config.appearance.body_parts_collapsed": "Domyślnie zwijaj części ciała",
     "bbs.config.appearance.body_parts_collapsed-comment": "Nowe grupy ścieżek części ciała są początkowo zwinięte. Zapamiętane stany zwinięcia są zachowywane.",
     "bbs.config.appearance.click_sound": "Dźwięki kliknięć",

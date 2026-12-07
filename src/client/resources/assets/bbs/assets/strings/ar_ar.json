@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "عند التفعيل، يؤدي اختيار شكل في تبويب التحول إلى تحويلك إليه فورًا. عند الإيقاف، يقتصر الاختيار على تحديده ويطبّقه زر التحول.",
     "bbs.config.appearance.auto_spectator_in_editors": "وضع المشاهد التلقائي في محرر الأفلام",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "أثناء فتح محرر الأفلام يتم تحويلك إلى وضع المشاهد، حتى لا يصطدم جسمك بإعادات التشغيل. الخروج من المحرر أو من BBS يعيد وضع اللعب السابق. التحكم بممثل يعود مؤقتًا إلى وضع قابل للعب. القوائم الأخرى لا تغيّر وضع اللعب أبدًا.",
+    "bbs.config.appearance.background_brightness": "سطوع الخلفية",
+    "bbs.config.appearance.background_brightness-comment": "يجعل أسطح الواجهة أغمق (أقل من 1) أو أفتح (أكبر من 1). عند القيمة 1 يبقى السمت كما هو.",
     "bbs.config.appearance.body_parts_collapsed": "طي أجزاء الجسم افتراضيًا",
     "bbs.config.appearance.body_parts_collapsed-comment": "تظهر مجموعات مسارات أجزاء الجسم الجديدة مطوية. تُحفظ حالات الطي المتذكَّرة.",
     "bbs.config.appearance.click_sound": "نقرات الأصوات",

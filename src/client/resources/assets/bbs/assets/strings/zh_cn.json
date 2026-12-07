@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "启用后，在变形标签页中选择形态会立即变成该形态。禁用后，选择只会选中它，需要点击“变形”按钮才会应用。",
     "bbs.config.appearance.auto_spectator_in_editors": "电影编辑器自动旁观模式",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "电影编辑器打开期间会切换到旁观模式，使你的身体不会与回放碰撞。离开编辑器或 BBS 会恢复之前的游戏模式。控制角色时会暂时返回可操作的模式。其他菜单不会更改游戏模式。",
+    "bbs.config.appearance.background_brightness": "背景亮度",
+    "bbs.config.appearance.background_brightness-comment": "使界面表面更暗（小于 1）或更亮（大于 1）。值为 1 时主题保持不变。",
     "bbs.config.appearance.body_parts_collapsed": "默认折叠身体部件",
     "bbs.config.appearance.body_parts_collapsed-comment": "新建的身体部件轨道组默认折叠。已记住的折叠状态保持不变。",
     "bbs.config.appearance.click_sound": "点击音效",

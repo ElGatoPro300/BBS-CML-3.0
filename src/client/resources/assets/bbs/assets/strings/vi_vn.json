@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "Khi bật, chọn một form trong tab morph sẽ biến bạn thành form đó ngay. Khi tắt, việc chọn chỉ đánh dấu form và nút Morph mới áp dụng nó.",
     "bbs.config.appearance.auto_spectator_in_editors": "Tự động chế độ quan sát trong trình chỉnh sửa phim",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Khi trình chỉnh sửa phim đang mở, bạn được chuyển sang chế độ Quan sát để cơ thể không va chạm với các bản phát lại. Thoát trình chỉnh sửa hoặc BBS sẽ khôi phục chế độ chơi trước đó. Điều khiển diễn viên tạm thời quay lại chế độ có thể chơi. Các menu khác không bao giờ đổi chế độ chơi.",
+    "bbs.config.appearance.background_brightness": "Độ sáng nền",
+    "bbs.config.appearance.background_brightness-comment": "Làm các bề mặt của giao diện tối hơn (dưới 1) hoặc sáng hơn (trên 1). Với giá trị 1, giao diện giữ nguyên.",
     "bbs.config.appearance.body_parts_collapsed": "Mặc định thu gọn các bộ phận cơ thể",
     "bbs.config.appearance.body_parts_collapsed-comment": "Các nhóm rãnh mới của bộ phận cơ thể ban đầu được thu gọn. Trạng thái thu gọn đã ghi nhớ được giữ nguyên.",
     "bbs.config.appearance.click_sound": "Âm thanh nhấp chuột",

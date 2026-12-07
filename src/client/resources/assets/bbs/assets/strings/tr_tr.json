@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "Etkinleştirildiğinde, dönüşüm sekmesinde bir form seçmek sizi hemen o forma dönüştürür. Devre dışıyken seçim yalnızca formu seçer ve Dönüş düğmesi onu uygular.",
     "bbs.config.appearance.auto_spectator_in_editors": "Film düzenleyicisinde otomatik izleyici",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Film düzenleyicisi açıkken İzleyici moduna geçersiniz, böylece bedeniniz kayıtlarla çarpışmaz. Düzenleyiciden veya BBS’den çıkmak önceki oyun modunuzu geri yükler. Bir aktörü kontrol etmek geçici olarak oynanabilir bir moda döner. Diğer menüler oyun modunu asla değiştirmez.",
+    "bbs.config.appearance.background_brightness": "Arka plan parlaklığı",
+    "bbs.config.appearance.background_brightness-comment": "Arayüzün yüzeylerini daha koyu (1'in altı) veya daha açık (1'in üstü) yapar. 1 değerinde tema olduğu gibi kalır.",
     "bbs.config.appearance.body_parts_collapsed": "Gövde parçalarını varsayılan olarak daralt",
     "bbs.config.appearance.body_parts_collapsed-comment": "Yeni gövde parçası iz grupları daraltılmış olarak başlar. Hatırlanan daraltma durumları korunur.",
     "bbs.config.appearance.click_sound": "Tıklama sesleri",

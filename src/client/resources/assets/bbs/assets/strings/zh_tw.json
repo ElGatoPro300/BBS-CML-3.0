@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "啟用後，在變形分頁中選擇形態會立即變成該形態。停用後，選擇只會選取它，需要按下「變形」按鈕才會套用。",
     "bbs.config.appearance.auto_spectator_in_editors": "電影編輯器自動旁觀模式",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "電影編輯器開啟期間會切換到旁觀模式，使你的身體不會與回放碰撞。離開編輯器或 BBS 會還原先前的遊戲模式。控制角色時會暫時回到可操作的模式。其他選單不會更改遊戲模式。",
+    "bbs.config.appearance.background_brightness": "背景亮度",
+    "bbs.config.appearance.background_brightness-comment": "讓介面表面更暗（小於 1）或更亮（大於 1）。值為 1 時主題維持不變。",
     "bbs.config.appearance.body_parts_collapsed": "預設摺疊身體部件",
     "bbs.config.appearance.body_parts_collapsed-comment": "新建的身體部件軌道群組預設摺疊。已記住的摺疊狀態保持不變。",
     "bbs.config.appearance.click_sound": "點擊音效",

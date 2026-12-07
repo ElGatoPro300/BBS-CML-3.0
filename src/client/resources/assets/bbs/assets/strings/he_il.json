@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "כשהאפשרות פעילה, בחירת צורה בלשונית המורפינג הופכת אתכם אליה מיד. כשהיא כבויה, הבחירה רק בוחרת אותה וכפתור המורף מחיל אותה.",
     "bbs.config.appearance.auto_spectator_in_editors": "מצב צופה אוטומטי בעורך הסרטים",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "כל עוד עורך הסרטים פתוח אתה עובר למצב צופה, כדי שהגוף שלך לא יתנגש בשידורים חוזרים. יציאה מהעורך או מ-BBS משחזרת את מצב המשחק הקודם. שליטה בשחקן חוזרת זמנית למצב שאפשר לשחק בו. תפריטים אחרים לעולם לא משנים את מצב המשחק.",
+    "bbs.config.appearance.background_brightness": "בהירות הרקע",
+    "bbs.config.appearance.background_brightness-comment": "מכהה (מתחת ל־1) או מבהיר (מעל 1) את משטחי הממשק. בערך 1 ערכת הנושא נשארת כפי שהיא.",
     "bbs.config.appearance.body_parts_collapsed": "קיפול חלקי גוף כברירת מחדל",
     "bbs.config.appearance.body_parts_collapsed-comment": "קבוצות רצועות חדשות של חלקי גוף מוצגות מקופלות בתחילה. מצבי הקיפול שנשמרו נשמרים.",
     "bbs.config.appearance.click_sound": "צלילי קליק",

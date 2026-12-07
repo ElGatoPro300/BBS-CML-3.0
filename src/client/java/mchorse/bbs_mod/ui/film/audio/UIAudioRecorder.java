@@ -288,9 +288,9 @@ public class UIAudioRecorder extends UIElement
         boolean paused = this.recorder.isPaused();
         int statusColor = (hasError || !paused) ? COLOR_RECORDING : COLOR_PAUSED;
 
-        ListingChrome.paintHomeWash(context, x, y, ex, ey, BBSSettings.SURFACE_DARKEST);
+        ListingChrome.paintHomeWash(context, x, y, ex, ey, BBSSettings.neutralDarkest());
         context.batcher.box(x, y, ex, y + 2, statusColor);
-        context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
+        context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
 
         this.renderHeader(context, x, y, ex, hasError, paused, statusColor);
 
@@ -504,9 +504,9 @@ public class UIAudioRecorder extends UIElement
             int textColor = this.hover ? Colors.WHITE : Colors.LIGHTER_GRAY;
 
             ListingChrome.paintHomeWash(context, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                this.hover ? BBSSettings.SURFACE_LIGHT : BBSSettings.SURFACE_DARK);
+                this.hover ? BBSSettings.neutralLight() : BBSSettings.neutralDark());
             context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-                this.hover ? BBSSettings.primaryColor(Colors.A100) : BBSSettings.outlineFor(BBSSettings.SURFACE_DARK));
+                this.hover ? BBSSettings.primaryColor(Colors.A100) : BBSSettings.outlineFor(BBSSettings.neutralDark()));
             context.batcher.text(clamped, this.area.x + 5, this.area.my(font.getHeight()), textColor, true);
         }
     }

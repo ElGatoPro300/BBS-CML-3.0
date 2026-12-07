@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "Bekapcsolva a morfolás fülön egy forma kiválasztása azonnal átalakít téged abba. Kikapcsolva a kiválasztás csak kijelöli, és a Morfolás gomb alkalmazza.",
     "bbs.config.appearance.auto_spectator_in_editors": "Automatikus megfigyelő mód a film szerkesztőben",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Amíg a film szerkesztő nyitva van, Megfigyelő módba kerülsz, így a tested nem ütközik a visszajátszásokkal. A szerkesztő vagy a BBS elhagyása visszaállítja az előző játékmódodat. Egy színész irányítása átmenetileg játszható módra vált. A többi menü soha nem változtat játékmódot.",
+    "bbs.config.appearance.background_brightness": "Háttér fényereje",
+    "bbs.config.appearance.background_brightness-comment": "Sötétebbé (1 alatt) vagy világosabbá (1 felett) teszi a felület elemeit. 1 esetén a téma változatlan marad.",
     "bbs.config.appearance.body_parts_collapsed": "Testrészek alapértelmezett összecsukása",
     "bbs.config.appearance.body_parts_collapsed-comment": "Az új testrészsáv-csoportok kezdetben összecsukva jelennek meg. A megjegyzett összecsukási állapotok megmaradnak.",
     "bbs.config.appearance.click_sound": "Kattintási hang",

@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "فعال ہونے پر مورفنگ ٹیب میں فارم منتخب کرتے ہی آپ فوراً اس میں تبدیل ہو جاتے ہیں۔ بند ہونے پر انتخاب صرف اسے منتخب کرتا ہے اور مورف بٹن اسے لاگو کرتا ہے۔",
     "bbs.config.appearance.auto_spectator_in_editors": "فلم ایڈیٹر میں خودکار تماشائی موڈ",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "جب تک فلم ایڈیٹر کھلا ہے آپ تماشائی موڈ میں رہتے ہیں تاکہ آپ کا جسم ری پلے سے نہ ٹکرائے۔ ایڈیٹر یا BBS سے نکلنے پر پچھلا گیم موڈ بحال ہو جاتا ہے۔ اداکار کو کنٹرول کرنے پر عارضی طور پر کھیلنے کے قابل موڈ پر واپس جاتا ہے۔ دوسرے مینو گیم موڈ کبھی نہیں بدلتے۔",
+    "bbs.config.appearance.background_brightness": "پس منظر کی چمک",
+    "bbs.config.appearance.background_brightness-comment": "انٹرفیس کی سطحوں کو زیادہ گہرا (1 سے کم) یا زیادہ ہلکا (1 سے زیادہ) کرتا ہے۔ 1 پر تھیم جیسی ہے ویسی رہتی ہے۔",
     "bbs.config.appearance.body_parts_collapsed": "جسم کے حصے طے شدہ طور پر سمیٹیں",
     "bbs.config.appearance.body_parts_collapsed-comment": "جسم کے حصوں کے نئے ٹریک گروپ ابتدا میں سمٹے ہوئے دکھائی دیتے ہیں۔ محفوظ شدہ سمیٹنے کی حالتیں برقرار رہتی ہیں۔",
     "bbs.config.appearance.click_sound": "کلک کی آوازیں",

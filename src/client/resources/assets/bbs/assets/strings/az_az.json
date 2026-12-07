@@ -187,6 +187,8 @@
     "bbs.config.appearance.auto_morph-comment": "Aktiv olduqda, morfinq tabında formanı seçən kimi ona çevrilirsiniz. Söndürüldükdə seçim yalnız formanı seçir və Morf düyməsi onu tətbiq edir.",
     "bbs.config.appearance.auto_spectator_in_editors": "Film redaktorunda avtomatik müşahidəçi",
     "bbs.config.appearance.auto_spectator_in_editors-comment": "Film redaktoru açıq olduqda Müşahidəçi rejiminə keçirsiniz ki, bədəniniz qeydlərlə toqquşmasın. Redaktordan və ya BBS-dən çıxmaq əvvəlki oyun rejiminizi bərpa edir. Aktyoru idarə etmək müvəqqəti olaraq oynanıla bilən rejimə qayıdır. Digər menyular heç vaxt oyun rejimini dəyişmir.",
+    "bbs.config.appearance.background_brightness": "Fon parlaqlığı",
+    "bbs.config.appearance.background_brightness-comment": "İnterfeysin səthlərini daha tünd (1-dən aşağı) və ya daha açıq (1-dən yuxarı) edir. 1 dəyərində tema olduğu kimi qalır.",
     "bbs.config.appearance.body_parts_collapsed": "Bədən hissələrini standart olaraq yığ",
     "bbs.config.appearance.body_parts_collapsed-comment": "Yeni bədən hissələrinin trek qrupları yığılmış vəziyyətdə açılır. Yadda saxlanmış yığılma vəziyyətləri qorunur.",
     "bbs.config.appearance.click_sound": "Klik səsləri",
