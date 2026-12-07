@@ -418,14 +418,14 @@ Replay shell exists in 3.0; several **recording** and **quick-access** overlays 
 | 🔳 | **Quick replay** overlay (pick replay while playing) | `UIQuickReplayOverlayPanel` | **Missing** — high UX value |
 | 🔳 | Mob-capture record overlay | `UIMobCaptureRecordOverlayPanel` | Missing |
 | ✅ | Rename keyframe sheet overlay | `UIRenameSheetOverlayPanel` | Name and color per replay, from the context menu and the toolbar (TB11 of [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)); in-game verification pending |
-| 🔳 | Replay preset preview widget | `UIReplayPresetPreview` | Missing |
+| ✅ | Replay preset preview widget | `UIReplayPresetPreview` | Covered by the preset visualizer of the presets overlay (`UIPresetVisualizerPane` with `UIPreset3DPreview` and `KeyframePresetPlayer`, `1d8c4ae49`): it plays a preset on the form of the replay in a 3D preview with the track clips, a scrubber and a camera reset, which is what 2.2's widget (a form renderer that applied the preset animated) did; in-game parity check pending |
 | ✅ | Film pose gizmo drag | `FilmPoseGizmoDrag` | Equivalent in 3.0: `FilmGizmoDrag` (`ui/film/controller`), used by `FilmPickingController`; in-game parity check pending |
 | 🔳 | Recording auto-capture mobs / projectiles | `recordingAutoCaptureMobs`, `recordingAutoCaptureProjectiles`, `recordingAutoCaptureMobActions` | Missing settings + behaviour |
 | 🔳 | Mob capture on Alt / conditions / summary | `recordingMobCaptureOnAlt`, `recordingMobCaptureConditions*` | Missing |
-| 🟨 | Recording pose / transform overlays | 2.2 `recordingPoseTransformOverlays` / 3.0 `recordingPoseOverlays` | Verify parity |
+| ✅ | Recording pose / transform overlays | 2.2 `recordingPoseTransformOverlays` / 3.0 `recordingPoseOverlays` | Parity checked (see Block O): 3.0 splits the one 2.2 setting into `transform_overlays` and `pose_overlays`, both 0–42 |
 | ✅ | Recording camera preview future frames | `recordingCameraPreviewFutureCount` | Ported (`recording.camera_preview_future_count`, 1–8, 3 by default, Recording › Camera): besides the current camera (white), the viewport shows the cameras that come next, the first in green and the rest in orange, each more transparent (`CameraPreviewTimeline`; which ticks come next is pure logic in `CameraPreviewTicks`: the next camera clips when none plays, the next keyframes of a keyframe clip, the next points of a path clip, the next clips after any other). It is drawn in the film editor and in the playback of a film in the world, and the existing `camera_preview` switch hides all of it. Unlike 2.2, the upcoming keyframes are the nearest ones across all channels (2.2 took the first it found per channel); in-game verification pending |
 | ✅ | Replay HUD chrome (see also Block O) | `editorReplayHud*` | Ported, see the Replay HUD row of Block O |
-| 🟨 | Replay editor title limit | `editorReplayEditorTitleLimit` | Missing setting |
+| ✅ | Replay editor title limit | `editorReplayEditorTitleLimit` | Not ported on purpose: in 2.2 it only shortens the names of replay **groups** in the replay list (`UIReplayList`, when `isGroup` is set), and 3.0 has no replay groups (see the replay context options row of Block O), so there is nothing to shorten |
 
 ### 🔳 Block O — Film / editor UX settings & guides
 
