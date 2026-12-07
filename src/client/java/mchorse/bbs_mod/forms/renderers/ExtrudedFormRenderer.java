@@ -28,6 +28,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
@@ -291,7 +292,13 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         gameRenderer.getLightmapTextureManager().enable();
         gameRenderer.getOverlayTexture().setupOverlayColor();
 
-        ModelVAORenderer.render(shader.get(), data, matrices, r, g, b, a, light, overlay);
+        ShaderProgram program = shader.get();
+
+        /* The normal and specular intensity of the form in the program that draws it, as a model form does with its materials */
+        try (MaterialUniformScope intensity = new MaterialUniformScope(program, this.form.pbrNormalIntensity.get(), this.form.pbrSpecularIntensity.get()))
+        {
+            ModelVAORenderer.render(program, data, matrices, r, g, b, a, light, overlay);
+        }
 
         if (!redrawing)
         {
