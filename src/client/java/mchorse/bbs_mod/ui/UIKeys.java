@@ -524,7 +524,12 @@ public class UIKeys
     public static final IKey CDN_UPLOADING_TITLE = L10n.lang("bbs.ui.cdn.uploading-title");
     public static final IKey COLOR_CONTEXT_FAVORITES_ADD = L10n.lang("bbs.ui.color.context.favorites.add");
     public static final IKey COLOR_CONTEXT_FAVORITES_REMOVE = L10n.lang("bbs.ui.color.context.favorites.remove");
+    public static final IKey COLOR_COPY = L10n.lang("bbs.ui.color.copy");
     public static final IKey COLOR_FAVORITE = L10n.lang("bbs.ui.color.favorite");
+    public static final IKey COLOR_MODE_HEX = L10n.lang("bbs.ui.color.mode.hex");
+    public static final IKey COLOR_MODE_HSV = L10n.lang("bbs.ui.color.mode.hsv");
+    public static final IKey COLOR_MODE_RGB = L10n.lang("bbs.ui.color.mode.rgb");
+    public static final IKey COLOR_PASTE = L10n.lang("bbs.ui.color.paste");
     public static final IKey COLOR_RECENT = L10n.lang("bbs.ui.color.recent");
     public static final IKey CONFIG_TITLE = L10n.lang("bbs.ui.config.title");
     public static final IKey CONFIG_GROUP_UI = L10n.lang("bbs.ui.config.group.ui");
