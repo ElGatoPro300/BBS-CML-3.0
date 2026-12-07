@@ -58,6 +58,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
                 if (model != null)
                 {
+                    this.poseEditor.setPreviewForm(modelForm);
                     this.poseEditor.setPose(keyframe.getValue(), model.poseGroup);
                     this.poseEditor.fillGroups(model.model, model.flippedParts, false, model.getEffectiveDisabledBones());
                     filled = true;
@@ -67,6 +68,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             {
                 List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
 
+                this.poseEditor.setPreviewForm(mobForm);
                 this.poseEditor.setPose(keyframe.getValue(), mobForm.mobID.get());
                 this.poseEditor.fillGroupsTree(bones, false);
                 /* The colour of a bone is drawn (a mob is drawn bone by bone for it); its lighting is not */

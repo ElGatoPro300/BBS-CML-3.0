@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.utils.presets;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -10,8 +11,14 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.pose.PoseManager;
+import mchorse.bbs_mod.utils.pose.PosePresetUtils;
 import mchorse.bbs_mod.utils.presets.DataManager;
 
 import java.util.function.Consumer;
@@ -75,6 +82,18 @@ public class UIDataContextMenu extends UIContextMenu
         this.entries = new UISearchList<>(new UIStringList((l) -> this.send(this.data.getMap(l.get(0)))));
         this.entries.search.filename();
         this.entries.search.placeholder(UIKeys.POSE_CONTEXT_NAME);
+        this.entries.list.context((menu) ->
+        {
+            String selected = this.entries.list.getCurrentFirst();
+
+            if (selected == null || selected.isEmpty())
+            {
+                return;
+            }
+
+            menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, () -> this.promptRename(selected));
+            menu.action(Icons.TRASH, UIKeys.GENERAL_REMOVE, Colors.NEGATIVE, () -> this.promptDelete(selected));
+        });
 
         this.row = UI.row(this.copy, this.paste, this.reset, this.save);
 
@@ -112,6 +131,70 @@ public class UIDataContextMenu extends UIContextMenu
         this.entries.list.clear();
         this.entries.list.add(this.data.keys());
         this.entries.list.sort();
+    }
+
+    private void promptRename(String oldName)
+    {
+        UIContext context = this.getContext();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
+            UIKeys.OVERLAYS_POSES_RENAME_TITLE,
+            UIKeys.OVERLAYS_POSES_RENAME_DESCRIPTION.format(oldName),
+            (str) ->
+            {
+                String newName = str == null ? "" : str.trim();
+
+                if (!newName.isEmpty() && this.manager.renameData(this.group, oldName, newName))
+                {
+                    if (this.manager == PoseManager.INSTANCE)
+                    {
+                        PosePresetUtils.renameFavorite(BBSSettings.favoritePoses, this.group, oldName, newName);
+                    }
+
+                    this.data = this.manager.getData(this.group);
+                    this.fillPoses();
+                }
+            }
+        );
+
+        panel.text.filename();
+        panel.text.setText(oldName);
+        UIOverlay.addOverlay(context, panel);
+    }
+
+    private void promptDelete(String name)
+    {
+        UIContext context = this.getContext();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        UIConfirmOverlayPanel panel = new UIConfirmOverlayPanel(
+            UIKeys.OVERLAYS_POSES_DELETE_TITLE,
+            UIKeys.OVERLAYS_POSES_DELETE_DESCRIPTION.format(name),
+            (confirm) ->
+            {
+                if (confirm && this.manager.deleteData(this.group, name))
+                {
+                    if (this.manager == PoseManager.INSTANCE)
+                    {
+                        PosePresetUtils.removeFavorite(BBSSettings.favoritePoses, this.group, name);
+                    }
+
+                    this.data = this.manager.getData(this.group);
+                    this.fillPoses();
+                }
+            }
+        );
+
+        UIOverlay.addOverlay(context, panel);
     }
 
     @Override

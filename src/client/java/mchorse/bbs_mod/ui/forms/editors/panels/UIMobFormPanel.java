@@ -126,6 +126,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
     {
         this.animationControls.setForm(this.form);
         this.poseEditor.setValuePose(this.form.pose);
+        this.poseEditor.setPreviewForm(this.form);
         this.poseEditor.setPose(this.form.pose.get(), this.form.mobID.get());
         this.poseEditor.fillGroupsTree(FormUtilsClient.getRenderer(this.form).getBones(), true);
         /* The colour of a bone is drawn (a mob is drawn bone by bone for it); its lighting is not */

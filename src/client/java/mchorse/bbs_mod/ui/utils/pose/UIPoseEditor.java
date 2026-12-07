@@ -3,11 +3,13 @@ package mchorse.bbs_mod.ui.utils.pose;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.ui.ValueBoneMarks;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -52,6 +54,7 @@ public class UIPoseEditor extends UIElement
     private UIElement appearanceRow;
     /** The eye of the list of bones: shows the bones the model hides, as the tree of the modifiers does */
     public UIIcon hiddenToggle;
+    public UIIcon presetsButton;
     private Collection<String> disabledBones;
     private boolean showHidden;
     public UIBoneTexture texture;
@@ -61,6 +64,7 @@ public class UIPoseEditor extends UIElement
 
     private String group = "";
     private Pose pose;
+    protected Form previewForm;
     protected IModel model;
     protected Map<String, String> flippedParts;
 
@@ -79,9 +83,16 @@ public class UIPoseEditor extends UIElement
         this.groups.context(() ->
         {
             UIDataContextMenu menu = new UIDataContextMenu(PoseManager.INSTANCE, this.group, () -> this.pose.toData(), this::pastePose);
+            UIIcon presets = new UIIcon(Icons.POSE, (b) ->
+            {
+                menu.removeFromParent();
+                this.openPresetsOverlay();
+            });
             UIIcon flip = new UIIcon(Icons.CONVERT, (b) -> this.flipPose());
 
+            presets.tooltip(UIKeys.OVERLAYS_POSES_OPEN);
             flip.tooltip(UIKeys.POSE_CONTEXT_FLIP_POSE);
+            menu.row.addBefore(menu.copy, presets);
             menu.row.addBefore(menu.save, flip);
 
             return menu;
@@ -141,10 +152,14 @@ public class UIPoseEditor extends UIElement
         this.transform.setModel();
         this.boneFilter = new UIPoseBoneFilter(this.groups, marks, onlyMarked);
         this.groupsSearch = this.boneFilter.search;
+        this.presetsButton = new UIIcon(Icons.POSE, (b) -> this.openPresetsOverlay());
+        this.presetsButton.tooltip(UIKeys.OVERLAYS_POSES_OPEN);
+        this.presetsButton.relative(this.groupsSearch).x(1F, -40).y(0).wh(20, 20);
         this.hiddenToggle = new UIIcon(() -> this.showHidden ? Icons.VISIBLE : Icons.INVISIBLE, (b) -> this.toggleHidden());
         this.hiddenToggle.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_SHOW_HIDDEN);
-        this.hiddenToggle.relative(this.groupsSearch).x(1F, -40).y(0).wh(20, 20);
-        this.groupsSearch.add(this.hiddenToggle);
+        this.hiddenToggle.relative(this.groupsSearch).x(1F, -60).y(0).wh(20, 20);
+        this.groupsSearch.search.w(1F, -40);
+        this.groupsSearch.add(this.presetsButton, this.hiddenToggle);
 
         this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_FIX, this::toggleFix).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
 
@@ -219,6 +234,30 @@ public class UIPoseEditor extends UIElement
         this.group = group;
     }
 
+    public void setPreviewForm(Form form)
+    {
+        this.previewForm = form;
+    }
+
+    public void openPresetsOverlay()
+    {
+        UIContext context = this.getContext();
+
+        if (context == null || this.pose == null)
+        {
+            return;
+        }
+
+        UIPosePresetsOverlayPanel.open(
+            context,
+            this.group,
+            this.previewForm,
+            () -> this.pose.toData(),
+            () -> new ArrayList<>(this.groups.getCurrent()),
+            this::pastePose
+        );
+    }
+
     public void fillGroups(Collection<String> groups, boolean reset)
     {
         this.model = null;
@@ -288,7 +327,7 @@ public class UIPoseEditor extends UIElement
 
         this.hiddenToggle.setVisible(hidesBones);
         /* Only the width is set: the next layout of the column applies it (resizing the search alone moved it out of the column) */
-        this.groupsSearch.search.w(1F, hidesBones ? -40 : -20);
+        this.groupsSearch.search.w(1F, hidesBones ? -60 : -40);
 
         this.fix.setVisible(hasBones);
         this.color.setVisible(hasBones);
