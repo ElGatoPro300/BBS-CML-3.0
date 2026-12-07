@@ -62,6 +62,9 @@ public class BBSSettings {
     public static ValueStringKeys shownPriorityAnnouncements;
     public static ValueStringKeys favoriteStructures;
     public static ValueStringKeys favoriteVideos;
+    public static ValueStringKeys favoriteModels;
+    public static ValueStringKeys favoriteFonts;
+    public static ValueStringKeys favoriteBiomes;
     public static ValueStringKeys favoriteModelForms;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
@@ -592,6 +595,15 @@ public class BBSSettings {
         favoriteVideos = new ValueStringKeys("favorite_videos");
         favoriteVideos.invisible();
         builder.register(favoriteVideos);
+        favoriteModels = new ValueStringKeys("favorite_models");
+        favoriteModels.invisible();
+        builder.register(favoriteModels);
+        favoriteFonts = new ValueStringKeys("favorite_fonts");
+        favoriteFonts.invisible();
+        builder.register(favoriteFonts);
+        favoriteBiomes = new ValueStringKeys("favorite_biomes");
+        favoriteBiomes.invisible();
+        builder.register(favoriteBiomes);
         favoriteModelForms = new ValueStringKeys("favorite_model_forms");
         favoriteModelForms.invisible();
         builder.register(favoriteModelForms);

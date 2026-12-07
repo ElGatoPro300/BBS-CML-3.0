@@ -8,11 +8,10 @@ import mchorse.bbs_mod.textures.PixelRegion;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIFormRenderer;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIModelOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import org.lwjgl.opengl.GL11;
@@ -43,11 +42,7 @@ public final class UITextureModelPreview extends UIElement
                 return;
             }
             ModelForm model = editor.getPreviewModel();
-            UIListOverlayPanel list = new UIListOverlayPanel(UIKeys.FORMS_EDITOR_MODEL_MODELS, (name) -> model.model.set(name));
-            list.addValues(BBSModClient.getModels().getAvailableKeys());
-            list.list.list.sort();
-            list.setValue(model.model.get());
-            UIOverlay.addOverlay(this.getContext(), list);
+            UIModelOverlayPanel.open(this.getContext(), model.model.get(), (name) -> model.model.set(name));
         });
         choose.relative(this).y(1F, -22).w(1F).h(20);
         this.add(this.renderer, choose);
