@@ -509,8 +509,9 @@ public class UIMenuBar extends UIElement
 
     private void collabToolsMenu(ContextMenuManager menu)
     {
-        menu.action(Icons.GLOBE, UIKeys.COLLAB_BEHAVIORS_TITLE, this.dashboard::openServerBehaviors);
+        menu.action(Icons.USER, UIKeys.COLLAB_HUB_TITLE, this.dashboard::openCollabHub);
         menu.action(Icons.GRAPH, UIKeys.COLLAB_COMMITS_TITLE, this.dashboard::openFilmCommits);
+        menu.action(Icons.GLOBE, UIKeys.COLLAB_BEHAVIORS_TITLE, this.dashboard::openServerBehaviors);
 
         DashboardWindowActions actions = this.activeWindowActions();
 

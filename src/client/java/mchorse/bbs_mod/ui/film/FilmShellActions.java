@@ -124,7 +124,7 @@ public class FilmShellActions
         {
             menu.action(Icons.USER, UIKeys.COLLAB_COOP_MENU_REQUEST, () ->
             {
-                UIOverlay.addOverlay(context, new UICoopInvitePanel(data.getId()), 240, 220);
+                UIOverlay.addOverlay(context, new UICoopInvitePanel(data.getId()), 360, 320);
             });
         }
 
