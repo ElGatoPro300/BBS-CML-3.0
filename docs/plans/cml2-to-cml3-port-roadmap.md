@@ -505,7 +505,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Pick limb texture | `pickLimbTexture` | Missing |
 | 🔳 | Model PBR panel controls | `modelPbrPanelControls` | Missing |
 | 🔳 | Background brightness / colored background | `backgroundBrightness`, `coloredBackground` | Missing |
-| 🔳 | Hide setting descriptions | `hideSettingDescriptions` | Missing |
+| ✅ | Hide setting descriptions | `hideSettingDescriptions` | Not ported on purpose: 2.2 shows each setting's description as visible text under its title and the setting switches back to a compact row, while the 3.0 settings row (`UIValueFactory.column`) is always compact and the description only appears as a hover tooltip (`commetTooltip`), so there is nothing to hide. If visible descriptions are ever wanted, they would be an opt-in "Show descriptions" setting, not this one |
 | ✅ | Audio waveform visible (2.2 single flag) | `audioWaveformVisible` | Parity checked: 3.0 splits it into `waveform_visible_preview` and `waveform_visible_keyframes` (plus `waveform_preview_combined`) |
 
 ---
