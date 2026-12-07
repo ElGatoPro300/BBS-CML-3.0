@@ -111,6 +111,7 @@ public class BBSSettings {
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
+	public static ValueBoolean morphingAutoMorph;
 	public static ValueBoolean clickSound;
 	/** The Film editor switches the player to Spectator while it is open, so the body does not collide with replays. */
 	public static ValueBoolean autoSpectatorInEditors;
@@ -625,6 +626,7 @@ public class BBSSettings {
         poseBonesFilterMarked = builder.getBoolean("pose_bones_filter_marked", false);
         poseBonesFilterMarked.invisible();
 		uniformScale = builder.getBoolean("uniform_scale", false);
+		morphingAutoMorph = builder.getBoolean("auto_morph", true);
 		clickSound = builder.getBoolean("click_sound", true);
 		autoSpectatorInEditors = builder.getBoolean("auto_spectator_in_editors", true);
 		editorTrackLines = builder.getBoolean("track_lines", true);
