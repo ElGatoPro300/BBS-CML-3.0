@@ -247,6 +247,8 @@ public class BBSSettings {
 	public static ValueInt editorTrackWidth;
     public static ValueFloat editorTrackOpacity;
 	public static ValueInt keyframeDefaultShape;
+	public static ValueInt keyframePreviewColor;
+	public static ValueFloat keyframePreviewOpacity;
 	public static ValueBoolean keyframeDefaultInterpolationEnabled;
 	public static ValueKeyframeInterpolation keyframeDefaultInterpolation;
 	public static ValueKeyframeInterpolation keyframeDefaultModelInterpolation;
@@ -404,6 +406,17 @@ public class BBSSettings {
 
 	public static int secondaryColor(int alpha) {
 		return secondaryColor.get() | alpha;
+	}
+
+	/**
+	 * Color of the white ghost keyframe: the chosen color with the chosen opacity plus the
+	 * blink offset the renderer passes in.
+	 */
+	public static int keyframePreviewHighlight(float pulse)
+	{
+		float alpha = Math.max(0F, Math.min(1F, keyframePreviewOpacity.get() + pulse));
+
+		return Colors.setA(keyframePreviewColor.get() & Colors.RGB, alpha);
 	}
 
 	public static boolean isColoredUI() {
@@ -675,6 +688,8 @@ public class BBSSettings {
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
         editorTrackOpacity = builder.getFloat("track_opacity", 0.65F, 0F, 1F);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
+		keyframePreviewColor = builder.getInt("keyframe_preview_color", Colors.RGB).color();
+		keyframePreviewOpacity = builder.getFloat("keyframe_preview_opacity", 0.5F, 0F, 1F);
 		keyframeDefaultInterpolationEnabled = builder.getBoolean("keyframe_default_interpolation_enabled", false);
 		keyframeDefaultInterpolation = new ValueKeyframeInterpolation("keyframe_default_interpolation", 0);
 		builder.register(keyframeDefaultInterpolation);

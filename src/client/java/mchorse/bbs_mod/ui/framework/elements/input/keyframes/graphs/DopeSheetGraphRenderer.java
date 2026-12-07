@@ -253,10 +253,10 @@ final class DopeSheetGraphRenderer
     {
         int x = this.owner.getKeyframes().toGraphX(tick);
         int y = this.owner.getDopeSheetY(sheet) + (int) this.owner.getTrackHeight() / 2;
-        float a = (float) Math.sin(context.getTickTransition() / 2D) * 0.1F + 0.5F;
+        float pulse = (float) Math.sin(context.getTickTransition() / 2D) * 0.1F;
         int r = 4;
 
-        context.batcher.box(x - r, y - r, x + r, y + r, Colors.setA(color, a));
+        context.batcher.box(x - r, y - r, x + r, y + r, color == Colors.WHITE ? BBSSettings.keyframePreviewHighlight(pulse) : Colors.setA(color, pulse + 0.5F));
     }
 
     private int renderElements(UIContext context, Matrix4f matrix, Area area, List<UIKeyframeElement> elements, int offset, int y)
