@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Options regarding Multi-skin feature",
     "bbs.config.recording.camera_preview": "Camera preview",
     "bbs.config.recording.camera_preview-comment": "Allows to toggle rendering of camera boundaries in the film editor (when the camera mode isn't \"Camera\")",
+    "bbs.config.recording.camera_preview_future_count": "Future camera previews",
+    "bbs.config.recording.camera_preview_future_count-comment": "How many upcoming camera previews are shown (first is green, the rest are orange)",
     "bbs.config.recording.countdown": "Recording countdown",
     "bbs.config.recording.countdown-comment": "Recording countdown (in seconds)",
     "bbs.config.recording.eating_arm_animation": "Eating arm animation",

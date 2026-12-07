@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Çoxlu-skin ilə əlaqəli seçimlər",
     "bbs.config.recording.camera_preview": "Kamera önizləməsi",
     "bbs.config.recording.camera_preview-comment": "Film redaktorunda kamera sərhədlərinin göstərilməsini dəyişdirməyə imkan verir (kamera rejimi \"Kamera\" olmadıqda)",
+    "bbs.config.recording.camera_preview_future_count": "Gələcək kamera önizləmələri",
+    "bbs.config.recording.camera_preview_future_count-comment": "Göstərilən növbəti kamera önizləmələrinin sayı (birincisi yaşıl, qalanları narıncıdır)",
     "bbs.config.recording.countdown": "Qeyd geri sayımı",
     "bbs.config.recording.countdown-comment": "Qeyd geri sayımı (saniyə ilə)",
     "bbs.config.recording.eating_arm_animation": "Yemək zamanı qol animasiyası",

@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Cette option concerne la fonctionnalité des multi-skins",
     "bbs.config.recording.camera_preview": "Aperçu de la caméra",
     "bbs.config.recording.camera_preview-comment": "Permet d’activer ou de désactiver l’affichage des limites de la caméra dans l’éditeur de film (lorsque le mode caméra n’est pas “Camera”).",
+    "bbs.config.recording.camera_preview_future_count": "Aperçus des futures caméras",
+    "bbs.config.recording.camera_preview_future_count-comment": "Combien d'aperçus de caméras à venir sont affichés (le premier est vert, les autres sont orange)",
     "bbs.config.recording.countdown": "Compte à rebours d'enregistrement",
     "bbs.config.recording.countdown-comment": "Compte à rebours d'enregistrement (en secondes)",
     "bbs.config.recording.eating_arm_animation": "Animation du bras mangeant",

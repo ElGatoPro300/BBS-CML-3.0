@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "A többszörös skin/megjelenés funkcióval kapcsolatos beállítások",
     "bbs.config.recording.camera_preview": "Kamera előnézet",
     "bbs.config.recording.camera_preview-comment": "Lehetővé teszi a kamerakeretek megjelenítésének váltását a filmszerkesztőben (amikor a kameramód nem „Kamera”).",
+    "bbs.config.recording.camera_preview_future_count": "Jövőbeli kamera előnézetek",
+    "bbs.config.recording.camera_preview_future_count-comment": "Hány közelgő kamera előnézet jelenik meg (az első zöld, a többi narancssárga)",
     "bbs.config.recording.countdown": "Felvétel visszaszámlálás",
     "bbs.config.recording.countdown-comment": "Felvétel visszaszámlálás (másodpercben)",
     "bbs.config.recording.eating_arm_animation": "Evés kar animáció",

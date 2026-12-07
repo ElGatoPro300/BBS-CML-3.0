@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "ملٹی اسکن فیچر سے متعلق اختیارات",
     "bbs.config.recording.camera_preview": "کیمرہ پیش منظر",
     "bbs.config.recording.camera_preview-comment": "فلم ایڈیٹر میں کیمرہ کی حدیں دکھانے کی اجازت دیتا ہے (جب موڈ \"Camera\" نہ ہو)",
+    "bbs.config.recording.camera_preview_future_count": "مستقبل کے کیمرے کے مناظر",
+    "bbs.config.recording.camera_preview_future_count-comment": "آنے والے کیمرے کے کتنے پیش نظارہ دکھائے گئے ہیں (پہلے سبز ہیں، باقی نارنجی ہیں)",
     "bbs.config.recording.countdown": "ریکارڈنگ کی الٹی گنتی",
     "bbs.config.recording.countdown-comment": "ریکارڈنگ کی الٹی گنتی (سیکنڈز میں)",
     "bbs.config.recording.eating_arm_animation": "بازو حرکت پذیری کھانا",

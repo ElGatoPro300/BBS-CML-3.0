@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "與多重皮膚功能相關的選項",
     "bbs.config.recording.camera_preview": "攝像機預覽",
     "bbs.config.recording.camera_preview-comment": "允許在影片編輯器中切換攝像機線框的渲染（當攝像機模式不“攝像機”時生效）",
+    "bbs.config.recording.camera_preview_future_count": "未來相機預覽",
+    "bbs.config.recording.camera_preview_future_count-comment": "How many upcoming camera previews are shown (first is green, the rest are orange)",
     "bbs.config.recording.countdown": "錄製倒計時",
     "bbs.config.recording.countdown-comment": "錄製倒計時（以秒為單位）",
     "bbs.config.recording.eating_arm_animation": "吃手臂動畫",

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.data.Position;
@@ -69,6 +70,8 @@ public class WorldFilmController extends BaseFilmController
 
         if (clips.isEmpty())
         {
+            this.renderCameraPreview(context, tick);
+
             return;
         }
 
@@ -82,7 +85,18 @@ public class WorldFilmController extends BaseFilmController
 
         this.context.currentLayer = 0;
 
+        this.renderCameraPreview(context, tick);
+
         AudioClientClip.manageSounds(this.context);
+    }
+
+    /** The camera of the film and the ones that come next, while the preview is on */
+    private void renderCameraPreview(WorldRenderContext context, int tick)
+    {
+        if (BBSSettings.recordingCameraPreview.get())
+        {
+            CameraPreviewTimeline.render(this.context.clips, tick, context.tickCounter().getTickDelta(true), this.duration, this.position, context.camera(), context.matrixStack());
+        }
     }
 
     @Override

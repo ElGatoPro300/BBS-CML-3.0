@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "אפשרויות לגבי תכונת Multi-skin",
     "bbs.config.recording.camera_preview": "תצוגה מקדימה של המצלמה",
     "bbs.config.recording.camera_preview-comment": "מאפשר להחליף עיבוד של גבולות המצלמה בעורך הסרט (כאשר מצב המצלמה אינו \"מצלמה\")",
+    "bbs.config.recording.camera_preview_future_count": "תצוגות מקדימות עתידיות של המצלמה",
+    "bbs.config.recording.camera_preview_future_count-comment": "כמה תצוגות מקדימות הבאות של המצלמה מוצגות (הראשונה ירוקה, האחרות כתומות)",
     "bbs.config.recording.countdown": "הקלטת ספירה לאחור",
     "bbs.config.recording.countdown-comment": "הקלטת ספירה לאחור (בשניות)",
     "bbs.config.recording.eating_arm_animation": "אנימציית יד בזמן אכילה",

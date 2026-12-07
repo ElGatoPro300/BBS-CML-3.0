@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Opcje dotyczące funkcji Wielo-skinów",
     "bbs.config.recording.camera_preview": "Podgląd kamery",
     "bbs.config.recording.camera_preview-comment": "Umożliwia przełączanie renderowania granic kamery w edytorze filmów (gdy tryb kamery nie jest ustawiony na „Kamera”).",
+    "bbs.config.recording.camera_preview_future_count": "Przyszłe podglądy kamer",
+    "bbs.config.recording.camera_preview_future_count-comment": "Ile jest wyświetlanych podglądów nadchodzących kamer (pierwszy jest zielony, pozostałe są pomarańczowe)",
     "bbs.config.recording.countdown": "Odliczanie nagrywania",
     "bbs.config.recording.countdown-comment": "Odliczanie nagrywania (w sekundach)",
     "bbs.config.recording.eating_arm_animation": "Animacja ramienia jedzenia",

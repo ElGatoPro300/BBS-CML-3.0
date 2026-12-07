@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Optionen für Multi-Skin",
     "bbs.config.recording.camera_preview": "Kamera Vorschau",
     "bbs.config.recording.camera_preview-comment": "Erlaubt das aktivieren des Renders von Kamera-Grenzen im Film-Editor (wenn der Kameramodus nicht \"Kamera\" ist)",
+    "bbs.config.recording.camera_preview_future_count": "Zukünftige Kameravorschauen",
+    "bbs.config.recording.camera_preview_future_count-comment": "Wie viele bevorstehende Kameravorschauen werden angezeigt (die erste ist grün, der Rest ist orange)",
     "bbs.config.recording.countdown": "Aufnahme Countdown",
     "bbs.config.recording.countdown-comment": "Aufnahme Countdown (in Sekunden)",
     "bbs.config.recording.eating_arm_animation": "Essarm-Animation",

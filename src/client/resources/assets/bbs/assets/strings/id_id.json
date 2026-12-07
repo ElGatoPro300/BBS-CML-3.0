@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Opsi terkait rendering multiskin",
     "bbs.config.recording.camera_preview": "Pratinjau kamera",
     "bbs.config.recording.camera_preview-comment": "Mengalihkan rendering batas kamera di editor film",
+    "bbs.config.recording.camera_preview_future_count": "Pratinjau kamera masa depan",
+    "bbs.config.recording.camera_preview_future_count-comment": "Berapa banyak pratinjau kamera mendatang yang ditampilkan (pertama berwarna hijau, sisanya oranye)",
     "bbs.config.recording.countdown": "Hitung mundur perekaman",
     "bbs.config.recording.countdown-comment": "Hitung mundur perekaman (dalam detik)",
     "bbs.config.recording.eating_arm_animation": "Animasi lengan makan",

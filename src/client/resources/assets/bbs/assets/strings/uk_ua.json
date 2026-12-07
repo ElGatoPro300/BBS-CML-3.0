@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Налаштування що торкаються функції Мульти-скіна",
     "bbs.config.recording.camera_preview": "Попередній перегляд камери",
     "bbs.config.recording.camera_preview-comment": "Дозволяє вмикати/вимикати відображення меж камери в редакторі фільмів (коли режим камери не є «Камера»).",
+    "bbs.config.recording.camera_preview_future_count": "Попередній перегляд майбутніх камер",
+    "bbs.config.recording.camera_preview_future_count-comment": "Скільки майбутніх попередніх переглядів камери показано (перший зелений, решта помаранчевий)",
     "bbs.config.recording.countdown": "Відлік запису",
     "bbs.config.recording.countdown-comment": "Відлік до початку запису (в секундах)",
     "bbs.config.recording.eating_arm_animation": "Анімація їдять руку",

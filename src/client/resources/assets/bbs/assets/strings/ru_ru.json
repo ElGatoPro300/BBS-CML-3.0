@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Настройки касающиеся функции мульти-скин, механизм в пикере текстур который позволяет совмещать несколько текстур",
     "bbs.config.recording.camera_preview": "Предпросмотр камеры",
     "bbs.config.recording.camera_preview-comment": "Позволяет включить отрисовку границ камеры в редакторе фильма (когда режим камеры не \"Камеры\")",
+    "bbs.config.recording.camera_preview_future_count": "Будущие предпросмотры камеры",
+    "bbs.config.recording.camera_preview_future_count-comment": "Количество предстоящих предпросмотров камеры (первый зелёный, остальные оранжевые)",
     "bbs.config.recording.countdown": "Отсчёт записи",
     "bbs.config.recording.countdown-comment": "Отсчёт начала записи (в секундах)",
     "bbs.config.recording.eating_arm_animation": "Анимация поедания руки",

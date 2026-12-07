@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "멀티 스킨 기능에 대한 옵션",
     "bbs.config.recording.camera_preview": "카메라 미리보기",
     "bbs.config.recording.camera_preview-comment": "필름 편집기에서 카메라 경계선 렌더링을 전환합니다.",
+    "bbs.config.recording.camera_preview_future_count": "미래의 카메라 미리보기",
+    "bbs.config.recording.camera_preview_future_count-comment": "예정된 카메라 미리보기 수(첫 번째는 녹색, 나머지는 주황색)",
     "bbs.config.recording.countdown": "녹화 카운트다운",
     "bbs.config.recording.countdown-comment": "녹화 카운트다운 (초 단위)",
     "bbs.config.recording.eating_arm_animation": "팔 먹는 애니메이션",

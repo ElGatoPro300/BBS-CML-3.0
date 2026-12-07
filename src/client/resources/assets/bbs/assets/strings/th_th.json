@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "ตัวเลือกที่เกี่ยวข้องกับฟีเจอร์หลายสกิน",
     "bbs.config.recording.camera_preview": "ตัวอย่างภาพจากกล้อง",
     "bbs.config.recording.camera_preview-comment": "เปิด–ปิดการแสดงขอบเขตกล้องในตัวแก้ไขฟิล์มได้ (เมื่อโหมดกล้องไม่ได้ตั้งเป็น ‘Camera’)",
+    "bbs.config.recording.camera_preview_future_count": "ตัวอย่างกล้องในอนาคต",
+    "bbs.config.recording.camera_preview_future_count-comment": "จำนวนตัวอย่างกล้องที่กำลังจะเปิดตัว (อันแรกเป็นสีเขียว ที่เหลือเป็นสีส้ม)",
     "bbs.config.recording.countdown": "การนับถอยหลังก่อนการบันทึก",
     "bbs.config.recording.countdown-comment": "การนับถอยหลังก่อนการบันทึก (เป็นวินาที)",
     "bbs.config.recording.eating_arm_animation": "แอนิเมชั่นกินแขน",

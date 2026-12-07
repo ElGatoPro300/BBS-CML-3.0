@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Opções a respeito ao multi-skin",
     "bbs.config.recording.camera_preview": "Pré-visualização da câmera",
     "bbs.config.recording.camera_preview-comment": "Permite alternar a renderização dos limites da câmera no editor de filmes (quando o modo de câmera não for \"Câmera\").",
+    "bbs.config.recording.camera_preview_future_count": "Pré-visualizações de câmeras futuras",
+    "bbs.config.recording.camera_preview_future_count-comment": "Quantas visualizações de câmera futuras são mostradas (a primeira é verde, as demais são laranja)",
     "bbs.config.recording.countdown": "Contagem de Gravação",
     "bbs.config.recording.countdown-comment": "Contagem de Gravação (em segundos)",
     "bbs.config.recording.eating_arm_animation": "Comendo animação de braço",

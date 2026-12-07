@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "Các tùy chọn liên quan đến tính năng nhiều giao diện",
     "bbs.config.recording.camera_preview": "Xem trước camera",
     "bbs.config.recording.camera_preview-comment": "Hiển thị khung viền camera trong film editor (khi chế độ không phải 'Camera')",
+    "bbs.config.recording.camera_preview_future_count": "Xem trước máy ảnh trong tương lai",
+    "bbs.config.recording.camera_preview_future_count-comment": "Có bao nhiêu bản xem trước camera sắp tới được hiển thị (đầu tiên là màu xanh lá cây, còn lại là màu cam)",
     "bbs.config.recording.countdown": "Đếm ngược ghi hình",
     "bbs.config.recording.countdown-comment": "Thời gian đếm ngược ghi hình (tính bằng giây)",
     "bbs.config.recording.eating_arm_animation": "Hoạt hình ăn cánh tay",

@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "گزینه‌های مربوط به ویژگی پوسته چندگانه",
     "bbs.config.recording.camera_preview": "پیش‌نمایش دوربین",
     "bbs.config.recording.camera_preview-comment": "امکان تغییر رندر مرزهای دوربین در ویرایشگر فیلم را فراهم می‌کند (زمانی که حالت دوربین \"دوربین\" نیست)",
+    "bbs.config.recording.camera_preview_future_count": "پیش‌نمایش‌های دوربین آینده",
+    "bbs.config.recording.camera_preview_future_count-comment": "چه تعداد از پیش‌نمایش‌های دوربین آینده نمایش داده شوند (اولی سبز، بقیه نارنجی)",
     "bbs.config.recording.countdown": "شمارش معکوس ضبط",
     "bbs.config.recording.countdown-comment": "شمارش معکوس ضبط (بر حسب ثانیه)",
     "bbs.config.recording.eating_arm_animation": "انیمیشن بازو خوردن",

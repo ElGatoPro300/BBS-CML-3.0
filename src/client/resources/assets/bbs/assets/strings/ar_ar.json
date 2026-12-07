@@ -605,6 +605,8 @@
     "bbs.config.multiskin.tooltip": "خيارات بخصوص ميزة متعددة الجلود",
     "bbs.config.recording.camera_preview": "معاينة الكاميرا",
     "bbs.config.recording.camera_preview-comment": "تبديل إظهار حدود الكاميرا في محرر الأفلام.",
+    "bbs.config.recording.camera_preview_future_count": "معاينات الكاميرا المستقبلية",
+    "bbs.config.recording.camera_preview_future_count-comment": "كم عدد معاينات الكاميرا القادمة التي سيتم عرضها (الأول باللون الأخضر، والباقي باللون البرتقالي)",
     "bbs.config.recording.countdown": "ضبط العد التنازلي",
     "bbs.config.recording.countdown-comment": "ﺿﺒﻂ ﺍﻟﻌﺪ ﺍﻟﺘﻨﺎﺯﻟﻲ (ﺑﺎﻟﺜﻮﺍﻧﻲ)",
     "bbs.config.recording.eating_arm_animation": "أكل الرسوم المتحركة الذراع",

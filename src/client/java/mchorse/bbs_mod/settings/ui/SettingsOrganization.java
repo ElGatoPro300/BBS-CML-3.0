@@ -116,7 +116,7 @@ public final class SettingsOrganization
         )),
         Map.entry("recording", List.of(
             new Subcategory("session", UIKeys.CONFIG_SUB_RECORDING_SESSION, List.of(
-                "countdown", "camera_preview", "swipe_damage", "eating_arm_animation"
+                "countdown", "camera_preview", "camera_preview_future_count", "swipe_damage", "eating_arm_animation"
             )),
             new Subcategory("overlays", UIKeys.CONFIG_SUB_RECORDING_OVERLAYS, List.of(
                 "overlays", "transform_overlays", "pose_overlays"
