@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Automatique",
     "bbs.config.editor.preview_size_mode.custom": "Personnalisé",
     "bbs.config.editor.preview_size_mode.export": "Par défaut",
+    "bbs.config.editor.realtime_keyframes": "Images clés en temps réel",
+    "bbs.config.editor.realtime_keyframes-comment": "Générez une image clé en temps réel lorsque vous déplacez les valeurs de pose et que le curseur se trouve sur une tique différente",
     "bbs.config.editor.rewind": "Rembobinage",
     "bbs.config.editor.rewind-comment": "Indique si la lecture doit être rembobinée au début une fois le film terminé.",
     "bbs.config.editor.rotation_2": "Rotation 2",

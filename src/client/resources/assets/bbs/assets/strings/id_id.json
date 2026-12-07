@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Otomatis",
     "bbs.config.editor.preview_size_mode.custom": "Khusus",
     "bbs.config.editor.preview_size_mode.export": "Default Ekspor",
+    "bbs.config.editor.realtime_keyframes": "Bingkai utama waktu nyata",
+    "bbs.config.editor.realtime_keyframes-comment": "Hasilkan bingkai utama secara realtime ketika memindahkan nilai pose dan kursor berada pada tanda centang yang berbeda",
     "bbs.config.editor.rewind": "Putar ulang ke awal",
     "bbs.config.editor.rewind-comment": "Apakah pemutaran harus diputar ulang ke awal setelah selesai memutar film",
     "bbs.config.editor.rotation_2": "Rotasi 2",

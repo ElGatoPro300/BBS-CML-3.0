@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Tự động",
     "bbs.config.editor.preview_size_mode.custom": "Tùy chỉnh",
     "bbs.config.editor.preview_size_mode.export": "Mặc định xuất",
+    "bbs.config.editor.realtime_keyframes": "Khung hình chính thời gian thực",
+    "bbs.config.editor.realtime_keyframes-comment": "Tạo khung hình chính trong thời gian thực khi di chuyển các giá trị tư thế và con trỏ ở một dấu tích khác",
     "bbs.config.editor.rewind": "Tua lại",
     "bbs.config.editor.rewind-comment": "Replay sẽ được tua về đầu khi phim kết thúc",
     "bbs.config.editor.rotation_2": "Xoay 2",

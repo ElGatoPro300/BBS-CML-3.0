@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "تلقائي",
     "bbs.config.editor.preview_size_mode.custom": "مخصص",
     "bbs.config.editor.preview_size_mode.export": "افتراضي التصدير",
+    "bbs.config.editor.realtime_keyframes": "الإطارات الرئيسية في الوقت الحقيقي",
+    "bbs.config.editor.realtime_keyframes-comment": "قم بإنشاء إطار رئيسي في الوقت الفعلي عند تحريك قيم الوضع ويكون المؤشر عند علامة اختيار مختلفة",
     "bbs.config.editor.rewind": "الإعادة",
     "bbs.config.editor.rewind-comment": "ﻣﺎ ﺇﺫﺍ ﻛﺎﻥ ﻳﺠﺐ ﺍﻹﻋﺎﺩﺓ ﺇﻟﻰ ﺍﻟﺒﺪﺍﻳﺔ ﻋﻨﺪ ﺍﻻﻧﺘﻬﺎﺀ ﻣﻦ ﺗﺸﻐﻴﻞ ﺍﻟﻔﻴﻠﻢ",
     "bbs.config.editor.rotation_2": "الدوران 2",

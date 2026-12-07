@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Automatisch",
     "bbs.config.editor.preview_size_mode.custom": "Benutzerdefiniert",
     "bbs.config.editor.preview_size_mode.export": "Standard",
+    "bbs.config.editor.realtime_keyframes": "Echtzeit-Keyframes",
+    "bbs.config.editor.realtime_keyframes-comment": "Generieren Sie einen Keyframe in Echtzeit, wenn Sie Posenwerte verschieben und sich der Cursor auf einem anderen Tick befindet",
     "bbs.config.editor.rewind": "Zurückspulen",
     "bbs.config.editor.rewind-comment": "Ob die Wiedergabe nach Beendigung des Films an den Anfang zurückgespult werden soll",
     "bbs.config.editor.rotation_2": "Drehung 2",

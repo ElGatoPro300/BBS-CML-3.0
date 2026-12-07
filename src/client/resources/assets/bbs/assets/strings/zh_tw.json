@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "自动",
     "bbs.config.editor.preview_size_mode.custom": "自定义",
     "bbs.config.editor.preview_size_mode.export": "預設",
+    "bbs.config.editor.realtime_keyframes": "实时关键帧",
+    "bbs.config.editor.realtime_keyframes-comment": "當移動姿勢值且遊標位於不同刻度上時即時產生關鍵幀",
     "bbs.config.editor.rewind": "回溯",
     "bbs.config.editor.rewind-comment": "影片播放結束後時候是否倒回至開始位置",
     "bbs.config.editor.rotation_2": "旋轉 2",

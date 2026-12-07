@@ -205,6 +205,7 @@ public class BBSSettings {
 	public static ValueFloat editorCameraAngleSpeed;
 	public static ValueInt duration;
 	public static ValueBoolean editorLoop;
+	public static ValueBoolean realtimeKeyframes;
 	public static ValueInt editorImportMode;
 	public static ValueBoolean editorMuteRenderAudioClips;
 	public static ValueBoolean editorFilmStatusIcons;
@@ -782,6 +783,7 @@ public class BBSSettings {
 		duration = builder.getInt("duration", 30, 1, 1000);
 		editorJump = builder.getInt("jump", 5, 1, 1000);
 		editorLoop = builder.getBoolean("loop", false);
+		realtimeKeyframes = builder.getBoolean("realtime_keyframes", false);
 		editorImportMode = builder.getInt("import_mode", 0, 0, 1);
 		editorMuteRenderAudioClips = builder.getBoolean("mute_render_audio_clips", false);
 		editorFilmStatusIcons = builder.getBoolean("film_status_icons", true);

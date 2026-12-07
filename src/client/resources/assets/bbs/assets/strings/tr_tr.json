@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Otomatik",
     "bbs.config.editor.preview_size_mode.custom": "Özel",
     "bbs.config.editor.preview_size_mode.export": "Dışa aktarma varsayılanı",
+    "bbs.config.editor.realtime_keyframes": "Gerçek zamanlı ana kareler",
+    "bbs.config.editor.realtime_keyframes-comment": "Poz değerlerini taşırken ve imleç farklı bir işaret üzerindeyken gerçek zamanlı olarak bir anahtar kare oluşturun",
     "bbs.config.editor.rewind": "Geri sar",
     "bbs.config.editor.rewind-comment": "Filmin oynatılması bittikten sonra oynatmanın başa sarılıp sarılmayacağını belirler",
     "bbs.config.editor.rotation_2": "Döndürme 2",

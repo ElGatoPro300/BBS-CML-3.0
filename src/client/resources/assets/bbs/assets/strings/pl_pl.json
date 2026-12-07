@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Automatyczny",
     "bbs.config.editor.preview_size_mode.custom": "Własny",
     "bbs.config.editor.preview_size_mode.export": "Domyślny",
+    "bbs.config.editor.realtime_keyframes": "Klatki kluczowe w czasie rzeczywistym",
+    "bbs.config.editor.realtime_keyframes-comment": "Generuj klatkę kluczową w czasie rzeczywistym, gdy przesuwasz wartości pozycji, a kursor znajduje się na innym znaczniku",
     "bbs.config.editor.rewind": "Przewijanie (Do tyłu)",
     "bbs.config.editor.rewind-comment": "Czy odtwarzanie ma zostać przewinięte do początku po zakończeniu odtwarzania filmu",
     "bbs.config.editor.rotation_2": "Obrót 2",

@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "خودکار",
     "bbs.config.editor.preview_size_mode.custom": "تنظیم کنید",
     "bbs.config.editor.preview_size_mode.export": "پیش فرض",
+    "bbs.config.editor.realtime_keyframes": "کی‌فریم‌های آنی (Realtime)",
+    "bbs.config.editor.realtime_keyframes-comment": "هنگام جابجایی مقادیر حالت و زمانی که نشانگر روی تیک متفاوتی است، یک کی‌فریم به صورت آنی تولید می‌کند",
     "bbs.config.editor.rewind": "بازگشت به ابتدا",
     "bbs.config.editor.rewind-comment": "اینکه آیا پخش باید پس از اتمام پخش فیلم به ابتدا بازگردد",
     "bbs.config.editor.rotation_2": "چرخش ۲",

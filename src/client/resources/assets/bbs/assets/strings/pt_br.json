@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Automático",
     "bbs.config.editor.preview_size_mode.custom": "Personalizado",
     "bbs.config.editor.preview_size_mode.export": "Padrão",
+    "bbs.config.editor.realtime_keyframes": "Quadros-chave em tempo real",
+    "bbs.config.editor.realtime_keyframes-comment": "Gere um quadro-chave em tempo real ao mover valores de pose e o cursor estiver em um tique diferente",
     "bbs.config.editor.rewind": "Retroceder",
     "bbs.config.editor.rewind-comment": "Se a reprodução deve ser retrocidida para o início ao terminar a reprodução do filme",
     "bbs.config.editor.rotation_2": "Rotação 2",

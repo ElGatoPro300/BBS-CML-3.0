@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "خودکار",
     "bbs.config.editor.preview_size_mode.custom": "اپنی مرضی کے مطابق",
     "bbs.config.editor.preview_size_mode.export": "ایکسپورٹ ڈیفالٹ",
+    "bbs.config.editor.realtime_keyframes": "ریئل ٹائم کی فریمز",
+    "bbs.config.editor.realtime_keyframes-comment": "ریئل ٹائم میں ایک کلیدی فریم بنائیں جب موونگ پوز ویلیوز اور کرسر مختلف ٹک پر ہو۔",
     "bbs.config.editor.rewind": "ریوائنڈ",
     "bbs.config.editor.rewind-comment": "پلے بیک ختم ہونے پر آغاز کی طرف واپس جائے",
     "bbs.config.editor.rotation_2": "گردش ۲",

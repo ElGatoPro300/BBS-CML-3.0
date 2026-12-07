@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Automatikus",
     "bbs.config.editor.preview_size_mode.custom": "Egyéni",
     "bbs.config.editor.preview_size_mode.export": "Exportálási alapértelmezett",
+    "bbs.config.editor.realtime_keyframes": "Valós idejű kulcskockák",
+    "bbs.config.editor.realtime_keyframes-comment": "Valós időben generáljon kulcskockát, ha a pózértékek mozgatása és a kurzor egy másik pipán van",
     "bbs.config.editor.rewind": "Visszatekerés",
     "bbs.config.editor.rewind-comment": "Visszatekerés a film végén.",
     "bbs.config.editor.rotation_2": "2. forgatás",

@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Auto",
     "bbs.config.editor.preview_size_mode.custom": "Set",
     "bbs.config.editor.preview_size_mode.export": "Default",
+    "bbs.config.editor.realtime_keyframes": "Realtime keyframes",
+    "bbs.config.editor.realtime_keyframes-comment": "Generate a keyframe in realtime when moving pose values and cursor is on a different tick",
     "bbs.config.editor.rewind": "Rewind",
     "bbs.config.editor.rewind-comment": "Whether the playback should be rewound to beginning upon finishing playing the film",
     "bbs.config.editor.rotation_2": "Rotation 2",

@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Avtomatik",
     "bbs.config.editor.preview_size_mode.custom": "Set",
     "bbs.config.editor.preview_size_mode.export": "Defolt",
+    "bbs.config.editor.realtime_keyframes": "Real vaxt keyframe-ləri",
+    "bbs.config.editor.realtime_keyframes-comment": "Poza dəyərlərini hərəkət etdirərkən kursor fərqli bir tikdə olduqda real vaxtda keyframe yaradır",
     "bbs.config.editor.rewind": "Geri sar",
     "bbs.config.editor.rewind-comment": "Filmin oxudulması bitdikdən sonra oxutmanın əvvələ sarılıb-sarılmayacağını müəyyən edir",
     "bbs.config.editor.rotation_2": "Fırlanma 2",

@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "אוטומטי",
     "bbs.config.editor.preview_size_mode.custom": "סט",
     "bbs.config.editor.preview_size_mode.export": "ברירת מחדל",
+    "bbs.config.editor.realtime_keyframes": "פריימים בזמן אמת",
+    "bbs.config.editor.realtime_keyframes-comment": "יוצר פריים בזמן אמת בעת הזזת ערכי תנוחה כשהסמן נמצא בטיק אחר",
     "bbs.config.editor.rewind": "הרצה אחורה",
     "bbs.config.editor.rewind-comment": "האם יש להחזיר את ההשמעה להתחלה עם סיום השמעת הסרט",
     "bbs.config.editor.rotation_2": "סיבוב 2",

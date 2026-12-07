@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "자동",
     "bbs.config.editor.preview_size_mode.custom": "사용자 정의",
     "bbs.config.editor.preview_size_mode.export": "내보내기 기본값",
+    "bbs.config.editor.realtime_keyframes": "실시간 키프레임",
+    "bbs.config.editor.realtime_keyframes-comment": "포즈 값을 이동하고 커서가 다른 틱에 있을 때 실시간으로 키프레임 생성",
     "bbs.config.editor.rewind": "되감기",
     "bbs.config.editor.rewind-comment": "영화를 재생 완료 시 재생을 처음으로 되감아야 하는지 여부",
     "bbs.config.editor.rotation_2": "회전 2",

@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "อัตโนมัติ",
     "bbs.config.editor.preview_size_mode.custom": "กำหนดเอง",
     "bbs.config.editor.preview_size_mode.export": "ค่าเริ่มต้นส่งออก",
+    "bbs.config.editor.realtime_keyframes": "คีย์เฟรมแบบเรียลไทม์",
+    "bbs.config.editor.realtime_keyframes-comment": "สร้างคีย์เฟรมแบบเรียลไทม์เมื่อย้ายค่าท่าทางและเคอร์เซอร์อยู่ที่เครื่องหมายอื่น",
     "bbs.config.editor.rewind": "ย้อนกลับ",
     "bbs.config.editor.rewind-comment": "เลือกว่าจะให้ย้อนกลับไปจุดเริ่มต้นหลังเล่นภาพยนตร์จบหรือไม่",
     "bbs.config.editor.rotation_2": "การหมุน 2",

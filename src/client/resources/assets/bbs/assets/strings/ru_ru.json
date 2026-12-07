@@ -404,6 +404,8 @@
     "bbs.config.editor.preview_size_mode.auto": "Авто",
     "bbs.config.editor.preview_size_mode.custom": "Задать",
     "bbs.config.editor.preview_size_mode.export": "По умолчанию",
+    "bbs.config.editor.realtime_keyframes": "Ключевые кадры в реальном времени",
+    "bbs.config.editor.realtime_keyframes-comment": "Создавать ключевой кадр в реальном времени при изменении значений позы, когда курсор находится на другом тике",
     "bbs.config.editor.rewind": "Перемотать",
     "bbs.config.editor.rewind-comment": "Перемотать ли курсор в самое начало когда фильм закончился проигрываться в редакторе фильмов",
     "bbs.config.editor.rotation_2": "Вращение 2",
