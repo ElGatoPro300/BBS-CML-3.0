@@ -732,6 +732,11 @@ public class UIKeys
     public static final IKey FILM_GROUPS_RIGHT_STICK = L10n.lang("bbs.ui.film.groups.right_stick");
     public static final IKey FILM_GROUPS_TRIGGERS = L10n.lang("bbs.ui.film.groups.triggers");
     public static final IKey FILM_HISTORY_TITLE = L10n.lang("bbs.ui.film.history-title");
+    public static final IKey FILM_HISTORY_STEP = L10n.lang("bbs.ui.film.history.step");
+    public static final IKey FILM_HISTORY_INITIAL = L10n.lang("bbs.ui.film.history.initial");
+    public static final IKey FILM_HISTORY_EMPTY = L10n.lang("bbs.ui.film.history.empty");
+    public static final IKey FILM_HISTORY_JUMP_START = L10n.lang("bbs.ui.film.history.jump_start");
+    public static final IKey FILM_HISTORY_JUMP_LATEST = L10n.lang("bbs.ui.film.history.jump_latest");
     public static final IKey FILM_INSERT_SPACE_DESCRIPTION = L10n.lang("bbs.ui.film.insert_space-description");
     public static final IKey FILM_INSERT_SPACE_TITLE = L10n.lang("bbs.ui.film.insert_space-title");
     public static final IKey FILM_MOVE_DESCRIPTION = L10n.lang("bbs.ui.film.move-description");
@@ -791,6 +796,8 @@ public class UIKeys
     public static final IKey FILM_REPLAY_ANIMATION_TO_POSE_ONLY_KEYFRAMES_TOOLTIP = L10n.lang("bbs.ui.film.replay.animation_to_pose.only_keyframes-tooltip");
     public static final IKey FILM_REPLAY_ANIMATION_TO_POSE_STEP = L10n.lang("bbs.ui.film.replay.animation_to_pose.step");
     public static final IKey FILM_REPLAY_ANIMATION_TO_POSE_TITLE = L10n.lang("bbs.ui.film.replay.animation_to_pose.title");
+    public static final IKey FILM_REPLAY_ANIMATION_TO_POSE_SUMMARY = L10n.lang("bbs.ui.film.replay.animation_to_pose.summary");
+    public static final IKey FILM_REPLAY_ANIMATION_TO_POSE_EMPTY = L10n.lang("bbs.ui.film.replay.animation_to_pose.empty");
     public static final IKey FILM_REPLAY_AXES_PREVIEW = L10n.lang("bbs.ui.film.replay.axes_preview");
     public static final IKey FILM_REPLAY_CONTEXT_ADD = L10n.lang("bbs.ui.film.replay.context.add");
     public static final IKey FILM_REPLAY_CONTEXT_ANIMATION_TO_KEYFRAMES = L10n.lang("bbs.ui.film.replay.context.animation_to_keyframes");
@@ -1644,6 +1651,12 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_COUNT = L10n.lang("bbs.ui.forms.editors.vanilla_particle.count");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_PICK = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.pick");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_TITLE = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.title");
+    public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_ARGUMENTS = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.arguments");
+    public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_ARGUMENTS_EXAMPLE = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.arguments_example");
+    public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_PREVIEW_FRAME = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.preview_frame");
+    public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_PREVIEW_STATIC = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.preview_static");
+    public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_PREVIEW_ITEM = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.preview_item");
+    public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_PREVIEW_INVALID = L10n.lang("bbs.ui.forms.editors.vanilla_particle.editor.preview_invalid");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_EMISSION = L10n.lang("bbs.ui.forms.editors.vanilla_particle.emission");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_FREQUENCY = L10n.lang("bbs.ui.forms.editors.vanilla_particle.frequency");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_HORIZONTAL = L10n.lang("bbs.ui.forms.editors.vanilla_particle.horizontal");
@@ -2556,6 +2569,9 @@ public class UIKeys
     public static final IKey TEXTURE_EDITOR_SIZE_H = L10n.lang("bbs.ui.texture.editor.size_h");
     public static final IKey TEXTURE_EDITOR_SIZE_W = L10n.lang("bbs.ui.texture.editor.size_w");
     public static final IKey TEXTURE_FIND_TITLE = L10n.lang("bbs.ui.texture.find-title");
+    public static final IKey TEXTURE_FIND_EMPTY = L10n.lang("bbs.ui.texture.find.empty");
+    public static final IKey TEXTURE_FIND_SELECT_HINT = L10n.lang("bbs.ui.texture.find.select_hint");
+    public static final IKey TEXTURE_FIND_COUNT = L10n.lang("bbs.ui.texture.find.count");
     public static final IKey TEXTURE_KEYS_FIND_ALL = L10n.lang("bbs.ui.texture.keys.find_all");
     public static final IKey TEXTURE_MULTISKIN = L10n.lang("bbs.ui.texture.multiskin");
     public static final IKey TEXTURE_MULTISKIN_ADD = L10n.lang("bbs.ui.texture.multiskin_add");

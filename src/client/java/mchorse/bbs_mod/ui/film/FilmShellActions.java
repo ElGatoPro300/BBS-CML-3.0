@@ -100,7 +100,7 @@ public class FilmShellActions
 
         menu.action(Icons.LIST, UIKeys.FILM_OPEN_HISTORY, () ->
         {
-            UIOverlay.addOverlay(context, new UIUndoHistoryOverlay(panel), 200, 0.6F);
+            UIOverlay.addOverlay(context, new UIUndoHistoryOverlay(panel), 320, 0.65F);
         });
 
         if (CollabFilmClientNetwork.isConnected())

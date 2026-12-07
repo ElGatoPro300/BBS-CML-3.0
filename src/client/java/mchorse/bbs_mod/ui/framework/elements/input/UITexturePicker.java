@@ -15,12 +15,12 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIFilteredLinkList;
 import mchorse.bbs_mod.ui.framework.elements.input.multilink.UIMultiLinkEditor;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.textures.TextureFiles;
 import mchorse.bbs_mod.ui.textures.UITextureBrowser;
 import mchorse.bbs_mod.ui.textures.UITextureBrowserTabs;
+import mchorse.bbs_mod.ui.textures.UITextureFindOverlayPanel;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -121,17 +121,9 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
             }
         }
 
-        UIListOverlayPanel panel = new UIListOverlayPanel(UIKeys.TEXTURE_FIND_TITLE, callback);
+        UITextureFindOverlayPanel panel = new UITextureFindOverlayPanel(list, current, callback);
 
-        panel.addValues(list);
-        panel.list.list.sort();
-
-        if (current != null)
-        {
-            panel.setValue(current.toString());
-        }
-
-        UIOverlay.addOverlay(context, panel);
+        UIOverlay.addOverlay(context, panel, 560, 340);
     }
 
     public UITexturePicker(Consumer<Link> callback)

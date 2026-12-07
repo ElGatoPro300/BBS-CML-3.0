@@ -221,7 +221,7 @@ final class ReplayKeyframeContextAndBg
             IEntity entity = filmPanel.getController().getCurrentEntity();
 
             UIReplaysEditorUtils.animationToPoseKeyframes(editor.keyframeEditor, sheet, modelForm, entity, current, animationKey, onlyKeyframes, length, step);
-        }, modelForm, sheet), 200, 197);
+        }, modelForm, sheet), 560, 340);
     }
 
     /** The model whose animations can be turned into keyframes of the track, or null. */
