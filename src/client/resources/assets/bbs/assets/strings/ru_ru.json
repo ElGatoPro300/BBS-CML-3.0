@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Определяет размер осей, если оси слишком большие, Вы можете изменить их размер по Вашему усмотрению",
     "bbs.config.gizmos.axes_thickness": "Толщина осей",
     "bbs.config.gizmos.axes_thickness-comment": "Толщина линий осей (гизмо и мировые оси)",
+    "bbs.config.gizmos.disable_pivot_transform": "Отключить интерфейс поворота",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Скрывает строку опорной точки в редакторах трансформации. Значения опорной точки сохраняются, а полный сброс их не затрагивает.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Панель гизмо редактора форм",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Перетаскивайте кнопки панели гизмо, чтобы изменить их порядок в редакторе форм. Щёлкните правой кнопкой, чтобы скрыть или показать кнопку",
     "bbs.config.gizmos.gizmo_default_mode": "Режим гизмо по умолчанию",

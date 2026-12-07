@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Determines the size of axes, if the axes are too big, you can adjust to your liking",
     "bbs.config.gizmos.axes_thickness": "Axis thickness",
     "bbs.config.gizmos.axes_thickness-comment": "Thickness of the axis lines (gizmo and world axes)",
+    "bbs.config.gizmos.disable_pivot_transform": "Disable Pivot UI",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Hides the pivot row of the transform editors. The pivot values are kept and the full reset leaves them alone.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Form editor gizmo toolbar",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Drag to reorder gizmo toolbar buttons in the form editor. Right-click a button to hide or show it",
     "bbs.config.gizmos.gizmo_default_mode": "Default gizmo mode",

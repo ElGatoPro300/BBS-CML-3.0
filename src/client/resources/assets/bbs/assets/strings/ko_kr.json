@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "축의 크기를 결정합니다. 축이 너무 크면 원하는 대로 조정할 수 있습니다",
     "bbs.config.gizmos.axes_thickness": "좌표축 두께",
     "bbs.config.gizmos.axes_thickness-comment": "기즈모 및 월드 좌표축 선의 두께입니다.",
+    "bbs.config.gizmos.disable_pivot_transform": "피벗 UI 비활성화",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "변형 편집기에서 피벗 행을 숨깁니다. 피벗 값은 유지되며 전체 초기화에서도 변경되지 않습니다.",
     "bbs.config.gizmos.form_gizmo_toolbar": "양식 편집기 기즈모 도구 모음",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "양식 편집기에서 드래그하여 기즈모 도구 모음 버튼을 재정렬합니다. 버튼을 숨기거나 표시하려면 마우스 오른쪽 버튼을 클릭하세요.",
     "bbs.config.gizmos.gizmo_default_mode": "기본 기즈모 모드",

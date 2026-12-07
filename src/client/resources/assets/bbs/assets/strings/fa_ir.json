@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "اندازه محورها را تعیین می کند، اگر محورها خیلی بزرگ هستند، می توانید مطابق میل خود تنظیم کنید",
     "bbs.config.gizmos.axes_thickness": "ضخامت محور",
     "bbs.config.gizmos.axes_thickness-comment": "ضخامت خطوط محور (محورهای Gizmo و World)",
+    "bbs.config.gizmos.disable_pivot_transform": "غیرفعال کردن UI محوری",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "ردیف محور چرخش را در ویرایشگرهای تبدیل پنهان می‌کند. مقدارهای محور حفظ می‌شوند و بازنشانی کامل به آن‌ها دست نمی‌زند.",
     "bbs.config.gizmos.form_gizmo_toolbar": "نوار ابزار گیزمو ویرایشگر فرم",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "برای تغییر ترتیب دکمه‌های نوار ابزار گیزمو در ویرایشگر فرم بکشید. راست‌کلیک روی دکمه برای مخفی یا نمایش آن",
     "bbs.config.gizmos.gizmo_default_mode": "حالت پیش‌فرض گیزمو",

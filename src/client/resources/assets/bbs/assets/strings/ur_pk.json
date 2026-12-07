@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "محوروں کے سائز کا تعین کرتا ہے؛ اگر محور بہت بڑے ہوں تو اپنی پسند کے مطابق ایڈجسٹ کریں",
     "bbs.config.gizmos.axes_thickness": "محوروں کی موٹائی",
     "bbs.config.gizmos.axes_thickness-comment": "محور کی لکیروں کی موٹائی (گزمو اور عالمی محور)",
+    "bbs.config.gizmos.disable_pivot_transform": "پیواٹ UI غیر فعال کریں",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "تبدیلی ایڈیٹرز میں محور کی قطار چھپا دیتا ہے۔ محور کی قدریں محفوظ رہتی ہیں اور مکمل ری سیٹ انہیں نہیں چھوتا۔",
     "bbs.config.gizmos.form_gizmo_toolbar": "فارم ایڈیٹر gizmo ٹول بار",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "فارم ایڈیٹر میں gizmo ٹول بار کے بٹنوں کو دوبارہ ترتیب دینے کے لیے گھسیٹیں۔ کسی بٹن کو چھپانے یا دکھانے کے لیے دائیں کلک کریں۔",
     "bbs.config.gizmos.gizmo_default_mode": "ڈیفالٹ گیزمو موڈ",

@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Meghatározza a tengelyek méretét. Ha a tengelyek túl nagyok, igény szerint módosíthatod őket.",
     "bbs.config.gizmos.axes_thickness": "Tengelyvastagság",
     "bbs.config.gizmos.axes_thickness-comment": "A koordinátatengely-vonalak vastagsága (gizmo és világtengelyek)",
+    "bbs.config.gizmos.disable_pivot_transform": "Pivot UI kikapcsolása",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Elrejti a forgáspont sorát az átalakítás-szerkesztőkben. A forgáspont értékei megmaradnak, és a teljes visszaállítás nem érinti őket.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Űrlapszerkesztő gizmo eszköztár",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Húzással rendezheti át a gizmo eszköztár gombjait az űrlapszerkesztőben. Kattintson a jobb gombbal egy gombra annak elrejtéséhez vagy megjelenítéséhez",
     "bbs.config.gizmos.gizmo_default_mode": "Alapértelmezett gizmo mód",

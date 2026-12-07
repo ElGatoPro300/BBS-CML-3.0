@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Détermine l'échelle des axes, si les axes sont trop longs, vous pouvez les ajuster comme bon vous semble.",
     "bbs.config.gizmos.axes_thickness": "Épaisseur des axes",
     "bbs.config.gizmos.axes_thickness-comment": "Épaisseur des lignes d'axes (gizmo et monde)",
+    "bbs.config.gizmos.disable_pivot_transform": "Désactiver l'interface du pivot",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Masque la ligne du pivot dans les éditeurs de transformation. Les valeurs du pivot sont conservées et la réinitialisation complète n'y touche pas.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Barre d'outils des gadgets de l'éditeur de formulaire",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Faites glisser pour réorganiser les boutons de la barre d'outils des gadgets dans l'éditeur de formulaire. Cliquez avec le bouton droit sur un bouton pour le masquer ou l'afficher",
     "bbs.config.gizmos.gizmo_default_mode": "Mode gadget par défaut",

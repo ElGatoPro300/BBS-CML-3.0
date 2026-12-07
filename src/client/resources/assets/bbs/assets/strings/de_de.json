@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Setzt die Größen von Achsen fest, sollten die Achsen zu groß sein, kannst du sie hier anpassen",
     "bbs.config.gizmos.axes_thickness": "Achsenstärke",
     "bbs.config.gizmos.axes_thickness-comment": "Dicke der Achsenlinien (Gizmo und Weltachsen)",
+    "bbs.config.gizmos.disable_pivot_transform": "Pivot-UI deaktivieren",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Blendet die Pivot-Zeile in den Transformationseditoren aus. Die Pivot-Werte bleiben erhalten und das vollständige Zurücksetzen lässt sie unberührt.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Formulareditor-Gizmo-Symbolleiste",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Ziehen Sie, um die Schaltflächen der Gizmo-Symbolleiste im Formulareditor neu anzuordnen. Klicken Sie mit der rechten Maustaste auf eine Schaltfläche, um sie auszublenden oder anzuzeigen",
     "bbs.config.gizmos.gizmo_default_mode": "Standard-Gizmo-Modus",

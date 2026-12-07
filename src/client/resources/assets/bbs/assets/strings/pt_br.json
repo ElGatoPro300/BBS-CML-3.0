@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Dertemina o tamanho dos eixos, se os eixos forem demasiado grandes, coê pode ajustar de acordo com o seu gosto",
     "bbs.config.gizmos.axes_thickness": "Espessura dos eixos",
     "bbs.config.gizmos.axes_thickness-comment": "Espessura das linhas dos eixos (gizmo e eixos do mundo)",
+    "bbs.config.gizmos.disable_pivot_transform": "Desativar UI do pivô",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Oculta a linha do pivô nos editores de transformação. Os valores do pivô são mantidos e a redefinição completa não os altera.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Barra de ferramentas do gizmo do editor de formulário",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Arraste para reordenar os botões da barra de ferramentas do gizmo no editor de formulários. Clique com o botão direito em um botão para ocultá-lo ou exibi-lo",
     "bbs.config.gizmos.gizmo_default_mode": "Modo de dispositivo padrão",

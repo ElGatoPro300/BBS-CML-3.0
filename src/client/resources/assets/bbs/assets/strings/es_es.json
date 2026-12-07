@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Determina el tamaño de los ejes, si los ejes son demasiado grandes, puedes ajustarlos a tu gusto",
     "bbs.config.gizmos.axes_thickness": "Grosor de los ejes",
     "bbs.config.gizmos.axes_thickness-comment": "Grosor de las líneas de los ejes (gizmo y ejes del mundo)",
+    "bbs.config.gizmos.disable_pivot_transform": "Desactivar interfaz de pivote",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Oculta la fila del pivote en los editores de transformación. Los valores del pivote se conservan y el restablecer completo no los toca.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Toolbar de gizmos del editor de formas",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Arrastra para reordenar los botones del gizmo en el editor de formas. Clic derecho en un botón para ocultarlo o mostrarlo",
     "bbs.config.gizmos.gizmo_default_mode": "Modo de gizmo por defecto",

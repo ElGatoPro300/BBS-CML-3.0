@@ -135,6 +135,7 @@ public class BBSSettings {
 	public static ValueFloat gizmoKeepScreenSizeMin;
 	public static ValueFloat gizmoHitbox;
 	public static ValueBoolean gizmoFlipAxes;
+	public static ValueBoolean disablePivotTransform;
 	public static ValueBoolean gizmoYAxisHorizontal;
 	public static ValueBoolean gizmoShowTranslate;
 	public static ValueBoolean gizmoShowScale;
@@ -750,6 +751,7 @@ public class BBSSettings {
 		gizmoKeepScreenSize = builder.getBoolean("gizmo_keep_screen_size", true);
 		gizmoKeepScreenSizeMin = builder.getFloat("gizmo_keep_screen_size_min", 0.5F, 0F, 10F);
 		gizmoFlipAxes = builder.getBoolean("gizmo_flip_axes", true);
+		disablePivotTransform = builder.getBoolean("disable_pivot_transform", false);
 		gizmoYAxisHorizontal = builder.getBoolean("gizmo_y_axis_horizontal", true);
 		gizmoShowTranslate = builder.getBoolean("gizmo_show_translate", true);
 		gizmoShowScale = builder.getBoolean("gizmo_show_scale", true);

@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Określa rozmiar osi, jeśli osie są zbyt duże, można je dostosować do własnych upodobań",
     "bbs.config.gizmos.axes_thickness": "Grubość osi",
     "bbs.config.gizmos.axes_thickness-comment": "Grubość linii osi (gizmo i osie świata)",
+    "bbs.config.gizmos.disable_pivot_transform": "Wyłącz interfejs pivotu",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Ukrywa wiersz punktu obrotu w edytorach transformacji. Wartości punktu obrotu są zachowywane, a pełne zresetowanie ich nie zmienia.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Pasek narzędzi metauchwytu edytora formularzy",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Przeciągnij, aby zmienić kolejność przycisków paska narzędzi metauchwytów w edytorze formularzy. Kliknij przycisk prawym przyciskiem myszy, aby go ukryć lub pokazać",
     "bbs.config.gizmos.gizmo_default_mode": "Domyślny tryb gadżetów",

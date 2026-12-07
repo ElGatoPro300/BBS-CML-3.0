@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "קובע את גודל הצירים, אם הצירים גדולים מדי, ניתן להתאים לפי טעמכם",
     "bbs.config.gizmos.axes_thickness": "עובי ציר",
     "bbs.config.gizmos.axes_thickness-comment": "עובי קווי הציר (גיזמו וצירי עולם)",
+    "bbs.config.gizmos.disable_pivot_transform": "השבתת ממשק נקודת הציר",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "מסתיר את שורת נקודת הציר בעורכי הטרנספורמציה. ערכי נקודת הציר נשמרים והאיפוס המלא אינו נוגע בהם.",
     "bbs.config.gizmos.form_gizmo_toolbar": "סרגל גיזמו של עורך הטפסים",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "גרור לסידור מחדש של כפתורי סרגל הגיזמו בעורך הטפסים. לחיצה ימנית להסתרה או הצגה",
     "bbs.config.gizmos.gizmo_default_mode": "מצב גיזמו ברירת מחדל",

@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Điều chỉnh kích thước của các trục tọa độ XYZ. Nếu trục quá lớn thì có thể thu nhỏ lại",
     "bbs.config.gizmos.axes_thickness": "Độ dày trục",
     "bbs.config.gizmos.axes_thickness-comment": "Độ dày của các đường trục (gizmo và trục thế giới)",
+    "bbs.config.gizmos.disable_pivot_transform": "Tắt UI Pivot",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Ẩn hàng điểm xoay trong các trình chỉnh sửa biến đổi. Giá trị điểm xoay vẫn được giữ và thao tác đặt lại toàn bộ không động đến chúng.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Thanh công cụ gizmo của trình soạn thảo biểu mẫu",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Kéo để sắp xếp lại các nút thanh công cụ gizmo trong trình chỉnh sửa biểu mẫu. Bấm chuột phải vào nút để ẩn hoặc hiển thị nó",
     "bbs.config.gizmos.gizmo_default_mode": "Chế độ gizmo mặc định",

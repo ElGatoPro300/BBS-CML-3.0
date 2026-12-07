@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "指定座標軸的尺寸，如果覺得座標軸過大，您可以調整至您喜歡的大小",
     "bbs.config.gizmos.axes_thickness": "坐标轴粗细",
     "bbs.config.gizmos.axes_thickness-comment": "坐标轴线的粗细（Gizmo 和世界轴）",
+    "bbs.config.gizmos.disable_pivot_transform": "停用 Pivot UI",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "在變換編輯器中隱藏軸心列。軸心值會保留，完整重設也不會更動它們。",
     "bbs.config.gizmos.form_gizmo_toolbar": "表單編輯器小工具列",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "在表單編輯器中拖曳以重新排序 Gizmo 工具列按鈕。右鍵單擊按鈕可隱藏或顯示它",
     "bbs.config.gizmos.gizmo_default_mode": "預設小工具模式",

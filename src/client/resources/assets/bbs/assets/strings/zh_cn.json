@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "指定坐标轴的尺寸，如果觉得坐标轴过大，您可以调整至您喜欢的大小",
     "bbs.config.gizmos.axes_thickness": "坐标轴粗细",
     "bbs.config.gizmos.axes_thickness-comment": "坐标轴线的粗细（Gizmo 和世界轴）",
+    "bbs.config.gizmos.disable_pivot_transform": "禁用枢轴 UI",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "在变换编辑器中隐藏轴心行。轴心值会保留，完整重置也不会改动它们。",
     "bbs.config.gizmos.form_gizmo_toolbar": "表单编辑器小工具栏",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "在表单编辑器中拖动以重新排序 Gizmo 工具栏按钮。右键单击按钮可隐藏或显示它",
     "bbs.config.gizmos.gizmo_default_mode": "默认小工具模式",

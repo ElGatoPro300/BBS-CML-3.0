@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Menentukan ukuran sumbu; jika terlalu besar, Anda dapat menyesuaikannya.",
     "bbs.config.gizmos.axes_thickness": "Ketebalan sumbu",
     "bbs.config.gizmos.axes_thickness-comment": "Ketebalan garis sumbu koordinat (gizmo dan sumbu dunia)",
+    "bbs.config.gizmos.disable_pivot_transform": "Nonaktifkan UI Pivot",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Menyembunyikan baris pivot di editor transformasi. Nilai pivot tetap tersimpan dan reset penuh tidak mengubahnya.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Toolbar alat editor formulir",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Seret untuk menyusun ulang tombol toolbar alat di editor formulir. Klik kanan tombol untuk menyembunyikan atau menampilkannya",
     "bbs.config.gizmos.gizmo_default_mode": "Mode alat bawaan",

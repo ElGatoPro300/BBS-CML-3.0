@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Baltaların ölçüsünü təyin edir, əgər baltalar çox böyükdürsə, öz zövqünüzə uyğunlaşdıra bilərsiniz",
     "bbs.config.gizmos.axes_thickness": "Ox qalınlığı",
     "bbs.config.gizmos.axes_thickness-comment": "Ox xətlərinin qalınlığı (gizmo və dünya baltaları)",
+    "bbs.config.gizmos.disable_pivot_transform": "Pivot interfeysini söndür",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Çevrilmə redaktorlarında pivot sətrini gizlədir. Pivot dəyərləri saxlanılır və tam sıfırlama onlara toxunmur.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Form redaktoru gizmo paneli",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Form redaktorunda gizmo düymələrinin sırasını dəyişmək üçün sürükləyin. Gizlətmək/göstərmək üçün sağ klik.",
     "bbs.config.gizmos.gizmo_default_mode": "Defolt gizmo rejimi",

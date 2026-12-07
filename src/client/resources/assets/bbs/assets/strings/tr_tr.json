@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "Eksenlerin boyutunu belirler, eğer eksenler çok büyükse istediğiniz gibi ayarlayabilirsiniz",
     "bbs.config.gizmos.axes_thickness": "Eksen kalınlığı",
     "bbs.config.gizmos.axes_thickness-comment": "Eksen çizgilerinin kalınlığı (gizmo ve dünya eksenleri)",
+    "bbs.config.gizmos.disable_pivot_transform": "Pivot arayüzünü devre dışı bırak",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "Dönüşüm düzenleyicilerindeki pivot satırını gizler. Pivot değerleri korunur ve tam sıfırlama bunlara dokunmaz.",
     "bbs.config.gizmos.form_gizmo_toolbar": "Form düzenleyici gizmo araç çubuğu",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "Form düzenleyicide gizmo araç çubuğu düğmelerini yeniden sıralamak için sürükleyin. Bir düğmeyi gizlemek veya göstermek için sağ tıklayın",
     "bbs.config.gizmos.gizmo_default_mode": "Varsayılan gizmo modu",

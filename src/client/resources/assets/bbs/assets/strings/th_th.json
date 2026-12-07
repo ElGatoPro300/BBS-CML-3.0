@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "กำหนดขนาดของแกน หากแกนใหญ่เกินไป คุณสามารถปรับขนาดตามที่ต้องการ",
     "bbs.config.gizmos.axes_thickness": "ความหนาของแกน",
     "bbs.config.gizmos.axes_thickness-comment": "ความหนาของเส้นแกนพิกัด (กิซโมและแกนโลก)",
+    "bbs.config.gizmos.disable_pivot_transform": "ปิดใช้งาน UI จุดหมุน",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "ซ่อนแถวจุดหมุนในตัวแก้ไขการแปลง ค่าจุดหมุนจะยังคงอยู่ และการรีเซ็ตทั้งหมดจะไม่แตะต้องค่าเหล่านั้น",
     "bbs.config.gizmos.form_gizmo_toolbar": "แถบเครื่องมือ Gizmo ของตัวแก้ไขฟอร์ม",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "ลากเพื่อเรียงลำดับปุ่มแถบเครื่องมือ Gizmo ในตัวแก้ไขแบบฟอร์ม คลิกขวาที่ปุ่มเพื่อซ่อนหรือแสดง",
     "bbs.config.gizmos.gizmo_default_mode": "โหมด Gizmo เริ่มต้น",

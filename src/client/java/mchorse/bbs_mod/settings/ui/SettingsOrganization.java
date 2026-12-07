@@ -72,7 +72,7 @@ public final class SettingsOrganization
             new Subcategory("axes", UIKeys.CONFIG_SUB_GIZMO_AXES, List.of(
                 "axes_scale", "axes_thickness", "gizmo_opacity", "gizmo_hitbox",
                 "gizmo_plane_size", "gizmo_hover_tolerance", "gizmo_keep_screen_size",
-                "gizmo_keep_screen_size_min", "gizmo_flip_axes", "gizmo_y_axis_horizontal",
+                "gizmo_keep_screen_size_min", "gizmo_flip_axes", "disable_pivot_transform", "gizmo_y_axis_horizontal",
                 "gizmo_guide_length", "gizmo_guide_thickness", "gizmo_guide_opacity",
                 "stencil_highlight_color", "model_picking_color"
             )),

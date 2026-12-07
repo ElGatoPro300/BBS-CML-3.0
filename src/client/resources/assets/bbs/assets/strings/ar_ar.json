@@ -446,6 +446,8 @@
     "bbs.config.gizmos.axes_scale-comment": "ﻳﺤﺪﺩ ﺣﺠﻢ ﺍﻟﻤﺤﺎﻭﺭ، ﺇﺫﺍ ﻛﺎﻧﺖ ﺍﻟﻤﺤﺎﻭﺭ ﻛﺒﻴﺮﺓ ﺟﺪﺍ، ﻳﻤﻜﻨﻚ ﺗﻌﺪﻳﻠﻬﺎ ﺣﺴﺐ ﺭﻏﺒﺘﻚ",
     "bbs.config.gizmos.axes_thickness": "سمك المحاور",
     "bbs.config.gizmos.axes_thickness-comment": "سمك خطوط محاور الإحداثيات (المحاور العالمية وأداة التحريك)",
+    "bbs.config.gizmos.disable_pivot_transform": "تعطيل واجهة المحور",
+    "bbs.config.gizmos.disable_pivot_transform-comment": "يخفي صف نقطة المحور في محررات التحويل. تبقى قيم نقطة المحور محفوظة ولا تمسها إعادة التعيين الكاملة.",
     "bbs.config.gizmos.form_gizmo_toolbar": "شريط أدوات محرر النماذج",
     "bbs.config.gizmos.form_gizmo_toolbar-comment": "اسحب لإعادة ترتيب أزرار شريط أدوات gizmo في محرر النماذج. انقر بزر الماوس الأيمن فوق الزر لإخفائه أو إظهاره",
     "bbs.config.gizmos.gizmo_default_mode": "وضع الأداة الافتراضي",
