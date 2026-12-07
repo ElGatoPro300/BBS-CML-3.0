@@ -126,6 +126,7 @@ public final class SettingsOrganization
             new Subcategory("actors", UIKeys.CONFIG_SUB_REPLAYS_ACTORS, List.of(
                 "actor_pause_animations", "actor_paused_run_in_place", "actor_paused_swipe_loop",
                 "actor_damage_flash", "actor_damage_animation", "sync_death_timeline",
+                "replay_marked_bones_only",
                 "replay_hud", "replay_hud_position", "replay_hud_display_name", "compacted_options"
             )),
             new Subcategory("effects", UIKeys.CONFIG_SUB_REPLAYS_EFFECTS, List.of(

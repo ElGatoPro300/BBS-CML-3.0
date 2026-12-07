@@ -239,6 +239,7 @@ public class BBSSettings {
 	public static ValueTimelineToolbarDocks timelineToolbarDocks;
 	public static ValueOnionSkin editorOnionSkin;
 	public static ValueBoolean editorSnapToMarkers;
+	public static ValueBoolean replayMarkedBonesOnly;
 	public static ValueBoolean editorClipPreview;
 	public static ValueBoolean editorRewind;
 	public static ValueBoolean editorHorizontalClipEditor;
@@ -919,6 +920,7 @@ public class BBSSettings {
 		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);
 		replayActorDamageAnimation = builder.getBoolean("actor_damage_animation", true);
 		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
+		replayMarkedBonesOnly = builder.getBoolean("replay_marked_bones_only", false);
 		replaySprintParticles = builder.getBoolean("replay_sprint_particles", true);
 		replayStepSound = builder.getBoolean("replay_step_sound", false);
 		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);

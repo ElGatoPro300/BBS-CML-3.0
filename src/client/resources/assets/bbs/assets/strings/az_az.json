@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Qeydin ad mətnini HUD-da göstər",
     "bbs.config.replays.replay_hud_position": "Qeyd HUD-unun mövqeyi",
     "bbs.config.replays.replay_hud_position-comment": "0=yuxarı sol, 1=yuxarı sağ, 2=aşağı sol, 3=aşağı sağ",
+    "bbs.config.replays.replay_marked_bones_only": "Təkrarlarda yalnız işarələnmiş sümüklər",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Aktiv olduqda, təkrar önizləməsində yalnız işarələnmiş sümükləri seçmək və üzərinə gətirmək olar.",
     "bbs.config.replays.replay_sprint_particles": "Qeyd sprint hissəcikləri",
     "bbs.config.replays.replay_sprint_particles-comment": "Sprint edən qeydlər üçün sprint hissəcikləri buraxır (aktyor olmayan qeydlər)",
     "bbs.config.replays.replay_step_sound": "Qeyd addım səsi",

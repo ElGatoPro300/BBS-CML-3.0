@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Mostrar o texto do nome do replay no HUD",
     "bbs.config.replays.replay_hud_position": "Posição do HUD",
     "bbs.config.replays.replay_hud_position-comment": "0=topo-esq, 1=topo-dir, 2=baixo-esq, 3=baixo-dir",
+    "bbs.config.replays.replay_marked_bones_only": "Somente ossos marcados nos replays",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Quando ativado, apenas ossos marcados podem ser selecionados e destacados na prévia do replay",
     "bbs.config.replays.replay_sprint_particles": "Partículas de corrida em replays",
     "bbs.config.replays.replay_sprint_particles-comment": "Emite partículas de corrida em replays que estão correndo (replays sem ator)",
     "bbs.config.replays.replay_step_sound": "Som de passos em replays",

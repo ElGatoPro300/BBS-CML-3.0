@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Pokaż tekst nazwy powtórki na HUD",
     "bbs.config.replays.replay_hud_position": "Pozycja HUD powtórki",
     "bbs.config.replays.replay_hud_position-comment": "0=góra-lewo, 1=góra-prawo, 2=dół-lewo, 3=dół-prawo",
+    "bbs.config.replays.replay_marked_bones_only": "Tylko oznaczone kości w powtórkach",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Gdy włączone, w podglądzie powtórki można zaznaczać i najeżdżać tylko oznaczone kości",
     "bbs.config.replays.replay_sprint_particles": "Cząsteczki sprintu w powtórkach",
     "bbs.config.replays.replay_sprint_particles-comment": "Wytwarza cząsteczki sprintu w powtórkach, które sprintują (powtórki bez aktora)",
     "bbs.config.replays.replay_step_sound": "Dźwięk kroków w powtórkach",

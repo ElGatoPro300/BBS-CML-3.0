@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "إظهار نص اسم الإعادة على HUD",
     "bbs.config.replays.replay_hud_position": "موقع HUD",
     "bbs.config.replays.replay_hud_position-comment": "0=أعلى اليسار، 1=أعلى اليمين، 2=أسفل اليسار، 3=أسفل اليمين",
+    "bbs.config.replays.replay_marked_bones_only": "عظام محددة فقط في الإعادات",
+    "bbs.config.replays.replay_marked_bones_only-comment": "عند التفعيل، يمكن تحديد العظام المعلمة فقط والتمرير عليها في معاينة الإعادة",
     "bbs.config.replays.replay_sprint_particles": "جسيمات الركض في إعادة التشغيل",
     "bbs.config.replays.replay_sprint_particles-comment": "يُصدر جسيمات الركض لإعادات التشغيل التي تركض (إعادات التشغيل بدون ممثل)",
     "bbs.config.replays.replay_step_sound": "صوت الخطوات في إعادة التشغيل",

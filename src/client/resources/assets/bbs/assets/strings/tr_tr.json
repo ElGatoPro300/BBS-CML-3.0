@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Replay adının metnini HUD üzerinde göster",
     "bbs.config.replays.replay_hud_position": "HUD Pozisyonu",
     "bbs.config.replays.replay_hud_position-comment": "0=sol-üst, 1=sağ-üst, 2=sol-alt, 3=sağ-alt",
+    "bbs.config.replays.replay_marked_bones_only": "Replaylerde sadece işaretli kemikler",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Etkinleştirildiğinde replay önizlemede yalnızca işaretli kemikler seçilebilir ve üzerine gelinir",
     "bbs.config.replays.replay_sprint_particles": "Kayıt koşu parçacıkları",
     "bbs.config.replays.replay_sprint_particles-comment": "Koşan kayıtlar için koşu parçacıkları yayar (aktör olmayan kayıtlar)",
     "bbs.config.replays.replay_step_sound": "Kayıt adım sesi",

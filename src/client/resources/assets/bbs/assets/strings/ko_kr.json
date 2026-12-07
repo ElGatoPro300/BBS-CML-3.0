@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "HUD에 리플레이 이름 텍스트 표시",
     "bbs.config.replays.replay_hud_position": "리플레이 HUD 위치",
     "bbs.config.replays.replay_hud_position-comment": "0=좌상단, 1=우상단, 2=좌하단, 3=우하단",
+    "bbs.config.replays.replay_marked_bones_only": "리플레이에서 표시된 뼈만",
+    "bbs.config.replays.replay_marked_bones_only-comment": "활성화 시 리플레이 미리보기에서 표시된 뼈만 선택 및 호버 가능",
     "bbs.config.replays.replay_sprint_particles": "리플레이 달리기 파티클",
     "bbs.config.replays.replay_sprint_particles-comment": "달리고 있는 리플레이에서 달리기 파티클을 생성합니다(액터가 아닌 리플레이)",
     "bbs.config.replays.replay_step_sound": "리플레이 발소리",

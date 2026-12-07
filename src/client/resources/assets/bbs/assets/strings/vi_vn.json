@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Hiển thị văn bản tên replay trên HUD",
     "bbs.config.replays.replay_hud_position": "Vị trí Replay HUD",
     "bbs.config.replays.replay_hud_position-comment": "0=trên-trái, 1=trên-phải, 2=dưới-trái, 3=dưới-phải",
+    "bbs.config.replays.replay_marked_bones_only": "Chỉ xương được đánh dấu trong replay",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Khi bật, chỉ xương được đánh dấu mới có thể chọn và hover trong xem trước replay",
     "bbs.config.replays.replay_sprint_particles": "Hạt chạy nước rút của bản phát lại",
     "bbs.config.replays.replay_sprint_particles-comment": "Tạo hạt chạy nước rút cho các bản phát lại đang chạy nước rút (bản phát lại không phải diễn viên)",
     "bbs.config.replays.replay_step_sound": "Âm thanh bước chân của bản phát lại",

@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "HUD پر ری پلے نام کا متن دکھائیں",
     "bbs.config.replays.replay_hud_position": "HUD پوزیشن",
     "bbs.config.replays.replay_hud_position-comment": "0=اوپر-بائیں، 1=اوپر-دائیں، 2=نیچے-بائیں، 3=نیچے-دائیں",
+    "bbs.config.replays.replay_marked_bones_only": "صرف نشان زدہ ہڈیاں ری پلےز میں",
+    "bbs.config.replays.replay_marked_bones_only-comment": "فعال ہونے پر، ری پلے پیش نظارہ میں صرف نشان زدہ ہڈیاں منتخب اور ہوور کی جا سکتی ہیں",
     "bbs.config.replays.replay_sprint_particles": "ری پلے کے اسپرنٹ پارٹیکلز",
     "bbs.config.replays.replay_sprint_particles-comment": "اسپرنٹ کرنے والے ری پلے کے لیے اسپرنٹ پارٹیکلز خارج کرتا ہے (غیر اداکار ری پلے)",
     "bbs.config.replays.replay_step_sound": "ری پلے کی قدموں کی آواز",

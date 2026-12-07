@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "แสดงข้อความชื่อรีเพลย์บน HUD",
     "bbs.config.replays.replay_hud_position": "ตำแหน่ง HUD",
     "bbs.config.replays.replay_hud_position-comment": "0=บน-ซ้าย, 1=บน-ขวา, 2=ล่าง-ซ้าย, 3=ล่าง-ขวา",
+    "bbs.config.replays.replay_marked_bones_only": "เฉพาะกระดูกที่ทำเครื่องหมายในรีเพลย์",
+    "bbs.config.replays.replay_marked_bones_only-comment": "เมื่อเปิดใช้ เฉพาะกระดูกที่ทำเครื่องหมายเท่านั้นที่เลือกและโฮเวอร์ได้ในพรีวิวรีเพลย์",
     "bbs.config.replays.replay_sprint_particles": "อนุภาคการวิ่งเร็วของรีเพลย์",
     "bbs.config.replays.replay_sprint_particles-comment": "ปล่อยอนุภาคการวิ่งเร็วสำหรับรีเพลย์ที่กำลังวิ่งเร็ว (รีเพลย์ที่ไม่ใช่นักแสดง)",
     "bbs.config.replays.replay_step_sound": "เสียงฝีเท้าของรีเพลย์",

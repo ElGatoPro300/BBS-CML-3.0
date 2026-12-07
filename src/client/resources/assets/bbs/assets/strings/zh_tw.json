@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "在 HUD 上顯示重播名稱文字",
     "bbs.config.replays.replay_hud_position": "重播 HUD 位置",
     "bbs.config.replays.replay_hud_position-comment": "0=左上, 1=右上, 2=左下, 3=右下",
+    "bbs.config.replays.replay_marked_bones_only": "重播中僅標記骨骼",
+    "bbs.config.replays.replay_marked_bones_only-comment": "啟用後，重播預覽中只能選取與懸停已標記的骨骼",
     "bbs.config.replays.replay_sprint_particles": "回放疾跑粒子",
     "bbs.config.replays.replay_sprint_particles-comment": "為正在疾跑的回放產生疾跑粒子（非角色回放）",
     "bbs.config.replays.replay_step_sound": "回放腳步聲",

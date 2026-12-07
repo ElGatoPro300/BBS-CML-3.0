@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "A visszajátszás nevének megjelenítése a HUD-on",
     "bbs.config.replays.replay_hud_position": "HUD pozíció",
     "bbs.config.replays.replay_hud_position-comment": "0=bal-fent, 1=jobb-fent, 2=bal-lent, 3=jobb-lent",
+    "bbs.config.replays.replay_marked_bones_only": "Csak megjelölt csontok a visszajátszásban",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Ha engedélyezve van, a visszajátszás előnézetében csak a megjelölt csontok választhatók és emelhetők ki",
     "bbs.config.replays.replay_sprint_particles": "Visszajátszás sprint részecskék",
     "bbs.config.replays.replay_sprint_particles-comment": "Sprint részecskéket bocsát ki a sprintelő visszajátszásokhoz (színész nélküli visszajátszások)",
     "bbs.config.replays.replay_step_sound": "Visszajátszás lépéshang",

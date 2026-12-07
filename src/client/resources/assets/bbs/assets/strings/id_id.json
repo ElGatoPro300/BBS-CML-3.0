@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Tampilkan teks nama replay di HUD",
     "bbs.config.replays.replay_hud_position": "Posisi HUD",
     "bbs.config.replays.replay_hud_position-comment": "0=kiri-atas, 1=kanan-atas, 2=kiri-bawah, 3=kanan-bawah",
+    "bbs.config.replays.replay_marked_bones_only": "Hanya tulang yang ditandai di replay",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Saat diaktifkan, hanya tulang yang ditandai yang bisa dipilih dan di-hover di pratinjau replay",
     "bbs.config.replays.replay_sprint_particles": "Partikel lari replay",
     "bbs.config.replays.replay_sprint_particles-comment": "Memancarkan partikel lari untuk replay yang sedang berlari (replay non-aktor)",
     "bbs.config.replays.replay_step_sound": "Suara langkah replay",

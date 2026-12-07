@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "在 HUD 上显示回放名称文本",
     "bbs.config.replays.replay_hud_position": "重播 HUD 位置",
     "bbs.config.replays.replay_hud_position-comment": "0=左上, 1=右上, 2=左下, 3=右下",
+    "bbs.config.replays.replay_marked_bones_only": "回放中仅标记骨骼",
+    "bbs.config.replays.replay_marked_bones_only-comment": "启用后，回放预览中只能选择并悬停标记的骨骼",
     "bbs.config.replays.replay_sprint_particles": "回放疾跑粒子",
     "bbs.config.replays.replay_sprint_particles-comment": "为正在疾跑的回放生成疾跑粒子（非角色回放）",
     "bbs.config.replays.replay_step_sound": "回放脚步声",

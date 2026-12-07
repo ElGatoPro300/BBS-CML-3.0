@@ -644,6 +644,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Show the replay name text on the HUD",
     "bbs.config.replays.replay_hud_position": "Replay HUD position",
     "bbs.config.replays.replay_hud_position-comment": "0=top-left, 1=top-right, 2=bottom-left, 3=bottom-right",
+    "bbs.config.replays.replay_marked_bones_only": "Marked bones only in replays",
+    "bbs.config.replays.replay_marked_bones_only-comment": "When enabled, only marked bones can be selected and hovered in replay preview",
     "bbs.config.replays.replay_sprint_particles": "Replay sprint particles",
     "bbs.config.replays.replay_sprint_particles-comment": "Emit sprint particles for replays that are sprinting (non-actor replays)",
     "bbs.config.replays.replay_step_sound": "Replay step sound",

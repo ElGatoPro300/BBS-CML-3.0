@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Показывать текст имени реплея на HUD",
     "bbs.config.replays.replay_hud_position": "Позиция HUD повтора",
     "bbs.config.replays.replay_hud_position-comment": "0=верх-лев, 1=верх-прав, 2=низ-лев, 3=низ-прав",
+    "bbs.config.replays.replay_marked_bones_only": "Только отмеченные кости в реплеях",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Если включено, в предпросмотре реплея можно выбирать и подсвечивать только отмеченные кости",
     "bbs.config.replays.replay_sprint_particles": "Частицы спринта у записей",
     "bbs.config.replays.replay_sprint_particles-comment": "Создаёт частицы спринта у записей, которые бегут (записи без актёра)",
     "bbs.config.replays.replay_step_sound": "Звук шагов у записей",

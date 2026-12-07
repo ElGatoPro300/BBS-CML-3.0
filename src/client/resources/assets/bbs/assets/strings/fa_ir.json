@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "نمایش متن نام عنصر روی HUD",
     "bbs.config.replays.replay_hud_position": "موقعیت HUD عنصر",
     "bbs.config.replays.replay_hud_position-comment": "0=بالا-چپ، 1=بالا-راست، 2=پایین-چپ، 3=پایین-راست",
+    "bbs.config.replays.replay_marked_bones_only": "فقط استخوان‌های علامت‌گذاری‌شده در عنصر",
+    "bbs.config.replays.replay_marked_bones_only-comment": "در صورت فعال بودن، فقط استخوان‌های علامت‌گذاری‌شده در پیش‌نمایش عنصر قابل انتخاب و هاله هستند",
     "bbs.config.replays.replay_sprint_particles": "ذرات دویدن سریع در بازپخش",
     "bbs.config.replays.replay_sprint_particles-comment": "برای بازپخش‌هایی که می‌دوند ذرات دویدن سریع تولید می‌کند (بازپخش‌های بدون بازیگر)",
     "bbs.config.replays.replay_step_sound": "صدای قدم در بازپخش",

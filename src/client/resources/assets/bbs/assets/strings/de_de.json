@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Replay-Namenstext im HUD anzeigen",
     "bbs.config.replays.replay_hud_position": "HUD-Position",
     "bbs.config.replays.replay_hud_position-comment": "0=Oben-Links, 1=Oben-Rechts, 2=Unten-Links, 3=Unten-Rechts",
+    "bbs.config.replays.replay_marked_bones_only": "Nur markierte Knochen in Replays",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Wenn aktiviert, können im Replay-Vorschau nur markierte Knochen ausgewählt und hervorgehoben werden",
     "bbs.config.replays.replay_sprint_particles": "Sprintpartikel bei Aufnahmen",
     "bbs.config.replays.replay_sprint_particles-comment": "Erzeugt Sprintpartikel bei Aufnahmen, die sprinten (Aufnahmen ohne Schauspieler)",
     "bbs.config.replays.replay_step_sound": "Schrittgeräusche bei Aufnahmen",

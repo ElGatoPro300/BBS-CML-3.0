@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "הצג את טקסט שם השחזור ב-HUD",
     "bbs.config.replays.replay_hud_position": "מיקום HUD השחזור",
     "bbs.config.replays.replay_hud_position-comment": "0=שמאל למעלה, 1=ימין למעלה, 2=שמאל למטה, 3=ימין למטה",
+    "bbs.config.replays.replay_marked_bones_only": "עצמות מסומנות בלבד בהקלטות",
+    "bbs.config.replays.replay_marked_bones_only-comment": "כשהאפשרות פעילה, ניתן לבחור ולרחף בתצוגה המקדימה של ההקלטה רק מעל עצמות מסומנות.",
     "bbs.config.replays.replay_sprint_particles": "חלקיקי ספרינט בשידורים חוזרים",
     "bbs.config.replays.replay_sprint_particles-comment": "פולט חלקיקי ספרינט עבור שידורים חוזרים שרצים בספרינט (שידורים חוזרים שאינם שחקן)",
     "bbs.config.replays.replay_step_sound": "צליל צעדים בשידורים חוזרים",

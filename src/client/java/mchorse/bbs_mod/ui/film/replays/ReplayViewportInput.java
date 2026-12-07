@@ -8,6 +8,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.controller.MarkedBonePicking;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
@@ -78,9 +79,11 @@ final class ReplayViewportInput
 
         StencilFormFramebuffer stencil = filmPanel.getController().getStencil();
 
-        if (stencil.hasPicked())
+        Pair<Form, String> picked = stencil.getPicked();
+
+        if (stencil.hasPicked() && (picked == null || MarkedBonePicking.allows(picked.a, picked.b)))
         {
-            if (handleStencilPick(editor, filmPanel, context, stencil.getPicked()))
+            if (handleStencilPick(editor, filmPanel, context, picked))
             {
                 return true;
             }

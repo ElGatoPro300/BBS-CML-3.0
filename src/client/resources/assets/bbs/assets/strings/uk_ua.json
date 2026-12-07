@@ -640,6 +640,8 @@
     "bbs.config.replays.replay_hud_display_name-comment": "Показувати текст імені реплею на HUD",
     "bbs.config.replays.replay_hud_position": "Позиція HUD",
     "bbs.config.replays.replay_hud_position-comment": "0=верх-ліво, 1=верх-право, 2=низ-ліво, 3=низ-право",
+    "bbs.config.replays.replay_marked_bones_only": "Лише позначені кістки в реплеях",
+    "bbs.config.replays.replay_marked_bones_only-comment": "Коли ввімкнено, у попередньому перегляді реплею можна вибирати та підсвічувати лише позначені кістки",
     "bbs.config.replays.replay_sprint_particles": "Частинки спринту в записів",
     "bbs.config.replays.replay_sprint_particles-comment": "Створює частинки спринту в записів, які біжать (записи без актора)",
     "bbs.config.replays.replay_step_sound": "Звук кроків у записів",
