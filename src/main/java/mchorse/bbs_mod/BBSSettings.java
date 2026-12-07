@@ -90,6 +90,8 @@ public class BBSSettings {
 	public static ValueDouble worldGammaPercent;
 	public static ValueFloat worldSunPathRotation;
 	public static ValueBoolean previewEquipment;
+	public static ValueString uiFont;
+	public static ValueFloat uiFontSize;
 	public static ValueBoolean modifiersEnabled;
 	public static ValueBoolean modifiersRemoveFolderDeletesModifiers;
 	public static ValueBoolean variablesRemoveGroupDeletesVariables;
@@ -652,6 +654,8 @@ public class BBSSettings {
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
 		previewEquipment = builder.getBoolean("preview_equipment", true);
+		uiFont = builder.getString("ui_font", "");
+		uiFontSize = builder.getFloat("ui_font_size", 1F, 0.25F, 4F);
 		worldGammaOverride = builder.getBoolean("world_gamma_override", false);
 		worldGammaPercent = builder.getDouble("world_gamma_percent", 100D, 0D, 1500D);
 		worldSunPathRotation = builder.getFloat("world_sun_path_rotation", 0F, -180F, 180F);

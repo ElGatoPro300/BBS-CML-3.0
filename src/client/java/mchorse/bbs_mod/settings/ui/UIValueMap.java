@@ -43,6 +43,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeSha
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
@@ -285,6 +286,27 @@ public class UIValueMap
                 open.w(120);
 
                 return Arrays.asList(UIValueFactory.column(open, value));
+            }
+
+            if (value == BBSSettings.uiFont)
+            {
+                UIButton pick = new UIButton(UIFontOverlayPanel.labelFor(BBSSettings.uiFont.get()), (button) ->
+                {
+                    UIContext context = button.getContext();
+
+                    if (context != null)
+                    {
+                        UIFontOverlayPanel.open(context, BBSSettings.uiFont.get(), (selected) ->
+                        {
+                            BBSSettings.uiFont.set(selected == null ? "" : selected);
+                            button.label = UIFontOverlayPanel.labelFor(selected);
+                        });
+                    }
+                });
+
+                pick.w(120);
+
+                return Arrays.asList(UIValueFactory.column(pick, value));
             }
 
             UITextbox textbox = UIValueFactory.stringUI(value, null);
