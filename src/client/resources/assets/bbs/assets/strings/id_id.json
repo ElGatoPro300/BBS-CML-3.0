@@ -994,6 +994,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "Bingkai Utama",
     "bbs.ui.camera.clips.bbs:look": "Pandangan",
     "bbs.ui.camera.clips.bbs:math": "Matematika",
+    "bbs.ui.camera.clips.bbs:mob_death": "Kematian massa",
     "bbs.ui.camera.clips.bbs:orbit": "Orbit",
     "bbs.ui.camera.clips.bbs:path": "Jalur",
     "bbs.ui.camera.clips.bbs:pickup_item": "Ambil item",

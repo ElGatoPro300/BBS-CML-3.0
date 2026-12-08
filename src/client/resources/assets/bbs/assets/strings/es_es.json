@@ -998,6 +998,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "Fotogramas claves",
     "bbs.ui.camera.clips.bbs:look": "Mirar",
     "bbs.ui.camera.clips.bbs:math": "Matemáticas",
+    "bbs.ui.camera.clips.bbs:mob_death": "Muerte de mob",
     "bbs.ui.camera.clips.bbs:orbit": "Órbita",
     "bbs.ui.camera.clips.bbs:path": "Ruta",
     "bbs.ui.camera.clips.bbs:pickup_item": "Recoger objeto",

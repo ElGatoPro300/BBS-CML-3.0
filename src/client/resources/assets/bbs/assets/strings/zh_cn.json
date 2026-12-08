@@ -994,6 +994,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "关键帧",
     "bbs.ui.camera.clips.bbs:look": "看",
     "bbs.ui.camera.clips.bbs:math": "数学",
+    "bbs.ui.camera.clips.bbs:mob_death": "暴民死亡",
     "bbs.ui.camera.clips.bbs:orbit": "绕对象旋转",
     "bbs.ui.camera.clips.bbs:path": "路径",
     "bbs.ui.camera.clips.bbs:pickup_item": "拾取物品",

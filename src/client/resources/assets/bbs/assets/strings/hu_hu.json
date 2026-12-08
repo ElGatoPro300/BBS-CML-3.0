@@ -994,6 +994,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "Képkocka",
     "bbs.ui.camera.clips.bbs:look": "Nézés",
     "bbs.ui.camera.clips.bbs:math": "Matematika",
+    "bbs.ui.camera.clips.bbs:mob_death": "Maffiahalál",
     "bbs.ui.camera.clips.bbs:orbit": "Pálya",
     "bbs.ui.camera.clips.bbs:path": "Elérési útvonal",
     "bbs.ui.camera.clips.bbs:pickup_item": "Tárgy felvétele",

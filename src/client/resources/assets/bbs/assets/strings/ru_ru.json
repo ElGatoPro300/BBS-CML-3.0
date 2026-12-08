@@ -994,6 +994,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "Ключ",
     "bbs.ui.camera.clips.bbs:look": "Следить",
     "bbs.ui.camera.clips.bbs:math": "Выражение",
+    "bbs.ui.camera.clips.bbs:mob_death": "Смерть моба",
     "bbs.ui.camera.clips.bbs:orbit": "Орбита",
     "bbs.ui.camera.clips.bbs:path": "Путь",
     "bbs.ui.camera.clips.bbs:pickup_item": "Подобрать предмет",

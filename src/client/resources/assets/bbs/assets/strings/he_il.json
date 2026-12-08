@@ -994,6 +994,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "Keyframe",
     "bbs.ui.camera.clips.bbs:look": "תראה",
     "bbs.ui.camera.clips.bbs:math": "מתמטיקה",
+    "bbs.ui.camera.clips.bbs:mob_death": "מות יצור",
     "bbs.ui.camera.clips.bbs:orbit": "מסלול",
     "bbs.ui.camera.clips.bbs:path": "נתיב",
     "bbs.ui.camera.clips.bbs:pickup_item": "איסוף פריט",

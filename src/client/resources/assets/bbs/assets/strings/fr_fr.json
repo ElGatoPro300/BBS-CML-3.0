@@ -994,6 +994,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "Images clées",
     "bbs.ui.camera.clips.bbs:look": "Regarder",
     "bbs.ui.camera.clips.bbs:math": "Mathématiques",
+    "bbs.ui.camera.clips.bbs:mob_death": "Mort de la foule",
     "bbs.ui.camera.clips.bbs:orbit": "Orbite",
     "bbs.ui.camera.clips.bbs:path": "Trajectoire",
     "bbs.ui.camera.clips.bbs:pickup_item": "Ramasser un objet",

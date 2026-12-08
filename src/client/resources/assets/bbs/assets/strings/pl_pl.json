@@ -994,6 +994,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "Klatki",
     "bbs.ui.camera.clips.bbs:look": "Spojrzenie",
     "bbs.ui.camera.clips.bbs:math": "Matematykę",
+    "bbs.ui.camera.clips.bbs:mob_death": "Śmierć tłumu",
     "bbs.ui.camera.clips.bbs:orbit": "Orbitę",
     "bbs.ui.camera.clips.bbs:path": "Ścieżkę",
     "bbs.ui.camera.clips.bbs:pickup_item": "Podnieś przedmiot",

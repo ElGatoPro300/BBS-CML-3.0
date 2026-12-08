@@ -187,7 +187,7 @@ flowchart TB
 | ✅ | Use item / Use block item / Drop item | present both | Done |
 | ✅ | Attack / Damage / Swipe | present both | Done |
 | 🔳 | Close container | `CloseContainerActionClip` | Missing |
-| 🔳 | Mob death | `MobDeathActionClip` | Missing — phase ME-D of [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md), before the death capture (MC4) |
+| ✅ | Mob death | `MobDeathActionClip` | Ported (`bbs:mob_death`, in the clip menu of the actions track): a client clip that plays the 20-particle poof of a mob that disappears after dying, at the tick of the clip over the middle of the body; its panel has no fields. Not ported yet: 2.2 also lets only this clip run once the entity is dead (needs a death time on the entity, with the death capture, phase MC4 of [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md)); in-game verification pending |
 | 🟨 | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Recorded launches, item state and projectile data expanded in `747fa9b`; full legacy attack parity still requires comparison |
 | ✅ | 3.0-only extras to keep | `SpawnEntity`, `Sound`, `ItemPickup`, `InteractEntity` | Keep |
 

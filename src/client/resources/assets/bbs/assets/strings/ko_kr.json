@@ -994,6 +994,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "키프레임",
     "bbs.ui.camera.clips.bbs:look": "보기",
     "bbs.ui.camera.clips.bbs:math": "수식 (Math)",
+    "bbs.ui.camera.clips.bbs:mob_death": "폭도의 죽음",
     "bbs.ui.camera.clips.bbs:orbit": "궤도 (Orbit)",
     "bbs.ui.camera.clips.bbs:path": "경로 (Path)",
     "bbs.ui.camera.clips.bbs:pickup_item": "아이템 줍기",

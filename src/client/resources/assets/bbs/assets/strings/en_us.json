@@ -998,6 +998,7 @@
     "bbs.ui.camera.clips.bbs:keyframe": "Keyframe",
     "bbs.ui.camera.clips.bbs:look": "Look",
     "bbs.ui.camera.clips.bbs:math": "Math",
+    "bbs.ui.camera.clips.bbs:mob_death": "Mob death",
     "bbs.ui.camera.clips.bbs:orbit": "Orbit",
     "bbs.ui.camera.clips.bbs:path": "Path",
     "bbs.ui.camera.clips.bbs:pickup_item": "Pick up item",
