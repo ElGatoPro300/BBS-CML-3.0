@@ -54,6 +54,8 @@ public final class MobCaptureRecorder
     private boolean capturePlayers = true;
     private boolean playerNametags;
     private boolean playerModelForms;
+    /** Whether the take records the sounds of the captured entities (set by the overlay, off by default). */
+    private boolean recordSounds;
 
     /** Whether the capture of mobs is on and a take of a film is running. */
     public static boolean isEnabled()
@@ -101,6 +103,12 @@ public final class MobCaptureRecorder
         }
 
         return false;
+    }
+
+    /** Whether the sounds of the captured entities are recorded in this take. */
+    public boolean recordsSounds()
+    {
+        return this.recordSounds;
     }
 
     public boolean isEmpty()
@@ -249,6 +257,7 @@ public final class MobCaptureRecorder
         this.capturePlayers = setup.capturePlayers;
         this.playerNametags = setup.playerNametags;
         this.playerModelForms = setup.playerModelForms;
+        this.recordSounds = setup.recordSounds;
 
         CaptureConditions area = setup.area(player.getX(), player.getY(), player.getZ());
         boolean any = false;
@@ -516,6 +525,7 @@ public final class MobCaptureRecorder
         this.capturePlayers = true;
         this.playerNametags = false;
         this.playerModelForms = false;
+        this.recordSounds = false;
     }
 
     private boolean canCapture(Entity target)
