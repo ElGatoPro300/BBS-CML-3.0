@@ -64,6 +64,12 @@ public class Recorder extends WorldFilmController
 
     public static void renderCameraPreview(Position position, Camera camera, PoseStack stack)
     {
+        renderCameraPreview(position, camera, stack, 1F, 1F, 1F, 1F, true);
+    }
+
+    /** The frustum of a camera in a color; the line that goes straight ahead is only drawn for the current camera. */
+    public static void renderCameraPreview(Position position, Camera camera, PoseStack stack, float r, float g, float b, float a, boolean drawForward)
+    {
         if (!BBSSettings.recordingOverlays.get())
         {
             return;
@@ -87,18 +93,23 @@ public class Recorder extends WorldFilmController
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         transformFrustum(vector, matrix, 1F, 1F);
-        Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, 1F, 1F, 1F, 1F);
+        Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, r, g, b, a);
 
         transformFrustum(vector, matrix, -1F, 1F);
-        Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, 1F, 1F, 1F, 1F);
+        Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, r, g, b, a);
 
         transformFrustum(vector, matrix, 1F, -1F);
-        Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, 1F, 1F, 1F, 1F);
+        Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, r, g, b, a);
 
         transformFrustum(vector, matrix, -1F, -1F);
-        Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, 1F, 1F, 1F, 1F);
+        Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, r, g, b, a);
 
-        transformFrustum(vector, matrix, 0F, 0F);
+        if (drawForward)
+        {
+            transformFrustum(vector, matrix, 0F, 0F);
+            Draw.fillBoxTo(builder, stack, x, y, z, x + vector.x, y + vector.y, z + vector.z, thickness, 0F, 0.5F, 1F, 1F);
+        }
+
         Draw.flush(builder, Draw.getPositionColorLayer());
 
         GlStateManager._disableDepthTest();

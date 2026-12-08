@@ -21,6 +21,7 @@ import mchorse.bbs_mod.graphics.RenderBackend;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -54,8 +55,11 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.logging.LogUtils;
 
 import org.lwjgl.opengl.GL11;
+
+import org.slf4j.Logger;
 
 /**
  * Orchestrates world-render hooks, HUD overlays, entity lighting helpers,
@@ -65,6 +69,7 @@ final class BBSRenderingWorldPass
 {
     private static final Vector3f WORLD_LEVEL_LIGHT_0 = new Vector3f(0.2F, 1.0F, -0.7F).normalize();
     private static final Vector3f WORLD_LEVEL_LIGHT_1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private BBSRenderingWorldPass()
     {}
@@ -99,6 +104,13 @@ final class BBSRenderingWorldPass
     static void onWorldRenderEnd(BBSRenderingFramebuffer fb, UIEffectsRenderer effectsRenderer)
     {
         ShaderCurves.endFrame();
+
+        String profile = ModifierProfiler.endFrame(System.nanoTime());
+
+        if (profile != null)
+        {
+            LOGGER.info(profile);
+        }
 
         Minecraft mc = Minecraft.getInstance();
 
@@ -175,6 +187,7 @@ final class BBSRenderingWorldPass
         worldRenderContext.prepare(
             mc.gameRenderer, mc.levelRenderer, null, null, null, mc.renderBuffers().bufferSource()
         );
+        worldRenderContext.setPoseStack(new PoseStack());
 
         if (BBSRendering.isIrisShadersEnabled())
         {
@@ -214,6 +227,13 @@ final class BBSRenderingWorldPass
 
                 renderRecordingTimerOverlay(batcher2D, label, 5, 5);
             }
+        }
+
+        if (BBSSettings.replayHud.get() && UIScreen.getCurrentMenu() == null)
+        {
+            boolean recordingLabel = BBSSettings.recordingOverlays.get() && (BBSModClient.isVideoExportDelayPending() || videoRecorder.isRecording());
+
+            ReplayHudRenderer.render(drawContext, batcher2D, recordingLabel ? 20 : 0);
         }
     }
 

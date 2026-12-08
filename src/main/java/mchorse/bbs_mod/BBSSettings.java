@@ -8,6 +8,7 @@ import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueBoneMarks;
@@ -21,13 +22,16 @@ import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.settings.values.ui.ValueOverlayLayouts;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
+import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
+import mchorse.bbs_mod.settings.values.ui.ValueViewportToolbar;
 import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
 import java.util.HashSet;
@@ -49,6 +53,7 @@ public class BBSSettings {
 	public static ValueInt primaryColor;
 	public static ValueInt secondaryColor;
 	public static ValueBoolean coloredUI;
+	public static ValueFloat backgroundBrightness;
 	public static ValueBoolean surfaceBlur;
 	public static ValueBoolean uiAnimations;
 	public static ValueBoolean confirmWindowClose;
@@ -57,6 +62,16 @@ public class BBSSettings {
     public static ValueStringKeys readNews;
     public static ValueStringKeys shownPriorityAnnouncements;
     public static ValueStringKeys favoriteStructures;
+    public static ValueStringKeys favoriteVideos;
+    public static ValueStringKeys favoriteModels;
+    public static ValueStringKeys favoriteFonts;
+    public static ValueStringKeys favoriteBiomes;
+    public static ValueStringKeys favoriteModelForms;
+    public static ValueStringKeys favoritePoses;
+    public static ValueStringKeys favoritePresets;
+    public static ValueStringKeys favoriteItems;
+    public static ValueStringKeys favoriteBlocks;
+    public static ValueStringKeys favoriteParticles;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
     public static TextureBrowserPreferences textureBrowser;
@@ -72,6 +87,12 @@ public class BBSSettings {
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
 	public static ValueInt modelPreviewMode;
+	public static ValueBoolean worldGammaOverride;
+	public static ValueDouble worldGammaPercent;
+	public static ValueFloat worldSunPathRotation;
+	public static ValueBoolean previewEquipment;
+	public static ValueString uiFont;
+	public static ValueFloat uiFontSize;
 	public static ValueBoolean modifiersEnabled;
 	public static ValueBoolean modifiersRemoveFolderDeletesModifiers;
 	public static ValueBoolean variablesRemoveGroupDeletesVariables;
@@ -102,6 +123,7 @@ public class BBSSettings {
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
+	public static ValueBoolean morphingAutoMorph;
 	public static ValueBoolean clickSound;
 	/** The Film editor switches the player to Spectator while it is open, so the body does not collide with replays. */
 	public static ValueBoolean autoSpectatorInEditors;
@@ -113,6 +135,7 @@ public class BBSSettings {
 	public static ValueFloat gizmoKeepScreenSizeMin;
 	public static ValueFloat gizmoHitbox;
 	public static ValueBoolean gizmoFlipAxes;
+	public static ValueBoolean disablePivotTransform;
 	public static ValueBoolean gizmoYAxisHorizontal;
 	public static ValueBoolean gizmoShowTranslate;
 	public static ValueBoolean gizmoShowScale;
@@ -133,6 +156,7 @@ public class BBSSettings {
 	/** 1..20; neutral 5 matches baseline translate drag (2.2). */
 	public static ValueInt gizmoTranslateSpeed;
 	public static ValueGizmoToolbar editorGizmoToolbar;
+	public static ValueBoolean editorGizmoToolbarHorizontal;
 	public static ValueBoolean editorScreenClipGizmo;
 	public static ValueFormEditorGizmoToolbar editorFormGizmoToolbar;
 	public static ValueBoolean hideInactiveHandles;
@@ -159,11 +183,13 @@ public class BBSSettings {
 	public static ValueInt keystrokeMode;
 
 	public static ValueLink backgroundImage;
+	public static ValueLink textureDefaultPath;
 	public static ValueInt backgroundColor;
 
 	public static ValueBoolean chromaSkyEnabled;
 	public static ValueInt chromaSkyColor;
 	public static ValueBoolean chromaSkyTerrain;
+	public static ValueBoolean chromaSkyModelBlocks;
 	public static ValueBoolean chromaSkyClouds;
 	public static ValueFloat chromaSkyBillboard;
 
@@ -184,11 +210,17 @@ public class BBSSettings {
 	public static ValueFloat editorCameraAngleSpeed;
 	public static ValueInt duration;
 	public static ValueBoolean editorLoop;
+	public static ValueBoolean realtimeKeyframes;
+	public static ValueInt editorImportMode;
+	public static ValueBoolean editorMuteRenderAudioClips;
+	public static ValueBoolean editorFilmStatusIcons;
 	public static ValueInt editorJump;
 	public static ValueInt editorGuidesColor;
 	public static ValueBoolean editorRuleOfThirds;
 	public static ValueBoolean editorCenterLines;
 	public static ValueBoolean editorCrosshair;
+	public static ValueBoolean editorSafeMargins;
+	public static ValueInt editorSafeMarginsColor;
 	public static ValueInt editorDisplayTime;
 	public static ValueInt editorPeriodicSave;
 	/** An undo or a redo brings forward the timeline tab where the change was made; OFF keeps the tab that is in use. */
@@ -197,10 +229,19 @@ public class BBSSettings {
 	public static ValueBoolean editorFlightFreeLook;
 	public static ValueBoolean editorRotation2;
 	public static ValueBoolean editorOrbitMovementRequiresFlight;
+	public static ValueBoolean editorOrbitRestrictToViewport;
+	public static ValueBoolean editorOrbitSmoothTransition;
+	public static ValueFloat editorOrbitTransitionDuration;
 	public static ValueBoolean editorPlayerFollowsCamera;
 	public static ValueEditorLayout editorLayoutSettings;
+	public static ValueBoolean editorTimelineToolbar;
+	public static ValueViewportToolbar editorViewportToolbar;
+	public static ValueBoolean editorFilmOverlayVisible;
+	public static ValueTimelineToolbarDocks timelineToolbarDocks;
 	public static ValueOnionSkin editorOnionSkin;
 	public static ValueBoolean editorSnapToMarkers;
+	public static ValueBoolean replayMarkedBonesOnly;
+	public static ValueBoolean usingInMemoryClipboard;
 	public static ValueBoolean editorClipPreview;
 	public static ValueBoolean editorRewind;
 	public static ValueBoolean editorHorizontalClipEditor;
@@ -211,13 +252,18 @@ public class BBSSettings {
 	public static ValueInt editorTrackWidth;
     public static ValueFloat editorTrackOpacity;
 	public static ValueInt keyframeDefaultShape;
+	public static ValueInt keyframePreviewColor;
+	public static ValueFloat keyframePreviewOpacity;
 	public static ValueBoolean keyframeDefaultInterpolationEnabled;
 	public static ValueKeyframeInterpolation keyframeDefaultInterpolation;
+	public static ValueKeyframeInterpolation keyframeDefaultModelInterpolation;
+	public static ValueKeyframeInterpolation pathDefaultInterpolation;
 	public static ValueInt editorPreviewSizeMode;
 	public static ValueInt editorPreviewCustomWidth;
 	public static ValueInt editorPreviewCustomHeight;
 	public static ValueFloat editorPreviewResolutionScale;
 	public static ValueBoolean editorClipAutoName;
+	public static ValueBoolean editorClipTypeLabels;
 	public static ValueBoolean editorShowBlueCamera;
 	public static ValueString editorCml2Migration;
 
@@ -227,12 +273,17 @@ public class BBSSettings {
 	public static ValueInt recordingTransformOverlays;
 	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
+	public static ValueInt recordingCameraPreviewFutureCount;
 	/** Whether a moving world item gets a corrective clip every N ticks; off, only its spawn and its changes are recorded. */
 	public static ValueBoolean recordingItemPositionCorrection;
 	public static ValueInt recordingItemPositionCorrectionTicks;
 
 	/** Actor natural limb swing and emoticon/BOBJ animations pause with the film timeline. */
 	public static ValueBoolean replayActorPauseAnimations;
+	public static ValueBoolean replayHud;
+	public static ValueInt replayContextOptions;
+	public static ValueInt replayHudPosition;
+	public static ValueBoolean replayHudDisplayName;
 	/** Paused actor emoticon/BOBJ forms keep looping run/walk instead of settling to idle. */
 	public static ValueBoolean replayActorPausedRunInPlace;
 	/** Parking the film on a swipe tick keeps repeating the actor arm swing. */
@@ -260,6 +311,7 @@ public class BBSSettings {
 	public static ValueBoolean damageControl;
 
 	public static ValueBoolean shaderCurvesEnabled;
+	public static ValueBoolean shaderCurvesAllFloats;
 
 	/** Master switch of the soft transparency path (deferred, sorted drawing of translucent forms). */
 	public static ValueBoolean irisImprovements;
@@ -324,14 +376,15 @@ public class BBSSettings {
 	private static final int NEUTRAL_SURFACE = 0x646473;
 
 	/* The three neutral surface tones, recessed to raised. Chrome that has to stay gray
-	 * regardless of the colored UI toggle uses these directly; everything else goes
-	 * through the accessors below, which swap in a factor of the primary color. */
-	public static final int SURFACE_DARKEST = Colors.A100 | 0x111115;
-	public static final int SURFACE_DARK = Colors.A100 | 0x141418;
-	public static final int SURFACE_LIGHT = Colors.A100 | 0x1a1a22;
+	 * regardless of the colored UI toggle reads them through neutralDarkest(), neutralDark()
+	 * and neutralLight(); everything else goes through the accessors below, which swap in a
+	 * factor of the primary color. Both follow the background brightness. */
+	private static final int SURFACE_DARKEST = Colors.A100 | 0x111115;
+	private static final int SURFACE_DARK = Colors.A100 | 0x141418;
+	private static final int SURFACE_LIGHT = Colors.A100 | 0x1a1a22;
 
 	/** Blue gray line drawn between one UI surface and the next. */
-	public static final int SURFACE_OUTLINE = Colors.A100 | 0x2a2a35;
+	private static final int SURFACE_OUTLINE = Colors.A100 | 0x2a2a35;
 
 	/** How far an outline steps from its surface, and the brightness it turns around at. */
 	private static final int OUTLINE_STEP = 22;
@@ -361,6 +414,17 @@ public class BBSSettings {
 
 	public static int secondaryColor(int alpha) {
 		return secondaryColor.get() | alpha;
+	}
+
+	/**
+	 * Color of the white ghost keyframe: the chosen color with the chosen opacity plus the
+	 * blink offset the renderer passes in.
+	 */
+	public static int keyframePreviewHighlight(float pulse)
+	{
+		float alpha = Math.max(0F, Math.min(1F, keyframePreviewOpacity.get() + pulse));
+
+		return Colors.setA(keyframePreviewColor.get() & Colors.RGB, alpha);
 	}
 
 	public static boolean isColoredUI() {
@@ -396,7 +460,29 @@ public class BBSSettings {
 	 * to read as dark chrome with a hint of the primary color in it, not as a colored panel.
 	 */
 	public static int surfaceTone(int neutral, float factor) {
+		return applyBackgroundBrightness(rawSurfaceTone(neutral, factor));
+	}
+
+	private static int rawSurfaceTone(int neutral, float factor) {
 		return isColoredUI() ? (Colors.mulRGB(primaryColor.get() | Colors.A100, factor)) : (neutral | Colors.A100);
+	}
+
+	/** Moves a surface tone toward black or white by the background brightness setting. */
+	public static int applyBackgroundBrightness(int color) {
+		return Colors.shade(color, backgroundBrightness == null ? 1F : backgroundBrightness.get());
+	}
+
+	/** Recessed neutral tone, the gray chrome keeps whatever the colored UI says. */
+	public static int neutralDarkest() {
+		return applyBackgroundBrightness(SURFACE_DARKEST);
+	}
+
+	public static int neutralDark() {
+		return applyBackgroundBrightness(SURFACE_DARK);
+	}
+
+	public static int neutralLight() {
+		return applyBackgroundBrightness(SURFACE_LIGHT);
 	}
 
 	/** Middle surface tone, for panel bodies, sidebars and floating panels. #141418 when neutral. */
@@ -413,12 +499,12 @@ public class BBSSettings {
 	public static int surfaceRecessed() {
 		int rgb = isColoredUI() ? (Colors.mulRGB(primaryColor.get(), 0.07F) & Colors.RGB) : (SURFACE_DARKEST & Colors.RGB);
 
-		return Colors.A100 | rgb;
+		return applyBackgroundBrightness(Colors.A100 | rgb);
 	}
 
 	/** Outline separating surfaces, so they read as distinct panes rather than one slab. */
 	public static int surfaceOutline() {
-		return surfaceTone(SURFACE_OUTLINE, 0.35F);
+		return rawSurfaceTone(SURFACE_OUTLINE, 0.35F);
 	}
 
 	/**
@@ -485,6 +571,23 @@ public class BBSSettings {
 		return keyframeDefaultInterpolation == null ? Interpolations.LINEAR : keyframeDefaultInterpolation.getInterpolation();
 	}
 
+	/** The default of a new key of the track: the keys of a form property have their own, the rest (replay) use the general one. */
+	public static IInterp getDefaultKeyframeInterpolation(KeyframeChannel<?> channel)
+	{
+		if (channel != null && channel.isModel() && keyframeDefaultModelInterpolation != null)
+		{
+			return keyframeDefaultModelInterpolation.getInterpolation();
+		}
+
+		return getDefaultKeyframeInterpolation();
+	}
+
+	/** The interpolation a new Path clip starts with, for its points and its angles. */
+	public static IInterp getDefaultPathInterpolation()
+	{
+		return pathDefaultInterpolation == null ? Interpolations.HERMITE : pathDefaultInterpolation.getInterpolation();
+	}
+
 	public static void register(SettingsBuilder builder) {
 		HashSet<String> defaultFilters = new HashSet<>();
 
@@ -513,6 +616,7 @@ public class BBSSettings {
 		primaryColor = builder.getInt("primary_color", 0xe08820).color();
 		secondaryColor = builder.getInt("secondary_color", 0x7209b7).color();
 		coloredUI = builder.getBoolean("colored_ui", false);
+		backgroundBrightness = builder.getFloat("background_brightness", 1F, 0.5F, 1.5F);
 		surfaceBlur = builder.getBoolean("surface_blur", true);
 		uiAnimations = builder.getBoolean("ui_animations", true);
 		confirmWindowClose = builder.getBoolean("confirm_window_close", true);
@@ -540,6 +644,36 @@ public class BBSSettings {
         favoriteStructures = new ValueStringKeys("favorite_structures");
         favoriteStructures.invisible();
         builder.register(favoriteStructures);
+        favoriteVideos = new ValueStringKeys("favorite_videos");
+        favoriteVideos.invisible();
+        builder.register(favoriteVideos);
+        favoriteModels = new ValueStringKeys("favorite_models");
+        favoriteModels.invisible();
+        builder.register(favoriteModels);
+        favoriteFonts = new ValueStringKeys("favorite_fonts");
+        favoriteFonts.invisible();
+        builder.register(favoriteFonts);
+        favoriteBiomes = new ValueStringKeys("favorite_biomes");
+        favoriteBiomes.invisible();
+        builder.register(favoriteBiomes);
+        favoriteModelForms = new ValueStringKeys("favorite_model_forms");
+        favoriteModelForms.invisible();
+        builder.register(favoriteModelForms);
+        favoritePoses = new ValueStringKeys("favorite_poses");
+        favoritePoses.invisible();
+        builder.register(favoritePoses);
+        favoritePresets = new ValueStringKeys("favorite_presets");
+        favoritePresets.invisible();
+        builder.register(favoritePresets);
+        favoriteItems = new ValueStringKeys("favorite_items");
+        favoriteItems.invisible();
+        builder.register(favoriteItems);
+        favoriteBlocks = new ValueStringKeys("favorite_blocks");
+        favoriteBlocks.invisible();
+        builder.register(favoriteBlocks);
+        favoriteParticles = new ValueStringKeys("favorite_particles");
+        favoriteParticles.invisible();
+        builder.register(favoriteParticles);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override
@@ -563,6 +697,12 @@ public class BBSSettings {
 		fov = builder.getFloat("fov", 40, 0, 180);
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
+		previewEquipment = builder.getBoolean("preview_equipment", true);
+		uiFont = builder.getString("ui_font", "");
+		uiFontSize = builder.getFloat("ui_font_size", 1F, 0.25F, 4F);
+		worldGammaOverride = builder.getBoolean("world_gamma_override", false);
+		worldGammaPercent = builder.getDouble("world_gamma_percent", 100D, 0D, 1500D);
+		worldSunPathRotation = builder.getFloat("world_sun_path_rotation", 0F, -180F, 180F);
 		modelPreviewMode = builder.getInt("model_preview_mode", MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_CLASSIC, MODEL_PREVIEW_OPTIMIZED);
 		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
         poseBoneMarks = new ValueBoneMarks("pose_bone_marks");
@@ -571,6 +711,7 @@ public class BBSSettings {
         poseBonesFilterMarked = builder.getBoolean("pose_bones_filter_marked", false);
         poseBonesFilterMarked.invisible();
 		uniformScale = builder.getBoolean("uniform_scale", false);
+		morphingAutoMorph = builder.getBoolean("auto_morph", true);
 		clickSound = builder.getBoolean("click_sound", true);
 		autoSpectatorInEditors = builder.getBoolean("auto_spectator_in_editors", true);
 		editorTrackLines = builder.getBoolean("track_lines", true);
@@ -578,9 +719,16 @@ public class BBSSettings {
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
         editorTrackOpacity = builder.getFloat("track_opacity", 0.65F, 0F, 1F);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
+		keyframePreviewColor = builder.getInt("keyframe_preview_color", Colors.RGB).color();
+		keyframePreviewOpacity = builder.getFloat("keyframe_preview_opacity", 0.5F, 0F, 1F);
+		textureDefaultPath = builder.getRL("texture_default_path", null);
 		keyframeDefaultInterpolationEnabled = builder.getBoolean("keyframe_default_interpolation_enabled", false);
 		keyframeDefaultInterpolation = new ValueKeyframeInterpolation("keyframe_default_interpolation", 0);
 		builder.register(keyframeDefaultInterpolation);
+		keyframeDefaultModelInterpolation = new ValueKeyframeInterpolation("keyframe_default_model_interpolation", 0);
+		builder.register(keyframeDefaultModelInterpolation);
+		pathDefaultInterpolation = new ValueKeyframeInterpolation("path_default_interpolation", ValueKeyframeInterpolation.indexOf(Interpolations.HERMITE));
+		builder.register(pathDefaultInterpolation);
 		favoriteColors = new ValueColors("favorite_colors");
 		recentColors = new ValueColors("recent_colors");
 		disabledSheets = new ValueStringKeys("disabled_sheets");
@@ -589,6 +737,7 @@ public class BBSSettings {
 		builder.register(recentColors);
 		builder.register(disabledSheets);
 		editorClipAutoName = builder.getBoolean("clip_auto_name", true);
+		editorClipTypeLabels = builder.getBoolean("clip_type_labels", false);
 
 		builder.category("gizmos");
 		builder.register(ikDebug = new ValueIKDebug("ik_debug"));
@@ -605,6 +754,7 @@ public class BBSSettings {
 		gizmoKeepScreenSize = builder.getBoolean("gizmo_keep_screen_size", true);
 		gizmoKeepScreenSizeMin = builder.getFloat("gizmo_keep_screen_size_min", 0.5F, 0F, 10F);
 		gizmoFlipAxes = builder.getBoolean("gizmo_flip_axes", true);
+		disablePivotTransform = builder.getBoolean("disable_pivot_transform", false);
 		gizmoYAxisHorizontal = builder.getBoolean("gizmo_y_axis_horizontal", true);
 		gizmoShowTranslate = builder.getBoolean("gizmo_show_translate", true);
 		gizmoShowScale = builder.getBoolean("gizmo_show_scale", true);
@@ -621,6 +771,8 @@ public class BBSSettings {
 		gizmoDefaultMode = builder.getInt("gizmo_default_mode", 3, 0, 4);
 		gizmoTranslateSpeed = builder.getInt("gizmo_translate_speed", 5, 1, 20);
 		builder.register(editorGizmoToolbar = new ValueGizmoToolbar("gizmo_toolbar"));
+		/* 2.2 starts horizontal; 3.0 keeps its column unless asked */
+		editorGizmoToolbarHorizontal = builder.getBoolean("gizmo_toolbar_horizontal", false);
 		editorScreenClipGizmo = builder.getBoolean("screen_clip_gizmo", true);
 		builder.register(editorFormGizmoToolbar = new ValueFormEditorGizmoToolbar("form_gizmo_toolbar"));
 		hideInactiveHandles = builder.getBoolean("gizmo_hide_inactive_handles", true);
@@ -656,6 +808,7 @@ public class BBSSettings {
 		chromaSkyEnabled = builder.getBoolean("enabled", false);
 		chromaSkyColor = builder.getInt("color", Colors.A75).color();
 		chromaSkyTerrain = builder.getBoolean("terrain", true);
+		chromaSkyModelBlocks = builder.getBoolean("model_blocks", false);
 		chromaSkyClouds = builder.getBoolean("clouds", true);
 		chromaSkyBillboard = builder.getFloat("billboard", 0F, 0F, 256F);
 
@@ -682,19 +835,32 @@ public class BBSSettings {
 		duration = builder.getInt("duration", 30, 1, 1000);
 		editorJump = builder.getInt("jump", 5, 1, 1000);
 		editorLoop = builder.getBoolean("loop", false);
+		realtimeKeyframes = builder.getBoolean("realtime_keyframes", false);
+		usingInMemoryClipboard = builder.getBoolean("using_in_memory_clipboard", false);
+		editorImportMode = builder.getInt("import_mode", 0, 0, 1);
+		editorMuteRenderAudioClips = builder.getBoolean("mute_render_audio_clips", false);
+		editorFilmStatusIcons = builder.getBoolean("film_status_icons", true);
 		editorGuidesColor = builder.getInt("guides_color", 0xcccc0000).colorAlpha();
 		editorRuleOfThirds = builder.getBoolean("rule_of_thirds", false);
 		editorCenterLines = builder.getBoolean("center_lines", false);
 		editorCrosshair = builder.getBoolean("crosshair", false);
+		editorSafeMargins = builder.getBoolean("safe_margins", false);
+		editorSafeMarginsColor = builder.getInt("safe_margins_color", 0xcccc0000).colorAlpha();
 		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);
 		editorFlightFreeLook = builder.getBoolean("flight_free_look", false);
 		editorRotation2 = builder.getBoolean("rotation_2", false);
 		editorOrbitMovementRequiresFlight = builder.getBoolean("orbit_movement_requires_flight", true);
+		editorOrbitRestrictToViewport = builder.getBoolean("orbit_restrict_to_viewport", false);
+		editorOrbitSmoothTransition = builder.getBoolean("orbit_smooth_transition", false);
+		editorOrbitTransitionDuration = builder.getFloat("orbit_transition_duration", 1.25F, 0.1F, 10F);
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
 		builder.register(editorLayoutSettings = new ValueEditorLayout("layout"));
 		builder.register(editorOnionSkin = new ValueOnionSkin("onion_skin"));
+		builder.register(editorViewportToolbar = new ValueViewportToolbar("viewport_toolbar"));
+		editorFilmOverlayVisible = builder.getBoolean("film_overlay_visible", true);
+		editorFilmOverlayVisible.invisible();
 		editorSnapToMarkers = builder.getBoolean("snap_to_markers", false);
 		editorClipPreview = builder.getBoolean("clip_preview", true);
 		editorRewind = builder.getBoolean("rewind", true);
@@ -717,6 +883,7 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		recordingCameraPreviewFutureCount = builder.getInt("camera_preview_future_count", 3, 1, 8);
 		recordingItemPositionCorrection = builder.getBoolean("item_position_correction", false);
 		recordingItemPositionCorrectionTicks = builder.getInt("item_position_correction_ticks", 10, 2, 200);
 		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
@@ -741,16 +908,26 @@ public class BBSSettings {
 		framebufferEmission = builder.getBoolean("framebuffer_emission", true);
 		framebufferPbrFormatFallback = builder.getInt("framebuffer_pbr_format_fallback", 0, 0, 1);
 
+		builder.category("timeline_toolbar");
+		editorTimelineToolbar = builder.getBoolean("enabled", true);
+		builder.register(timelineToolbarDocks = new ValueTimelineToolbarDocks("docks"));
+		timelineToolbarDocks.invisible();
+
 		builder.category("variables");
 		variablesRemoveGroupDeletesVariables = builder.getBoolean("remove_group_deletes_variables", true);
 
 		builder.category("replays");
 		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);
+		replayHud = builder.getBoolean("replay_hud", false);
+		replayContextOptions = builder.getInt("compacted_options", 0, 0, 2);
+		replayHudPosition = builder.getInt("replay_hud_position", 0, 0, 3);
+		replayHudDisplayName = builder.getBoolean("replay_hud_display_name", true);
 		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
 		replayActorPausedSwipeLoop = builder.getBoolean("actor_paused_swipe_loop", false);
 		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);
 		replayActorDamageAnimation = builder.getBoolean("actor_damage_animation", true);
 		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
+		replayMarkedBonesOnly = builder.getBoolean("replay_marked_bones_only", false);
 		replaySprintParticles = builder.getBoolean("replay_sprint_particles", true);
 		replayStepSound = builder.getBoolean("replay_step_sound", false);
 		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
@@ -768,6 +945,7 @@ public class BBSSettings {
 
 		builder.category("shader_curves");
 		shaderCurvesEnabled = builder.getBoolean("enabled", true);
+		shaderCurvesAllFloats = builder.getBoolean("all_floats", true);
 
 		builder.category("iris_improvements");
 		irisImprovements = builder.getBoolean("enabled", true);
@@ -880,27 +1058,27 @@ public class BBSSettings {
 
 	public static int chromeSurface()
 	{
-		return surface(SURFACE_CHROME);
+		return applyBackgroundBrightness(surface(SURFACE_CHROME));
 	}
 
 	public static int baseSurface()
 	{
-		return surface(SURFACE_BASE);
+		return applyBackgroundBrightness(surface(SURFACE_BASE));
 	}
 
 	public static int raisedSurface()
 	{
-		return surface(SURFACE_RAISED);
+		return applyBackgroundBrightness(surface(SURFACE_RAISED));
 	}
 
 	public static int deepSurface()
 	{
-		return surface(SURFACE_DEEP);
+		return applyBackgroundBrightness(surface(SURFACE_DEEP));
 	}
 
 	public static int sunkenSurface()
 	{
-		return surface(SURFACE_SUNKEN);
+		return applyBackgroundBrightness(surface(SURFACE_SUNKEN));
 	}
 
 	public static int dividerColor()

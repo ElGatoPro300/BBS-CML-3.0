@@ -533,12 +533,10 @@ final class ModelFormShellPass
         boolean deferAll = translucent && !inPassMask;
         Predicate<OutlineGeometryStyle> later = GlintElementViews.both(deferAll ? (style) -> true : OutlineGeometryStyle::luminous, limit);
         boolean solid = solidLimbs;
-        /* A luminous contour with no requested halo stays sharp instead of acquiring the pack's automatic bloom and antialiasing. */
-        boolean crisp = shells.hasLuminous() && !shells.hasGlow();
 
         Consumer<Runnable> pose = poseOf(model);
 
-        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && pose != null && (shells.hasLuminous() || deferAll) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || deferAll || crisp))
+        if (VanillaFormColorPass.usesPack() && !SoftReplay.isPostComposite() && pose != null && (shells.hasLuminous() || deferAll) && canDrawAfterPack() && (!OutlineGeometryRenderer.packEmission() || deferAll))
         {
             PoseStack copy = SoftFlatDraw.copyOf(stack);
             ShapeKeys frozen = keys.copy();

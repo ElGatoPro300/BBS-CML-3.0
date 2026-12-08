@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.library;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.forms.FormFavorites;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.ui.forms.UIFormList;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
@@ -155,6 +157,11 @@ public class UIFormLibraryGrid extends UIElement
                 String origin = font.limitToWidth(this.list.categoryPath(entry.category()), TILE_W - 6);
 
                 context.batcher.textCard(origin, x + 3, y + TILE_H - 11, Colors.LIGHTEST_GRAY, Colors.A75);
+            }
+
+            if (FormFavorites.isFavorite(entry.form()))
+            {
+                context.batcher.icon(Icons.FIVE_STAR, Colors.YELLOW | Colors.A100, x + TILE_W - 3, y + 3, 1F, 0F);
             }
 
             context.batcher.unclip(context);

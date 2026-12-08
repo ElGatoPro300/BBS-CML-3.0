@@ -39,6 +39,11 @@ public class UIActionList extends UIList<ContextAction>
 
         element.render(context, context.batcher.getFont(), x, y, this.area.w, h, hover, selected);
 
+        if (element.separatorBefore && i > 0)
+        {
+            context.batcher.box(x + 2, y, x + this.area.w - 2, y + 1, 0x22ffffff);
+        }
+
         if (hover && element.tooltip != null)
         {
             this.hoveredTooltipAction = element;

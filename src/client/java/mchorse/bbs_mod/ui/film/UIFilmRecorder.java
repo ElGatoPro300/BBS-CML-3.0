@@ -36,6 +36,11 @@ public class UIFilmRecorder extends UIElement
 
     public boolean resetReplays = true;
 
+    /** Runs after a recording that reached its end; a manual cancel or an error drops it. */
+    public Runnable onFinish;
+    /** Least wait before the recording begins, so the entities and assets have time to load. */
+    public long warmupMs;
+
     private boolean preparing;
     private long startRecordingAtMs;
     private long recordingStartTimeMs;
@@ -195,7 +200,7 @@ public class UIFilmRecorder extends UIElement
         this.pendingHeight = h;
 
         float delaySeconds = Math.max(0F, BBSSettings.videoSettings.delay.get());
-        long delayMs = (long) (delaySeconds * 1000F);
+        long delayMs = Math.max((long) (delaySeconds * 1000F), this.warmupMs);
 
         if (delayMs > 0)
         {
@@ -248,9 +253,31 @@ public class UIFilmRecorder extends UIElement
         }
     }
 
+    /** The user gave up: whatever was queued after this recording is dropped too. */
+    public void cancel()
+    {
+        this.stop();
+    }
+
+    /** The recording reached its end: the next one, if any, starts on the next tick. */
+    private void finish()
+    {
+        Runnable next = this.onFinish;
+
+        this.stop();
+
+        if (next != null)
+        {
+            this.getUIContext().render.postRunnable(next);
+        }
+    }
+
     public void stop()
     {
         UIContext context = this.getUIContext();
+
+        this.onFinish = null;
+        this.warmupMs = 0L;
 
         context.render.postRunnable(this.exportOverlay::removeFromParent);
 
@@ -319,7 +346,7 @@ public class UIFilmRecorder extends UIElement
         {
             if (this.recordingStartTimeMs > 0L)
             {
-                this.stop();
+                this.finish();
             }
 
             return;
@@ -327,7 +354,7 @@ public class UIFilmRecorder extends UIElement
 
         if (!this.isRunning() || ticks >= this.end)
         {
-            this.stop();
+            this.finish();
         }
     }
 }

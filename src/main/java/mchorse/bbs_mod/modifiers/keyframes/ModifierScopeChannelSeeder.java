@@ -181,10 +181,8 @@ public final class ModifierScopeChannelSeeder
     @SuppressWarnings("unchecked")
     private static KeyframeChannel<Float> formChannel(ModifierKeyframeMaps maps, String instanceId)
     {
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
         return (KeyframeChannel<Float>) maps.getOrCreate(
-            ModifierKeyframePaths.scopeFormPath(instanceId, bank),
+            ModifierKeyframePaths.scopeFormPath(instanceId),
             KeyframeFactories.FLOAT
         );
     }
@@ -192,10 +190,8 @@ public final class ModifierScopeChannelSeeder
     @SuppressWarnings("unchecked")
     private static KeyframeChannel<Float> limbChannel(ModifierKeyframeMaps maps, String instanceId)
     {
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
         return (KeyframeChannel<Float>) maps.getOrCreate(
-            ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
+            ModifierKeyframePaths.scopeLimbPath(instanceId),
             KeyframeFactories.FLOAT
         );
     }
@@ -203,10 +199,8 @@ public final class ModifierScopeChannelSeeder
     @SuppressWarnings("unchecked")
     private static KeyframeChannel<Float> replayChannel(ModifierKeyframeMaps maps, String instanceId)
     {
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
         return (KeyframeChannel<Float>) maps.getOrCreate(
-            ModifierKeyframePaths.scopeReplayPath(instanceId, bank),
+            ModifierKeyframePaths.scopeReplayPath(instanceId),
             KeyframeFactories.FLOAT
         );
     }
@@ -296,11 +290,9 @@ public final class ModifierScopeChannelSeeder
     {
         Set<Float> ticks = new HashSet<>();
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
         for (String paramId : dopeParams(type))
         {
-            KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId));
+            KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.path(instanceId, paramId));
 
             if (channel == null || channel.isEmpty())
             {

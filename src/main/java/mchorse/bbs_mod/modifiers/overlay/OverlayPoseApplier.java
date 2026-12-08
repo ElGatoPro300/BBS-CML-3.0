@@ -4,7 +4,6 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
@@ -88,7 +87,6 @@ public final class OverlayPoseApplier
         private final String instanceId;
         private final ModifierKeyframeMaps maps;
         private final ModifierKeyframeContext context;
-        private final ModifierKeyframeBank bank;
         private final Set<String> targets;
         private final float tick;
         private final String prefix;
@@ -101,7 +99,6 @@ public final class OverlayPoseApplier
             this.instanceId = overlay.instanceId.get();
             this.maps = maps;
             this.context = context;
-            this.bank = maps.getActiveBank(this.instanceId);
             this.targets = overlay.targetFilter.targets.get();
             this.tick = tick;
             this.prefix = prefix;
@@ -136,7 +133,7 @@ public final class OverlayPoseApplier
                 return;
             }
 
-            KeyframeChannel<?> channel = OverlayPoseTracks.channelOf(this.maps, this.instanceId, this.bank, this.prefix + LimbTarget.SELF_SEGMENT);
+            KeyframeChannel<?> channel = OverlayPoseTracks.channelOf(this.maps, this.instanceId, this.prefix + LimbTarget.SELF_SEGMENT);
             Object sample = channel == null ? null : channel.interpolate(this.tick);
 
             if (!(sample instanceof Pose base))
@@ -152,7 +149,7 @@ public final class OverlayPoseApplier
 
         private void bone(Pose pose, String bone, float weight, List<LimbVariableId> rules)
         {
-            KeyframeChannel<?> channel = OverlayPoseTracks.channelOf(this.maps, this.instanceId, this.bank, this.prefix + LimbTarget.boneId(bone));
+            KeyframeChannel<?> channel = OverlayPoseTracks.channelOf(this.maps, this.instanceId, this.prefix + LimbTarget.boneId(bone));
             Object sample = channel == null ? null : channel.interpolate(this.tick);
             PoseTransform track = sample instanceof PoseTransform keyed ? keyed : null;
 

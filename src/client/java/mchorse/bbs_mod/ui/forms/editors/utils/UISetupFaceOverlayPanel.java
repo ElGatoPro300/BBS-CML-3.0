@@ -1,13 +1,10 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
@@ -51,17 +48,11 @@ public class UISetupFaceOverlayPanel extends UIOverlayPanel
 
     private void pickModel()
     {
-        UIListOverlayPanel list = new UIListOverlayPanel(UIKeys.FORMS_EDITOR_MODEL_MODELS, (m) ->
+        UIModelOverlayPanel.open(this.getContext(), this.model, (m) ->
         {
             this.model = m;
             this.eyesRig.label = IKey.constant(m);
         });
-
-        list.addValues(BBSModClient.getModels().getAvailableKeys());
-        list.list.list.sort();
-        list.setValue(this.model);
-
-        UIOverlay.addOverlay(this.getContext(), list);
     }
 
     @Override

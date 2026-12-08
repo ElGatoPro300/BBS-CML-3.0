@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.overrides;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -201,8 +200,6 @@ public final class ModifierParamResolver
 
     private static String path(ModifierKeyframeMaps maps, String instanceId, String paramId)
     {
-        ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(instanceId);
-
-        return ModifierKeyframePaths.path(instanceId, bank, paramId);
+        return ModifierKeyframePaths.path(instanceId, paramId);
     }
 }

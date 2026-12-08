@@ -61,27 +61,6 @@ public final class ModifierKeyframeColumnSync
     }
 
     /**
-     * Move dope keys at {@code fromTick} except {@code excludeParamId} (the
-     * sheet already being shifted by {@code setTickBy}).
-     */
-    public static void moveOtherDopeParams(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        IModifierType type,
-        String excludeParamId,
-        float fromTick,
-        float diff
-    )
-    {
-        moveDopeParamsExcept(
-            maps, instanceId, type, fromTick, diff,
-            excludeParamId == null || excludeParamId.isEmpty()
-                ? Set.of()
-                : Set.of(excludeParamId)
-        );
-    }
-
-    /**
      * Move dope column keys at {@code fromTick} by {@code diff}, skipping params
      * already in the multi-selection (those are shifted by {@code setTickBy} —
      * moving them here would double-apply the delta).
@@ -100,7 +79,6 @@ public final class ModifierKeyframeColumnSync
             return;
         }
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         float toTick = fromTick + diff;
         Set<String> skip = excludeParamIds == null ? Set.of() : excludeParamIds;
 
@@ -111,7 +89,7 @@ public final class ModifierKeyframeColumnSync
                 continue;
             }
 
-            moveKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), fromTick, toTick);
+            moveKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, paramId)), fromTick, toTick);
         }
     }
 
@@ -133,10 +111,8 @@ public final class ModifierKeyframeColumnSync
             return;
         }
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
         coalesceKeep(
-            maps.get(ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM)),
+            maps.get(ModifierKeyframePaths.path(instanceId, PACKAGE_PARAM)),
             toTick,
             keepPackage
         );
@@ -144,7 +120,7 @@ public final class ModifierKeyframeColumnSync
         for (String paramId : dopeParams(type))
         {
             coalesceKeep(
-                maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)),
+                maps.get(ModifierKeyframePaths.path(instanceId, paramId)),
                 toTick,
                 null
             );
@@ -163,11 +139,9 @@ public final class ModifierKeyframeColumnSync
             return;
         }
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
         for (String paramId : dopeParams(type))
         {
-            removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), tick);
+            removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, paramId)), tick);
         }
     }
 
@@ -200,17 +174,15 @@ public final class ModifierKeyframeColumnSync
             return;
         }
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
         for (String paramId : dopeParams(type))
         {
-            if (hasKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), tick))
+            if (hasKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, paramId)), tick))
             {
                 return;
             }
         }
 
-        removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM)), tick);
+        removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, PACKAGE_PARAM)), tick);
     }
 
     /**
@@ -239,8 +211,7 @@ public final class ModifierKeyframeColumnSync
             return false;
         }
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        String path = ModifierKeyframePaths.path(instanceId, bank, paramId);
+        String path = ModifierKeyframePaths.path(instanceId, paramId);
         @SuppressWarnings({"rawtypes", "unchecked"})
         KeyframeChannel channel = maps.getOrCreate(path, factoryValue.getFactory());
 
@@ -317,8 +288,6 @@ public final class ModifierKeyframeColumnSync
         float tick
     )
     {
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
         for (String paramId : dopeParams(type))
         {
             BaseValue field = modifier.get(paramId);
@@ -328,7 +297,7 @@ public final class ModifierKeyframeColumnSync
                 continue;
             }
 
-            String path = ModifierKeyframePaths.path(instanceId, bank, paramId);
+            String path = ModifierKeyframePaths.path(instanceId, paramId);
             KeyframeChannel channel = maps.getOrCreate(path, factoryValue.getFactory());
 
             if (channel == null || hasKeyAt(channel, tick))

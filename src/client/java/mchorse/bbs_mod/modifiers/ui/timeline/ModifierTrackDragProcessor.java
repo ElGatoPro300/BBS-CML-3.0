@@ -148,11 +148,6 @@ public final class ModifierTrackDragProcessor
         return !this.draggingId.isEmpty();
     }
 
-    public String getDraggingId()
-    {
-        return this.draggingId;
-    }
-
     /**
      * Highlight index (concat index, or index inside the region), or -1.
      */

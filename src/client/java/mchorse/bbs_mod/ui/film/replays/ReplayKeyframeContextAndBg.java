@@ -8,7 +8,6 @@ import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -163,6 +162,11 @@ final class ReplayKeyframeContextAndBg
 
         PoseTrackMenus.add(menu, editor.keyframeEditor.view.getDopeSheet(), clicked, editor::updateChannelsList);
 
+        if (clicked != null)
+        {
+            menu.action(Icons.FONT, UIKeys.FILM_REPLAY_RENAME_SHEET, () -> ReplayTrackActions.rename(editor, clicked));
+        }
+
         Form sheetForm = clicked != null && clicked.property != null ? FormUtils.getForm(clicked.property) : null;
 
         if (sheetForm instanceof ModelForm modelForm)
@@ -172,33 +176,63 @@ final class ReplayKeyframeContextAndBg
 
         if (editor.keyframeEditor.view.getGraph() instanceof UIKeyframeDopeSheet)
         {
-            menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () ->
-            {
-                Set<String> disabledSet = ReplayChannelSheetBuilder.normalizeDisabledFilters(BBSSettings.disabledSheets.get());
-                Map<String, Integer> keyToColor = new HashMap<>();
-
-                for (UIKeyframeSheet sheet : editor.keyframeEditor.view.getGraph().getSheets())
-                {
-                    String k = ReplayChannelSheetBuilder.filterKey(sheet);
-                    keyToColor.put(k, sheet.color);
-                }
-
-                UIKeyframeSheetFilterOverlayPanel panel = new UIKeyframeSheetFilterOverlayPanel(
-                    disabledSet,
-                    keys,
-                    keyToColor,
-                    filterLabels
-                );
-
-                UIOverlay.addOverlay(editor.getContext(), panel, 240, 0.9F);
-
-                panel.onClose(e ->
-                {
-                    BBSSettings.disabledSheets.set(disabledSet);
-                    editor.updateChannelsList();
-                });
-            });
+            menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () -> openTrackFilter(editor, keys, filterLabels));
         }
+    }
+
+    static void openTrackFilter(UIReplaysEditor editor, Set<String> keys, Map<String, IKey> filterLabels)
+    {
+        if (editor.keyframeEditor == null)
+        {
+            return;
+        }
+
+        Set<String> disabledSet = ReplayChannelSheetBuilder.normalizeDisabledFilters(BBSSettings.disabledSheets.get());
+        Map<String, Integer> keyToColor = new HashMap<>();
+
+        for (UIKeyframeSheet sheet : editor.keyframeEditor.view.getGraph().getSheets())
+        {
+            keyToColor.put(ReplayChannelSheetBuilder.filterKey(sheet), sheet.color);
+        }
+
+        UIKeyframeSheetFilterOverlayPanel panel = new UIKeyframeSheetFilterOverlayPanel(disabledSet, keys, keyToColor, filterLabels);
+
+        UIOverlay.addOverlay(editor.getContext(), panel, 240, 0.9F);
+
+        panel.onClose((e) ->
+        {
+            BBSSettings.disabledSheets.set(disabledSet);
+            editor.updateChannelsList();
+        });
+    }
+
+    static void openAnimationToKeyframes(UIReplaysEditor editor, UIFilmPanel filmPanel, UIKeyframeSheet sheet, ModelForm modelForm)
+    {
+        ModelInstance model = ModelFormRenderer.getModel(modelForm);
+
+        if (model == null)
+        {
+            return;
+        }
+
+        UIOverlay.addOverlay(editor.getContext(), new UIAnimationToPoseOverlayPanel((animationKey, onlyKeyframes, length, step) ->
+        {
+            int current = filmPanel.getCursor();
+            IEntity entity = filmPanel.getController().getCurrentEntity();
+
+            UIReplaysEditorUtils.animationToPoseKeyframes(editor.keyframeEditor, sheet, modelForm, entity, current, animationKey, onlyKeyframes, length, step);
+        }, modelForm, sheet), 560, 340);
+    }
+
+    /** The model whose animations can be turned into keyframes of the track, or null. */
+    static ModelForm getAnimatedForm(UIKeyframeSheet sheet)
+    {
+        if (sheet == null || sheet.property == null || sheet.channel.getFactory() != KeyframeFactories.POSE || !StringUtils.fileName(sheet.id).equals("pose"))
+        {
+            return null;
+        }
+
+        return FormUtils.getForm(sheet.property) instanceof ModelForm modelForm ? modelForm : null;
     }
 
     private static void addModelFormActions(
@@ -216,59 +250,12 @@ final class ReplayKeyframeContextAndBg
             && sheet.channel.getFactory() == KeyframeFactories.POSE
             && StringUtils.fileName(sheet.id).equals("pose"))
         {
-            menu.action(Icons.POSE, UIKeys.FILM_REPLAY_CONTEXT_ANIMATION_TO_KEYFRAMES, () ->
-            {
-                ModelInstance model = ModelFormRenderer.getModel(modelForm);
-
-                if (model != null)
-                {
-                    UIOverlay.addOverlay(
-                        editor.getContext(),
-                        new UIAnimationToPoseOverlayPanel(
-                            (animationKey, onlyKeyframes, length, step) ->
-                            {
-                                int current = filmPanel.getCursor();
-                                IEntity entity = filmPanel.getController().getCurrentEntity();
-
-                                UIReplaysEditorUtils.animationToPoseKeyframes(
-                                    editor.keyframeEditor,
-                                    sheet,
-                                    modelForm,
-                                    entity,
-                                    current,
-                                    animationKey,
-                                    onlyKeyframes,
-                                    length,
-                                    step
-                                );
-                            },
-                            modelForm,
-                            sheet
-                        ),
-                        200,
-                        197
-                    );
-                }
-            });
+            menu.action(Icons.POSE, UIKeys.FILM_REPLAY_CONTEXT_ANIMATION_TO_KEYFRAMES, () -> openAnimationToKeyframes(editor, filmPanel, sheet, modelForm));
         }
 
-        boolean isPoseTrack = sheet != null
-            && sheet.channel.getFactory() == KeyframeFactories.POSE
-            && PerLimbService.isPoseName(StringUtils.fileName(sheet.id));
-
-        boolean limbTracksOn = sheetForm instanceof ModelForm m && m.boneTracks.get();
-
-        if (!category.isPov() && isPoseTrack && sheet.selection.hasAny() && limbTracksOn)
+        if (ReplayTrackActions.getLimbForm(editor, sheet) != null)
         {
-            ModelForm poseModelForm = sheetForm instanceof ModelForm m ? m : modelForm;
-
-            menu.action(Icons.LIMB, UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS, () ->
-            {
-                UIReplaysEditorUtils.posesToLimbTracks(replay, sheet, poseModelForm);
-
-                sheet.selection.removeSelected();
-                editor.updateChannelsList();
-            });
+            menu.action(Icons.LIMB, UIKeys.FILM_REPLAY_CONTEXT_POSES_TO_LIMBS, () -> ReplayTrackActions.posesToLimbs(editor, sheet));
         }
     }
 }

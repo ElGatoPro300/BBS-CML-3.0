@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
+import mchorse.bbs_mod.utils.shaders.ShaderMenu;
 
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -29,11 +30,16 @@ import net.irisshaders.iris.pipeline.programs.IrisProgram;
 import net.irisshaders.iris.pipeline.programs.ShaderKey;
 import net.irisshaders.iris.shaderpack.LanguageMap;
 import net.irisshaders.iris.shaderpack.ShaderPack;
+import net.irisshaders.iris.shaderpack.option.ProfileSet;
+import net.irisshaders.iris.shaderpack.option.menu.OptionMenuBooleanOptionElement;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuContainer;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuElement;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuElementScreen;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuLinkElement;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuOptionElement;
+import net.irisshaders.iris.shaderpack.option.menu.OptionMenuProfileElement;
+import net.irisshaders.iris.shaderpack.option.menu.OptionMenuStringOptionElement;
+import net.irisshaders.iris.shaderpack.option.values.OptionValues;
 import net.irisshaders.iris.shaderpack.properties.ShaderProperties;
 import net.irisshaders.iris.shadows.ShadowRenderer;
 import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
@@ -57,8 +63,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public class IrisUtils
@@ -78,6 +86,134 @@ public class IrisUtils
     public static List<String> getSliderProperties()
     {
         return properties == null ? Collections.emptyList() : properties.getSliderOptions();
+    }
+
+    public static Map<String, String> getShadersRawLanguageMap(String language)
+    {
+        if (Iris.getCurrentPack().isPresent())
+        {
+            ShaderPack shaderPack = Iris.getCurrentPack().get();
+            LanguageMap languageMap = shaderPack.getLanguageMap();
+            Map<String, String> map = new HashMap<>();
+            Map<String, String> fallback = languageMap.getTranslations("en_us");
+            Map<String, String> target = languageMap.getTranslations(language);
+
+            if (fallback != null)
+            {
+                map.putAll(fallback);
+            }
+
+            if (target != null)
+            {
+                map.putAll(target);
+            }
+
+            return map;
+        }
+
+        return Collections.emptyMap();
+    }
+
+    public static ShaderMenu buildShaderMenu()
+    {
+        Optional<ShaderPack> packOptional = Iris.getCurrentPack();
+
+        if (packOptional.isEmpty())
+        {
+            return null;
+        }
+
+        ShaderPack pack = packOptional.get();
+        OptionMenuContainer container = pack.getMenuContainer();
+
+        if (container == null || container.mainScreen == null)
+        {
+            return null;
+        }
+
+        Set<String> menuOptions = new HashSet<>();
+        ShaderMenu.Screen mainScreen = buildShaderMenuScreen(ShaderMenu.MAIN_SCREEN, container.mainScreen, menuOptions);
+        Map<String, ShaderMenu.Screen> subScreens = new LinkedHashMap<>();
+
+        for (Map.Entry<String, OptionMenuElementScreen> entry : container.subScreens.entrySet())
+        {
+            subScreens.put(entry.getKey(), buildShaderMenuScreen(entry.getKey(), entry.getValue(), menuOptions));
+        }
+
+        Set<String> curvableInMenu = new HashSet<>();
+        Set<String> curvableNotInMenu = new HashSet<>();
+
+        for (ShaderCurves.ShaderVariable variable : ShaderCurves.getVariables())
+        {
+            if (menuOptions.contains(variable.name))
+            {
+                curvableInMenu.add(variable.name);
+            }
+            else
+            {
+                curvableNotInMenu.add(variable.name);
+            }
+        }
+
+        String packName = Iris.getIrisConfig().getShaderPackName().orElse("");
+
+        return new ShaderMenu(packName, mainScreen, subScreens, curvableInMenu, curvableNotInMenu);
+    }
+
+    private static ShaderMenu.Screen buildShaderMenuScreen(String id, OptionMenuElementScreen screen, Set<String> menuOptions)
+    {
+        List<ShaderMenu.Cell> cells = new ArrayList<>();
+
+        for (OptionMenuElement element : screen.elements)
+        {
+            cells.add(buildShaderMenuCell(element, menuOptions));
+        }
+
+        return new ShaderMenu.Screen(id, screen.getColumnCount(), cells);
+    }
+
+    private static ShaderMenu.Cell buildShaderMenuCell(OptionMenuElement element, Set<String> menuOptions)
+    {
+        if (element instanceof OptionMenuLinkElement link)
+        {
+            return ShaderMenu.Cell.link(link.targetScreenId);
+        }
+
+        if (element instanceof OptionMenuProfileElement profile)
+        {
+            ProfileSet profiles = profile.profiles;
+            ProfileSet.ProfileResult result = profiles.scan(profile.options, profile.getPendingOptionValues());
+            String name = result.current.map((p) -> p.name).orElse("");
+
+            return ShaderMenu.Cell.profile(name, profiles.size());
+        }
+
+        if (element instanceof OptionMenuOptionElement option)
+        {
+            String optionId = option.optionId;
+            boolean curvable = ShaderCurves.getVariable(optionId) != null;
+            OptionValues values = option.getAppliedOptionValues();
+
+            menuOptions.add(optionId);
+
+            if (element instanceof OptionMenuBooleanOptionElement)
+            {
+                boolean current = values.getBooleanValueOrDefault(optionId);
+
+                return ShaderMenu.Cell.option(optionId, option.slider, true, curvable, Boolean.toString(current));
+            }
+
+            if (element instanceof OptionMenuStringOptionElement)
+            {
+                String current = values.getStringValueOrDefault(optionId);
+
+                return ShaderMenu.Cell.option(optionId, option.slider, false, curvable, current);
+            }
+
+            return ShaderMenu.Cell.option(optionId, option.slider, false, curvable, "");
+        }
+
+        return ShaderMenu.Cell.empty();
     }
 
     public static Map<String, String> getShadersLanguageMap(String language)

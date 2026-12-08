@@ -3,14 +3,13 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.film.clips.UIVideoClip;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIStringOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIVideoOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 
 public class UIVideoFormPanel extends UIBillboardFormPanel<VideoForm>
@@ -27,12 +26,16 @@ public class UIVideoFormPanel extends UIBillboardFormPanel<VideoForm>
         super(editor);
         this.file = new UITextbox(1000, (text) -> this.form.texture.set(text.isBlank() ? null : Link.create(text)));
         this.pick.label = UIKeys.CAMERA_PANELS_VIDEO_PICK;
-        this.pick.callback = (button) -> UIOverlay.addOverlay(this.getContext(),
-            UIStringOverlayPanel.links(UIKeys.CAMERA_PANELS_VIDEO_PICK, UIVideoClip.getVideoLinks(), (link) ->
+        this.pick.callback = (button) ->
+        {
+            UIVideoOverlayPanel panel = new UIVideoOverlayPanel(UIKeys.CAMERA_PANELS_VIDEO_PICK, (link) ->
             {
                 this.form.texture.set(link);
                 this.file.setText(link == null ? "" : link.toString());
-            }), 0.6F, 0.8F);
+            });
+
+            UIOverlay.addOverlay(this.getContext(), panel.set(this.form.texture.get()), 0.65F, 0.72F);
+        };
         this.file.tooltip(UIKeys.CAMERA_PANELS_VIDEO_PICK);
         this.playing = new UIToggle(UIKeys.CAMERA_PANELS_ENABLED, true, (button) -> this.form.playing.set(button.getValue()));
         this.loop = new UIToggle(UIKeys.CAMERA_PANELS_VIDEO_LOOP, true, (button) -> this.form.loop.set(button.getValue()));

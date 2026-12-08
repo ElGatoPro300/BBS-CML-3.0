@@ -6,18 +6,23 @@ import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.types.outlinegradient.UIOutlineGradientColors;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
-import java.util.function.BiConsumer;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -29,10 +34,11 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 {
     /** The ids of the choices of the selector, in order: the labels reuse the ones of the Geometry outline. */
     private static final String[] MODES = {"solid", "rainbow", "gradient"};
+    private static final Icon[] MODE_ICONS = {Icons.COLOR, Icons.SPHERE, Icons.FADING};
 
     public final UIColor color;
     public final UITrackpad thickness;
-    public final UICirculate mode;
+    public final UIModifierChoiceStrip mode;
     public final UITrackpad gradientScale;
     public final UITrackpad gradientAngle;
     public final UITrackpad gradientOffset;
@@ -41,6 +47,14 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     public final UIToggle deterministic;
 
     private final UIOutlineGradientColors gradientColors;
+    private final ModifierModeRows modeRows = new ModifierModeRows();
+
+    private UISection styleSection;
+    private UISection gradientSection;
+    private UIElement[] styleRows;
+    private UIElement colorRow;
+    private UIElement[] rainbowRows;
+    private boolean gradientShown;
 
     private OutlineModifier outline;
     private boolean suppressColorSync;
@@ -51,35 +65,35 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         this.color = new UIColor((c) -> this.writeColor(c)).withAlpha();
         this.color.direction(Direction.LEFT);
 
-        this.thickness = this.floatTrackpad("thickness", (m, v) -> m.thickness.set(v));
+        this.thickness = this.keyedFloat(OutlineModifier.class, "thickness", (m, v) -> m.thickness.set(v));
         this.thickness.limit(0D, OutlineStyle.MAX_THICKNESS);
 
         /* Three ways to color the outline as one choice, like the Geometry outline: the gradient is the stored mode, the rainbow stays the keyed switch */
-        this.mode = new UICirculate((b) -> this.writeMode(b.getValue()));
+        this.mode = new UIModifierChoiceStrip((b) -> this.writeMode(b.getValue()));
 
-        for (String id : MODES)
+        for (int i = 0; i < MODES.length; i++)
         {
-            this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(id));
+            this.mode.option(MODE_ICONS[i], UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(MODES[i]));
         }
 
-        this.rainbowSpeed = this.floatTrackpad("rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
+        this.rainbowSpeed = this.keyedFloat(OutlineModifier.class, "rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
         this.rainbowSpeed.limit(0D, OutlineStyle.MAX_SPEED);
 
-        this.rainbowScale = this.floatTrackpad("rainbow_scale", (m, v) -> m.rainbowScale.set(v));
+        this.rainbowScale = this.keyedFloat(OutlineModifier.class, "rainbow_scale", (m, v) -> m.rainbowScale.set(v));
         this.rainbowScale.limit(OutlineStyle.MIN_SCALE, OutlineStyle.MAX_SCALE);
 
-        this.gradientScale = this.floatTrackpad(OutlineModifier.GRADIENT_SCALE, (m, v) -> m.gradientScale.set(v));
+        this.gradientScale = this.keyedFloat(OutlineModifier.class, OutlineModifier.GRADIENT_SCALE, (m, v) -> m.gradientScale.set(v));
         /* No upper bound on the control (it would be a slider): the style takes the scale to its range */
         this.gradientScale.limit(OutlineGradient.MIN_CYCLES);
 
-        this.gradientAngle = this.floatTrackpad(OutlineModifier.GRADIENT_ANGLE, (m, v) -> m.gradientAngle.set(v));
-        this.gradientOffset = this.floatTrackpad(OutlineModifier.GRADIENT_OFFSET, (m, v) -> m.gradientOffset.set(v));
+        this.gradientAngle = this.keyedFloat(OutlineModifier.class, OutlineModifier.GRADIENT_ANGLE, (m, v) -> m.gradientAngle.set(v));
+        this.gradientOffset = this.keyedFloat(OutlineModifier.class, OutlineModifier.GRADIENT_OFFSET, (m, v) -> m.gradientOffset.set(v));
         this.gradientColors = new UIOutlineGradientColors(new UIOutlineGradientColors.Host()
         {
             @Override
             public UITrackpad trackpad(String param, Consumer<Float> stored)
             {
-                return UIOutlineModifierPanel.this.floatTrackpad(param, (m, v) -> stored.accept(v));
+                return UIOutlineModifierPanel.this.keyedFloat(OutlineModifier.class, param, (m, v) -> stored.accept(v));
             }
 
             @Override
@@ -136,52 +150,85 @@ public class UIOutlineModifierPanel extends UIModifierPanel
         this.rainbowScale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("rainbow_scale"));
         this.deterministic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_TIP.get("deterministic"));
 
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.color, "color_r", "color_g", "color_b", "color_a");
+        this.keyedParams(this.mode, "rainbow");
+        this.keyedParams(this.deterministic, "deterministic");
+
         this.mountLayout();
-    }
-
-    private UITrackpad floatTrackpad(String param, BiConsumer<OutlineModifier, Float> write)
-    {
-        UITrackpad trackpad = new UITrackpad((v) ->
-        {
-            if (this.outline == null)
-            {
-                return;
-            }
-
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeFloat(param, v.floatValue());
-            }
-            else
-            {
-                write.accept(this.outline, v.floatValue());
-            }
-        });
-
-        this.wireAnimatableTrackpad(trackpad, param);
-
-        return trackpad;
     }
 
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UIModifierSections.section(
-            "outline.style", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_SECTION, true,
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_MODE, this.mode),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS, this.thickness),
+        this.colorRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR, this.color);
+        this.rainbowRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale),
             this.deterministic
-        ));
-        this.addTypeControl(UIModifierSections.section(
+        };
+        this.styleRows = new UIElement[] {
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_MODE, this.mode),
+            this.colorRow,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS, this.thickness),
+            this.rainbowRows[0],
+            this.rainbowRows[1],
+            this.rainbowRows[2]
+        };
+        this.styleSection = UIModifierSections.section("outline.style", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_SECTION, true, this.styleRows);
+        this.addTypeControl(this.styleSection);
+        this.gradientSection = UIModifierSections.section(
             "outline.gradient", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_GRADIENT_SECTION, false,
             this.gradientColors.element(),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GRADIENT_ROW.get("scale"), this.gradientScale),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GRADIENT_ROW.get("angle"), this.gradientAngle),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GRADIENT_ROW.get("offset"), this.gradientOffset)
-        ));
+        );
+        this.addTypeControl(this.gradientSection);
+    }
+
+    @Override
+    protected boolean showsTypeControl(UIElement element)
+    {
+        return element != this.gradientSection || this.gradientShown;
+    }
+
+    /**
+     * Leaves out what the mode does not use: the gradient (stored) takes the place of the color and of the rainbow; the
+     * rainbow rows are dimmed where the keyed rainbow switch is off in a film, and left out in the form editor.
+     */
+    private void refreshModeRows()
+    {
+        if (this.outline == null || this.styleSection == null)
+        {
+            return;
+        }
+
+        int index = this.modeIndex();
+        boolean gradient = index == 2;
+        boolean keyed = this.animatableSink != null;
+        List<UIElement> rainbow = List.of(this.rainbowRows);
+
+        boolean changed = this.modeRows.layout(this.styleSection, this.styleRows, (row) ->
+        {
+            if (gradient)
+            {
+                return row != this.colorRow && !rainbow.contains(row);
+            }
+
+            return index == 1 || keyed || !rainbow.contains(row);
+        });
+        this.modeRows.dim(!gradient && index != 1, this.rainbowRows);
+
+        if (gradient != this.gradientShown)
+        {
+            this.gradientShown = gradient;
+            this.remountTypeControls();
+        }
+        else if (changed)
+        {
+            this.relayoutInspectorKeepingScroll();
+        }
     }
 
     @Override
@@ -228,6 +275,8 @@ public class UIOutlineModifierPanel extends UIModifierPanel
             this.suppressModeSync = false;
         }
 
+        this.refreshModeRows();
+
         this.gradientScale.setValue(this.read(OutlineModifier.GRADIENT_SCALE, this.outline.gradientScale.get()));
         this.gradientAngle.setValue(this.read(OutlineModifier.GRADIENT_ANGLE, this.outline.gradientAngle.get()));
         this.gradientOffset.setValue(this.read(OutlineModifier.GRADIENT_OFFSET, this.outline.gradientOffset.get()));
@@ -260,19 +309,19 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 
         this.outline.colorMode.set((index == 2 ? OutlineColorMode.GRADIENT : OutlineColorMode.SOLID).id);
 
-        if (index == 2)
+        if (index != 2)
         {
-            return;
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("rainbow", index == 1);
+            }
+            else
+            {
+                this.outline.rainbow.set(index == 1);
+            }
         }
 
-        if (this.animatableSink != null)
-        {
-            this.animatableSink.writeBoolean("rainbow", index == 1);
-        }
-        else
-        {
-            this.outline.rainbow.set(index == 1);
-        }
+        this.refreshModeRows();
     }
 
     /** Writes the four channels of a packed color through the sink, to the params that begin with {@code prefix}. */

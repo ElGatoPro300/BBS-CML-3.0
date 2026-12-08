@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.overlay;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -54,12 +53,11 @@ public final class OverlayTextureApplier
             return;
         }
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         ValueLink.Layer layer = context == ModifierKeyframeContext.ANIMATION_STATE ? ValueLink.Layer.STATE : ValueLink.Layer.REPLAY;
         float formStrength = ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, overlay.targetFilter);
         float limbStrength = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, overlay.targetFilter);
         boolean useBelow = !ModifierParamResolver.resolveBooleanHost(context, maps, instanceId, "hide_below", tick, overlay.hideBelow.get());
-        List<String> paths = trackPaths(maps, instanceId, bank);
+        List<String> paths = trackPaths(maps, instanceId);
         OverlayTextureModifier.TrackReader reader = overlay.reader(context, maps, tick, form, paths);
 
         for (String path : paths)
@@ -96,9 +94,9 @@ public final class OverlayTextureApplier
         }
     }
 
-    private static List<String> trackPaths(ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank)
+    private static List<String> trackPaths(ModifierKeyframeMaps maps, String instanceId)
     {
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
         List<String> paths = new ArrayList<>();
 
         maps.forEachPath((path) ->

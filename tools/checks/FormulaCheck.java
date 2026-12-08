@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.formula.FormulaEvaluation;
 import mchorse.bbs_mod.modifiers.formula.FormulaMath;
@@ -9,7 +10,6 @@ import mchorse.bbs_mod.modifiers.formula.ReplaceModifier;
 import mchorse.bbs_mod.modifiers.formula.ReplaceModifierType;
 import mchorse.bbs_mod.modifiers.formula.ValueFormula;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -22,11 +22,14 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierFormulaRuntime;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
+import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
+
+import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.function.ToDoubleFunction;
@@ -140,9 +143,8 @@ public class FormulaCheck
         MathModifier math = new MathModifier();
         String id = math.instanceId.get();
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
         @SuppressWarnings({"unchecked", "rawtypes"})
-        KeyframeChannel<String> channel = (KeyframeChannel) maps.getOrCreate(ModifierKeyframePaths.path(id, bank, "formula"), KeyframeFactories.FORMULA);
+        KeyframeChannel<String> channel = (KeyframeChannel) maps.getOrCreate(ModifierKeyframePaths.path(id, "formula"), KeyframeFactories.FORMULA);
 
         channel.insert(0F, "0, 0, 0");
         channel.insert(10F, "10, 20, 30");
@@ -193,7 +195,7 @@ public class FormulaCheck
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void setInterp(KeyframeChannel channel, mchorse.bbs_mod.utils.interps.IInterp interp)
+    private static void setInterp(KeyframeChannel channel, IInterp interp)
     {
         for (Object key : channel.getKeyframes())
         {
@@ -224,7 +226,7 @@ public class FormulaCheck
 
         FormulaMath.add(rotated, weights("rotate_y"), (axis, base) -> axis == 1 ? 0.5D : 0D);
 
-        check(near(rotated.getEulerRotation(new org.joml.Vector3f()).y, 0.5D), "a rotation is added in radians, as the Shake does");
+        check(near(rotated.getEulerRotation(new Vector3f()).y, 0.5D), "a rotation is added in radians, as the Shake does");
 
         Transform scaled = new Transform();
 
@@ -301,17 +303,15 @@ public class FormulaCheck
         MathModifier modifier = new MathModifier();
         String id = modifier.instanceId.get();
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
-
         check(modifier.get("formula") instanceof BaseKeyframeFactoryValue<?> && modifier.get("formula") instanceof ValueFormula, "the formula is a keyable value of the modifier");
         check(type.getDopeTrackParams().get(0).equals("formula") && type.getAnimatableParams().contains("formula"), "and the first child row of the package");
 
-        KeyframeChannel child = maps.getOrCreate(ModifierKeyframePaths.path(id, bank, "formula"), KeyframeFactories.FORMULA);
+        KeyframeChannel child = maps.getOrCreate(ModifierKeyframePaths.path(id, "formula"), KeyframeFactories.FORMULA);
 
         child.insert(10F, "1");
         ModifierKeyframeColumnSync.ensureColumnOnInsert(maps, id, modifier, type, "formula", 10F);
 
-        KeyframeChannel parent = maps.get(ModifierKeyframePaths.path(id, bank, "enabled"));
+        KeyframeChannel parent = maps.get(ModifierKeyframePaths.path(id, "enabled"));
 
         check(parent != null && parent.getKeyframes().size() == 1, "a formula key seeds its parent key");
 
@@ -329,7 +329,7 @@ public class FormulaCheck
         check(child.getKeyframes().size() == 1, "deleting the parent column deletes it");
 
         check(KeyframeFactories.FACTORIES.get("formula") == KeyframeFactories.FORMULA || registerAndCheckFactory(), "the factory is registered under its type key");
-        check(KeyframeFactories.FORMULA.fromData(new mchorse.bbs_mod.data.types.IntType(3)).isEmpty() && KeyframeFactories.FORMULA.interpolate(null, "a", "b", null, null, 0.9F).equals("a"),
+        check(KeyframeFactories.FORMULA.fromData(new IntType(3)).isEmpty() && KeyframeFactories.FORMULA.interpolate(null, "a", "b", null, null, 0.9F).equals("a"),
             "the factory reads a bad value as empty and works by steps");
     }
 

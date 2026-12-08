@@ -208,7 +208,7 @@ public interface IUIKeyframeGraph
 
         if (!hadKeyframe && keyframe != null && !sheet.channel.holdsChoices() && BBSSettings.shouldApplyDefaultKeyframeInterpolation())
         {
-            keyframe.getInterpolation().setInterp(BBSSettings.getDefaultKeyframeInterpolation());
+            keyframe.getInterpolation().setInterp(BBSSettings.getDefaultKeyframeInterpolation(sheet.channel));
         }
 
         if (extra != null)

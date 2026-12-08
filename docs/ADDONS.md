@@ -1,6 +1,6 @@
 # BBS CML 3.0 addon API
 
-The API version is **2**. Existing version-1 entrypoints and registration methods remain available. New facilities are additive. API version describes the supported contracts here; it does not promise compatibility with arbitrary internal classes across BBS or Minecraft releases.
+The API version is **3**. Existing version-1 and version-2 entrypoints and registration methods remain available. New facilities are additive. API version describes the supported contracts here; it does not promise compatibility with arbitrary internal classes across BBS or Minecraft releases.
 
 ## Quick start
 
@@ -178,6 +178,26 @@ Register translations before the first load with `event.l10n.registerOne(languag
 Client-only `ClientVanillaAccess` provides the client and optional player/world/camera entity, plus `execute(Runnable)` to schedule client work. These are concrete supported operations, not an unrestricted reflection bridge.
 
 Custom Values and replay channels travel through existing BBS film/form serialization when those data are synchronized. For addon-specific gameplay messages, use Fabric's typed payload registration/receivers on both sides and your own namespace. BBS does not need a second packet bus or a conflicting set of numeric packet IDs. Keep permissions and authoritative changes on the server. Define installation requirements through Fabric metadata rather than assuming another player's client has the addon.
+
+## Render, editor and settings hooks (API 3)
+
+These hooks let a rendering or editor addon work without mixins into BBS. Return `requiredApiVersion()` of 3 to fail with a clear message on an older BBS.
+
+**Form drawing.** `FormRenderEvents.BEFORE/AFTER` run around every form BBS draws. BBS restores the depth state (test, function, write mask) and the culling after the `BEFORE` and the `AFTER` listeners, so a listener that flushes a vertex consumer (vanilla render layers end with the depth test off) no longer makes the next form drawn without a render layer — a billboard, a video, a framebuffer — show through the world. Nothing is restored, and nothing is queried, for an event with no listener.
+
+**Form palette.** `RegisterFormSectionsEvent.registerExtraForm(Supplier<Form>)` adds a form at the end of BBS's own "Extra" category. The supplier runs each time the palette is built and must return a new form.
+
+**Editor viewports.** `EditorViewportEvents` has, for the film editor (`UIFilmController`) and for the form editor (`UIPickableFormRenderer`), a mouse click and a mouse release (`FILM_MOUSE_CLICKED`, `FILM_MOUSE_RELEASED`, `FORM_MOUSE_CLICKED`, `FORM_MOUSE_RELEASED`) and a frame (`FILM_FRAME`, when the film viewport draws its HUD; `FORM_FRAME`, after the form editor drew its form). A mouse listener that returns `true` consumes the click before BBS's picking and gizmo. While an actor is being controlled the film viewport does not dispatch its mouse events.
+
+**Keyframe rows.** `KeyframeSheetEvents.CREATED` runs when a `UIKeyframeSheet` is made, with its id, channel, property and bone flag set; a listener can restyle it (color, `icon(...)`).
+
+**Keyframe editors by property.** `RegisterKeyframeEditorsEvent.registerProperty(name, editor)` now chains: the last registered editor of a property name is asked first, and when it returns `null` (the property of another form with the same name) the previous one is asked, then the editor of the keyframe factory. An addon can take `color` or `intensity` for its own forms without replacing BBS's editor for everyone else.
+
+**Property application.** `FormPropertyInterceptors.register(interceptor)` (common) lets an addon apply a replay's property channel itself. The interceptor receives the played form, the channel (its id is the property path), the tick and the blend, and returns `true` when it handled the channel; BBS then skips it. It runs for every channel every frame on the side that plays the replay: keep the check cheap.
+
+**Soft transparency.** `SoftTransparencyEvents.DEFER` lets a listener forbid holding draws back right now (an addon's own shadow bake must get them at once). `SUBMIT` wraps a held draw, to carry the state of its submission to the moment it runs; BBS's own scopes wrap what the listeners return. `ENTRY_DRAW` runs right before a held draw, after BBS set its matrices, fog, depth and blending.
+
+**Settings panel.** `SettingsBuilder.category(id, icon)` gives a category of an addon's settings its own icon. `SettingsPanelEvents.BEFORE_OPTIONS/AFTER_OPTIONS` run around the building of the options of a category, with the settings owner, the category, the option list (its first child is the header), the lower-case filter and a refresh callback. Check the owner's id: category ids are only unique within one owner. Labels must use translation keys, as everywhere else.
 
 ## Experimental document ownership and delegated scalar edits
 

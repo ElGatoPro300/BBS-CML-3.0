@@ -1,17 +1,18 @@
 package mchorse.bbs_mod.modifiers.types.color;
 
 import mchorse.bbs_mod.modifiers.color.ColorAlphaModifier;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 /** Inspector of {@link ColorAlphaModifier}: the opacity and whether it multiplies the one the form has or sets it. */
 public class UIColorAlphaModifierPanel extends UIColorModifierPanel<ColorAlphaModifier>
 {
     public final UITrackpad alpha;
-    public final UICirculate mode;
+    public final UIModifierChoiceStrip mode;
 
     public UIColorAlphaModifierPanel()
     {
@@ -19,15 +20,15 @@ public class UIColorAlphaModifierPanel extends UIColorModifierPanel<ColorAlphaMo
 
         this.alpha = this.floatTrackpad("alpha", (m, v) -> m.alpha.set(v));
         this.alpha.limit(0D, 1D);
-        this.mode = new UICirculate((b) ->
+        this.mode = new UIModifierChoiceStrip((b) ->
         {
             if (this.color != null)
             {
                 this.color.mode.set(b.getValue() == 1 ? "set" : "multiply");
             }
         });
-        this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_MULTIPLY);
-        this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_REPLACE);
+        this.mode.option(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_MULTIPLY);
+        this.mode.option(Icons.EXCHANGE, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_REPLACE);
 
         /* A tip on every option */
         this.alpha.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.alpha"));

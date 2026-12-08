@@ -137,6 +137,7 @@
         "PovOverlayCaptureInvoker",
         "PovLightmapMixin",
         "PovFogMixin",
+        "ChromaSkyFogMixin",
         "PovGameEffectsMixin",
         "PovWorldOverlayMixin",
         "iris.PovEffectUniformsMixin",

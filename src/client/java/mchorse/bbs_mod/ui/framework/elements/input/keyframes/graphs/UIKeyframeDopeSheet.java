@@ -160,6 +160,18 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return this.keyframes;
     }
 
+    /** Whether the track has a row: it is not inside something folded. */
+    public boolean isRowVisible(UIKeyframeSheet sheet)
+    {
+        return this.hierarchy.isVisible(sheet);
+    }
+
+    /** A ghost keyframe on a track, to show where one would land. */
+    public void renderPreviewKeyframe(UIContext context, UIKeyframeSheet sheet, double tick, int color)
+    {
+        this.graphRenderer.renderPreviewKeyframe(context, sheet, tick, color);
+    }
+
     public int getCollabRowY(float row)
     {
         return this.getDopeSheetY() + Math.round(row * (float) this.trackHeight);
@@ -227,6 +239,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     public void removeAllSheets()
     {
+        this.keyframes.getInteractions().cancel();
         this.elements.clear();
         this.sheets.clear();
         this.hierarchy.clearPoseState();
@@ -249,6 +262,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     public void replaceElements(List<UIKeyframeElement> elements)
     {
+        this.keyframes.getInteractions().cancel();
         this.elements.clear();
         this.sheets.clear();
 

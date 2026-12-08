@@ -51,10 +51,10 @@ public class SelectionCardChrome
         }
         else
         {
-            this.paintSurface(context, area.x, area.y, area.ex(), area.ey(), BBSSettings.SURFACE_LIGHT);
+            this.paintSurface(context, area.x, area.y, area.ex(), area.ey(), BBSSettings.neutralLight());
         }
 
-        context.batcher.outline(area.x, area.y, area.ex(), area.ey(), BBSSettings.outlineFor(BBSSettings.SURFACE_LIGHT));
+        context.batcher.outline(area.x, area.y, area.ex(), area.ey(), BBSSettings.outlineFor(BBSSettings.neutralLight()));
     }
 
     /** The search field's chrome, drawn around both the icon and the text area. */
@@ -80,13 +80,13 @@ public class SelectionCardChrome
         }
         else
         {
-            this.paintSurface(context, area.x + 1, y, area.ex() - 1, ey, BBSSettings.SURFACE_DARKEST);
+            this.paintSurface(context, area.x + 1, y, area.ex() - 1, ey, BBSSettings.neutralDarkest());
         }
 
         /* Down to the card's floor rather than the actions column's, which the column
          * resizer shortens to fit its rows and leaves the seam hanging */
         context.batcher.box(actions.area.ex(), y, actions.area.ex() + 1, ey,
-            BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
+            BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
     }
 
 }

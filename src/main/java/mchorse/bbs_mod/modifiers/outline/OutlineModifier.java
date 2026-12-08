@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierColor;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
@@ -92,10 +93,9 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
         return OutlineScreenGradient.of(
             this.gradientStops.resolve(id, keyContext, maps, tick),
             /* The scale is in half cycles, as in the Geometry outline: with the two default colors at 0 and 0.5, a scale of 1 shows them once */
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, GRADIENT_SCALE, tick, this.gradientScale.get()) * 0.5F,
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, GRADIENT_ANGLE, tick, this.gradientAngle.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, GRADIENT_OFFSET, tick, this.gradientOffset.get())
-        );
+            this.keyedFloat(keyContext, maps, GRADIENT_SCALE, tick, this.gradientScale.get()) * 0.5F,
+            this.keyedFloat(keyContext, maps, GRADIENT_ANGLE, tick, this.gradientAngle.get()),
+            this.keyedFloat(keyContext, maps, GRADIENT_OFFSET, tick, this.gradientOffset.get()));
     }
 
     @Override
@@ -107,25 +107,12 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     /** The stored color, packed ARGB. */
     public int getColor()
     {
-        return pack(this.colorR.get(), this.colorG.get(), this.colorB.get(), this.colorA.get());
+        return ModifierColor.pack(this.colorR, this.colorG, this.colorB, this.colorA);
     }
 
     public void setColor(int argb)
     {
-        this.colorA.set((argb >>> 24 & 255) / 255F);
-        this.colorR.set((argb >> 16 & 255) / 255F);
-        this.colorG.set((argb >> 8 & 255) / 255F);
-        this.colorB.set((argb & 255) / 255F);
-    }
-
-    private static int pack(float r, float g, float b, float a)
-    {
-        return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
-    }
-
-    private static int channel(float value)
-    {
-        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
+        ModifierColor.set(argb, this.colorR, this.colorG, this.colorB, this.colorA);
     }
 
     /**
@@ -136,21 +123,16 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     {
         String id = this.instanceId.get();
         ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
-        int keyed = pack(
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_r", tick, this.colorR.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_g", tick, this.colorG.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_b", tick, this.colorB.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "color_a", tick, this.colorA.get())
-        );
+        int keyed = this.keyedColor(keyContext, maps, "color_", tick, this.colorR, this.colorG, this.colorB, this.colorA);
 
         return OutlineStyle.of(
             ModifierParamResolver.resolveColor(overrides, id, "color", keyed),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "thickness", tick, this.thickness.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "rainbow", tick, this.rainbow.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_speed", tick, this.rainbowSpeed.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "rainbow_scale", tick, this.rainbowScale.get()),
+            this.keyedFloat(keyContext, maps, "thickness", tick, this.thickness.get()),
+            this.keyedFlag(keyContext, maps, "rainbow", tick, this.rainbow.get()),
+            this.keyedFloat(keyContext, maps, "rainbow_speed", tick, this.rainbowSpeed.get()),
+            this.keyedFloat(keyContext, maps, "rainbow_scale", tick, this.rainbowScale.get()),
             tick,
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "deterministic", tick, this.deterministic.get()),
+            this.keyedFlag(keyContext, maps, "deterministic", tick, this.deterministic.get()),
             this.resolveGradient(keyContext, maps, tick)
         );
     }
@@ -158,9 +140,7 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
     @Override
     public void contributeOutline(OutlineTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
-            env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()
-        );
+        boolean enabled = !this.isMuted() && this.keyedFlag(env, "enabled", this.enabled.get());
 
         if (!enabled)
         {

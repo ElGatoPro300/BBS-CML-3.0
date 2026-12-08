@@ -269,7 +269,9 @@ public final class MobEffectDraw
         boolean[] depthOnly = {false};
         GlProgram[] effect = new GlProgram[1];
 
-        this.setupLayerHijack(draw, picking, translucent, bound, depthOnly, effect);
+        MobPbrIntensity intensity = new MobPbrIntensity(this.host.form());
+
+        this.setupLayerHijack(draw, picking, translucent, bound, depthOnly, effect, intensity);
 
         try (CustomVertexConsumerProvider.LayerScope pickScope = picking != null
             ? consumers.withLayerState(BBSShaders.pickerModelsPipeline, null, null, false)
@@ -285,6 +287,8 @@ public final class MobEffectDraw
         }
         finally
         {
+            intensity.close();
+
             /* Gives the alpha of the buffer back (a color effect closes it) and closes the second attachment, with or without a pack */
             FramebufferEmission.afterDraw();
 
@@ -309,7 +313,7 @@ public final class MobEffectDraw
         GlStateManager._enableDepthTest();
     }
 
-    private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, GlProgram[] effect)
+    private void setupLayerHijack(MobDrawSpec draw, FormRenderingContext picking, boolean translucent, boolean[] bound, boolean[] depthOnly, GlProgram[] effect, MobPbrIntensity intensity)
     {
         if (picking != null)
         {
@@ -346,6 +350,9 @@ public final class MobEffectDraw
             {
                 GlStateManager._enableBlend();
             }
+
+            /* The program the layer ended up with takes the intensity of the form */
+            intensity.apply(effect[0] != null ? effect[0] : BBSRendering.getImmediateProgram(layer.pipeline()));
 
             if (translucent)
             {

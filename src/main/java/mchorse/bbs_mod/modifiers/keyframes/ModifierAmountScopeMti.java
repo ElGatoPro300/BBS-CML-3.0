@@ -61,8 +61,7 @@ public final class ModifierAmountScopeMti
             return classicProduct(context, maps, instanceId, tick, amountFallback, filter, form);
         }
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        String amountPath = ModifierKeyframePaths.path(instanceId, bank, "amount");
+        String amountPath = ModifierKeyframePaths.path(instanceId, "amount");
         KeyframeChannel raw = maps.get(amountPath);
 
         if (raw == null || raw.isEmpty())
@@ -79,7 +78,7 @@ public final class ModifierAmountScopeMti
         }
 
         float amountA = floatValue(segment.a.getValue(), amountFallback);
-        float scopeA = scopeAt(context, maps, instanceId, bank, segment.a.getTick(), filter, form);
+        float scopeA = scopeAt(context, maps, instanceId, segment.a.getTick(), filter, form);
         float productA = amountA * scopeA;
 
         if (segment.isSame())
@@ -88,7 +87,7 @@ public final class ModifierAmountScopeMti
         }
 
         float amountB = floatValue(segment.b.getValue(), amountFallback);
-        float scopeB = scopeAt(context, maps, instanceId, bank, segment.b.getTick(), filter, form);
+        float scopeB = scopeAt(context, maps, instanceId, segment.b.getTick(), filter, form);
         float productB = amountB * scopeB;
 
         segment.setup(tick);
@@ -115,19 +114,16 @@ public final class ModifierAmountScopeMti
         boolean form
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
         float amount = ModifierKeyframeResolver.resolveFloat(
             context,
             maps,
-            ModifierKeyframePaths.path(instanceId, bank, "amount"),
+            ModifierKeyframePaths.path(instanceId, "amount"),
             tick,
             amountFallback
         );
         float scope = form
-            ? ModifierScopeWeights.resolveForm(context, maps, instanceId, bank, tick, filter)
-            : ModifierScopeWeights.resolveLimb(context, maps, instanceId, bank, tick, filter);
+            ? ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, filter)
+            : ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, filter);
 
         return amount * scope;
     }
@@ -136,15 +132,14 @@ public final class ModifierAmountScopeMti
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         String instanceId,
-        ModifierKeyframeBank bank,
         float tick,
         ModifierTargetFilter filter,
         boolean form
     )
     {
         return form
-            ? ModifierScopeWeights.resolveForm(context, maps, instanceId, bank, tick, filter)
-            : ModifierScopeWeights.resolveLimb(context, maps, instanceId, bank, tick, filter);
+            ? ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, filter)
+            : ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, filter);
     }
 
     private static float floatValue(Float value, float fallback)

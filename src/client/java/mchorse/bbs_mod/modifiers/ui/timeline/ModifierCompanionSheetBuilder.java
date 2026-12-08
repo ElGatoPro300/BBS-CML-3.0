@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
@@ -43,17 +42,16 @@ final class ModifierCompanionSheetBuilder
     )
     {
         String instanceId = modInstance.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         ModifierScope scope = modInstance.targetFilter.getScope();
         List<UIKeyframeSheet> maskChildren = new ArrayList<>();
         List<UIKeyframeSheet> limbChildren = new ArrayList<>();
 
         if (scope != ModifierScope.CLIP)
         {
-            appendScopeWeightSheets(maskChildren, maps, instanceId, bank, type, color);
+            appendScopeWeightSheets(maskChildren, maps, instanceId, type, color);
         }
 
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
         Set<String> maskIds = collectMaskIds(type, maps, prefix);
 
         for (ModifierTransformComponent component : ModifierTransformComponent.ALL)
@@ -65,7 +63,7 @@ final class ModifierCompanionSheetBuilder
 
             UIKeyframeSheet sheet = ModifierKeyframeSheetBuilder.createFloatSheet(
                 maps,
-                ModifierKeyframePaths.maskPath(instanceId, bank, component.id),
+                ModifierKeyframePaths.maskPath(instanceId, component.id),
                 maskTrackTitle(component.id),
                 color
             );
@@ -84,7 +82,7 @@ final class ModifierCompanionSheetBuilder
         {
             UIKeyframeSheet sheet = ModifierKeyframeSheetBuilder.createFloatSheet(
                 maps,
-                ModifierKeyframePaths.maskPath(instanceId, bank, componentId),
+                ModifierKeyframePaths.maskPath(instanceId, componentId),
                 maskTrackTitle(componentId),
                 color
             );
@@ -97,7 +95,7 @@ final class ModifierCompanionSheetBuilder
 
         /* Selected limbs + keyed orphans — empty channels stay editable. */
         List<String> limbPaths = new ArrayList<>(ModifierTargetWeights.collectCandidatePaths(
-            modInstance.targetFilter.targets.get(), maps, instanceId, bank
+            modInstance.targetFilter.targets.get(), maps, instanceId
         ));
 
         Collections.sort(limbPaths);
@@ -106,7 +104,7 @@ final class ModifierCompanionSheetBuilder
         {
             UIKeyframeSheet sheet = ModifierKeyframeSheetBuilder.createFloatSheet(
                 maps,
-                ModifierKeyframePaths.targetPath(instanceId, bank, limbPath),
+                ModifierKeyframePaths.targetPath(instanceId, limbPath),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                     UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS,
                     IKey.constant(ModifierLimbTargetLabels.label(form, limbPath, ModifierKeyframeSheetBuilder.selfLabelOf(modInstance)))
@@ -158,7 +156,6 @@ final class ModifierCompanionSheetBuilder
         List<UIKeyframeSheet> out,
         ModifierKeyframeMaps maps,
         String instanceId,
-        ModifierKeyframeBank bank,
         IModifierType type,
         int color
     )
@@ -170,7 +167,7 @@ final class ModifierCompanionSheetBuilder
 
         UIKeyframeSheet scopeForm = ModifierKeyframeSheetBuilder.createFloatSheet(
             maps,
-            ModifierKeyframePaths.scopeFormPath(instanceId, bank),
+            ModifierKeyframePaths.scopeFormPath(instanceId),
             UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
                 UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
                 UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM
@@ -179,7 +176,7 @@ final class ModifierCompanionSheetBuilder
         );
         UIKeyframeSheet scopeLimb = ModifierKeyframeSheetBuilder.createFloatSheet(
             maps,
-            ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
+            ModifierKeyframePaths.scopeLimbPath(instanceId),
             UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
                 UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
                 UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB
@@ -188,7 +185,7 @@ final class ModifierCompanionSheetBuilder
         );
         UIKeyframeSheet scopeReplay = !type.supportsScope(ModifierScope.REPLAY) ? null : ModifierKeyframeSheetBuilder.createFloatSheet(
             maps,
-            ModifierKeyframePaths.scopeReplayPath(instanceId, bank),
+            ModifierKeyframePaths.scopeReplayPath(instanceId),
             UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
                 UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
                 UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_REPLAY

@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
@@ -47,7 +46,6 @@ public final class ModifierChannelOverlay
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         String instanceId,
-        ModifierKeyframeBank bank,
         float tick,
         ModifierTargetFilter filter
     )
@@ -61,7 +59,7 @@ public final class ModifierChannelOverlay
 
         if (scope == ModifierScope.REPLAY)
         {
-            return ModifierScopeWeights.resolveReplay(context, maps, instanceId, bank, tick, filter);
+            return ModifierScopeWeights.resolveReplay(context, maps, instanceId, tick, filter);
         }
 
         if (scope == ModifierScope.CLIP)
@@ -225,9 +223,6 @@ public final class ModifierChannelOverlay
         }
 
         String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
         boolean enabled = !shake.isMuted() && ModifierParamResolver.resolveBooleanHost(
             context, maps, instanceId, "enabled", tick, shake.enabled.get()
         );
@@ -255,7 +250,7 @@ public final class ModifierChannelOverlay
             context, maps, instanceId, "amount", tick, shake.amount.get()
         );
         float scopeMul = resolveScopeStrengthMul(
-            context, maps, instanceId, bank, tick, shake.targetFilter
+            context, maps, instanceId, tick, shake.targetFilter
         );
         float strength = amount * envelope * scopeMul;
 

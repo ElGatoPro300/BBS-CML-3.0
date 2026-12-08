@@ -15,6 +15,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
@@ -43,6 +44,9 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
     public final UIModelPoseEditor poseEditor;
     public final UIMobAnimationControls animationControls = new UIMobAnimationControls();
     public final UIMobExtrasSection extrasSection = new UIMobExtrasSection();
+    public UITrackpad pbrNormalIntensity;
+    public UITrackpad pbrSpecularIntensity;
+
     public UISection mobSection;
     public UISection nbtSection;
     public UISection colorSection;
@@ -97,7 +101,11 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         this.mobNBT.background().h(160);
         this.mobNBT.wrap();
 
-        UIElement mobContent = UI.column(5, 0, this.pick, this.slim, this.mobID);
+        this.pbrNormalIntensity = new UITrackpad((value) -> this.form.pbrNormalIntensity.set(value.floatValue())).limit(0, 4);
+        this.pbrSpecularIntensity = new UITrackpad((value) -> this.form.pbrSpecularIntensity.set(value.floatValue())).limit(0, 4);
+
+        UIElement mobContent = UI.column(5, 0, this.pick, this.slim, this.mobID,
+            UI.label(UIKeys.MODEL_MATERIAL_NORMAL), this.pbrNormalIntensity, UI.label(UIKeys.MODEL_MATERIAL_SPECULAR), this.pbrSpecularIntensity);
         this.mobSection = new UISection(UIKeys.FORMS_EDITORS_MOB_TITLE, mobContent);
         this.nbtSection = new UISection(UIKeys.FORMS_EDITORS_ITEM_PICKER_ITEM_NBT, this.mobNBT);
         this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color);
@@ -126,6 +134,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
     {
         this.animationControls.setForm(this.form);
         this.poseEditor.setValuePose(this.form.pose);
+        this.poseEditor.setPreviewForm(this.form);
         this.poseEditor.setPose(this.form.pose.get(), this.form.mobID.get());
         this.poseEditor.fillGroupsTree(FormUtilsClient.getRenderer(this.form).getBones(), true);
         /* The colour of a bone is drawn (a mob is drawn bone by bone for it); its lighting is not */
@@ -152,6 +161,8 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         this.extrasSection.setForm(form);
         this.slim.setValue(this.form.slim.get());
         this.color.setColor(this.form.color.get().getARGBColor());
+        this.pbrNormalIntensity.setValue(this.form.pbrNormalIntensity.get());
+        this.pbrSpecularIntensity.setValue(this.form.pbrSpecularIntensity.get());
         this.mobID.list.setCurrentScroll(this.form.mobID.get());
         this.mobNBT.setText(this.form.mobNBT.get());
     }

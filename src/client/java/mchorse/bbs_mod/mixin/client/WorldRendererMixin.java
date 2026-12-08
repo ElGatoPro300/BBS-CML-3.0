@@ -1,15 +1,18 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.ARGB;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,10 +25,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.resource.ResourceHandle;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuSampler;
-
-import org.lwjgl.opengl.GL11;
 
 @Mixin(LevelRenderer.class)
 public class WorldRendererMixin
@@ -41,6 +45,10 @@ public class WorldRendererMixin
     @Shadow
     public RenderTarget entityOutlineTarget;
 
+    @Shadow
+    @Final
+    private LevelTargetBundle targets;
+
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void bbs$resizePersistentOutlineTarget(CallbackInfo info)
     {
@@ -53,22 +61,37 @@ public class WorldRendererMixin
     {
         if (BBSRendering.isChromaSkyEnabled())
         {
-            Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
-            int argb = fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
-            Color color = Color.rgba(argb);
+            Color color = ChromaSkyRenderer.getActiveColor();
+            FramePass pass = frameGraphBuilder.addPass("bbs_chroma_sky");
+            ResourceHandle<RenderTarget> main = pass.readsAndWrites(this.targets.main);
 
-            GL11.glClearColor(color.r, color.g, color.b, 1F);
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            this.targets.main = main;
+            pass.executes(() -> RenderSystem.getDevice().createCommandEncoder().clearColorTexture(
+                main.get().getColorTexture(),
+                ARGB.colorFromFloat(1F, color.r, color.g, color.b)
+            ));
 
             info.cancel();
         }
     }
 
     @Inject(method = "addCloudsPass", at = @At("HEAD"), cancellable = true)
-    private void bbs$chromaClouds(CallbackInfo info)
+    private void bbs$chromaClouds(FrameGraphBuilder frameGraphBuilder, CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds())
         {
+            if (this.targets.clouds != null)
+            {
+                FramePass pass = frameGraphBuilder.addPass("bbs_chroma_clouds");
+                ResourceHandle<RenderTarget> clouds = pass.readsAndWrites(this.targets.clouds);
+
+                this.targets.clouds = clouds;
+                pass.executes(() -> RenderSystem.getDevice().createCommandEncoder().clearColorTexture(
+                    clouds.get().getColorTexture(),
+                    0
+                ));
+            }
+
             info.cancel();
         }
     }

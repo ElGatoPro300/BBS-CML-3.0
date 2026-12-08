@@ -57,7 +57,7 @@ public class RuleTimeStateCheck
         {
             String id = this.overlay.instanceId.get();
             KeyframeChannel<Float> channel = (KeyframeChannel<Float>) this.state.modifierKeyframes.getOrCreate(
-                ModifierKeyframePaths.path(id, this.state.modifierKeyframes.getActiveBank(id), "translate_y"), KeyframeFactories.FLOAT
+                ModifierKeyframePaths.path(id, "translate_y"), KeyframeFactories.FLOAT
             );
 
             for (int tick = 0; tick <= 120; tick++)

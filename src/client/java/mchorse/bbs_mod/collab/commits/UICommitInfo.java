@@ -91,6 +91,7 @@ public class UICommitInfo extends UIElement
     public UICommitInfo(boolean rename)
     {
         this.rename = rename;
+        this.scroll.scrollSpeed = LINE_H * 2;
         this.message = new UITextbox(FilmCommit.MAX_MESSAGE, (t) ->
         {});
         this.message.placeholder(UIKeys.COLLAB_COMMITS_MESSAGE);
@@ -104,7 +105,21 @@ public class UICommitInfo extends UIElement
             this.add(this.message, this.apply);
         }
 
+        this.updateRenameVisibility();
         this.setVisible(false);
+    }
+
+    private boolean isRenameBarVisible()
+    {
+        return this.rename && this.node != null;
+    }
+
+    private void updateRenameVisibility()
+    {
+        boolean show = this.isRenameBarVisible();
+
+        this.message.setVisible(show);
+        this.apply.setVisible(show);
     }
 
     public void show(String filmId, UICommitGraph.Node node)
@@ -122,6 +137,8 @@ public class UICommitInfo extends UIElement
             this.requestDiff();
         }
 
+        this.updateRenameVisibility();
+        this.resize();
         this.refresh();
     }
 
@@ -137,6 +154,8 @@ public class UICommitInfo extends UIElement
         this.filmId = id;
         this.working = !id.isEmpty();
         this.setVisible(this.working);
+        this.updateRenameVisibility();
+        this.resize();
         this.refresh();
     }
 
@@ -481,7 +500,7 @@ public class UICommitInfo extends UIElement
     {
         super.resize();
 
-        int footer = this.rename ? FOOTER : 0;
+        int footer = this.isRenameBarVisible() ? FOOTER : 0;
 
         this.body.set(this.area.x, this.area.y, this.area.w, Math.max(0, this.area.h - footer));
         this.updateScroll();
@@ -533,9 +552,16 @@ public class UICommitInfo extends UIElement
         context.batcher.unclip(context);
         this.scroll.renderScrollbar(context.batcher);
 
-        if (this.rename)
+        if (this.isRenameBarVisible())
         {
             context.batcher.box(this.area.x, this.area.ey() - FOOTER, this.area.ex(), this.area.ey() - FOOTER + 1, BBSSettings.dividerColor());
+
+            int outline = this.message.isFocused()
+                ? (Colors.A100 | BBSSettings.primaryColor.get())
+                : 0x38ffffff;
+
+            context.batcher.box(this.message.area.x, this.message.area.y, this.message.area.ex(), this.message.area.ey(), 0x38000000);
+            context.batcher.outline(this.message.area.x, this.message.area.y, this.message.area.ex(), this.message.area.ey(), outline);
         }
 
         super.render(context);
@@ -570,6 +596,25 @@ public class UICommitInfo extends UIElement
             context.batcher.textShadow(text, x, textY, segment.color);
             x -= 5;
         }
+    }
+
+    @Override
+    public boolean subMouseClicked(UIContext context)
+    {
+        if (context.mouseButton == 0 && this.scroll.mouseClicked(context))
+        {
+            return true;
+        }
+
+        return super.subMouseClicked(context);
+    }
+
+    @Override
+    public boolean subMouseReleased(UIContext context)
+    {
+        this.scroll.mouseReleased(context);
+
+        return super.subMouseReleased(context);
     }
 
     @Override

@@ -19,6 +19,8 @@ public class ContextAction
     public IKey keyCategory;
     public int[] keys;
     public int order = -1;
+    /** A thin line over the row, to tell the group it opens from the one before. */
+    public boolean separatorBefore;
     public boolean enabled = true;
     public boolean ellipsize;
     /** A row with no icon: the label starts near the left edge instead of after the room of the icon. */
@@ -85,6 +87,13 @@ public class ContextAction
     public ContextAction key(int... keys)
     {
         this.keys = keys;
+
+        return this;
+    }
+
+    public ContextAction separatorBefore()
+    {
+        this.separatorBefore = true;
 
         return this;
     }

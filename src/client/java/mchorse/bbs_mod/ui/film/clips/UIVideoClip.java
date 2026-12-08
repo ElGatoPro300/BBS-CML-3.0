@@ -32,7 +32,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIStringOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIVideoOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -130,7 +130,7 @@ public class UIVideoClip extends UIClip<VideoClientClip>
 
         this.pickVideo = new UIButton(UIKeys.CAMERA_PANELS_VIDEO_PICK, (b) ->
         {
-            UIStringOverlayPanel panel = UIStringOverlayPanel.links(UIKeys.CAMERA_PANELS_VIDEO_PICK, getVideoLinks(), (l) ->
+            UIVideoOverlayPanel panel = new UIVideoOverlayPanel(UIKeys.CAMERA_PANELS_VIDEO_PICK, (l) ->
             {
                 this.editor.editMultiple(this.clip.audio, (value) -> value.set(l));
 
@@ -157,7 +157,7 @@ public class UIVideoClip extends UIClip<VideoClientClip>
                 this.fillData();
             });
 
-            UIOverlay.addOverlay(this.getContext(), panel.set(this.clip.audio.get()));
+            UIOverlay.addOverlay(this.getContext(), panel.set(this.clip.audio.get()), 0.65F, 0.72F);
         });
 
         this.openFolder = new UIIcon(Icons.FOLDER, (b) ->

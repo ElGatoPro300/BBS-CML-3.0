@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.types.outlinegradient;
 
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierColor;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
 import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
@@ -224,7 +225,7 @@ public final class UIOutlineGradientColors
 
     private int rawColor(int stop)
     {
-        return pack(
+        return ModifierColor.pack(
             this.panel.read(OutlineGradientStops.paramId(stop, 0), this.stops.part(stop, 0).get()),
             this.panel.read(OutlineGradientStops.paramId(stop, 1), this.stops.part(stop, 1).get()),
             this.panel.read(OutlineGradientStops.paramId(stop, 2), this.stops.part(stop, 2).get()),
@@ -477,13 +478,4 @@ public final class UIOutlineGradientColors
         }
     }
 
-    private static int pack(float r, float g, float b, float a)
-    {
-        return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
-    }
-
-    private static int channel(float value)
-    {
-        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
-    }
 }

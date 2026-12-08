@@ -70,7 +70,7 @@ public class UIWelcomeMigrationSlide extends UIElement
         }
 
         UIUtils.playClick();
-        UIOverlay.addOverlay(context, new UICml2MigrationOverlay(), 360, 230);
+        UIOverlay.addOverlay(context, new UICml2MigrationOverlay(), UICml2MigrationOverlay.WIDTH, UICml2MigrationOverlay.HEIGHT);
     }
 
     private void skipStep()

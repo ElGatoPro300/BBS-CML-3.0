@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UIBaseTextbox;
+import mchorse.bbs_mod.ui.framework.elements.input.text.highlighting.ISyntaxHighlighter;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.Factor;
@@ -247,6 +248,17 @@ public class UITrackpad extends UIBaseTextbox
     public UITrackpad expressionBypass(BooleanSupplier bypass)
     {
         this.expressionSupport.setBypass(bypass);
+
+        return this;
+    }
+
+    /**
+     * Draws the bound expression in the colours of a highlighter while it is shown in place (opt-in: without one it
+     * keeps its single colour). An expression with an issue stays red.
+     */
+    public UITrackpad expressionHighlighter(ISyntaxHighlighter highlighter)
+    {
+        this.expressionSupport.setHighlighter(highlighter);
 
         return this;
     }

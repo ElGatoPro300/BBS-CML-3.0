@@ -8,9 +8,8 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.OrbitCamera;
 import mchorse.bbs_mod.camera.controller.OrbitCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.collab.behaviors.UIServerBehaviorsOverlayPanel;
 import mchorse.bbs_mod.collab.commits.CommitUi;
-import mchorse.bbs_mod.collab.commits.UICommitsOverlayPanel;
+import mchorse.bbs_mod.collab.ui.UICollabHubOverlayPanel;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
@@ -82,6 +81,9 @@ public class UIDashboard extends UIBaseMenu
     private UIChalkboard chalkboard;
     private final EasterEggEventHost easterEggs = new EasterEggEventHost();
 
+    /** The world this dashboard, and so every document it has open, belongs to (see {@link BBSModClient#getWorldSession()}). */
+    public final int worldSession = BBSModClient.getWorldSession();
+
     public UIDashboard()
     {
         super();
@@ -93,6 +95,16 @@ public class UIDashboard extends UIBaseMenu
         this.panels.getEvents().register(UIDashboardPanels.PanelEvent.class, (e) ->
         {
             this.orbitUI.setControl(this.panels.isFlightSupported());
+
+            /* With Restrict on, dragging only starts inside the 3D viewport of the film, not on its whole panel */
+            if (this.panels.panel instanceof UIFilmPanel film)
+            {
+                this.orbitUI.setViewport(() -> BBSSettings.editorOrbitRestrictToViewport.get() ? film.preview.getViewport() : null);
+            }
+            else
+            {
+                this.orbitUI.setViewport(null);
+            }
 
             if (this.panels.panel instanceof IFlightSupported panel)
             {
@@ -231,9 +243,14 @@ public class UIDashboard extends UIBaseMenu
         return this.easterEggs;
     }
 
+    public void openCollabHub()
+    {
+        UICollabHubOverlayPanel.openOrFocus(this.context, this, UICollabHubOverlayPanel.Tab.SESSION, "");
+    }
+
     public void openServerBehaviors()
     {
-        UIOverlay.addOverlay(this.context, new UIServerBehaviorsOverlayPanel(this), 0.84F, 0.82F);
+        UICollabHubOverlayPanel.openOrFocus(this.context, this, UICollabHubOverlayPanel.Tab.BEHAVIORS, "");
     }
 
     public void openFilmCommits()
@@ -243,7 +260,7 @@ public class UIDashboard extends UIBaseMenu
 
     public void openFilmCommits(String filmId)
     {
-        UIOverlay.addOverlay(this.context, new UICommitsOverlayPanel(filmId), 0.88F, 0.84F);
+        UICollabHubOverlayPanel.openOrFocus(this.context, this, UICollabHubOverlayPanel.Tab.COMMITS, filmId);
     }
 
     public void openUtilityPanel()

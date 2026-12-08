@@ -8,7 +8,6 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormMaterial;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.forms.states.StatePlayer;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -102,8 +101,7 @@ public class OverlayTextureCheck implements BBSAddonMod
     private static void key(ModifierKeyframeMaps maps, OverlayTextureModifier overlay, String trackId, float tick, Link link)
     {
         String id = overlay.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
-        KeyframeChannel<Link> channel = (KeyframeChannel<Link>) maps.getOrCreate(OverlayTextureTracks.pathOf(id, bank, trackId), KeyframeFactories.LINK);
+        KeyframeChannel<Link> channel = (KeyframeChannel<Link>) maps.getOrCreate(OverlayTextureTracks.pathOf(id, trackId), KeyframeFactories.LINK);
 
         channel.insert(tick, link);
     }
@@ -265,7 +263,7 @@ public class OverlayTextureCheck implements BBSAddonMod
             && "skin:head/left".equals(OverlayTextureTracks.materialName(target.material())), "the id of a material track gives its form and its name");
         check(OverlayTextureTracks.parse("self").material().isEmpty() && OverlayTextureTracks.parse("limb/head") == null, "a track id is a form or a material of one");
 
-        String path = ModifierKeyframePaths.textureTrackPath("i", ModifierKeyframeBank.COMPACT, material);
+        String path = ModifierKeyframePaths.textureTrackPath("i", material);
 
         check(ModifierKeyframePaths.isTextureTrackPath(path) && material.equals(ModifierKeyframePaths.extractTextureTrackTarget(path))
             && !ModifierKeyframePaths.isFloatCompanionPath(path) && !ModifierKeyframePaths.isPoseTrackPath(path)

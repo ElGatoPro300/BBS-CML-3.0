@@ -1,11 +1,10 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.forms.editors.utils.UITrimOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.UI;
 
 import net.minecraft.client.Minecraft;
@@ -23,8 +22,6 @@ import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import net.minecraft.world.item.equipment.trim.TrimMaterial;
 import net.minecraft.world.item.equipment.trim.TrimPattern;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -149,12 +146,12 @@ public class UIItemComponentsSection extends UIElement
 
         Registry<TrimPattern> patterns = mc.level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN);
         Registry<TrimMaterial> materials = mc.level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL);
-        List<String> ids = new ArrayList<>();
+        ArmorTrim existing = this.stack.get(DataComponents.TRIM);
+        String currentId = existing != null && existing.pattern().unwrapKey().isPresent()
+            ? existing.pattern().unwrapKey().get().identifier().toString()
+            : "";
 
-        patterns.keySet().forEach((id) -> ids.add(id.toString()));
-        ids.sort(String::compareToIgnoreCase);
-
-        UIListOverlayPanel overlay = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_ITEM_TRIM_PATTERN, (value) ->
+        UITrimOverlayPanel.openPattern(this.getContext(), patterns, currentId, (value) ->
         {
             Identifier id = Identifier.tryParse(value);
             Holder<TrimPattern> patternEntry = id == null ? null : patterns.get(id).orElse(null);
@@ -164,9 +161,9 @@ public class UIItemComponentsSection extends UIElement
                 return;
             }
 
-            ArmorTrim existing = this.stack.get(DataComponents.TRIM);
-            Holder<TrimMaterial> materialEntry = existing != null
-                ? existing.material()
+            ArmorTrim currentTrim = this.stack.get(DataComponents.TRIM);
+            Holder<TrimMaterial> materialEntry = currentTrim != null
+                ? currentTrim.material()
                 : materials.listElements().findFirst().orElse(null);
 
             if (materialEntry != null)
@@ -177,17 +174,6 @@ public class UIItemComponentsSection extends UIElement
                 this.commit(updated);
             }
         });
-
-        overlay.addValues(ids);
-
-        ArmorTrim existing = this.stack.get(DataComponents.TRIM);
-
-        if (existing != null && existing.pattern().unwrapKey().isPresent())
-        {
-            overlay.setValue(existing.pattern().unwrapKey().get().identifier().toString());
-        }
-
-        UIOverlay.addOverlay(this.getContext(), overlay, 0.35F, 0.5F);
     }
 
     private void openTrimMaterialPicker()
@@ -201,12 +187,12 @@ public class UIItemComponentsSection extends UIElement
 
         Registry<TrimPattern> patterns = mc.level.registryAccess().lookupOrThrow(Registries.TRIM_PATTERN);
         Registry<TrimMaterial> materials = mc.level.registryAccess().lookupOrThrow(Registries.TRIM_MATERIAL);
-        List<String> ids = new ArrayList<>();
+        ArmorTrim existing = this.stack.get(DataComponents.TRIM);
+        String currentId = existing != null && existing.material().unwrapKey().isPresent()
+            ? existing.material().unwrapKey().get().identifier().toString()
+            : "";
 
-        materials.keySet().forEach((id) -> ids.add(id.toString()));
-        ids.sort(String::compareToIgnoreCase);
-
-        UIListOverlayPanel overlay = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_ITEM_TRIM_MATERIAL, (value) ->
+        UITrimOverlayPanel.openMaterial(this.getContext(), materials, currentId, (value) ->
         {
             Identifier id = Identifier.tryParse(value);
             Holder<TrimMaterial> materialEntry = id == null ? null : materials.get(id).orElse(null);
@@ -216,9 +202,9 @@ public class UIItemComponentsSection extends UIElement
                 return;
             }
 
-            ArmorTrim existing = this.stack.get(DataComponents.TRIM);
-            Holder<TrimPattern> patternEntry = existing != null
-                ? existing.pattern()
+            ArmorTrim currentTrim = this.stack.get(DataComponents.TRIM);
+            Holder<TrimPattern> patternEntry = currentTrim != null
+                ? currentTrim.pattern()
                 : patterns.listElements().findFirst().orElse(null);
 
             if (patternEntry != null)
@@ -229,17 +215,6 @@ public class UIItemComponentsSection extends UIElement
                 this.commit(updated);
             }
         });
-
-        overlay.addValues(ids);
-
-        ArmorTrim existing = this.stack.get(DataComponents.TRIM);
-
-        if (existing != null && existing.material().unwrapKey().isPresent())
-        {
-            overlay.setValue(existing.material().unwrapKey().get().identifier().toString());
-        }
-
-        UIOverlay.addOverlay(this.getContext(), overlay, 0.35F, 0.5F);
     }
 
     private void clearArmorTrim()

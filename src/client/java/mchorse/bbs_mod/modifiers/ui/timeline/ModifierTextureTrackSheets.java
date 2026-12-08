@@ -4,7 +4,6 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierLinks;
@@ -44,16 +43,14 @@ final class ModifierTextureTrackSheets
     static void append(ModifierTrackGroup group, Modifier modifier, ModifierKeyframeMaps maps, int color, ValueEditorLayout layout, Form root)
     {
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
-        for (Map.Entry<String, Set<String>> entry : visible(modifier, maps, bank, root).entrySet())
+        for (Map.Entry<String, Set<String>> entry : visible(modifier, maps, root).entrySet())
         {
             String chain = entry.getKey();
             Form node = OverlayTextureTracks.formAt(root, chain);
 
             if (node == null)
             {
-                entry.getValue().forEach((id) -> group.add(sheet(maps, instanceId, bank, id, null, color)));
+                entry.getValue().forEach((id) -> group.add(sheet(maps, instanceId, id, null, color)));
 
                 continue;
             }
@@ -63,11 +60,11 @@ final class ModifierTextureTrackSheets
             );
 
             part.collapsed = layout != null && layout.isModifierTrackFolded(part.foldKey(), false);
-            entry.getValue().forEach((id) -> part.add(sheet(maps, instanceId, bank, id, node, color)));
+            entry.getValue().forEach((id) -> part.add(sheet(maps, instanceId, id, node, color)));
 
             if (modifier instanceof TransitionTextureModifier transition)
             {
-                part.add(blockSheet(maps, transition, bank, chain, color));
+                part.add(blockSheet(maps, transition, chain, color));
             }
 
             group.add(part);
@@ -75,13 +72,13 @@ final class ModifierTextureTrackSheets
     }
 
     /** The track ids that get a track, by the chain of their form: what the scope lists, plus every track that has keys. */
-    private static Map<String, Set<String>> visible(Modifier modifier, ModifierKeyframeMaps maps, ModifierKeyframeBank bank, Form root)
+    private static Map<String, Set<String>> visible(Modifier modifier, ModifierKeyframeMaps maps, Form root)
     {
         Map<String, Set<String>> byChain = new TreeMap<>();
 
         if (modifier.targetFilter.getScope() == ModifierScope.LIMB)
         {
-            for (String id : ModifierTargetWeights.collectCandidatePaths(modifier.targetFilter.targets.get(), maps, modifier.instanceId.get(), bank))
+            for (String id : ModifierTargetWeights.collectCandidatePaths(modifier.targetFilter.targets.get(), maps, modifier.instanceId.get()))
             {
                 LimbTarget target = LimbTarget.parse(id);
                 OverlayTextureTracks.Target track = target != null && target.isSelf() ? OverlayTextureTracks.parse(id) : null;
@@ -97,7 +94,7 @@ final class ModifierTextureTrackSheets
             addTree(byChain, root, "");
         }
 
-        String prefix = ModifierKeyframePaths.bankPrefix(modifier.instanceId.get(), bank);
+        String prefix = ModifierKeyframePaths.bankPrefix(modifier.instanceId.get());
 
         maps.forEachPath((path) ->
         {
@@ -116,7 +113,7 @@ final class ModifierTextureTrackSheets
             }
         });
 
-        String blocks = ModifierKeyframePaths.bankPrefix(modifier.instanceId.get(), bank);
+        String blocks = ModifierKeyframePaths.bankPrefix(modifier.instanceId.get());
 
         /* A form with keys of its block is listed too */
         maps.forEachPath((path) ->
@@ -136,9 +133,9 @@ final class ModifierTextureTrackSheets
     }
 
     /** The pixel block of one form: with no keys the form takes the one of the modifier, which a new key starts with. */
-    private static UIKeyframeSheet blockSheet(ModifierKeyframeMaps maps, TransitionTextureModifier modifier, ModifierKeyframeBank bank, String chain, int color)
+    private static UIKeyframeSheet blockSheet(ModifierKeyframeMaps maps, TransitionTextureModifier modifier, String chain, int color)
     {
-        String path = ModifierKeyframePaths.blockTrackPath(modifier.instanceId.get(), bank, chain + LimbTarget.SELF_SEGMENT);
+        String path = ModifierKeyframePaths.blockTrackPath(modifier.instanceId.get(), chain + LimbTarget.SELF_SEGMENT);
         ValueFloat start = new ValueFloat(path, modifier.blockSize.get(), 1F, 64F);
 
         start.setParent(modifier.blockSize);
@@ -186,9 +183,9 @@ final class ModifierTextureTrackSheets
         }
     }
 
-    private static UIKeyframeSheet sheet(ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank, String id, Form node, int color)
+    private static UIKeyframeSheet sheet(ModifierKeyframeMaps maps, String instanceId, String id, Form node, int color)
     {
-        String path = OverlayTextureTracks.pathOf(instanceId, bank, id);
+        String path = OverlayTextureTracks.pathOf(instanceId, id);
         OverlayTextureTracks.Target track = OverlayTextureTracks.parse(id);
         boolean base = track.material().isEmpty();
         KeyframeChannel<?> channel = maps.getOrCreate(path, KeyframeFactories.LINK);

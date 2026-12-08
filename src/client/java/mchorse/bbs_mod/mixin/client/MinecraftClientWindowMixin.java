@@ -36,6 +36,12 @@ public abstract class MinecraftClientWindowMixin
         BBSModClient.getWindows().closeAll();
     }
 
+    @Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;ZZ)V", at = @At("RETURN"))
+    private void bbs$leaveWorld(CallbackInfo ci)
+    {
+        BBSModClient.onWorldLeft();
+    }
+
     @Inject(method = "getMainRenderTarget", at = @At("HEAD"), cancellable = true)
     private void bbs$windowFramebuffer(CallbackInfoReturnable<RenderTarget> cir)
     {

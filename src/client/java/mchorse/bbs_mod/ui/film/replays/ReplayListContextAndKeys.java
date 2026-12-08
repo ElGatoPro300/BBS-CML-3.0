@@ -1,14 +1,18 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UINumberOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 /**
@@ -16,6 +20,10 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
  */
 final class ReplayListContextAndKeys
 {
+    /* The values of the replay context options setting */
+    private static final int OPTIONS_SEPARATED = 1;
+    private static final int OPTIONS_COMPACTED = 2;
+
     private final UIReplayList list;
     private final ReplayListActions actions;
     private final ReplayCategoryController categories;
@@ -80,6 +88,11 @@ final class ReplayListContextAndKeys
     private void populateContextMenu(ContextMenuManager menu)
     {
         Film film = this.list.panel.getData();
+        int mode = BBSSettings.replayContextOptions.get();
+        boolean separated = mode == OPTIONS_SEPARATED;
+        boolean compacted = mode == OPTIONS_COMPACTED;
+        /* The next entry opens a group, so in the separated mode it gets a line over it */
+        boolean[] divide = {false};
 
         menu.action(Icons.ADD, UIKeys.SCENE_REPLAYS_CONTEXT_ADD, this.list::addReplay);
 
@@ -102,16 +115,18 @@ final class ReplayListContextAndKeys
             menu.action(Icons.TRASH, UIKeys.SCENE_REPLAYS_CONTEXT_REMOVE_CATEGORY, () -> this.categories.removeCategory(cat));
         }
 
+        divide[0] = separated;
+
         if (this.list.hasReplaySelection())
         {
-            menu.action(Icons.COPY, UIKeys.SCENE_REPLAYS_CONTEXT_COPY, this.list::copyReplay);
+            this.entry(menu, divide, Icons.COPY, UIKeys.SCENE_REPLAYS_CONTEXT_COPY, this.list::copyReplay);
         }
 
         MapType copyReplay = Window.getClipboardMap("_CopyReplay");
 
         if (copyReplay != null)
         {
-            menu.action(Icons.PASTE, UIKeys.SCENE_REPLAYS_CONTEXT_PASTE, () -> this.list.pasteReplay(copyReplay));
+            this.entry(menu, divide, Icons.PASTE, UIKeys.SCENE_REPLAYS_CONTEXT_PASTE, () -> this.list.pasteReplay(copyReplay));
         }
 
         if (film != null)
@@ -120,36 +135,36 @@ final class ReplayListContextAndKeys
 
             if (duration > 0)
             {
-                menu.action(Icons.PLAY, UIKeys.SCENE_REPLAYS_CONTEXT_FROM_CAMERA, () -> this.actions.fromCamera(duration));
+                this.entry(menu, divide, Icons.PLAY, UIKeys.SCENE_REPLAYS_CONTEXT_FROM_CAMERA, () -> this.actions.fromCamera(duration));
             }
         }
 
-        menu.action(Icons.BLOCK, UIKeys.SCENE_REPLAYS_CONTEXT_FROM_MODEL_BLOCK, this.actions::fromModelBlock);
+        this.entry(menu, divide, Icons.BLOCK, UIKeys.SCENE_REPLAYS_CONTEXT_FROM_MODEL_BLOCK, this.actions::fromModelBlock);
 
         if (this.list.hasReplaySelection())
         {
             boolean shift = Window.isShiftPressed();
             MapType data = Window.getClipboardMap("_CopyKeyframes");
 
+            divide[0] = separated;
+
             if (film != null && this.categories.hasCategoryNames())
             {
-                menu.action(Icons.SHIFT_TO, UIKeys.SCENE_REPLAYS_CONTEXT_MOVE_TO_CATEGORY, this.categories::openMoveToCategoryContextMenu);
+                this.entry(menu, divide, Icons.SHIFT_TO, UIKeys.SCENE_REPLAYS_CONTEXT_MOVE_TO_CATEGORY, this.categories::openMoveToCategoryContextMenu);
             }
 
-            menu.action(Icons.ALL_DIRECTIONS, UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS, this.list::processReplays);
-            menu.action(Icons.TIME, UIKeys.SCENE_REPLAYS_CONTEXT_OFFSET_TIME, this.actions::offsetTimeReplays);
-
-            if (this.list.getSelectedReplays().size() > 1)
+            if (compacted)
             {
-                menu.action(Icons.MATERIAL, UIKeys.SCENE_REPLAYS_CONTEXT_RANDOM_TEXTURES, this.actions::openRandomTexturesOverlay);
+                this.entry(menu, divide, Icons.MORE, UIKeys.SCENE_REPLAYS_CONTEXT_MORE_OPTIONS, () -> this.openMoreOptions(data));
             }
-
-            if (data != null)
+            else
             {
-                menu.action(Icons.PASTE, UIKeys.SCENE_REPLAYS_CONTEXT_PASTE_KEYFRAMES, () -> this.actions.pasteToReplays(data));
+                this.addBatchOptions(menu, divide, data);
             }
 
-            menu.action(Icons.DUPE, UIKeys.SCENE_REPLAYS_CONTEXT_DUPE, () ->
+            divide[0] = separated;
+
+            this.entry(menu, divide, Icons.DUPE, UIKeys.SCENE_REPLAYS_CONTEXT_DUPE, () ->
             {
                 if (Window.isShiftPressed() || shift)
                 {
@@ -172,6 +187,43 @@ final class ReplayListContextAndKeys
                 }
             });
             menu.action(Icons.REMOVE, UIKeys.SCENE_REPLAYS_CONTEXT_REMOVE, this.list::removeReplay);
+        }
+    }
+
+    /** Process, offset the time, random textures and paste keyframes: the entries the compacted mode folds into one. */
+    private void addBatchOptions(ContextMenuManager menu, boolean[] divide, MapType keyframes)
+    {
+        this.entry(menu, divide, Icons.ALL_DIRECTIONS, UIKeys.SCENE_REPLAYS_CONTEXT_PROCESS, this.list::processReplays);
+        this.entry(menu, divide, Icons.TIME, UIKeys.SCENE_REPLAYS_CONTEXT_OFFSET_TIME, this.actions::offsetTimeReplays);
+
+        if (this.list.getSelectedReplays().size() > 1)
+        {
+            this.entry(menu, divide, Icons.MATERIAL, UIKeys.SCENE_REPLAYS_CONTEXT_RANDOM_TEXTURES, this.actions::openRandomTexturesOverlay);
+        }
+
+        if (keyframes != null)
+        {
+            this.entry(menu, divide, Icons.PASTE, UIKeys.SCENE_REPLAYS_CONTEXT_PASTE_KEYFRAMES, () -> this.actions.pasteToReplays(keyframes));
+        }
+    }
+
+    private void openMoreOptions(MapType keyframes)
+    {
+        this.list.getContext().replaceContextMenu((sub) ->
+        {
+            sub.autoKeys();
+            this.addBatchOptions(sub, new boolean[] {false}, keyframes);
+        });
+    }
+
+    private void entry(ContextMenuManager menu, boolean[] divide, Icon icon, IKey label, Runnable action)
+    {
+        ContextAction added = menu.action(icon, label, action);
+
+        if (divide[0])
+        {
+            added.separatorBefore();
+            divide[0] = false;
         }
     }
 }

@@ -26,7 +26,9 @@ public class UIOrbitCamera implements IUIElement
 
     private boolean isInsideViewport(UIContext context)
     {
-        return this.viewport == null || this.viewport.get().isInside(context);
+        Area area = this.viewport == null ? null : this.viewport.get();
+
+        return area == null || area.isInside(context);
     }
 
     public boolean canControl()

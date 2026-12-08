@@ -70,6 +70,15 @@ public class VariablesModifier extends Modifier
         return VariablesModifierType.ID;
     }
 
+    @Override
+    public void appendTrackShape(StringBuilder shape)
+    {
+        for (DeclaredVariable variable : this.variables.getAllTyped())
+        {
+            shape.append('V').append(variable.uid.get()).append(':').append(variable.name.get()).append('\n');
+        }
+    }
+
     /**
      * Formula names of one variable: {@code var.<variable>} for this
      * modifier's own rules and {@code var.<modifier>.<variable>} (the
