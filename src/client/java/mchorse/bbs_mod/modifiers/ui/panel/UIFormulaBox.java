@@ -18,6 +18,7 @@ import java.util.function.Function;
 public class UIFormulaBox extends UITextbox
 {
     private final IKey tip;
+    private final ModifierFormulaHighlighter highlighter = new ModifierFormulaHighlighter();
 
     private Function<String, ModifierFormula.Error> validator = (text) -> null;
     private Function<String, List<String>> unknown = (text) -> List.of();
@@ -58,7 +59,13 @@ public class UIFormulaBox extends UITextbox
     {
         List<String> missing = this.unknown.apply(text);
 
-        if (this.validator.apply(text) != null)
+        boolean invalid = this.validator.apply(text) != null;
+        boolean valid = !invalid && missing.isEmpty();
+
+        /* A valid formula is coloured like the particle MoLang while it is not being typed in; an invalid one stays red */
+        this.textbox.setHighlighter(valid ? this.highlighter : null);
+
+        if (invalid)
         {
             this.setColor(Colors.RED, true);
             this.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_INVALID_EXPRESSION);

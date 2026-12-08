@@ -57,6 +57,7 @@
     "key.bbs.demorph": "การเปลี่ยนรูป",
     "key.bbs.item_editor": "ตัวแก้ไขไอเทม",
     "key.bbs.open_morphing": "เปิดเมนูการเปลี่ยนรูปร่าง",
+    "key.bbs.open_quick_replays": "เปิดการเล่นซ้ำอย่างรวดเร็ว",
     "key.bbs.open_replays": "เปิดรีเพลย์ปัจจุบัน",
     "key.bbs.pause_film": "หยุดภาพยนตร์ชั่วคราว",
     "key.bbs.play_film": "เล่นภาพยนตร์",
@@ -64,5 +65,6 @@
     "key.bbs.record_replay": "บันทึกรีเพลย์ปัจจุบัน",
     "key.bbs.record_video": "บันทึกวิดิโอ",
     "key.bbs.teleport": "โทรพอร์ตไปยังรีเพลย์ปัจจุบัน",
+    "key.bbs.toggle_replay_hud": "สลับการเล่นซ้ำ HUD",
     "key.bbs.zoom": "ซูม (ปืน BBS)"
 }

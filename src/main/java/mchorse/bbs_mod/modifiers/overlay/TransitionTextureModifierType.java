@@ -21,8 +21,8 @@ public class TransitionTextureModifierType extends OverlayTextureModifierType
     private static final List<String> ORIGIN = List.of("origin_x", "origin_y", "origin_z");
     private static final List<String> FLASH_COLOR = List.of("flash_r", "flash_g", "flash_b");
     private static final List<String> DOPE_TRACKS = List.of(
-        "envelope", "mode", "reverse", "block_size", "flash", "flash_r", "flash_g", "flash_b",
-        "pbr_glow", "pbr_glow_strength", "pbr_format", "replace", "origin_x", "origin_y", "origin_z", "edge_hardness", "pose_snapshot", "origin_source", "origin_replay", "hide_below"
+        "envelope", "mode", "reverse", "block_size", "flash", "flash_r", "flash_g", "flash_b", "flash_width", "flash_hardness",
+        "pbr_glow", "pbr_glow_strength", "pbr_format", "replace", "origin_x", "origin_y", "origin_z", "edge_hardness", "wave_shape", "wave_texture", "wave_depth", "wave_rotation", "wave_width", "wave_height", "pose_snapshot", "origin_source", "origin_replay", "hide_below"
     );
     private static final List<DopeParamGroup> GROUPS = List.of(new DopeParamGroup(GROUP_FLASH_COLOR, FLASH_COLOR), new DopeParamGroup(GROUP_ORIGIN, ORIGIN));
 

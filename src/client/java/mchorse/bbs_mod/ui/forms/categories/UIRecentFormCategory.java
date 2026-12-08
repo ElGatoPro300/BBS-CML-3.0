@@ -12,6 +12,12 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 public class UIRecentFormCategory extends UIFormCategory
 {
+    @Override
+    public boolean hidesWhenEmpty()
+    {
+        return true;
+    }
+
     public UIRecentFormCategory(FormCategory category, UIFormList list)
     {
         super(category, list);

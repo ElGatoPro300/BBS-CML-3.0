@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils.presets;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -17,6 +18,7 @@ public class UICopyPasteController
     private Supplier<MapType> supplier;
     private IPaste consumer;
     private BiFunction<String, MapType, ITooltip> preview;
+    private Supplier<Form> previewForm;
 
     private Supplier<Boolean> canCopy;
     private Supplier<Boolean> canPaste;
@@ -72,6 +74,18 @@ public class UICopyPasteController
         return this.preview;
     }
 
+    public UICopyPasteController previewForm(Supplier<Form> previewForm)
+    {
+        this.previewForm = previewForm;
+
+        return this;
+    }
+
+    public Form getPreviewForm()
+    {
+        return this.previewForm == null ? null : this.previewForm.get();
+    }
+
     public Supplier<MapType> getSupplier()
     {
         return this.supplier;
@@ -115,7 +129,7 @@ public class UICopyPasteController
 
     public void openPresets(UIContext context, int mouseX, int mouseY)
     {
-        UIOverlay.addOverlay(context, new UIPresetsOverlayPanel(this, mouseX, mouseY), 240, 0.5F);
+        UIOverlay.addOverlay(context, new UIPresetsOverlayPanel(this, mouseX, mouseY), 0.66F, 0.72F);
     }
 
     public boolean canCopy()

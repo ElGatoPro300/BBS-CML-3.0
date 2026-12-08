@@ -17,12 +17,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /**
  * The walk that capabilities which collect into a per-form table share (outlines, colours): the ancestors' stacks
  * (outermost first), the form's own, then the context stack, each top to bottom, like {@link ModifierPosePlayback}.
- * Each modifier that takes part is visited with its own tick. The Variables rules are prepared once before the walk.
- * Nothing is written onto the form.
+ * Each modifier that takes part is visited with its own tick. The Variables rules are prepared once before the walk (and reused by
+ * the other walks of the same arming in the same frame, see {@link ModifierRuleHost#prepareForFrame}). Nothing is written onto the form.
  */
 public final class ModifierStackWalk
 {
@@ -50,9 +51,29 @@ public final class ModifierStackWalk
         Visitor visitor
     )
     {
+        return walkMask(form, context, maps, tick, contextModifiers, (modifier) -> relevant.test(modifier) ? 1 : 0, visitor) != 0;
+    }
+
+    /**
+     * The same walk for several capabilities at once: a modifier takes part when it has any of the bits, and each bit tells a
+     * capability it implements.
+     *
+     * @param bits the capabilities of a modifier (0: it does not take part)
+     * @return the bits of every modifier that reaches the form, together (0: nothing is visited, and no rule is prepared)
+     */
+    public static int walkMask(
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers,
+        ToIntFunction<Modifier> bits,
+        Visitor visitor
+    )
+    {
         if (!ModifiersFeatures.isEnabled() || form == null || context == null)
         {
-            return false;
+            return 0;
         }
 
         ModifierHostChain chain = form.modifierPlayback.hostChain(form);
@@ -61,28 +82,28 @@ public final class ModifierStackWalk
             owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
         );
 
-        if (!any(form, chain, split, relevant))
+        int mask = mask(form, chain, split, bits);
+
+        if (mask == 0)
         {
-            return false;
+            return 0;
         }
 
         Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
         InstanceContext instance = form.modifierPlayback.getInstance();
         List<Modifier> order = stepOrder(form, chain, split);
 
-        ModifierRuleHost.prepareForInstance(
-            maps, context, tick, ModifierEvaluationOrder.merge(owner.modifiers, contextModifiers), instance
-        );
+        ModifierRuleHost.prepareForFrame(form.modifierPlayback, maps, context, tick, owner.modifiers, contextModifiers);
 
         for (int i = 0; i < chain.depth(); i++)
         {
-            walkStack(i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(), chain.prefixFrom(i), crossesFramebuffer(chain, i), relevant, visitor, context, maps, tick, ticks, order, instance);
+            walkStack(i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(), chain.prefixFrom(i), crossesFramebuffer(chain, i), bits, visitor, context, maps, tick, ticks, order, instance);
         }
 
-        walkStack(chain.depth() > 0 ? form.modifiers.getAllTyped() : split.head(), "", false, relevant, visitor, context, maps, tick, ticks, order, instance);
-        walkStack(split.tail(), chain.prefixFrom(0), crossesFramebuffer(chain, 0), relevant, visitor, context, maps, tick, ticks, order, instance);
+        walkStack(chain.depth() > 0 ? form.modifiers.getAllTyped() : split.head(), "", false, bits, visitor, context, maps, tick, ticks, order, instance);
+        walkStack(split.tail(), chain.prefixFrom(0), crossesFramebuffer(chain, 0), bits, visitor, context, maps, tick, ticks, order, instance);
 
-        return true;
+        return mask;
     }
 
     /**
@@ -116,35 +137,29 @@ public final class ModifierStackWalk
         return order;
     }
 
-    private static boolean any(Form form, ModifierHostChain chain, ModifierEvaluationOrder.Split split, Predicate<Modifier> relevant)
+    /** @return the bits of every modifier of the stacks the walk visits, together */
+    private static int mask(Form form, ModifierHostChain chain, ModifierEvaluationOrder.Split split, ToIntFunction<Modifier> bits)
     {
-        if (any(split.head(), relevant) || any(split.tail(), relevant) || any(form.modifiers.getAllTyped(), relevant))
-        {
-            return true;
-        }
+        int mask = mask(split.head(), bits) | mask(split.tail(), bits) | mask(form.modifiers.getAllTyped(), bits);
 
         for (int i = 1; i < chain.depth(); i++)
         {
-            if (any(chain.ancestor(i).modifiers.getAllTyped(), relevant))
-            {
-                return true;
-            }
+            mask |= mask(chain.ancestor(i).modifiers.getAllTyped(), bits);
         }
 
-        return false;
+        return mask;
     }
 
-    private static boolean any(List<Modifier> stack, Predicate<Modifier> relevant)
+    private static int mask(List<Modifier> stack, ToIntFunction<Modifier> bits)
     {
+        int mask = 0;
+
         for (Modifier modifier : stack)
         {
-            if (relevant.test(modifier))
-            {
-                return true;
-            }
+            mask |= bits.applyAsInt(modifier);
         }
 
-        return false;
+        return mask;
     }
 
     /** @return whether a framebuffer form is among the ancestors from this one down to the host: what lies below it is drawn into its own target */
@@ -165,7 +180,7 @@ public final class ModifierStackWalk
         List<Modifier> stack,
         String prefix,
         boolean framebufferBoundary,
-        Predicate<Modifier> relevant,
+        ToIntFunction<Modifier> bits,
         Visitor visitor,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -177,7 +192,7 @@ public final class ModifierStackWalk
     {
         for (Modifier modifier : stack)
         {
-            if (!relevant.test(modifier))
+            if (bits.applyAsInt(modifier) == 0)
             {
                 continue;
             }

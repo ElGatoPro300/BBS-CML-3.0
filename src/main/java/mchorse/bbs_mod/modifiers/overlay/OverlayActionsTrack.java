@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.overlay;
 
 import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -20,21 +19,21 @@ public final class OverlayActionsTrack
     }
 
     /** The path of the track in the keys of the host. */
-    public static String pathOf(String instanceId, ModifierKeyframeBank bank)
+    public static String pathOf(String instanceId)
     {
-        return ModifierKeyframePaths.path(instanceId, bank, PARAM);
+        return ModifierKeyframePaths.path(instanceId, PARAM);
     }
 
     /** The channel of the track, or {@code null} when nothing has been keyed (or created) there. */
     @SuppressWarnings("unchecked")
-    public static KeyframeChannel<ActionsOverlay> channelOf(ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank)
+    public static KeyframeChannel<ActionsOverlay> channelOf(ModifierKeyframeMaps maps, String instanceId)
     {
         if (maps == null)
         {
             return null;
         }
 
-        KeyframeChannel<?> channel = maps.get(pathOf(instanceId, bank));
+        KeyframeChannel<?> channel = maps.get(pathOf(instanceId));
 
         return channel != null ? (KeyframeChannel<ActionsOverlay>) channel : null;
     }

@@ -3,7 +3,7 @@ package mchorse.bbs_mod.ui.film.replays;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
-import mchorse.bbs_mod.cubic.data.animation.AnimationPart;
+import mchorse.bbs_mod.cubic.data.animation.AnimationBakePlan;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -15,7 +15,6 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.film.ICursor;
@@ -41,7 +40,6 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -498,47 +496,15 @@ public class UIReplaysEditorUtils
         {
             keyframeEditor.view.getDopeSheet().clearSelection();
 
-            if (onlyKeyframes)
-            {
-                List<Float> list = getTicks(animation);
+            AnimationBakePlan plan = AnimationBakePlan.build(animation, onlyKeyframes, length, step);
 
-                for (float i : list)
-                {
-                    fillAnimationPose(sheet, i, model, entity, animation, tick);
-                }
-            }
-            else
+            for (float i : plan.sampleTicks)
             {
-                for (int i = 0; i < length; i += step)
-                {
-                    fillAnimationPose(sheet, i, model, entity, animation, tick);
-                }
+                fillAnimationPose(sheet, i, model, entity, animation, tick);
             }
 
             keyframeEditor.view.getDopeSheet().pickSelected();
         }
-    }
-
-    private static List<Float> getTicks(Animation animation)
-    {
-        Set<Float> integers = new HashSet<>();
-
-        for (AnimationPart value : animation.parts.values())
-        {
-            for (KeyframeChannel<MolangExpression> channel : value.channels)
-            {
-                for (Keyframe<MolangExpression> keyframe : channel.getKeyframes())
-                {
-                    integers.add(keyframe.getTick());
-                }
-            }
-        }
-
-        ArrayList<Float> ticks = new ArrayList<>(integers);
-
-        Collections.sort(ticks);
-
-        return ticks;
     }
 
     private static void fillAnimationPose(UIKeyframeSheet sheet, float i, ModelInstance model, IEntity entity, Animation animation, int current)

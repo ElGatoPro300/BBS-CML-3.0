@@ -403,6 +403,27 @@ public class ActionManager
         }
     }
 
+    /**
+     * Puts back what was changed in a world, by the playbacks and while no film was playing, without ending what follows
+     * it: later changes are still undone when it ends.
+     */
+    public void restoreDamage(ServerWorld world)
+    {
+        DamageControl playbacks = this.dc.get(world);
+
+        if (playbacks != null)
+        {
+            playbacks.restore();
+        }
+
+        DamageControl editors = this.session.get(world);
+
+        if (editors != null)
+        {
+            editors.restore();
+        }
+    }
+
     /** Starts following a world for the film editors that are open (see {@link #session}); it does nothing if it already does. */
     public void trackSession(ServerWorld world)
     {

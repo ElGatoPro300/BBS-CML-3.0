@@ -227,6 +227,20 @@ All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
 | `IChannelModifier` | `overlayFormProperties`, `replayTrackDelta` / `applyReplayTrack`, `clipTrackDelta` / `applyClipTrack` (the delta defaults to nothing; the `apply...` default is `value + delta`) | Add to form properties, or **fold** a replay track or a clip channel through the stack (an addition implements the delta, a modifier that sets or mixes the value implements `apply...`: Math, Replace). |
 | `ICopyModifier` | `applyToCopy(InstanceDrawState, ModifierEnv)` | Change how each copy of a generator (a Trail) is drawn. |
 
+* **Capabilities that collect into a per-form table** (`IColorModifier`, `IGlintModifier`, `IMaterialModifier`, `IOutlineModifier`,
+  `IOutlineGeometryModifier`) are gathered by **one walk** per form and arming in each frame (`ModifierCapabilityCollect`), and every draw
+  reads the result through `ModifierFrameTables` (client). A new capability of that kind adds its bit, its table and its field of
+  `ModifierCapabilityTables` there; it does not add a walk of its own nor a resolver of its own. The Variables rules are prepared once
+  per arming and frame (`ModifierRuleHost#prepareForFrame`) and reused by the pose walk and the capability walk.
+* **Hooks instead of `instanceof` in consumers:** `Modifier#sync(List)` (read the other modifiers of the host before a walk),
+  `Modifier#configureForForm(Form)` (defaults for the form the editor adds it to), `Modifier#appendTrackShape(StringBuilder)` (what
+  besides its parameters gives it timeline tracks), `IModifierType#hasActionsTrack()` / `#hasVariableTracks()` (extra track kinds),
+  and for colour effects `ColorModifier#shaderKind()` / `#isNeutral()`.
+* **Reading parameters:** inside a modifier use `keyedFloat`, `keyedFlag`, `keyedLink`, `keyedBlend` and `keyedColor` of `Modifier`
+  (they apply the keys and the Variables rules); a colour kept as four `color_*` floats goes through `ModifierColor`; a table
+  capability with an animatable scope uses `ModifierScopeSplit`; variables named by a lang prefix use `ExposedVariable#prefixed`;
+  a generator extends `GeneratorModifier`.
+
 * `ModifierEnv` is what the modifier is given, already resolved for it: **its own
   tick** (stack position and generator timing applied), where its keys live
   (`keyContext`, `maps`), the **instance** of the copy it runs for, and the rule
@@ -410,6 +424,17 @@ From now on, a type with several parameters that belong to **different categorie
 - Titles are localization keys in every language (`...<type>.section.<group>`).
 - Rows that appear and disappear are rebuilt inside their section (a hidden row keeps its room), only when what they show changes, and then `relayoutInspectorKeepingScroll()`.
 - Examples: `UIArrayModifierPanel`, `UITrailModifierPanel`, `UITransitionTextureModifierPanel`.
+
+## Inspector widgets of a modifier panel (found with the inspector UI series)
+
+The particle editor patterns adopted in [modifier-inspector-ui-blueprint.md](modifier-inspector-ui-blueprint.md); a new panel uses them from the start.
+
+- **Short choices are icon strips.** A choice of up to four options, each with an icon that means it, is a `UIModifierChoiceStrip` (`option(Icon, IKey)`), in `UI.labelRow` like any value. It replaces a `UICirculate` as it is (same value and callback, the panel keeps its own write) and its `.tooltip(...)` becomes the description under every option. Long or abstract lists (blend modes, PBR formats) stay `UICirculate`.
+- **Axes are colored.** Every X / Y / Z triple goes through `ModifierAxisFields.tint(x, y, z)` (red, green, blue). Do not set `textbox.setColor` by hand.
+- **Rows follow the mode.** Keep a reference to each row and lay the section out with `ModifierModeRows` (one per panel): `layout(section, order, shown)` **leaves out** rows a **stored** mode does not use (it says whether anything changed; relayout only then), `dim(true, rows...)` greys the label of rows a **keyed** mode does not use, which stay editable and keep their place. A whole section goes through `showsTypeControl(UIElement)` and `remountTypeControls()`.
+- **Sections stay short.** About seven rows at most; split by what the user is doing (see "Group the parameters of the panel").
+- **Formulas are colored.** A keyed trackpad wired with `wireAnimatableTrackpad` already gets the `ModifierFormulaHighlighter`; a formula field is a `UIFormulaBox`. Nothing to add.
+- **Say what each keyed control writes.** Trackpads wired with `wireAnimatableTrackpad` are known; every other keyed control (toggle, color, keyed choice, texture picker) is registered with `keyedParams(control, params...)`, so its section is marked when it has keys in a timeline. Do it in the helper that builds the control when there is one.
 
 ## Reference difficulty notes (catalog sketch)
 
@@ -722,7 +747,7 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 
 1. its id is in `getAnimatableParams()` and in `getDopeTrackParams()` (never `enabled`, which is the package row);
 2. the modifier has a keyable value with that id (a `BaseKeyframeFactoryValue` of the factory of the track, added with `this.add(...)` in the constructor), which is also the default a new key starts from;
-3. the channel lives at `ModifierKeyframePaths.path(instanceId, bank, paramId)` (a plain param path), not under a reserved segment (`pose/`, `mask/`, `scope/`, `targets/`, `replay/`, `var/`). The tracks under those segments are companions on purpose (`isModifierDopeSheet` leaves them out of the sync); a child row is not.
+3. the channel lives at `ModifierKeyframePaths.path(instanceId, paramId)` (a plain param path), not under a reserved segment (`pose/`, `mask/`, `scope/`, `targets/`, `replay/`, `var/`). The tracks under those segments are companions on purpose (`isModifierDopeSheet` leaves them out of the sync); a child row is not.
 
 A type whose sheet needs something the generic loop cannot give (the Action Overlay needs the owner form in its key editor) builds the sheet itself and says `showsDopeParam(modifier, id) == false`, so the generic loop does not build a second one. It is still a child row for the sync and the panels.
 
@@ -769,6 +794,7 @@ A type whose sheet needs something the generic loop cannot give (the Action Over
 | 2026-10-25 | Draw routes of a modifier that repaints a form (own program, layer replacement, queued draws) from the Enchant Glint |
 | 2026-10-27 | A modifier that changes the time of other modifiers or values (stack order, resample or hold, targets without a scope per kind) from the Step Interpolation |
 | 2026-11-01 | The time a modifier reads its own keys at: the universal `time` rule target (`readsOwnTime`), where the walks read it, order against the Step; Overlays also live in animation states |
+| 2026-12-03 | Inspector widgets of a modifier panel: icon strips, axis colors, rows by mode, short sections, colored formulas, key markers (modifier inspector UI series) |
 
 ## The clock of a live form
 
@@ -776,7 +802,7 @@ The effects of a live form (a player wearing a form, an entity with a form) read
 
 ## An effect on the wall clock and the Step Interpolation
 
-An effect that runs on the **wall clock** (the non-deterministic glint) follows a Step only through a delay: the clock is put back by how far the time of its modifier is behind the real time (`GlintPlayback#collect`), so it advances with the step while the time of the form moves. Rules: the order of the stack decides (a Step after the effect does not hold it); the real time it compares with is the **clock of the form** (the tick of the frame in a film, `LiveModifierClock#now` in a live form, never the age of the player); the same code serves every form type; and it does not pause or scrub with the film (that is the deterministic mode's job, which reads the tick of the modifier). A new effect with a wall-clock mode documents it in its table of limits.
+An effect that runs on the **wall clock** (the non-deterministic glint) follows a Step only through a delay: the clock is put back by how far the time of its modifier is behind the real time (`ModifierCapabilityCollect#collect`), so it advances with the step while the time of the form moves. Rules: the order of the stack decides (a Step after the effect does not hold it); the real time it compares with is the **clock of the form** (the tick of the frame in a film, `LiveModifierClock#now` in a live form, never the age of the player); the same code serves every form type; and it does not pause or scrub with the film (that is the deterministic mode's job, which reads the tick of the modifier). A new effect with a wall-clock mode documents it in its table of limits.
 | 2026-11-06 | Rule: a tip on every option, and a leading `*` for what depends on the shader pack (OG7a) |
 | 2026-11-15 | Render layers: the Excluded list is removed and the output layer ("Capa del contorno", role `BOTH`) is documented (OL1–OL5; design in `render-layers-output-layer-blueprint.md`) |
 | 2026-11-14 | Render layers (implemented, RL1–RL8): the role of a type, the rule (included / excluded integers, the base form is `0`), the checklist and the anti-patterns; design in `render-layers-blueprint.md` |

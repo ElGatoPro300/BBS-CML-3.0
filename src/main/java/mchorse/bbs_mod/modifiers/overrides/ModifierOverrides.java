@@ -116,11 +116,6 @@ public final class ModifierOverrides
         return members;
     }
 
-    public boolean hasSet(String owner, String id)
-    {
-        return this.sets.containsKey(key(owner, id));
-    }
-
     /**
      * Applies the set overrides of the target to the membership of one member
      * (a bone): {@code weight} is what the form default and the keys gave
@@ -184,11 +179,6 @@ public final class ModifierOverrides
     public boolean hasLink(String owner, String id)
     {
         return this.links.containsKey(key(owner, id));
-    }
-
-    public String applyLink(String owner, String id, String base)
-    {
-        return this.links.getOrDefault(key(owner, id), base);
     }
 
     /** Later overrides of this target are ignored from now on. */

@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.modifiers.types.outlinegeometry;
 
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
  * The grid of the translation, the rotation and the pivot of a gradient or of a rainbow over the model: three rows of three trackpads (x, y,
@@ -16,7 +16,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 final class UIOutlineTransformGrid
 {
     private static final String[] ROWS = {"translation", "rotation", "pivot"};
-    private static final int[] AXES = {Colors.RED, Colors.GREEN, Colors.BLUE};
 
     private final UIOutlineGeometryModifierPanel panel;
     private final String[] params;
@@ -39,7 +38,7 @@ final class UIOutlineTransformGrid
             String param = params[i];
 
             this.pads[i] = panel.floatTrackpad(param, (m, v) -> ((ValueFloat) m.get(param)).set(v));
-            this.pads[i].textbox.setColor(AXES[i % 3]);
+            ModifierAxisFields.tint(this.pads[i], i);
             this.pads[i].tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get(tipPrefix + "_" + ROWS[i / 3]));
         }
     }

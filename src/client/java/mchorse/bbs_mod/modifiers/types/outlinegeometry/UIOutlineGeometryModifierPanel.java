@@ -4,12 +4,14 @@ import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineStructureNotices;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierColor;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineFace;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryColorMode;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifierType;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryStyle;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineTextureMode;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
@@ -26,6 +28,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -41,7 +44,17 @@ import java.util.function.BiConsumer;
  */
 public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 {
-    public final UICirculate mode;
+    /** One icon per color mode, in the order of OutlineGeometryColorMode: solid, faces, rainbow, gradient. */
+    private static final Icon[] MODE_ICONS = {Icons.COLOR, Icons.SHAPES, Icons.SPHERE, Icons.FADING};
+
+    public final UIModifierChoiceStrip mode;
+
+    /* The sections of the color modes: only the one of the stored mode is mounted */
+    private UIElement rainbowSection;
+    private UIElement rainbowTransformSection;
+    private UIElement facesSection;
+    private UIElement gradientSection;
+    private OutlineGeometryColorMode shownMode;
     public final UIColor color;
     public final UITrackpad width;
     public final UITrackpad rainbowSpeed;
@@ -74,31 +87,27 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     public UIOutlineGeometryModifierPanel()
     {
         /* Not keyed: stored on the modifier in a film too */
-        this.mode = new UICirculate((b) ->
+        this.mode = new UIModifierChoiceStrip((b) ->
         {
             if (this.outline != null && !this.suppressSync)
             {
                 this.outline.colorMode.set(OutlineGeometryColorMode.values()[b.getValue()].id);
+                this.refreshModeSections();
             }
         });
 
         for (OutlineGeometryColorMode colorMode : OutlineGeometryColorMode.values())
         {
-            this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(colorMode.id));
+            this.mode.option(MODE_ICONS[colorMode.ordinal()], UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_MODE_VALUE.get(colorMode.id));
         }
 
         this.color = new UIColor((c) -> this.writeMain(c)).withAlpha();
-        this.color.direction(Direction.LEFT);
 
-        this.width = this.floatTrackpad("width", (m, v) -> m.width.set(v));
-        this.width.limit(0D, OutlineGeometryStyle.MAX_WIDTH);
+        this.width = this.keyedFloat(OutlineGeometryModifier.class, "width", (m, v) -> m.width.set(v));
 
-        this.rainbowSpeed = this.floatTrackpad("rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
-        this.rainbowSpeed.limit(0D, OutlineGeometryStyle.MAX_SPEED);
+        this.rainbowSpeed = this.keyedFloat(OutlineGeometryModifier.class, "rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
 
-        this.rainbowScale = this.floatTrackpad("rainbow_scale", (m, v) -> m.rainbowScale.set(v));
-        /* No upper bound on the control (it would be a slider): the style takes the scale to its range */
-        this.rainbowScale.limit(OutlineGeometryStyle.MIN_SCALE);
+        this.rainbowScale = this.keyedFloat(OutlineGeometryModifier.class, "rainbow_scale", (m, v) -> m.rainbowScale.set(v));
 
         /* Keyed like the other rainbow values: held between keys */
         this.rainbowGradient = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_GRADIENT_LABEL, false, (b) ->
@@ -118,7 +127,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             }
         });
 
-        this.rainbowPhase = this.floatTrackpad("rainbow_phase", (m, v) -> m.rainbowPhase.set(v));
+        this.rainbowPhase = this.keyedFloat(OutlineGeometryModifier.class, "rainbow_phase", (m, v) -> m.rainbowPhase.set(v));
 
         /* Keyed like the other rainbow values: held between keys */
         this.deterministic = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_DETERMINISTIC, true, (b) ->
@@ -154,50 +163,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
                 this.outline.minBlock.set(v.floatValue());
             }
         });
-        this.minBlock.limit(0D, OutlineGeometryStyle.MAX_MIN_BLOCK);
 
-        this.omitInner = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER, false, (b) ->
-        {
-            if (this.outline != null && !this.suppressSync)
-            {
-                this.outline.omitInner.set(b.getValue());
-            }
-        });
+        this.omitInner = this.storedToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_OMIT_INNER, false, (m, v) -> m.omitInner.set(v));
 
-        this.alphaMask = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_ALPHA_MASK, true, (b) ->
-        {
-            if (this.outline != null && !this.suppressSync)
-            {
-                this.outline.alphaMask.set(b.getValue());
-            }
-        });
+        this.alphaMask = this.storedToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_ALPHA_MASK, true, (m, v) -> m.alphaMask.set(v));
 
-        this.flatWalls = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FLAT_WALLS, true, (b) ->
-        {
-            if (this.outline != null && !this.suppressSync)
-            {
-                this.outline.flatWalls.set(b.getValue());
-            }
-        });
-
-        /* A tip on every option; the ones a shader pack changes are marked with a star in their label and say what it changes */
-        this.mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("mode"));
-        this.color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("color"));
-        this.width.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("width"));
-        this.rainbowSpeed.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_speed"));
-        this.rainbowScale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_scale"));
-        this.rainbowGradient.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_gradient"));
-        this.rainbowPhase.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_phase"));
-        this.deterministic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("deterministic"));
-        this.minBlock.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("min_block"));
-        this.omitInner.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("omit_inner"));
-        this.alphaMask.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("alpha_mask"));
-        this.flatWalls.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("flat_walls"));
-
-        for (UIColor picker : this.faces.values())
-        {
-            picker.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("face"));
-        }
+        this.flatWalls = this.storedToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FLAT_WALLS, true, (m, v) -> m.flatWalls.set(v));
 
         /* Not keyed: the mode is stored on the modifier in a film too */
         this.textureMode = new UICirculate((b) ->
@@ -213,8 +184,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.textureMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE_VALUE.get(texture.id));
         }
 
-        this.textureMix = this.floatTrackpad("texture_mix", (m, v) -> m.textureMix.set(v));
-        this.textureMix.limit(0D, 1D);
+        this.textureMix = this.keyedFloat(OutlineGeometryModifier.class, "texture_mix", (m, v) -> m.textureMix.set(v));
 
         /* The image is keyed like the texture tracks of the forms; in the form editor it is the stored one */
         this.pickTexture = new UIButton(UIKeys.FORMS_EDITORS_BILLBOARD_PICK_TEXTURE, (b) ->
@@ -239,6 +209,77 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             });
         });
 
+        this.mountTextureRow();
+
+        /* Not keyed: stored on the modifier in a film too */
+        this.luminous = this.storedToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_LUMINOUS, true, (m, v) -> m.luminous.set(v));
+        this.glow = this.keyedFloat(OutlineGeometryModifier.class, "glow", (m, v) -> m.glow.set(v));
+        this.glowRadius = this.keyedFloat(OutlineGeometryModifier.class, "glow_radius", (m, v) -> m.glowRadius.set(v));
+        this.gradient = new UIOutlineGradientEditor(this);
+        this.rainbowGrid = new UIOutlineTransformGrid(this, OutlineGeometryModifier.RAINBOW_TRANSFORM, "rainbow");
+
+        this.configureControls();
+
+        this.mountLayout();
+    }
+
+    /** The limits, tips and key markers of the controls the constructor made. */
+    private void configureControls()
+    {
+        this.color.direction(Direction.LEFT);
+        this.width.limit(0D, OutlineGeometryStyle.MAX_WIDTH);
+        this.rainbowSpeed.limit(0D, OutlineGeometryStyle.MAX_SPEED);
+
+        /* No upper bound on the control (it would be a slider): the style takes the scale to its range */
+        this.rainbowScale.limit(OutlineGeometryStyle.MIN_SCALE);
+        this.minBlock.limit(0D, OutlineGeometryStyle.MAX_MIN_BLOCK);
+
+        /* A tip on every option; the ones a shader pack changes are marked with a star in their label and say what it changes */
+        this.mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("mode"));
+        this.color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("color"));
+        this.width.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("width"));
+        this.rainbowSpeed.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_speed"));
+        this.rainbowScale.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_scale"));
+        this.rainbowGradient.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_gradient"));
+        this.rainbowPhase.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("rainbow_phase"));
+        this.deterministic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("deterministic"));
+        this.minBlock.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("min_block"));
+        this.omitInner.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("omit_inner"));
+        this.alphaMask.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("alpha_mask"));
+        this.flatWalls.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("flat_walls"));
+
+        for (UIColor picker : this.faces.values())
+        {
+            picker.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("face"));
+        }
+
+        this.textureMix.limit(0D, 1D);
+        this.textureMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture_mode"));
+        this.textureMix.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture_mix"));
+        this.pickTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture"));
+        this.glow.limit((double) OutlineGeometryStyle.MIN_GLOW, (double) OutlineGeometryStyle.MAX_GLOW);
+        this.glow.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow"));
+        this.glowRadius.limit(0D, OutlineGeometryStyle.MAX_GLOW_RADIUS);
+        this.glowRadius.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow_radius"));
+        this.luminous.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("luminous"));
+
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.color, "color_r", "color_g", "color_b", "color_a");
+        this.keyedParams(this.rainbowGradient, "rainbow_gradient");
+        this.keyedParams(this.deterministic, "deterministic");
+        this.keyedParams(this.pickTexture, OutlineGeometryModifier.TEXTURE);
+
+        for (OutlineFace face : OutlineFace.values())
+        {
+            String prefix = "face_" + face.id + "_";
+
+            this.keyedParams(this.faces.get(face), prefix + "r", prefix + "g", prefix + "b", prefix + "a");
+        }
+    }
+
+    /** The row of the image: the button that picks it and an X that goes back to the texture of the form. */
+    private void mountTextureRow()
+    {
         /* The X goes back to the texture of the form: the stored image is cleared, a keyed one gets a key with no image */
         UIIcon clearTexture = new UIIcon(Icons.CLOSE, (b) ->
         {
@@ -261,54 +302,57 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         this.pickTexture.relative(this.textureRow).xy(0, 0).w(1F, -22).h(20);
         clearTexture.relative(this.textureRow).x(1F, -20).y(0).wh(20, 20);
         this.textureRow.add(this.pickTexture, clearTexture);
+    }
 
-        this.textureMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture_mode"));
-        this.textureMix.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture_mix"));
-        this.pickTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("texture"));
-
-        /* Not keyed: stored on the modifier in a film too */
-        this.luminous = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_LUMINOUS, true, (b) ->
+    /** A toggle of a stored (not keyed) value of the modifier; nothing is written while the panel fills itself. */
+    private UIToggle storedToggle(IKey label, boolean value, BiConsumer<OutlineGeometryModifier, Boolean> write)
+    {
+        return new UIToggle(label, value, (b) ->
         {
             if (this.outline != null && !this.suppressSync)
             {
-                this.outline.luminous.set(b.getValue());
+                write.accept(this.outline, b.getValue());
             }
         });
-        this.glow = this.floatTrackpad("glow", (m, v) -> m.glow.set(v));
-        this.glow.limit((double) OutlineGeometryStyle.MIN_GLOW, (double) OutlineGeometryStyle.MAX_GLOW);
-        this.glow.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow"));
-        this.glowRadius = this.floatTrackpad("glow_radius", (m, v) -> m.glowRadius.set(v));
-        this.glowRadius.limit(0D, OutlineGeometryStyle.MAX_GLOW_RADIUS);
-        this.glowRadius.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("glow_radius"));
-        this.luminous.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("luminous"));
-        this.gradient = new UIOutlineGradientEditor(this);
-        this.rainbowGrid = new UIOutlineTransformGrid(this, OutlineGeometryModifier.RAINBOW_TRANSFORM, "rainbow");
-
-        this.mountLayout();
     }
 
+    /** For the editors of the gradient and of the rainbow transform, which live beside this panel. */
     UITrackpad floatTrackpad(String param, BiConsumer<OutlineGeometryModifier, Float> write)
     {
-        UITrackpad trackpad = new UITrackpad((v) ->
+        return this.keyedFloat(OutlineGeometryModifier.class, param, write);
+    }
+
+    @Override
+    protected boolean showsTypeControl(UIElement element)
+    {
+        if (element == this.rainbowSection || element == this.rainbowTransformSection)
         {
-            if (this.outline == null)
-            {
-                return;
-            }
+            return this.shownMode == OutlineGeometryColorMode.RAINBOW;
+        }
 
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeFloat(param, v.floatValue());
-            }
-            else
-            {
-                write.accept(this.outline, v.floatValue());
-            }
-        });
+        if (element == this.facesSection)
+        {
+            return this.shownMode == OutlineGeometryColorMode.FACES;
+        }
 
-        this.wireAnimatableTrackpad(trackpad, param);
+        if (element == this.gradientSection)
+        {
+            return this.shownMode == OutlineGeometryColorMode.GRADIENT;
+        }
 
-        return trackpad;
+        return true;
+    }
+
+    /** The color mode is stored, so the sections of the other modes are left out (as the particle editor does). */
+    private void refreshModeSections()
+    {
+        OutlineGeometryColorMode mode = this.outline == null ? null : this.outline.getColorMode();
+
+        if (mode != this.shownMode)
+        {
+            this.shownMode = mode;
+            this.remountTypeControls();
+        }
     }
 
     @Override
@@ -322,19 +366,21 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             this.luminous
         ));
 
-        UIElement[] grid = this.rainbowGrid.rows();
-        UIElement[] rainbow = new UIElement[5 + grid.length];
-
-        rainbow[0] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed);
-        rainbow[1] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale);
-        rainbow[2] = this.rainbowGradient;
-        rainbow[3] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE, this.rainbowPhase);
-        rainbow[4] = this.deterministic;
-        System.arraycopy(grid, 0, rainbow, 5, grid.length);
-
-        this.addTypeControl(UIModifierSections.section(
-            "outline_geometry.rainbow", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_SECTION, false, rainbow
-        ));
+        /* The rainbow and the transform that lays it over the model, apart: the grid alone is as tall as the five rows */
+        this.rainbowSection = UIModifierSections.section(
+            "outline_geometry.rainbow", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_SECTION, false,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED, this.rainbowSpeed),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE, this.rainbowScale),
+            this.rainbowGradient,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_PHASE, this.rainbowPhase),
+            this.deterministic
+        );
+        this.rainbowTransformSection = UIModifierSections.section(
+            "outline_geometry.rainbow_transform", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_RAINBOW_TRANSFORM_GROUP, false,
+            this.rainbowGrid.rows()
+        );
+        this.addTypeControl(this.rainbowSection);
+        this.addTypeControl(this.rainbowTransformSection);
 
         UIElement[] rows = new UIElement[OutlineFace.values().length];
 
@@ -343,11 +389,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
             rows[face.ordinal()] = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACE.get(face.id), this.faces.get(face));
         }
 
-
-        this.addTypeControl(UIModifierSections.section(
+        this.facesSection = UIModifierSections.section(
             "outline_geometry.faces", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_FACES_SECTION, false, rows
-        ));
-        this.addTypeControl(this.gradient.section());
+        );
+        this.gradientSection = this.gradient.section();
+        this.addTypeControl(this.facesSection);
+        this.addTypeControl(this.gradientSection);
         this.addTypeControl(UIModifierSections.section(
             "outline_geometry.texture", UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_SECTION, false,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TEXTURE_MODE, this.textureMode),
@@ -435,6 +482,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         try
         {
             this.mode.setValue(this.outline.getColorMode().ordinal());
+            this.refreshModeSections();
             this.color.setColor(this.readMain());
 
             for (OutlineFace face : OutlineFace.values())
@@ -474,7 +522,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
     private int readMain()
     {
-        return pack(
+        return ModifierColor.pack(
             this.read("color_r", this.outline.colorR.get()), this.read("color_g", this.outline.colorG.get()),
             this.read("color_b", this.outline.colorB.get()), this.read("color_a", this.outline.colorA.get())
         );
@@ -482,22 +530,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
 
     private int readFace(OutlineFace face)
     {
-        return pack(
+        return ModifierColor.pack(
             this.read(face.paramId("r"), this.outline.faceChannel(face, 0).get()),
             this.read(face.paramId("g"), this.outline.faceChannel(face, 1).get()),
             this.read(face.paramId("b"), this.outline.faceChannel(face, 2).get()),
             this.read(face.paramId("a"), this.outline.faceChannel(face, 3).get())
         );
-    }
-
-    static int pack(float r, float g, float b, float a)
-    {
-        return channel(a) << 24 | channel(r) << 16 | channel(g) << 8 | channel(b);
-    }
-
-    private static int channel(float value)
-    {
-        return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
     }
 
     /** The sink of the timeline that keys the values; {@code null} in the form editor, where they are stored. */
@@ -549,9 +587,9 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     /** Writes the four channels of a packed color through the sink, to the params that begin with {@code prefix}. */
     void writeChannels(String prefix, int argb)
     {
-        this.animatableSink.writeFloat(prefix + "r", (argb >> 16 & 255) / 255F);
-        this.animatableSink.writeFloat(prefix + "g", (argb >> 8 & 255) / 255F);
-        this.animatableSink.writeFloat(prefix + "b", (argb & 255) / 255F);
-        this.animatableSink.writeFloat(prefix + "a", (argb >>> 24 & 255) / 255F);
+        this.animatableSink.writeFloat(prefix + "r", ModifierColor.red(argb));
+        this.animatableSink.writeFloat(prefix + "g", ModifierColor.green(argb));
+        this.animatableSink.writeFloat(prefix + "b", ModifierColor.blue(argb));
+        this.animatableSink.writeFloat(prefix + "a", ModifierColor.alpha(argb));
     }
 }

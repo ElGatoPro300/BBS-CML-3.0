@@ -11,10 +11,14 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.List;
@@ -38,6 +42,7 @@ public class EffectsClip extends CameraClip
     public static final String LENS_RADIUS_Y = "lens.radius_y";
     public static final String LENS_HARDNESS = "lens.hardness";
     public static final String LENS_SHARPEN = "lens.sharpen";
+    public static final String LENS_DISTANCE_FACTOR = "lens.distance_factor";
 
     /* Color Grading */
     public static final String GRADE_EXPOSURE = "grade.exposure";
@@ -125,10 +130,16 @@ public class EffectsClip extends CameraClip
     public static final String CRT_CURVATURE = "crt.curvature";
     public static final String CRT_SCANLINES = "crt.scanlines";
 
-    /* Comic Halftone */
+    /* Comic Halftone (with Spider-Verse Depth Mode) */
     public static final String HALFTONE_STRENGTH = "halftone.strength";
     public static final String HALFTONE_SCALE = "halftone.scale";
     public static final String HALFTONE_ANGLE = "halftone.angle";
+    public static final String HALFTONE_HATCHING = "halftone.hatching";
+    public static final String HALFTONE_DEPTH = "halftone.depth";
+    public static final String HALFTONE_FOCUS_DISTANCE = "halftone.focus_distance";
+    public static final String HALFTONE_FOCUS_RANGE = "halftone.focus_range";
+    public static final String HALFTONE_AUTOFOCUS = "halftone.autofocus";
+    public static final String HALFTONE_CMYK_SHIFT = "halftone.cmyk_shift";
 
     /* Color Tint Overlay */
     public static final String COLOR_TINT = "color.tint";
@@ -182,7 +193,7 @@ public class EffectsClip extends CameraClip
         ABERRATION_HARDNESS, ABERRATION_BALANCE, ABERRATION_SPECTRUM, ABERRATION_GREEN
     );
     public static final List<String> GROUP_LENS = List.of(
-        LENS_DISTORTION, LENS_RADIUS_X, LENS_RADIUS_Y, LENS_HARDNESS, LENS_SHARPEN
+        LENS_DISTORTION, LENS_RADIUS_X, LENS_RADIUS_Y, LENS_HARDNESS, LENS_SHARPEN, LENS_DISTANCE_FACTOR
     );
     public static final List<String> GROUP_GRADE = List.of(
         GRADE_EXPOSURE, GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_VIBRANCE, GRADE_HUE,
@@ -239,7 +250,8 @@ public class EffectsClip extends CameraClip
         CRT_STRENGTH, CRT_CURVATURE, CRT_SCANLINES
     );
     public static final List<String> GROUP_HALFTONE = List.of(
-        HALFTONE_STRENGTH, HALFTONE_SCALE, HALFTONE_ANGLE
+        HALFTONE_STRENGTH, HALFTONE_SCALE, HALFTONE_ANGLE, HALFTONE_HATCHING,
+        HALFTONE_DEPTH, HALFTONE_FOCUS_DISTANCE, HALFTONE_FOCUS_RANGE, HALFTONE_AUTOFOCUS, HALFTONE_CMYK_SHIFT
     );
     public static final List<String> GROUP_COLOR = List.of(
         COLOR_TINT, COLOR_OPACITY
@@ -263,6 +275,41 @@ public class EffectsClip extends CameraClip
         "blur", "dof", "underwater", "rain", "heat", "light_leak", "pixelate", "glitch", "crt",
         "halftone", "speedlines", "color", "letterbox", "eye", "impact"
     );
+
+    public enum EffectFamily
+    {
+        CAMERA("camera", 0x38B6C8),
+        COLOR("color", 0xF5B942),
+        ATMOSPHERE("atmosphere", 0x4FC4E0),
+        STYLIZED("stylized", 0xB873F5),
+        ACTION("action", 0xF0546E);
+
+        public final String id;
+        public final int color;
+
+        EffectFamily(String id, int color)
+        {
+            this.id = id;
+            this.color = color;
+        }
+    }
+
+    public static EffectFamily getCategoryFamily(String category)
+    {
+        if (category == null)
+        {
+            return EffectFamily.STYLIZED;
+        }
+
+        return switch (category)
+        {
+            case "aberration", "lens", "blur", "dof", "vignette" -> EffectFamily.CAMERA;
+            case "grade", "bloom", "gradient", "color", "light_leak" -> EffectFamily.COLOR;
+            case "underwater", "rain", "heat" -> EffectFamily.ATMOSPHERE;
+            case "speedlines", "letterbox", "eye", "impact" -> EffectFamily.ACTION;
+            default -> EffectFamily.STYLIZED;
+        };
+    }
 
     public final ValueChannels channels = new ValueChannels("channels");
     public final ValueChannels staticValues = new ValueChannels("static_values");
@@ -315,6 +362,11 @@ public class EffectsClip extends CameraClip
             case LETTERBOX_SIZE, LETTERBOX_COLOR -> "base";
             case LETTERBOX_ROTATION, LETTERBOX_ZOOM, LETTERBOX_OFFSET_X, LETTERBOX_OFFSET_Y -> "transform";
 
+            /* Comic Halftone */
+            case HALFTONE_STRENGTH, HALFTONE_SCALE, HALFTONE_ANGLE, HALFTONE_HATCHING -> "base";
+            case HALFTONE_DEPTH, HALFTONE_FOCUS_DISTANCE, HALFTONE_FOCUS_RANGE,
+                HALFTONE_AUTOFOCUS, HALFTONE_CMYK_SHIFT -> "depth";
+
             default -> null;
         };
     }
@@ -334,7 +386,7 @@ public class EffectsClip extends CameraClip
         return switch (subcategory)
         {
             case "base", "shape", "basic" -> 0;
-            case "edges", "mask", "balance", "transform" -> 1;
+            case "edges", "mask", "balance", "transform", "depth" -> 1;
             case "blast", "spectrum", "levels" -> 2;
             case "fx", "wheels" -> 3;
             case "colors" -> 4;
@@ -464,6 +516,7 @@ public class EffectsClip extends CameraClip
             return;
         }
         ValueChannels source = this.animated.get() ? this.channels : this.staticValues;
+        double distanceFactor = 0D;
         for (KeyframeChannel<Double> channel : source.getChannels())
         {
             if (!channel.isEmpty() && this.isGroupEnabled(getChannelCategory(channel.getId())))
@@ -477,8 +530,14 @@ public class EffectsClip extends CameraClip
                 double target = EffectsParameters.finite(id, sampled);
                 double previous = values.getOrDefault(id, EffectsParameters.neutral(id));
                 values.put(id, previous + (target - previous) * factor);
+
+                if (LENS_DISTANCE_FACTOR.equals(id))
+                {
+                    distanceFactor = target;
+                }
             }
         }
+        this.applyLensFraming(position, values, distanceFactor);
         for (KeyframeChannel<Color> channel : source.getColorChannels())
         {
             if (!channel.isEmpty() && this.isGroupEnabled(getChannelCategory(channel.getId())))
@@ -507,6 +566,34 @@ public class EffectsClip extends CameraClip
         }
         values.put("effects.time", (context.ticks + context.transition) / 20D);
         values.put("effects.seed", (double) this.seed.get());
+    }
+
+    /** Dollies the camera along its look to counter the zoom of a positive fisheye, as far as the distance factor asks. */
+    private void applyLensFraming(Position position, Map<String, Double> values, double distanceFactor)
+    {
+        float distortion = values.getOrDefault(LENS_DISTORTION, 0D).floatValue();
+
+        if (distortion <= 1.0e-6F || Math.abs(distanceFactor) <= 1.0e-6D)
+        {
+            return;
+        }
+
+        float distance = LensFraming.distanceOffset(
+            distortion,
+            values.getOrDefault(LENS_RADIUS_X, 1D).floatValue(),
+            values.getOrDefault(LENS_RADIUS_Y, 1D).floatValue(),
+            values.getOrDefault(LENS_HARDNESS, 1D).floatValue()) * (float) distanceFactor;
+
+        if (Math.abs(distance) <= 1.0e-6F)
+        {
+            return;
+        }
+
+        Vector3f direction = Matrices.rotation(MathUtils.toRad(position.angle.pitch), MathUtils.toRad(-position.angle.yaw - 180));
+
+        position.point.x += direction.x * distance;
+        position.point.y += direction.y * distance;
+        position.point.z += direction.z * distance;
     }
 
     public boolean isGroupEnabled(String category)

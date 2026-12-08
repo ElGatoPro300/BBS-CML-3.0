@@ -39,6 +39,9 @@ import mchorse.bbs_mod.utils.colors.Colors;
  */
 final class ModifierTimelineContextActions
 {
+    /** Below the default order of the context actions, so these are listed first. */
+    private static final int ADD_ORDER = -2;
+
     private final UIModifiersTimelineView view;
     private final ModifierTimelineHost host;
     private final ModifierTrackListModel trackModel;
@@ -55,6 +58,21 @@ final class ModifierTimelineContextActions
         this.host = host;
         this.trackModel = trackModel;
         this.folderActions = folderActions;
+    }
+
+    boolean canAdd()
+    {
+        return this.canOpenAddPicker(this.host.getForm());
+    }
+
+    void openAdd()
+    {
+        this.openPicker(this.host.getForm());
+    }
+
+    ModifierFolderEditor rootFolders()
+    {
+        return ModifierFolderEditors.root(this.host, this.trackModel);
     }
 
     void fillContextMenu(ContextMenuManager menu)
@@ -75,6 +93,19 @@ final class ModifierTimelineContextActions
         UIContext context = this.view.getContext();
         ModifierFolderEditor rootFolders = ModifierFolderEditors.root(this.host, this.trackModel);
 
+        /* The ways to add something go above everything, the entries of the keyframes included */
+        menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form)).order(ADD_ORDER);
+
+        if (!clipWorkspace && hasBodyPartForms(form))
+        {
+            menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_BODY_PART, () -> this.openBodyPartPicker(form)).order(ADD_ORDER);
+        }
+
+        if (rootFolders != null)
+        {
+            this.folderActions.fillAdd(menu, rootFolders).order(ADD_ORDER);
+        }
+
         if (context != null && rootFolders != null
             && ModifierFolderArranger.elementAt(this.view.keyframeEditor.view.getDopeSheet(), context.mouseY) instanceof ModifierFolderHeader folderRow)
         {
@@ -94,18 +125,6 @@ final class ModifierTimelineContextActions
             {
                 this.fillSheetActions(menu, context, form, clipWorkspace, sheet);
             }
-        }
-
-        menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form));
-
-        if (rootFolders != null)
-        {
-            this.folderActions.fillAdd(menu, rootFolders);
-        }
-
-        if (!clipWorkspace && hasBodyPartForms(form))
-        {
-            menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_BODY_PART, () -> this.openBodyPartPicker(form));
         }
     }
 

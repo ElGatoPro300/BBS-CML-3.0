@@ -7,7 +7,6 @@ import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.instances.LimbVariableId;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -157,8 +156,7 @@ public final class OverlayActionsApplier
     private static ActionsOverlay layerOf(OverlayActionsModifier overlay, ModifierKeyframeMaps maps, float tick)
     {
         String instanceId = overlay.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        KeyframeChannel<ActionsOverlay> channel = OverlayActionsTrack.channelOf(maps, instanceId, bank);
+        KeyframeChannel<ActionsOverlay> channel = OverlayActionsTrack.channelOf(maps, instanceId);
         ActionsOverlay value = OverlayActionsTrack.valueAt(channel, tick);
 
         return value == null || value.isEmpty() ? null : value;

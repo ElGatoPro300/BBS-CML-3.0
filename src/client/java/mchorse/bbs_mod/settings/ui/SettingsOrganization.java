@@ -23,7 +23,7 @@ public final class SettingsOrganization
         new SidebarGroup("ui", UIKeys.CONFIG_GROUP_UI, Icons.GEAR,
             List.of("appearance", "background", "scrollbars", "tutorials")),
         new SidebarGroup("editors", UIKeys.CONFIG_GROUP_EDITORS, Icons.CAMERA,
-            List.of("editor", "gizmos", "replays", "model_blocks", "entity_selectors", "behaviors")),
+            List.of("editor", "timeline_toolbar", "gizmos", "replays", "model_blocks", "entity_selectors", "behaviors")),
         new SidebarGroup("capture", UIKeys.CONFIG_GROUP_CAPTURE, Icons.VIDEO_CAMERA,
             List.of("video", "recording", "audio")),
         new SidebarGroup("rendering", UIKeys.CONFIG_GROUP_RENDERING, Icons.LIGHT,
@@ -42,35 +42,37 @@ public final class SettingsOrganization
     private static final Map<String, List<Subcategory>> SUBCATEGORIES = Map.ofEntries(
         Map.entry("appearance", List.of(
             new Subcategory("theme", UIKeys.CONFIG_SUB_THEME, List.of(
-                "language", "primary_color", "secondary_color", "colored_ui", "surface_blur",
+                "language", "primary_color", "secondary_color", "colored_ui", "background_brightness", "surface_blur",
                 "ui_animations", "click_sound"
             )),
             new Subcategory("workspace", UIKeys.CONFIG_SUB_WORKSPACE, List.of(
                 "ui_scale", "tooltip_style", "task_bar_position", "force_qwerty",
-                "trackpad_increments", "trackpad_scrolling", "hsv_color_picker",
-                "favorite_colors", "recent_colors"
+                "ui_font", "ui_font_size", "trackpad_increments", "trackpad_scrolling", "hsv_color_picker",
+                "favorite_colors", "recent_colors", "world_gamma_override", "world_gamma_percent", "world_sun_path_rotation"
             )),
             new Subcategory("models", UIKeys.CONFIG_SUB_MODELS, List.of(
-                "fov", "model_preview_mode", "apply_model_bone_filters",
-                "uniform_scale", "auto_spectator_in_editors"
+                "fov", "model_preview_mode", "preview_equipment", "apply_model_bone_filters",
+                "uniform_scale", "auto_spectator_in_editors", "auto_morph", "texture_default_path"
             )),
             new Subcategory("timeline", UIKeys.CONFIG_SUB_TIMELINE, List.of(
                 "track_lines", "track_width", "track_opacity", "body_parts_collapsed",
-                "clip_auto_name", "keyframe_default_shape",
+                "clip_auto_name", "clip_type_labels", "keyframe_default_shape",
+                "keyframe_preview_color", "keyframe_preview_opacity",
                 "keyframe_default_interpolation_enabled", "keyframe_default_interpolation",
+                "keyframe_default_model_interpolation", "path_default_interpolation",
                 "disabled_sheets"
             ))
         )),
         Map.entry("gizmos", List.of(
             new Subcategory("general", UIKeys.CONFIG_SUB_GIZMO_GENERAL, List.of(
-                "gizmos", "gizmos_world_rendering", "gizmo_toolbar", "form_gizmo_toolbar",
+                "gizmos", "gizmos_world_rendering", "gizmo_toolbar", "gizmo_toolbar_horizontal", "form_gizmo_toolbar",
                 "gizmo_default_mode", "gizmo_style", "gizmo_hide_inactive_handles",
                 "screen_clip_gizmo", "pose_pre_keyframes"
             )),
             new Subcategory("axes", UIKeys.CONFIG_SUB_GIZMO_AXES, List.of(
                 "axes_scale", "axes_thickness", "gizmo_opacity", "gizmo_hitbox",
                 "gizmo_plane_size", "gizmo_hover_tolerance", "gizmo_keep_screen_size",
-                "gizmo_keep_screen_size_min", "gizmo_flip_axes", "gizmo_y_axis_horizontal",
+                "gizmo_keep_screen_size_min", "gizmo_flip_axes", "disable_pivot_transform", "gizmo_y_axis_horizontal",
                 "gizmo_guide_length", "gizmo_guide_thickness", "gizmo_guide_opacity",
                 "stencil_highlight_color", "model_picking_color"
             )),
@@ -87,20 +89,21 @@ public final class SettingsOrganization
         Map.entry("editor", List.of(
             new Subcategory("camera", UIKeys.CONFIG_SUB_EDITOR_CAMERA, List.of(
                 "speed", "angle_speed", "horizontal_flight", "flight_free_look",
-                "rotation_2", "orbit_movement_requires_flight", "player_follows_camera"
+                "rotation_2", "orbit_movement_requires_flight", "orbit_restrict_to_viewport",
+                "orbit_smooth_transition", "orbit_transition_duration", "player_follows_camera"
             )),
             new Subcategory("playback", UIKeys.CONFIG_SUB_EDITOR_PLAYBACK, List.of(
-                "duration", "jump", "loop", "display_time", "snap_to_markers",
+                "duration", "jump", "loop", "realtime_keyframes", "mute_render_audio_clips", "display_time", "snap_to_markers",
                 "clip_preview", "rewind", "horizontal_clip_editor",
                 "merge_replay_properties", "onion_skin"
             )),
             new Subcategory("preview", UIKeys.CONFIG_SUB_EDITOR_PREVIEW, List.of(
                 "preview_size_mode", "preview_custom_width", "preview_custom_height",
                 "preview_resolution_scale", "guides_color", "rule_of_thirds",
-                "center_lines", "crosshair"
+                "center_lines", "crosshair", "safe_margins", "safe_margins_color", "viewport_toolbar"
             )),
             new Subcategory("layout", UIKeys.CONFIG_SUB_EDITOR_LAYOUT, List.of(
-                "layout", "periodic_save", "minutes_backup"
+                "layout", "periodic_save", "minutes_backup", "film_status_icons", "import_mode", "using_in_memory_clipboard"
             ))
         )),
         Map.entry("video", List.of(
@@ -113,7 +116,7 @@ public final class SettingsOrganization
         )),
         Map.entry("recording", List.of(
             new Subcategory("session", UIKeys.CONFIG_SUB_RECORDING_SESSION, List.of(
-                "countdown", "camera_preview", "swipe_damage", "eating_arm_animation"
+                "countdown", "camera_preview", "camera_preview_future_count", "swipe_damage", "eating_arm_animation"
             )),
             new Subcategory("overlays", UIKeys.CONFIG_SUB_RECORDING_OVERLAYS, List.of(
                 "overlays", "transform_overlays", "pose_overlays"
@@ -122,7 +125,9 @@ public final class SettingsOrganization
         Map.entry("replays", List.of(
             new Subcategory("actors", UIKeys.CONFIG_SUB_REPLAYS_ACTORS, List.of(
                 "actor_pause_animations", "actor_paused_run_in_place", "actor_paused_swipe_loop",
-                "actor_damage_flash", "actor_damage_animation", "sync_death_timeline"
+                "actor_damage_flash", "actor_damage_animation", "sync_death_timeline",
+                "replay_marked_bones_only",
+                "replay_hud", "replay_hud_position", "replay_hud_display_name", "compacted_options"
             )),
             new Subcategory("effects", UIKeys.CONFIG_SUB_REPLAYS_EFFECTS, List.of(
                 "replay_sprint_particles", "replay_step_sound",

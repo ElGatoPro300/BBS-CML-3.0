@@ -43,11 +43,11 @@ public class ColorGlowModifier extends ColorModifier implements IColorModifier
 
         target.table().addGlow(
             this.instanceId.get(),
-            this.value(env, "color_r", this.colorR.get()),
-            this.value(env, "color_g", this.colorG.get()),
-            this.value(env, "color_b", this.colorB.get()),
-            this.value(env, "intensity", this.intensity.get()),
-            this.value(env, "radius", this.radius.get()),
+            this.keyedFloat(env, "color_r", this.colorR.get()),
+            this.keyedFloat(env, "color_g", this.colorG.get()),
+            this.keyedFloat(env, "color_b", this.colorB.get()),
+            this.keyedFloat(env, "intensity", this.intensity.get()),
+            this.keyedFloat(env, "radius", this.radius.get()),
             this.colorMix.get(),
             limbsOf(reach),
             this.renderLayers.reach()

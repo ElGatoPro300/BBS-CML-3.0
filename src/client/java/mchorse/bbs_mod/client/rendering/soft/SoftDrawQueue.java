@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
+import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
 import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
@@ -42,13 +43,16 @@ public class SoftDrawQueue
             return;
         }
 
+        /* Addons wrap the draw itself; the scopes BBS keeps go around what they return */
+        Runnable held = SoftTransparencyEvents.SUBMIT.invoker().wrap(draw);
+
         this.batch.add(spec, new SoftDrawEntry(
             new Matrix4f(RenderSystem.getProjectionMatrix()),
             new Matrix4f(RenderSystem.getModelViewMatrix()),
             SoftFogSnapshot.capture(),
             new Vector3f(RenderSystem.shaderLightDirections[0]),
             new Vector3f(RenderSystem.shaderLightDirections[1]),
-            ColorReplayView.keeping(OutlineGroupShells.bind(SoftTransparencyBrightness.keeping(draw)))
+            ColorReplayView.keeping(OutlineGroupShells.bind(SoftTransparencyBrightness.keeping(held)))
         ));
     }
 

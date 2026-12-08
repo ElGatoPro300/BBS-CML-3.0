@@ -57,6 +57,7 @@
     "key.bbs.demorph": "ڈی مورف",
     "key.bbs.item_editor": "آئٹم ایڈیٹر",
     "key.bbs.open_morphing": "مورفنگ مینو کھولیں",
+    "key.bbs.open_quick_replays": "فوری ری پلے کھولیں۔",
     "key.bbs.open_replays": "موجودہ ری پلے کھولیں",
     "key.bbs.pause_film": "فلم روکیں",
     "key.bbs.play_film": "فلم چلائیں",
@@ -64,5 +65,6 @@
     "key.bbs.record_replay": "موجودہ ری پلے ریکارڈ کریں",
     "key.bbs.record_video": "ویڈیو ریکارڈ کریں",
     "key.bbs.teleport": "موجودہ ری پلے پر ٹیلی پورٹ کریں",
+    "key.bbs.toggle_replay_hud": "ری پلے HUD کو ٹوگل کریں۔",
     "key.bbs.zoom": "زوم کریں (BBS بندوق)"
 }

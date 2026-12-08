@@ -2,7 +2,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.formula.FormulaModifier;
 import mchorse.bbs_mod.modifiers.formula.MathModifier;
 import mchorse.bbs_mod.modifiers.formula.ReplaceModifier;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -56,18 +55,16 @@ public class FormulaColumnCheck
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
         String id = modifier.instanceId.get();
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
-
         check(type.getDopeTrackParams().contains("formula") && type.getAnimatableParams().contains("formula"), "the formula is a child row of the package");
         check(modifier.get("formula") instanceof BaseKeyframeFactoryValue<?> value && value.getFactory() == KeyframeFactories.FORMULA, "and a keyable value of the modifier with the formula factory");
         check(type.showsDopeParam(modifier, "formula"), "the generic loop builds its sheet");
 
-        KeyframeChannel child = maps.getOrCreate(ModifierKeyframePaths.path(id, bank, "formula"), KeyframeFactories.FORMULA);
+        KeyframeChannel child = maps.getOrCreate(ModifierKeyframePaths.path(id, "formula"), KeyframeFactories.FORMULA);
 
         child.insert(10F, "1, 2, 3");
         ModifierKeyframeColumnSync.ensureColumnOnInsert(maps, id, modifier, type, "formula", 10F);
 
-        KeyframeChannel parent = maps.get(ModifierKeyframePaths.path(id, bank, "enabled"));
+        KeyframeChannel parent = maps.get(ModifierKeyframePaths.path(id, "enabled"));
 
         check(hasKey(parent, 10F), "a key of the formula seeds the parent key at its tick");
 

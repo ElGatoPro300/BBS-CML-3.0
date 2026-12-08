@@ -17,11 +17,12 @@ public final class EffectsParameters
                 EffectsClip.IMPACT_CENTER_Y, EffectsClip.UNDERWATER_DISTORTION,
                 EffectsClip.UNDERWATER_FOG, EffectsClip.CRT_SCANLINES -> 0.5D;
             case EffectsClip.SPEEDLINES_RADIUS -> 0.45D;
-            case EffectsClip.CRT_CURVATURE -> 0.35D;
+            case EffectsClip.HALFTONE_CMYK_SHIFT -> 0.4D;
+            case EffectsClip.CRT_CURVATURE, EffectsClip.HALFTONE_HATCHING -> 0.35D;
             case EffectsClip.UNDERWATER_CAUSTICS -> 0.6D;
             case EffectsClip.BLOOM_RADIUS -> 0.65D;
-            case EffectsClip.DOF_FOCUS_DISTANCE -> 0.15D;
-            case EffectsClip.DOF_FOCUS_RANGE -> 0.08D;
+            case EffectsClip.DOF_FOCUS_DISTANCE, EffectsClip.HALFTONE_FOCUS_DISTANCE -> 0.15D;
+            case EffectsClip.DOF_FOCUS_RANGE, EffectsClip.HALFTONE_FOCUS_RANGE -> 0.08D;
             case EffectsClip.IMPACT_CONTRAST -> 0.95D;
             case EffectsClip.IMPACT_EDGE_STRENGTH, EffectsClip.IMPACT_RAYS_STRENGTH,
                 EffectsClip.BLOOM_THRESHOLD -> 0.8D;
@@ -79,12 +80,14 @@ public final class EffectsParameters
         return switch (id)
         {
             case EffectsClip.GRADE_EXPOSURE -> -4D;
+            case EffectsClip.LENS_DISTANCE_FACTOR -> -2D;
             case EffectsClip.GRADE_BRIGHTNESS, EffectsClip.GRADE_CONTRAST, EffectsClip.GRADE_SATURATION,
                 EffectsClip.GRADE_VIBRANCE, EffectsClip.GRADE_TEMPERATURE, EffectsClip.GRADE_TINT,
                 EffectsClip.LENS_DISTORTION, EffectsClip.ABERRATION_BALANCE -> -1D;
             case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> -0.5D;
             case EffectsClip.IMPACT_SLASH_WIDTH, EffectsClip.DOF_FOCUS_DISTANCE,
-                EffectsClip.DOF_FOCUS_RANGE -> 0.005D;
+                EffectsClip.DOF_FOCUS_RANGE, EffectsClip.HALFTONE_FOCUS_DISTANCE,
+                EffectsClip.HALFTONE_FOCUS_RANGE -> 0.005D;
             case EffectsClip.GRADE_LEVELS_GAMMA -> 0.05D;
             case EffectsClip.IMPACT_DEPTH_CUTOFF -> 0.01D;
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 0.2D;
@@ -142,6 +145,7 @@ public final class EffectsParameters
             case EffectsClip.IMPACT_EDGE_THICKNESS -> 5D;
             case EffectsClip.IMPACT_CENTER_X, EffectsClip.IMPACT_CENTER_Y -> 1.5D;
             case EffectsClip.IMPACT_SLASH_WIDTH -> 0.5D;
+            case EffectsClip.LENS_DISTANCE_FACTOR -> 2D;
             default -> 1D;
         };
     }

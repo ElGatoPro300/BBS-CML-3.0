@@ -4,14 +4,12 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
-import mchorse.bbs_mod.modifiers.overlay.OverlayActionsModifier;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -184,7 +182,6 @@ public final class ModifierKeyframeSheetBuilder
         List<String> dopeParams = dopeTrackParams(type);
         String instanceId = modInstance.instanceId.get();
 
-        maps.ensureExpandedBank(instanceId);
 
         IKey title = ModifierLabels.of(modInstance, descriptor != null ? descriptor.getDisplayName() : IKey.constant(modInstance.getType().toString()));
         int color = descriptor != null ? descriptor.getMenuAccentColor() : 0xa9b5cf;
@@ -194,7 +191,7 @@ public final class ModifierKeyframeSheetBuilder
         /* Default collapsed = compact package UI until the user unfolds. */
         group.collapsed = layout == null
             || layout.isModifierTrackFolded(
-                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !(type.hasPoseTracks() || type.hasTextureTracks() || modInstance instanceof OverlayActionsModifier)
+                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !(type.hasPoseTracks() || type.hasTextureTracks() || type.hasActionsTrack())
             );
 
         /* Folded or not, the parent row is the package channel (enabled). */
@@ -254,12 +251,12 @@ public final class ModifierKeyframeSheetBuilder
             ModifierTextureTrackSheets.append(group, modInstance, maps, color, layout, form);
         }
 
-        if (modInstance instanceof OverlayActionsModifier)
+        if (type != null && type.hasActionsTrack())
         {
             ModifierActionsTrackSheet.append(group, modInstance, maps, color, form);
         }
 
-        if (modInstance instanceof VariablesModifier variablesModifier)
+        if (type != null && type.hasVariableTracks() && modInstance instanceof VariablesModifier variablesModifier)
         {
             appendVariableSheets(group, variablesModifier, maps, color);
         }
@@ -388,14 +385,12 @@ public final class ModifierKeyframeSheetBuilder
     )
     {
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
         for (DeclaredVariable variable : modifier.variables.getAllTyped())
         {
             String name = variable.name.get();
             UIKeyframeSheet sheet = createFloatSheet(
                 maps,
-                ModifierKeyframePaths.variablePath(instanceId, bank, variable.uid.get()),
+                ModifierKeyframePaths.variablePath(instanceId, variable.uid.get()),
                 IKey.constant(name.isEmpty() ? variable.uid.get() : name),
                 color
             );
@@ -508,7 +503,6 @@ public final class ModifierKeyframeSheetBuilder
     )
     {
         String instanceId = modInstance.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         List<UIKeyframeSheet> extraSheets = new ArrayList<>();
 
         for (String limbPath : ModifierPerTargetTracks.collectVisibleLimbPaths(
@@ -517,7 +511,7 @@ public final class ModifierKeyframeSheetBuilder
         {
             UIKeyframeSheet sheet = createFloatSheet(
                 maps,
-                ModifierKeyframePaths.perTargetLimbPath(instanceId, bank, param, limbPath),
+                ModifierKeyframePaths.perTargetLimbPath(instanceId, param, limbPath),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                     extrasLabel,
                     IKey.constant(ModifierLimbTargetLabels.label(form, limbPath, selfLabelOf(modInstance)))
@@ -536,7 +530,7 @@ public final class ModifierKeyframeSheetBuilder
             IKey bindingLabel = phaseBindingLabel(modInstance, bindingId);
             UIKeyframeSheet bindingSheet = createFloatSheet(
                 maps,
-                ModifierKeyframePaths.perTargetBindingPath(instanceId, bank, param, bindingId),
+                ModifierKeyframePaths.perTargetBindingPath(instanceId, param, bindingId),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                     extrasLabel,
                     bindingLabel
@@ -562,7 +556,7 @@ public final class ModifierKeyframeSheetBuilder
             {
                 UIKeyframeSheet boneSheet = createFloatSheet(
                     maps,
-                    ModifierKeyframePaths.perTargetBindingBonePath(instanceId, bank, param, bindingId, bone),
+                    ModifierKeyframePaths.perTargetBindingBonePath(instanceId, param, bindingId, bone),
                     UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                         extrasLabel,
                         UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
@@ -667,8 +661,7 @@ public final class ModifierKeyframeSheetBuilder
         }
 
         String instanceId = modInstance.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        String path = ModifierKeyframePaths.path(instanceId, bank, paramId);
+        String path = ModifierKeyframePaths.path(instanceId, paramId);
 
         if (path.isEmpty())
         {

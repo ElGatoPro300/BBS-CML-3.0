@@ -1,9 +1,14 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Builds canonical keyframe-channel path strings for modifier parameters.
  *
- * <p>Path scheme (dual banks — approach B):
+ * <p>Path scheme:
  * <ul>
  *   <li>{@code instances/<instanceId>/<bank>/<paramId>} — amount, speed, phase, …</li>
  *   <li>{@code instances/<instanceId>/<bank>/mask/<componentId>}</li>
@@ -21,14 +26,23 @@ package mchorse.bbs_mod.modifiers.keyframes;
  *       per-target tracks for any param the type declares (see {@code IModifierType#getPerTargetParams});
  *       {@code phase} is the Shake case</li>
  * </ul>
- * where {@code bank} is {@code compact} or {@code expanded}.
+ * where {@code bank} is always {@code expanded}: the {@code compact} bank of the first timeline is gone, and
+ * {@link ModifierKeyframeMaps} moves the channels a save still has under it when the save is read.
  *
  * <p>All methods are null-safe and return an empty string for invalid inputs
  * so callers can treat a blank path as "no channel" without null-checks.
  */
 public final class ModifierKeyframePaths
 {
+    /** The bank segment of every path. */
+    public static final String BANK_SEGMENT = "expanded";
+    /** The segment of the compact bank, gone: only read, to move what a save still has under it. */
+    public static final String LEGACY_COMPACT_SEGMENT = "compact";
     private static final String INSTANCES_PREFIX = "instances/";
+    /** How many instances {@link #path} keeps the built paths of before it starts over. */
+    private static final int MAX_CACHED_INSTANCES = 4096;
+    /** The paths {@link #path} built, by instance and parameter: a memo of a pure function, safe to share between threads. */
+    private static final Map<String, Map<String, String>> PATHS = new ConcurrentHashMap<>();
     private static final String SEPARATOR = "/";
     private static final String MASK_SEGMENT = "mask";
     private static final String SCOPE_SEGMENT = "scope";
@@ -51,9 +65,14 @@ public final class ModifierKeyframePaths
         /* Utility class — do not instantiate */
     }
 
-    public static String path(String instanceId, ModifierKeyframeBank bank, String paramId)
+    /**
+     * {@code instances/<instanceId>/expanded/<paramId>}. Built once per instance and parameter and then handed back from a
+     * cache: the modifiers read their parameters this way every frame, and the same string also keeps its hash for the lookup of
+     * the channel.
+     */
+    public static String path(String instanceId, String paramId)
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null)
+        if (instanceId == null || instanceId.isEmpty())
         {
             return "";
         }
@@ -63,68 +82,91 @@ public final class ModifierKeyframePaths
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment + SEPARATOR + paramId;
+        Map<String, String> params = PATHS.get(instanceId);
+
+        if (params == null)
+        {
+            /* A long session that saw many instances starts over rather than growing without end */
+            if (PATHS.size() >= MAX_CACHED_INSTANCES)
+            {
+                PATHS.clear();
+            }
+
+            params = PATHS.computeIfAbsent(instanceId, (id) -> new ConcurrentHashMap<>());
+        }
+
+        String path = params.get(paramId);
+
+        if (path == null)
+        {
+            ModifierProfiler.count(ModifierProfiler.Section.PATH_BUILD);
+
+            path = INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT + SEPARATOR + paramId;
+            params.put(paramId, path);
+        }
+
+        return path;
     }
 
     /**
-     * Whether {@code path} is the track of a choice whose first key holds: the way a Texture Transition goes and the format of its
-     * maps. Between two of their keys the choices blend, which is only wanted when it is asked for.
+     * Whether {@code path} is the track of a choice whose first key holds: the way a Texture Transition goes, the format of its
+     * maps, and the shape of its wave and its depth. Between two of their keys the choices change over, which is only wanted when it is asked for.
      */
     public static boolean isHeldChoicePath(String path)
     {
         String param = extractParamId(path);
 
-        return param.equals("mode") || param.equals("pbr_format");
+        return param.equals("mode") || param.equals("pbr_format") || param.equals("wave_shape") || param.equals("wave_depth");
     }
 
-    public static String maskPath(String instanceId, ModifierKeyframeBank bank, String componentId)
+    public static String maskPath(String instanceId, String componentId)
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null
+        if (instanceId == null || instanceId.isEmpty()
             || componentId == null || componentId.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT
             + SEPARATOR + MASK_SEGMENT + SEPARATOR + componentId;
     }
 
-    public static String scopePath(String instanceId, ModifierKeyframeBank bank, String scopeId)
+    public static String scopePath(String instanceId, String scopeId)
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null
+        if (instanceId == null || instanceId.isEmpty()
             || scopeId == null || scopeId.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT
             + SEPARATOR + SCOPE_SEGMENT + SEPARATOR + scopeId;
     }
 
-    public static String scopeFormPath(String instanceId, ModifierKeyframeBank bank)
+    public static String scopeFormPath(String instanceId)
     {
-        return scopePath(instanceId, bank, SCOPE_FORM);
+        return scopePath(instanceId, SCOPE_FORM);
     }
 
-    public static String scopeLimbPath(String instanceId, ModifierKeyframeBank bank)
+    public static String scopeLimbPath(String instanceId)
     {
-        return scopePath(instanceId, bank, SCOPE_LIMB);
+        return scopePath(instanceId, SCOPE_LIMB);
     }
 
-    public static String scopeReplayPath(String instanceId, ModifierKeyframeBank bank)
+    public static String scopeReplayPath(String instanceId)
     {
-        return scopePath(instanceId, bank, SCOPE_REPLAY);
+        return scopePath(instanceId, SCOPE_REPLAY);
     }
 
-    public static String targetPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
+    public static String targetPath(String instanceId, String limbPath)
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null
+        if (instanceId == null || instanceId.isEmpty()
             || limbPath == null || limbPath.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT
             + SEPARATOR + TARGETS_SEGMENT + SEPARATOR + limbPath;
     }
 
@@ -142,16 +184,16 @@ public final class ModifierKeyframePaths
     }
 
     /**
-     * Prefix for one bank: {@code instances/<instanceId>/<bank>/}.
+     * Prefix of the parameters of one instance: {@code instances/<instanceId>/expanded/}.
      */
-    public static String bankPrefix(String instanceId, ModifierKeyframeBank bank)
+    public static String bankPrefix(String instanceId)
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null)
+        if (instanceId == null || instanceId.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment + SEPARATOR;
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT + SEPARATOR;
     }
 
     public static String extractInstanceId(String path)
@@ -167,20 +209,6 @@ public final class ModifierKeyframePaths
         return slash == -1 ? path.substring(start) : path.substring(start, slash);
     }
 
-    public static ModifierKeyframeBank extractBank(String path)
-    {
-        String afterId = afterInstanceId(path);
-
-        if (afterId.isEmpty())
-        {
-            return ModifierKeyframeBank.COMPACT;
-        }
-
-        int slash = afterId.indexOf('/');
-        String segment = slash == -1 ? afterId : afterId.substring(0, slash);
-
-        return ModifierKeyframeBank.fromPathSegment(segment);
-    }
 
     /**
      * Parameter segment after {@code instances/<id>/<bank>/}.
@@ -205,7 +233,7 @@ public final class ModifierKeyframePaths
         String first = afterId.substring(0, slash);
         String rest = afterId.substring(slash + 1);
 
-        if (ModifierKeyframeBank.isBankSegment(first))
+        if (BANK_SEGMENT.equals(first) || LEGACY_COMPACT_SEGMENT.equals(first))
         {
             return rest;
         }
@@ -247,18 +275,6 @@ public final class ModifierKeyframePaths
         return param.substring(MASK_SEGMENT.length() + 1);
     }
 
-    public static String extractScopeId(String path)
-    {
-        String param = extractParamId(path);
-
-        if (!param.startsWith(SCOPE_SEGMENT + SEPARATOR))
-        {
-            return "";
-        }
-
-        return param.substring(SCOPE_SEGMENT.length() + 1);
-    }
-
     public static String extractTargetLimbPath(String path)
     {
         String param = extractParamId(path);
@@ -276,12 +292,11 @@ public final class ModifierKeyframePaths
      */
     public static String replayMaskPath(
         String instanceId,
-        ModifierKeyframeBank bank,
         String bindingId,
         String componentId
     )
     {
-        return replayLeafPath(instanceId, bank, bindingId, MASK_SEGMENT, componentId);
+        return replayLeafPath(instanceId, bindingId, MASK_SEGMENT, componentId);
     }
 
     /**
@@ -289,12 +304,11 @@ public final class ModifierKeyframePaths
      */
     public static String replayChannelPath(
         String instanceId,
-        ModifierKeyframeBank bank,
         String bindingId,
         String channelId
     )
     {
-        return replayLeafPath(instanceId, bank, bindingId, CHANNELS_SEGMENT, channelId);
+        return replayLeafPath(instanceId, bindingId, CHANNELS_SEGMENT, channelId);
     }
 
     /**
@@ -302,12 +316,11 @@ public final class ModifierKeyframePaths
      */
     public static String replayBonePath(
         String instanceId,
-        ModifierKeyframeBank bank,
         String bindingId,
         String boneName
     )
     {
-        return replayLeafPath(instanceId, bank, bindingId, BONES_SEGMENT, boneName);
+        return replayLeafPath(instanceId, bindingId, BONES_SEGMENT, boneName);
     }
 
     public static boolean isReplayPath(String path)
@@ -392,60 +405,51 @@ public final class ModifierKeyframePaths
     }
 
     /**
-     * General Shake phase: {@code instances/<id>/<bank>/phase}.
-     */
-    public static String phasePath(String instanceId, ModifierKeyframeBank bank)
-    {
-        return path(instanceId, bank, PHASE_SEGMENT);
-    }
-
-    /**
      * Per-target limb track of {@code param}: {@code …/<param>/limb/&lt;targetId&gt;}
      * where {@code limbPath} is a canonical {@code LimbTarget} id (e.g.
      * {@code limb/head}, {@code bp/0/self}).
      */
-    public static String perTargetLimbPath(String instanceId, ModifierKeyframeBank bank, String param, String limbPath)
+    public static String perTargetLimbPath(String instanceId, String param, String limbPath)
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null || isInvalidParam(param)
+        if (instanceId == null || instanceId.isEmpty() || isInvalidParam(param)
             || limbPath == null || limbPath.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT
             + SEPARATOR + param + SEPARATOR + SCOPE_LIMB + SEPARATOR + limbPath;
     }
 
     /** Per-target Replay binding track: {@code …/<param>/bindings/&lt;bindingId&gt;}. */
-    public static String perTargetBindingPath(String instanceId, ModifierKeyframeBank bank, String param, String bindingId)
+    public static String perTargetBindingPath(String instanceId, String param, String bindingId)
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null || isInvalidParam(param)
+        if (instanceId == null || instanceId.isEmpty() || isInvalidParam(param)
             || bindingId == null || bindingId.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT
             + SEPARATOR + param + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId;
     }
 
     /** Per-target pose bone track: {@code …/<param>/bindings/&lt;bindingId&gt;/bones/&lt;bone&gt;}. */
     public static String perTargetBindingBonePath(
         String instanceId,
-        ModifierKeyframeBank bank,
         String param,
         String bindingId,
         String boneName
     )
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null || isInvalidParam(param)
+        if (instanceId == null || instanceId.isEmpty() || isInvalidParam(param)
             || bindingId == null || bindingId.isEmpty()
             || boneName == null || boneName.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT
             + SEPARATOR + param + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId
             + SEPARATOR + BONES_SEGMENT + SEPARATOR + boneName;
     }
@@ -507,14 +511,14 @@ public final class ModifierKeyframePaths
      * Track of an Pose Overlay: {@code …/pose/&lt;targetId&gt;} where {@code targetId} is a canonical {@code LimbTarget} id
      * (e.g. {@code limb/head}, {@code bp/3/limb/arm}, {@code self}).
      */
-    public static String poseTrackPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
+    public static String poseTrackPath(String instanceId, String limbPath)
     {
         if (limbPath == null || limbPath.isEmpty())
         {
             return "";
         }
 
-        return path(instanceId, bank, POSE_SEGMENT + SEPARATOR + limbPath);
+        return path(instanceId, POSE_SEGMENT + SEPARATOR + limbPath);
     }
 
     /** Relative param: {@code pose/&lt;targetId&gt;}. */
@@ -537,14 +541,14 @@ public final class ModifierKeyframePaths
     }
 
     /** Track of a Texture Overlay: {@code …/texture/&lt;trackId&gt;} (see {@code OverlayTextureTracks}). */
-    public static String textureTrackPath(String instanceId, ModifierKeyframeBank bank, String trackId)
+    public static String textureTrackPath(String instanceId, String trackId)
     {
         if (trackId == null || trackId.isEmpty())
         {
             return "";
         }
 
-        return path(instanceId, bank, TEXTURE_SEGMENT + SEPARATOR + trackId);
+        return path(instanceId, TEXTURE_SEGMENT + SEPARATOR + trackId);
     }
 
     /** Relative param: {@code texture/&lt;trackId&gt;}. */
@@ -567,9 +571,9 @@ public final class ModifierKeyframePaths
     }
 
     /** The pixel block of one form of a Texture Transition: {@code …/block/&lt;formId&gt;}. */
-    public static String blockTrackPath(String instanceId, ModifierKeyframeBank bank, String formId)
+    public static String blockTrackPath(String instanceId, String formId)
     {
-        return formId == null || formId.isEmpty() ? "" : path(instanceId, bank, BLOCK_SEGMENT + SEPARATOR + formId);
+        return formId == null || formId.isEmpty() ? "" : path(instanceId, BLOCK_SEGMENT + SEPARATOR + formId);
     }
 
     public static boolean isBlockTrackPath(String path)
@@ -598,14 +602,14 @@ public final class ModifierKeyframePaths
      * Channel of a variable declared by a Variables modifier:
      * {@code …/var/&lt;uid&gt;} (the uid is the variable's stable identity).
      */
-    public static String variablePath(String instanceId, ModifierKeyframeBank bank, String uid)
+    public static String variablePath(String instanceId, String uid)
     {
         if (uid == null || uid.isEmpty())
         {
             return "";
         }
 
-        return path(instanceId, bank, VAR_SEGMENT + SEPARATOR + uid);
+        return path(instanceId, VAR_SEGMENT + SEPARATOR + uid);
     }
 
     /** Relative param: {@code var/&lt;uid&gt;}. */
@@ -623,14 +627,6 @@ public final class ModifierKeyframePaths
     public static boolean isVariablePath(String path)
     {
         return isVariableParam(extractParamId(path));
-    }
-
-    /** Uid of a {@code var/<uid>} channel, or an empty string. */
-    public static String extractVariableUid(String path)
-    {
-        String relative = extractParamId(path);
-
-        return isVariableParam(relative) ? relative.substring(VAR_SEGMENT.length() + 1) : "";
     }
 
     /**
@@ -768,20 +764,19 @@ public final class ModifierKeyframePaths
     }
 
     /** Replay binding phase: {@code …/phase/bindings/&lt;bindingId&gt;}. */
-    public static String phaseBindingPath(String instanceId, ModifierKeyframeBank bank, String bindingId)
+    public static String phaseBindingPath(String instanceId, String bindingId)
     {
-        return perTargetBindingPath(instanceId, bank, PHASE_SEGMENT, bindingId);
+        return perTargetBindingPath(instanceId, PHASE_SEGMENT, bindingId);
     }
 
     /** Replay pose bone phase: {@code …/phase/bindings/&lt;bindingId&gt;/bones/&lt;bone&gt;}. */
     public static String phaseBindingBonePath(
         String instanceId,
-        ModifierKeyframeBank bank,
         String bindingId,
         String boneName
     )
     {
-        return perTargetBindingBonePath(instanceId, bank, PHASE_SEGMENT, bindingId, boneName);
+        return perTargetBindingBonePath(instanceId, PHASE_SEGMENT, bindingId, boneName);
     }
 
     /** Relative param: {@code phase/limb/&lt;targetId&gt;}. */
@@ -804,13 +799,12 @@ public final class ModifierKeyframePaths
 
     private static String replayLeafPath(
         String instanceId,
-        ModifierKeyframeBank bank,
         String bindingId,
         String leafSegment,
         String leafId
     )
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null
+        if (instanceId == null || instanceId.isEmpty()
             || bindingId == null || bindingId.isEmpty()
             || leafSegment == null || leafSegment.isEmpty()
             || leafId == null || leafId.isEmpty())
@@ -818,7 +812,7 @@ public final class ModifierKeyframePaths
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + BANK_SEGMENT
             + SEPARATOR + REPLAY_SEGMENT + SEPARATOR + bindingId
             + SEPARATOR + leafSegment + SEPARATOR + leafId;
     }

@@ -88,6 +88,12 @@ public interface ModifierAnimatableSink
      * Whether the numeric parameters of this host can follow a field expression ({@code 16 + bbs.global.x}): a film host that
      * reads the variables of the timeline.
      */
+    /** Whether the parameter has keys (or a field expression) on its track; the form editor has no tracks. */
+    default boolean hasKeys(String paramId)
+    {
+        return false;
+    }
+
     default boolean supportsExpressions()
     {
         return false;

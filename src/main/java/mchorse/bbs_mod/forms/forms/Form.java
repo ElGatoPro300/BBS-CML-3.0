@@ -350,6 +350,12 @@ public abstract class Form extends ValueGroup
         return this.getFormId();
     }
 
+    /** The name of the form itself, not the one that was typed in, for the HUD of the replay. */
+    public final String getDefaultDisplayNameForHud()
+    {
+        return this.getDefaultDisplayName();
+    }
+
     public String getTrackName(String property)
     {
         String s = this.trackName.get();

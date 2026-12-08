@@ -27,7 +27,7 @@ public class UIExportMovieOverlay extends UIElement
         super();
 
         this.recorder = recorder;
-        this.cancel = new UIButton(UIKeys.GENERAL_CANCEL, (b) -> this.recorder.stop());
+        this.cancel = new UIButton(UIKeys.GENERAL_CANCEL, (b) -> this.recorder.cancel());
 
         this.add(this.cancel);
         this.markContainer();
@@ -40,7 +40,7 @@ public class UIExportMovieOverlay extends UIElement
     {
         if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
-            this.recorder.stop();
+            this.recorder.cancel();
 
             return true;
         }

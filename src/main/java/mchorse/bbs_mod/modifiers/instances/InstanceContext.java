@@ -85,12 +85,6 @@ public final class InstanceContext
         return this.timeOffset;
     }
 
-    /** Opacity multiplier of this instance, multiplied over nested generators. */
-    public double getAlpha()
-    {
-        return this.alpha;
-    }
-
     /**
      * Ticks since this instance appeared, of the innermost generator (0 for the original and for {@link #ROOT}): the age of a
      * Freeze stamp, and for a copy that follows the form the time its own clock has run since it reached the start of the form.

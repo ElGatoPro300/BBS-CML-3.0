@@ -39,10 +39,10 @@ public final class ListingChrome
         }
         else
         {
-            paintHomeWash(context, area.x, area.y, area.ex(), area.ey(), BBSSettings.SURFACE_DARK);
+            paintHomeWash(context, area.x, area.y, area.ex(), area.ey(), BBSSettings.neutralDark());
         }
 
-        context.batcher.outline(area.x, area.y, area.ex(), area.ey(), BBSSettings.outlineFor(BBSSettings.SURFACE_DARK));
+        context.batcher.outline(area.x, area.y, area.ex(), area.ey(), BBSSettings.outlineFor(BBSSettings.neutralDark()));
     }
 
     /**
@@ -76,12 +76,12 @@ public final class ListingChrome
             }
             else
             {
-                paintHomeWash(context, x, y, ex, ey, BBSSettings.SURFACE_DARKEST);
+                paintHomeWash(context, x, y, ex, ey, BBSSettings.neutralDarkest());
             }
 
             context.batcher.outline(x, y, ex, ey, search.isFocused()
                 ? BBSSettings.primaryColor(Colors.A100)
-                : BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
+                : BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
         }
 
         if (drawIcon)

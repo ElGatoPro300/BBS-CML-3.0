@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.types.overlay;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTransformChannels;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -37,9 +38,9 @@ public class UIOverlayTransformGrid extends UITransform
         this.write = write;
         this.w(1F);
 
-        this.r2x = this.secondRotation(OverlayTransformChannels.ROTATE2.get(0), UIKeys.TRANSFORMS_ROTATE2, UIKeys.GENERAL_X, Colors.RED);
-        this.r2y = this.secondRotation(OverlayTransformChannels.ROTATE2.get(1), UIKeys.TRANSFORMS_ROTATE2, UIKeys.GENERAL_Y, Colors.GREEN);
-        this.r2z = this.secondRotation(OverlayTransformChannels.ROTATE2.get(2), UIKeys.TRANSFORMS_ROTATE2, UIKeys.GENERAL_Z, Colors.BLUE);
+        this.r2x = this.secondRotation(OverlayTransformChannels.ROTATE2.get(0), UIKeys.TRANSFORMS_ROTATE2, UIKeys.GENERAL_X, 0);
+        this.r2y = this.secondRotation(OverlayTransformChannels.ROTATE2.get(1), UIKeys.TRANSFORMS_ROTATE2, UIKeys.GENERAL_Y, 1);
+        this.r2z = this.secondRotation(OverlayTransformChannels.ROTATE2.get(2), UIKeys.TRANSFORMS_ROTATE2, UIKeys.GENERAL_Z, 2);
 
         UIIcon icon = new UIIcon(Icons.REFRESH, null);
 
@@ -52,14 +53,6 @@ public class UIOverlayTransformGrid extends UITransform
 
         this.addAfter(this.rotateRow, row);
         this.h(5 * UIConstants.CONTROL_HEIGHT);
-    }
-
-    /** Puts the three values of the second rotation, in degrees. */
-    public void fillR2(double x, double y, double z)
-    {
-        this.r2x.setValue(x);
-        this.r2y.setValue(y);
-        this.r2z.setValue(z);
     }
 
     @Override
@@ -86,12 +79,12 @@ public class UIOverlayTransformGrid extends UITransform
         this.report(OverlayTransformChannels.PIVOT, axis, false, x, y, z);
     }
 
-    private UITrackpad secondRotation(String id, IKey title, IKey axis, int color)
+    private UITrackpad secondRotation(String id, IKey title, IKey axis, int axisIndex)
     {
         UITrackpad pad = new UITrackpad((value) -> this.write.accept(id, value.floatValue())).degrees().onlyNumbers();
 
         pad.tooltip(IKey.constant("%s (%s)").format(title, axis));
-        pad.textbox.setColor(color);
+        ModifierAxisFields.tint(pad, axisIndex);
 
         return pad;
     }

@@ -10,23 +10,54 @@ import org.joml.Matrix4f;
  *                 a material
  * @param toSpace  takes a position of the model to the space the origin is in, or {@code null} for the box of the model itself;
  *                 not to be changed once given
- * @param reach    the distance in that space the wave covers from its start to its end, or {@code 0} for the diagonal of the
- *                 box
+ * @param reach    the distance the wave covers from its start to its end, as its {@link TextureWaveShape} measures it, or
+ *                 {@code 0} when whoever makes the wave has to find it
+ * @param widthRatio the width of the box of that space over its height, negative when it is seen mirrored from the front, as
+ *                   the box of a model is
+ * @param depthRatio the depth of the box over its height
  * @param flat     the quad of a flat form that crosses a shared wave, or {@code null}
  */
-public record TextureSurface(String model, String material, Matrix4f toSpace, float reach, FlatShape flat)
+public record TextureSurface(String model, String material, Matrix4f toSpace, float reach, FlatShape flat, float widthRatio, float depthRatio)
 {
-    public TextureSurface(String model, String material, Matrix4f toSpace, float reach)
+    private static final int PLANE_SAMPLES = 64;
+
+
+    /** The plane of an image: its size, and so its sides and the reach of a wave over it, are known where the wave is made. */
+    public static TextureSurface plane()
     {
-        this(model, material, toSpace, reach, null);
+        return new TextureSurface(null, "", null, 0F, null, 1F, 1F);
     }
 
-    /** The plane of an image, whose farthest corner from the origin is where the wave ends. */
-    public static TextureSurface plane(float originX, float originY)
+    public boolean isPlane()
     {
-        float x = Math.max(Math.abs(originX), Math.abs(1F - originX));
-        float y = Math.max(Math.abs(originY), Math.abs(1F - originY));
+        return this.model == null && this.flat == null && this.toSpace == null;
+    }
 
-        return new TextureSurface(null, "", null, (float) Math.sqrt(x * x + y * y));
+    /**
+     * @return the way a wave over a plane has to go to cover it: to its corner farthest from the origin, or, over an outline,
+     * which is not convex, to the farthest of the points of a grid
+     */
+    public static float planeReach(TextureTweenStyle style, float widthRatio)
+    {
+        if (style.silhouette() == null)
+        {
+            float x = Math.max(Math.abs(style.originX()), Math.abs(1F - style.originX()));
+            float y = Math.max(Math.abs(style.originY()), Math.abs(1F - style.originY()));
+
+            return style.distance(x, y, 0F, widthRatio, 1F);
+        }
+
+        float reach = 0F;
+
+        for (int i = 0; i <= PLANE_SAMPLES; i++)
+        {
+            for (int j = 0; j <= PLANE_SAMPLES; j++)
+            {
+                /* The rows of an image go down and the outline measures up */
+                reach = Math.max(reach, style.distance(i / (float) PLANE_SAMPLES - style.originX(), style.originY() - j / (float) PLANE_SAMPLES, 0F, widthRatio, 1F));
+            }
+        }
+
+        return reach;
     }
 }

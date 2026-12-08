@@ -10,8 +10,11 @@ import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.settings.values.IValueListener;
+import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
+import mchorse.bbs_mod.ui.film.toolbar.TimelineToolbarHost;
+import mchorse.bbs_mod.ui.film.toolbar.sections.TimelineSections;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -35,17 +38,22 @@ public class UIModifiersTimelinePanel extends UIElement
 
     private final UIFilmPanel film;
     private final UIModifierWorkspaceCategoryBar categoryBar;
+    private final TimelineToolbarHost toolbar;
     private ModifierFilmWorkspace workspace = ModifierFilmWorkspace.REPLAY;
 
     public UIModifiersTimelinePanel(UIFilmPanel film)
     {
         this.film = film;
         this.view = new UIModifiersTimelineView(new FilmHost());
-        this.view.relative(this).full(this);
+        this.toolbar = new TimelineToolbarHost(this, ValueTimelineToolbarDocks.MODIFIERS, TimelineSections.modifiers(film, this.view));
+
+        UIElement content = this.toolbar.getContent();
+
+        this.view.relative(content).full(content);
         this.categoryBar = new UIModifierWorkspaceCategoryBar(this::getWorkspace, this::setWorkspace);
-        this.categoryBar.relative(this).x(0).y(0).w(UIKeyframes.LABEL_WIDTH_DEFAULT).h(20);
-        this.add(this.view);
-        this.add(this.categoryBar);
+        this.categoryBar.relative(content).x(0).y(0).w(UIKeyframes.LABEL_WIDTH_DEFAULT).h(20);
+        content.add(this.view);
+        content.add(this.categoryBar);
     }
 
     public UIFilmPanel getFilm()
@@ -69,11 +77,6 @@ public class UIModifiersTimelinePanel extends UIElement
         this.view.forceResync();
     }
 
-    public void syncFromFilm()
-    {
-        this.view.sync();
-    }
-
     public void setPropertiesVisible(boolean visible)
     {
         this.view.setPropertiesVisible(visible);
@@ -95,11 +98,17 @@ public class UIModifiersTimelinePanel extends UIElement
         {
             int labelWidth = this.view.getLabelWidth();
 
-            this.categoryBar.relative(this).x(0).y(0).w(labelWidth).h(20);
+            this.categoryBar.relative(this.toolbar.getContent()).x(0).y(0).w(labelWidth).h(20);
             this.categoryBar.resize();
         }
 
         super.resize();
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        this.toolbar.render(context, () -> UIModifiersTimelinePanel.super.render(context));
     }
 
     private class FilmHost implements ModifierTimelineHost
