@@ -1,6 +1,6 @@
 # Replay groups — blueprint (RG0)
 
-Status: **blueprint; question 1 decided (categories and groups live together), questions 2 to 6 open with a recommendation each (section 8.2). No code written.** Behaviour comes from
+Status: **blueprint signed off: all six questions decided (section 8). No code written yet; the next step is RG1.** Behaviour comes from
 BBS CML Edition 2.2 (`Replays`, `UIReplayList`, `UIReplaysEditor`, `BaseFilmController`), used as a
 specification only; nothing is copied. Part of the mob capture work
 ([mob-capture-blueprint.md](mob-capture-blueprint.md), section 9), but useful on its own.
@@ -187,14 +187,18 @@ path, the list actions, and the way a group acts on its members. Not copied: `UI
      where a category becomes a group without tracks and its color moves to the group. It is
      **not** part of RG1–RG6.
 
-### 8.2 Still open (the recommendation is the proposal written in each)
+2. **Properties without an obvious combination.** Visibility and `enabled` are AND-ed, color is
+   multiplied, transform is the parent of the member's, and **any other property overrides the
+   member's value while the group track has keyframes**; an empty group track changes nothing.
+3. **A group with no forms** shows the properties that every form has (visible, transform,
+   color…).
+4. **Orbit camera:** the orbit around a group (pivot = first member) is ported with RG3.
+5. **Copy, duplicate and paste of a group** with its members are included (RG5): new ids and the
+   group paths remapped.
+6. **Id of a group:** `uid` is reused instead of a new `uuid` field; the converter maps the 2.2
+   `uuid` to `uid`.
 
-2. **Properties without an obvious combination.** Proposal: visibility and `enabled` are AND-ed,
-   color is multiplied, transform is a parent, and **anything else overrides the member's value
-   while the group track has keyframes** (an empty group track changes nothing). OK?
-3. **A group with no forms.** Show the properties that every form has (visible, transform,
-   color…). OK?
-4. **Orbit camera.** 2.2 orbits around a group (pivot = first member). Port it with RG3?
-5. **Copy, duplicate and paste of a group** with its members (RG5): yes?
-6. **Id of a group:** reuse `uid` instead of a new `uuid` field (the converter maps uuid to
-   `uid`). OK?
+### 8.2 Left to each phase
+
+The mock-up of the list order (8.1) in RG2, and the exact property list of the common track set
+in RG4, which comes from the forms themselves; neither is a design question.
