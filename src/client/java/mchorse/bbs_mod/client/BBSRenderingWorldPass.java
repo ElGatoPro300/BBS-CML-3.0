@@ -188,6 +188,7 @@ final class BBSRenderingWorldPass
         worldRenderContext.prepare(
             mc.gameRenderer, mc.worldRenderer, null, null, null, mc.getBufferBuilders().getEntityVertexConsumers()
         );
+        worldRenderContext.setMatrixStack(new MatrixStack());
 
         if (BBSRendering.isIrisShadersEnabled())
         {
@@ -335,6 +336,12 @@ final class BBSRenderingWorldPass
 
     private static void renderCoolStuffBody(WorldRenderContext worldRenderContext, UIEffectsRenderer effectsRenderer)
     {
+        if (worldRenderContext.matrices() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
+        {
+            /* Match the identity stack used for vanilla entities so buffered geometry and VAOs apply view only once. */
+            impl.setMatrixStack(new MatrixStack());
+        }
+
         InverseView.set(new Matrix3f().rotation(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation()));
 
         if (SecondarySceneRenderer.get().isRendering())
