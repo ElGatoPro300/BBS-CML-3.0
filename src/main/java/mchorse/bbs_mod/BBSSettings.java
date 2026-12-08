@@ -18,6 +18,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueFormEditorGizmoToolbar;
 import mchorse.bbs_mod.settings.values.ui.ValueGizmoToolbar;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
+import mchorse.bbs_mod.settings.values.ui.ValueMobCaptureConditions;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.settings.values.ui.ValueOverlayLayouts;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
@@ -274,6 +275,12 @@ public class BBSSettings {
 	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
 	public static ValueInt recordingCameraPreviewFutureCount;
+	public static ValueBoolean recordingAutoCaptureMobs;
+	public static ValueBoolean recordingAutoCaptureProjectiles;
+	public static ValueBoolean recordingAutoCaptureMobActions;
+	public static ValueBoolean recordingMobCaptureOnAlt;
+	public static ValueBoolean recordingMobCaptureConditionsSummary;
+	public static ValueMobCaptureConditions recordingMobCaptureConditions;
 	/** Whether a moving world item gets a corrective clip every N ticks; off, only its spawn and its changes are recorded. */
 	public static ValueBoolean recordingItemPositionCorrection;
 	public static ValueInt recordingItemPositionCorrectionTicks;
@@ -887,6 +894,14 @@ public class BBSSettings {
 		recordingItemPositionCorrection = builder.getBoolean("item_position_correction", false);
 		recordingItemPositionCorrectionTicks = builder.getInt("item_position_correction_ticks", 10, 2, 200);
 		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
+		recordingAutoCaptureMobs = builder.getBoolean("auto_capture_mobs", true);
+		recordingAutoCaptureProjectiles = builder.getBoolean("auto_capture_projectiles", true);
+		recordingAutoCaptureMobActions = builder.getBoolean("auto_capture_mob_actions", true);
+		recordingMobCaptureOnAlt = builder.getBoolean("mob_capture_on_alt", false);
+		recordingMobCaptureConditionsSummary = builder.getBoolean("mob_capture_conditions_summary", true);
+		recordingMobCaptureConditions = new ValueMobCaptureConditions("mob_capture_conditions");
+		builder.register(recordingMobCaptureConditions);
+		recordingMobCaptureConditions.invisible();
 
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
 		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);

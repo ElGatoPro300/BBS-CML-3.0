@@ -120,6 +120,10 @@ public final class SettingsOrganization
             )),
             new Subcategory("overlays", UIKeys.CONFIG_SUB_RECORDING_OVERLAYS, List.of(
                 "overlays", "transform_overlays", "pose_overlays"
+            )),
+            new Subcategory("capture", UIKeys.CONFIG_SUB_RECORDING_CAPTURE, List.of(
+                "auto_capture_mobs", "auto_capture_projectiles", "auto_capture_mob_actions",
+                "mob_capture_on_alt", "mob_capture_conditions_summary"
             ))
         )),
         Map.entry("replays", List.of(

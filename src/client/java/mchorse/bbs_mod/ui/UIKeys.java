@@ -582,6 +582,7 @@ public class UIKeys
     public static final IKey CONFIG_SUB_VIDEO_EXPORT = L10n.lang("bbs.ui.config.sub.video_export");
     public static final IKey CONFIG_SUB_RECORDING_SESSION = L10n.lang("bbs.ui.config.sub.recording_session");
     public static final IKey CONFIG_SUB_RECORDING_OVERLAYS = L10n.lang("bbs.ui.config.sub.recording_overlays");
+    public static final IKey CONFIG_SUB_RECORDING_CAPTURE = L10n.lang("bbs.ui.config.sub.recording_capture");
     public static final IKey CONFIG_SUB_REPLAYS_ACTORS = L10n.lang("bbs.ui.config.sub.replays_actors");
     public static final IKey CONFIG_SUB_REPLAYS_EFFECTS = L10n.lang("bbs.ui.config.sub.replays_effects");
     public static final IKey CONFIG_SUB_AUDIO_WAVEFORM = L10n.lang("bbs.ui.config.sub.audio_waveform");
