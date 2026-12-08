@@ -60,6 +60,12 @@ public final class ProjectileCapture
     private final List<Flight> flights = new ArrayList<>();
     private final Set<Integer> captured = new HashSet<>();
 
+    /** Whether the projectile is part of the film: it plays by itself and hits by itself. */
+    public boolean isCaptured(int entityId)
+    {
+        return this.captured.contains(entityId);
+    }
+
     public void clear()
     {
         this.flights.clear();

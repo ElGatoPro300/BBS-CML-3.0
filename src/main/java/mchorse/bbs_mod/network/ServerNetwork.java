@@ -456,12 +456,13 @@ public class ServerNetwork
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_SELECTED_SLOT)));
     }
 
-    public static void sendMobCombatAction(ServerPlayerEntity player, int victimEntityId, int sourceEntityId, float amount, byte kind)
+    public static void sendMobCombatAction(ServerPlayerEntity player, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
     {
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeInt(victimEntityId);
         buf.writeInt(sourceEntityId);
+        buf.writeInt(projectileEntityId);
         buf.writeFloat(amount);
         buf.writeByte(kind);
 

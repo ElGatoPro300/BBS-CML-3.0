@@ -153,13 +153,13 @@ public class ActionManager
     /**
      * Notify recording clients so the mob capture can place combat clips on captured replays.
      */
-    public void broadcastMobCombatHit(ServerWorld world, int victimEntityId, int sourceEntityId, float amount, byte kind)
+    public void broadcastMobCombatHit(ServerWorld world, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
     {
         for (ServerPlayerEntity player : this.recorders.keySet())
         {
             if (player != null && player.getServerWorld() == world)
             {
-                ServerNetwork.sendMobCombatAction(player, victimEntityId, sourceEntityId, amount, kind);
+                ServerNetwork.sendMobCombatAction(player, victimEntityId, sourceEntityId, projectileEntityId, amount, kind);
             }
         }
     }

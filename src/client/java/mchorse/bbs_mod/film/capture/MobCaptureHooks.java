@@ -33,13 +33,13 @@ public final class MobCaptureHooks
     }
 
     /** The server reported a hit: it becomes a clip on the captured mobs that took part in it. */
-    public static void onCombat(int victimId, int sourceId, float amount, byte kind)
+    public static void onCombat(int victimId, int sourceId, int projectileId, float amount, byte kind)
     {
         Take take = MobCaptureRecorder.isEnabled() ? take() : null;
 
         if (take != null)
         {
-            MobActionCapture.handleCombat(take.film(), take.tick(), take.capture(), victimId, sourceId, amount, kind);
+            MobActionCapture.handleCombat(take.film(), take.tick(), take.capture(), take.projectiles(), victimId, sourceId, projectileId, amount, kind);
         }
     }
 
@@ -62,7 +62,7 @@ public final class MobCaptureHooks
 
         if (recorder != null)
         {
-            return recorder.hasNotStarted() ? null : new Take(recorder.getMobCapture(), recorder.film, recorder.getTick());
+            return recorder.hasNotStarted() ? null : new Take(recorder.getMobCapture(), recorder.getProjectileCapture(), recorder.film, recorder.getTick());
         }
 
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -77,12 +77,12 @@ public final class MobCaptureHooks
 
         if (controller.isRecording() && controller.getRecordingCountdown() <= 0)
         {
-            return new Take(films.getEditorMobCapture(), panel.getData(), panel.getCursor());
+            return new Take(films.getEditorMobCapture(), films.getEditorProjectileCapture(), panel.getData(), panel.getCursor());
         }
 
         return null;
     }
 
-    private record Take(MobCaptureRecorder capture, Film film, int tick)
+    private record Take(MobCaptureRecorder capture, ProjectileCapture projectiles, Film film, int tick)
     {}
 }

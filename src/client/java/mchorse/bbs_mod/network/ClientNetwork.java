@@ -426,10 +426,11 @@ public class ClientNetwork
     {
         int victimId = buf.readInt();
         int sourceId = buf.readInt();
+        int projectileId = buf.readInt();
         float amount = buf.readFloat();
         byte kind = buf.readByte();
 
-        client.execute(() -> MobCaptureHooks.onCombat(victimId, sourceId, amount, kind));
+        client.execute(() -> MobCaptureHooks.onCombat(victimId, sourceId, projectileId, amount, kind));
     }
 
     private static void handleMobConversionPacket(MinecraftClient client, PacketByteBuf buf)

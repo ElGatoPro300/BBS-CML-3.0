@@ -59,6 +59,7 @@ public class LivingEntityMixin
 
         byte kind = ServerNetwork.MOB_COMBAT_KIND_DAMAGE;
         int sourceEntityId = -1;
+        int projectileEntityId = -1;
         Entity sourceEntity = source.getSource();
 
         if (source.isOf(DamageTypes.THORNS))
@@ -73,6 +74,7 @@ public class LivingEntityMixin
             {
                 kind = ServerNetwork.MOB_COMBAT_KIND_PROJECTILE;
                 sourceEntityId = owner.getId();
+                projectileEntityId = projectile.getId();
             }
         }
         else if (source.isDirect() && attacker instanceof LivingEntity)
@@ -81,7 +83,7 @@ public class LivingEntityMixin
             sourceEntityId = attacker.getId();
         }
 
-        BBSMod.getActions().broadcastMobCombatHit(serverWorld, target.getId(), sourceEntityId, Math.max(0F, amount), kind);
+        BBSMod.getActions().broadcastMobCombatHit(serverWorld, target.getId(), sourceEntityId, projectileEntityId, Math.max(0F, amount), kind);
     }
 
     /**

@@ -25,7 +25,7 @@ final class MobActionCapture
     private MobActionCapture()
     {}
 
-    static void handleCombat(Film film, int tick, MobCaptureRecorder capture, int victimId, int sourceId, float amount, byte kind)
+    static void handleCombat(Film film, int tick, MobCaptureRecorder capture, ProjectileCapture projectiles, int victimId, int sourceId, int projectileId, float amount, byte kind)
     {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientWorld world = client.world;
@@ -63,6 +63,12 @@ final class MobActionCapture
                 }
             }
 
+            return;
+        }
+
+        /* A projectile that is in the film flies and hits by itself when it plays: a damage clip would hurt twice */
+        if (kind == ServerNetwork.MOB_COMBAT_KIND_PROJECTILE && projectileId >= 0 && projectiles.isCaptured(projectileId))
+        {
             return;
         }
 
