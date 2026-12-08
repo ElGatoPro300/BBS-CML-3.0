@@ -24,6 +24,7 @@ import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.entity.IEntityFormProvider;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.capture.MobCaptureHooks;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
@@ -140,6 +141,8 @@ public class ClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_SELECTED_SLOT), (payload, context) -> handleSelectedSlotPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER), (payload, context) -> handleAnimationStateModelBlockPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_REFRESH_MODEL_BLOCKS), (payload, context) -> handleRefreshModelBlocksPacket(context.client(), payload.asPacketByteBuf()));
+        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_COMBAT_ACTION), (payload, context) -> handleMobCombatPacket(context.client(), payload.asPacketByteBuf()));
+        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_CONVERSION), (payload, context) -> handleMobConversionPacket(context.client(), payload.asPacketByteBuf()));
         CollabPermissionClientNetwork.registerClient();
         CollabLockClientNetwork.registerClient();
         CollabBehaviorClientNetwork.registerClient();
@@ -417,6 +420,24 @@ public class ClientNetwork
         {
             client.player.getInventory().selectedSlot = slot;
         });
+    }
+
+    private static void handleMobCombatPacket(MinecraftClient client, PacketByteBuf buf)
+    {
+        int victimId = buf.readInt();
+        int sourceId = buf.readInt();
+        float amount = buf.readFloat();
+        byte kind = buf.readByte();
+
+        client.execute(() -> MobCaptureHooks.onCombat(victimId, sourceId, amount, kind));
+    }
+
+    private static void handleMobConversionPacket(MinecraftClient client, PacketByteBuf buf)
+    {
+        int oldEntityId = buf.readInt();
+        int newEntityId = buf.readInt();
+
+        client.execute(() -> MobCaptureHooks.onConversion(oldEntityId, newEntityId));
     }
 
     private static void handleAnimationStateModelBlockPacket(MinecraftClient client, PacketByteBuf buf)

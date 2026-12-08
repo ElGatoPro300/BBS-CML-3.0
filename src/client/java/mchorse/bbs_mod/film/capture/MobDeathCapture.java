@@ -85,6 +85,18 @@ final class MobDeathCapture
         replay.keyframes.damage.insert(tick, 10D);
     }
 
+    /** The mob shows up at the tick (the successor of a conversion): hidden until then. */
+    static void appear(Replay replay, int tick)
+    {
+        if (tick <= 0)
+        {
+            return;
+        }
+
+        ReplayPropertyWriter.insert(replay, VISIBLE, tick - 1, Boolean.FALSE);
+        ReplayPropertyWriter.insert(replay, VISIBLE, tick, Boolean.TRUE);
+    }
+
     /** The mob is gone at the tick: hidden from then on, and the puff of smoke when it had died. */
     static void disappear(Replay replay, int tick, boolean withSmoke)
     {

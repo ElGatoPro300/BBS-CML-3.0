@@ -64,6 +64,12 @@ public class ServerNetwork
     public static final Identifier CLIENT_SELECTED_SLOT = Identifier.of(BBSMod.MOD_ID, "c15");
     public static final Identifier CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER = Identifier.of(BBSMod.MOD_ID, "c16");
     public static final Identifier CLIENT_REFRESH_MODEL_BLOCKS = Identifier.of(BBSMod.MOD_ID, "c17");
+    public static final Identifier CLIENT_MOB_COMBAT_ACTION = Identifier.of(BBSMod.MOD_ID, "c18");
+    public static final Identifier CLIENT_MOB_CONVERSION = Identifier.of(BBSMod.MOD_ID, "c19");
+
+    public static final byte MOB_COMBAT_KIND_MELEE = 0;
+    public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
+    public static final byte MOB_COMBAT_KIND_DAMAGE = 2;
 
     public static final Identifier SERVER_MODEL_BLOCK_FORM_PACKET = Identifier.of(BBSMod.MOD_ID, "s1");
     public static final Identifier SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = Identifier.of(BBSMod.MOD_ID, "s2");
@@ -173,6 +179,8 @@ public class ServerNetwork
         registerS2C(CLIENT_SELECTED_SLOT);
         registerS2C(CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER);
         registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
+        registerS2C(CLIENT_MOB_COMBAT_ACTION);
+        registerS2C(CLIENT_MOB_CONVERSION);
 
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
@@ -446,6 +454,28 @@ public class ServerNetwork
         buf.writeInt(slot);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_SELECTED_SLOT)));
+    }
+
+    public static void sendMobCombatAction(ServerPlayerEntity player, int victimEntityId, int sourceEntityId, float amount, byte kind)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeInt(victimEntityId);
+        buf.writeInt(sourceEntityId);
+        buf.writeFloat(amount);
+        buf.writeByte(kind);
+
+        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_MOB_COMBAT_ACTION)));
+    }
+
+    public static void sendMobConversion(ServerPlayerEntity player, int oldEntityId, int newEntityId)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeInt(oldEntityId);
+        buf.writeInt(newEntityId);
+
+        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_MOB_CONVERSION)));
     }
 
     public static void sendModelBlockState(ServerPlayerEntity player, BlockPos pos, String trigger)

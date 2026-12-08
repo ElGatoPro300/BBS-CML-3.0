@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -23,17 +24,45 @@ public final class MobCaptureHooks
             return;
         }
 
+        Take take = take();
+
+        if (take != null)
+        {
+            take.capture().tryCapture(take.film(), take.tick(), target);
+        }
+    }
+
+    /** The server reported a hit: it becomes a clip on the captured mobs that took part in it. */
+    public static void onCombat(int victimId, int sourceId, float amount, byte kind)
+    {
+        Take take = MobCaptureRecorder.isEnabled() ? take() : null;
+
+        if (take != null)
+        {
+            MobActionCapture.handleCombat(take.film(), take.tick(), take.capture(), victimId, sourceId, amount, kind);
+        }
+    }
+
+    /** The server reported that a mob became another one: the capture follows the successor. */
+    public static void onConversion(int oldEntityId, int newEntityId)
+    {
+        Take take = MobCaptureRecorder.isEnabled() ? take() : null;
+
+        if (take != null)
+        {
+            take.capture().onConversion(take.film(), oldEntityId, newEntityId);
+        }
+    }
+
+    /** The take that is running right now: its film, its tick and the capture that belongs to it. */
+    private static Take take()
+    {
         Films films = BBSModClient.getFilms();
         Recorder recorder = films.getRecorder();
 
         if (recorder != null)
         {
-            if (!recorder.hasNotStarted())
-            {
-                recorder.getMobCapture().tryCapture(recorder.film, recorder.getTick(), target);
-            }
-
-            return;
+            return recorder.hasNotStarted() ? null : new Take(recorder.getMobCapture(), recorder.film, recorder.getTick());
         }
 
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
@@ -41,14 +70,19 @@ public final class MobCaptureHooks
 
         if (panel == null || panel.getData() == null)
         {
-            return;
+            return null;
         }
 
         UIFilmController controller = panel.getController();
 
         if (controller.isRecording() && controller.getRecordingCountdown() <= 0)
         {
-            films.getEditorMobCapture().tryCapture(panel.getData(), panel.getCursor(), target);
+            return new Take(films.getEditorMobCapture(), panel.getData(), panel.getCursor());
         }
+
+        return null;
     }
+
+    private record Take(MobCaptureRecorder capture, Film film, int tick)
+    {}
 }

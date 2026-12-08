@@ -19,14 +19,18 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
+import net.minecraft.util.math.Box;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Turns the mobs around a take into replays while a film is being recorded, and records them
@@ -39,6 +43,9 @@ import java.util.Map;
 public final class MobCaptureRecorder
 {
     private final CaptureSessions sessions = new CaptureSessions();
+    private final ConversionTracker conversions = new ConversionTracker();
+    /** The mobs the server said are turning into another one: their removal is not a plain vanish. */
+    private final Set<Integer> converting = new HashSet<>();
     /** The group of each entity type opened by this take (type id to the id of the group). */
     private final Map<String, String> typeGroups = new HashMap<>();
     private int lastTick;
@@ -105,10 +112,43 @@ public final class MobCaptureRecorder
     /** Makes a replay of the entity at the tick and starts following it; false when it cannot be captured. */
     public boolean tryCapture(Film film, int tick, Entity target)
     {
-        return this.capture(film, tick, target, true);
+        return this.capture(film, tick, target, true, null);
     }
 
-    private boolean capture(Film film, int tick, Entity target, boolean refresh)
+    /**
+     * The server said that a mob became another one. When the old one is captured, the successor
+     * is captured as soon as it shows up, in the group the old replay had; a mob that was already
+     * hidden in silence is matched with the announcement through the removals the tracker keeps.
+     */
+    public void onConversion(Film film, int oldEntityId, int newEntityId)
+    {
+        CaptureSession session = this.sessions.find(oldEntityId);
+
+        if (session != null)
+        {
+            this.converting.add(oldEntityId);
+            this.conversions.expectSuccessor(newEntityId, this.inheritOf(film, session));
+
+            return;
+        }
+
+        ConversionTracker.Inherit inherit = this.conversions.takeRemoval(oldEntityId);
+
+        if (inherit != null)
+        {
+            this.conversions.expectSuccessor(newEntityId, inherit);
+        }
+    }
+
+    private ConversionTracker.Inherit inheritOf(Film film, CaptureSession session)
+    {
+        List<Replay> replays = film.replays.getList();
+        Replay replay = session.replayIndex >= 0 && session.replayIndex < replays.size() ? replays.get(session.replayIndex) : null;
+
+        return new ConversionTracker.Inherit(replay == null ? "" : replay.group.get(), false);
+    }
+
+    private boolean capture(Film film, int tick, Entity target, boolean refresh, ConversionTracker.Inherit inherit)
     {
         if (film == null || tick < 0 || !this.canCapture(target))
         {
@@ -134,8 +174,12 @@ public final class MobCaptureRecorder
             String type = Registries.ENTITY_TYPE.getId(target.getType()).toString();
             String group = this.typeGroups.get(type);
 
-            /* A replay joins the group its type has in this take; without one it is a plain replay labelled with its type */
-            if (group != null && this.groupExists(film, group))
+            /* A successor stays in the group of the mob it replaces; the others join the group their type has in this take */
+            if (inherit != null && !inherit.group().isEmpty() && this.groupExists(film, inherit.group()))
+            {
+                replay.group.set(inherit.group());
+            }
+            else if (group != null && this.groupExists(film, group))
             {
                 replay.group.set(group);
             }
@@ -145,6 +189,11 @@ public final class MobCaptureRecorder
             }
 
             this.record(replay, target, tick);
+
+            if (inherit != null)
+            {
+                MobDeathCapture.appear(replay, tick);
+            }
 
             index[0] = replays.getList().indexOf(replay);
         });
@@ -210,7 +259,7 @@ public final class MobCaptureRecorder
 
             for (Entity entity : picked)
             {
-                any |= this.capture(film, tick, entity, false);
+                any |= this.capture(film, tick, entity, false, null);
             }
         }
 
@@ -225,7 +274,7 @@ public final class MobCaptureRecorder
     {
         ClientWorld world = MinecraftClient.getInstance().world;
 
-        if (film == null || world == null || tick < 0 || this.sessions.isEmpty())
+        if (film == null || world == null || tick < 0 || (this.sessions.isEmpty() && this.conversions.isEmpty()))
         {
             return;
         }
@@ -286,6 +335,11 @@ public final class MobCaptureRecorder
                 }
                 case REMOVE_HIDDEN, SILENT_REMOVAL, PLAYER_GONE ->
                 {
+                    if (step.action() == DeathTimeline.Action.SILENT_REMOVAL)
+                    {
+                        this.followRemoval(film, session);
+                    }
+
                     MobDeathCapture.disappear(replay, tick, false);
                     iterator.remove();
                     this.sessions.forget(session.entityId);
@@ -297,10 +351,82 @@ public final class MobCaptureRecorder
             }
         }
 
+        if (this.captureSuccessors(film, tick, world))
+        {
+            changed = true;
+        }
+
         if (changed)
         {
             refreshFilmUi(film);
         }
+    }
+
+    /** A mob vanished in silence: if the server announced a conversion the successor is already awaited, else look around for it. */
+    private void followRemoval(Film film, CaptureSession session)
+    {
+        if (this.converting.remove(session.entityId))
+        {
+            return;
+        }
+
+        ConversionTracker.Inherit inherit = this.inheritOf(film, session);
+
+        this.conversions.rememberRemoval(session.entityId, inherit);
+        this.conversions.searchAround(session.last.x, session.last.y, session.last.z, inherit);
+    }
+
+    /** Captures the successors that showed up in this tick; true when a replay was made. */
+    private boolean captureSuccessors(Film film, int tick, ClientWorld world)
+    {
+        boolean[] captured = {false};
+
+        this.conversions.tick(new ConversionTracker.Resolver()
+        {
+            @Override
+            public boolean exists(int entityId)
+            {
+                return world.getEntityById(entityId) != null;
+            }
+
+            @Override
+            public int findNear(double x, double y, double z)
+            {
+                return findSuccessorNear(world, MobCaptureRecorder.this.sessions, x, y, z);
+            }
+        }, (entityId, inherit) ->
+        {
+            Entity entity = world.getEntityById(entityId);
+
+            if (entity != null && this.canCapture(entity) && this.capture(film, tick, entity, false, inherit))
+            {
+                captured[0] = true;
+            }
+        });
+
+        return captured[0];
+    }
+
+    /** The id of the freshest mob around the point that is not captured yet, or -1. */
+    private static int findSuccessorNear(ClientWorld world, CaptureSessions sessions, double x, double y, double z)
+    {
+        double radius = ConversionTracker.SCAN_RADIUS;
+        Box box = new Box(x - radius, y - radius, z - radius, x + radius, y + 2D, z + radius);
+        int found = -1;
+        double best = Double.MAX_VALUE;
+
+        for (Entity entity : world.getEntitiesByClass(MobEntity.class, box, (candidate) -> true))
+        {
+            double distance = entity.squaredDistanceTo(x, y, z);
+
+            if (!sessions.isCaptured(entity.getId()) && ConversionTracker.isFreshSuccessor(entity.age) && distance < best)
+            {
+                best = distance;
+                found = entity.getId();
+            }
+        }
+
+        return found;
     }
 
     /** Ends the take: a mob that is still dying is finished, the keyframes are thinned and the sessions forgotten. */
@@ -352,6 +478,8 @@ public final class MobCaptureRecorder
     public void clear()
     {
         this.sessions.clear();
+        this.conversions.clear();
+        this.converting.clear();
         this.typeGroups.clear();
     }
 
