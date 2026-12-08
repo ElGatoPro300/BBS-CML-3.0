@@ -1,6 +1,6 @@
 # Mob and projectile capture (Block N) — blueprint
 
-Status: **blueprint signed off (decisions in section 7); no code written yet.** Function and behaviour come from
+Status: **blueprint complete: all design questions answered (section 12); each phase group still gets its own detailed blueprint (RG0, MS0 check, LS0) before code. No code written yet.** Function and behaviour come from
 BBS CML Edition 2.2 (`RecorderMobCapture` and friends), used only as a specification: nothing is
 copied. 3.0 has no part of this subsystem yet.
 
@@ -90,7 +90,7 @@ Missing prerequisites (each is something the capture writes or reads):
 | `Replay.vanillaMobPlayback` (+ the replay overlay toggle and the `vanilla_mob_playback_default` setting) | Samples the vanilla mob animations (walk, bow draw, hurt, …) and item stats into pose keyframes while recording and playing | Not in 3.0; ported in MC9 |
 | Server hooks that call `broadcastMobCombatHit` and `broadcastMobConversion`, and their two packets | Combat clips and conversions | Server side; MC7 |
 | `MobCemPoseCapture`, `MobCemItemCapture`, `MorphMountSync`, `RecorderWorldEffectCapture` | CEM, mounts, snow trail | Optional |
-| Replay `group` / `groupPath` | Putting captured replays in a group | **Not ported on purpose**: 3.0 has no replay groups |
+| Replay groups (`isGroup`, `uuid`, `group`) and their tracks | Putting the captured replays of one entity type in a folder | **To be ported first** (phases RG0–RG4, section 9); 3.0 has no replay groups |
 
 ## 4. Proposed approach
 
@@ -138,16 +138,18 @@ One phase per request, each ends compiling and with the roadmap rows updated.
 | **MC0** | This blueprint, the decisions of section 7, and a check of the missing prerequisites against the 3.0 code (channels, visibility) | — |
 | **MC1** | Settings (`auto_capture_mobs`, `auto_capture_projectiles`, `auto_capture_mob_actions`, `mob_capture_on_alt`, `mob_capture_conditions_summary`), hidden conditions value, `CaptureConditions` (pure) and `MobCaptureSetup`; strings | The settings exist (they only take effect from MC3 on) |
 | **MC2** | Domain: `CaptureSessions`, `DeathTimeline`, `ConversionTracker`, with a plain-Java check in `tools/` | — |
-| **MC3** | `EntityFormCapture`, `MobCaptureRecorder` for living mobs without death, hook in `Recorder` and the editor, capture by interaction (hit or use a mob while recording), `simplify`; captured replays are plain replays with the entity type in `category` | Hit a mob while recording and it becomes a replay that follows it |
+| **RG0–RG4** | Replay groups (section 9): their own blueprint, data and list, application to members, tracks common to all members, 2.2 import | Folders in the replay list with their own tracks |
+| **MC3** | `EntityFormCapture`, `MobCaptureRecorder` for living mobs without death, hook in `Recorder` and the editor, capture by interaction (hit or use a mob while recording), `simplify`; a captured replay goes into the group of its entity type when RG exists, and stays a plain replay with the type in `category` until then | Hit a mob while recording and it becomes a replay that follows it |
 | **ME-D** (Block E, own phase) | `MobDeathActionClip` (Block E row *Mob death*): the clip, its playback and its editor panel | A death clip can be added to any replay by hand |
 | **MC4** | Death, fire and particles, visibility keyframes, drops; needs ME-D and the channel / visibility decision of MC0 | A mob that dies in the take dies in the film |
 | **MC5** | `MobCaptureAreaScanner` and the overlay (Entities and Conditions tabs, summary, Alt trigger), `bulkCapture` at the start | Pick the mobs of the area before recording |
 | **MC6** | `ProjectileCapture` (arrows and thrown items, impact effects) | Projectiles of the take become replays |
 | **MC7** | Combat actions and conversions: server broadcasts, two packets, `MobActionCapture`, successor capture | Hits show as swipe / attack clips; a zombie villager cure follows |
 | **MC8** | Players: `PlayerCaptureForms` (nametag, model form), the capture conditions for players | Players around you are captured too |
+| **MS1–MS4** | Mob sounds (section 10): setting and filter, detection, clip creation, playback of the clips on non-actor replays | Mobs make their sounds in the film |
 | **MC9** | Vanilla mob playback: `MobCemPoseCapture` and `MobCemItemCapture`, the `vanillaMobPlayback` value of the replay with its toggle in the replays overlay and the `vanilla_mob_playback_default` setting, and the per-entity marks of the capture overlay | A captured mob keeps its real walk, bow draw and hurt animations |
 | **MC10** | Mounts (`MorphMountSync`: riding / ridden) and the snow golem trail (`RecorderWorldEffectCapture`) | Riders and trails |
-| **LS0–LS5** | The **Leash** modifier and its integration with the capture; see section 9 | Ropes between entities, recorded with the take |
+| **LS0–LS5** | The **Leash** modifier and its integration with the capture; see section 11 | Ropes between entities, recorded with the take |
 
 MC1–MC3 are the minimum that gives a working feature. MC4 depends on ME-D, MC7 on server work;
 MC5 is the biggest UI piece. Everything in the list is in scope; the order above is the order
@@ -173,9 +175,7 @@ of work, one phase per request.
 
 1. **Scope: everything** (MC1–MC10), including players, vanilla mob playback, mounts and the
    snow trail; then the Leash phases of section 9.
-2. **Replay groups:** for now captured replays are plain replays with the entity type in
-   `category`. Once the whole capture is done the developer will decide whether to bring the
-   replay groups of 2.2 back and move the capture onto them.
+2. **Replay groups:** ported (reversal of the first decision). The captured replays go into replay groups like in 2.2, not into `category`. Groups and their tracks are a prerequisite of MC5; see section 9.
 3. **Vanilla mob playback:** included (MC9). It is a replay option: with it on, the vanilla
    animations of the mob (walk cycle, bow draw, hurt, item use) are sampled into pose keyframes
    and item stats while recording and playing, instead of leaving the mob form to guess them.
@@ -190,50 +190,185 @@ the 20-tick death recording, the conversion timeouts, the way entities are group
 distance in the overlay, and the combat clips. Nothing is copied: the classes above are new and
 decomposed.
 
-## 9. Follow-up: the Leash modifier and its capture (LS phases)
+## 9. Replay groups (phases RG0–RG4)
 
-Requested by the developer for after the capture is done. A *leash* here is the lead of the
-game (the rope that ties an entity to a fence, to a player or to another entity). The
-architecture notes already list a future Leash among the modifier types
+Decision taken after the first sign-off: bring the replay groups of 2.2 back before the capture
+needs them (the bulk capture of 2.2 makes one group per entity type), instead of using
+`category`.
+
+### 9.1 What 2.2 has
+
+- A group is a `Replay` with `isGroup = true` and a `uuid`; members point to it with
+  `group = <uuid>` (nested groups exist: the list builds a path of uuids).
+- The replay list shows groups as folders (collapse, drag into and out, rename, count).
+- A group has its **own timeline**, limited in 2.2 to a fixed list of properties that "every form
+  can take": `visible`, `render`, `transform`, `transform_overlay`, `illusion`, `color`,
+  `color_grade`, `paint`, `glow`, plus the shadow size and opacity channels. They are applied to
+  every member at render time (`BaseFilmController`) over a dummy form.
+- The mob capture builds one group per entity type and puts the picked entities in it.
+
+### 9.2 What the developer asks for in 3.0
+
+- The group tracks must have **the same colors and the same behaviour as the tracks of the
+  forms** (the sheet color per property, the same editors, interpolation and keyframe shapes),
+  not a separate look.
+- A group can hold forms of different types, so the group only offers **the tracks that every
+  member form has** (the intersection of the property sets of its members), instead of a fixed
+  list like 2.2.
+
+### 9.3 Proposed design
+
+- **Data:** `isGroup`, a stable id and the member link on `Replay`, serialized like the rest
+  (names and migration of old data to be decided in RG0; 3.0 already has `uid` and `stableId`
+  on `Replay`). The group keeps its tracks in the same `FormProperties` structure a replay uses
+  for its form, over a neutral form, so the keyframe editors work unchanged.
+- **Track set:** a pure function `GroupTrackSet.common(List<Form>)` returns the property ids
+  (with their type) present in every member form; it is recomputed when members change. Data in
+  a track that stops being common is **kept but hidden**, never deleted, and it comes back if
+  the set grows again.
+- **Application:** the group value is combined with the member's own value by one rule per
+  property kind (visibility: both on; color: multiplied; transform: the group is the parent;
+  paint, glow and so on as the form does for its own overlay). Same code path as the form,
+  not a copy.
+- **Phases:** RG0 own blueprint (this section is only the outline); RG1 data and replay-list
+  folders; RG2 application to members at render and in the editor preview; RG3 group tracks with
+  the common-set rule and the form colors; RG4 import of 2.2 groups in the converter, context
+  menu actions and strings.
+
+### 9.4 Decisions
+
+- **Nested groups**, as in 2.2 (a group inside a group; the list builds a path of ids).
+- A group value combines with the member's own value **as in 2.2**: the group transform acts as
+  the parent, the color multiplies, visibility needs both on.
+- **No modifier stack on groups** for now. The new Leash modifiers do not need to live in groups.
+- The converter **imports 2.2 groups the same way 2.2 stores them** (`isGroup`, `uuid`,
+  `group`, and the old fixed track set mapped onto the common-track rule).
+
+## 10. Mob sounds (phases MS1–MS4)
+
+New option **Record mob sounds**: when a captured entity makes a sound (idle, hurt, death, attack,
+special sounds, sound events, …), a sound clip is added to its replay at that tick. **Footsteps
+are never recorded.** The option is a condition of the **mob capture menu** (the Conditions tab
+of the overlay, `MobCaptureSetup.recordSounds`, remembered in the hidden conditions preferences),
+so the user chooses on each take whether the captured entities are recorded with sound clips.
+
+### 10.1 Facts found in the code
+
+- 3.0's mob form renderer has **no sound code**: a `MobForm` never makes idle sounds on its own,
+  so there is nothing to duplicate or suppress. Sounds only come from action clips.
+- The sound clip that exists is `SoundActionClip` (sound id, category, position, volume, pitch,
+  seed). It is played **by the server** in `ActionPlayer`, and `ActionPlayer` only runs the
+  actions of replays that are *actors* (`actor` or first person). A captured mob is a plain
+  form replay, so its sound clips would not play unless playback is added for it (MS4).
+- The server already hooks `ServerWorld.playSound` and `playSoundFromEntity`
+  (`ServerWorldMixin` → `ActionManager.playedSound`) to record the sounds of a recording player,
+  with position, volume, pitch and seed. The client has `SoundManager.registerListener`, which
+  is what the in-game subtitles use: it sees every sound instance with its id, position, volume
+  and pitch, but not the entity that made it.
+
+### 10.2 Proposed approach
+
+- **Detection (MS2):** a client listener (like the subtitles) collects the sounds played near a
+  captured entity during the take; a sound is assigned to the captured entity closest to it
+  within a small radius on the same tick. No table of sounds per entity type is needed: the
+  entity says what it plays. The server hook stays as an alternative, because
+  `playSoundFromEntity` knows the entity, but it needs the mod on the server.
+- **Filter (MS1):** the option above, and one rule: every sound of the entity is recorded except
+  footsteps (hurt, death, idle, attack, special sounds, events). No per-kind toggles.
+- **A sound is recorded once and always plays the same.** On a server with several players every
+  client hears the same sound, and the sound set of an event holds several variants (for a cow
+  the idle sound has more than one file). The recorded clip must not pick a variant at random
+  on each playback. MS2 checks what the client listener exposes: if the seed of the sound
+  instance is available it is stored in the clip (the same seed picks the same variant), and
+  if only the resolved variant is available the clip stores that variant and plays it directly.
+  The same sound reaching the listener twice in the same tick for the same entity is recorded
+  once.
+- **Clip creation (MS3):** `SoundActionClip` on the replay's action track with the sound's seed
+  so playback is identical; sounds with no captured owner are left alone.
+- **Playback (MS4):** if the replay is not an actor, play its sound clips on the client at the
+  replay's position at that tick (a small playback path next to the actor one).
+
+## 11. Leash modifier (phases LS0–LS5), reworked
+
+Requested by the developer for after the capture. A *leash* here is the lead of the game. The
+architecture notes already list a future Leash
 ([bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md), *Component
-selection*: it has no component mask).
+selection*).
 
-### 9.1 What it is
+### 11.1 Design asked for
 
-A modifier that draws a rope from one entity to another, on any replay form, with:
+- **Looks like the game's lead**, a hanging rope with its sag between the two ends, **not a
+  straight line**. A straight line is kept as a separate **mode** of the modifier.
+- **Owner:** the modifier lives on the form of the entity that *holds* the lead (usually a
+  player) and is created by the capture from what that entity does.
+- **Destination:** one entity, chosen with an *entity field* like the **object** field of the
+  Array modifier ("Displacement object", `ModifierParamResolver` / `FilmObjectOffsets`), plus an
+  optional **single bone and transform/position** of the destination, chosen in the bone tree
+  of that entity's form.
+- **Origins:** a bone tree on the base form with the **limb scope** only: **one rope is drawn per
+  selected bone** of the base form (several origins, one destination). With no bone selected the
+  origin is the base transform. The start transform of each origin is adjustable.
+- Rope look: thickness, sag, colors and textures, vanilla by default.
 
-- **Holder and held** entities (replay targets), so a rope can run between two replays.
-- **Start transform:** where the rope starts, adjustable (translate / rotate), and its origin:
-  the **base transform of the form** or a **limb** of the form tree (the limb scope that
-  modifiers already have, [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md)).
-- The end follows the other replay (or a limb of it), so the rope moves with both.
-- Rope look (thickness, sag, colors, textures) kept simple at first; vanilla look by default.
+It follows [how-to-modifier.md](how-to-modifier.md): feasibility note, authoring contract, a tip
+on every option, grouped parameters, one action one undo step, the form parity rule, and the
+render-route rules of the other repaint modifiers. LS0 writes its own blueprint.
 
-It must follow [how-to-modifier.md](how-to-modifier.md): feasibility note, authoring contract,
-inspector rules (a tip on every option, grouped parameters), one action one undo step, and
-the form parity rule (the same on every form type). It needs its own blueprint, written in LS0.
+### 11.2 Decisions
 
-### 9.2 Integration with the capture
+- **Destination modes:** *Entity* (the entity field with the optional bone and transform) and
+  **Block** (a fixed point in the world, for a lead tied to a fence or any block). The mode is
+  a field of the modifier; a rope to a fence knot uses *Block*.
+- **Block destination:** a point given by x, y, z and an animatable **Relative** toggle. With
+  Relative off the point is a fixed position in the world (the default). With Relative on the
+  point is an offset from the base transform of the holder's form, so the rope end moves with
+  the holder. The toggle is a track of the modifier, so it can change during the film.
+- **Attach and detach** are driven by the **track of the modifier** (an on/off track), like the
+  other modifiers' tracks.
+- The Leash modifiers do not need to be placed in replay groups.
 
-Once it exists, the capture records the leashes of the world:
+### 11.3 Integration with the capture (LS4)
 
-- When a captured player ties an entity (or unties it), a leash modifier is added to the replay
-  with its start and end ticks; the same for mob-to-mob leashes and for leashes to a fence.
-- The recorder reads the holder of each captured mob every tick (the vanilla leash holder) and
-  writes attach and detach changes, not a rope per tick.
-- The holder is mapped to a replay through `CaptureSessions` (a holder that is not captured is
-  stored as a fixed point or left empty, by decision in LS0).
+The recorder reads the holder of every captured entity each tick and writes attach and detach
+changes, not a rope per tick: a Leash modifier is added to the holder's replay with its
+destination replay, with start and end ticks, and with the vanilla offsets of both ends stored as
+the start transform and the destination transform. A holder or a fence knot that is not captured
+uses the *Block* destination.
 
-### 9.3 Phases
+### 11.4 Phases
 
 | Phase | Scope |
 |-------|-------|
-| **LS0** | Leash blueprint (feasibility note, data model, scopes, rendering route per form type, how the end point finds the other replay) |
-| **LS1** | Domain and registration: the modifier type, its values and evaluation (pure), no drawing |
-| **LS2** | Rendering of the rope for the model, mob, billboard and extruded forms, in vanilla and with a shader pack; origin from the base transform or from a limb |
-| **LS3** | Inspector panel: holder, held, start transform and origin, rope look; strings in the 22 languages |
-| **LS4** | Capture integration: leash attach and detach of entities and players recorded as modifiers |
-| **LS5** | Polish found in use (fences, several ropes per form, shader and soft-transparency checks) |
+| **LS0** | Leash blueprint (feasibility note, data model, rope shape, destination resolving, route per form type) |
+| **LS1** | Domain and registration: type, values, evaluation, the rope geometry (pure: sag curve and straight mode) |
+| **LS2** | Rendering for model, mob, billboard and extruded forms, with and without a shader pack |
+| **LS3** | Inspector: destination entity and bone, origin bone tree, start transform, mode and look; strings in the 22 languages |
+| **LS4** | Capture integration: leash attach and detach recorded as modifiers |
+| **LS5** | Polish found in use (fences, several ropes, shader and soft-transparency checks) |
 
-LS0–LS3 only need the modifier system; LS4 needs MC3 (and MC7 for the server-side events if
-the leash change is reported by the server).
+LS0–LS3 only need the modifier system; LS4 needs MC3.
+
+## 12. Decisions and remaining questions
+
+**Answered by the developer**
+
+1. Nested groups: yes.
+2. Group and member values combine as in 2.2: yes.
+3. No modifiers for groups for now; Leash modifiers need no group support.
+4. The converter imports 2.2 groups the way 2.2 does.
+5. Sound detection with the client listener, recorded once and always the same variant (see 10.2).
+6. Record every non-footstep sound; footsteps are not recorded.
+7. Playback of sound clips on non-actor replays on the client: yes.
+8. Leash destination mode *Block* next to *Entity*.
+9. Attach and detach as a track of the modifier.
+10. The sound recording is an option of the mob capture menu, chosen per take.
+
+11. **Default of the sound option:** off when the overlay opens for the first time; the choice is
+    remembered afterwards.
+12. **Block destination:** a fixed world position by default, with an animatable **Relative**
+    toggle (offset from the base transform of the holder) that can be switched along the film.
+
+**Left to each phase group (not design questions):** the detailed blueprint of the replay groups
+(RG0: names of the data fields, undo rules, list UI), the check of what the sound listener
+exposes (MS0/MS2: seed or resolved variant), and the blueprint of the Leash (LS0: data model,
+rope geometry, render route per form type, vanilla offsets of both ends).
