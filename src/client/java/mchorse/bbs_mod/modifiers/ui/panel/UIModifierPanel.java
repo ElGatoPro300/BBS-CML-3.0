@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
@@ -27,12 +28,14 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -81,6 +84,10 @@ public abstract class UIModifierPanel extends UIElement
     boolean suppressTargetSync;
     boolean commonChromeOnly;
     final List<UIElement> typeControlElements = new ArrayList<>();
+    /* Colours of the keyed expressions shown in the trackpads; one per panel (it is not thread-safe, the UI thread only) */
+    private final ModifierFormulaHighlighter formulaHighlighter = new ModifierFormulaHighlighter();
+    /* The sections that hold keyed parameters, marked in a timeline */
+    private final ModifierKeyMarkers keyMarkers = new ModifierKeyMarkers();
     /** Stable header rows so filter chrome can be remounted in canonical order. */
     UIElement envelopeRow;
     UIElement scopeRow;
@@ -238,6 +245,55 @@ public abstract class UIModifierPanel extends UIElement
         return true;
     }
 
+    /**
+     * Whether a type control (a section given to {@link #addTypeControl(UIElement)}) is mounted: a panel leaves out the
+     * sections its stored mode does not use, and calls {@link #remountTypeControls()} when that changes.
+     */
+    protected boolean showsTypeControl(UIElement element)
+    {
+        return true;
+    }
+
+    /** Mounts the type controls again after {@link #showsTypeControl(UIElement)} changed, keeping the scroll. */
+    protected final void remountTypeControls()
+    {
+        this.keepScroll(() ->
+        {
+            ModifierScope scope = this.modifier == null ? null : this.scopeChrome.displayedScope();
+            boolean channelOverlay = scope != null && scope.isChannelOverlay();
+
+            this.remountFilterChrome(scope == ModifierScope.LIMB, channelOverlay);
+            this.relayoutInspector();
+        });
+    }
+
+    /** A button that picks an image, with an X beside it that takes the image off. */
+    protected static UIElement imageRow(UIButton pick, Runnable clear)
+    {
+        UIElement row = new UIElement().h(20);
+        UIIcon remove = new UIIcon(Icons.CLOSE, (b) -> clear.run());
+
+        remove.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_TEXTURE);
+        pick.relative(row).xy(0, 0).w(1F, -22).h(20);
+        remove.relative(row).x(1F, -20).y(0).wh(20, 20);
+        row.add(pick, remove);
+
+        return row;
+    }
+
+    /**
+     * Tells the key markers which parameters a keyed control writes (toggles, colors, choices: the trackpads wired with
+     * {@link #wireAnimatableTrackpad(UITrackpad, String)} are known already), so its section shows when they have keys.
+     */
+    protected final <T extends UIElement> T keyedParams(T control, String... params)
+    {
+        List<String> list = List.of(params);
+
+        this.keyMarkers.register(control, () -> list);
+
+        return control;
+    }
+
     protected final void addTypeControl(UIElement element)
     {
         if (element == null)
@@ -357,6 +413,8 @@ public abstract class UIModifierPanel extends UIElement
     @Override
     public void render(UIContext context)
     {
+        this.keyMarkers.update(this, this.animatableSink);
+
         if (!Double.isNaN(this.pendingScroll))
         {
             UIScrollView view = this.scrollOwner();
@@ -579,6 +637,59 @@ public abstract class UIModifierPanel extends UIElement
         });
     }
 
+    /**
+     * A trackpad for a keyed float parameter of a modifier of type {@code type}: while the panel edits keys it writes a key through
+     * the animatable sink, otherwise the stored value through {@code write}. Wired for the key markers like the other keyed controls.
+     */
+    protected final <M extends Modifier> UITrackpad keyedFloat(Class<M> type, String param, BiConsumer<M, Float> write)
+    {
+        UITrackpad trackpad = new UITrackpad((v) ->
+        {
+            if (!type.isInstance(this.modifier))
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeFloat(param, v.floatValue());
+            }
+            else
+            {
+                write.accept(type.cast(this.modifier), v.floatValue());
+            }
+        });
+
+        this.wireAnimatableTrackpad(trackpad, param);
+
+        return trackpad;
+    }
+
+    /** The same for a keyed boolean parameter, as a toggle with {@code label}. */
+    protected final <M extends Modifier> UIToggle keyedToggle(Class<M> type, IKey label, String param, BiConsumer<M, Boolean> write)
+    {
+        UIToggle toggle = new UIToggle(label, false, (b) ->
+        {
+            if (!type.isInstance(this.modifier))
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean(param, b.getValue());
+            }
+            else
+            {
+                write.accept(type.cast(this.modifier), b.getValue());
+            }
+        });
+
+        this.keyedParams(toggle, param);
+
+        return toggle;
+    }
+
     protected final void wireAnimatableTrackpad(UITrackpad trackpad, String paramId)
     {
         this.wireAnimatableTrackpad(trackpad, () -> paramId);
@@ -592,6 +703,8 @@ public abstract class UIModifierPanel extends UIElement
         {
             return;
         }
+
+        this.keyMarkers.register(trackpad, () -> List.of(paramId.get()));
 
         trackpad.expression(
             () -> this.animatableSink != null && this.animatableSink.supportsExpressions()
@@ -607,6 +720,7 @@ public abstract class UIModifierPanel extends UIElement
         );
         trackpad.expressionIssue(() -> this.animatableSink != null
             && !this.animatableSink.unknownVariables(this.animatableSink.readExpression(paramId.get())).isEmpty());
+        trackpad.expressionHighlighter(this.formulaHighlighter);
     }
 
     public void fill(Modifier modifier)

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.GuiShadowMesh;
 import mchorse.bbs_mod.graphics.GuiTriangleMesh;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.ScreenRect;
@@ -128,7 +130,16 @@ public class Batcher2D
 
     public static FontRenderer getDefaultTextRenderer()
     {
-        fontRenderer.setRenderer(MinecraftClient.getInstance().textRenderer);
+        /* The font chosen in the settings draws the whole UI; the game's own one when there is none or it is missing */
+        String font = BBSSettings.uiFont == null ? "" : BBSSettings.uiFont.get();
+        TextRenderer renderer = null;
+
+        if (!font.isBlank() && BBSModClient.getFonts() != null)
+        {
+            renderer = BBSModClient.getFonts().getTextRenderer(font, BBSSettings.uiFontSize.get());
+        }
+
+        fontRenderer.setRenderer(renderer != null ? renderer : MinecraftClient.getInstance().textRenderer);
 
         return fontRenderer;
     }

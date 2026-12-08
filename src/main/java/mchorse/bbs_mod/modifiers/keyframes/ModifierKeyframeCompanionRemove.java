@@ -30,7 +30,7 @@ public final class ModifierKeyframeCompanionRemove
             return;
         }
 
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
         maps.forEachPath(path ->
         {

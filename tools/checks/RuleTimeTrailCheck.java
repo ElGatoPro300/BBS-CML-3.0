@@ -14,12 +14,12 @@ import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
-import mchorse.bbs_mod.modifiers.trail.TrailAxis;
-import mchorse.bbs_mod.modifiers.trail.TrailHost;
 import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.CopyLimbDeltas;
-import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
+import mchorse.bbs_mod.modifiers.trail.TrailAxis;
+import mchorse.bbs_mod.modifiers.trail.TrailHost;
+import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
 import mchorse.bbs_mod.modifiers.trail.TrailSettings;
 import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
@@ -108,7 +108,7 @@ public class RuleTimeTrailCheck
         {
             String id = this.overlay.instanceId.get();
             KeyframeChannel channel = this.maps.getOrCreate(
-                OverlayPoseTracks.pathOf(id, this.maps.getActiveBank(id), "limb/head"), OverlayPoseTracks.factoryOf("limb/head")
+                OverlayPoseTracks.pathOf(id, "limb/head"), OverlayPoseTracks.factoryOf("limb/head")
             );
 
             for (int tick = 0; tick <= 120; tick++)

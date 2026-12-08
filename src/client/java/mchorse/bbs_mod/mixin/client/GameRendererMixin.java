@@ -18,6 +18,7 @@ import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.graphics.window.SceneRenderBackend;
 import mchorse.bbs_mod.items.GunZoom;
+import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 
 import net.minecraft.client.MinecraftClient;
@@ -188,6 +189,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     @Inject(method = "render", at = @At("HEAD"))
     private void bbs$beginModelPreviewFrame(CallbackInfo info)
     {
+        ModifierFrameClock.advance();
         TextureTweenManager.get().beginFrame();
         if (BBSModClient.getTextures() != null) BBSModClient.getTextures().getModelPreviews().beginFrame();
     }

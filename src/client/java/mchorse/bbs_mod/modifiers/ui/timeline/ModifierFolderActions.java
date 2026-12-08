@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.context.UISubmenuAction;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -52,11 +53,14 @@ public final class ModifierFolderActions
     }
 
     /** The entry that makes an empty folder. */
-    public void fillAdd(ContextMenuManager menu, ModifierFolderEditor editor)
+    public ContextAction fillAdd(ContextMenuManager menu, ModifierFolderEditor editor)
     {
-        menu.action(Icons.FOLDER, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, () ->
-            this.askName(UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, "", (name) -> editor.createFolder(name))
-        );
+        return menu.action(Icons.FOLDER, UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, () -> this.askNewFolder(editor));
+    }
+
+    public void askNewFolder(ModifierFolderEditor editor)
+    {
+        this.askName(UIKeys.FORMS_EDITORS_MODIFIERS_FOLDER_ADD, "", (name) -> editor.createFolder(name));
     }
 
     /** The entries of a modifier row: into a folder, into a new one, out of its folder. */

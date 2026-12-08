@@ -6,11 +6,15 @@ import mchorse.bbs_mod.collab.coop.CoopSessionClient.RoomMember;
 import mchorse.bbs_mod.collab.locks.UIPlayerFaceRenderer;
 import mchorse.bbs_mod.collab.network.CollabCoopClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
+import mchorse.bbs_mod.collab.ui.UICollabChrome;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -22,28 +26,65 @@ import net.minecraft.client.MinecraftClient;
 import java.util.UUID;
 
 /**
- * Cooperative recording picking room: displays replay slots on the left, online room
- * participants on the right, shared mouse pointers, and the host's start button once
- * every participant has claimed a slot.
+ * CML 3.0 cooperative recording picking room: scrollable replay slot cards on the left,
+ * participant readiness roster on the right, named shared mouse pointers, explicit slot
+ * release, and the host's start button once every participant has claimed a slot.
  *
  * <p>Adapted from Together Link, Copyright (c) 2026 yizhenlingfeng, MIT; see licenses/Together-Link.md.</p>
  */
 @Environment(EnvType.CLIENT)
-public class UICoopRoomPanel extends UIOverlayPanel
+public class UICoopRoomPanel extends UIWindowOverlayPanel
 {
-    private static final int BOX_W = 190;
-    private static final int BOX_H = 34;
-    private static final int GAP = 26;
+    private static final int PADDING = 8;
+    private static final int GAP = 8;
+    private static final int HEADER_H = 26;
+    private static final int FOOTER_H = 24;
+    private static final int SLOT_H = 40;
+    private static final int MEMBER_H = 30;
 
-    private final RoomView view;
+    private final UIElement headerBar;
+    private final UIScrollView slotsScroll;
+    private final UIScrollView membersScroll;
+    private final UILabel slotsTitle;
+    private final UILabel membersTitle;
     private final UIButton start;
+    private final UIButton release;
+
+    private int lastLayoutSignature = -1;
 
     public UICoopRoomPanel()
     {
         super(UIKeys.COLLAB_COOP_ROOM_TITLE);
 
-        this.view = new RoomView();
-        this.view.relative(this.content).xy(0, 0).w(1F).h(1F, -26);
+        this.resizable(480, 320);
+
+        this.headerBar = new HeaderBar();
+        this.headerBar.relative(this.content).xy(PADDING, PADDING).w(1F, -PADDING * 2).h(HEADER_H);
+
+        int bodyTop = PADDING + HEADER_H + GAP;
+        int bodyBottom = PADDING + FOOTER_H + GAP;
+
+        UIElement leftPane = new UIElement();
+        leftPane.relative(this.content).xy(PADDING, bodyTop).w(0.58F, -PADDING - GAP / 2).h(1F, -(bodyTop + bodyBottom));
+
+        UIElement rightPane = new UIElement();
+        rightPane.relative(this.content).x(0.58F, GAP / 2).y(bodyTop).w(0.42F, -PADDING - GAP / 2).h(1F, -(bodyTop + bodyBottom));
+
+        this.slotsTitle = UI.label(UIKeys.COLLAB_COOP_ROOM_SLOTS_HEADER).color(Colors.LIGHTER_GRAY);
+        this.slotsTitle.relative(leftPane).xy(2, 0).w(1F, -4).h(14);
+
+        this.slotsScroll = new UIScrollView();
+        this.slotsScroll.column(4).vertical().stretch().scroll().padding(5);
+        this.slotsScroll.relative(leftPane).xy(0, 16).w(1F).h(1F, -16);
+        leftPane.add(this.slotsTitle, this.slotsScroll);
+
+        this.membersTitle = UI.label(UIKeys.COLLAB_COOP_ROOM_MEMBERS_HEADER).color(Colors.LIGHTER_GRAY);
+        this.membersTitle.relative(rightPane).xy(2, 0).w(1F, -4).h(14);
+
+        this.membersScroll = new UIScrollView();
+        this.membersScroll.column(3).vertical().stretch().scroll().padding(5);
+        this.membersScroll.relative(rightPane).xy(0, 16).w(1F).h(1F, -16);
+        rightPane.add(this.membersTitle, this.membersScroll);
 
         this.start = new UIButton(UIKeys.COLLAB_COOP_ROOM_START, (b) ->
         {
@@ -52,6 +93,16 @@ public class UICoopRoomPanel extends UIOverlayPanel
             if (room != null)
             {
                 CollabCoopClientNetwork.sendStart(room.id);
+            }
+        });
+
+        this.release = new UIButton(UIKeys.COLLAB_COOP_ROOM_RELEASE, (b) ->
+        {
+            Room room = CoopSessionClient.room;
+
+            if (room != null && !room.isRecording())
+            {
+                CollabCoopClientNetwork.sendPick(room.id, -1);
             }
         });
 
@@ -68,50 +119,164 @@ public class UICoopRoomPanel extends UIOverlayPanel
             CoopSessionClient.closeRoomScreen();
         });
 
-        UIElement buttons = UI.row(4, this.start, leave);
+        UIElement footer = UI.row(6, this.start, this.release, leave);
+        footer.relative(this.content).x(PADDING).y(1F, -(PADDING + FOOTER_H)).w(1F, -PADDING * 2).h(FOOTER_H);
 
-        buttons.relative(this.content).x(0).y(1F, -24).w(1F).h(22);
+        this.content.add(this.headerBar, leftPane, rightPane, footer);
+    }
 
-        this.content.add(this.view, buttons);
+    @Override
+    protected void renderBackground(UIContext context)
+    {
+        super.renderBackground(context);
+
+        UICollabChrome.renderPane(context, this.headerBar.area);
+        UICollabChrome.renderPane(context, this.slotsScroll.area);
+        UICollabChrome.renderPane(context, this.membersScroll.area);
     }
 
     @Override
     public void render(UIContext context)
     {
+        Room room = CoopSessionClient.room;
+        UUID self = selfUuid();
+
+        if (room != null && self != null)
+        {
+            this.syncListsIfNeeded(room);
+            this.updateControls(room, self);
+
+            int screenW = Math.max(1, context.menu.width);
+            int screenH = Math.max(1, context.menu.height);
+
+            CollabCoopClientNetwork.sendMouseThrottled(
+                room.id,
+                (float) context.mouseX / screenW,
+                (float) context.mouseY / screenH
+            );
+        }
+
         super.render(context);
 
-        Room room = CoopSessionClient.room;
-        UUID self = MinecraftClient.getInstance().player == null ? null : MinecraftClient.getInstance().player.getUuid();
+        if (room != null && self != null)
+        {
+            this.renderSharedMice(context, room, self);
+        }
+    }
 
-        if (room == null || self == null)
+    private void syncListsIfNeeded(Room room)
+    {
+        int signature = 31 * room.replayLabels.size() + room.members.size();
+
+        if (signature == this.lastLayoutSignature)
         {
             return;
         }
 
+        this.lastLayoutSignature = signature;
+        this.slotsScroll.removeAll();
+
+        for (int i = 0; i < room.replayLabels.size(); i++)
+        {
+            this.slotsScroll.add(new ReplaySlotCard(i));
+        }
+
+        this.membersScroll.removeAll();
+
+        for (int i = 0; i < room.members.size(); i++)
+        {
+            this.membersScroll.add(new MemberRow(i));
+        }
+
+        this.slotsScroll.resize();
+        this.membersScroll.resize();
+    }
+
+    private void updateControls(Room room, UUID self)
+    {
         boolean host = self.equals(room.host);
         boolean allPicked = !room.members.isEmpty();
+        boolean selfPicked = false;
 
         for (RoomMember member : room.members)
         {
             if (member.pick < 0)
             {
                 allPicked = false;
+            }
 
-                break;
+            if (self.equals(member.uuid) && member.pick >= 0)
+            {
+                selfPicked = true;
             }
         }
 
         this.start.setVisible(host);
         this.start.setEnabled(host && allPicked && !room.isRecording());
+        this.release.setEnabled(selfPicked && !room.isRecording());
     }
 
-    private class RoomView extends UIElement
+    private void renderSharedMice(UIContext context, Room room, UUID self)
+    {
+        FontRenderer font = context.batcher.getFont();
+
+        for (RoomMember member : room.members)
+        {
+            if (member.uuid.equals(self))
+            {
+                continue;
+            }
+
+            float[] pos = room.mice.get(member.uuid);
+
+            if (pos == null)
+            {
+                continue;
+            }
+
+            int color = 0xff000000 | CollabPresenceClient.getPlayerColor(member.uuid);
+            int dx = this.content.area.x + Math.round(pos[0] * this.content.area.w);
+            int dy = this.content.area.y + Math.round(pos[1] * this.content.area.h);
+
+            context.batcher.box(dx - 3, dy - 3, dx + 3, dy + 3, color);
+            context.batcher.box(dx - 1, dy - 1, dx + 1, dy + 1, Colors.WHITE);
+
+            if (member.name != null && !member.name.isEmpty())
+            {
+                int tw = font.getWidth(member.name);
+
+                context.batcher.box(dx + 5, dy - 5, dx + tw + 11, dy + font.getHeight() - 1, 0xcc0d1118);
+                context.batcher.outline(dx + 5, dy - 5, dx + tw + 11, dy + font.getHeight() - 1, color);
+                context.batcher.textShadow(member.name, dx + 8, dy - 3, Colors.WHITE);
+            }
+        }
+    }
+
+    private static UUID selfUuid()
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        return mc == null || mc.player == null ? null : mc.player.getUuid();
+    }
+
+    private static RoomMember claimerOf(Room room, int index)
+    {
+        for (RoomMember member : room.members)
+        {
+            if (member.pick == index)
+            {
+                return member;
+            }
+        }
+
+        return null;
+    }
+
+    private final class HeaderBar extends UIElement
     {
         @Override
         public void render(UIContext context)
         {
-            super.render(context);
-
             Room room = CoopSessionClient.room;
 
             if (room == null)
@@ -119,184 +284,182 @@ public class UICoopRoomPanel extends UIOverlayPanel
                 return;
             }
 
-            UUID self = MinecraftClient.getInstance().player == null ? null : MinecraftClient.getInstance().player.getUuid();
+            FontRenderer font = context.batcher.getFont();
+            int ready = 0;
 
-            if (self == null)
+            for (RoomMember member : room.members)
             {
-                return;
+                if (member.pick >= 0)
+                {
+                    ready += 1;
+                }
             }
 
-            int screenW = context.menu.width;
-            int screenH = context.menu.height;
+            String filmText = UIKeys.COLLAB_COOP_ROOM_FILM.format(room.filmId).get();
+            String readyText = UIKeys.COLLAB_COOP_ROOM_READY_COUNT.format(ready, room.members.size()).get();
+            int pillColor = ready == room.members.size() && !room.members.isEmpty()
+                ? UICollabChrome.ONLINE_COLOR
+                : UICollabChrome.WARN_COLOR;
+            int pillW = font.getWidth(readyText) + 12;
 
-            CollabCoopClientNetwork.sendMouseThrottled(
-                room.id,
-                (float) context.mouseX / Math.max(1, screenW),
-                (float) context.mouseY / Math.max(1, screenH)
+            context.batcher.textShadow(
+                font.limitToWidth(filmText, Math.max(40, this.area.w - pillW - 22)),
+                this.area.x + 8,
+                this.area.my() - font.getHeight() / 2,
+                Colors.WHITE
             );
 
-            this.renderReplayBoxes(context, room, self);
-            this.renderMembers(context, room);
-            this.renderMice(context, room, self);
+            UICollabChrome.renderPill(context, this.area.ex() - pillW - 6, this.area.my() - 7, readyText, pillColor);
         }
+    }
 
-        private void renderReplayBoxes(UIContext context, Room room, UUID self)
+    private final class ReplaySlotCard extends UIElement
+    {
+        private final int slotIndex;
+
+        private ReplaySlotCard(int slotIndex)
         {
-            int primary = 0xFF000000 | BBSSettings.primaryColor.get();
-            int x = this.area.x + 10;
-            int y = this.area.y + 6;
-            int maxBoxBottom = this.area.ey();
-
-            for (int i = 0; i < room.replayLabels.size() && y + BOX_H < maxBoxBottom; i++)
-            {
-                String label = room.replayLabels.get(i);
-                UUID claimer = this.claimerOf(room, i);
-                boolean mine = self.equals(claimer);
-                int frameColor = claimer != null ? 0xFF2FBF2F : primary;
-
-                context.batcher.box(x, y, x + BOX_W, y + 1, frameColor);
-                context.batcher.box(x, y + BOX_H - 1, x + BOX_W, y + BOX_H, frameColor);
-                context.batcher.box(x, y, x + 1, y + BOX_H, frameColor);
-                context.batcher.box(x + BOX_W - 1, y, x + BOX_W, y + BOX_H, frameColor);
-
-                if (claimer != null)
-                {
-                    for (RoomMember member : room.members)
-                    {
-                        if (member.pick == i)
-                        {
-                            int ax = x + 4;
-                            int ay = y - 8;
-
-                            context.batcher.box(ax - 1, ay - 1, ax + 15, ay + 15, 0xFF2FBF2F);
-                            UIPlayerFaceRenderer.draw(context.batcher, member.name, member.uuid, ax, ay, 14);
-                        }
-                    }
-                }
-
-                String name = label.isEmpty()
-                    ? UIKeys.COLLAB_COOP_ROOM_REPLAY.get().replace("{index}", String.valueOf(i + 1))
-                    : label;
-
-                context.batcher.text(name, x + 6, y + (BOX_H - context.batcher.getFont().getHeight()) / 2 + 1,
-                    mine ? 0xFF7CFC7C : Colors.LIGHTEST_GRAY, false);
-
-                y += BOX_H + GAP;
-            }
-        }
-
-        private void renderMembers(UIContext context, Room room)
-        {
-            int rx = this.area.ex() - 160;
-            int ry = this.area.y + 6;
-
-            for (RoomMember member : room.members)
-            {
-                boolean picked = member.pick >= 0;
-                int outline = picked ? 0xFF2FBF2F : Colors.GRAY;
-
-                context.batcher.box(rx - 1, ry - 1, rx + 17, ry + 17, outline);
-                UIPlayerFaceRenderer.draw(context.batcher, member.name, member.uuid, rx, ry, 16);
-
-                String label = member.name + (member.uuid.equals(room.host) ? " \u2605" : "");
-
-                context.batcher.text(label, rx + 22, ry + 4, picked ? Colors.WHITE : Colors.GRAY, false);
-
-                ry += 22;
-            }
-        }
-
-        private void renderMice(UIContext context, Room room, UUID self)
-        {
-            for (RoomMember member : room.members)
-            {
-                if (member.uuid.equals(self))
-                {
-                    continue;
-                }
-
-                float[] pos = room.mice.get(member.uuid);
-
-                if (pos == null)
-                {
-                    continue;
-                }
-
-                int color = CollabPresenceClient.getPlayerColor(member.uuid);
-                int dot = 0xFF000000 | color;
-                int dx = this.area.x + (int) (pos[0] * this.area.w);
-                int dy = this.area.y + (int) (pos[1] * this.area.h);
-
-                context.batcher.box(dx - 2, dy - 2, dx + 2, dy + 2, dot);
-                context.batcher.box(dx - 1, dy - 1, dx + 1, dy + 1, 0xFFFFFFFF);
-            }
-        }
-
-        private UUID claimerOf(Room room, int index)
-        {
-            for (RoomMember member : room.members)
-            {
-                if (member.pick == index)
-                {
-                    return member.uuid;
-                }
-            }
-
-            return null;
+            this.slotIndex = slotIndex;
+            this.h(SLOT_H);
         }
 
         @Override
         public boolean subMouseClicked(UIContext context)
         {
             Room room = CoopSessionClient.room;
+            UUID self = selfUuid();
 
-            if (room == null || room.isRecording())
+            if (!this.area.isInside(context) || room == null || self == null || room.isRecording())
             {
                 return super.subMouseClicked(context);
             }
 
-            UUID self = MinecraftClient.getInstance().player == null ? null : MinecraftClient.getInstance().player.getUuid();
+            RoomMember claimer = claimerOf(room, this.slotIndex);
 
-            if (self == null)
+            if (context.mouseButton == 0 && claimer == null)
             {
-                return super.subMouseClicked(context);
+                CollabCoopClientNetwork.sendPick(room.id, this.slotIndex);
+
+                return true;
             }
 
-            int x = this.area.x + 10;
-            int y = this.area.y + 6;
-
-            for (int i = 0; i < room.replayLabels.size(); i++)
+            if (context.mouseButton == 1 && claimer != null && self.equals(claimer.uuid))
             {
-                boolean hit = context.mouseX >= x && context.mouseX < x + BOX_W
-                    && context.mouseY >= y - 8 && context.mouseY < y + BOX_H;
+                CollabCoopClientNetwork.sendPick(room.id, -1);
 
-                if (hit)
-                {
-                    UUID claimer = this.claimerOf(room, i);
-
-                    if (context.mouseButton == 0)
-                    {
-                        if (claimer == null)
-                        {
-                            CollabCoopClientNetwork.sendPick(room.id, i);
-                        }
-
-                        return true;
-                    }
-                    else if (context.mouseButton == 1 && self.equals(claimer))
-                    {
-                        CollabCoopClientNetwork.sendPick(room.id, -1);
-
-                        return true;
-                    }
-
-                    return true;
-                }
-
-                y += BOX_H + GAP;
+                return true;
             }
 
             return super.subMouseClicked(context);
+        }
+
+        @Override
+        public void render(UIContext context)
+        {
+            Room room = CoopSessionClient.room;
+
+            if (room == null || this.slotIndex >= room.replayLabels.size())
+            {
+                return;
+            }
+
+            UUID self = selfUuid();
+            RoomMember claimer = claimerOf(room, this.slotIndex);
+            boolean mine = claimer != null && self != null && self.equals(claimer.uuid);
+            boolean hover = this.area.isInside(context);
+            int accent = mine ? UICollabChrome.ONLINE_COLOR
+                : (claimer != null ? 0xff4fa8ff : (Colors.A100 | BBSSettings.primaryColor.get()));
+
+            int bg = mine ? Colors.setA(UICollabChrome.ONLINE_COLOR, 0.18F)
+                : (claimer != null ? 0x264fa8ff : (hover ? 0x2a000000 : 0x1c000000));
+            int border = (claimer != null || hover) ? Colors.setA(accent, 0.75F) : Colors.A25;
+
+            this.area.render(context.batcher, bg);
+            context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), border);
+            context.batcher.box(this.area.x, this.area.y, this.area.x + 3, this.area.ey(), claimer != null ? accent : Colors.A25);
+
+            FontRenderer font = context.batcher.getFont();
+            String rawLabel = room.replayLabels.get(this.slotIndex);
+            String title = rawLabel.isEmpty()
+                ? UIKeys.COLLAB_COOP_ROOM_REPLAY.get().replace("{index}", String.valueOf(this.slotIndex + 1))
+                : rawLabel;
+
+            int textX = this.area.x + 10;
+
+            if (claimer != null)
+            {
+                int avatarY = this.area.my() - 8;
+
+                UIPlayerFaceRenderer.draw(context.batcher, claimer.name, claimer.uuid, textX, avatarY, 16);
+                textX += 22;
+            }
+
+            int maxW = Math.max(30, this.area.ex() - textX - 10);
+
+            context.batcher.textShadow(font.limitToWidth(title, maxW), textX, this.area.y + 7, mine ? 0xff9dffb5 : Colors.WHITE);
+
+            String sub = claimer != null
+                ? claimer.name
+                : UIKeys.COLLAB_COOP_ROOM_CLICK_CLAIM.get();
+
+            context.batcher.textShadow(font.limitToWidth(sub, maxW), textX, this.area.y + 21, claimer != null ? Colors.LIGHTER_GRAY : Colors.GRAY);
+        }
+    }
+
+    private final class MemberRow extends UIElement
+    {
+        private final int memberIndex;
+
+        private MemberRow(int memberIndex)
+        {
+            this.memberIndex = memberIndex;
+            this.h(MEMBER_H);
+        }
+
+        @Override
+        public void render(UIContext context)
+        {
+            Room room = CoopSessionClient.room;
+
+            if (room == null || this.memberIndex >= room.members.size())
+            {
+                return;
+            }
+
+            RoomMember member = room.members.get(this.memberIndex);
+            boolean picked = member.pick >= 0;
+            boolean isHost = member.uuid.equals(room.host);
+
+            this.area.render(context.batcher, 0x1a000000);
+            context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A25);
+
+            int faceX = this.area.x + 6;
+            int faceY = this.area.my() - 8;
+
+            UIPlayerFaceRenderer.draw(context.batcher, member.name, member.uuid, faceX, faceY, 16);
+
+            FontRenderer font = context.batcher.getFont();
+            String status = picked
+                ? "#" + (member.pick + 1)
+                : UIKeys.COLLAB_COOP_ROOM_WAITING.get();
+            int statusW = font.getWidth(status) + 12;
+            String label = member.name + (isHost ? " \u2605" : "");
+            int maxNameW = Math.max(20, this.area.w - 32 - statusW);
+
+            context.batcher.textShadow(
+                font.limitToWidth(label, maxNameW),
+                faceX + 22,
+                this.area.my() - font.getHeight() / 2,
+                picked ? Colors.WHITE : Colors.LIGHTER_GRAY
+            );
+
+            UICollabChrome.renderPill(
+                context,
+                this.area.ex() - statusW - 5,
+                this.area.my() - 7,
+                status,
+                picked ? UICollabChrome.ONLINE_COLOR : UICollabChrome.WARN_COLOR
+            );
         }
     }
 }

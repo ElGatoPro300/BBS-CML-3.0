@@ -63,6 +63,14 @@ public final class Film2To3Converter
         return result;
     }
 
+    /** One clip of the camera or of the screen timeline. */
+    public static MapType clip(MapType clip, MigrationContext context)
+    {
+        return ScreenEffectsConsolidator.isScreenClipType(clip.getString("type"))
+            ? ScreenEffectsConsolidator.migrate(clip, context)
+            : CameraClipMigrator.migrateCameraClip(clip, context);
+    }
+
     private void clips(ListType clips, ListType target, String section, MigrationContext context)
     {
         int index = 0;
@@ -75,9 +83,7 @@ public final class Film2To3Converter
                 context.issue("invalid_entry", "clip");
                 continue;
             }
-            MapType converted = ScreenEffectsConsolidator.isScreenClipType(clip.getString("type"))
-                ? ScreenEffectsConsolidator.migrate(clip, context)
-                : CameraClipMigrator.migrateCameraClip(clip, context);
+            MapType converted = clip(clip, context);
             if (!converted.has("id"))
             {
                 converted.putString("id", "cml2-" + section + "-" + (index - 1));

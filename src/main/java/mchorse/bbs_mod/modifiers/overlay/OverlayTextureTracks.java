@@ -5,7 +5,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormMaterial;
 import mchorse.bbs_mod.forms.forms.utils.ValueMaterials;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -65,9 +64,9 @@ public final class OverlayTextureTracks
     }
 
     /** The path of the track in the keys of the host. */
-    public static String pathOf(String instanceId, ModifierKeyframeBank bank, String id)
+    public static String pathOf(String instanceId, String id)
     {
-        return ModifierKeyframePaths.textureTrackPath(instanceId, bank, id);
+        return ModifierKeyframePaths.textureTrackPath(instanceId, id);
     }
 
     /**

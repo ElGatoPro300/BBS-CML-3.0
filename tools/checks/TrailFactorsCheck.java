@@ -50,7 +50,7 @@ public class TrailFactorsCheck
         /* Keyed envelope: 1 at tick 0, 0 at tick 10 */
         TrailModifier keyed = new TrailModifier();
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
-        String path = ModifierKeyframePaths.path(keyed.instanceId.get(), maps.getActiveBank(keyed.instanceId.get()), "envelope");
+        String path = ModifierKeyframePaths.path(keyed.instanceId.get(), "envelope");
         @SuppressWarnings("unchecked")
         KeyframeChannel<Float> channel = (KeyframeChannel<Float>) maps.getOrCreate(path, KeyframeFactories.FLOAT);
 

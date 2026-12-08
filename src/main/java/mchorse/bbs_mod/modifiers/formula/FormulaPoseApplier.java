@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.formula;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
@@ -76,11 +75,10 @@ public final class FormulaPoseApplier
             return;
         }
 
-        ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(instanceId);
         boolean ownerLevel = prefix.isEmpty();
         float epsilon = ModifierScopeWeights.applyEpsilon();
-        float formStrength = ownerLevel ? ModifierScopeWeights.resolveForm(context, maps, instanceId, bank, tick, modifier.targetFilter) * envelope : 0F;
-        float limbStrength = ModifierScopeWeights.resolveLimb(context, maps, instanceId, bank, tick, modifier.targetFilter) * envelope;
+        float formStrength = ownerLevel ? ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, modifier.targetFilter) * envelope : 0F;
+        float limbStrength = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, modifier.targetFilter) * envelope;
 
         if (formStrength <= epsilon && limbStrength <= epsilon)
         {

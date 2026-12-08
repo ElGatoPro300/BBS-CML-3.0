@@ -10,6 +10,8 @@ import mchorse.bbs_mod.modifiers.array.ArraySpace;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -20,7 +22,6 @@ import mchorse.bbs_mod.ui.film.replays.UIReplayPicker;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -28,6 +29,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Interpolations;
@@ -41,7 +43,7 @@ import java.util.function.BiConsumer;
  */
 public class UIArrayModifierPanel extends UIModifierPanel
 {
-    public final UICirculate fitType;
+    public final UIModifierChoiceStrip fitType;
     public final UITrackpad count;
     public final UITrackpad length;
     public final UITrackpad relativeX;
@@ -50,7 +52,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
     public final UITrackpad constantX;
     public final UITrackpad constantY;
     public final UITrackpad constantZ;
-    public final UICirculate space;
+    public final UIModifierChoiceStrip space;
     public final UITrackpad delay;
     public final UIToggle delayPosition;
     public final UITrackpad minOpacity;
@@ -61,7 +63,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
     public final UIToggle laterUseCopyTime;
 
     private final UIReplayPicker objectPicker = new UIReplayPicker(this::setObject, this::relayoutInspector);
-    private final UICirculate objectMode = new UICirculate((b) ->
+    private final UIModifierChoiceStrip objectMode = new UIModifierChoiceStrip((b) ->
     {
         if (this.array != null)
         {
@@ -77,7 +79,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
 
     public UIArrayModifierPanel()
     {
-        this.fitType = new UICirculate((b) ->
+        this.fitType = new UIModifierChoiceStrip((b) ->
         {
             if (this.array != null)
             {
@@ -85,52 +87,48 @@ public class UIArrayModifierPanel extends UIModifierPanel
                 this.rebuildCountSection();
             }
         });
-        this.fitType.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_FIXED);
-        this.fitType.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_LENGTH);
+        this.fitType.option(Icons.LIST, UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_FIXED);
+        this.fitType.option(Icons.SCALE, UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_LENGTH);
         this.fitType.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_FIT_TYPE_TOOLTIP);
 
-        this.count = this.floatTrackpad("count", (a, v) -> a.count.set(v));
+        this.count = this.keyedFloat(ArrayModifier.class, "count", (a, v) -> a.count.set(v));
         this.count.limit(1D).integer();
         this.count.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_COUNT_TOOLTIP, Direction.BOTTOM);
 
-        this.length = this.floatTrackpad("length", (a, v) -> a.length.set(v));
+        this.length = this.keyedFloat(ArrayModifier.class, "length", (a, v) -> a.length.set(v));
         this.length.limit(0D);
         this.length.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_LENGTH_TOOLTIP, Direction.BOTTOM);
 
-        this.relativeX = this.floatTrackpad("relative_x", (a, v) -> a.relativeX.set(v));
-        this.relativeY = this.floatTrackpad("relative_y", (a, v) -> a.relativeY.set(v));
-        this.relativeZ = this.floatTrackpad("relative_z", (a, v) -> a.relativeZ.set(v));
-        this.constantX = this.floatTrackpad("constant_x", (a, v) -> a.constantX.set(v));
-        this.constantY = this.floatTrackpad("constant_y", (a, v) -> a.constantY.set(v));
-        this.constantZ = this.floatTrackpad("constant_z", (a, v) -> a.constantZ.set(v));
+        this.relativeX = this.keyedFloat(ArrayModifier.class, "relative_x", (a, v) -> a.relativeX.set(v));
+        this.relativeY = this.keyedFloat(ArrayModifier.class, "relative_y", (a, v) -> a.relativeY.set(v));
+        this.relativeZ = this.keyedFloat(ArrayModifier.class, "relative_z", (a, v) -> a.relativeZ.set(v));
+        this.constantX = this.keyedFloat(ArrayModifier.class, "constant_x", (a, v) -> a.constantX.set(v));
+        this.constantY = this.keyedFloat(ArrayModifier.class, "constant_y", (a, v) -> a.constantY.set(v));
+        this.constantZ = this.keyedFloat(ArrayModifier.class, "constant_z", (a, v) -> a.constantZ.set(v));
 
         /* Each axis in its colour, as in the transform rows */
-        for (UITrackpad[] axes : new UITrackpad[][] {{this.relativeX, this.relativeY, this.relativeZ}, {this.constantX, this.constantY, this.constantZ}})
-        {
-            axes[0].textbox.setColor(Colors.RED);
-            axes[1].textbox.setColor(Colors.GREEN);
-            axes[2].textbox.setColor(Colors.BLUE);
-        }
+        ModifierAxisFields.tint(this.relativeX, this.relativeY, this.relativeZ);
+        ModifierAxisFields.tint(this.constantX, this.constantY, this.constantZ);
 
-        this.space = new UICirculate((b) ->
+        this.space = new UIModifierChoiceStrip((b) ->
         {
             if (this.array != null)
             {
                 this.writeIndex("offset_space", b.getValue(), this.array.offsetSpace);
             }
         });
-        this.space.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_LOCAL);
-        this.space.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_WORLD);
+        this.space.option(Icons.SPACE_LOCAL, UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_LOCAL);
+        this.space.option(Icons.SPACE_GLOBAL, UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_WORLD);
         this.space.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_SPACE_TOOLTIP);
 
-        this.delay = this.floatTrackpad("delay", (a, v) -> a.delay.set(v));
+        this.delay = this.keyedFloat(ArrayModifier.class, "delay", (a, v) -> a.delay.set(v));
         this.delay.limit(0D);
         this.delay.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP, Direction.BOTTOM);
 
         this.delayPosition = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_DELAY_POSITION, "delay_position", (a, v) -> a.delayPosition.set(v));
         this.delayPosition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_DELAY_POSITION_TOOLTIP);
 
-        this.minOpacity = this.floatTrackpad("min_opacity", (a, v) -> a.minOpacity.set(v));
+        this.minOpacity = this.keyedFloat(ArrayModifier.class, "min_opacity", (a, v) -> a.minOpacity.set(v));
         this.minOpacity.limit(0D, 1D);
 
         this.fadeCurve = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION, (b) -> this.editFade());
@@ -141,7 +139,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
         );
         this.reverseOpacity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_REVERSE_OPACITY_TOOLTIP);
 
-        this.fadeIn = this.floatTrackpad("fade_in", (a, v) -> a.fadeIn.set(v));
+        this.fadeIn = this.keyedFloat(ArrayModifier.class, "fade_in", (a, v) -> a.fadeIn.set(v));
         this.fadeIn.limit(0D);
         this.fadeIn.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN_TOOLTIP, Direction.BOTTOM);
 
@@ -154,40 +152,21 @@ public class UIArrayModifierPanel extends UIModifierPanel
         this.laterUseCopyTime.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_LATER_COPY_TIME_TOOLTIP);
 
         this.objectPicker.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_TOOLTIP);
-        this.objectMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_FORM);
-        this.objectMode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_MEMBERS);
+        this.objectMode.option(Icons.MORPH, UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_FORM);
+        this.objectMode.option(Icons.LIMB, UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_MEMBERS);
         this.objectMode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MODE_TOOLTIP);
+
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.fitType, "fit_type");
+        this.keyedParams(this.space, "offset_space");
+        this.keyedParams(this.objectMode, "object_mode");
 
         this.mountLayout();
     }
 
-    private UITrackpad floatTrackpad(String param, BiConsumer<ArrayModifier, Float> write)
-    {
-        UITrackpad trackpad = new UITrackpad((v) ->
-        {
-            if (this.array == null)
-            {
-                return;
-            }
-
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeFloat(param, v.floatValue());
-            }
-            else
-            {
-                write.accept(this.array, v.floatValue());
-            }
-        });
-
-        this.wireAnimatableTrackpad(trackpad, param);
-
-        return trackpad;
-    }
-
     private UIToggle boolToggle(IKey label, String param, BiConsumer<ArrayModifier, Boolean> write)
     {
-        return new UIToggle(label, false, (b) ->
+        return this.keyedParams(new UIToggle(label, false, (b) ->
         {
             if (this.array == null)
             {
@@ -202,7 +181,7 @@ public class UIArrayModifierPanel extends UIModifierPanel
             {
                 write.accept(this.array, b.getValue());
             }
-        });
+        }), param);
     }
 
     @Override

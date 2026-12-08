@@ -47,6 +47,7 @@ public class ModelProperties implements IMapSerializable
     private boolean global;
     private boolean shadow;
     private boolean lookAt;
+    private boolean chromaSky;
 
     public Form getForm()
     {
@@ -171,6 +172,17 @@ public class ModelProperties implements IMapSerializable
         return this.lookAt;
     }
 
+    /** Whether this block is still drawn while chroma sky hides the terrain. */
+    public boolean isChromaSky()
+    {
+        return this.chromaSky;
+    }
+
+    public void setChromaSky(boolean chromaSky)
+    {
+        this.chromaSky = chromaSky;
+    }
+
     public void setLookAt(boolean lookAt)
     {
         this.lookAt = lookAt;
@@ -244,6 +256,7 @@ public class ModelProperties implements IMapSerializable
         this.shadow = data.getBool("shadow");
         this.global = data.getBool("global");
         this.lookAt = data.getBool("look_at");
+        this.chromaSky = data.getBool("chroma_sky");
     }
 
     @Override
@@ -288,6 +301,7 @@ public class ModelProperties implements IMapSerializable
         data.putBool("shadow", this.shadow);
         data.putBool("global", this.global);
         data.putBool("look_at", this.lookAt);
+        data.putBool("chroma_sky", this.chromaSky);
     }
 
     public void update(IEntity entity)

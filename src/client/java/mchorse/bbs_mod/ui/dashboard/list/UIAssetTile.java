@@ -179,7 +179,7 @@ public class UIAssetTile extends UIElement
 
         /* The name's band, a step above the tile body. Before the selection and hover
          * passes, so those wash over it the same as the rest of the tile. */
-        surface(context, x, bottom, ex, ey, BBSSettings.SURFACE_DARKEST);
+        surface(context, x, bottom, ex, ey, BBSSettings.neutralDarkest());
         context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BG));
 
         if (selected)

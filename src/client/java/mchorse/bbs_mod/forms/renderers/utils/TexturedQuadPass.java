@@ -11,6 +11,7 @@ import mchorse.bbs_mod.effects.color.render.PackEmission;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.CurvedPlaneGeometry;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
@@ -32,6 +33,7 @@ import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.MaterialUniformScope;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
@@ -337,6 +339,17 @@ public final class TexturedQuadPass
         }
     }
 
+    /** The normal and specular intensity of a billboard in the program that draws it, as a model form does with its materials. */
+    private static MaterialUniformScope intensityOf(ShaderProgram program, Spec spec)
+    {
+        if (program == null || !(spec.form() instanceof BillboardForm billboard))
+        {
+            return null;
+        }
+
+        return new MaterialUniformScope(program, billboard.pbrNormalIntensity.get(), billboard.pbrSpecularIntensity.get());
+    }
+
     private static void drawQuad(VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, Color color, int light, Spec spec)
     {
         Texture texture = spec.texture();
@@ -421,7 +434,7 @@ public final class TexturedQuadPass
 
         ShaderProgram program = shader.get();
 
-        try (PackEmission boost = boosted ? new PackEmission(boostProgram, factor) : null)
+        try (PackEmission boost = boosted ? new PackEmission(boostProgram, factor) : null; MaterialUniformScope intensity = intensityOf(program, spec))
         {
             for (int pass = 0; pass < passes; pass++)
             {

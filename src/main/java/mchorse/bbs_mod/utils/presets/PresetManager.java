@@ -53,6 +53,108 @@ public class PresetManager
         return this.folder;
     }
 
+    public String getScopeKey()
+    {
+        return this.folder.getName();
+    }
+
+    public boolean exists(String id)
+    {
+        File file = this.fileForPresetId(id);
+
+        return file != null && file.isFile();
+    }
+
+    public boolean delete(String id)
+    {
+        File file = this.fileForPresetId(id);
+
+        return file != null && file.isFile() && file.delete();
+    }
+
+    public boolean rename(String oldId, String newId)
+    {
+        if (oldId == null || oldId.isEmpty() || newId == null || newId.isEmpty())
+        {
+            return false;
+        }
+
+        if (oldId.equals(newId))
+        {
+            return true;
+        }
+
+        File source = this.fileForPresetId(oldId);
+        File target = this.fileForPresetId(newId);
+
+        if (source == null || target == null || !source.isFile() || target.exists())
+        {
+            return false;
+        }
+
+        File parent = target.getParentFile();
+
+        if (parent != null)
+        {
+            parent.mkdirs();
+        }
+
+        return source.renameTo(target);
+    }
+
+    public boolean createFolder(String relativePath)
+    {
+        File dir = this.directoryForRelative(relativePath);
+
+        return dir != null && (dir.isDirectory() || dir.mkdirs());
+    }
+
+    public File getDirectory(String relativePath)
+    {
+        File dir = this.directoryForRelative(relativePath);
+
+        return dir != null ? dir : this.folder;
+    }
+
+    public List<String> listAllIds()
+    {
+        List<String> ids = new ArrayList<>();
+
+        this.collectIds(this.folder, "", ids);
+        ids.sort(String::compareToIgnoreCase);
+
+        return ids;
+    }
+
+    private void collectIds(File dir, String prefix, List<String> out)
+    {
+        if (dir == null || !dir.isDirectory())
+        {
+            return;
+        }
+
+        File[] files = dir.listFiles();
+
+        if (files == null)
+        {
+            return;
+        }
+
+        for (File file : files)
+        {
+            String name = file.getName();
+
+            if (file.isDirectory())
+            {
+                this.collectIds(file, joinRelative(prefix, name), out);
+            }
+            else if (name.endsWith(".json"))
+            {
+                out.add(joinRelative(prefix, name.substring(0, name.length() - 5)));
+            }
+        }
+    }
+
     public MapType load(String id)
     {
         File file = this.fileForPresetId(id);

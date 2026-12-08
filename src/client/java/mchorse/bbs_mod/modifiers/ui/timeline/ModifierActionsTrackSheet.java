@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.values.ValueActionsOverlay;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsTrack;
@@ -28,8 +27,7 @@ final class ModifierActionsTrackSheet
     static void append(ModifierTrackGroup group, Modifier modifier, ModifierKeyframeMaps maps, int color, Form root)
     {
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        String path = OverlayActionsTrack.pathOf(instanceId, bank);
+        String path = OverlayActionsTrack.pathOf(instanceId);
         KeyframeChannel channel = maps.getOrCreate(path, KeyframeFactories.ACTIONS_OVERLAY);
         BaseValue actions = root == null ? null : root.get("actions");
         ValueActionsOverlay property = null;

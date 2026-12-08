@@ -66,6 +66,7 @@
     "key.bbs.demorph": "取消偽裝",
     "key.bbs.item_editor": "物品編輯器",
     "key.bbs.open_morphing": "打開偽裝菜單",
+    "key.bbs.open_quick_replays": "開啟快速重播",
     "key.bbs.open_replays": "打開當前回放列表",
     "key.bbs.pause_film": "暫停影片",
     "key.bbs.play_film": "播放影片",
@@ -73,5 +74,6 @@
     "key.bbs.record_replay": "錄製當前回放",
     "key.bbs.record_video": "錄製視頻",
     "key.bbs.teleport": "傳送至當前回放",
+    "key.bbs.toggle_replay_hud": "切換重播HUD",
     "key.bbs.zoom": "瞄準 (BBS 槍)"
 }

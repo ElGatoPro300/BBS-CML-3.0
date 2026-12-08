@@ -73,7 +73,7 @@ public class OutlineMigrationCheck
         thickness.insert(10F, 5F);
         OutlineMigration.copyTrack(thickness, "outline_thickness", modifier, maps);
 
-        KeyframeChannel<?> moved = maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), "thickness"));
+        KeyframeChannel<?> moved = maps.get(ModifierKeyframePaths.path(id, "thickness"));
 
         check(moved != null && moved.getKeyframes().size() == 2 && near((Float) moved.getKeyframes().get(1).getValue(), 5F) && near(moved.getKeyframes().get(1).getTick(), 10F), "a float track keeps its ticks and values on the keyed parameter");
 
@@ -83,7 +83,7 @@ public class OutlineMigrationCheck
         toggle.insert(20F, true);
         OutlineMigration.copyTrack(toggle, "outline", modifier, maps);
 
-        KeyframeChannel<?> enabled = maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), "enabled"));
+        KeyframeChannel<?> enabled = maps.get(ModifierKeyframePaths.path(id, "enabled"));
 
         check(enabled != null && enabled.getKeyframes().size() == 2 && Boolean.TRUE.equals(enabled.getKeyframes().get(1).getValue()), "the old toggle track becomes the keyed enabled");
 
@@ -93,9 +93,9 @@ public class OutlineMigrationCheck
         colors.insert(5F, new Color(0F, 0.25F, 1F, 0.5F));
         OutlineMigration.copyTrack(colors, "outline_color", modifier, maps);
 
-        KeyframeChannel<?> red = maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), "color_r"));
-        KeyframeChannel<?> green = maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), "color_g"));
-        KeyframeChannel<?> alpha = maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), "color_a"));
+        KeyframeChannel<?> red = maps.get(ModifierKeyframePaths.path(id, "color_r"));
+        KeyframeChannel<?> green = maps.get(ModifierKeyframePaths.path(id, "color_g"));
+        KeyframeChannel<?> alpha = maps.get(ModifierKeyframePaths.path(id, "color_a"));
 
         check(red != null && green != null && alpha != null && red.getKeyframes().size() == 2 && near((Float) green.getKeyframes().get(1).getValue(), 0.25F) && near((Float) alpha.getKeyframes().get(1).getValue(), 0.5F) && near((Float) red.getKeyframes().get(0).getValue(), 1F), "a color track becomes four keyed channels");
 

@@ -92,6 +92,15 @@ final class TextureFrames
         return slot.albedoLink;
     }
 
+    /** @return the width and height of one frame of an animated image, or {@code null} for an image that is not */
+    int[] frameSize(Link link)
+    {
+        AnimatedTexture animation = this.isAnimated(link) ? this.animation(BBSModClient.getTextures(), link) : null;
+        Texture first = animation == null || animation.textures.isEmpty() ? null : animation.textures.get(0);
+
+        return first == null ? null : new int[] {first.width, first.height};
+    }
+
     void invalidate(Link link)
     {
         this.animated.keySet().removeIf((known) -> TextureTweenPbr.matchesLinkOrCompanion(known, link));

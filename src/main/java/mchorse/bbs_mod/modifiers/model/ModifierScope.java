@@ -57,11 +57,6 @@ public enum ModifierScope
         return FORM;
     }
 
-    public boolean isReplayProperties()
-    {
-        return this == REPLAY;
-    }
-
     /**
      * Channel/value overlay scopes (Replay/Properties and Clip workspace).
      * Form/Limb transform MTI is excluded.

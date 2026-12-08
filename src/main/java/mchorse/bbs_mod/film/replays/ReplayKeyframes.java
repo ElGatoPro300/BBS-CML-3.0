@@ -487,6 +487,38 @@ public class ReplayKeyframes extends ValueGroup
         }
     }
 
+    /** The tracks a position and rotation insert writes. */
+    public List<KeyframeChannel<Double>> getTransformChannels()
+    {
+        List<KeyframeChannel<Double>> channels = new ArrayList<>(Arrays.asList(this.x, this.y, this.z, this.vX, this.vY, this.vZ, this.fall));
+
+        channels.addAll(this.getPoseChannels());
+        channels.addAll(this.getRotationChannels());
+
+        return channels;
+    }
+
+    /** Keys the transform tracks with the value each already has at the tick; the empty ones are left alone. */
+    public void insertInterpolated(float tick)
+    {
+        for (KeyframeChannel<Double> channel : this.getTransformChannels())
+        {
+            KeyframeSegment<Double> segment = channel.find(tick);
+
+            if (segment == null)
+            {
+                continue;
+            }
+
+            Keyframe<Double> inserted = channel.get(channel.insert(tick, segment.createInterpolated()));
+
+            if (segment.a != inserted)
+            {
+                inserted.copyOverExtra(segment.a);
+            }
+        }
+    }
+
     /**
      * Sneaking, sprinting, grounded and damage are written by every take
      */

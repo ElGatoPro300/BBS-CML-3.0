@@ -33,7 +33,7 @@ public final class UIHomeNews extends SelectionActionRow
         super.render(context);
 
         context.batcher.box(this.area.x + 10, this.area.y, this.area.ex() - 10, this.area.y + 1,
-            BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
+            BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
 
         if (this.service.hasUnread())
         {

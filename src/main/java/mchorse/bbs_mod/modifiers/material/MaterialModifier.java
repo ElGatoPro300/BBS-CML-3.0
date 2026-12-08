@@ -5,13 +5,12 @@ import mchorse.bbs_mod.modifiers.effects.MaterialTarget;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
 import mchorse.bbs_mod.modifiers.pbr.PbrValues;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
+import mchorse.bbs_mod.modifiers.runtime.ModifierScopeSplit;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -54,8 +53,7 @@ public class MaterialModifier extends Modifier implements IMaterialModifier
 
     public PbrValues values(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
     {
-        String id = this.instanceId.get();
-        float envWeight = ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "envelope", tick, this.envelope.get());
+        float envWeight = this.keyedFloat(keyContext, maps, "envelope", tick, this.envelope.get());
 
         if (envWeight <= 0F)
         {
@@ -63,11 +61,11 @@ public class MaterialModifier extends Modifier implements IMaterialModifier
         }
 
         return PbrValues.of(
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "smoothness", tick, this.smoothness.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "metallic", tick, this.metallic.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "sss", tick, this.sss.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "emission", tick, this.emission.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "relief", tick, this.relief.get()),
+            this.keyedFloat(keyContext, maps, "smoothness", tick, this.smoothness.get()),
+            this.keyedFloat(keyContext, maps, "metallic", tick, this.metallic.get()),
+            this.keyedFloat(keyContext, maps, "sss", tick, this.sss.get()),
+            this.keyedFloat(keyContext, maps, "emission", tick, this.emission.get()),
+            this.keyedFloat(keyContext, maps, "relief", tick, this.relief.get()),
             PbrFormat.fromId(this.format.get())
         ).weighted(envWeight);
     }
@@ -76,7 +74,7 @@ public class MaterialModifier extends Modifier implements IMaterialModifier
     public MaterialCulling culling(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
     {
         String id = this.instanceId.get();
-        float envWeight = ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "envelope", tick, this.envelope.get());
+        float envWeight = this.keyedFloat(keyContext, maps, "envelope", tick, this.envelope.get());
 
         if (envWeight <= 0F)
         {
@@ -91,9 +89,7 @@ public class MaterialModifier extends Modifier implements IMaterialModifier
     @Override
     public void contributeMaterial(MaterialTarget target, ModifierEnv env)
     {
-        boolean enabled = !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
-            env.keyContext(), env.maps(), this.instanceId.get(), "enabled", env.tick(), this.enabled.get()
-        );
+        boolean enabled = !this.isMuted() && this.keyedFlag(env, "enabled", this.enabled.get());
 
         if (!enabled)
         {
@@ -109,27 +105,9 @@ public class MaterialModifier extends Modifier implements IMaterialModifier
             return;
         }
 
-        if (env.maps() == null || env.keyContext() == ModifierKeyframeContext.FORM_DEFAULTS)
-        {
-            this.contribute(target, resolved, culling, LimbReach.of(this, env, target.prefix()));
-
-            return;
-        }
-
-        float epsilon = ModifierScopeWeights.applyEpsilon();
-        float formWeight = ModifierScopeWeights.resolveForm(env.keyContext(), env.maps(), this.instanceId.get(), env.tick(), this.targetFilter);
-        float limbWeight = ModifierScopeWeights.resolveLimb(env.keyContext(), env.maps(), this.instanceId.get(), env.tick(), this.targetFilter);
-
-        if (formWeight > epsilon)
-        {
-            /* The culling is a step, not a value to scale: the weight of the scope only decides whether it reaches */
-            this.contribute(target, resolved.weighted(formWeight), culling, LimbReach.of(this, env, target.prefix(), ModifierScope.FORM));
-        }
-
-        if (limbWeight > epsilon)
-        {
-            this.contribute(target, resolved.weighted(limbWeight), culling, LimbReach.of(this, env, target.prefix(), ModifierScope.LIMB));
-        }
+        /* The culling is a step, not a value to scale: the weight of the scope only decides whether it reaches */
+        ModifierScopeSplit.forEach(this, env, target.prefix(), (reach, weight) ->
+            this.contribute(target, Float.isNaN(weight) ? resolved : resolved.weighted(weight), culling, reach));
     }
 
     private void contribute(MaterialTarget target, PbrValues values, MaterialCulling culling, LimbReach reach)

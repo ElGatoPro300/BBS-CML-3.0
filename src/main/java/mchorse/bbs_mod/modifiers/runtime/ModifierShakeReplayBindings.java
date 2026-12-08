@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.runtime;
 import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
@@ -48,9 +47,6 @@ final class ModifierShakeReplayBindings
         }
 
         String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
         List<String> defaults = ModifierReplayOverlay.poseMaskDefaults(shake);
 
         for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
@@ -73,7 +69,7 @@ final class ModifierShakeReplayBindings
             }
 
             ToDoubleFunction<String> maskWeights = ModifierReplayOverlay.poseMaskWeights(
-                binding, context, maps, instanceId, bank, tick, defaults
+                binding, context, maps, instanceId, tick, defaults
             );
             String bindingId = binding.bindingId.get();
 
@@ -86,7 +82,7 @@ final class ModifierShakeReplayBindings
                     continue;
                 }
 
-                float boneW = ModifierReplayOverlay.resolveBoneWeight(binding, context, maps, instanceId, bank, tick, bone);
+                float boneW = ModifierReplayOverlay.resolveBoneWeight(binding, context, maps, instanceId, tick, bone);
                 float scale = sample.strength * boneW;
 
                 if (scale <= ModifierReplayOverlay.APPLY_EPSILON)
@@ -123,10 +119,6 @@ final class ModifierShakeReplayBindings
         }
 
         String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
         for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
         {
             ModifierReplayBindingKind kind = binding.getKind();
@@ -138,7 +130,7 @@ final class ModifierShakeReplayBindings
                 continue;
             }
 
-            applyNumericBinding(form, binding, sample, context, maps, instanceId, bank, tick);
+            applyNumericBinding(form, binding, sample, context, maps, instanceId, tick);
         }
     }
 
@@ -156,10 +148,6 @@ final class ModifierShakeReplayBindings
         }
 
         String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
         for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
         {
             if (binding.getKind() != ModifierReplayBindingKind.NUMERIC_TRACK)
@@ -188,7 +176,7 @@ final class ModifierShakeReplayBindings
                 ? KeyframeOverlayChannels.SCALAR
                 : trackId;
             float weight = ModifierReplayOverlay.resolveChannelWeight(
-                binding, context, maps, instanceId, bank, tick, weightChannel
+                binding, context, maps, instanceId, tick, weightChannel
             );
 
             if (weight <= ModifierReplayOverlay.APPLY_EPSILON)
@@ -217,7 +205,6 @@ final class ModifierShakeReplayBindings
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         String instanceId,
-        ModifierKeyframeBank bank,
         float tick
     )
     {
@@ -276,7 +263,6 @@ final class ModifierShakeReplayBindings
                 context,
                 maps,
                 instanceId,
-                bank,
                 tick,
                 allKeys ? KeyframeOverlayChannels.SCALAR : channelId
             )

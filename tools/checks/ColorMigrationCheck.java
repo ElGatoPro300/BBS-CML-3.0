@@ -68,7 +68,7 @@ public class ColorMigrationCheck
     {
         String id = modifier.instanceId.get();
 
-        return maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), param));
+        return maps.get(ModifierKeyframePaths.path(id, param));
     }
 
     public static void main(String[] args)

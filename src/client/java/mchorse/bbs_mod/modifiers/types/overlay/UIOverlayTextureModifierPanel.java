@@ -42,8 +42,11 @@ public class UIOverlayTextureModifierPanel extends UIModifierPanel
         UIValues.resettable(this.hideBelow, () ->
             this.animatableSink == null && this.modifier instanceof OverlayTextureModifier overlay ? overlay.hideBelow : null, this::fillTypeFields);
 
+        this.keyedParams(this.hideBelow, "hide_below");
+
         if (mount)
         {
+
             this.mountLayout();
         }
     }

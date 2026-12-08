@@ -38,10 +38,10 @@ public class ColorTintModifier extends ColorModifier implements IColorModifier
 
         target.table().addTint(
             this.instanceId.get(),
-            this.value(env, "color_r", this.colorR.get()),
-            this.value(env, "color_g", this.colorG.get()),
-            this.value(env, "color_b", this.colorB.get()),
-            this.value(env, "strength", this.strength.get()),
+            this.keyedFloat(env, "color_r", this.colorR.get()),
+            this.keyedFloat(env, "color_g", this.colorG.get()),
+            this.keyedFloat(env, "color_b", this.colorB.get()),
+            this.keyedFloat(env, "strength", this.strength.get()),
             ColorPassPlan.TintMode.fromId(this.mode.get()),
             limbsOf(reach),
             this.renderLayers.reach()
@@ -52,5 +52,23 @@ public class ColorTintModifier extends ColorModifier implements IColorModifier
     public Link getType()
     {
         return ColorTintModifierType.ID;
+    }
+
+    @Override
+    public ColorPassPlan.Kind shaderKind()
+    {
+        return ColorPassPlan.Kind.TINT;
+    }
+
+    @Override
+    public boolean isNeutral()
+    {
+        float r = this.colorR.get();
+        float g = this.colorG.get();
+        float b = this.colorB.get();
+
+        return this.strength.get() == 0F
+            || ColorPassPlan.TintMode.MULTIPLY.id.equals(this.mode.get()) && r == 1F && g == 1F && b == 1F
+            || ColorPassPlan.TintMode.ADD.id.equals(this.mode.get()) && r == 0F && g == 0F && b == 0F;
     }
 }

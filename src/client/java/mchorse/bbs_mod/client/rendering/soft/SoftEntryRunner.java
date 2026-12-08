@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
+import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -71,6 +72,7 @@ public class SoftEntryRunner
             GlStateManager._enableBlend();
             GlStateManager._blendFuncSeparate(770, 771, 1, 0);
 
+            SoftTransparencyEvents.ENTRY_DRAW.invoker().beforeEntryDraw(spec);
             entry.draw().run();
         }
         finally

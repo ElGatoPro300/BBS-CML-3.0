@@ -70,14 +70,14 @@ public final class ModelFormDrawPipeline
 
     public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
-        this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition);
+        this.renderModel(target, program, stack, model, light, overlay, color, color.a, null, ui, stencilMap, transition, true);
     }
 
     /**
      * @param formOpacity the opacity of the form before the Color Alpha modifiers: the shells of the outline take their own alphas from it (render layers)
      * @param poseAlphas  the opacity the pose gave each limb before the limb alphas that reach the body were written into it, or {@code null}
      */
-    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition)
+    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
     {
         boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
 
@@ -95,7 +95,7 @@ public final class ModelFormDrawPipeline
             /* The gradients a body part gets from the modifier of its owner are laid along the height of the owner (see OutlineGradientAnchor) */
             OutlineGradientAnchor anchor = stencilMap != null ? null : OutlineGroupShells.anchorFor(this.form, () -> ModelColorBounds.of(model.model), stack.peek().getPositionMatrix());
 
-            OutlineGradientAnchor.with(anchor, () -> this.renderGeometry(target, program, stack, model, light, overlay, color, formOpacity, poseAlphas, ui, stencilMap, transition));
+            OutlineGradientAnchor.with(anchor, () -> this.renderGeometry(target, program, stack, model, light, overlay, color, formOpacity, poseAlphas, ui, stencilMap, transition, equipment));
         }
         finally
         {
@@ -115,7 +115,7 @@ public final class ModelFormDrawPipeline
         model.captureMatrices(this.bones);
     }
 
-    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition)
+    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, float formOpacity, Map<String, Float> poseAlphas, boolean ui, StencilMap stencilMap, float transition, boolean equipment)
     {
         GlStateManager._enableBlend();
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -229,7 +229,7 @@ public final class ModelFormDrawPipeline
 
         this.captureMatrices(model);
 
-        if (stencilMap == null)
+        if (stencilMap == null && equipment)
         {
             this.equipmentPass.render(target, program, stack, model, color, light, ui, transition, glintTable);
         }

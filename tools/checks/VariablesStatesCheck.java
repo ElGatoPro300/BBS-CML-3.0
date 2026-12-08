@@ -44,7 +44,7 @@ public class VariablesStatesCheck
         state.localVariables.addTrack("wave", 0).keyframes.insert(0F, 0D);
         state.localVariables.find("wave").keyframes.insert(20F, 10D);
 
-        String path = ModifierKeyframePaths.path("m", state.modifierKeyframes.getActiveBank("m"), "amount");
+        String path = ModifierKeyframePaths.path("m", "amount");
 
         state.modifierKeyframes.setExpression(path, "1 + bbs.local.wave");
 

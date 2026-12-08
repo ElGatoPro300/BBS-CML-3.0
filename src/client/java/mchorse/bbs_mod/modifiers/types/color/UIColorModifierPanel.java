@@ -64,7 +64,7 @@ public abstract class UIColorModifierPanel<M extends ColorModifier> extends UIMo
 
     protected UIToggle boolToggle(IKey label, String param, BiConsumer<M, Boolean> write)
     {
-        return new UIToggle(label, false, (b) ->
+        return this.keyedParams(new UIToggle(label, false, (b) ->
         {
             if (this.color == null)
             {
@@ -79,7 +79,7 @@ public abstract class UIColorModifierPanel<M extends ColorModifier> extends UIMo
             {
                 write.accept(this.color, b.getValue());
             }
-        });
+        }), param);
     }
 
     /** A picker for the colour of a modifier that has {@code color_r}, {@code color_g} and {@code color_b}. */
@@ -88,6 +88,7 @@ public abstract class UIColorModifierPanel<M extends ColorModifier> extends UIMo
         UIColor picker = new UIColor((rgb) -> this.writeRgb(rgb));
 
         picker.direction(Direction.LEFT);
+        this.keyedParams(picker, "color_r", "color_g", "color_b");
 
         return picker;
     }

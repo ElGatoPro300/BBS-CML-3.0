@@ -13,6 +13,7 @@ import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.data.DataStringifier;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormCategories;
+import mchorse.bbs_mod.forms.FormFavorites;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.categories.FormCategory;
@@ -85,6 +86,10 @@ public class UIFormCategory extends UIElement
                 {
                     UIUtils.openFolder(BBSMod.getAssetsPath(ModelManager.MODELS_PREFIX + modelForm.model.get() + "/"));
                 });
+
+                boolean favorite = FormFavorites.isFavorite(this.selected);
+
+                menu.action(Icons.FIVE_STAR, favorite ? UIKeys.FORMS_CATEGORIES_CONTEXT_REMOVE_FROM_FAVORITES : UIKeys.FORMS_CATEGORIES_CONTEXT_ADD_TO_FAVORITES, () -> FormFavorites.toggle(this.selected));
 
                 ModelDeleteActions.addActions(menu, this, this.selected);
 
@@ -192,6 +197,12 @@ public class UIFormCategory extends UIElement
         return id != null && !AssetLockClient.canEdit(AssetLockType.MODEL, id);
     }
 
+    /** Cards of lists that fill up as the user works (recent, favorites) are not shown while empty. */
+    public boolean hidesWhenEmpty()
+    {
+        return false;
+    }
+
     public void setSection(UIFormSection section)
     {
         this.section = section;
@@ -202,7 +213,7 @@ public class UIFormCategory extends UIElement
         this.search = search.toLowerCase();
         this.searched.clear();
 
-        if (this instanceof UIRecentFormCategory && this.category.getForms().isEmpty())
+        if (this.hidesWhenEmpty() && this.category.getForms().isEmpty())
         {
             this.setVisible(false);
             return;

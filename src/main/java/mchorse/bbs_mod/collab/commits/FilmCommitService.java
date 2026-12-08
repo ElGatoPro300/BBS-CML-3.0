@@ -127,7 +127,14 @@ public final class FilmCommitService
                 return false;
             }
 
-            FilmCommit commit = store.find(commitId);
+            FilmCommit commit = (commitId == null || commitId.isEmpty())
+                ? store.find(store.branchHead(store.current))
+                : store.find(commitId);
+
+            if (commit == null && !store.commits.isEmpty())
+            {
+                commit = store.commits.get(store.commits.size() - 1);
+            }
 
             if (commit == null)
             {

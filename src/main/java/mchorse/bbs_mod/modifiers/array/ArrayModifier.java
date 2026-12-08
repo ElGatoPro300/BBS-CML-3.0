@@ -1,8 +1,6 @@
 package mchorse.bbs_mod.modifiers.array;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.data.types.BaseType;
-import mchorse.bbs_mod.modifiers.instances.IInstanceGenerator;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -12,9 +10,9 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
-import mchorse.bbs_mod.modifiers.trail.CopyGenerator;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
 import mchorse.bbs_mod.modifiers.trail.CopyVariables;
+import mchorse.bbs_mod.modifiers.trail.GeneratorModifier;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -34,7 +32,7 @@ import java.util.function.DoubleFunction;
  * the ones after it run once per instance (original included). The planning lives in {@link ArrayPlanner}
  * and {@link ArrayStep}; rendering is an adapter.
  */
-public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyGenerator
+public class ArrayModifier extends GeneratorModifier
 {
     private static final float LIMIT = 1000000F;
 
@@ -125,24 +123,24 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
                 keyContext, maps, overrides, id, "fit_type", tick, Math.round(this.fitType.get()), ArrayFitType.OPTIONS.size()
             )),
             Math.max(1, count),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "length", tick, this.length.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "relative_x", tick, this.relativeX.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "relative_y", tick, this.relativeY.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "relative_z", tick, this.relativeZ.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "constant_x", tick, this.constantX.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "constant_y", tick, this.constantY.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "constant_z", tick, this.constantZ.get()),
+            this.keyedFloat(keyContext, maps, "length", tick, this.length.get()),
+            this.keyedFloat(keyContext, maps, "relative_x", tick, this.relativeX.get()),
+            this.keyedFloat(keyContext, maps, "relative_y", tick, this.relativeY.get()),
+            this.keyedFloat(keyContext, maps, "relative_z", tick, this.relativeZ.get()),
+            this.keyedFloat(keyContext, maps, "constant_x", tick, this.constantX.get()),
+            this.keyedFloat(keyContext, maps, "constant_y", tick, this.constantY.get()),
+            this.keyedFloat(keyContext, maps, "constant_z", tick, this.constantZ.get()),
             ArraySpace.fromIndex(ModifierParamResolver.resolveEnum(
                 keyContext, maps, overrides, id, "offset_space", tick, Math.round(this.offsetSpace.get()), ArraySpace.OPTIONS.size()
             )),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "delay", tick, this.delay.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "delay_position", tick, this.delayPosition.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_opacity", tick, this.minOpacity.get()),
+            this.keyedFloat(keyContext, maps, "delay", tick, this.delay.get()),
+            this.keyedFlag(keyContext, maps, "delay_position", tick, this.delayPosition.get()),
+            this.keyedFloat(keyContext, maps, "min_opacity", tick, this.minOpacity.get()),
             this.fadeCurve.getKey(),
             null,
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "reverse_opacity", tick, this.reverseOpacity.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "shadows", tick, this.shadows.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "fade_in", tick, this.fadeIn.get()),
+            this.keyedFlag(keyContext, maps, "reverse_opacity", tick, this.reverseOpacity.get()),
+            this.keyedFlag(keyContext, maps, "shadows", tick, this.shadows.get()),
+            this.keyedFloat(keyContext, maps, "fade_in", tick, this.fadeIn.get()),
             1D,
             maxCopies()
         );
@@ -154,14 +152,12 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
      */
     public double master(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        String id = this.instanceId.get();
-
-        if (this.isMuted() || !ModifierParamResolver.resolveBooleanHost(context, maps, id, "enabled", tick, this.enabled.get()))
+        if (this.isMuted() || !this.keyedFlag(context, maps, "enabled", tick, this.enabled.get()))
         {
             return 0D;
         }
 
-        double envelope = ModifierParamResolver.resolveFloatHost(context, maps, id, "envelope", tick, this.envelope.get());
+        double envelope = this.keyedFloat(context, maps, "envelope", tick, this.envelope.get());
 
         return Double.isNaN(envelope) ? 1D : Math.max(0D, Math.min(1D, envelope));
     }
@@ -216,33 +212,9 @@ public class ArrayModifier extends Modifier implements IInstanceGenerator, CopyG
     }
 
     @Override
-    public Modifier modifier()
-    {
-        return this;
-    }
-
-    /** Data saved before the option was common to every type: its own key {@code propagate} is the common {@code include_body_parts}. */
-    @Override
-    public void fromData(BaseType data)
-    {
-        super.fromData(data);
-
-        if (data != null && data.isMap() && data.asMap().has("propagate"))
-        {
-            this.targetFilter.includeBodyParts.set(data.asMap().getBool("propagate"));
-        }
-    }
-
-    @Override
-    public boolean copiesBodyParts(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
-    {
-        return this.targetFilter.includeBodyParts.get();
-    }
-
-    @Override
     public boolean laterUsesCopyTime(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
-        return ModifierParamResolver.resolveBooleanHost(context, maps, this.instanceId.get(), "later_use_copy_time", tick, this.laterUseCopyTime.get());
+        return this.keyedFlag(context, maps, "later_use_copy_time", tick, this.laterUseCopyTime.get());
     }
 
     /**

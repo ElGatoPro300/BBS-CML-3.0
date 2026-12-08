@@ -175,6 +175,10 @@ final class ServerFilmActionHandlers
                     actionPlayer.playing = false;
                 }
             }
+            else if (state == ActionState.RESTORE)
+            {
+                actions.restoreDamage((ServerWorld) player.getEntityWorld());
+            }
             else if (state == ActionState.RESTART)
             {
                 ActionPlayer actionPlayer = actions.getPlayer(filmId);

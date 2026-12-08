@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics.window;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.DataParser;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -23,6 +24,9 @@ import java.nio.charset.StandardCharsets;
 
 public class Window
 {
+    /** Data copied while the in-memory clipboard is on; it is never written to the system clipboard. */
+    private static MapType inMemoryClipboard;
+
     private static int verticalScroll;
     private static long lastScroll;
 
@@ -133,6 +137,12 @@ public class Window
      */
     public static MapType getClipboardMap(String verificationKey)
     {
+        /* With the in-memory clipboard on, what was copied never reached the system clipboard, so only the session copy can be pasted */
+        if (BBSSettings.usingInMemoryClipboard.get())
+        {
+            return inMemoryClipboard != null && inMemoryClipboard.getBool(verificationKey) ? inMemoryClipboard : null;
+        }
+
         MapType data = getClipboardMap();
 
         return data != null && data.getBool(verificationKey) ? data : null;
@@ -198,7 +208,13 @@ public class Window
             data.putBool(verificationKey, true);
         }
 
-        setClipboard(data);
+        /* The session copy only exists while the setting is on, so a stale one never wins over the system clipboard */
+        inMemoryClipboard = BBSSettings.usingInMemoryClipboard.get() ? data : null;
+
+        if (inMemoryClipboard == null)
+        {
+            setClipboard(data);
+        }
     }
 
     public static void moveCursor(int x, int y)

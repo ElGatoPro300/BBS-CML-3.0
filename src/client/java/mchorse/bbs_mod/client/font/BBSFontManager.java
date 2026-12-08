@@ -128,6 +128,14 @@ public class BBSFontManager
 
     public TextRenderer getTextRenderer(String fontId)
     {
+        return this.getTextRenderer(fontId, 1F);
+    }
+
+    /**
+     * @param scale size of the glyphs of an external font, as a multiple of the default one; built-in fonts keep theirs
+     */
+    public TextRenderer getTextRenderer(String fontId, float scale)
+    {
         MinecraftClient client = MinecraftClient.getInstance();
 
         if (client == null)
@@ -157,7 +165,7 @@ public class BBSFontManager
             }
         }
 
-        TextRenderer external = this.getExternalTextRenderer(trimmed);
+        TextRenderer external = this.getExternalTextRenderer(trimmed, scale);
 
         return external != null ? external : client.textRenderer;
     }
@@ -185,7 +193,7 @@ public class BBSFontManager
             return false;
         }
 
-        return this.getExternalTextRenderer(trimmed) != null;
+        return this.getExternalTextRenderer(trimmed, 1F) != null;
     }
 
     public void delete()
@@ -217,9 +225,11 @@ public class BBSFontManager
         return this.builtinFonts.computeIfAbsent(id, (targetId) -> this.createTextRenderer(() -> this.resolveBuiltinStorage(targetId)));
     }
 
-    private TextRenderer getExternalTextRenderer(String fontName)
+    private TextRenderer getExternalTextRenderer(String fontName, float scale)
     {
-        String key = fontName.toLowerCase(Locale.ROOT);
+        float size = Math.max(0.25F, Math.min(4F, scale));
+        /* One renderer per size: the glyphs are rasterized at it */
+        String key = fontName.toLowerCase(Locale.ROOT) + "@" + Math.round(size * 100F);
         long now = System.currentTimeMillis();
         CachedFont cached = this.externalFonts.get(key);
 
@@ -257,7 +267,7 @@ public class BBSFontManager
         try
         {
             Identifier storageId = Identifier.of(BBSMod.MOD_ID, "custom_font/" + this.sanitizeIdentifierPath(key));
-            FontStorage storage = this.createTrueTypeStorage(file, storageId);
+            FontStorage storage = this.createTrueTypeStorage(file, storageId, TTF_SIZE * size);
             TextRenderer renderer = this.createTextRenderer(() -> storage);
 
             this.externalFonts.put(key, new CachedFont(file, storage, renderer, file.lastModified(), now));
@@ -325,7 +335,7 @@ public class BBSFontManager
 
     /* Version-specific Minecraft font adapter hooks (isolated for easy porting) */
 
-    private FontStorage createTrueTypeStorage(File file, Identifier storageId) throws IOException
+    private FontStorage createTrueTypeStorage(File file, Identifier storageId, float size) throws IOException
     {
         ByteBuffer buffer = null;
         FT_Face face = null;
@@ -361,7 +371,7 @@ public class BBSFontManager
                     "Find unicode charmap"
                 );
 
-                trueTypeFont = new TrueTypeFont(buffer, face, TTF_SIZE, TTF_OVERSAMPLE, 0F, 0F, "");
+                trueTypeFont = new TrueTypeFont(buffer, face, size, TTF_OVERSAMPLE, 0F, 0F, "");
                 /* Ownership of buffer and face is now transferred to TrueTypeFont. */
                 buffer = null;
                 face = null;

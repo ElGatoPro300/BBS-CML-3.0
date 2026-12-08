@@ -1,7 +1,6 @@
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -16,11 +15,10 @@ import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
-import mchorse.bbs_mod.utils.pose.Transform;
-import mchorse.bbs_mod.utils.interps.Lerps;
 
 import java.util.List;
 import java.util.Map;
@@ -198,8 +196,7 @@ public class OverlayPoseCheck
     private static void key(ModifierKeyframeMaps maps, OverlayPoseModifier overlay, String limbPath, float tick, Object value)
     {
         String id = overlay.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
-        KeyframeChannel channel = maps.getOrCreate(OverlayPoseTracks.pathOf(id, bank, limbPath), OverlayPoseTracks.factoryOf(limbPath));
+        KeyframeChannel channel = maps.getOrCreate(OverlayPoseTracks.pathOf(id, limbPath), OverlayPoseTracks.factoryOf(limbPath));
 
         channel.insert(tick, value);
     }
@@ -358,9 +355,9 @@ public class OverlayPoseCheck
         checkRules();
 
         check(OverlayPoseTracks.isBase("self") && OverlayPoseTracks.isBase("bp/a/self") && !OverlayPoseTracks.isBase("limb/head"), "the base track is the self target");
-        check(ModifierKeyframePaths.isPoseTrackPath(ModifierKeyframePaths.poseTrackPath("i", ModifierKeyframeBank.COMPACT, "limb/head"))
-            && ModifierKeyframePaths.extractPoseTrackTarget(ModifierKeyframePaths.poseTrackPath("i", ModifierKeyframeBank.COMPACT, "bp/a/limb/head")).equals("bp/a/limb/head")
-            && !ModifierKeyframePaths.isFloatCompanionPath(ModifierKeyframePaths.poseTrackPath("i", ModifierKeyframeBank.COMPACT, "limb/head")),
+        check(ModifierKeyframePaths.isPoseTrackPath(ModifierKeyframePaths.poseTrackPath("i", "limb/head"))
+            && ModifierKeyframePaths.extractPoseTrackTarget(ModifierKeyframePaths.poseTrackPath("i", "bp/a/limb/head")).equals("bp/a/limb/head")
+            && !ModifierKeyframePaths.isFloatCompanionPath(ModifierKeyframePaths.poseTrackPath("i", "limb/head")),
             "a pose track path is told apart from the float companions");
 
         if (failures > 0)

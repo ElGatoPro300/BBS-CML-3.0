@@ -26,6 +26,7 @@ public final class FormMigrator
         }
 
         SurfaceEffectsMigrator.migrate(migrated, context);
+        PoseTransformMigrator.form(migrated, context);
         VideoFormMigrator.migrate(migrated, context);
         if (migrated.get("anchor") instanceof MapType anchor)
         {

@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.film.clips;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.camera.clips.effects.EffectsClip.EffectFamily;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -12,18 +14,71 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Package-private catalog of effects clip track metadata (titles, icons,
- * colors) and picker overlays for {@link UIEffectsClip}.
+ * Catalog of effects clip track metadata (titles, icons, colors, families)
+ * and picker overlays for {@link UIEffectsClip}.
  */
-final class EffectsClipTrackCatalog
+public final class EffectsClipTrackCatalog
 {
     private EffectsClipTrackCatalog()
     {}
+
+    public static IKey getFamilyTitle(EffectFamily family)
+    {
+        EffectFamily safe = family == null ? EffectFamily.STYLIZED : family;
+
+        return L10n.lang("bbs.ui.camera.panels.effects.family." + safe.id);
+    }
+
+    static void offerEffectsPicker(
+        UIContext context,
+        UIEffectsPickerOverlayPanel.Tab initialTab,
+        List<String> existingChannels,
+        Consumer<UIEffectsClip.EffectGroup> onAddGroup,
+        Consumer<UIEffectsClip.EffectGroup> onRemoveGroup,
+        Consumer<String> onAddChannel,
+        Consumer<String> onRemoveChannel
+    )
+    {
+        Runnable openClassic = () ->
+        {
+            if (initialTab == UIEffectsPickerOverlayPanel.Tab.CHANNELS)
+            {
+                offerEffectsKeys(context, existingChannels, onAddChannel);
+            }
+            else
+            {
+                Set<String> existingCategories = new HashSet<>();
+
+                if (existingChannels != null)
+                {
+                    for (String id : existingChannels)
+                    {
+                        existingCategories.add(EffectsClip.getChannelCategory(id));
+                    }
+                }
+
+                offerEffectsGroups(context, existingCategories, onAddGroup);
+            }
+        };
+
+        UIEffectsPickerOverlayPanel picker = new UIEffectsPickerOverlayPanel(
+            initialTab,
+            existingChannels,
+            onAddGroup,
+            onRemoveGroup,
+            onAddChannel,
+            onRemoveChannel,
+            openClassic
+        );
+
+        UIOverlay.addOverlay(context, picker, 0.78F, 0.78F);
+    }
 
     static void offerEffectsGroups(UIContext context, Set<String> existingCategories, Consumer<UIEffectsClip.EffectGroup> callback)
     {
@@ -104,6 +159,7 @@ final class EffectsClipTrackCatalog
             case EffectsClip.LENS_RADIUS_Y -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_RADIUS_Y;
             case EffectsClip.LENS_HARDNESS -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_HARDNESS;
             case EffectsClip.LENS_SHARPEN -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_SHARPEN;
+            case EffectsClip.LENS_DISTANCE_FACTOR -> UIKeys.CAMERA_PANELS_EFFECTS_LENS_DISTANCE_FACTOR;
 
             /* Color Grading */
             case EffectsClip.GRADE_EXPOSURE -> UIKeys.CAMERA_PANELS_EFFECTS_GRADE_EXPOSURE;
@@ -178,6 +234,12 @@ final class EffectsClipTrackCatalog
             case EffectsClip.HALFTONE_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_STRENGTH;
             case EffectsClip.HALFTONE_SCALE -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_SCALE;
             case EffectsClip.HALFTONE_ANGLE -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_ANGLE;
+            case EffectsClip.HALFTONE_HATCHING -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_HATCHING;
+            case EffectsClip.HALFTONE_DEPTH -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_DEPTH;
+            case EffectsClip.HALFTONE_FOCUS_DISTANCE -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_FOCUS_DISTANCE;
+            case EffectsClip.HALFTONE_FOCUS_RANGE -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_FOCUS_RANGE;
+            case EffectsClip.HALFTONE_AUTOFOCUS -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_AUTOFOCUS;
+            case EffectsClip.HALFTONE_CMYK_SHIFT -> UIKeys.CAMERA_PANELS_EFFECTS_HALFTONE_CMYK_SHIFT;
             case EffectsClip.SPEEDLINES_STRENGTH -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_STRENGTH;
             case EffectsClip.SPEEDLINES_DENSITY -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_DENSITY;
             case EffectsClip.SPEEDLINES_RADIUS -> UIKeys.CAMERA_PANELS_EFFECTS_SPEEDLINES_RADIUS;

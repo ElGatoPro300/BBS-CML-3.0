@@ -11,6 +11,7 @@ import mchorse.bbs_mod.utils.IOUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,9 @@ public class Settings extends BaseValue
 
     public final Map<String, ValueGroup> categories = new LinkedHashMap<>();
 
+    /* The icons of the categories that have their own in the settings panel; the others show the icon of the settings */
+    private final Map<String, Icon> categoryIcons = new HashMap<>();
+
     public Settings(Icon icon, String id, File file)
     {
         super(id);
@@ -37,6 +41,25 @@ public class Settings extends BaseValue
     public void postNotify(BaseValue value, int flag)
     {
         this.saveLater();
+    }
+
+    /** Sets the icon a category shows in the settings panel, in place of the icon of these settings. */
+    public void setCategoryIcon(String category, Icon icon)
+    {
+        if (icon == null)
+        {
+            this.categoryIcons.remove(category);
+        }
+        else
+        {
+            this.categoryIcons.put(category, icon);
+        }
+    }
+
+    /** @return the icon of a category, or {@code null} when it shows the icon of these settings */
+    public Icon getCategoryIcon(String category)
+    {
+        return this.categoryIcons.get(category);
     }
 
     /**

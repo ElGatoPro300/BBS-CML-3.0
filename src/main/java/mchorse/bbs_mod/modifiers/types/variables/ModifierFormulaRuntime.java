@@ -4,7 +4,6 @@ import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -229,12 +228,11 @@ public class ModifierFormulaRuntime
         for (Binding binding : this.bindings)
         {
             String ownerId = binding.owner().instanceId.get();
-            ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(ownerId);
             DeclaredVariable variable = binding.variable();
             double raw = ModifierKeyframeResolver.resolveFloat(
                 keyContext,
                 maps,
-                ModifierKeyframePaths.variablePath(ownerId, bank, variable.uid.get()),
+                ModifierKeyframePaths.variablePath(ownerId, variable.uid.get()),
                 tick,
                 variable.value.get()
             );
