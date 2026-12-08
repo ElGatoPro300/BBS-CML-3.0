@@ -5,6 +5,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpStore;
 
 import net.minecraft.client.Minecraft;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -116,6 +117,11 @@ public final class AssetLockClient
     public static Map<UUID, String> getKnownPlayers()
     {
         return Collections.unmodifiableMap(new LinkedHashMap<>(KNOWN_PLAYERS));
+    }
+
+    public static List<AssetLock> getAllLocks()
+    {
+        return Collections.unmodifiableList(new ArrayList<>(LOCKS.values()));
     }
 
     public static boolean canManage()

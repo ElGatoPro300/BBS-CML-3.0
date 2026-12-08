@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.camera.clips.effects.EffectsClip.EffectFamily;
 import mchorse.bbs_mod.camera.clips.effects.EffectsParameters;
 import mchorse.bbs_mod.camera.values.ValueChannels;
 import mchorse.bbs_mod.l10n.L10n;
@@ -8,12 +9,16 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.clips.EffectsClipTrackCatalog;
 import mchorse.bbs_mod.ui.film.clips.UIEffectsClip;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -24,6 +29,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -37,9 +43,13 @@ public final class EffectsPropertyEditor
     private final Map<String, UITrackpad> numbers = new LinkedHashMap<>();
     private final Map<String, UIColor> colors = new LinkedHashMap<>();
     private final Map<String, UIToggle> toggles = new LinkedHashMap<>();
+    private final List<EffectSectionEntry> effectSections = new ArrayList<>();
     private final UIToggle animated;
     private final UITrackpad intensity;
     private final UITrackpad seed;
+    private final UITextbox search;
+    private final UICirculate familyFilter;
+    private final UIToggle onlyActive;
 
     public EffectsPropertyEditor(EffectsClip clip, IUIClipsDelegate editor, Runnable refresh)
     {
@@ -53,9 +63,19 @@ public final class EffectsPropertyEditor
         });
         this.intensity = new UITrackpad(value -> this.editor.editMultiple(this.clip.intensity, target -> target.set(value))).limit(0D, 1D);
         this.seed = new UITrackpad(value -> this.editor.editMultiple(this.clip.seed, target -> target.set(value.intValue()))).integer();
+        this.search = new UITextbox(100, text -> this.applyFilter());
+        this.search.placeholder(UIKeys.GENERAL_SEARCH);
+        this.familyFilter = new UICirculate(button -> this.applyFilter());
+        this.familyFilter.addLabel(UIKeys.EFFECTS_PICKER_FAMILY_ALL);
+        for (EffectFamily family : EffectFamily.values())
+        {
+            this.familyFilter.addLabel(EffectsClipTrackCatalog.getFamilyTitle(family));
+        }
+        this.onlyActive = new UIToggle(UIKeys.EFFECTS_INSPECTOR_ONLY_ACTIVE, button -> this.applyFilter());
         this.sections.add(new UISection(UIKeys.C_CLIP.get("bbs:effects"), this.animated,
             UI.label(UIKeys.EFFECT_PROPERTIES.get("intensity")), this.intensity,
-            UI.label(UIKeys.EFFECT_PROPERTIES.get("seed")), this.seed));
+            UI.label(UIKeys.EFFECT_PROPERTIES.get("seed")), this.seed,
+            this.search, this.familyFilter, this.onlyActive));
         for (UIEffectsClip.EffectGroup group : UIEffectsClip.EFFECT_GROUPS)
         {
             String category = EffectsClip.getChannelCategory(group.channels.get(0));
@@ -127,6 +147,7 @@ public final class EffectsPropertyEditor
                 this.refresh.run();
             }));
             this.sections.add(section);
+            this.effectSections.add(new EffectSectionEntry(group, category, EffectsClip.getCategoryFamily(category), section));
         }
     }
 
@@ -263,7 +284,94 @@ public final class EffectsPropertyEditor
         this.seed.setValue(this.clip.seed.get());
         this.numbers.forEach((id, field) -> field.setValue(this.sample(id, EffectsParameters.neutral(id))));
         this.colors.forEach((id, field) -> field.setColor(this.sample(id, Color.rgba(EffectsParameters.neutralColor(id))).getARGBColor()));
-        this.toggles.forEach((id, field) -> field.setValue(this.clip.isGroupEnabled(id)
-            && this.clip.activeValues().getAllKeyframeChannels().stream().anyMatch(channel -> !channel.isEmpty() && EffectsClip.getChannelCategory(channel.getId()).equals(id))));
+        this.toggles.forEach((id, field) -> field.setValue(this.isCategoryActive(id)));
+        this.applyFilter();
+    }
+
+    private boolean isCategoryActive(String category)
+    {
+        return this.clip.isGroupEnabled(category)
+            && this.clip.activeValues().getAllKeyframeChannels().stream()
+                .anyMatch(channel -> !channel.isEmpty() && EffectsClip.getChannelCategory(channel.getId()).equals(category));
+    }
+
+    private void applyFilter()
+    {
+        String rawQuery = this.search.getText();
+        String needle = rawQuery == null ? "" : rawQuery.trim().toLowerCase(Locale.ROOT);
+        int familyIdx = this.familyFilter.getValue();
+        EffectFamily selectedFamily = familyIdx > 0 && familyIdx <= EffectFamily.values().length
+            ? EffectFamily.values()[familyIdx - 1]
+            : null;
+        boolean activeOnly = this.onlyActive.getValue();
+        UIElement parent = null;
+
+        for (EffectSectionEntry entry : this.effectSections)
+        {
+            boolean visible = true;
+
+            if (selectedFamily != null && entry.family != selectedFamily)
+            {
+                visible = false;
+            }
+
+            if (visible && activeOnly && !this.isCategoryActive(entry.category))
+            {
+                visible = false;
+            }
+
+            if (visible && !needle.isEmpty() && !this.matchesEntry(entry, needle))
+            {
+                visible = false;
+            }
+
+            entry.section.setVisible(visible);
+
+            if (parent == null)
+            {
+                parent = entry.section.getParent();
+            }
+        }
+
+        if (parent != null)
+        {
+            parent.resize();
+        }
+    }
+
+    private boolean matchesEntry(EffectSectionEntry entry, String needle)
+    {
+        if (entry.group.title.get().toLowerCase(Locale.ROOT).contains(needle)
+            || EffectsClipTrackCatalog.getFamilyTitle(entry.family).get().toLowerCase(Locale.ROOT).contains(needle))
+        {
+            return true;
+        }
+
+        for (String channelId : entry.group.channels)
+        {
+            if (channelId.toLowerCase(Locale.ROOT).contains(needle)
+                || UIEffectsClip.getTrackTitle(channelId).get().toLowerCase(Locale.ROOT).contains(needle))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static final class EffectSectionEntry
+    {
+        final UIEffectsClip.EffectGroup group;
+        final String category;
+        final EffectFamily family;
+        final UISection section;
+
+        EffectSectionEntry(UIEffectsClip.EffectGroup group, String category, EffectFamily family, UISection section)
+        {
+            this.group = group;
+            this.category = category;
+            this.family = family;
+            this.section = section;
+        }
     }
 }

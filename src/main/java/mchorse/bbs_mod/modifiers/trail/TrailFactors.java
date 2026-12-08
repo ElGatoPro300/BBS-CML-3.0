@@ -53,7 +53,7 @@ public final class TrailFactors
             return enabled ? 1D : 0D;
         }
 
-        KeyframeChannel<?> keys = maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), "enabled"));
+        KeyframeChannel<?> keys = maps.get(ModifierKeyframePaths.path(id, "enabled"));
 
         if (keys == null || keys.isEmpty())
         {

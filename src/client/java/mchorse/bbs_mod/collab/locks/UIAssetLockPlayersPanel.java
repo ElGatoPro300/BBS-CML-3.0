@@ -1,24 +1,20 @@
 package mchorse.bbs_mod.collab.locks;
 
-import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.collab.ui.UICollabPlayerPicker;
+import mchorse.bbs_mod.collab.utils.CollabPlayerCatalog.Entry;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,22 +22,54 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Multi-select player picker used by asset-lock context menus and the model block lock section.
+ * CML 3.0 multi-select player picker used by asset-lock context menus and the model block
+ * lock section, sharing {@link UICollabPlayerPicker} with Co-op invitations.
  */
-public class UIAssetLockPlayersPanel extends UIOverlayPanel
+public class UIAssetLockPlayersPanel extends UIWindowOverlayPanel
 {
-    private static final int ROW_HEIGHT = 22;
+    private static final int PADDING = 8;
+    private static final int FOOTER_H = 22;
 
-    private final Map<UUID, String> known = new LinkedHashMap<>();
-    private final Set<UUID> selected = new LinkedHashSet<>();
-    private final PlayerList list;
+    private final UICollabPlayerPicker picker;
     private final Consumer<Map<UUID, String>> callback;
 
     public UIAssetLockPlayersPanel(IKey title, Map<UUID, String> initial, Consumer<Map<UUID, String>> callback)
     {
         super(title);
 
+        this.resizable(320, 280);
         this.callback = callback;
+
+        UIButton save = new UIButton(UIKeys.COLLAB_LOCKS_PICKER_SAVE, (b) -> this.save());
+        UIButton cancel = new UIButton(UIKeys.COLLAB_LOCKS_PICKER_CANCEL, (b) -> this.close());
+        UIElement buttons = UI.row(6, save, cancel);
+        buttons.relative(this.content).x(PADDING).y(1F, -(PADDING + FOOTER_H)).w(1F, -PADDING * 2).h(FOOTER_H);
+
+        this.picker = new UICollabPlayerPicker(UIKeys.COLLAB_LOCKS_PICKER_EMPTY, null);
+        this.picker.relative(this.content).xy(PADDING, PADDING).w(1F, -PADDING * 2).h(1F, -(PADDING * 2 + FOOTER_H + 6));
+
+        this.content.add(this.picker, buttons);
+        this.populatePlayers(initial);
+    }
+
+    public int getPreferredWidth()
+    {
+        return 360;
+    }
+
+    @Override
+    protected void onAdd(UIElement parent)
+    {
+        super.onAdd(parent);
+
+        this.getContext().focus(this.picker.search);
+    }
+
+    private void populatePlayers(Map<UUID, String> initial)
+    {
+        Map<UUID, String> known = new LinkedHashMap<>();
+        Set<UUID> preselected = new HashSet<>();
+        Set<UUID> online = new HashSet<>();
 
         if (initial != null)
         {
@@ -49,199 +77,63 @@ public class UIAssetLockPlayersPanel extends UIOverlayPanel
             {
                 if (entry.getKey() != null)
                 {
-                    this.known.put(entry.getKey(), entry.getValue() == null ? "" : entry.getValue());
-                    this.selected.add(entry.getKey());
+                    known.put(entry.getKey(), entry.getValue() == null ? "" : entry.getValue());
+                    preselected.add(entry.getKey());
                 }
             }
         }
 
-        this.list = new PlayerList();
-        this.list.relative(this.content).xy(0, 0).w(1F).h(1F, -26);
+        Minecraft mc = Minecraft.getInstance();
+        UUID self = mc == null || mc.player == null ? null : mc.player.getUUID();
 
-        UIButton save = new UIButton(UIKeys.COLLAB_LOCKS_PICKER_SAVE, (b) -> this.save());
-        UIButton cancel = new UIButton(UIKeys.COLLAB_LOCKS_PICKER_CANCEL, (b) -> this.close());
-        UIElement buttons = UI.row(4, save, cancel);
+        if (mc != null && mc.getConnection() != null)
+        {
+            for (PlayerInfo entry : mc.getConnection().getOnlinePlayers())
+            {
+                if (entry.getProfile() != null)
+                {
+                    UUID id = entry.getProfile().id();
+                    String name = entry.getProfile().name();
 
-        buttons.relative(this.content).x(0).y(1F, -24).w(1F).h(22);
+                    if (id != null && name != null && !name.isEmpty())
+                    {
+                        known.put(id, name);
+                        online.add(id);
+                    }
+                }
+            }
+        }
 
-        this.content.add(this.list, buttons);
-        this.list.refresh();
-    }
+        for (Map.Entry<UUID, String> entry : AssetLockClient.getKnownPlayers().entrySet())
+        {
+            if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty())
+            {
+                known.putIfAbsent(entry.getKey(), entry.getValue());
+            }
+        }
 
-    public int getPreferredWidth()
-    {
-        return 320;
+        List<Entry> entries = new ArrayList<>();
+
+        for (Map.Entry<UUID, String> entry : known.entrySet())
+        {
+            UUID id = entry.getKey();
+
+            if (id != null && !id.equals(self))
+            {
+                entries.add(new Entry(id, entry.getValue(), online.contains(id), ""));
+            }
+        }
+
+        this.picker.setEntries(entries, preselected);
     }
 
     private void save()
     {
-        Map<UUID, String> result = new LinkedHashMap<>();
-
-        for (UUID id : this.selected)
+        if (this.callback != null)
         {
-            result.put(id, this.known.getOrDefault(id, ""));
+            this.callback.accept(this.picker.getSelectedMap());
         }
 
-        this.callback.accept(result);
         this.close();
-    }
-
-    private class PlayerList extends UIScrollView
-    {
-        private PlayerList()
-        {
-            super();
-
-            this.column(0).vertical().stretch().scroll();
-        }
-
-        private void refresh()
-        {
-            this.removeAll();
-
-            Minecraft mc = Minecraft.getInstance();
-            UUID self = mc.player == null ? null : mc.player.getUUID();
-
-            if (mc.getConnection() != null)
-            {
-                for (PlayerInfo entry : mc.getConnection().getOnlinePlayers())
-                {
-                    if (entry.getProfile() != null)
-                    {
-                        UUID id = entry.getProfile().id();
-                        String name = entry.getProfile().name();
-
-                        if (id != null && name != null && !name.isEmpty())
-                        {
-                            UIAssetLockPlayersPanel.this.known.put(id, name);
-                        }
-                    }
-                }
-            }
-
-            for (Map.Entry<UUID, String> entry : AssetLockClient.getKnownPlayers().entrySet())
-            {
-                if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty())
-                {
-                    UIAssetLockPlayersPanel.this.known.putIfAbsent(entry.getKey(), entry.getValue());
-                }
-            }
-
-            List<Map.Entry<UUID, String>> players = new ArrayList<>();
-
-            for (Map.Entry<UUID, String> entry : UIAssetLockPlayersPanel.this.known.entrySet())
-            {
-                if (entry.getKey() != null && !entry.getKey().equals(self))
-                {
-                    players.add(entry);
-                }
-            }
-
-            players.sort((a, b) -> a.getValue().compareToIgnoreCase(b.getValue()));
-
-            if (players.isEmpty())
-            {
-                this.add(new EmptyRow());
-            }
-
-            for (Map.Entry<UUID, String> player : players)
-            {
-                this.add(new PlayerRow(player.getKey(), player.getValue()));
-            }
-
-            this.resize();
-        }
-    }
-
-    private static class EmptyRow extends UIElement
-    {
-        private EmptyRow()
-        {
-            this.h(20);
-        }
-
-        @Override
-        public void render(UIContext context)
-        {
-            super.render(context);
-
-            context.batcher.text(UIKeys.COLLAB_LOCKS_PICKER_EMPTY.get(), this.area.x + 4, this.area.y + 6, Colors.GRAY, false);
-        }
-    }
-
-    private class PlayerRow extends UIElement
-    {
-        private final UUID id;
-        private final String name;
-
-        private PlayerRow(UUID id, String name)
-        {
-            this.id = id;
-            this.name = name;
-
-            this.h(ROW_HEIGHT);
-        }
-
-        private boolean isSelected()
-        {
-            return UIAssetLockPlayersPanel.this.selected.contains(this.id);
-        }
-
-        @Override
-        public boolean subMouseClicked(UIContext context)
-        {
-            if (this.area.isInside(context) && context.mouseButton == 0)
-            {
-                if (UIAssetLockPlayersPanel.this.selected.contains(this.id))
-                {
-                    UIAssetLockPlayersPanel.this.selected.remove(this.id);
-                }
-                else
-                {
-                    UIAssetLockPlayersPanel.this.selected.add(this.id);
-                }
-
-                return true;
-            }
-
-            return super.subMouseClicked(context);
-        }
-
-        @Override
-        public void render(UIContext context)
-        {
-            super.render(context);
-
-            Batcher2D batcher = context.batcher;
-            boolean hover = this.area.isInside(context);
-            boolean selected = this.isSelected();
-            int primary = Colors.A100 | BBSSettings.primaryColor.get();
-
-            if (selected)
-            {
-                this.area.render(batcher, (primary & Colors.RGB) | 0x50000000);
-            }
-            else if (hover)
-            {
-                this.area.render(batcher, Colors.A25 | Colors.WHITE);
-            }
-
-            int face = this.area.y + (this.area.h - 16) / 2;
-
-            UIPlayerFaceRenderer.draw(batcher, this.name, this.id, this.area.x + 4, face, 16);
-
-            batcher.text(
-                this.name,
-                this.area.x + 26,
-                this.area.y + (this.area.h - batcher.getFont().getHeight()) / 2 + 1,
-                selected ? Colors.WHITE : Colors.LIGHTEST_GRAY,
-                false
-            );
-
-            if (selected)
-            {
-                batcher.icon(Icons.ADD, primary, this.area.ex() - 16, this.area.y + (this.area.h - 16) / 2);
-            }
-        }
     }
 }

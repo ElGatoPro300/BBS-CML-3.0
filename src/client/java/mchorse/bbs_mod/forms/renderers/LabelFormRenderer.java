@@ -28,6 +28,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.gui.Font;
 
@@ -53,6 +54,8 @@ import java.util.Set;
 public class LabelFormRenderer extends FormRenderer<LabelForm>
 {
     private static final int LINE_HEIGHT = 12;
+    private static final float NAMETAG_OFFSET_Y = -0.5F;
+    private static final float NAMETAG_ALPHA = 0.125F;
 
     private final LabelOutlinePass outlinePass = new LabelOutlinePass();
     private Set<FlatShellRoutes.Key> routed = Set.of();
@@ -87,10 +90,23 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
     @Override
     public void render3D(FormRenderingContext context)
     {
+        int color = context.color;
+
         context.stack.pushPose();
 
         try
         {
+            if (this.isCrouchingNametag(context))
+            {
+                /* Offset before billboard and font scale, so it stays in the input space */
+                context.stack.translate(0F, NAMETAG_OFFSET_Y, 0F);
+
+                if (!context.isPicking())
+                {
+                    context.color = Colors.mulA(color, NAMETAG_ALPHA);
+                }
+            }
+
             if (this.form.billboard.get())
             {
                 MatrixStackUtils.billboard(context.stack);
@@ -107,8 +123,14 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         }
         finally
         {
+            context.color = color;
             context.stack.popPose();
         }
+    }
+
+    private boolean isCrouchingNametag(FormRenderingContext context)
+    {
+        return this.form.nametag.get() && context.entity != null && context.entity.isSneaking();
     }
 
     private void withRoutes(Set<FlatShellRoutes.Key> routes, FlatShellRoutes.Key only, Runnable draw)

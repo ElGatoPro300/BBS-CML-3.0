@@ -5,21 +5,19 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Color palette GUI element
- *
- * This element allows to provide a way to select a color from a grid like
- * list
+ * Color palette grid element displaying clickable color swatches with hover outlines.
  */
 public class UIColorPalette extends UIElement
 {
     public List<Color> colors;
     public Consumer<Color> callback;
-    public int cellSize = 10;
+    public int cellSize = 12;
 
     public UIColorPalette(Consumer<Color> callback)
     {
@@ -78,7 +76,6 @@ public class UIColorPalette extends UIElement
     @Override
     public void render(UIContext context)
     {
-        /* Draw recent colors panel */
         int count = this.colors.size();
 
         if (count > 0)
@@ -87,11 +84,16 @@ public class UIColorPalette extends UIElement
 
             if (this.area.h > this.cellSize)
             {
-                context.batcher.iconArea(Icons.CHECKBOARD, this.area.x, this.area.y, this.area.w, this.area.h - this.cellSize);
+                context.batcher.iconArea(Icons.CHECKBOARD, this.area.x, this.area.y, elements * this.cellSize, this.area.h - this.cellSize);
             }
 
             int lastRow = (count - 1) % elements + 1;
             context.batcher.iconArea(Icons.CHECKBOARD, this.area.x, this.area.ey() - this.cellSize, lastRow * this.cellSize, this.cellSize);
+
+            int hoveredIndex = this.area.isInside(context) ? this.getIndex(context) : -1;
+            int hoverX = 0;
+            int hoverY = 0;
+            boolean hasHover = false;
 
             for (int i = count - 1, j = 0; i >= 0; i--, j++)
             {
@@ -99,7 +101,20 @@ public class UIColorPalette extends UIElement
                 int x = this.area.x + j % elements * this.cellSize;
                 int y = this.area.y + j / elements * this.cellSize;
 
-                UIColorPicker.renderAlphaPreviewQuad(context.batcher, x, y, x + this.cellSize, y + this.cellSize, c);
+                UIColorPickerRenderer.renderAlphaPreviewQuad(context.batcher, x, y, x + this.cellSize, y + this.cellSize, c);
+                context.batcher.outline(x, y, x + this.cellSize, y + this.cellSize, Colors.A25);
+
+                if (i == hoveredIndex)
+                {
+                    hoverX = x;
+                    hoverY = y;
+                    hasHover = true;
+                }
+            }
+
+            if (hasHover)
+            {
+                context.batcher.outline(hoverX, hoverY, hoverX + this.cellSize, hoverY + this.cellSize, Colors.WHITE);
             }
         }
 

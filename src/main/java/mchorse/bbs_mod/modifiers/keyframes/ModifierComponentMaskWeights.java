@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMask;
-import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.overrides.ModifierTargetOverrides;
 
 import java.util.HashMap;
@@ -30,26 +29,8 @@ public final class ModifierComponentMaskWeights
         List<String> defaultsWhenEmpty
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return resolve(context, maps, instanceId, bank, componentId, tick, mask, defaultsWhenEmpty);
-    }
-
-    public static float resolve(
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
-        String componentId,
-        float tick,
-        ModifierComponentMask mask,
-        List<String> defaultsWhenEmpty
-    )
-    {
         float formDefault = formDefaultWeight(mask, defaultsWhenEmpty, componentId);
-        String path = ModifierKeyframePaths.maskPath(instanceId, bank, componentId);
+        String path = ModifierKeyframePaths.maskPath(instanceId, componentId);
 
         float keyed = clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
 
@@ -65,9 +46,6 @@ public final class ModifierComponentMaskWeights
         List<String> defaultsWhenEmpty
     )
     {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
         Map<String, Float> cache = new HashMap<>();
 
         return (componentId) ->
@@ -85,32 +63,13 @@ public final class ModifierComponentMaskWeights
             }
 
             float weight = resolve(
-                context, maps, instanceId, bank, componentId, tick, mask, defaultsWhenEmpty
+                context, maps, instanceId, componentId, tick, mask, defaultsWhenEmpty
             );
 
             cache.put(componentId, weight);
 
             return weight;
         };
-    }
-
-    public static Map<String, Float> resolveAllKnown(
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        float tick,
-        ModifierComponentMask mask,
-        List<String> defaultsWhenEmpty
-    )
-    {
-        Map<String, Float> out = new HashMap<>();
-
-        for (ModifierTransformComponent component : ModifierTransformComponent.ALL)
-        {
-            out.put(component.id, resolve(context, maps, instanceId, component.id, tick, mask, defaultsWhenEmpty));
-        }
-
-        return out;
     }
 
     private static float formDefaultWeight(

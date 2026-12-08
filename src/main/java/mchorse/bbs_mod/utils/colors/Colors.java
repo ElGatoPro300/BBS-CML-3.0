@@ -72,6 +72,33 @@ public class Colors
         return ((int) (fA * 255F) << 24) | ((int) (fR * 255F) << 16) | ((int) (fG * 255F) << 8) | (int) (fB * 255F);
     }
 
+    /**
+     * Moves the RGB of a color toward black (brightness below 1) or toward white (above 1),
+     * keeping its alpha. A brightness of 1 returns the color as it is.
+     */
+    public static int shade(int color, float brightness)
+    {
+        float amount = Math.max(0.5F, Math.min(1.5F, brightness));
+
+        if (Math.abs(amount - 1F) < 0.001F)
+        {
+            return color;
+        }
+
+        int[] channels = {(color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff};
+
+        for (int i = 0; i < 3; i++)
+        {
+            int value = amount < 1F
+                ? Math.round(channels[i] * amount)
+                : channels[i] + Math.round((255 - channels[i]) * (amount - 1F));
+
+            channels[i] = Math.max(0, Math.min(255, value));
+        }
+
+        return (color & 0xff000000) | (channels[0] << 16) | (channels[1] << 8) | channels[2];
+    }
+
     public static int mulRGB(int color, float factor)
     {
         COLOR.set(color);

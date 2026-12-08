@@ -89,7 +89,7 @@ public final class TrailFilmAxes
             return false;
         }
 
-        KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.path(id, maps.getActiveBank(id), "time_density"));
+        KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.path(id, "time_density"));
 
         return channel != null && !channel.isEmpty();
     }

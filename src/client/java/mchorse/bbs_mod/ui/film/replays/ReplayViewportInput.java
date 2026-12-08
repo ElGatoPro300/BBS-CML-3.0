@@ -8,6 +8,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.controller.MarkedBonePicking;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
@@ -78,9 +79,11 @@ final class ReplayViewportInput
 
         StencilFormFramebuffer stencil = filmPanel.getController().getStencil();
 
-        if (stencil.hasPicked())
+        Pair<Form, String> picked = stencil.getPicked();
+
+        if (stencil.hasPicked() && (picked == null || MarkedBonePicking.allows(picked.a, picked.b)))
         {
-            if (handleStencilPick(editor, filmPanel, context, stencil.getPicked()))
+            if (handleStencilPick(editor, filmPanel, context, picked))
             {
                 return true;
             }
@@ -198,7 +201,8 @@ final class ReplayViewportInput
         return false;
     }
 
-    private static boolean handleWorldRightClick(UIReplaysEditor editor, UIFilmPanel filmPanel, UIContext context, Area area)
+    /** The point of the world under the pointer, snapped to the block with Shift, or null when there is only sky. */
+    static Vector3d traceWorld(UIFilmPanel filmPanel, UIContext context, Area area)
     {
         Level world = Minecraft.getInstance().level;
         Camera camera = filmPanel.getCamera();
@@ -223,7 +227,7 @@ final class ReplayViewportInput
 
         if (blockHitResult.getType() == HitResult.Type.MISS)
         {
-            return false;
+            return null;
         }
 
         Vector3d vec = new Vector3d(
@@ -239,6 +243,19 @@ final class ReplayViewportInput
                 Math.round(vec.y),
                 Math.floor(vec.z) + 0.5D
             );
+        }
+
+        return vec;
+    }
+
+    private static boolean handleWorldRightClick(UIReplaysEditor editor, UIFilmPanel filmPanel, UIContext context, Area area)
+    {
+        Camera camera = filmPanel.getCamera();
+        Vector3d vec = traceWorld(filmPanel, context, area);
+
+        if (vec == null)
+        {
+            return false;
         }
 
         final Vector3d finalVec = vec;

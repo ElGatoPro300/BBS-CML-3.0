@@ -2,12 +2,9 @@ package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -25,87 +22,17 @@ public final class ModifierTargetWeights
     {
     }
 
-    /**
-     * Sorted limb paths under the active bank that warrant a Miembros companion
-     * track (non-empty {@code targets/*} channel). Weight may be below
-     * {@link #ON_THRESHOLD}; tree uncheck clears the channel instead.
-     */
-    public static List<String> collectVisibleKeyedLimbPaths(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank
-    )
-    {
-        if (maps == null || instanceId == null || instanceId.isEmpty() || bank == null)
-        {
-            return List.of();
-        }
-
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
-
-        if (prefix.isEmpty())
-        {
-            return List.of();
-        }
-
-        List<String> limbPaths = new ArrayList<>();
-
-        maps.forEachPath((path) ->
-        {
-            if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isTargetPath(path))
-            {
-                return;
-            }
-
-            String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
-            KeyframeChannel<?> channel = maps.get(path);
-
-            if (limbPath.isEmpty() || channel == null || channel.isEmpty())
-            {
-                return;
-            }
-
-            limbPaths.add(limbPath);
-        });
-
-        if (limbPaths.isEmpty())
-        {
-            return List.of();
-        }
-
-        Collections.sort(limbPaths);
-
-        return limbPaths;
-    }
-
     public static float resolve(
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         String instanceId,
-        String limbPath,
-        float tick,
-        Set<String> formTargets
-    )
-    {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return resolve(context, maps, instanceId, bank, limbPath, tick, formTargets);
-    }
-
-    public static float resolve(
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank,
         String limbPath,
         float tick,
         Set<String> formTargets
     )
     {
         float formDefault = formDefaultWeight(formTargets, limbPath);
-        String path = ModifierKeyframePaths.targetPath(instanceId, bank, limbPath);
+        String path = ModifierKeyframePaths.targetPath(instanceId, limbPath);
         float weight = clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
         ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
 
@@ -127,28 +54,10 @@ public final class ModifierTargetWeights
         return targets.contains(limbPath) ? 1F : 0F;
     }
 
-    /**
-     * Canonical limb paths to evaluate when baking playhead weights into the
-     * instance target set (instance members + keyed {@code targets/} channels).
-     */
     public static Set<String> collectCandidatePaths(
         Set<String> formTargets,
         ModifierKeyframeMaps maps,
         String instanceId
-    )
-    {
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
-        return collectCandidatePaths(formTargets, maps, instanceId, bank);
-    }
-
-    public static Set<String> collectCandidatePaths(
-        Set<String> formTargets,
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank
     )
     {
         Set<String> out = new HashSet<>();
@@ -166,9 +75,9 @@ public final class ModifierTargetWeights
             }
         }
 
-        if (maps != null && instanceId != null && !instanceId.isEmpty() && bank != null)
+        if (maps != null && instanceId != null && !instanceId.isEmpty())
         {
-            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
             maps.forEachPath((path) ->
             {

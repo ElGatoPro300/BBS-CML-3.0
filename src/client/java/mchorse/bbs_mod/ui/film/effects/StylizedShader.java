@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
@@ -30,6 +31,8 @@ public class StylizedShader
     private int vbo;
 
     private int uSampler;
+    private int uDepthSampler;
+    private int uHasDepth;
     private int uTexelSize;
     private int uAspect;
     private int uTime;
@@ -40,6 +43,8 @@ public class StylizedShader
     private int uSpeedlinesColor;
     private int uCrt;
     private int uHalftone;
+    private int uHalftoneDepth;
+    private int uHalftoneComic;
 
     private void init()
     {
@@ -59,6 +64,8 @@ public class StylizedShader
         }
 
         this.uSampler = GL20.glGetUniformLocation(this.program, "u_sampler");
+        this.uDepthSampler = GL20.glGetUniformLocation(this.program, "u_depthSampler");
+        this.uHasDepth = GL20.glGetUniformLocation(this.program, "u_hasDepth");
         this.uTexelSize = GL20.glGetUniformLocation(this.program, "u_texelSize");
         this.uAspect = GL20.glGetUniformLocation(this.program, "u_aspect");
         this.uTime = GL20.glGetUniformLocation(this.program, "u_time");
@@ -69,6 +76,8 @@ public class StylizedShader
         this.uSpeedlinesColor = GL20.glGetUniformLocation(this.program, "u_speedlinesColor");
         this.uCrt = GL20.glGetUniformLocation(this.program, "u_crt");
         this.uHalftone = GL20.glGetUniformLocation(this.program, "u_halftone");
+        this.uHalftoneDepth = GL20.glGetUniformLocation(this.program, "u_halftoneDepth");
+        this.uHalftoneComic = GL20.glGetUniformLocation(this.program, "u_halftoneComic");
 
         int[] quadHandles = PostProcessShaderHelper.createFullscreenQuad();
 
@@ -77,7 +86,7 @@ public class StylizedShader
         this.initialized = true;
     }
 
-    public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, Supplier<Texture> screenCapture)
+    public boolean apply(Map<String, Double> values, Map<String, Integer> colorValues, int sceneDepthTexId, Supplier<Texture> screenCapture)
     {
         if (values == null || values.isEmpty())
         {
@@ -114,6 +123,12 @@ public class StylizedShader
         screenTex.bind();
         GL20.glUniform1i(this.uSampler, 0);
 
+        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, sceneDepthTexId > 0 ? sceneDepthTexId : screenTex.id);
+        GL20.glUniform1i(this.uDepthSampler, 1);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+
+        GL20.glUniform1f(this.uHasDepth, sceneDepthTexId > 0 ? 1F : 0F);
         GL20.glUniform2f(this.uTexelSize, 1F / fbW, 1F / fbH);
         GL20.glUniform1f(this.uAspect, (float) fbW / (float) fbH);
         GL20.glUniform1f(this.uTime, values.getOrDefault("effects.time", 0D).floatValue());
@@ -147,7 +162,21 @@ public class StylizedShader
             values.getOrDefault(EffectsClip.HALFTONE_SCALE, 90D).floatValue(),
             values.getOrDefault(EffectsClip.HALFTONE_ANGLE, 45D).floatValue());
 
+        GL20.glUniform4f(this.uHalftoneDepth,
+            values.getOrDefault(EffectsClip.HALFTONE_DEPTH, 0D).floatValue(),
+            values.getOrDefault(EffectsClip.HALFTONE_FOCUS_DISTANCE, 0.15D).floatValue(),
+            values.getOrDefault(EffectsClip.HALFTONE_FOCUS_RANGE, 0.08D).floatValue(),
+            values.getOrDefault(EffectsClip.HALFTONE_AUTOFOCUS, 0D).floatValue());
+
+        GL20.glUniform2f(this.uHalftoneComic,
+            values.getOrDefault(EffectsClip.HALFTONE_CMYK_SHIFT, 0.4D).floatValue(),
+            values.getOrDefault(EffectsClip.HALFTONE_HATCHING, 0.35D).floatValue());
+
         PostProcessShaderHelper.drawFullscreenQuad(this.vao, screenTex);
+
+        GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
         return true;
     }

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.material.MaterialModifier;
 import mchorse.bbs_mod.modifiers.material.MaterialModifierType;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.pbr.PbrFormat;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -41,12 +42,13 @@ public class UIMaterialModifierPanel extends UIModifierPanel
     public static final IKey RELIEF = L10n.lang("bbs.ui.forms.editors.modifiers.material.relief_label");
     public static final IKey FORMAT = L10n.lang("bbs.ui.forms.editors.modifiers.material.format");
     public static final IKey CULLING = L10n.lang("bbs.ui.forms.editors.modifiers.material.culling");
+    public static final IKey CHANNELS = L10n.lang("bbs.ui.forms.editors.modifiers.material.section.channels");
     public static final IKey MATERIAL = L10n.lang("bbs.ui.forms.editors.modifiers.material.target");
     public static final IKey MATERIAL_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.material.target_all");
     public static final IKey MATERIAL_PICK_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.material.target_pick_title");
 
     public final UICirculate format;
-    public final UICirculate culling;
+    public final UIModifierChoiceStrip culling;
     public final UITrackpad smoothness;
     public final UITrackpad metallic;
     public final UITrackpad sss;
@@ -72,7 +74,7 @@ public class UIMaterialModifierPanel extends UIModifierPanel
         this.format.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.format.seus"));
         this.format.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.format"));
 
-        this.culling = new UICirculate((b) ->
+        this.culling = new UIModifierChoiceStrip((b) ->
         {
             if (this.materialModifier == null)
             {
@@ -89,9 +91,9 @@ public class UIMaterialModifierPanel extends UIModifierPanel
                 this.materialModifier.culling.set((float) b.getValue());
             }
         });
-        this.culling.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.model"));
-        this.culling.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.on"));
-        this.culling.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.off"));
+        this.culling.option(Icons.MORPH, L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.model"));
+        this.culling.option(Icons.VISIBLE, L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.on"));
+        this.culling.option(Icons.INVISIBLE, L10n.lang("bbs.ui.forms.editors.modifiers.material.culling.off"));
         this.culling.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("material.culling"));
 
         this.smoothness = this.channelTrackpad("smoothness", (m, v) -> m.smoothness.set(v));
@@ -122,6 +124,9 @@ public class UIMaterialModifierPanel extends UIModifierPanel
         this.pickMaterial.relative(this.materialRow).xy(0, 0).w(1F, -22).h(20);
         clearMaterial.relative(this.materialRow).x(1F, -20).y(0).wh(20, 20);
         this.materialRow.add(this.pickMaterial, clearMaterial);
+
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.culling, "culling");
 
         this.mountLayout();
     }
@@ -228,16 +233,20 @@ public class UIMaterialModifierPanel extends UIModifierPanel
     {
         this.sssRow = UI.labelRow(SSS, this.sss);
 
+        /* What the modifier applies to and how, then the PBR channels it writes */
         this.addTypeControl(UIModifierSections.section(
-            "material.channels", UIKeys.C_MODIFIER_TYPE.get(MaterialModifierType.ID), true,
+            "material.target", UIKeys.C_MODIFIER_TYPE.get(MaterialModifierType.ID), true,
+            UI.labelRow(MATERIAL, this.materialRow),
             UI.labelRow(FORMAT, this.format),
+            UI.labelRow(CULLING, this.culling)
+        ));
+        this.addTypeControl(UIModifierSections.section(
+            "material.pbr", CHANNELS, true,
             UI.labelRow(SMOOTHNESS, this.smoothness),
             UI.labelRow(METALLIC, this.metallic),
             this.sssRow,
             UI.labelRow(EMISSION, this.emission),
-            UI.labelRow(RELIEF, this.relief),
-            UI.labelRow(CULLING, this.culling),
-            UI.labelRow(MATERIAL, this.materialRow)
+            UI.labelRow(RELIEF, this.relief)
         ));
     }
 

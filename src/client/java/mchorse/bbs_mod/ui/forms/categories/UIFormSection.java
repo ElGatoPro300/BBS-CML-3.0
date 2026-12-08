@@ -46,7 +46,7 @@ public class UIFormSection extends UIElement
         {
             UIFormCategory card = category.createUI(list);
 
-            if (card instanceof UIRecentFormCategory && category.getForms().isEmpty())
+            if (card.hidesWhenEmpty() && category.getForms().isEmpty())
             {
                 card.setVisible(false);
             }
@@ -172,7 +172,7 @@ public class UIFormSection extends UIElement
 
             card.setVisible(this.folderId.isEmpty() ? root : parentId.equals(this.folderId));
 
-            if (card instanceof UIRecentFormCategory && card.category.getForms().isEmpty())
+            if (card.hidesWhenEmpty() && card.category.getForms().isEmpty())
             {
                 card.setVisible(false);
             }

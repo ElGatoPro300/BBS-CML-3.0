@@ -109,6 +109,11 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.prepend(this.spaceRow);
         this.applyRows();
 
+        if (this.isPivotLocked())
+        {
+            this.noPivot();
+        }
+
         for (UITrackpad field : new UITrackpad[]{this.tx, this.ty, this.tz, this.sx, this.sy, this.sz, this.rx, this.ry, this.rz, this.px, this.py, this.pz, this.qw, this.qx, this.qy, this.qz})
         {
             field.getEvents().register(UITrackpadDragEndEvent.class, (e) -> this.endGesture());
@@ -723,6 +728,12 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         super.pasteAll(list);
         Vector3d rotation = list.size() >= 15 ? this.getVector(list, 12) : new Vector3d();
         this.setR2(null, rotation.x, rotation.y, rotation.z);
+    }
+
+    @Override
+    protected boolean isPivotLocked()
+    {
+        return BBSSettings.disablePivotTransform.get();
     }
 
     @Override

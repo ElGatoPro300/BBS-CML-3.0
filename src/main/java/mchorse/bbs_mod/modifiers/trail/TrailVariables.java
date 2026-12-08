@@ -42,9 +42,9 @@ public final class TrailVariables
         "freeze_mode", TrailFreezeMode.OPTIONS, 0, PREFIX + "freeze_mode", PREFIX + "freeze_mode.description"
     );
     /* Minimum travel before this copy shows (see TrailThreshold). */
-    public static final ExposedVariable MIN_DISTANCE = instance("threshold.min_distance", ValueType.FLOAT, 0D);
-    public static final ExposedVariable FADE_DISTANCE = instance("threshold.fade_distance", ValueType.FLOAT, TrailThreshold.DEFAULT_FADE);
-    public static final ExposedVariable HIDE_WHEN_STILL = instance("threshold.hide_when_still", ValueType.BOOL, 1D);
+    public static final ExposedVariable MIN_DISTANCE = ExposedVariable.prefixed(PREFIX, "threshold.min_distance", ValueType.FLOAT, 0D);
+    public static final ExposedVariable FADE_DISTANCE = ExposedVariable.prefixed(PREFIX, "threshold.fade_distance", ValueType.FLOAT, TrailThreshold.DEFAULT_FADE);
+    public static final ExposedVariable HIDE_WHEN_STILL = ExposedVariable.prefixed(PREFIX, "threshold.hide_when_still", ValueType.BOOL, 1D);
 
     /*
      * The basic parameters of the Trail, the values its panel and its tracks edit, with the defaults of a new
@@ -119,8 +119,4 @@ public final class TrailVariables
         );
     }
 
-    private static ExposedVariable instance(String id, ValueType type, double defaultValue)
-    {
-        return ExposedVariable.instance(id, type, defaultValue, PREFIX + id, PREFIX + id + ".description");
-    }
 }

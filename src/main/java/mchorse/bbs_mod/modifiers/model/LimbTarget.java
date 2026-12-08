@@ -161,17 +161,6 @@ public final class LimbTarget
         return BODY_PART_SEGMENT + SEPARATOR + partId + SEPARATOR + SELF_SEGMENT;
     }
 
-    /**
-     * Whether {@code path} names a bone of the owner form (no body-part chain,
-     * not {@code self}).
-     */
-    public static boolean isOwnerBone(String path)
-    {
-        LimbTarget target = parse(path);
-
-        return target != null && target.isOwnerLevel() && !target.isSelf();
-    }
-
     public List<String> getChain()
     {
         return this.chain;
@@ -196,22 +185,6 @@ public final class LimbTarget
     public boolean isOwnerLevel()
     {
         return this.chain.isEmpty();
-    }
-
-    /**
-     * Re-expresses this target relative to the nested form reached through
-     * {@code partId}.
-     *
-     * @return {@code null} when the chain does not start with {@code partId}
-     */
-    public LimbTarget descendInto(String partId)
-    {
-        if (this.chain.isEmpty() || !this.chain.get(0).equals(partId))
-        {
-            return null;
-        }
-
-        return new LimbTarget(this.chain.subList(1, this.chain.size()), this.bone);
     }
 
     public String format()

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
@@ -810,9 +811,15 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
             if (context != null)
             {
-                context.notifySuccess(UIKeys.PANELS_SAVED_NOTIFICATION.format(this.data.getId()));
+                this.notifySaved(context);
             }
         }
+    }
+
+    /** Tells the user the document was saved; a panel can show it its own way. */
+    protected void notifySaved(UIContext context)
+    {
+        context.notifySuccess(UIKeys.PANELS_SAVED_NOTIFICATION.format(this.data.getId()));
     }
 
     public void save()
@@ -825,6 +832,12 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
     public void forceSave()
     {
+        /* Saves go to the world that is open now, which would copy there a document of another one */
+        if (this.dashboard.worldSession != BBSModClient.getWorldSession())
+        {
+            return;
+        }
+
         if (!BbsOpClientState.canEditPanel(this))
         {
             return;
@@ -913,7 +926,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
                 else
                 {
                     this.save();
-                    context.notifySuccess(UIKeys.PANELS_SAVED_NOTIFICATION.format(this.data.getId()));
+                    this.notifySaved(context);
                 }
             }
         }

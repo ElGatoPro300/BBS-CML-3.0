@@ -35,7 +35,7 @@ public final class ColorLimitOverflow
         {
             for (Modifier modifier : stack)
             {
-                if (active(modifier) && kindOf(modifier) == kind && !neutral(modifier))
+                if (modifier instanceof ColorModifier color && active(color) && color.shaderKind() == kind && !color.isNeutral())
                 {
                     count += 1;
 
@@ -78,46 +78,5 @@ public final class ColorLimitOverflow
     private static boolean active(Modifier modifier)
     {
         return !modifier.isMuted() && modifier.enabled.get();
-    }
-
-    private static ColorPassPlan.Kind kindOf(Modifier modifier)
-    {
-        if (modifier instanceof ColorTintModifier)
-        {
-            return ColorPassPlan.Kind.TINT;
-        }
-
-        if (modifier instanceof ColorPaintModifier paint)
-        {
-            return paint.luminous.get() ? null : ColorPassPlan.Kind.PAINT;
-        }
-
-        return modifier instanceof ColorGradeModifier ? ColorPassPlan.Kind.GRADE : null;
-    }
-
-    private static boolean neutral(Modifier modifier)
-    {
-        if (modifier instanceof ColorGradeModifier grade)
-        {
-            return grade.brightness.get() == 0F && grade.contrast.get() == 1F && grade.hue.get() % 360F == 0F && grade.saturation.get() == 1F;
-        }
-
-        if (modifier instanceof ColorPaintModifier paint)
-        {
-            return paint.intensity.get() == 0F;
-        }
-
-        if (modifier instanceof ColorTintModifier tint)
-        {
-            float r = tint.colorR.get();
-            float g = tint.colorG.get();
-            float b = tint.colorB.get();
-
-            return tint.strength.get() == 0F
-                || ColorPassPlan.TintMode.MULTIPLY.id.equals(tint.mode.get()) && r == 1F && g == 1F && b == 1F
-                || ColorPassPlan.TintMode.ADD.id.equals(tint.mode.get()) && r == 0F && g == 0F && b == 0F;
-        }
-
-        return false;
     }
 }

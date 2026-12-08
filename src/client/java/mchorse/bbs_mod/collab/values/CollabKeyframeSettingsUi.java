@@ -2,8 +2,7 @@ package mchorse.bbs_mod.collab.values;
 
 import mchorse.bbs_mod.settings.ui.UIValueFactory;
 import mchorse.bbs_mod.settings.ui.UIValueMap;
-import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIInterpolationDropdown;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
 import java.util.Arrays;
@@ -23,12 +22,7 @@ public final class CollabKeyframeSettingsUi
         UIValueMap.register(ValueKeyframeInterpolation.class, (value, ui) ->
         {
             List<IInterp> interpolations = ValueKeyframeInterpolation.interpolations();
-            UIDropdown dropdown = new UIDropdown(null);
-
-            for (IInterp interp : interpolations)
-            {
-                dropdown.addLabel(UIKeys.C_INTERPOLATION.get(interp.getKey()));
-            }
+            UIInterpolationDropdown dropdown = new UIInterpolationDropdown(interpolations, null);
 
             dropdown.callback = (b) -> value.set(b.getValue());
             dropdown.setValue(value.get());

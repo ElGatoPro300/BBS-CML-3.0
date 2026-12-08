@@ -41,6 +41,15 @@ public class SettingsBuilder
         return this;
     }
 
+    /** A category with its own icon in the settings panel. */
+    public SettingsBuilder category(String id, Icon icon)
+    {
+        this.category(id);
+        this.settings.setCategoryIcon(id, icon);
+
+        return this;
+    }
+
     public SettingsBuilder register(BaseValue value)
     {
         if (this.category == null)

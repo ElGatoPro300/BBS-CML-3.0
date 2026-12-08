@@ -120,7 +120,8 @@ public class UIEffectsRenderer
 
         return values.getOrDefault(EffectsClip.IMPACT_STRENGTH, 0D) > 0.0001D
             || values.getOrDefault(EffectsClip.DOF_STRENGTH, 0D) > 0.0001D
-            || values.getOrDefault(EffectsClip.UNDERWATER_STRENGTH, 0D) > 0.0001D;
+            || values.getOrDefault(EffectsClip.UNDERWATER_STRENGTH, 0D) > 0.0001D
+            || values.getOrDefault(EffectsClip.HALFTONE_STRENGTH, 0D) > 0.0001D;
     }
 
     private int resolveSceneDepthTexId()
@@ -182,7 +183,7 @@ public class UIEffectsRenderer
             this.bloomShader.apply(values, screenCapture);
             this.opticalDistortionShader.apply(values, screenCapture);
             this.colorGradeShader.apply(values, colorValues, screenCapture);
-            this.stylizedShader.apply(values, colorValues, screenCapture);
+            this.stylizedShader.apply(values, colorValues, sceneDepthId, screenCapture);
             this.impactShader.apply(values, colorValues, sceneDepthId, terrainDepthId, screenCapture);
 
             /* 2. 2D geometric and color overlay passes */

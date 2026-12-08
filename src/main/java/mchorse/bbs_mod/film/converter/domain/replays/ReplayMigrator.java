@@ -5,6 +5,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.forms.AnchorMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.FormMigrator;
+import mchorse.bbs_mod.film.converter.domain.forms.PoseTransformMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.SurfaceTrackMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.VideoTrackMigrator;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
@@ -41,6 +42,10 @@ public final class ReplayMigrator
             SurfaceTrackMigrator.migrate(properties, replay.getMap("form"), context);
             VideoTrackMigrator.migrate(properties, replay.getMap("form"), context);
             AnchorMigrator.tracks(properties, context);
+            for (String key : properties.keys())
+            {
+                if (properties.get(key) instanceof MapType channel) PoseTransformMigrator.track(channel, context);
+            }
             migrated.put("properties", properties);
         }
 

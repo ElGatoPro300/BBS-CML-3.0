@@ -34,6 +34,9 @@ public class UIBillboardFormPanel<T extends BillboardForm> extends UIFormPanel<T
 
     public UIToggle shading;
 
+    public UITrackpad pbrNormalIntensity;
+    public UITrackpad pbrSpecularIntensity;
+
     public UITrackpad curve;
     public UICirculate curveAxis;
     public UITrackpad curveSegments;
@@ -70,13 +73,17 @@ public class UIBillboardFormPanel<T extends BillboardForm> extends UIFormPanel<T
 
         this.shading = new UIToggle(UIKeys.FORMS_EDITORS_BILLBOARD_SHADING, false, (b) -> this.form.shading.set(b.getValue()));
 
+        this.pbrNormalIntensity = new UITrackpad((value) -> this.form.pbrNormalIntensity.set(value.floatValue())).limit(0, 4);
+        this.pbrSpecularIntensity = new UITrackpad((value) -> this.form.pbrSpecularIntensity.set(value.floatValue())).limit(0, 4);
+
         this.curve = new UITrackpad((value) -> this.form.curve.set(value.floatValue())).limit(-360, 360).increment(5D);
         this.curveAxis = new UICirculate((b) -> this.form.curveAxis.set(b.getValue()));
         this.curveAxis.addLabel(UIKeys.FORMS_EDITORS_BILLBOARD_CURVE_AXIS_HORIZONTAL);
         this.curveAxis.addLabel(UIKeys.FORMS_EDITORS_BILLBOARD_CURVE_AXIS_VERTICAL);
         this.curveSegments = new UITrackpad((value) -> this.form.curveSegments.set(value.intValue())).limit(4, 64, true);
 
-        UIElement billboardContent = UI.column(5, 0, this.pick, this.color, this.billboard, this.linear, this.mipmap);
+        UIElement billboardContent = UI.column(5, 0, this.pick, this.color, this.billboard, this.linear, this.mipmap,
+            UI.label(UIKeys.MODEL_MATERIAL_NORMAL), this.pbrNormalIntensity, UI.label(UIKeys.MODEL_MATERIAL_SPECULAR), this.pbrSpecularIntensity);
         this.billboardSection = new UISection(UIKeys.FORMS_EDITORS_BILLBOARD_TITLE, billboardContent);
 
         UIElement cropContent = UI.column(5, 0, this.openCrop, this.resizeCrop);
@@ -120,6 +127,9 @@ public class UIBillboardFormPanel<T extends BillboardForm> extends UIFormPanel<T
         this.rotation.setValue(form.rotation.get());
 
         this.shading.setValue(form.shading.get());
+
+        this.pbrNormalIntensity.setValue(form.pbrNormalIntensity.get());
+        this.pbrSpecularIntensity.setValue(form.pbrSpecularIntensity.get());
 
         this.curve.setValue(form.curve.get());
         this.curveAxis.setValue(form.curveAxis.get());

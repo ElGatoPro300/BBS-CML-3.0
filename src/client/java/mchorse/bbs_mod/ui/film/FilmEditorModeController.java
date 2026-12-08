@@ -11,6 +11,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Film editor focus, independent timeline visibility and inspector selection.
@@ -59,6 +60,15 @@ public class FilmEditorModeController
         void afterEditorModeChanged();
     }
 
+    private static final List<String> EDITOR_TAB_ORDER = List.of(
+        UIFilmPanel.PANEL_MAIN_ID,
+        "replayTimeline",
+        UIFilmPanel.PANEL_VARIABLES_ID,
+        UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID,
+        UIFilmPanel.PANEL_POV_TIMELINE_ID,
+        "actionTimeline"
+    );
+
     private final Host host;
     private final List<UIElement> panels = new ArrayList<>();
 
@@ -79,20 +89,81 @@ public class FilmEditorModeController
         this.selectedMainEditorPanel = cameraEditor;
     }
 
-    public void registerCycleKeybind(UIElement keyOwner, IKey category)
+    /** Shift held cycles backwards; the key is off while {@code active} says so (flying). */
+    public void registerCycleKeybind(UIElement keyOwner, IKey category, Supplier<Boolean> active)
     {
         keyOwner.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, () ->
         {
             this.cycleEditors();
             UIUtils.playClick();
-        }).category(category);
+        }).active(active).category(category);
     }
 
     public void cycleEditors()
     {
-        int next = MathUtils.cycler(this.getPanelIndex() + (Window.isShiftPressed() ? -1 : 1), this.panels);
+        int offset = Window.isShiftPressed() ? -1 : 1;
+        FilmDockLayout dock = this.host.dock();
 
-        this.showPanel(next);
+        /* 1. Smart docked mode: when hovering any stacked tab group, cycle every tab
+         * inside that stack in its exact visual order (Shift reverses). */
+        if (dock != null && dock.cycleDockStackTab(offset))
+        {
+            return;
+        }
+
+        /* 2. Viewport / standalone panel: cycle every film editor/timeline tab mounted
+         * in the current layout in its on-screen dock order, syncing the inspector. */
+        List<String> available = this.collectAvailableEditorTabs(dock);
+
+        if (available.isEmpty())
+        {
+            if (dock != null)
+            {
+                dock.cycleAnyDockStackTab(offset);
+            }
+
+            return;
+        }
+
+        String current = this.selectedTabId();
+        int currentIndex = current == null ? -1 : available.indexOf(current);
+        int nextIndex = currentIndex < 0
+            ? (offset < 0 ? available.size() - 1 : 0)
+            : MathUtils.cycler(currentIndex + offset, available);
+
+        this.showTabById(available.get(nextIndex));
+    }
+
+    private List<String> collectAvailableEditorTabs(FilmDockLayout dock)
+    {
+        if (dock == null)
+        {
+            return EDITOR_TAB_ORDER;
+        }
+
+        List<String> available = new ArrayList<>();
+
+        for (String panelId : dock.getOrderedPanelIds())
+        {
+            if (EDITOR_TAB_ORDER.contains(panelId) && !available.contains(panelId))
+            {
+                available.add(panelId);
+            }
+        }
+
+        return available;
+    }
+
+    private void showTabById(String panelId)
+    {
+        FilmDockLayout dock = this.host.dock();
+
+        if (dock != null && dock.activatePanelInDock(panelId))
+        {
+            return;
+        }
+
+        this.focusPanel(panelId);
     }
 
     public boolean isPovEditOwner()
@@ -179,12 +250,16 @@ public class FilmEditorModeController
         };
     }
 
+    /**
+     * Actors, Properties and the Inspector itself hold no timeline, so they are not listed: opening one of
+     * them (they may share a dock stack with the Inspector) keeps the picked keyframe or clip in it.
+     */
     public void focusPanel(String panelId)
     {
         UIElement selected = switch (panelId)
         {
             case "main" -> this.host.cameraEditor();
-            case "replayTimeline", "replaysList", "replayProps", UIFilmPanel.PANEL_POV_TIMELINE_ID, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, UIFilmPanel.PANEL_VARIABLES_ID -> this.host.replayEditor();
+            case "replayTimeline", UIFilmPanel.PANEL_POV_TIMELINE_ID, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, UIFilmPanel.PANEL_VARIABLES_ID -> this.host.replayEditor();
             case "actionTimeline" -> this.host.actionEditor();
             default -> null;
         };
@@ -236,7 +311,7 @@ public class FilmEditorModeController
             return changed;
         }
 
-        if ("replayTimeline".equals(panelId) || "replaysList".equals(panelId) || "replayProps".equals(panelId))
+        if ("replayTimeline".equals(panelId))
         {
             boolean changed = this.replayEditOwner != ReplayEditOwner.REPLAY;
 

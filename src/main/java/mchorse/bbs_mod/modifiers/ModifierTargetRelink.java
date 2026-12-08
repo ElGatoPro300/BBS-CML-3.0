@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.modifiers;
 
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -129,15 +128,12 @@ public final class ModifierTargetRelink
 
         Map<String, String> channels = new HashMap<>();
 
-        for (ModifierKeyframeBank bank : ModifierKeyframeBank.values())
+        for (Map.Entry<String, String> entry : renames.entrySet())
         {
-            for (Map.Entry<String, String> entry : renames.entrySet())
-            {
-                channels.put(
-                    ModifierKeyframePaths.targetPath(instanceId, bank, entry.getKey()),
-                    ModifierKeyframePaths.targetPath(instanceId, bank, entry.getValue())
-                );
-            }
+            channels.put(
+                ModifierKeyframePaths.targetPath(instanceId, entry.getKey()),
+                ModifierKeyframePaths.targetPath(instanceId, entry.getValue())
+            );
         }
 
         /* Per-target limb tracks of every param of the instance. */
@@ -158,7 +154,7 @@ public final class ModifierTargetRelink
             if (target != null)
             {
                 channels.put(path, ModifierKeyframePaths.perTargetLimbPath(
-                    instanceId, ModifierKeyframePaths.extractBank(path), param, target
+                    instanceId, param, target
                 ));
             }
         });

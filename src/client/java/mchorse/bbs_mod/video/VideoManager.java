@@ -160,6 +160,41 @@ public class VideoManager
     }
 
     /**
+     * Evict cached metadata and owned decoders for a renamed or deleted video link.
+     */
+    public void invalidate(Link link)
+    {
+        if (link == null)
+        {
+            return;
+        }
+
+        VideoPlayer meta = this.players.remove(link);
+
+        if (meta != null)
+        {
+            meta.delete();
+        }
+
+        Iterator<PlayerEntry> it = this.ownedPlayers.values().iterator();
+
+        while (it.hasNext())
+        {
+            PlayerEntry entry = it.next();
+
+            if (link.equals(entry.link))
+            {
+                if (entry.player != null)
+                {
+                    entry.player.delete();
+                }
+
+                it.remove();
+            }
+        }
+    }
+
+    /**
      * Once per rendered frame, BEFORE anything asks for a player: what makes an entry
      * that nobody asked for during this frame adoptable (see {@link #adopt}).
      */

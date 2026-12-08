@@ -532,7 +532,7 @@ final class ModifierTimelineDopeSync
 
             ModifierKeyframeColumnSync.coalesceColumnAt(maps, instanceId, type, destTick, packageKeep);
 
-            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
             maps.forEachPath(path ->
             {

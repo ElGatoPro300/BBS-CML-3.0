@@ -5,13 +5,15 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.glint.GlintBlend;
 import mchorse.bbs_mod.modifiers.glint.GlintMapping;
 import mchorse.bbs_mod.modifiers.glint.GlintModifier;
-import mchorse.bbs_mod.modifiers.glint.GlintModifierType;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierModeRows;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -22,8 +24,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
-
-import java.util.function.BiConsumer;
 
 /**
  * Inspector for {@link GlintModifier}: the strength, speed, size, angle and colour of the glint and the clock it
@@ -61,10 +61,15 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public final UIToggle deterministic;
     public final UITrackpad darkness;
     public final UICirculate blend;
-    public final UICirculate mapping;
+    public final UIModifierChoiceStrip mapping;
     public final UIToggle geometryOnly;
     public final UIButton pickTexture;
     private final UIElement textureRow = new UIElement().h(20);
+
+    private final ModifierModeRows modeRows = new ModifierModeRows();
+    private UISection styleSection;
+    private UIElement[] styleRows;
+    private UIElement rainbowSpeedRow;
 
     private GlintModifier glint;
     private boolean suppressColorSync;
@@ -72,20 +77,18 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public UIGlintModifierPanel()
     {
         this.color = new UIColor((c) -> this.writeColor(c)).withAlpha();
-        this.color.direction(Direction.LEFT);
 
-        this.intensity = this.floatTrackpad("intensity", (m, v) -> m.intensity.set(v));
-        this.intensity.limit(0D);
+        this.intensity = this.keyedFloat(GlintModifier.class, "intensity", (m, v) -> m.intensity.set(v));
 
-        this.speed = this.floatTrackpad("speed", (m, v) -> m.speed.set(v));
+        this.speed = this.keyedFloat(GlintModifier.class, "speed", (m, v) -> m.speed.set(v));
 
-        this.scale = this.floatTrackpad("scale", (m, v) -> m.scale.set(v));
+        this.scale = this.keyedFloat(GlintModifier.class, "scale", (m, v) -> m.scale.set(v));
 
-        this.angle = this.floatTrackpad("angle", (m, v) -> m.angle.set(v));
+        this.angle = this.keyedFloat(GlintModifier.class, "angle", (m, v) -> m.angle.set(v));
 
-        this.phase = this.floatTrackpad("phase", (m, v) -> m.phase.set(v));
+        this.phase = this.keyedFloat(GlintModifier.class, "phase", (m, v) -> m.phase.set(v));
 
-        this.hue = this.floatTrackpad("hue", (m, v) -> m.hue.set(v));
+        this.hue = this.keyedFloat(GlintModifier.class, "hue", (m, v) -> m.hue.set(v));
 
         this.rainbow = new UIToggle(RAINBOW, false, (b) ->
         {
@@ -102,13 +105,13 @@ public class UIGlintModifierPanel extends UIModifierPanel
             {
                 this.glint.rainbow.set(b.getValue());
             }
+
+            this.refreshModeRows();
         });
 
-        this.rainbowSpeed = this.floatTrackpad("rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
+        this.rainbowSpeed = this.keyedFloat(GlintModifier.class, "rainbow_speed", (m, v) -> m.rainbowSpeed.set(v));
 
-        this.darkness = this.floatTrackpad("darkness", (m, v) -> m.darkness.set(v));
-        this.darkness.limit(0D, 1D);
-        this.darkness.tooltip(SHADER_NOTE);
+        this.darkness = this.keyedFloat(GlintModifier.class, "darkness", (m, v) -> m.darkness.set(v));
 
         /* Not keyed: they are stored on the modifier in a film too */
         this.blend = new UICirculate((b) ->
@@ -118,26 +121,14 @@ public class UIGlintModifierPanel extends UIModifierPanel
                 this.glint.blend.set(GlintBlend.values()[b.getValue()].id);
             }
         });
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.vanilla"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.additive"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.screen"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.alpha"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.multiply"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.subtract"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.maximum"));
-        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.minimum"));
-        this.blend.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.blend"));
 
-        this.mapping = new UICirculate((b) ->
+        this.mapping = new UIModifierChoiceStrip((b) ->
         {
             if (this.glint != null)
             {
                 this.glint.mapping.set(GlintMapping.values()[b.getValue()].id);
             }
         });
-        this.mapping.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.form"));
-        this.mapping.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.uv"));
-        this.mapping.tooltip(MAPPING_NOTE);
 
         this.deterministic = new UIToggle(DETERMINISTIC, false, (b) ->
         {
@@ -210,6 +201,31 @@ public class UIGlintModifierPanel extends UIModifierPanel
                 this.glint.geometryOnly.set(b.getValue());
             }
         });
+
+        this.configureControls();
+
+        this.mountLayout();
+    }
+
+    /** The limits, tips and key markers of the controls the constructor made. */
+    private void configureControls()
+    {
+        this.color.direction(Direction.LEFT);
+        this.intensity.limit(0D);
+        this.darkness.limit(0D, 1D);
+        this.darkness.tooltip(SHADER_NOTE);
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.vanilla"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.additive"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.screen"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.alpha"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.multiply"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.subtract"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.maximum"));
+        this.blend.addLabel(L10n.lang("bbs.ui.forms.editors.modifiers.glint.blend.minimum"));
+        this.blend.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.blend"));
+        this.mapping.option(Icons.MORPH, L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.form"));
+        this.mapping.option(Icons.IMAGE, L10n.lang("bbs.ui.forms.editors.modifiers.glint.mapping.uv"));
+        this.mapping.tooltip(MAPPING_NOTE);
         this.geometryOnly.tooltip(GEOMETRY_ONLY_TOOLTIP);
 
         /* A tip on every option */
@@ -225,56 +241,42 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.deterministic.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.deterministic"));
         this.pickTexture.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("glint.texture"));
 
-        this.mountLayout();
-    }
-
-    private UITrackpad floatTrackpad(String param, BiConsumer<GlintModifier, Float> write)
-    {
-        UITrackpad trackpad = new UITrackpad((v) ->
-        {
-            if (this.glint == null)
-            {
-                return;
-            }
-
-            if (this.animatableSink != null)
-            {
-                this.animatableSink.writeFloat(param, v.floatValue());
-            }
-            else
-            {
-                write.accept(this.glint, v.floatValue());
-            }
-        });
-
-        this.wireAnimatableTrackpad(trackpad, param);
-
-        return trackpad;
+        /* What the keyed controls that are not trackpads write, for the key markers of the sections */
+        this.keyedParams(this.color, "color_r", "color_g", "color_b", "color_a");
+        this.keyedParams(this.rainbow, "rainbow");
+        this.keyedParams(this.deterministic, "deterministic");
+        this.keyedParams(this.pickTexture, GlintModifier.TEXTURE);
     }
 
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UIModifierSections.section(
-            "glint.style", UIKeys.C_MODIFIER_TYPE.get(GlintModifierType.ID), true,
+        this.rainbowSpeedRow = UI.labelRow(RAINBOW_SPEED, this.rainbowSpeed);
+        /* Three short groups, as the particle editor has: the colour, the motion of the stripes, and how they are laid on the form */
+        this.styleRows = new UIElement[] {
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_COLOR, this.color),
             UI.labelRow(HUE, this.hue),
             this.rainbow,
-            UI.labelRow(RAINBOW_SPEED, this.rainbowSpeed),
-            UI.labelRow(INTENSITY, this.intensity),
+            this.rainbowSpeedRow,
+            UI.labelRow(INTENSITY, this.intensity)
+        };
+        this.styleSection = UIModifierSections.section("glint.color", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_COLOR, true, this.styleRows);
+        this.addTypeControl(this.styleSection);
+        this.addTypeControl(UIModifierSections.section(
+            "glint.motion", UIKeys.FORMS_EDITORS_MODIFIERS_SHAKE_SECTION_MOTION, true,
             UI.labelRow(SPEED, this.speed),
             UI.labelRow(SCALE, this.scale),
             UI.labelRow(ANGLE, this.angle),
             UI.labelRow(PHASE, this.phase),
-            this.deterministic,
-            this.geometryOnly
+            this.deterministic
         ));
         this.addTypeControl(UIModifierSections.section(
             "glint.look", UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_SHAPE_TEXTURE, false,
             this.textureRow,
             UI.labelRow(MAPPING, this.mapping),
             UI.labelRow(DARKNESS, this.darkness),
-            UI.labelRow(BLEND, this.blend)
+            UI.labelRow(BLEND, this.blend),
+            this.geometryOnly
         ));
     }
 
@@ -326,10 +328,30 @@ public class UIGlintModifierPanel extends UIModifierPanel
         this.hue.setValue(this.read("hue", this.glint.hue.get()));
         this.rainbow.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("rainbow", this.glint.rainbow.get()) : this.glint.rainbow.get());
         this.rainbowSpeed.setValue(this.read("rainbow_speed", this.glint.rainbowSpeed.get()));
+        this.refreshModeRows();
         this.darkness.setValue(this.read("darkness", this.glint.darkness.get()));
         this.blend.setValue(GlintBlend.fromId(this.glint.blend.get()).ordinal());
         this.mapping.setValue(GlintMapping.fromId(this.glint.mapping.get()).ordinal());
         this.deterministic.setValue(this.animatableSink != null ? this.animatableSink.readBoolean("deterministic", this.glint.deterministic.get()) : this.glint.deterministic.get());
+    }
+
+    /** The rainbow speed only matters with the rainbow on: dimmed where the keyed switch is off in a film, left out in the form editor. */
+    private void refreshModeRows()
+    {
+        if (this.glint == null || this.styleSection == null)
+        {
+            return;
+        }
+
+        boolean on = this.rainbow.getValue();
+        boolean keyed = this.animatableSink != null;
+
+        if (this.modeRows.layout(this.styleSection, this.styleRows, (row) -> row != this.rainbowSpeedRow || on || keyed))
+        {
+            this.relayoutInspectorKeepingScroll();
+        }
+
+        this.modeRows.dim(!on, this.rainbowSpeedRow);
     }
 
     private float read(String param, float stored)

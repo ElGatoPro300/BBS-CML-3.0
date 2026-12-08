@@ -29,6 +29,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector3i;
 
@@ -53,6 +54,13 @@ public class OrbitFilmCameraController implements ICameraController
     protected Vector3i velocityPosition = new Vector3i();
     private final Map<String, OrbitState> replayStates = new HashMap<>();
 
+    /* The camera glides from where it was to the orbit pose when the replay changes. The target is
+     * the live pose, so it keeps up with the actor while the glide goes on. */
+    private boolean animating;
+    private long animationStart;
+    private final Vector3d animationFromPosition = new Vector3d();
+    private final Vector3f animationFromRotation = new Vector3f();
+
     public OrbitFilmCameraController(UIFilmController controller)
     {
         this.controller = controller;
@@ -61,6 +69,11 @@ public class OrbitFilmCameraController implements ICameraController
 
     public void start(UIContext context)
     {
+        if (this.animating || !this.canStartMouseOrbit(context))
+        {
+            return;
+        }
+
         if (!BBSSettings.editorOrbitMovementRequiresFlight.get() && !this.controller.panel.isFlying())
         {
             if (context.mouseButton != 2)
@@ -129,6 +142,12 @@ public class OrbitFilmCameraController implements ICameraController
 			{
 				return false;
 			}
+
+            /* Keys follow the same gate as the mouse, so they do not move the camera from outside the viewport */
+            if (!this.isInsideOrbitViewport(context) && this.velocityPosition.equals(0, 0, 0))
+            {
+                return false;
+            }
 
 			int x = this.getFactor(context, Keys.FLIGHT_LEFT, Keys.FLIGHT_RIGHT, this.velocityPosition.x);
             int y = this.getFactor(context, Keys.FLIGHT_UP, Keys.FLIGHT_DOWN, this.velocityPosition.y);
@@ -315,7 +334,90 @@ public class OrbitFilmCameraController implements ICameraController
             camera.position.set(x, y, z);
             camera.position.add(offset);
             camera.rotation.set(-this.rotation.x, -(this.rotation.y + renderYaw), 0);
+
+            this.applyAnimation(camera);
         }
+    }
+
+    /** Starts the glide from the camera as it was, if smooth transitions are on. */
+    public void animateFrom(Camera from)
+    {
+        this.animating = false;
+
+        if (from == null || !BBSSettings.editorOrbitSmoothTransition.get())
+        {
+            return;
+        }
+
+        this.animationFromPosition.set(from.position);
+        this.animationFromRotation.set(from.rotation);
+        this.animationStart = System.nanoTime();
+        this.animating = true;
+        this.orbiting = false;
+        this.center = false;
+    }
+
+    private void applyAnimation(Camera camera)
+    {
+        if (!this.animating)
+        {
+            return;
+        }
+
+        float duration = Math.max(0.1F, BBSSettings.editorOrbitTransitionDuration.get());
+        float progress = (System.nanoTime() - this.animationStart) / 1.0e9F / duration;
+
+        if (progress >= 1F)
+        {
+            this.animating = false;
+
+            return;
+        }
+
+        float t = progress * progress * (3F - 2F * progress);
+
+        camera.position.x = Lerps.lerp(this.animationFromPosition.x, camera.position.x, t);
+        camera.position.y = Lerps.lerp(this.animationFromPosition.y, camera.position.y, t);
+        camera.position.z = Lerps.lerp(this.animationFromPosition.z, camera.position.z, t);
+        camera.rotation.x = Lerps.lerp(this.animationFromRotation.x, camera.rotation.x, t);
+        camera.rotation.y = this.lerpAngle(this.animationFromRotation.y, camera.rotation.y, t);
+        camera.rotation.z = Lerps.lerp(this.animationFromRotation.z, camera.rotation.z, t);
+    }
+
+    /** The shortest way round between two angles in radians. */
+    private float lerpAngle(float from, float to, float t)
+    {
+        float diff = to - from;
+
+        while (diff > MathUtils.PI)
+        {
+            diff -= MathUtils.PI * 2F;
+        }
+
+        while (diff < -MathUtils.PI)
+        {
+            diff += MathUtils.PI * 2F;
+        }
+
+        return from + diff * t;
+    }
+
+    /** With Restrict on, a mouse orbit only starts inside the 3D viewport; one already going may leave it. */
+    private boolean canStartMouseOrbit(UIContext context)
+    {
+        return !BBSSettings.editorOrbitRestrictToViewport.get() || this.isInsideOrbitViewport(context);
+    }
+
+    private boolean isInsideOrbitViewport(UIContext context)
+    {
+        if (!BBSSettings.editorOrbitRestrictToViewport.get())
+        {
+            return true;
+        }
+
+        Area viewport = this.controller.panel.preview.getViewport();
+
+        return viewport != null && viewport.isInside(context);
     }
 
     @Override

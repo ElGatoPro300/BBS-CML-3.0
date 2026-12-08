@@ -217,7 +217,7 @@ public final class ModelFormWorldDraw
             }
             Supplier<GlProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
-            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, poseAlphas, context.ui, context.stencilMap, context.getTransition());
+            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, formOpacity, poseAlphas, context.ui, context.stencilMap, context.getTransition(), context.renderEquipment);
         }
     }
 
@@ -297,7 +297,7 @@ public final class ModelFormWorldDraw
                     GlStateManager._enableDepthTest();
                     GlStateManager._enableBlend(0);
                     this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light,
-                        context.overlay, color, context.ui, context.stencilMap, context.getTransition());
+                        context.overlay, color, color.a, null, context.ui, context.stencilMap, context.getTransition(), context.renderEquipment);
                     if (context.isPicking()) model.fillStencilMap(context.stencilMap, form);
                 }
                 this.host.renderArmParts(context, slot.group);

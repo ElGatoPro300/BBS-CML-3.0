@@ -46,26 +46,98 @@ public abstract class DataManager
         return newData;
     }
 
+    public boolean hasData(String group, String key)
+    {
+        if (group == null || group.isEmpty() || key == null || key.isEmpty())
+        {
+            return false;
+        }
+
+        return this.getData(group).has(key);
+    }
+
     public void saveData(String group, String key, MapType pose)
     {
-        if (group.isEmpty())
+        if (group == null || group.isEmpty() || key == null || key.isEmpty())
         {
             System.err.println("Can't save empty pose group!");
 
             return;
         }
 
-        MapType newPoses = data.getMap(group);
+        MapType groupData = this.getData(group);
 
-        newPoses.put(key, pose);
+        groupData.put(key, pose);
+        this.writeData(group, groupData);
+    }
 
-        File file = BBSMod.getProvider().getFile(getFile(group));
+    public boolean deleteData(String group, String key)
+    {
+        if (group == null || group.isEmpty() || key == null || key.isEmpty())
+        {
+            return false;
+        }
+
+        MapType groupData = this.getData(group);
+
+        if (!groupData.has(key))
+        {
+            return false;
+        }
+
+        groupData.remove(key);
+        this.writeData(group, groupData);
+
+        return true;
+    }
+
+    public boolean renameData(String group, String oldKey, String newKey)
+    {
+        if (group == null || group.isEmpty() || oldKey == null || oldKey.isEmpty() || newKey == null || newKey.isEmpty())
+        {
+            return false;
+        }
+
+        if (oldKey.equals(newKey))
+        {
+            return true;
+        }
+
+        MapType groupData = this.getData(group);
+
+        if (!groupData.has(oldKey) || groupData.has(newKey))
+        {
+            return false;
+        }
+
+        MapType entry = groupData.getMap(oldKey);
+
+        groupData.remove(oldKey);
+        groupData.put(newKey, entry);
+        this.writeData(group, groupData);
+
+        return true;
+    }
+
+    public File getFilePath(String group)
+    {
+        if (group == null || group.isEmpty())
+        {
+            return null;
+        }
+
+        return BBSMod.getProvider().getFile(this.getFile(group));
+    }
+
+    private void writeData(String group, MapType groupData)
+    {
+        File file = this.getFilePath(group);
 
         if (file != null)
         {
             file.getParentFile().mkdirs();
 
-            DataToString.writeSilently(file, newPoses, true);
+            DataToString.writeSilently(file, groupData, true);
         }
     }
 

@@ -10,7 +10,7 @@ public class BBSApi
     /**
      * Current version of the BBS API.
      */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     /**
      * Returns the running distribution's fork ID, or "unknown" if it is not declared.

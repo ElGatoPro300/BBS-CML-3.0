@@ -1,25 +1,27 @@
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.outline.OutlineColorMode;
+import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
+import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
+import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
+import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
+import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
-import mchorse.bbs_mod.modifiers.outline.OutlineColorMode;
-import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
-import mchorse.bbs_mod.modifiers.outline.OutlineScreenGradient;
-import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
-import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryModifier;
-import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradient;
-import mchorse.bbs_mod.modifiers.outlinegradient.OutlineGradientStops;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 /**
@@ -134,9 +136,9 @@ public class OutlineVisualGradientCheck
     }
 
     /** The composition pass reads the rows of the gradient table by the layout the renderer writes: colors from texel 2, positions after the last color. */
-    private static void shaderLayout() throws java.io.IOException
+    private static void shaderLayout() throws IOException
     {
-        String shader = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/bbs/shaders/core/outline_composite.fsh"));
+        String shader = Files.readString(Path.of("src/main/resources/assets/bbs/shaders/core/outline_composite.fsh"));
         int positions = 2 + OutlineGradient.MAX_STOPS;
 
         check(shader.contains("ivec2(" + positions + " + i, row)") && shader.contains("ivec2(" + positions + ", row)"), "the shader reads the positions after the last of the colors");
@@ -157,8 +159,8 @@ public class OutlineVisualGradientCheck
 
         check(type.getDopeTrackParams().contains("gradient_1_r") && type.getDopeTrackParams().contains("gradient_16_pos") && type.getDopeTrackParams().contains("gradient_angle") && !type.getDopeTrackParams().contains("enabled"), "every track of the gradient is a child row of the package");
         check(type.getAnimatableParams().containsAll(type.getDopeTrackParams()) && type.getAnimatableParams().contains("enabled"), "and animatable");
-        check(type.getDopeTrackParams().subList(0, 9).equals(java.util.List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale", "deterministic")), "the tracks the outline always had keep their place");
-        check(type.getDopeParamGroups().size() == OutlineGradient.MAX_STOPS + 1 && type.getDopeParamGroups().get(1).params().equals(java.util.List.of("gradient_2_r", "gradient_2_g", "gradient_2_b", "gradient_2_a", "gradient_2_pos")), "one group per color and one for the transform");
+        check(type.getDopeTrackParams().subList(0, 9).equals(List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale", "deterministic")), "the tracks the outline always had keep their place");
+        check(type.getDopeParamGroups().size() == OutlineGradient.MAX_STOPS + 1 && type.getDopeParamGroups().get(1).params().equals(List.of("gradient_2_r", "gradient_2_g", "gradient_2_b", "gradient_2_a", "gradient_2_pos")), "one group per color and one for the transform");
 
         check(type.showsDopeParam(outline, "gradient_2_pos") && !type.showsDopeParam(outline, "gradient_3_r") && type.showsDopeParam(outline, "gradient_angle") && type.showsDopeParam(outline, "color_r"), "only the colors the gradient has show their tracks");
 
@@ -171,20 +173,19 @@ public class OutlineVisualGradientCheck
         check(type.getExposedVariables().stream().anyMatch((v) -> v.id().equals("gradient_16_pos")) && type.getExposedVariables().stream().anyMatch((v) -> v.id().equals("gradient_offset")), "every track is a variable a rule can write");
 
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
-        @SuppressWarnings("unchecked") KeyframeChannel<Float> child = (KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(id, bank, "gradient_1_r"), KeyframeFactories.FLOAT);
+        @SuppressWarnings("unchecked") KeyframeChannel<Float> child = (KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(id, "gradient_1_r"), KeyframeFactories.FLOAT);
 
         child.insert(10F, 0.5F);
         ModifierKeyframeColumnSync.ensureColumnOnInsert(maps, id, outline, type, "gradient_1_r", 10F);
 
-        check(maps.get(ModifierKeyframePaths.path(id, bank, "enabled")).getKeyframes().size() == 1, "a key of a color seeds the parent key at its tick");
+        check(maps.get(ModifierKeyframePaths.path(id, "enabled")).getKeyframes().size() == 1, "a key of a color seeds the parent key at its tick");
 
         ModifierKeyframeColumnSync.moveChildrenWithParent(maps, id, type, 10F, 5F);
 
         check(Math.abs(child.getKeyframes().get(0).getTick() - 15F) < 1.0E-4F, "moving the parent moves the key of the color with it");
     }
 
-    public static void main(String[] args) throws java.io.IOException
+    public static void main(String[] args) throws IOException
     {
         tracks();
         shaderLayout();

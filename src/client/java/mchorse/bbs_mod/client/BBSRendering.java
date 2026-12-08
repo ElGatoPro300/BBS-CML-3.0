@@ -21,6 +21,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
+import mchorse.bbs_mod.utils.shaders.ShaderMenu;
 import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -486,6 +487,16 @@ public class BBSRendering
         return iris ? IrisUtils.getShadersLanguageMap(language) : Collections.emptyMap();
     }
 
+    public static Map<String, String> getShadersRawLanguageMap(String language)
+    {
+        return iris ? IrisUtils.getShadersRawLanguageMap(language) : Collections.emptyMap();
+    }
+
+    public static ShaderMenu buildShaderMenu()
+    {
+        return iris ? IrisUtils.buildShaderMenu() : null;
+    }
+
     /* Curves */
 
     public static float getSunPathRotationDegrees()
@@ -516,6 +527,25 @@ public class BBSRendering
     public static boolean isChromaSkyTerrain()
     {
         return BBSRenderingCurves.isChromaSkyTerrain();
+    }
+
+    /**
+     * Whether a block entity is skipped while chroma sky hides the terrain. Model blocks can opt in,
+     * and the global chroma sky setting overrides their own toggle.
+     */
+    public static boolean shouldHideChromaBlockEntity(BlockEntity blockEntity)
+    {
+        if (!isChromaSkyEnabled() || isChromaSkyTerrain())
+        {
+            return false;
+        }
+
+        return !(blockEntity instanceof ModelBlockEntity modelBlock) || !shouldRenderModelBlockOnChroma(modelBlock);
+    }
+
+    public static boolean shouldRenderModelBlockOnChroma(ModelBlockEntity modelBlock)
+    {
+        return BBSSettings.chromaSkyModelBlocks.get() || modelBlock.getProperties().isChromaSky();
     }
 
     public static boolean isChromaSkyClouds()
@@ -696,12 +726,6 @@ public class BBSRendering
     {
         return iris;
     }
-
-    public static boolean shouldHideChromaBlockEntity(BlockEntity blockEntity)
-    {
-        return getChromaSkyColorArgb() != null;
-    }
-
     public static void colorMask(boolean red, boolean green, boolean blue, boolean alpha)
     {
         int mask = (red ? 1 : 0) | (green ? 2 : 0) | (blue ? 4 : 0) | (alpha ? 8 : 0);

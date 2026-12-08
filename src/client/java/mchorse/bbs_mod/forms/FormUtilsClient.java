@@ -38,6 +38,7 @@ import mchorse.bbs_mod.forms.renderers.StructureFormRenderer;
 import mchorse.bbs_mod.forms.renderers.TrailFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VanillaParticleFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VideoFormRenderer;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
 import net.minecraft.client.renderer.Sheets;
@@ -46,8 +47,11 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.resources.model.ModelBakery;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.logging.LogUtils;
+
+import org.lwjgl.opengl.GL11;
 
 import org.slf4j.Logger;
 
@@ -225,7 +229,7 @@ public class FormUtilsClient
         {
             currentForm.push(form);
 
-            FormRenderEvents.BEFORE.invoker().onFormRender(form, context);
+            notifyGuarded(FormRenderEvents.BEFORE.invoker(), FormRenderEvents.hasBeforeListeners(), form, context);
 
             try
             {
@@ -238,7 +242,7 @@ public class FormUtilsClient
 
             /* After the catch, so a listener that pushed something in BEFORE still gets to
              * pop it when the form's own renderer threw. */
-            FormRenderEvents.AFTER.invoker().onFormRender(form, context);
+            notifyGuarded(FormRenderEvents.AFTER.invoker(), FormRenderEvents.hasAfterListeners(), form, context);
 
             currentForm.pop();
         }
@@ -252,6 +256,37 @@ public class FormUtilsClient
         if (REPORTED_FAILURES.add(key))
         {
             LOGGER.error("Failed to render form {}", form.getClass().getSimpleName(), e);
+        }
+    }
+
+    /**
+     * Runs the listeners of {@link FormRenderEvents#BEFORE} or {@link FormRenderEvents#AFTER} and puts back the depth
+     * state and the culling they changed: a listener that flushes a vertex consumer leaves the depth test off, and a
+     * form drawn without a render layer (billboard, video, framebuffer) would then show through the world.
+     */
+    private static void notifyGuarded(FormRenderEvents.Render listeners, boolean listened, Form form, FormRenderingContext context)
+    {
+        if (!listened)
+        {
+            return;
+        }
+
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        try (RenderPassState.Depth depth = new RenderPassState.Depth())
+        {
+            listeners.onFormRender(form, context);
+        }
+        finally
+        {
+            if (cull)
+            {
+                GlStateManager._enableCull();
+            }
+            else
+            {
+                GlStateManager._disableCull();
+            }
         }
     }
 
