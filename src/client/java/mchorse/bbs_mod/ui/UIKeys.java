@@ -346,6 +346,12 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_HALFTONE_STRENGTH = L10n.lang("bbs.ui.camera.panels.effects.halftone.strength");
     public static final IKey CAMERA_PANELS_EFFECTS_HALFTONE_SCALE = L10n.lang("bbs.ui.camera.panels.effects.halftone.scale");
     public static final IKey CAMERA_PANELS_EFFECTS_HALFTONE_ANGLE = L10n.lang("bbs.ui.camera.panels.effects.halftone.angle");
+    public static final IKey CAMERA_PANELS_EFFECTS_HALFTONE_HATCHING = L10n.lang("bbs.ui.camera.panels.effects.halftone.hatching");
+    public static final IKey CAMERA_PANELS_EFFECTS_HALFTONE_DEPTH = L10n.lang("bbs.ui.camera.panels.effects.halftone.depth");
+    public static final IKey CAMERA_PANELS_EFFECTS_HALFTONE_FOCUS_DISTANCE = L10n.lang("bbs.ui.camera.panels.effects.halftone.focus_distance");
+    public static final IKey CAMERA_PANELS_EFFECTS_HALFTONE_FOCUS_RANGE = L10n.lang("bbs.ui.camera.panels.effects.halftone.focus_range");
+    public static final IKey CAMERA_PANELS_EFFECTS_HALFTONE_AUTOFOCUS = L10n.lang("bbs.ui.camera.panels.effects.halftone.autofocus");
+    public static final IKey CAMERA_PANELS_EFFECTS_HALFTONE_CMYK_SHIFT = L10n.lang("bbs.ui.camera.panels.effects.halftone.cmyk_shift");
     public static final IKey CAMERA_PANELS_EFFECTS_COLOR_TINT = L10n.lang("bbs.ui.camera.panels.effects.color.tint");
     public static final IKey CAMERA_PANELS_EFFECTS_SEED = L10n.lang("bbs.ui.camera.panels.effects.seed");
     public static final IKey CAMERA_PANELS_EFFECTS_COLOR_OPACITY = L10n.lang("bbs.ui.camera.panels.effects.color.opacity");

@@ -130,10 +130,16 @@ public class EffectsClip extends CameraClip
     public static final String CRT_CURVATURE = "crt.curvature";
     public static final String CRT_SCANLINES = "crt.scanlines";
 
-    /* Comic Halftone */
+    /* Comic Halftone (with Spider-Verse Depth Mode) */
     public static final String HALFTONE_STRENGTH = "halftone.strength";
     public static final String HALFTONE_SCALE = "halftone.scale";
     public static final String HALFTONE_ANGLE = "halftone.angle";
+    public static final String HALFTONE_HATCHING = "halftone.hatching";
+    public static final String HALFTONE_DEPTH = "halftone.depth";
+    public static final String HALFTONE_FOCUS_DISTANCE = "halftone.focus_distance";
+    public static final String HALFTONE_FOCUS_RANGE = "halftone.focus_range";
+    public static final String HALFTONE_AUTOFOCUS = "halftone.autofocus";
+    public static final String HALFTONE_CMYK_SHIFT = "halftone.cmyk_shift";
 
     /* Color Tint Overlay */
     public static final String COLOR_TINT = "color.tint";
@@ -244,7 +250,8 @@ public class EffectsClip extends CameraClip
         CRT_STRENGTH, CRT_CURVATURE, CRT_SCANLINES
     );
     public static final List<String> GROUP_HALFTONE = List.of(
-        HALFTONE_STRENGTH, HALFTONE_SCALE, HALFTONE_ANGLE
+        HALFTONE_STRENGTH, HALFTONE_SCALE, HALFTONE_ANGLE, HALFTONE_HATCHING,
+        HALFTONE_DEPTH, HALFTONE_FOCUS_DISTANCE, HALFTONE_FOCUS_RANGE, HALFTONE_AUTOFOCUS, HALFTONE_CMYK_SHIFT
     );
     public static final List<String> GROUP_COLOR = List.of(
         COLOR_TINT, COLOR_OPACITY
@@ -355,6 +362,11 @@ public class EffectsClip extends CameraClip
             case LETTERBOX_SIZE, LETTERBOX_COLOR -> "base";
             case LETTERBOX_ROTATION, LETTERBOX_ZOOM, LETTERBOX_OFFSET_X, LETTERBOX_OFFSET_Y -> "transform";
 
+            /* Comic Halftone */
+            case HALFTONE_STRENGTH, HALFTONE_SCALE, HALFTONE_ANGLE, HALFTONE_HATCHING -> "base";
+            case HALFTONE_DEPTH, HALFTONE_FOCUS_DISTANCE, HALFTONE_FOCUS_RANGE,
+                HALFTONE_AUTOFOCUS, HALFTONE_CMYK_SHIFT -> "depth";
+
             default -> null;
         };
     }
@@ -374,7 +386,7 @@ public class EffectsClip extends CameraClip
         return switch (subcategory)
         {
             case "base", "shape", "basic" -> 0;
-            case "edges", "mask", "balance", "transform" -> 1;
+            case "edges", "mask", "balance", "transform", "depth" -> 1;
             case "blast", "spectrum", "levels" -> 2;
             case "fx", "wheels" -> 3;
             case "colors" -> 4;
