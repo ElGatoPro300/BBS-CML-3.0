@@ -21,7 +21,9 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Map;
 
 /**
  * Turns the mobs around a take into replays while a film is being recorded, and records them
@@ -34,12 +36,56 @@ import java.util.Iterator;
 public final class MobCaptureRecorder
 {
     private final CaptureSessions sessions = new CaptureSessions();
+    /** The group of each entity type opened by this take (type id to the id of the group). */
+    private final Map<String, String> typeGroups = new HashMap<>();
     private int lastTick;
 
     /** Whether the capture of mobs is on and a take of a film is running. */
     public static boolean isEnabled()
     {
         return BBSSettings.recordingAutoCaptureMobs.get();
+    }
+
+    /**
+     * Opens the group for an entity type in this take: the replays captured from then on of that
+     * type go into it. Returns the id of the group (the existing one when the type has it).
+     */
+    public String openTypeGroup(Film film, String typeId, String label)
+    {
+        String existing = this.typeGroups.get(typeId);
+
+        if (existing != null && this.groupExists(film, existing))
+        {
+            return existing;
+        }
+
+        String[] uid = {""};
+
+        BaseValue.edit(film.replays, (replays) ->
+        {
+            Replay group = replays.addReplay();
+
+            group.isGroup.set(true);
+            group.label.set(label);
+            uid[0] = group.ensureUid();
+        });
+
+        this.typeGroups.put(typeId, uid[0]);
+
+        return uid[0];
+    }
+
+    private boolean groupExists(Film film, String uid)
+    {
+        for (Replay replay : film.replays.getList())
+        {
+            if (replay.isGroup.get() && uid.equals(replay.uid.get()))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public boolean isEmpty()
@@ -76,7 +122,19 @@ public final class MobCaptureRecorder
 
             replay.form.set(form);
             replay.label.set(label(target));
-            replay.category.set(Registries.ENTITY_TYPE.getId(target.getType()).toString());
+
+            String type = Registries.ENTITY_TYPE.getId(target.getType()).toString();
+            String group = this.typeGroups.get(type);
+
+            /* A replay joins the group its type has in this take; without one it is a plain replay labelled with its type */
+            if (group != null && this.groupExists(film, group))
+            {
+                replay.group.set(group);
+            }
+            else
+            {
+                replay.category.set(type);
+            }
 
             this.record(replay, target, tick);
 
@@ -235,6 +293,7 @@ public final class MobCaptureRecorder
     public void clear()
     {
         this.sessions.clear();
+        this.typeGroups.clear();
     }
 
     private boolean canCapture(Entity target)
