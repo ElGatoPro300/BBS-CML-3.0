@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.input;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UISurfaceControl;
+import mchorse.bbs_mod.ui.framework.elements.input.text.highlighting.SyntaxLine;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.animation.Easing;
@@ -189,8 +190,22 @@ final class TrackpadSliderRenderer
 
         int lx = this.trackpad.area.mx(font.getWidth(label));
         int ly = this.trackpad.area.my() - font.getHeight() / 2;
+        SyntaxLine highlighted = expressionSupport.getHighlighted();
 
-        context.batcher.text(label, lx, ly, expression ? (expressionSupport.hasIssue() ? Colors.RED : EXPRESSION_COLOR) : this.trackpad.textbox.getColor());
+        if (expression && highlighted != null && !expressionSupport.hasIssue())
+        {
+            /* Centred like the plain text while it fits; from the left edge and cut once it does not */
+            String text = expressionSupport.getText();
+            int maxX = this.trackpad.area.ex() - EXPRESSION_PADDING;
+            int width = highlighted.getWidth(font, text);
+            int hx = Math.max(this.trackpad.area.x + EXPRESSION_PADDING, this.trackpad.area.mx(width));
+
+            highlighted.render(context, text, hx, ly, maxX);
+        }
+        else
+        {
+            context.batcher.text(label, lx, ly, expression ? (expressionSupport.hasIssue() ? Colors.RED : EXPRESSION_COLOR) : this.trackpad.textbox.getColor());
+        }
 
         if (BBSSettings.enableTrackpadIncrements.get() && hover)
         {

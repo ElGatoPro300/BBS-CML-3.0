@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer.PromoteTarget;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -237,13 +236,11 @@ public final class ModifierBodyPartPromotion
 
         for (String path : paths)
         {
-            ModifierKeyframeBank bank = ModifierKeyframePaths.extractBank(path);
-
             if (ModifierKeyframePaths.isTargetPath(path))
             {
                 String id = ModifierKeyframePaths.extractTargetLimbPath(path);
 
-                renames.put(path, ModifierKeyframePaths.targetPath(instanceId, bank, prefix + id));
+                renames.put(path, ModifierKeyframePaths.targetPath(instanceId, prefix + id));
             }
             else if (!ModifierKeyframePaths.perTargetParamOf(path).isEmpty()
                 && ModifierKeyframePaths.isPerTargetLimbPath(path, ModifierKeyframePaths.perTargetParamOf(path)))
@@ -251,7 +248,7 @@ public final class ModifierBodyPartPromotion
                 String param = ModifierKeyframePaths.perTargetParamOf(path);
                 String id = ModifierKeyframePaths.extractPerTargetLimbId(path, param);
 
-                renames.put(path, ModifierKeyframePaths.perTargetLimbPath(instanceId, bank, param, prefix + id));
+                renames.put(path, ModifierKeyframePaths.perTargetLimbPath(instanceId, param, prefix + id));
             }
         }
 
@@ -277,49 +274,42 @@ public final class ModifierBodyPartPromotion
         boolean dropped = false;
         List<String> remove = new ArrayList<>();
 
-        for (ModifierKeyframeBank bank : ModifierKeyframeBank.values())
+        String form = ModifierKeyframePaths.scopeFormPath(instanceId);
+        String limb = ModifierKeyframePaths.scopeLimbPath(instanceId);
+        String replay = ModifierKeyframePaths.scopeReplayPath(instanceId);
+        boolean formKeys = nonEmpty(maps.get(form));
+        boolean limbKeys = nonEmpty(maps.get(limb));
+
+        if (original == ModifierScope.REPLAY)
         {
-            String form = ModifierKeyframePaths.scopeFormPath(instanceId, bank);
-            String limb = ModifierKeyframePaths.scopeLimbPath(instanceId, bank);
-            String replay = ModifierKeyframePaths.scopeReplayPath(instanceId, bank);
-            boolean formKeys = nonEmpty(maps.get(form));
-            boolean limbKeys = nonEmpty(maps.get(limb));
-
-            if (original == ModifierScope.REPLAY)
-            {
-                /* Replay and Limb weights stay; a Form weight would leak onto the root. */
-                dropped |= formKeys;
-                remove.add(form);
-
-                continue;
-            }
-
-            if (nonEmpty(maps.get(replay)))
-            {
-                dropped = true;
-            }
-
+            /* Replay and Limb weights stay; a Form weight would leak onto the root. */
+            dropped = formKeys;
+            remove.add(form);
+        }
+        else
+        {
+            dropped = nonEmpty(maps.get(replay));
             remove.add(replay);
 
             if (original == ModifierScope.FORM && formKeys && !limbKeys)
             {
                 remove.add(limb);
                 renames.put(form, limb);
-
-                continue;
             }
-
-            if (formKeys && (original != ModifierScope.FORM || limbKeys))
+            else
             {
-                dropped = true;
-            }
+                if (formKeys && (original != ModifierScope.FORM || limbKeys))
+                {
+                    dropped = true;
+                }
 
-            if (original == ModifierScope.FORM && limbKeys && formKeys)
-            {
-                remove.add(limb);
-            }
+                if (original == ModifierScope.FORM && limbKeys && formKeys)
+                {
+                    remove.add(limb);
+                }
 
-            remove.add(form);
+                remove.add(form);
+            }
         }
 
         maps.removeChannels(remove);

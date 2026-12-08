@@ -199,11 +199,6 @@ public class ModifierMathBuilder extends TimelineMathBuilder
         this.tick.set(tick);
     }
 
-    public void setCopyTime(double copyTime)
-    {
-        this.copyTime.set(copyTime);
-    }
-
     /** {@code value} in [0, 1), see {@link #instanceRandom}. */
     public void setRandom(double value)
     {

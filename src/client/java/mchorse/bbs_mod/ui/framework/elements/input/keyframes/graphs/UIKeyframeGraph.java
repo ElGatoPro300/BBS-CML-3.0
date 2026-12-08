@@ -638,9 +638,9 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     private void renderPreviewKeyframe(UIContext context, UIKeyframeSheet sheet, double tick, int y, int color)
     {
         int x = this.keyframes.toGraphX(tick);
-        float a = (float) Math.sin(context.getTickTransition() / 2D) * 0.1F + 0.5F;
+        float pulse = (float) Math.sin(context.getTickTransition() / 2D) * 0.1F;
 
-        context.batcher.box(x - 4, y - 4, x + 4, y + 4, Colors.setA(color, a));
+        context.batcher.box(x - 4, y - 4, x + 4, y + 4, color == Colors.WHITE ? BBSSettings.keyframePreviewHighlight(pulse) : Colors.setA(color, pulse + 0.5F));
     }
 
     /**

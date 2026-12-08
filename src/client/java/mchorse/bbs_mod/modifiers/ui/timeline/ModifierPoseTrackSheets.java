@@ -6,7 +6,6 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
@@ -53,10 +52,9 @@ final class ModifierPoseTrackSheets
     static void append(ModifierTrackGroup group, Modifier modifier, ModifierKeyframeMaps maps, int color, ValueEditorLayout layout, Form root)
     {
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         Map<String, List<String>> byChain = new TreeMap<>();
 
-        for (String id : visible(modifier, maps, bank, root))
+        for (String id : visible(modifier, maps, root))
         {
             LimbTarget target = LimbTarget.parse(id);
 
@@ -70,7 +68,7 @@ final class ModifierPoseTrackSheets
         {
             String prefix = entry.getKey();
             Form node = formAt(root, prefix);
-            List<UIKeyframeSheet> sheets = tracksOf(entry.getValue(), node, maps, instanceId, bank, color);
+            List<UIKeyframeSheet> sheets = tracksOf(entry.getValue(), node, maps, instanceId, color);
 
             if (node == null)
             {
@@ -94,7 +92,7 @@ final class ModifierPoseTrackSheets
      * The tracks of one form: the base first, then the bones nested as the rig nests them (a bone under the nearest bone above it that
      * has a track), each with the colour of its parent as the bone tracks of a replay have it.
      */
-    private static List<UIKeyframeSheet> tracksOf(List<String> ids, Form node, ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank, int color)
+    private static List<UIKeyframeSheet> tracksOf(List<String> ids, Form node, ModifierKeyframeMaps maps, String instanceId, int color)
     {
         List<UIKeyframeSheet> sheets = new ArrayList<>();
         Map<String, String> byBone = new TreeMap<>();
@@ -105,7 +103,7 @@ final class ModifierPoseTrackSheets
 
             if (target != null && target.isSelf())
             {
-                UIKeyframeSheet base = sheet(maps, instanceId, bank, id, node, color);
+                UIKeyframeSheet base = sheet(maps, instanceId, id, node, color);
 
                 /* The root of the tree: the bones hang from it and fold with it, as they do from the pose track of a form */
                 base.boneMeta = TreeGuides.Meta.ROOT;
@@ -136,7 +134,7 @@ final class ModifierPoseTrackSheets
             colorParents(rig.roots(), rig, byParent, hue);
         }
 
-        emit(roots, 1, 0, tree, byBone, node, maps, instanceId, bank, byParent, hue, sheets);
+        emit(roots, 1, 0, tree, byBone, node, maps, instanceId, byParent, hue, sheets);
 
         return sheets;
     }
@@ -188,7 +186,7 @@ final class ModifierPoseTrackSheets
     }
 
     private static void emit(List<PoseBoneHierarchy.Node> nodes, int depth, int lines, PoseBoneHierarchy.Tree tree, Map<String, String> byBone, Form form,
-        ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank, Map<String, Integer> byParent, int[] hue, List<UIKeyframeSheet> out)
+        ModifierKeyframeMaps maps, String instanceId, Map<String, Integer> byParent, int[] hue, List<UIKeyframeSheet> out)
     {
         for (int i = 0; i < nodes.size(); i++)
         {
@@ -196,11 +194,11 @@ final class ModifierPoseTrackSheets
             boolean last = i == nodes.size() - 1;
             String parent = tree == null ? null : tree.parentOf().apply(node.id);
             int color = byParent.computeIfAbsent(parent == null ? "" : parent, (key) -> PoseBoneHierarchy.trackColor(hue[0]++));
-            UIKeyframeSheet sheet = sheet(maps, instanceId, bank, byBone.get(node.id), form, color);
+            UIKeyframeSheet sheet = sheet(maps, instanceId, byBone.get(node.id), form, color);
 
             sheet.boneMeta = new TreeGuides.Meta(depth, lines, last);
             out.add(sheet);
-            emit(node.children, depth + 1, TreeGuides.childLines(lines, depth, last), tree, byBone, form, maps, instanceId, bank, byParent, hue, out);
+            emit(node.children, depth + 1, TreeGuides.childLines(lines, depth, last), tree, byBone, form, maps, instanceId, byParent, hue, out);
         }
     }
 
@@ -225,21 +223,21 @@ final class ModifierPoseTrackSheets
     }
 
     /** The target ids that get a track: what the scope lists, plus every track that has keys. */
-    private static Collection<String> visible(Modifier modifier, ModifierKeyframeMaps maps, ModifierKeyframeBank bank, Form root)
+    private static Collection<String> visible(Modifier modifier, ModifierKeyframeMaps maps, Form root)
     {
         Set<String> ids = new LinkedHashSet<>();
 
         if (modifier.targetFilter.getScope() == ModifierScope.LIMB)
         {
             /* The bones ticked in the form editor, and the ones the timeline ticks by keying their weight (their Miembros track) */
-            ids.addAll(ModifierTargetWeights.collectCandidatePaths(modifier.targetFilter.targets.get(), maps, modifier.instanceId.get(), bank));
+            ids.addAll(ModifierTargetWeights.collectCandidatePaths(modifier.targetFilter.targets.get(), maps, modifier.instanceId.get()));
         }
         else if (root != null)
         {
             ids.add(LimbTarget.SELF_SEGMENT);
 
             ModelInstance model = ModifierLimbTreeFiller.modelOf(root);
-            boolean showHidden = model != null && showsHidden(OverlayPoseTracks.pathOf(modifier.instanceId.get(), bank, LimbTarget.SELF_SEGMENT));
+            boolean showHidden = model != null && showsHidden(OverlayPoseTracks.pathOf(modifier.instanceId.get(), LimbTarget.SELF_SEGMENT));
 
             /* The bones of the renderer leave out the ones the model hides: with the eye on, every bone of the rig is listed */
             Collection<String> bones = showHidden ? model.model.getGroupKeysInHierarchyOrder() : FormUtilsClient.getBones(root);
@@ -250,7 +248,7 @@ final class ModifierPoseTrackSheets
             }
         }
 
-        String prefix = ModifierKeyframePaths.bankPrefix(modifier.instanceId.get(), bank);
+        String prefix = ModifierKeyframePaths.bankPrefix(modifier.instanceId.get());
 
         maps.forEachPath((path) ->
         {
@@ -268,9 +266,9 @@ final class ModifierPoseTrackSheets
         return ids;
     }
 
-    private static UIKeyframeSheet sheet(ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank, String id, Form node, int color)
+    private static UIKeyframeSheet sheet(ModifierKeyframeMaps maps, String instanceId, String id, Form node, int color)
     {
-        String path = OverlayPoseTracks.pathOf(instanceId, bank, id);
+        String path = OverlayPoseTracks.pathOf(instanceId, id);
         boolean base = OverlayPoseTracks.isBase(id);
         KeyframeChannel channel = maps.getOrCreate(path, OverlayPoseTracks.factoryOf(id));
         LimbTarget target = LimbTarget.parse(id);

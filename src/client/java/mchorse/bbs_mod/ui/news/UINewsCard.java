@@ -71,9 +71,9 @@ public final class UINewsCard extends UIElement
     public void render(UIContext context)
     {
         ListingChrome.paintHomeWash(context, this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-            this.area.isInside(context) ? BBSSettings.SURFACE_LIGHT : BBSSettings.SURFACE_DARKEST);
+            this.area.isInside(context) ? BBSSettings.neutralLight() : BBSSettings.neutralDarkest());
         context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(),
-            BBSSettings.outlineFor(BBSSettings.SURFACE_LIGHT));
+            BBSSettings.outlineFor(BBSSettings.neutralLight()));
 
         FontRenderer font = context.batcher.getFont();
         int x = this.area.x + 10;

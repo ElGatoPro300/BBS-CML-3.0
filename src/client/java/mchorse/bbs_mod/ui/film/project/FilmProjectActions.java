@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.project;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.project.FilmProjectArchive;
 import mchorse.bbs_mod.film.project.ProjectImport;
@@ -26,6 +27,9 @@ import java.util.concurrent.CompletableFuture;
 /** Coordinates snapshots, background package IO and repository persistence. */
 public final class FilmProjectActions
 {
+    /** The value of the import mode setting that keeps the paths of the project (0 is safe). */
+    private static final int IMPORT_ORIGINAL = 1;
+
     private FilmProjectActions()
     {}
 
@@ -83,7 +87,7 @@ public final class FilmProjectActions
             try
             {
                 staged = FilmProjectArchive.read(file.toPath());
-                MapType data = staged.install(assets, id);
+                MapType data = staged.install(assets, id, BBSSettings.editorImportMode.get() == IMPORT_ORIGINAL);
                 ProjectImport installation = staged;
                 MinecraftClient.getInstance().execute(() ->
                 {

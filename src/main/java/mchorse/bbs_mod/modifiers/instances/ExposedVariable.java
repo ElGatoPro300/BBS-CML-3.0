@@ -63,6 +63,12 @@ public record ExposedVariable(
         return new ExposedVariable(id, Kind.INSTANCE, type, defaultValue, List.of(), nameKey, descriptionKey);
     }
 
+    /** {@link #instance} whose name and description keys are {@code <prefix><id>} and {@code <prefix><id>.description}. */
+    public static ExposedVariable prefixed(String prefix, String id, ValueType type, double defaultValue)
+    {
+        return instance(id, type, defaultValue, prefix + id, prefix + id + ".description");
+    }
+
     public static ExposedVariable instanceEnum(
         String id,
         List<String> options,

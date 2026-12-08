@@ -74,11 +74,6 @@ public final class TrailAxisTable implements TrailAxis
         return this.start + (this.size - 1) * this.step;
     }
 
-    public int getSteps()
-    {
-        return this.size - 1;
-    }
-
     /** Adds the next step; negative increments are ignored so the axis stays monotonic. */
     public void append(double increment)
     {

@@ -1,8 +1,6 @@
 package mchorse.bbs_mod.modifiers.trail;
 
-import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
-import mchorse.bbs_mod.modifiers.instances.IInstanceGenerator;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -32,7 +30,7 @@ import java.util.function.DoubleFunction;
  * planning, history and time model live in {@link TrailPlanner},
  * {@link TrailHistory} and {@link TrailSampler}; rendering is an adapter.
  */
-public class TrailModifier extends Modifier implements IInstanceGenerator, CopyGenerator
+public class TrailModifier extends GeneratorModifier
 {
     /** Copies besides the original. Not keyed (an integer channel). */
     public final ValueInt copies = new ValueInt("copies", 4, 0, 1000);
@@ -166,26 +164,26 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
 
         return new TrailSettings(
             Math.max(0, copies),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "delay", tick, this.delay.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_opacity", tick, this.minOpacity.get()),
+            this.keyedFloat(keyContext, maps, "delay", tick, this.delay.get()),
+            this.keyedFloat(keyContext, maps, "min_opacity", tick, this.minOpacity.get()),
             this.fadeCurve.getKey(),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "reverse_opacity", tick, this.reverseOpacity.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "freeze_interval", tick, this.freezeInterval.get()),
+            this.keyedFlag(keyContext, maps, "reverse_opacity", tick, this.reverseOpacity.get()),
+            this.keyedFloat(keyContext, maps, "freeze_interval", tick, this.freezeInterval.get()),
             this.anchor.get(),
             this.shadows.get(),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "fade_in", tick, this.fadeIn.get()),
+            this.keyedFloat(keyContext, maps, "fade_in", tick, this.fadeIn.get()),
             this.spacing.get() == 1,
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "distance", tick, this.distance.get()),
+            this.keyedFloat(keyContext, maps, "distance", tick, this.distance.get()),
             this.lookback.get()
         ).withTransition(
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "transition", tick, this.transition.get()),
+            this.keyedFloat(keyContext, maps, "transition", tick, this.transition.get()),
             TrailTransitionCurve.of(this.transitionIn, this.transitionInKeyed.get() ? this.transitionInChannel : null),
             TrailTransitionCurve.of(this.transitionOut, this.transitionOutKeyed.get() ? this.transitionOutChannel : null)
         ).withOpacityCurve(
             TrailTransitionCurve.of(this.fadeCurve, this.fadeCurveKeyed.get() ? this.fadeCurveChannel : null)
         ).withThreshold(new TrailThreshold(
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_distance", tick, this.minDistance.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "distance_fade", tick, this.distanceFade.get()),
+            this.keyedFloat(keyContext, maps, "min_distance", tick, this.minDistance.get()),
+            this.keyedFloat(keyContext, maps, "distance_fade", tick, this.distanceFade.get()),
             this.hideWhenStill.get(),
             this.separation.get()
         )).withFreezeMode(this.freezeMode.get()).withMaxLife(this.limitLife.get() ? this.maxLife.get() : 0D, this.lifeFade.get());
@@ -281,30 +279,6 @@ public class TrailModifier extends Modifier implements IInstanceGenerator, CopyG
                 return overrides == null ? null : overrides.apply(base, tick);
             }
         };
-    }
-
-    @Override
-    public Modifier modifier()
-    {
-        return this;
-    }
-
-    /** Data saved before the option was common to every type: its own key {@code propagate} is the common {@code include_body_parts}. */
-    @Override
-    public void fromData(BaseType data)
-    {
-        super.fromData(data);
-
-        if (data != null && data.isMap() && data.asMap().has("propagate"))
-        {
-            this.targetFilter.includeBodyParts.set(data.asMap().getBool("propagate"));
-        }
-    }
-
-    @Override
-    public boolean copiesBodyParts(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
-    {
-        return this.targetFilter.includeBodyParts.get();
     }
 
     @Override

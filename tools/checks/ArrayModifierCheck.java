@@ -1,13 +1,4 @@
-import java.util.Map;
-import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
-import mchorse.bbs_mod.modifiers.trail.CopyTiming;
 import mchorse.bbs_mod.modifiers.array.ArrayFitType;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.array.ArrayHost;
 import mchorse.bbs_mod.modifiers.array.ArrayModifier;
 import mchorse.bbs_mod.modifiers.array.ArrayModifierType;
@@ -22,26 +13,38 @@ import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierNames;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.trail.CopyEnvironment;
-import mchorse.bbs_mod.modifiers.trail.CopyVariables;
-import mchorse.bbs_mod.modifiers.trail.TrailHost;
-import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
-import mchorse.bbs_mod.modifiers.trail.TrailThreshold;
-import mchorse.bbs_mod.modifiers.trail.TrailAxis;
-import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
 import mchorse.bbs_mod.modifiers.trail.CopyInstance;
 import mchorse.bbs_mod.modifiers.trail.CopyNesting;
+import mchorse.bbs_mod.modifiers.trail.CopyTiming;
+import mchorse.bbs_mod.modifiers.trail.CopyVariables;
+import mchorse.bbs_mod.modifiers.trail.TrailAxis;
+import mchorse.bbs_mod.modifiers.trail.TrailCopyPath;
+import mchorse.bbs_mod.modifiers.trail.TrailHost;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
+import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
 import mchorse.bbs_mod.modifiers.trail.TrailSettings;
+import mchorse.bbs_mod.modifiers.trail.TrailThreshold;
 import mchorse.bbs_mod.modifiers.trail.TrailVariables;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+
+import org.joml.Matrix4d;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.DoubleFunction;
 
@@ -313,14 +316,14 @@ public class ArrayModifierCheck
         /* The names of a modifier are kept per language */
         ArrayModifier named = new ArrayModifier();
 
-        check(mchorse.bbs_mod.modifiers.model.ModifierNames.get(named, "es_es").isEmpty(), "a modifier has no name until it is given one");
-        check(mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "es_es", "  Órbita \"A\"  "), "a name is set for a language");
-        check(mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "en_us", "Orbit"), "another language gets its own");
-        check("Órbita \"A\"".equals(mchorse.bbs_mod.modifiers.model.ModifierNames.get(named, "es_es")), "the name is trimmed and kept as it was typed");
-        check("Orbit".equals(mchorse.bbs_mod.modifiers.model.ModifierNames.get(named, "en_us")), "a language does not change the name of another one");
-        check(!mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "en_us", "Orbit"), "the same name changes nothing");
-        mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "en_us", "");
-        mchorse.bbs_mod.modifiers.model.ModifierNames.set(named, "es_es", "");
+        check(ModifierNames.get(named, "es_es").isEmpty(), "a modifier has no name until it is given one");
+        check(ModifierNames.set(named, "es_es", "  Órbita \"A\"  "), "a name is set for a language");
+        check(ModifierNames.set(named, "en_us", "Orbit"), "another language gets its own");
+        check("Órbita \"A\"".equals(ModifierNames.get(named, "es_es")), "the name is trimmed and kept as it was typed");
+        check("Orbit".equals(ModifierNames.get(named, "en_us")), "a language does not change the name of another one");
+        check(!ModifierNames.set(named, "en_us", "Orbit"), "the same name changes nothing");
+        ModifierNames.set(named, "en_us", "");
+        ModifierNames.set(named, "es_es", "");
         check(named.names.get().isEmpty(), "an empty name takes it away and the stored names are empty again");
 
         /* The size of the form scales the relative offset */
@@ -385,7 +388,7 @@ public class ArrayModifierCheck
         };
         TrailSettings byDistance = new TrailSettings(2, 0D, 0.1D, "linear", false, 0D, 0, false, 0D, true, 1D, 100D);
         CopyNesting.Retarget following = (offset, inFrame) -> TrailPlanner.of(byDistance, trailHost(
-            mchorse.bbs_mod.modifiers.trail.TrailCopyPath.axis((t) -> new double[3], offset, false, 0D, 0D)
+            TrailCopyPath.axis((t) -> new double[3], offset, false, 0D, 0D)
         ));
         CopyNesting.Level distanceTrail = new CopyNesting.Level(byDistance, trailHost(standing), following);
         CopyNesting.Level turning = new CopyNesting.Level(
@@ -611,7 +614,7 @@ public class ArrayModifierCheck
         check(near(none.tx(), 0D) && near(none.ty(), 0D) && near(none.tz(), 0D) && near(none.ry(), 0D), "a replay that is the carrier gives no step");
 
         /* A limb of the form of the target: a matrix reads as translation, rotation and scale */
-        org.joml.Matrix4d limbMatrix = new org.joml.Matrix4d().translation(1D, 2D, 3D).rotateY(Math.toRadians(40D)).scale(2D, 3D, 4D);
+        Matrix4d limbMatrix = new Matrix4d().translation(1D, 2D, 3D).rotateY(Math.toRadians(40D)).scale(2D, 3D, 4D);
         ArrayTransform limb = ArrayObjectOffset.fromMatrix(limbMatrix);
 
         check(near(limb.tx(), 1D) && near(limb.ty(), 2D) && near(limb.tz(), 3D), "a limb matrix gives its translation");
@@ -636,15 +639,13 @@ public class ArrayModifierCheck
         /* Everything is keyable: the options are read at the tick from the keys of the film */
         ArrayModifier keyed = new ArrayModifier();
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("keys");
-        ModifierKeyframeBank bank = maps.getActiveBank(keyed.instanceId.get());
-
         keyed.count.set(5F);
-        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "count"), KeyframeFactories.FLOAT)).insert(0F, 3F);
-        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "fit_type"), KeyframeFactories.FLOAT)).insert(0F, 0F);
-        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "offset_space"), KeyframeFactories.FLOAT)).insert(0F, 1F);
-        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "delay_position"), KeyframeFactories.BOOLEAN)).insert(0F, true);
-        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "shadows"), KeyframeFactories.BOOLEAN)).insert(0F, true);
-        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "later_use_copy_time"), KeyframeFactories.BOOLEAN)).insert(0F, true);
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), "count"), KeyframeFactories.FLOAT)).insert(0F, 3F);
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), "fit_type"), KeyframeFactories.FLOAT)).insert(0F, 0F);
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), "offset_space"), KeyframeFactories.FLOAT)).insert(0F, 1F);
+        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), "delay_position"), KeyframeFactories.BOOLEAN)).insert(0F, true);
+        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), "shadows"), KeyframeFactories.BOOLEAN)).insert(0F, true);
+        ((KeyframeChannel<Boolean>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), "later_use_copy_time"), KeyframeFactories.BOOLEAN)).insert(0F, true);
 
         ArraySettings atZero = keyed.settings(ModifierKeyframeContext.FILM_REPLAY, maps, 0F);
 
@@ -656,7 +657,7 @@ public class ArrayModifierCheck
         check(keyed.copiesBodyParts(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F) && !keyed.laterUsesCopyTime(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F), "without keys the stored options are used");
 
         /* The keyed text of the object: the replay at the tick, not the stored one */
-        ((KeyframeChannel<String>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), bank, "object_replay"), KeyframeFactories.STRING)).insert(0F, "uid-b");
+        ((KeyframeChannel<String>) maps.getOrCreate(ModifierKeyframePaths.path(keyed.instanceId.get(), "object_replay"), KeyframeFactories.STRING)).insert(0F, "uid-b");
         keyed.objectReplay.set("uid-a");
 
         check("uid-b".equals(ModifierParamResolver.resolveString(ModifierKeyframeContext.FILM_REPLAY, maps, keyed.instanceId.get(), "object_replay", 0F, keyed.objectReplay.get())), "the object replay is read from its keys");
@@ -667,8 +668,8 @@ public class ArrayModifierCheck
 
         check(keyed.scope(ModifierKeyframeContext.FILM_REPLAY, maps, 5F) == ModifierScope.FORM, "no scope keys: the stored scope");
 
-        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.scopeFormPath(keyed.instanceId.get(), bank), KeyframeFactories.FLOAT)).insert(0F, 0F);
-        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.scopeLimbPath(keyed.instanceId.get(), bank), KeyframeFactories.FLOAT)).insert(0F, 1F);
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.scopeFormPath(keyed.instanceId.get()), KeyframeFactories.FLOAT)).insert(0F, 0F);
+        ((KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.scopeLimbPath(keyed.instanceId.get()), KeyframeFactories.FLOAT)).insert(0F, 1F);
 
         check(keyed.scope(ModifierKeyframeContext.FILM_REPLAY, maps, 5F) == ModifierScope.LIMB, "keyed scope weights switch the Array to the Limbs scope");
         check(new ArrayModifierType().supportsKeyedScopeWeights(), "the Array keys its scope like the Shake");

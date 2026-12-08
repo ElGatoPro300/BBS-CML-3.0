@@ -276,6 +276,25 @@ public class SoundManager implements IWatchDogListener
         }
     }
 
+    /** Stops the source one owner has for a file, and leaves the ones other owners have. */
+    public void stop(Object owner, Link link)
+    {
+        Iterator<SoundPlayer> it = this.sounds.iterator();
+
+        while (it.hasNext())
+        {
+            SoundPlayer player = it.next();
+
+            if (player.getOwner() == owner && player.getBuffer().getId().equals(link))
+            {
+                player.stop();
+                player.delete();
+
+                it.remove();
+            }
+        }
+    }
+
     public void stop(Link link)
     {
         Iterator<SoundPlayer> it = this.sounds.iterator();

@@ -248,7 +248,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
             String instanceId = this.variablesModifier.instanceId.get();
 
             maps.removeChannels(List.of(ModifierKeyframePaths.variablePath(
-                instanceId, maps.getActiveBank(instanceId), variable.uid.get()
+                instanceId, variable.uid.get()
             )));
         }
 

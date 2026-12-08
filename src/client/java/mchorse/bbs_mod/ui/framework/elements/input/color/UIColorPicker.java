@@ -1,39 +1,34 @@
 package mchorse.bbs_mod.ui.framework.elements.input.color;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.settings.values.ui.ValueColors;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUITreeEventListener;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.colors.ColorChannelMath;
+import mchorse.bbs_mod.utils.colors.ColorPickerMode;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Color picker element
- *
- * This is the one that is responsible for picking colors
+ * BBS CML 3.0 color picker orchestrator: dark Aurora surface, SV/Hue/Alpha field,
+ * RGB / HSV / HEX mode tabs with numeric trackpads, quick Copy/Paste/Favorite actions,
+ * and favorite + recent color palettes. Supports compact {@link #embedded(int)} mode.
  */
 public class UIColorPicker extends UIElement implements IUITreeEventListener
 {
@@ -45,19 +40,19 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
     private static final int DRAG_RGB_BLUE = 3;
     private static final int DRAG_RGB_ALPHA = 4;
 
-    private static final int POPUP_PADDING = 5;
-    private static final int INPUT_HEIGHT = 20;
-    private static final int PREVIEW_SIZE = 20;
-    private static final int HEADER_HEIGHT = 30;
-    private static final int DEFAULT_WIDTH = 200;
-    private static final int RGB_SLIDER_HEIGHT = 50;
-    private static final int RGB_SECTION_GAP = 15;
-    private static final int HSV_PICKER_SIZE = 132;
-    private static final int HSV_SLIDER_WIDTH = 12;
+    private static final int POPUP_WIDTH = 216;
+    private static final int POPUP_PADDING = 6;
+    private static final int HEADER_HEIGHT = 20;
+    private static final int DIVIDER_Y = 30;
+    private static final int FIELD_TOP = 35;
+    private static final int HSV_HEIGHT = 136;
+    private static final int HSV_SLIDER_WIDTH = 14;
     private static final int HSV_SLIDER_GAP = 6;
-    private static final int HSV_SECTION_GAP = 15;
-    private static final int PALETTE_GAP = 15;
-    private static final int WINDOW_BOTTOM_GAP = 4;
+    private static final int RGB_SLIDER_HEIGHT = 56;
+    private static final int SECTION_GAP = 6;
+    private static final int PALETTE_LABEL_HEIGHT = 12;
+    private static final int PALETTE_GAP = 6;
+    private static final int STAR_ACTIVE_COLOR = 0xffffc845;
 
     private static final ValueColors RECENT_COLORS_FALLBACK = new ValueColors("recent");
 
@@ -78,31 +73,23 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
     public Area alpha = new Area();
     public Area preview = new Area();
 
+    private final UIColorPickerRenderer renderer = new UIColorPickerRenderer();
+    private final Color hsv = new Color();
+    private final UIColorChannelBar channelBar;
+    private final UIIcon copyButton;
+    private final UIIcon pasteButton;
+    private final UIIcon favoriteButton;
+    private final Area hexHeaderArea = new Area();
+
     private boolean embedded;
     private int embeddedHeaderInset;
     private int dragging = -1;
     private Runnable gestureStarted;
     private Runnable gestureEnded;
-    private final Color hsv = new Color();
-    private final Color tempColor = new Color();
-    private final Color tempColor2 = new Color();
 
     public static void renderAlphaPreviewQuad(Batcher2D batcher, int x1, int y1, int x2, int y2, Color color)
     {
-        Matrix4f matrix4f = batcher.getContext().getMatrices().peek().getPositionMatrix();
-
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        RenderSystem.enableBlend();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
-
-        builder.vertex(matrix4f, x1, y1, 0F).color(color.r, color.g, color.b, 1);
-        builder.vertex(matrix4f, x1, y2, 0F).color(color.r, color.g, color.b, 1);
-        builder.vertex(matrix4f, x2, y1, 0F).color(color.r, color.g, color.b, 1);
-        builder.vertex(matrix4f, x2, y1, 0F).color(color.r, color.g, color.b, color.a);
-        builder.vertex(matrix4f, x1, y2, 0F).color(color.r, color.g, color.b, color.a);
-        builder.vertex(matrix4f, x2, y2, 0F).color(color.r, color.g, color.b, color.a);
-
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        UIColorPickerRenderer.renderAlphaPreviewQuad(batcher, x1, y1, x2, y2, color);
     }
 
     public UIColorPicker(Consumer<Integer> callback)
@@ -123,12 +110,25 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
         };
         this.input.context((menu) -> menu.action(Icons.FAVORITE, UIKeys.COLOR_CONTEXT_FAVORITES_ADD, () -> this.addToFavorites(this.color)));
 
-        this.recent = new UIColorPalette((color) ->
+        this.copyButton = new UIIcon(Icons.COPY, (b) -> Window.setClipboard(this.color.stringify(this.editAlpha)));
+        this.copyButton.tooltip(UIKeys.COLOR_COPY, Direction.TOP);
+
+        this.pasteButton = new UIIcon(Icons.PASTE, (b) -> this.pasteColorFromClipboard());
+        this.pasteButton.tooltip(UIKeys.COLOR_PASTE, Direction.TOP);
+
+        this.favoriteButton = new UIIcon(Icons.FAVORITE, (b) -> this.toggleCurrentFavorite());
+
+        this.channelBar = new UIColorChannelBar(
+            this::setMode,
+            this::applyChannelField,
+            this::applyAlphaField
+        );
+
+        this.recent = new UIColorPalette((c) ->
         {
-            this.setColor(color.getARGBColor());
+            this.setColor(c.getARGBColor());
             this.notifyColorChanged();
         }).colors(this.getRecentColors().getCurrentColors());
-
         this.recent.context((menu) ->
         {
             int index = this.recent.getIndex(this.getContext());
@@ -139,12 +139,11 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
             }
         });
 
-        this.favorite = new UIColorPalette((color) ->
+        this.favorite = new UIColorPalette((c) ->
         {
-            this.setColor(color.getARGBColor());
+            this.setColor(c.getARGBColor());
             this.notifyColorChanged();
         }).colors(BBSSettings.favoriteColors.getCurrentColors());
-
         this.favorite.context((menu) ->
         {
             int index = this.favorite.getIndex(this.getContext());
@@ -155,10 +154,17 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
             }
         });
 
-        this.eventPropagataion(EventPropagation.BLOCK_INSIDE).add(this.input, this.favorite, this.recent);
+        this.eventPropagataion(EventPropagation.BLOCK_INSIDE).add(
+            this.copyButton, this.pasteButton, this.favoriteButton,
+            this.channelBar.modeStrip, this.channelBar.channelBlock, this.input,
+            this.favorite, this.recent
+        );
+
+        this.setMode(ColorPickerMode.RGB);
+        this.updateFavoriteButton();
     }
 
-    /** Fits a permanent HSV field into its parent without popup dismissal or palette rows. */
+    /** Fits a permanent compact HSV field into its parent without popup chrome or palettes. */
     public UIColorPicker embedded()
     {
         return this.embedded(0);
@@ -168,14 +174,19 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
     {
         this.embedded = true;
         this.embeddedHeaderInset = Math.max(0, headerInset);
+        this.copyButton.setVisible(false);
+        this.pasteButton.setVisible(false);
+        this.favoriteButton.setVisible(false);
+        this.channelBar.setVisible(false, false);
+        this.input.setVisible(true);
         this.favorite.setVisible(false);
         this.recent.setVisible(false);
+
         return this;
     }
 
     /**
-     * Tells when a drag over the picker begins and when it is over, so that all that is written along the way can be one step of
-     * the history. Every start is followed by one end, also when the picker goes away in the middle of the drag.
+     * Tells when a drag over the picker begins and when it is over, so edits collapse into one undo step.
      */
     public UIColorPicker gesture(Runnable started, Runnable ended)
     {
@@ -189,59 +200,38 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
     {
         this.editAlpha = true;
         this.input.textbox.setLength(9);
+        this.channelBar.enableAlpha();
+        this.channelBar.sync(this.color, this.hsv);
 
         return this;
     }
 
+    public void setMode(ColorPickerMode mode)
+    {
+        this.channelBar.setMode(mode);
+
+        if (!this.embedded)
+        {
+            boolean hexMode = this.channelBar.getMode() == ColorPickerMode.HEX;
+
+            this.channelBar.setVisible(true, hexMode);
+            this.input.setVisible(hexMode);
+        }
+
+        this.channelBar.sync(this.color, this.hsv);
+        this.resize();
+    }
+
     public void updateField()
     {
-        if (this.input.isFocused())
+        this.channelBar.sync(this.color, this.hsv);
+
+        if (!this.input.isFocused())
         {
-            return;
+            this.syncHexInputAfterEdit();
         }
 
-        this.syncHexInputAfterEdit();
-    }
-
-    private void syncHexInputAfterEdit()
-    {
-        this.input.setText(this.color.stringify(this.editAlpha));
-    }
-
-    private void applyColorFromHexInput(String string)
-    {
-        if (!this.isCompleteHexColorInput(string))
-        {
-            return;
-        }
-
-        this.setValue(Colors.parse(string));
-        this.notifyColorChanged();
-    }
-
-    private boolean isCompleteHexColorInput(String raw)
-    {
-        if (raw == null)
-        {
-            return false;
-        }
-
-        String t = raw.trim();
-
-        if (t.startsWith("#"))
-        {
-            t = t.substring(1);
-        }
-
-        return t.length() == 6 || t.length() == 8;
-    }
-
-    protected void callback()
-    {
-        if (this.callback != null)
-        {
-            this.callback.accept(this.editAlpha ? this.color.getARGBColor() : this.color.getRGBColor());
-        }
+        this.updateFavoriteButton();
     }
 
     public void setColor(int color)
@@ -259,6 +249,58 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
     public void setup(int x, int y)
     {
         this.xy(x, y);
+    }
+
+    public void renderRect(Batcher2D batcher, int x1, int y1, int x2, int y2)
+    {
+        UIColorPickerRenderer.renderRect(batcher, this.color, this.editAlpha, x1, y1, x2, y2);
+    }
+
+    protected void callback()
+    {
+        if (this.callback != null)
+        {
+            this.callback.accept(this.editAlpha ? this.color.getARGBColor() : this.color.getRGBColor());
+        }
+    }
+
+    private void applyChannelField(int channel, float value)
+    {
+        ColorChannelMath.applyChannel(this.color, this.hsv, this.channelBar.getMode(), channel, value);
+        this.notifyColorChanged();
+    }
+
+    private void applyAlphaField(float value)
+    {
+        ColorChannelMath.applyAlpha(this.color, this.hsv, this.channelBar.getMode(), value);
+        this.notifyColorChanged();
+    }
+
+    private void syncHexInputAfterEdit()
+    {
+        this.input.setText(this.color.stringify(this.editAlpha));
+    }
+
+    private void applyColorFromHexInput(String string)
+    {
+        if (!ColorChannelMath.isCompleteHex(string))
+        {
+            return;
+        }
+
+        this.setValue(Colors.parse(string));
+        this.notifyColorChanged();
+    }
+
+    private void pasteColorFromClipboard()
+    {
+        Integer parsed = ColorChannelMath.tryParseHex(Window.getClipboard());
+
+        if (parsed != null)
+        {
+            this.setColor(parsed);
+            this.notifyColorChanged();
+        }
     }
 
     private void notifyColorChanged()
@@ -284,7 +326,46 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
         return BBSSettings.recentColors == null ? RECENT_COLORS_FALLBACK : BBSSettings.recentColors;
     }
 
-    /* Managing recent and favorite colors */
+    private int findFavoriteIndex(Color target)
+    {
+        List<Color> colors = BBSSettings.favoriteColors.getCurrentColors();
+        int argb = target.getARGBColor();
+
+        for (int i = 0; i < colors.size(); i++)
+        {
+            if (colors.get(i).getARGBColor() == argb)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private void toggleCurrentFavorite()
+    {
+        int existing = this.findFavoriteIndex(this.color);
+
+        if (existing >= 0)
+        {
+            this.removeFromFavorites(existing);
+        }
+        else
+        {
+            this.addToFavorites(this.color);
+        }
+    }
+
+    private void updateFavoriteButton()
+    {
+        boolean favored = this.findFavoriteIndex(this.color) >= 0;
+
+        this.favoriteButton.iconColor(favored ? STAR_ACTIVE_COLOR : Colors.WHITE);
+        this.favoriteButton.tooltip(
+            favored ? UIKeys.COLOR_CONTEXT_FAVORITES_REMOVE : UIKeys.COLOR_CONTEXT_FAVORITES_ADD,
+            Direction.TOP
+        );
+    }
 
     private void addToRecent()
     {
@@ -294,12 +375,14 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
     private void addToFavorites(Color color)
     {
         BBSSettings.favoriteColors.addColor(color);
+        this.updateFavoriteButton();
         this.resize();
     }
 
     private void removeFromFavorites(int index)
     {
         BBSSettings.favoriteColors.remove(index);
+        this.updateFavoriteButton();
         this.resize();
     }
 
@@ -309,16 +392,16 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
         this.addToRecent();
     }
 
-    /* GuiElement overrides */
-
     @Override
     public void resize()
     {
         if (this.embedded)
         {
             this.resizeEmbedded();
+
             return;
         }
+
         PickerLayout layout = this.createLayout();
 
         this.w(layout.width);
@@ -332,6 +415,10 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
         this.afterResizeApplied();
         this.applyLayout(layout);
 
+        this.copyButton.resize();
+        this.pasteButton.resize();
+        this.favoriteButton.resize();
+        this.channelBar.resize();
         this.input.resize();
         this.favorite.resize();
         this.recent.resize();
@@ -348,16 +435,20 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
         {
             this.resizer.apply(this.area);
         }
+
         this.afterResizeApplied();
+
         int width = Math.max(1, this.area.w - 10);
         int height = Math.max(1, this.area.h - 35);
         int sliders = this.editAlpha ? 30 : 14;
+
         this.input.set(this.area.x + 5 + this.embeddedHeaderInset, this.area.y + 4, Math.max(1, width - 26 - this.embeddedHeaderInset), 20);
         this.preview.set(this.area.ex() - 25, this.area.y + 4, 20, 20);
         this.picker.set(this.area.x + 5, this.area.y + 30, Math.max(1, width - sliders), height);
         this.hue.set(this.picker.ex() + 4, this.picker.y, 10, height);
         this.alpha.set(this.editAlpha ? this.hue.ex() + 4 : 0, this.picker.y, this.editAlpha ? 10 : 0, height);
         this.input.resize();
+
         if (this.resizer != null)
         {
             this.resizer.postApply(this.area);
@@ -369,90 +460,80 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
         PickerLayout layout = new PickerLayout();
 
         layout.hsv = this.isHsvPicker();
-        layout.width = layout.hsv ? this.getHsvWidth() : DEFAULT_WIDTH;
-        layout.paletteWidth = layout.width - POPUP_PADDING * 2;
-        layout.favoriteHeight = this.favorite.colors.isEmpty() ? 0 : this.favorite.getHeight(layout.paletteWidth);
-        layout.recentHeight = this.recent.colors.isEmpty() ? 0 : this.recent.getHeight(layout.paletteWidth);
-        layout.contentY = HEADER_HEIGHT;
-        layout.paletteY = layout.contentY + (layout.hsv ? HSV_PICKER_SIZE + HSV_SECTION_GAP : RGB_SLIDER_HEIGHT + RGB_SECTION_GAP);
-        layout.height = layout.paletteY;
+        layout.width = POPUP_WIDTH;
+        layout.innerWidth = layout.width - POPUP_PADDING * 2;
+        layout.fieldY = FIELD_TOP;
+        layout.fieldHeight = layout.hsv ? HSV_HEIGHT : RGB_SLIDER_HEIGHT;
+        layout.modeY = layout.fieldY + layout.fieldHeight + SECTION_GAP;
+        layout.controlsY = layout.modeY + UIColorChannelBar.MODE_BAR_HEIGHT + 4;
+        layout.controlsHeight = this.channelBar.getControlsHeight();
+
+        int cursorY = layout.controlsY + layout.controlsHeight + SECTION_GAP;
+
+        layout.favoriteHeight = this.favorite.colors.isEmpty() ? 0 : this.favorite.getHeight(layout.innerWidth);
+        layout.recentHeight = this.recent.colors.isEmpty() ? 0 : this.recent.getHeight(layout.innerWidth);
 
         if (layout.favoriteHeight > 0)
         {
-            layout.height += layout.favoriteHeight;
-        }
-
-        if (layout.favoriteHeight > 0 && layout.recentHeight > 0)
-        {
-            layout.height += PALETTE_GAP;
+            layout.favoriteY = cursorY + PALETTE_LABEL_HEIGHT;
+            cursorY = layout.favoriteY + layout.favoriteHeight + PALETTE_GAP;
         }
 
         if (layout.recentHeight > 0)
         {
-            layout.height += layout.recentHeight + WINDOW_BOTTOM_GAP;
+            layout.recentY = cursorY + PALETTE_LABEL_HEIGHT;
+            cursorY = layout.recentY + layout.recentHeight + POPUP_PADDING;
         }
-        else if (layout.favoriteHeight > 0)
+        else
         {
-            layout.height += PALETTE_GAP;
+            cursorY = Math.max(cursorY, layout.controlsY + layout.controlsHeight + POPUP_PADDING);
         }
+
+        layout.height = cursorY;
 
         return layout;
     }
 
     private void applyLayout(PickerLayout layout)
     {
-        int contentX = this.area.x + POPUP_PADDING;
-        int contentY = this.area.y + layout.contentY;
-        int previewX = this.area.ex() - POPUP_PADDING - PREVIEW_SIZE;
+        int x = this.area.x + POPUP_PADDING;
+        int y = this.area.y + POPUP_PADDING;
+        int right = this.area.ex() - POPUP_PADDING;
 
-        this.preview.set(previewX, this.area.y + POPUP_PADDING, PREVIEW_SIZE, PREVIEW_SIZE);
-        this.input.set(contentX, this.area.y + POPUP_PADDING, layout.paletteWidth - PREVIEW_SIZE - POPUP_PADDING, INPUT_HEIGHT);
+        this.preview.set(x, y, HEADER_HEIGHT, HEADER_HEIGHT);
+        this.favoriteButton.set(right - 20, y, 20, HEADER_HEIGHT);
+        this.pasteButton.set(right - 42, y, 20, HEADER_HEIGHT);
+        this.copyButton.set(right - 64, y, 20, HEADER_HEIGHT);
+        this.hexHeaderArea.set(this.preview.ex() + 6, y, Math.max(1, this.copyButton.area.x - this.preview.ex() - 10), HEADER_HEIGHT);
 
         if (layout.hsv)
         {
-            this.layoutHsv(contentX, contentY);
+            int sliders = HSV_SLIDER_GAP + HSV_SLIDER_WIDTH + (this.editAlpha ? HSV_SLIDER_GAP + HSV_SLIDER_WIDTH : 0);
+            int squareW = Math.max(40, layout.innerWidth - sliders);
+
+            this.picker.set(x, this.area.y + layout.fieldY, squareW, layout.fieldHeight);
+            this.hue.set(this.picker.ex() + HSV_SLIDER_GAP, this.picker.y, HSV_SLIDER_WIDTH, layout.fieldHeight);
+            this.alpha.set(this.editAlpha ? this.hue.ex() + HSV_SLIDER_GAP : 0, this.picker.y, this.editAlpha ? HSV_SLIDER_WIDTH : 0, layout.fieldHeight);
+            this.red.set(0, 0, 0, 0);
+            this.green.set(0, 0, 0, 0);
+            this.blue.set(0, 0, 0, 0);
         }
         else
         {
-            this.layoutRgb(contentX, contentY, layout.paletteWidth);
+            this.layoutRgb(x, this.area.y + layout.fieldY, layout.innerWidth, layout.fieldHeight);
         }
 
-        this.favorite.set(contentX, this.area.y + layout.paletteY, layout.paletteWidth, layout.favoriteHeight);
-
-        if (layout.favoriteHeight > 0 && layout.recentHeight > 0)
-        {
-            this.recent.set(contentX, this.favorite.area.ey() + PALETTE_GAP, layout.paletteWidth, layout.recentHeight);
-        }
-        else
-        {
-            this.recent.set(contentX, this.area.y + layout.paletteY, layout.paletteWidth, layout.recentHeight);
-        }
+        this.channelBar.layout(x, this.area.y + layout.modeY, this.area.y + layout.controlsY, layout.innerWidth);
+        this.input.set(x, this.area.y + layout.controlsY, layout.innerWidth, UIColorChannelBar.INPUT_HEIGHT);
+        this.favorite.set(x, this.area.y + layout.favoriteY, layout.innerWidth, layout.favoriteHeight);
+        this.recent.set(x, this.area.y + layout.recentY, layout.innerWidth, layout.recentHeight);
     }
 
-    private void layoutHsv(int x, int y)
-    {
-        this.picker.set(x, y, HSV_PICKER_SIZE, HSV_PICKER_SIZE);
-        this.hue.set(this.picker.ex() + HSV_SLIDER_GAP, y, HSV_SLIDER_WIDTH, HSV_PICKER_SIZE);
-
-        if (this.editAlpha)
-        {
-            this.alpha.set(this.hue.ex() + HSV_SLIDER_GAP, y, HSV_SLIDER_WIDTH, HSV_PICKER_SIZE);
-        }
-        else
-        {
-            this.alpha.set(0, 0, 0, 0);
-        }
-
-        this.red.set(0, 0, 0, 0);
-        this.green.set(0, 0, 0, 0);
-        this.blue.set(0, 0, 0, 0);
-    }
-
-    private void layoutRgb(int x, int y, int width)
+    private void layoutRgb(int x, int y, int width, int totalHeight)
     {
         int components = this.editAlpha ? 4 : 3;
-        int sliderHeight = RGB_SLIDER_HEIGHT / components;
-        int remainder = RGB_SLIDER_HEIGHT - sliderHeight * components;
+        int sliderHeight = totalHeight / components;
+        int remainder = totalHeight - sliderHeight * components;
 
         this.red.set(x, y, width, sliderHeight);
 
@@ -460,29 +541,17 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
         {
             this.green.set(x, y + sliderHeight, width, sliderHeight);
             this.blue.set(x, y + sliderHeight * 2, width, sliderHeight + remainder);
-            this.alpha.set(x, y + RGB_SLIDER_HEIGHT - sliderHeight, width, sliderHeight);
+            this.alpha.set(x, y + totalHeight - sliderHeight, width, sliderHeight);
         }
         else
         {
             this.green.set(x, y + sliderHeight, width, sliderHeight + remainder);
-            this.blue.set(x, y + RGB_SLIDER_HEIGHT - sliderHeight, width, sliderHeight);
+            this.blue.set(x, y + totalHeight - sliderHeight, width, sliderHeight);
             this.alpha.set(0, 0, 0, 0);
         }
 
         this.picker.set(0, 0, 0, 0);
         this.hue.set(0, 0, 0, 0);
-    }
-
-    private int getHsvWidth()
-    {
-        int width = POPUP_PADDING * 2 + HSV_PICKER_SIZE + HSV_SLIDER_GAP + HSV_SLIDER_WIDTH;
-
-        if (this.editAlpha)
-        {
-            width += HSV_SLIDER_GAP + HSV_SLIDER_WIDTH;
-        }
-
-        return width;
     }
 
     private void stopDragging()
@@ -497,11 +566,9 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
         }
     }
 
-    /* An element above it was removed: onRemove only tells the one that is taken out */
     @Override
     public void onAddedToTree(UIElement element)
-    {
-    }
+    {}
 
     @Override
     public void onRemovedFromTree(UIElement element)
@@ -520,6 +587,14 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
     @Override
     public boolean subMouseClicked(UIContext context)
     {
+        if (!this.embedded && context.mouseButton == 0 && this.hexHeaderArea.isInside(context))
+        {
+            this.setMode(ColorPickerMode.HEX);
+            context.focus(this.input);
+
+            return true;
+        }
+
         if (this.beginDragging(context))
         {
             if (this.gestureStarted != null)
@@ -566,18 +641,32 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
 
         if (!this.embedded)
         {
-            this.area.render(context.batcher, Colors.LIGHTEST_GRAY);
+            UIColorPickerRenderer.renderPopupSurface(context, this.area);
+            context.batcher.box(
+                this.area.x + POPUP_PADDING,
+                this.area.y + DIVIDER_Y,
+                this.area.ex() - POPUP_PADDING,
+                this.area.y + DIVIDER_Y + 1,
+                0x26ffffff
+            );
+
+            String hex = this.color.stringify(this.editAlpha).toUpperCase();
+            int textY = this.hexHeaderArea.my() - context.batcher.getFont().getHeight() / 2;
+            int hexColor = this.hexHeaderArea.isInside(context) ? Colors.HIGHLIGHT : Colors.WHITE;
+
+            context.batcher.textShadow(hex, this.hexHeaderArea.x, textY, hexColor);
         }
+
         this.renderRect(context.batcher, this.preview.x, this.preview.y, this.preview.ex(), this.preview.ey());
         context.batcher.outline(this.preview.x, this.preview.y, this.preview.ex(), this.preview.ey(), Colors.A25);
 
         if (this.isHsvPicker())
         {
-            this.renderHsv(context);
+            this.renderer.renderHsv(context.batcher, this.picker, this.hue, this.alpha, this.hsv, this.editAlpha);
         }
         else
         {
-            this.renderRgb(context);
+            this.renderer.renderRgb(context.batcher, this.red, this.green, this.blue, this.alpha, this.color, this.editAlpha);
         }
 
         if (!this.embedded)
@@ -656,41 +745,31 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
 
         if (this.isHsvPicker())
         {
-            this.handleHsvDragging(context);
+            if (this.dragging == DRAG_HSV_PICKER)
+            {
+                this.hsv.g = MathUtils.clamp((context.mouseX - this.picker.x) / (float) this.picker.w, 0F, 1F);
+                this.hsv.b = 1F - MathUtils.clamp((context.mouseY - this.picker.y) / (float) this.picker.h, 0F, 1F);
+            }
+            else if (this.dragging == DRAG_HUE)
+            {
+                this.hsv.r = MathUtils.clamp((context.mouseY - this.hue.y) / (float) this.hue.h, 0F, 1F);
+            }
+            else if (this.dragging == DRAG_HSV_ALPHA && this.editAlpha)
+            {
+                this.hsv.a = 1F - MathUtils.clamp((context.mouseY - this.alpha.y) / (float) this.alpha.h, 0F, 1F);
+            }
+
+            this.syncColorFromHsv();
+            this.notifyColorChanged();
         }
         else
         {
-            this.handleRgbDragging(context);
-        }
-    }
+            float factor = (context.mouseX - (this.red.x + 7)) / (float) (this.red.w - 14);
 
-    private void handleHsvDragging(UIContext context)
-    {
-        if (this.dragging == DRAG_HSV_PICKER)
-        {
-            this.hsv.g = MathUtils.clamp((context.mouseX - this.picker.x) / (float) this.picker.w, 0F, 1F);
-            this.hsv.b = 1F - MathUtils.clamp((context.mouseY - this.picker.y) / (float) this.picker.h, 0F, 1F);
+            this.color.set(MathUtils.clamp(factor, 0F, 1F), this.dragging);
+            this.syncHsvFromColor();
+            this.notifyColorChanged();
         }
-        else if (this.dragging == DRAG_HUE)
-        {
-            this.hsv.r = MathUtils.clamp((context.mouseY - this.hue.y) / (float) this.hue.h, 0F, 1F);
-        }
-        else if (this.dragging == DRAG_HSV_ALPHA && this.editAlpha)
-        {
-            this.hsv.a = 1F - MathUtils.clamp((context.mouseY - this.alpha.y) / (float) this.alpha.h, 0F, 1F);
-        }
-
-        this.syncColorFromHsv();
-        this.notifyColorChanged();
-    }
-
-    private void handleRgbDragging(UIContext context)
-    {
-        float factor = (context.mouseX - (this.red.x + 7)) / (float) (this.red.w - 14);
-
-        this.color.set(MathUtils.clamp(factor, 0, 1), this.dragging);
-        this.syncHsvFromColor();
-        this.notifyColorChanged();
     }
 
     private boolean isHsvPicker()
@@ -698,151 +777,33 @@ public class UIColorPicker extends UIElement implements IUITreeEventListener
         return this.embedded || BBSSettings.hsvColorPicker.get();
     }
 
-    private void renderHsv(UIContext context)
-    {
-        this.renderSliderBackdrop(context.batcher, this.picker, this.editAlpha ? this.alpha.ex() : this.hue.ex());
-        this.renderHsvSquare(context.batcher);
-        this.renderHueSlider(context.batcher);
-
-        if (this.editAlpha)
-        {
-            this.renderAlphaSlider(context.batcher);
-        }
-
-        context.batcher.outline(this.picker.x, this.picker.y, this.picker.ex(), this.picker.ey(), Colors.A25);
-        context.batcher.outline(this.hue.x, this.hue.y, this.hue.ex(), this.hue.ey(), Colors.A25);
-
-        if (this.editAlpha)
-        {
-            context.batcher.outline(this.alpha.x, this.alpha.y, this.alpha.ex(), this.alpha.ey(), Colors.A25);
-        }
-
-        this.renderSquareMarker(context.batcher, this.picker.x + (int) ((this.picker.w - 1) * this.hsv.g), this.picker.y + (int) ((this.picker.h - 1) * (1F - this.hsv.b)));
-        this.renderMarker(context.batcher, this.hue.mx(), this.hue.y + (int) ((this.hue.h - 1) * this.hsv.r));
-
-        if (this.editAlpha)
-        {
-            this.renderMarker(context.batcher, this.alpha.mx(), this.alpha.y + (int) ((this.alpha.h - 1) * (1F - this.hsv.a)));
-        }
-    }
-
-    private void renderRgb(UIContext context)
-    {
-        if (this.editAlpha)
-        {
-            context.batcher.iconArea(Icons.CHECKBOARD, this.alpha.x, this.red.y, this.alpha.w, this.alpha.ey() - this.red.y);
-        }
-
-        this.renderRgbSlider(context.batcher, this.red, this.tempColor.copy(this.color).set(0F, DRAG_RGB_RED).getARGBColor(), this.tempColor2.copy(this.color).set(1F, DRAG_RGB_RED).getARGBColor());
-        this.renderRgbSlider(context.batcher, this.green, this.tempColor.copy(this.color).set(0F, DRAG_RGB_GREEN).getARGBColor(), this.tempColor2.copy(this.color).set(1F, DRAG_RGB_GREEN).getARGBColor());
-        this.renderRgbSlider(context.batcher, this.blue, this.tempColor.copy(this.color).set(0F, DRAG_RGB_BLUE).getARGBColor(), this.tempColor2.copy(this.color).set(1F, DRAG_RGB_BLUE).getARGBColor());
-
-        if (this.editAlpha)
-        {
-            this.renderRgbSlider(context.batcher, this.alpha, this.tempColor.copy(this.color).set(0F, DRAG_RGB_ALPHA).getARGBColor(), this.tempColor2.copy(this.color).set(1F, DRAG_RGB_ALPHA).getARGBColor());
-        }
-
-        context.batcher.outline(this.red.x, this.red.y, this.red.ex(), this.editAlpha ? this.alpha.ey() : this.blue.ey(), Colors.A25);
-
-        this.renderMarker(context.batcher, this.red.x + 7 + (int) ((this.red.w - 14) * this.color.r), this.red.my());
-        this.renderMarker(context.batcher, this.green.x + 7 + (int) ((this.green.w - 14) * this.color.g), this.green.my());
-        this.renderMarker(context.batcher, this.blue.x + 7 + (int) ((this.blue.w - 14) * this.color.b), this.blue.my());
-
-        if (this.editAlpha)
-        {
-            this.renderMarker(context.batcher, this.alpha.x + 7 + (int) ((this.alpha.w - 14) * this.color.a), this.alpha.my());
-        }
-    }
-
     private void renderPaletteLabels(UIContext context)
     {
         if (!this.favorite.colors.isEmpty())
         {
-            context.batcher.text(UIKeys.COLOR_FAVORITE.get(), this.favorite.area.x, this.favorite.area.y - 10, Colors.GRAY);
+            context.batcher.text(UIKeys.COLOR_FAVORITE.get(), this.favorite.area.x, this.favorite.area.y - 10, Colors.LIGHTEST_GRAY);
         }
 
         if (!this.recent.colors.isEmpty())
         {
-            context.batcher.text(UIKeys.COLOR_RECENT.get(), this.recent.area.x, this.recent.area.y - 10, Colors.GRAY);
+            context.batcher.text(UIKeys.COLOR_RECENT.get(), this.recent.area.x, this.recent.area.y - 10, Colors.LIGHTEST_GRAY);
         }
     }
 
-    private void renderHsvSquare(Batcher2D batcher)
-    {
-        int hueColor = Colors.HSVtoRGB(this.tempColor, this.hsv.r, 1F, 1F).getARGBColor();
-
-        batcher.gradientHBox(this.picker.x, this.picker.y, this.picker.ex(), this.picker.ey(), Colors.WHITE, hueColor);
-        batcher.gradientVBox(this.picker.x, this.picker.y, this.picker.ex(), this.picker.ey(), 0x00000000, Colors.A100);
-    }
-
-    private void renderHueSlider(Batcher2D batcher)
-    {
-        for (int i = 0; i < 6; i++)
-        {
-            float a = i / 6F;
-            float b = (i + 1) / 6F;
-            int top = Colors.HSVtoRGB(this.tempColor, a, 1F, 1F).getARGBColor();
-            int bottom = Colors.HSVtoRGB(this.tempColor2, b, 1F, 1F).getARGBColor();
-
-            batcher.gradientVBox(this.hue.x, this.hue.y + this.hue.h * a, this.hue.ex(), this.hue.y + this.hue.h * b, top, bottom);
-        }
-    }
-
-    private void renderAlphaSlider(Batcher2D batcher)
-    {
-        int opaque = Colors.HSVtoRGB(this.tempColor, this.hsv.r, this.hsv.g, this.hsv.b).getARGBColor();
-
-        this.tempColor2.copy(this.tempColor).a = 0F;
-
-        batcher.iconArea(Icons.CHECKBOARD, this.alpha.x, this.alpha.y, this.alpha.w, this.alpha.h);
-        batcher.gradientVBox(this.alpha.x, this.alpha.y, this.alpha.ex(), this.alpha.ey(), opaque, this.tempColor2.getARGBColor());
-    }
-
-    private void renderRgbSlider(Batcher2D batcher, Area area, int left, int right)
-    {
-        batcher.gradientHBox(area.x, area.y, area.ex(), area.ey(), left, right);
-    }
-
-    private void renderSliderBackdrop(Batcher2D batcher, Area picker, int right)
-    {
-        batcher.box(picker.x - 1, picker.y - 1, right + 1, picker.ey() + 1, Colors.A6);
-    }
-
-    public void renderRect(Batcher2D batcher, int x1, int y1, int x2, int y2)
-    {
-        if (this.editAlpha)
-        {
-            batcher.iconArea(Icons.CHECKBOARD, x1, y1, x2 - x1, y2 - y1);
-            renderAlphaPreviewQuad(batcher, x1, y1, x2, y2, this.color);
-        }
-        else
-        {
-            batcher.box(x1, y1, x2, y2, this.color.getARGBColor());
-        }
-    }
-
-    private void renderMarker(Batcher2D batcher, int x, int y)
-    {
-        batcher.box(x - 4, y - 4, x + 4, y + 4, Colors.A100);
-        batcher.box(x - 3, y - 3, x + 3, y + 3, Colors.WHITE);
-        batcher.box(x - 2, y - 2, x + 2, y + 2, Colors.LIGHTEST_GRAY);
-    }
-
-    private void renderSquareMarker(Batcher2D batcher, int x, int y)
-    {
-        batcher.outlineCenter(x, y, 4, Colors.A100);
-        batcher.outlineCenter(x, y, 3, Colors.WHITE);
-    }
-
-    private static class PickerLayout
+    private static final class PickerLayout
     {
         public boolean hsv;
         public int width;
         public int height;
-        public int paletteWidth;
-        public int contentY;
-        public int paletteY;
-        public int recentHeight;
+        public int innerWidth;
+        public int fieldY;
+        public int fieldHeight;
+        public int modeY;
+        public int controlsY;
+        public int controlsHeight;
+        public int favoriteY;
         public int favoriteHeight;
+        public int recentY;
+        public int recentHeight;
     }
 }

@@ -1,6 +1,7 @@
 # Modifiers track fold unify — blueprint
 
 **Status:** Landed (fold = package UI; always multi-track / `expanded/` bank).  
+**Since phase R3 of the modifiers audit (2026-12-04):** `ModifierKeyframeBank`, the active banks and `ensureExpandedBank` are gone; every path is built under `expanded/` and a save that still has `compact/` channels is moved when it is read (see `modifiers-audit.md`, section 9). The mentions below are history.  
 **Product:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (track header / fold).  
 **Related:** [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md) §3.1 / §5.4–5.5.
 

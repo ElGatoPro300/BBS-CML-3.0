@@ -66,6 +66,7 @@
     "key.bbs.demorph": "برگشت به حالت اول",
     "key.bbs.item_editor": "ویرایشگر آیتم",
     "key.bbs.open_morphing": "منوی مورف",
+    "key.bbs.open_quick_replays": "ری‌پلی‌های سریع",
     "key.bbs.open_replays": "باز کردن ری‌پلی‌های فعال",
     "key.bbs.pause_film": "توقف فیلم",
     "key.bbs.play_film": "پخش فیلم",
@@ -73,5 +74,6 @@
     "key.bbs.record_replay": "ضبط ری‌پلی فعلی",
     "key.bbs.record_video": "ضبط ویدیو",
     "key.bbs.teleport": "تلپورت به ری‌پلی",
+    "key.bbs.toggle_replay_hud": "نمایش/مخفی HUD ری‌پلی",
     "key.bbs.zoom": "زوم (تفنگ BBS)"
 }

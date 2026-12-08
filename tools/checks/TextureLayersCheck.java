@@ -1,18 +1,15 @@
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
-import mchorse.bbs_mod.utils.keyframes.texture.TextureTransition;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.BBSAddonMod;
 import mchorse.bbs_mod.api.Subscribe;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.graphics.texture.TextureManager;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -26,8 +23,10 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureComposition;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureLayer;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTransition;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -427,8 +426,7 @@ public class TextureLayersCheck implements BBSAddonMod
     private static void key(ModifierKeyframeMaps maps, OverlayTextureModifier overlay, String trackId, Link link)
     {
         String id = overlay.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
-        KeyframeChannel<Link> channel = (KeyframeChannel<Link>) maps.getOrCreate(OverlayTextureTracks.pathOf(id, bank, trackId), KeyframeFactories.LINK);
+        KeyframeChannel<Link> channel = (KeyframeChannel<Link>) maps.getOrCreate(OverlayTextureTracks.pathOf(id, trackId), KeyframeFactories.LINK);
 
         channel.insert(0F, link);
     }

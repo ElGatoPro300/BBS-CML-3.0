@@ -6,9 +6,11 @@ public final class TextureTweenMask
     public static final float PIXEL_DISSOLVE_BAND = 0.08F;
     public static final float DISSIPATION_BAND = 0.12F;
     public static final float MIN_DISSIPATION_BAND = 0.0005F;
+    /** Normal half width of the glow along the edge of a dissipation. It does not narrow with the edge hardness. */
+    public static final float DISSIPATION_FLASH_BAND = 0.12F;
 
-    private static final float MAX_DIST_2D = 1.4142135F;
-    private static final float MAX_DIST_3D = 1.7320508F;
+    /* Below this share of the band the glow is over, so rounding does not leave a solid glow at the ends of a tween */
+    private static final float MIN_FLASH_RAMP = 0.0001F;
 
     private TextureTweenMask()
     {}
@@ -19,7 +21,54 @@ public final class TextureTweenMask
         return Math.max(MIN_DISSIPATION_BAND, DISSIPATION_BAND * (1F - style.edgeHardness()));
     }
 
-    public static float computeDissipationLocalT(
+    /** @return how far a pixel has crossed the edge of the dissipation, from 0 to 1 */
+    public static float dissipationLocalT(float signed, TextureTweenStyle style)
+    {
+        float band = dissipationBand(style);
+
+        return clamp01((signed + band) / (band * 2F));
+    }
+
+    /** @return the half width of the glow of a dissipation */
+    public static float dissipationFlashBand(TextureTweenStyle style)
+    {
+        return DISSIPATION_FLASH_BAND * style.flashWidth();
+    }
+
+    /** @return the weight of the glow at a signed distance to the edge: full on it, none past {@link #dissipationFlashBand} */
+    public static float dissipationFlashWeight(float signed, TextureTweenStyle style)
+    {
+        return flashWeightAt(Math.abs(signed), dissipationFlashBand(style), style);
+    }
+
+    /** @return the weight of the glow of a pixel dissolve at a distance to its threshold */
+    public static float dissolveFlashWeight(float distance, TextureTweenStyle style)
+    {
+        return flashWeightAt(distance, PIXEL_DISSOLVE_BAND * style.flashWidth(), style);
+    }
+
+    /** A ramp from the edge to the end of the band, which the flash hardness steepens into a solid stripe. */
+    private static float flashWeightAt(float distance, float band, TextureTweenStyle style)
+    {
+        if (band <= 0F)
+        {
+            return 0F;
+        }
+
+        float ramp = 1F - distance / band;
+
+        if (ramp <= MIN_FLASH_RAMP)
+        {
+            return 0F;
+        }
+
+        float soft = 1F - style.flashHardness();
+
+        return soft <= 0F ? 1F : clamp01(ramp / soft);
+    }
+
+    /** @return how far the wave is past a pixel (negative while it has not reached it), in the units of the activation */
+    public static float computeDissipationSigned(
         int x,
         int y,
         int width,
@@ -51,11 +100,11 @@ public final class TextureTweenMask
             }
         }
 
-        float band = dissipationBand(style);
-        float wavePosition = clamp01(progress) * (1F + 2F * band) - band;
-        float signed = wavePosition - activation;
+        /* The wave starts and ends far enough that neither the edge nor its glow shows at progress 0 and 1 */
+        float margin = style.flash() ? Math.max(dissipationFlashBand(style), dissipationBand(style)) : dissipationBand(style);
+        float wavePosition = clamp01(progress) * (1F + 2F * margin) - margin;
 
-        return clamp01((signed + band) / (band * 2F));
+        return wavePosition - activation;
     }
 
     /** When the wave reaches a block, from 0 to 1. */
@@ -71,19 +120,7 @@ public final class TextureTweenMask
     )
     {
         int blockSize = style.blockSize();
-        float reach = coordinates instanceof DissipationActivations wave ? wave.reach() : 0F;
-        float normalizedDistance = computeNormalizedDistance(
-            sampleX,
-            sampleY,
-            width,
-            height,
-            style.originX(),
-            style.originY(),
-            style.originZ(),
-            coordinates,
-            use3D,
-            reach
-        );
+        float normalizedDistance = computeNormalizedDistance(sampleX, sampleY, width, height, style, coordinates, use3D);
         float jitter = (blockNoise(sampleX / blockSize, sampleY / blockSize, seed) - 0.5F) * 0.14F;
         float activation = clamp01(normalizedDistance * 0.88F + jitter);
 
@@ -125,16 +162,13 @@ public final class TextureTweenMask
         if (mode == TextureTweenMode.PIXEL_DISSOLVE)
         {
             float threshold = computePixelDissolveThreshold(x, y, style, seed);
-            float edgeDistance = Math.abs(clampedProgress - threshold);
 
-            return edgeDistance < PIXEL_DISSOLVE_BAND ? 1F - edgeDistance / PIXEL_DISSOLVE_BAND : 0F;
+            return dissolveFlashWeight(Math.abs(clampedProgress - threshold), style);
         }
 
         if (mode == TextureTweenMode.DISSIPATION)
         {
-            float localT = computeDissipationLocalT(x, y, width, height, clampedProgress, style, seed, coordinates);
-
-            return localT > 0F && localT < 1F ? 1F - Math.abs(localT * 2F - 1F) : 0F;
+            return dissipationFlashWeight(computeDissipationSigned(x, y, width, height, clampedProgress, style, seed, coordinates), style);
         }
 
         return 0F;
@@ -173,7 +207,7 @@ public final class TextureTweenMask
                 return style.reverse() ? 1F : 0F;
             }
 
-            return computeDissipationLocalT(x, y, width, height, clampedProgress, style, seed, coordinates);
+            return dissipationLocalT(computeDissipationSigned(x, y, width, height, clampedProgress, style, seed, coordinates), style);
         }
 
         return clampedProgress >= 1F ? 1F : 0F;
@@ -196,33 +230,40 @@ public final class TextureTweenMask
         return Math.max(0F, Math.min(1F, value));
     }
 
+    /** The way from the origin to a block over the one the wave covers, as its shape measures both. */
     private static float computeNormalizedDistance(
         int sampleX,
         int sampleY,
         int width,
         int height,
-        float originX,
-        float originY,
-        float originZ,
+        TextureTweenStyle style,
         TextureCoordinates coordinates,
-        boolean use3D,
-        float reach
+        boolean use3D
     )
     {
+        DissipationActivations wave = coordinates instanceof DissipationActivations activations ? activations : null;
+        /* With no wave there is only the plane of the image, whose sides are the ones of the image */
+        float widthRatio = wave != null ? wave.widthRatio() : width / (float) Math.max(1, height);
+        float depthRatio = wave != null ? wave.depthRatio() : 1F;
+        float dx;
+        float dy;
+        float dz = 0F;
+
         if (use3D)
         {
-            float dx = coordinates.u(sampleX, sampleY) - originX;
-            float dy = coordinates.v(sampleX, sampleY) - originY;
-            float dz = coordinates.z(sampleX, sampleY) - originZ;
-
-            return (float) Math.sqrt(dx * dx + dy * dy + dz * dz) / (reach > 0F ? reach : MAX_DIST_3D);
+            dx = coordinates.u(sampleX, sampleY) - style.originX();
+            dy = coordinates.v(sampleX, sampleY) - style.originY();
+            dz = coordinates.z(sampleX, sampleY) - style.originZ();
+        }
+        else
+        {
+            dx = (width <= 1 ? 0.5F : (sampleX + 0.5F) / (float) width) - style.originX();
+            /* The rows of an image go down and an outline measures up; the other shapes are the same both ways */
+            dy = style.originY() - (height <= 1 ? 0.5F : (sampleY + 0.5F) / (float) height);
         }
 
-        float nx = width <= 1 ? 0.5F : (sampleX + 0.5F) / (float) width;
-        float ny = height <= 1 ? 0.5F : (sampleY + 0.5F) / (float) height;
-        float dx = nx - originX;
-        float dy = ny - originY;
+        float reach = wave != null && wave.reach() > 0F ? wave.reach() : style.distance(1F, 1F, use3D ? 1F : 0F, widthRatio, depthRatio);
 
-        return (float) Math.sqrt(dx * dx + dy * dy) / (reach > 0F ? reach : MAX_DIST_2D);
+        return style.distance(dx, dy, dz, widthRatio, depthRatio) / reach;
     }
 }

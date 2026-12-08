@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.morphing;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.IMorphProvider;
 import mchorse.bbs_mod.morphing.Morph;
@@ -20,17 +21,25 @@ import net.minecraft.client.MinecraftClient;
 public class UIMorphingPanel extends UIDashboardPanel
 {
     public UIFormPalette palette;
+    public UIIcon morph;
     public UIIcon demorph;
     public UIIcon fromMob;
     public UIMorphPreviewCard previewCard;
 
     private final MorphPreviewSession previewSession;
+    private boolean morphShown;
 
     public UIMorphingPanel(UIDashboard dashboard)
     {
         super(dashboard);
 
-        this.palette = new UIFormPalette(this::setForm);
+        this.palette = new UIFormPalette((form) ->
+        {
+            if (BBSSettings.morphingAutoMorph.get())
+            {
+                this.setForm(form);
+            }
+        });
         this.palette.updatable().cantExit();
         this.palette.full(this);
         this.palette.canModify();
@@ -38,6 +47,19 @@ public class UIMorphingPanel extends UIDashboardPanel
         this.previewCard = new UIMorphPreviewCard();
         this.previewSession = new MorphPreviewSession(this.previewCard);
         MorphPreviewLayout.mount(this.palette.list, this.previewCard);
+
+        /* Without auto morph the pick only selects: this button applies the form that is selected */
+        this.morph = new UIIcon(Icons.USER, (b) ->
+        {
+            Form form = this.palette.list.getSelected();
+
+            if (form != null)
+            {
+                this.setForm(form);
+            }
+        });
+        this.morph.tooltip(UIKeys.MORPHING_MORPH, Direction.BOTTOM);
+        this.morph.wh(18, 18);
 
         this.demorph = new UIIcon(Icons.POSE, (b) ->
         {
@@ -84,6 +106,35 @@ public class UIMorphingPanel extends UIDashboardPanel
         this.palette.setSelected(morph != null ? morph.getForm() : null);
 
         this.previewCard.reset();
+        this.syncMorphButton();
+    }
+
+    /** The morph button is there only while picking a form does not morph by itself. */
+    private void syncMorphButton()
+    {
+        boolean manual = !BBSSettings.morphingAutoMorph.get();
+
+        if (manual == this.morphShown)
+        {
+            return;
+        }
+
+        this.morphShown = manual;
+
+        if (manual)
+        {
+            this.palette.list.actions.add(this.morph);
+        }
+        else
+        {
+            this.morph.removeFromParent();
+        }
+
+        int count = this.palette.list.actions.getChildren().size();
+        int width = count * 18 + (count - 1) * 4;
+
+        this.palette.list.actions.x(1F, -(width + 6)).w(width);
+        this.palette.list.resize();
     }
 
     @Override
@@ -98,6 +149,7 @@ public class UIMorphingPanel extends UIDashboardPanel
     public void render(UIContext context)
     {
         this.previewCard.setVisible(!this.palette.editor.isEditing());
+        this.syncMorphButton();
 
         super.render(context);
     }

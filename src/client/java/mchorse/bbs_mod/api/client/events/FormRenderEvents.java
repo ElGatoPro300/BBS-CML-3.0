@@ -11,21 +11,55 @@ import net.fabricmc.fabric.api.event.EventFactory;
  */
 public class FormRenderEvents
 {
-    public static final Event<Render> BEFORE = EventFactory.createArrayBacked(Render.class, (listeners) -> (form, context) ->
+    /**
+     * Before the renderer of the form runs. The depth state and the culling a listener changes here (a flush of a vertex
+     * consumer ends its render layers with the depth test off) are put back before the form is drawn.
+     */
+    public static final Event<Render> BEFORE = EventFactory.createArrayBacked(Render.class, (listeners) ->
     {
-        for (Render listener : listeners)
+        beforeListened = listeners.length > 0;
+
+        return (form, context) ->
         {
-            listener.onFormRender(form, context);
-        }
+            for (Render listener : listeners)
+            {
+                listener.onFormRender(form, context);
+            }
+        };
     });
 
-    public static final Event<Render> AFTER = EventFactory.createArrayBacked(Render.class, (listeners) -> (form, context) ->
+    /**
+     * After the renderer of the form ran, even when it threw. Like {@link #BEFORE}, the depth state and the culling a
+     * listener changes here are put back before the next form is drawn.
+     */
+    public static final Event<Render> AFTER = EventFactory.createArrayBacked(Render.class, (listeners) ->
     {
-        for (Render listener : listeners)
+        afterListened = listeners.length > 0;
+
+        return (form, context) ->
         {
-            listener.onFormRender(form, context);
-        }
+            for (Render listener : listeners)
+            {
+                listener.onFormRender(form, context);
+            }
+        };
     });
+
+    /* Updated by the invoker factories each time the listeners change, so the draw only pays for its state guard when someone listens */
+    private static volatile boolean beforeListened;
+    private static volatile boolean afterListened;
+
+    /** Whether {@link #BEFORE} has any listener. */
+    public static boolean hasBeforeListeners()
+    {
+        return beforeListened;
+    }
+
+    /** Whether {@link #AFTER} has any listener. */
+    public static boolean hasAfterListeners()
+    {
+        return afterListened;
+    }
 
     public static interface Render
     {

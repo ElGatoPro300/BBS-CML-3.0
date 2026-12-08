@@ -8,7 +8,6 @@ import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -17,16 +16,16 @@ import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.OverlayTextureTracks;
-import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureMode;
+import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
-import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
-import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
-import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
+import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -38,6 +37,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.Arrays;
 
 import javax.imageio.ImageIO;
 
@@ -88,16 +88,14 @@ public class TextureTransitionCheck implements BBSAddonMod
         private KeyframeChannel<Link> track(OverlayTextureModifier modifier)
         {
             String id = modifier.instanceId.get();
-            ModifierKeyframeBank bank = this.maps.getActiveBank(id);
-
-            return (KeyframeChannel<Link>) this.maps.getOrCreate(OverlayTextureTracks.pathOf(id, bank, "self"), KeyframeFactories.LINK);
+            return (KeyframeChannel<Link>) this.maps.getOrCreate(OverlayTextureTracks.pathOf(id, "self"), KeyframeFactories.LINK);
         }
 
         @SuppressWarnings("unchecked")
         private void key(TransitionTextureModifier modifier, String param, float tick, float value)
         {
             String id = modifier.instanceId.get();
-            String path = ModifierKeyframePaths.path(id, this.maps.getActiveBank(id), param);
+            String path = ModifierKeyframePaths.path(id, param);
 
             ((KeyframeChannel<Float>) this.maps.getOrCreate(path, KeyframeFactories.FLOAT)).insert(tick, value);
         }
@@ -263,7 +261,7 @@ public class TextureTransitionCheck implements BBSAddonMod
         check(count(texels(setup.pass(15F)), GREEN) > changed, "and more of the second one as it goes");
 
         transition.reverse.set(true);
-        check(!java.util.Arrays.equals(forward, texels(setup.pass(10F))), "reversed, the blocks change in another order");
+        check(!Arrays.equals(forward, texels(setup.pass(10F))), "reversed, the blocks change in another order");
         transition.reverse.set(false);
 
         transition.blockSize.set((float) SIDE);
@@ -287,18 +285,17 @@ public class TextureTransitionCheck implements BBSAddonMod
         transition.mode.set((float) TransitionTextureMode.PIXEL_DISSOLVE.ordinal());
 
         String id = transition.instanceId.get();
-        ModifierKeyframeBank bank = setup.maps.getActiveBank(id);
         String formId = "bp/" + part.getUid() + "/self";
 
         for (String track : new String[] {"self", formId})
         {
-            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) setup.maps.getOrCreate(OverlayTextureTracks.pathOf(id, bank, track), KeyframeFactories.LINK);
+            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) setup.maps.getOrCreate(OverlayTextureTracks.pathOf(id, track), KeyframeFactories.LINK);
 
             channel.insert(0F, red);
             channel.insert(20F, green);
         }
 
-        ((KeyframeChannel<Float>) setup.maps.getOrCreate(ModifierKeyframePaths.blockTrackPath(id, bank, formId), KeyframeFactories.FLOAT)).insert(0F, (float) SIDE);
+        ((KeyframeChannel<Float>) setup.maps.getOrCreate(ModifierKeyframePaths.blockTrackPath(id, formId), KeyframeFactories.FLOAT)).insert(0F, (float) SIDE);
 
         int[] own = texels(setup.pass(10F));
         int[] parts = texels(child.texture.get());
@@ -344,11 +341,11 @@ public class TextureTransitionCheck implements BBSAddonMod
 
         transition.originX.set(0F);
         transition.originY.set(0F);
-        check(!java.util.Arrays.equals(replaced, texels(setup.pass(5F))), "the wave starts at the origin");
+        check(!Arrays.equals(replaced, texels(setup.pass(5F))), "the wave starts at the origin");
 
         transition.originX.set(0.5F);
         transition.originY.set(0.5F);
-        check(java.util.Arrays.equals(replaced, texels(setup.pass(5F))), "and the same origin makes the same wave");
+        check(Arrays.equals(replaced, texels(setup.pass(5F))), "and the same origin makes the same wave");
 
         transition.edgeHardness.set(0F);
 
@@ -376,11 +373,9 @@ public class TextureTransitionCheck implements BBSAddonMod
         transition.edgeHardness.set(1F);
 
         String id = transition.instanceId.get();
-        ModifierKeyframeBank bank = flat.maps.getActiveBank(id);
-
         for (String track : new String[] {"self", "bp/" + part.getUid() + "/self"})
         {
-            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) flat.maps.getOrCreate(OverlayTextureTracks.pathOf(id, bank, track), KeyframeFactories.LINK);
+            KeyframeChannel<Link> channel = (KeyframeChannel<Link>) flat.maps.getOrCreate(OverlayTextureTracks.pathOf(id, track), KeyframeFactories.LINK);
 
             channel.insert(0F, red);
             channel.insert(20F, green);
@@ -389,7 +384,7 @@ public class TextureTransitionCheck implements BBSAddonMod
         int[] plane = texels(flat.pass(5F));
         int[] surface = texels(model.texture.get());
 
-        check(count(surface, RED) > 0 && count(surface, GREEN) > 0 && !java.util.Arrays.equals(plane, surface), "a body part that is a model dissolves along its surface, a billboard along its image");
+        check(count(surface, RED) > 0 && count(surface, GREEN) > 0 && !Arrays.equals(plane, surface), "a body part that is a model dissolves along its surface, a billboard along its image");
     }
 
     private static void checkStack()
@@ -487,7 +482,7 @@ public class TextureTransitionCheck implements BBSAddonMod
         held.track(transition).insert(20F, green);
         held.key(transition, "mode", 0F, TransitionTextureMode.OFF.ordinal());
         held.key(transition, "mode", 20F, TransitionTextureMode.COLOR.ordinal());
-        ((KeyframeChannel<?>) held.maps.get(ModifierKeyframePaths.path(id, held.maps.getActiveBank(id), "mode"))).get(0).getInterpolation().setInterp(Interpolations.CONST);
+        ((KeyframeChannel<?>) held.maps.get(ModifierKeyframePaths.path(id, "mode"))).get(0).getInterpolation().setInterp(Interpolations.CONST);
         check(red.equals(held.pass(10F)), "with a constant interpolation the mode holds its value");
     }
 

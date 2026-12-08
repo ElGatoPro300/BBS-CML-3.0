@@ -23,6 +23,8 @@ public class MobForm extends Form implements IPosedForm
     public final ValuePose poseOverlay = new ValuePose("pose_overlay", new Pose());
 
     public final ValueColor color = new ValueColor("color", new Color(1F, 1F, 1F, 1F));
+    public final ValueFloat pbrNormalIntensity = new ValueFloat("pbr_normal_intensity", 1F, 0F, 4F);
+    public final ValueFloat pbrSpecularIntensity = new ValueFloat("pbr_specular_intensity", 1F, 0F, 4F);
 
     public final ValueBoolean mobAnimationEnabled = new ValueBoolean("mob_animation_enabled", false);
     public final ValueFloat mobWalkPosition = new ValueFloat("mob_walk_position", 0F);
@@ -61,6 +63,8 @@ public class MobForm extends Form implements IPosedForm
         this.add(this.pose);
         this.add(this.poseOverlay);
         this.add(this.color);
+        this.add(this.pbrNormalIntensity);
+        this.add(this.pbrSpecularIntensity);
         this.add(this.texture);
         this.add(this.slim);
         this.add(this.mobAnimationEnabled);

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
+import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 
 import net.minecraft.client.MinecraftClient;
@@ -64,6 +65,7 @@ public class SoftEntryRunner
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
 
+            SoftTransparencyEvents.ENTRY_DRAW.invoker().beforeEntryDraw(spec);
             entry.draw().run();
         }
         finally

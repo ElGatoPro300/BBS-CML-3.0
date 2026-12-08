@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
 import mchorse.bbs_mod.modifiers.math.FieldExpressionLiterals;
+import mchorse.bbs_mod.ui.framework.elements.input.text.highlighting.ISyntaxHighlighter;
+import mchorse.bbs_mod.ui.framework.elements.input.text.highlighting.SyntaxLine;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -18,6 +20,8 @@ final class TrackpadExpressionSupport
     private BooleanSupplier issue = () -> false;
     private BooleanSupplier bypass = () -> false;
     private String focusedText = "";
+    /* Colours of the expression shown in place; null draws it in one colour */
+    private SyntaxLine highlighted;
 
     TrackpadExpressionSupport(UITrackpad trackpad)
     {
@@ -33,6 +37,16 @@ final class TrackpadExpressionSupport
     void setBypass(BooleanSupplier bypass)
     {
         this.bypass = bypass;
+    }
+
+    void setHighlighter(ISyntaxHighlighter highlighter)
+    {
+        this.highlighted = highlighter == null ? null : new SyntaxLine(highlighter);
+    }
+
+    SyntaxLine getHighlighted()
+    {
+        return this.highlighted;
     }
 
     void setIssue(BooleanSupplier issue)

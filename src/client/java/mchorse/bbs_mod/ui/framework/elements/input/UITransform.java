@@ -476,7 +476,17 @@ public abstract class UITransform extends UIElement
         this.fillSetT(0, 0, 0);
         this.fillSetS(1, 1, 1);
         this.fillSetR(0, 0, 0);
-        this.fillSetP(0, 0, 0);
+
+        if (!this.isPivotLocked())
+        {
+            this.fillSetP(0, 0, 0);
+        }
+    }
+
+    /** A locked pivot is not shown and not touched by the full reset */
+    protected boolean isPivotLocked()
+    {
+        return false;
     }
 
     public void resetTranslation()

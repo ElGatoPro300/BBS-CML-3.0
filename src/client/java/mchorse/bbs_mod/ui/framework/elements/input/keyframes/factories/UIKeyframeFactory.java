@@ -131,9 +131,28 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         FACTORIES.put(clazz, factory);
     }
 
+    /**
+     * The editor of the keyframes of a property, by its name. A property can have several: the last registered is asked first,
+     * and when it declines a keyframe (returns {@code null}: another form's property of the same name) the one before it is asked.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public static <T> void registerProperty(String property, IUIKeyframeFactoryFactory<T> factory)
     {
-        PROPERTIES.put(property, factory);
+        IUIKeyframeFactoryFactory previous = PROPERTIES.get(property);
+
+        if (previous == null)
+        {
+            PROPERTIES.put(property, factory);
+
+            return;
+        }
+
+        PROPERTIES.put(property, (IUIKeyframeFactoryFactory) (keyframe, editor) ->
+        {
+            UIKeyframeFactory created = factory.create(keyframe, editor);
+
+            return created != null ? created : previous.create(keyframe, editor);
+        });
     }
 
     public static void saveScroll(UIKeyframeFactory editor)

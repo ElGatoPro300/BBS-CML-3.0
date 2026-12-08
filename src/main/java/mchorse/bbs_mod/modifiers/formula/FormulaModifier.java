@@ -73,6 +73,7 @@ public abstract class FormulaModifier extends Modifier implements IPoseModifier,
     }
 
     /** Tells the runtime which variables the host offers (the published ones of its Variables modifiers); call it once per walk. */
+    @Override
     public void sync(List<Modifier> ordered)
     {
         this.runtime.sync(null, ordered);

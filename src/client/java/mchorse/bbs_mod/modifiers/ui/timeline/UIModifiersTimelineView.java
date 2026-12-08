@@ -8,7 +8,6 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierLinks;
@@ -20,8 +19,6 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
-import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
-import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.modifiers.ui.stack.UIModifierList;
@@ -169,6 +166,32 @@ public class UIModifiersTimelineView extends UIElement
 
         this.add(this.keyframeEditor, this.tracks);
         this.updateEmptyChrome();
+    }
+
+    /** The keyframe editor of the timeline, for who acts on it from outside. */
+    public UIKeyframes getKeyframes()
+    {
+        return this.keyframeEditor.view;
+    }
+
+    public boolean canAddModifier()
+    {
+        return this.contextActions.canAdd();
+    }
+
+    public void openAddModifier()
+    {
+        this.contextActions.openAdd();
+    }
+
+    public boolean canAddFolder()
+    {
+        return this.canAddModifier() && this.contextActions.rootFolders() != null;
+    }
+
+    public void addFolder()
+    {
+        this.folderActions.askNewFolder(this.contextActions.rootFolders());
     }
 
     public int getLabelWidth()
@@ -321,7 +344,6 @@ public class UIModifiersTimelineView extends UIElement
 
         for (ModifierTrackListModel.Entry entry : this.trackModel.getAllEntries())
         {
-            maps.ensureExpandedBank(entry.modifier().instanceId.get());
         }
 
         List<UIKeyframeElement> elements = ModifierKeyframeSheetBuilder.buildElements(
@@ -478,14 +500,12 @@ public class UIModifiersTimelineView extends UIElement
             /* An undo can swap the channel objects the sheets point to: rebuild so the keys show up at once */
             builder.append('K').append(maps.channelIdentityDigest(id)).append('\n');
 
-            ModifierKeyframeBank bank = maps.getActiveBank(id);
-
             /* scope/* sheets always mounted when companions on — fingerprint keys. */
-            appendScopeWeightFingerprint(builder, maps, id, bank);
+            appendScopeWeightFingerprint(builder, maps, id);
 
             /* Limb companions + phase limbs for any chrome scope. */
             for (String limbPath : ModifierTargetWeights.collectCandidatePaths(
-                entry.modifier().targetFilter.targets.get(), maps, id, bank
+                entry.modifier().targetFilter.targets.get(), maps, id
             ))
             {
                 builder.append('T').append(limbPath).append('\n');
@@ -493,13 +513,7 @@ public class UIModifiersTimelineView extends UIElement
 
             IModifierType modifierType = ModifierRegistry.INSTANCE.get(entry.modifier().getType());
 
-            if (entry.modifier() instanceof VariablesModifier variablesModifier)
-            {
-                for (DeclaredVariable variable : variablesModifier.variables.getAllTyped())
-                {
-                    builder.append('V').append(variable.uid.get()).append(':').append(variable.name.get()).append('\n');
-                }
-            }
+            entry.modifier().appendTrackShape(builder);
 
             for (String param : modifierType == null ? List.<String>of() : modifierType.getPerTargetParams())
             {
@@ -546,18 +560,17 @@ public class UIModifiersTimelineView extends UIElement
     private static void appendScopeWeightFingerprint(
         StringBuilder builder,
         ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierKeyframeBank bank
+        String instanceId
     )
     {
-        if (builder == null || maps == null || instanceId == null || bank == null)
+        if (builder == null || maps == null || instanceId == null)
         {
             return;
         }
 
-        appendNonEmptyScopeFlag(builder, maps, ModifierKeyframePaths.scopeFormPath(instanceId, bank), 'F');
-        appendNonEmptyScopeFlag(builder, maps, ModifierKeyframePaths.scopeLimbPath(instanceId, bank), 'L');
-        appendNonEmptyScopeFlag(builder, maps, ModifierKeyframePaths.scopeReplayPath(instanceId, bank), 'R');
+        appendNonEmptyScopeFlag(builder, maps, ModifierKeyframePaths.scopeFormPath(instanceId), 'F');
+        appendNonEmptyScopeFlag(builder, maps, ModifierKeyframePaths.scopeLimbPath(instanceId), 'L');
+        appendNonEmptyScopeFlag(builder, maps, ModifierKeyframePaths.scopeReplayPath(instanceId), 'R');
     }
 
     private static void appendNonEmptyScopeFlag(

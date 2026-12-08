@@ -39,12 +39,17 @@ import mchorse.bbs_mod.forms.renderers.StructureFormRenderer;
 import mchorse.bbs_mod.forms.renderers.TrailFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VanillaParticleFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VideoFormRenderer;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.model.ModelBaker;
 import net.minecraft.client.util.BufferAllocator;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
@@ -216,7 +221,7 @@ public class FormUtilsClient
         {
             currentForm.push(form);
 
-            FormRenderEvents.BEFORE.invoker().onFormRender(form, context);
+            notifyGuarded(FormRenderEvents.BEFORE.invoker(), FormRenderEvents.hasBeforeListeners(), form, context);
 
             try
             {
@@ -227,9 +232,40 @@ public class FormUtilsClient
 
             /* After the catch, so a listener that pushed something in BEFORE still gets to
              * pop it when the form's own renderer threw. */
-            FormRenderEvents.AFTER.invoker().onFormRender(form, context);
+            notifyGuarded(FormRenderEvents.AFTER.invoker(), FormRenderEvents.hasAfterListeners(), form, context);
 
             currentForm.pop();
+        }
+    }
+
+    /**
+     * Runs the listeners of {@link FormRenderEvents#BEFORE} or {@link FormRenderEvents#AFTER} and puts back the depth
+     * state and the culling they changed: a listener that flushes a vertex consumer leaves the depth test off, and a
+     * form drawn without a render layer (billboard, video, framebuffer) would then show through the world.
+     */
+    private static void notifyGuarded(FormRenderEvents.Render listeners, boolean listened, Form form, FormRenderingContext context)
+    {
+        if (!listened)
+        {
+            return;
+        }
+
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        try (RenderPassState.Depth depth = new RenderPassState.Depth())
+        {
+            listeners.onFormRender(form, context);
+        }
+        finally
+        {
+            if (cull)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
         }
     }
 

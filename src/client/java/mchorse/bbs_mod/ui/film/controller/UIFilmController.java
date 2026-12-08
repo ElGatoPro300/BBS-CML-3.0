@@ -2,11 +2,12 @@ package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
+import mchorse.bbs_mod.api.client.events.EditorViewportEvents;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.CameraPreviewTimeline;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -129,11 +130,7 @@ public class UIFilmController extends UIElement
                 this.panel.replayEditor.moveReplay(result.getPos().x, result.getPos().y, result.getPos().z);
             }
         }).active(hasActor).category(category);
-        this.keys().register(Keys.FILM_CONTROLLER_RESTART_ACTIONS, () ->
-        {
-            this.panel.notifyServer(ActionState.RESTART);
-            this.createEntities();
-        }).category(category);
+        this.keys().register(Keys.FILM_CONTROLLER_RESTART_ACTIONS, this::restartActions).category(category);
         this.keys().register(Keys.FILM_CONTROLLER_TOGGLE_ONION_SKIN, () ->
         {
             this.getOnionSkin().enabled.toggle();
@@ -229,6 +226,12 @@ public class UIFilmController extends UIElement
     public void setPov(int pov)
     {
         this.povControl.setPov(pov);
+    }
+
+    public void restartActions()
+    {
+        this.panel.notifyServer(ActionState.RESTART);
+        this.createEntities();
     }
 
     public void createEntities()
@@ -386,6 +389,11 @@ public class UIFilmController extends UIElement
             return true;
         }
 
+        if (EditorViewportEvents.FILM_MOUSE_CLICKED.invoker().onMouse(this, context))
+        {
+            return true;
+        }
+
         if (this.picking.mouseClicked(context))
         {
             return true;
@@ -398,6 +406,11 @@ public class UIFilmController extends UIElement
     protected boolean subMouseReleased(UIContext context)
     {
         if (this.canControl())
+        {
+            return true;
+        }
+
+        if (EditorViewportEvents.FILM_MOUSE_RELEASED.invoker().onMouse(this, context))
         {
             return true;
         }
@@ -608,6 +621,8 @@ public class UIFilmController extends UIElement
 
     public void renderHUD(UIContext context, Area area)
     {
+        EditorViewportEvents.FILM_FRAME.invoker().onFrame(this, context);
+
         this.actorControl.renderStickGuides(context, area);
         this.recordingSession.renderRecordingBadge(context, area);
         this.picking.renderChromeHud(context, area);
@@ -639,7 +654,10 @@ public class UIFilmController extends UIElement
 
             if (povMode != UIFilmController.CAMERA_MODE_CAMERA && BBSSettings.recordingCameraPreview.get())
             {
-                Recorder.renderCameraPreview(this.panel.getRunner().getPosition(), context.camera(), context.matrixStack());
+                RunnerCameraController runner = this.panel.getRunner();
+                int duration = runner.getContext().clips == null ? 0 : runner.getContext().clips.calculateDuration();
+
+                CameraPreviewTimeline.render(runner.getContext().clips, runner.ticks, context.tickCounter().getTickDelta(true), duration, runner.getPosition(), context.camera(), context.matrixStack());
             }
         }
 

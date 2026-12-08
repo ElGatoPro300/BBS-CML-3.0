@@ -19,17 +19,17 @@ public final class OutlineVariables
 {
     private static final String PREFIX = "bbs.ui.forms.editors.modifiers.var.outline.";
 
-    public static final ExposedVariable COLOR = instance("color", ValueType.COLOR, OutlineStyle.DEFAULT_COLOR & 0xFFFFFFFFL);
-    public static final ExposedVariable COLOR_R = instance("color_r", ValueType.FLOAT, 1D);
-    public static final ExposedVariable COLOR_G = instance("color_g", ValueType.FLOAT, 1D);
-    public static final ExposedVariable COLOR_B = instance("color_b", ValueType.FLOAT, 1D);
-    public static final ExposedVariable COLOR_A = instance("color_a", ValueType.FLOAT, 1D);
-    public static final ExposedVariable THICKNESS = instance("thickness", ValueType.FLOAT, OutlineStyle.DEFAULT_THICKNESS);
-    public static final ExposedVariable RAINBOW = instance("rainbow", ValueType.BOOL, 0D);
-    public static final ExposedVariable RAINBOW_SPEED = instance("rainbow_speed", ValueType.FLOAT, OutlineStyle.DEFAULT_SPEED);
-    public static final ExposedVariable RAINBOW_SCALE = instance("rainbow_scale", ValueType.FLOAT, OutlineStyle.DEFAULT_SCALE);
-    public static final ExposedVariable DETERMINISTIC = instance("deterministic", ValueType.BOOL, 1D);
-    public static final ExposedVariable ENABLED = instance("enabled", ValueType.BOOL, 1D);
+    public static final ExposedVariable COLOR = ExposedVariable.prefixed(PREFIX, "color", ValueType.COLOR, OutlineStyle.DEFAULT_COLOR & 0xFFFFFFFFL);
+    public static final ExposedVariable COLOR_R = ExposedVariable.prefixed(PREFIX, "color_r", ValueType.FLOAT, 1D);
+    public static final ExposedVariable COLOR_G = ExposedVariable.prefixed(PREFIX, "color_g", ValueType.FLOAT, 1D);
+    public static final ExposedVariable COLOR_B = ExposedVariable.prefixed(PREFIX, "color_b", ValueType.FLOAT, 1D);
+    public static final ExposedVariable COLOR_A = ExposedVariable.prefixed(PREFIX, "color_a", ValueType.FLOAT, 1D);
+    public static final ExposedVariable THICKNESS = ExposedVariable.prefixed(PREFIX, "thickness", ValueType.FLOAT, OutlineStyle.DEFAULT_THICKNESS);
+    public static final ExposedVariable RAINBOW = ExposedVariable.prefixed(PREFIX, "rainbow", ValueType.BOOL, 0D);
+    public static final ExposedVariable RAINBOW_SPEED = ExposedVariable.prefixed(PREFIX, "rainbow_speed", ValueType.FLOAT, OutlineStyle.DEFAULT_SPEED);
+    public static final ExposedVariable RAINBOW_SCALE = ExposedVariable.prefixed(PREFIX, "rainbow_scale", ValueType.FLOAT, OutlineStyle.DEFAULT_SCALE);
+    public static final ExposedVariable DETERMINISTIC = ExposedVariable.prefixed(PREFIX, "deterministic", ValueType.BOOL, 1D);
+    public static final ExposedVariable ENABLED = ExposedVariable.prefixed(PREFIX, "enabled", ValueType.BOOL, 1D);
 
     /** The parts of every color of the gradient (colors from 1), then its scale, angle and offset on the screen. */
     public static final List<ExposedVariable> GRADIENT = gradient();
@@ -59,9 +59,9 @@ public final class OutlineVariables
             }
         }
 
-        variables.add(instance(OutlineModifier.GRADIENT_SCALE, ValueType.FLOAT, OutlineModifier.DEFAULT_GRADIENT_SCALE));
-        variables.add(instance(OutlineModifier.GRADIENT_ANGLE, ValueType.FLOAT, OutlineModifier.DEFAULT_GRADIENT_ANGLE));
-        variables.add(instance(OutlineModifier.GRADIENT_OFFSET, ValueType.FLOAT, 0D));
+        variables.add(ExposedVariable.prefixed(PREFIX, OutlineModifier.GRADIENT_SCALE, ValueType.FLOAT, OutlineModifier.DEFAULT_GRADIENT_SCALE));
+        variables.add(ExposedVariable.prefixed(PREFIX, OutlineModifier.GRADIENT_ANGLE, ValueType.FLOAT, OutlineModifier.DEFAULT_GRADIENT_ANGLE));
+        variables.add(ExposedVariable.prefixed(PREFIX, OutlineModifier.GRADIENT_OFFSET, ValueType.FLOAT, 0D));
 
         return List.copyOf(variables);
     }
@@ -77,8 +77,4 @@ public final class OutlineVariables
         return List.copyOf(variables);
     }
 
-    private static ExposedVariable instance(String id, ValueType type, double defaultValue)
-    {
-        return ExposedVariable.instance(id, type, defaultValue, PREFIX + id, PREFIX + id + ".description");
-    }
 }

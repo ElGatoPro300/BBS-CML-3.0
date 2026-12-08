@@ -4,15 +4,17 @@ import mchorse.bbs_mod.cubic.animation.ActionOverlayMath;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.ActionsOverlay;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.overlay.OverlayActionsApplier;
@@ -27,6 +29,8 @@ import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -223,7 +227,7 @@ public class ActionOverlayCheck
         check(KeyframeFactories.ACTIONS_OVERLAY.interpolate(null, a, b, null, null, 0.9F) == a, "the keys work by steps: the previous key rules");
         check(KeyframeFactories.ACTIONS_OVERLAY.createEmpty().isEmpty(), "a new key marks nothing");
 
-        BaseType bad = new mchorse.bbs_mod.data.types.IntType(3);
+        BaseType bad = new IntType(3);
 
         check(KeyframeFactories.ACTIONS_OVERLAY.fromData(bad).isEmpty(), "data that is not a map loads as an empty overlay");
 
@@ -239,12 +243,10 @@ public class ActionOverlayCheck
         OverlayActionsModifier modifier = new OverlayActionsModifier();
         String id = modifier.instanceId.get();
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
-
-        check(OverlayActionsTrack.channelOf(maps, id, bank) == null, "no track exists until a key is made");
+        check(OverlayActionsTrack.channelOf(maps, id) == null, "no track exists until a key is made");
         check(OverlayActionsTrack.valueAt(null, 0F) == null, "no track is <none>");
 
-        KeyframeChannel channel = maps.getOrCreate(OverlayActionsTrack.pathOf(id, bank), KeyframeFactories.ACTIONS_OVERLAY);
+        KeyframeChannel channel = maps.getOrCreate(OverlayActionsTrack.pathOf(id), KeyframeFactories.ACTIONS_OVERLAY);
         ActionConfigPatch first = new ActionConfigPatch();
         ActionConfigPatch second = new ActionConfigPatch();
 
@@ -253,7 +255,7 @@ public class ActionOverlayCheck
         channel.insert(10F, overlay("walking", first));
         channel.insert(30F, overlay("idle", second));
 
-        KeyframeChannel<ActionsOverlay> found = OverlayActionsTrack.channelOf(maps, id, bank);
+        KeyframeChannel<ActionsOverlay> found = OverlayActionsTrack.channelOf(maps, id);
 
         check(found == channel, "the channel is found by the path of the modifier");
         check(OverlayActionsTrack.valueAt(found, 0F).slots.containsKey("walking"), "before the first key the first key rules, as in every channel");
@@ -270,7 +272,7 @@ public class ActionOverlayCheck
 
         loaded.fromData(maps.toData());
 
-        KeyframeChannel<ActionsOverlay> again = OverlayActionsTrack.channelOf(loaded, id, loaded.getActiveBank(id));
+        KeyframeChannel<ActionsOverlay> again = OverlayActionsTrack.channelOf(loaded, id);
 
         check(again != null && again.getKeyframes().size() == 2, "the track survives a save and a load");
         check(again != null && OverlayActionsTrack.valueAt(again, 31F).slots.get("idle").name.equals("limp")
@@ -281,7 +283,7 @@ public class ActionOverlayCheck
     private static void keyOverlay(ModifierKeyframeMaps maps, OverlayActionsModifier modifier, float tick, ActionsOverlay value)
     {
         String id = modifier.instanceId.get();
-        KeyframeChannel channel = maps.getOrCreate(OverlayActionsTrack.pathOf(id, maps.getActiveBank(id)), KeyframeFactories.ACTIONS_OVERLAY);
+        KeyframeChannel channel = maps.getOrCreate(OverlayActionsTrack.pathOf(id), KeyframeFactories.ACTIONS_OVERLAY);
 
         channel.insert(tick, value);
     }
@@ -528,7 +530,7 @@ public class ActionOverlayCheck
     {
         if (channel != null)
         {
-            for (mchorse.bbs_mod.utils.keyframes.Keyframe<?> key : channel.getKeyframes())
+            for (Keyframe<?> key : channel.getKeyframes())
             {
                 if (Math.abs(key.getTick() - tick) < 1.0E-3F)
                 {
@@ -556,19 +558,17 @@ public class ActionOverlayCheck
         OverlayActionsModifier modifier = new OverlayActionsModifier();
         String id = modifier.instanceId.get();
         ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
-        ModifierKeyframeBank bank = maps.getActiveBank(id);
-
         check(type.getDopeTrackParams().equals(List.of("actions")) && type.getAnimatableParams().contains("actions"), "the track of the actions is the child row of the package");
-        check(modifier.get("actions") instanceof mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue<?>, "and a keyable value of the modifier, as every parameter is");
+        check(modifier.get("actions") instanceof BaseKeyframeFactoryValue<?>, "and a keyable value of the modifier, as every parameter is");
         check(!type.showsDopeParam(modifier, "actions") && type.showsDopeParam(modifier, "other"), "the timeline builds that sheet itself");
 
         /* A child key makes its parent */
-        KeyframeChannel child = maps.getOrCreate(OverlayActionsTrack.pathOf(id, bank), KeyframeFactories.ACTIONS_OVERLAY);
+        KeyframeChannel child = maps.getOrCreate(OverlayActionsTrack.pathOf(id), KeyframeFactories.ACTIONS_OVERLAY);
 
         child.insert(10F, speedOf("walking", 3F));
         ModifierKeyframeColumnSync.ensureColumnOnInsert(maps, id, modifier, type, "actions", 10F);
 
-        KeyframeChannel parent = maps.get(mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths.path(id, bank, "enabled"));
+        KeyframeChannel parent = maps.get(ModifierKeyframePaths.path(id, "enabled"));
 
         check(hasKey(parent, 10F), "a key of the actions seeds the parent key at its tick");
 
@@ -578,8 +578,8 @@ public class ActionOverlayCheck
 
         check(hasKey(child, 20F), "a parent key seeds the child key at its tick");
 
-        ActionsOverlay first = (ActionsOverlay) ((mchorse.bbs_mod.utils.keyframes.Keyframe) child.getKeyframes().get(0)).getValue();
-        ActionsOverlay second = (ActionsOverlay) ((mchorse.bbs_mod.utils.keyframes.Keyframe) child.getKeyframes().get(1)).getValue();
+        ActionsOverlay first = (ActionsOverlay) ((Keyframe) child.getKeyframes().get(0)).getValue();
+        ActionsOverlay second = (ActionsOverlay) ((Keyframe) child.getKeyframes().get(1)).getValue();
 
         check(first.equals(second) && first != second, "the seeded key holds a copy: two keys never share one value");
 
@@ -652,7 +652,7 @@ public class ActionOverlayCheck
         }
 
         check(type.create() instanceof OverlayActionsModifier, "the type creates its modifier");
-        check(type.getSupportedScopes().equals(List.of(mchorse.bbs_mod.modifiers.model.ModifierScope.FORM)), "the type has the Form scope only");
+        check(type.getSupportedScopes().equals(List.of(ModifierScope.FORM)), "the type has the Form scope only");
         check(!type.supportsEnvelope() && type.getAnimatableParams().equals(List.of("enabled", "actions")), "the type has no envelope and keys the switch and the track of the actions");
         check(type.getVariableFamilies().equals(List.of(OverlayActionsVariables.SLOT)), "the type exposes the family of its slots");
         check(type.supportsStack(ModifierStackKind.REPLAY) && type.supportsStack(ModifierStackKind.STATE), "it lives in a film replay and in an animation state");

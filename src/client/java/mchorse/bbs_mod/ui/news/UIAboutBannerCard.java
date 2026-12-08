@@ -114,7 +114,7 @@ public final class UIAboutBannerCard extends UIClickable<UIAboutBannerCard>
         int bw = this.area.w;
 
         ListingChrome.paintHomeWash(context, bx, by, bx + bw, by + CARD_H,
-            this.hover ? BBSSettings.SURFACE_LIGHT : BBSSettings.SURFACE_DARKEST);
+            this.hover ? BBSSettings.neutralLight() : BBSSettings.neutralDarkest());
 
         this.renderBannerImage(context, bx, by, bw);
 
@@ -130,7 +130,7 @@ public final class UIAboutBannerCard extends UIClickable<UIAboutBannerCard>
 
         int border = this.hover
             ? BBSSettings.primaryColor(Colors.A100)
-            : BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST);
+            : BBSSettings.outlineFor(BBSSettings.neutralDarkest());
 
         context.batcher.outline(bx, by, bx + bw, by + CARD_H, border);
     }

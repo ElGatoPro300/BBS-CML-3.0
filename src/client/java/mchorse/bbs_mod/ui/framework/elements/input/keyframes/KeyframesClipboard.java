@@ -2,7 +2,9 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
 import mchorse.bbs_mod.utils.CollectionUtils;
+import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -52,6 +54,65 @@ final class KeyframesClipboard
         }
 
         return temp;
+    }
+
+    /**
+     * Where pasting would put each keyframe. A single track goes to the track at the pointer, if it holds the same kind
+     * of value; several go back to the tracks they came from, keeping their distances to the first of them all.
+     */
+    @SuppressWarnings("rawtypes")
+    static List<Pair<UIKeyframeSheet, Float>> getPlacement(IUIKeyframeGraph graph, Map<String, UIKeyframes.PastedKeyframes> copy, float tick, int mouseY)
+    {
+        List<Pair<UIKeyframeSheet, Float>> placement = new ArrayList<>();
+        float first = Float.MAX_VALUE;
+
+        for (UIKeyframes.PastedKeyframes track : copy.values())
+        {
+            for (Keyframe keyframe : track.keyframes)
+            {
+                first = Math.min(first, keyframe.getTick());
+            }
+        }
+
+        for (Map.Entry<String, UIKeyframes.PastedKeyframes> entry : copy.entrySet())
+        {
+            List<UIKeyframeSheet> targets = new ArrayList<>();
+
+            if (copy.size() == 1)
+            {
+                UIKeyframeSheet hovered = graph.getSheet(mouseY);
+
+                if (hovered != null)
+                {
+                    targets.add(hovered);
+                }
+            }
+            else
+            {
+                for (UIKeyframeSheet sheet : graph.getSheets())
+                {
+                    if (sheet.id.equals(entry.getKey()))
+                    {
+                        targets.add(sheet);
+                    }
+                }
+            }
+
+            for (UIKeyframeSheet sheet : targets)
+            {
+                if (sheet.channel.getFactory() != entry.getValue().factory)
+                {
+                    continue;
+                }
+
+                for (Keyframe keyframe : entry.getValue().keyframes)
+                {
+                    placement.add(new Pair<>(sheet, tick + (keyframe.getTick() - first)));
+                }
+            }
+        }
+
+        return placement;
     }
 
     @SuppressWarnings("rawtypes")

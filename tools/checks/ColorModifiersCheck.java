@@ -3,19 +3,14 @@ import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.modifiers.color.ColorAlphaModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGlowModifier;
 import mchorse.bbs_mod.modifiers.color.ColorGradeModifier;
+import mchorse.bbs_mod.modifiers.color.ColorLimitOverflow;
 import mchorse.bbs_mod.modifiers.color.ColorLimits;
-import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
-import mchorse.bbs_mod.modifiers.color.ColorTable;
-import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
-import mchorse.bbs_mod.modifiers.effects.ColorTarget;
-import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
-import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
-import mchorse.bbs_mod.modifiers.effects.IColorModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifierType;
 import mchorse.bbs_mod.modifiers.color.ColorPaintModifier;
+import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
+import mchorse.bbs_mod.modifiers.color.ColorTable;
+import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskComposer;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskLayer;
@@ -23,14 +18,28 @@ import mchorse.bbs_mod.modifiers.color.mask.ColorMaskOp;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskShape;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskSpace;
 import mchorse.bbs_mod.modifiers.color.mask.ColorMaskVolume;
+import mchorse.bbs_mod.modifiers.effects.ColorTarget;
+import mchorse.bbs_mod.modifiers.effects.IColorModifier;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.interaction.InstancePickState;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * Checks the colour modifiers' domain: the mask volumes (parity with the saved color masks in MODEL space, the form-relative
@@ -199,7 +208,7 @@ public class ColorModifiersCheck
 
         for (String id : List.of("color_grade", "color_tint", "color_paint", "color_glow", "color_alpha", "color_mask"))
         {
-            IModifierType type = ModifierRegistry.INSTANCE.get(mchorse.bbs_mod.resources.Link.bbs(id));
+            IModifierType type = ModifierRegistry.INSTANCE.get(Link.bbs(id));
 
             check(type != null, id + ": registered");
 
@@ -211,8 +220,8 @@ public class ColorModifiersCheck
             Modifier created = type.create();
 
             check(created != null && type.getId().equals(created.getType()), id + ": create returns its own type");
-            check(type.getSupportedScopes().contains(mchorse.bbs_mod.modifiers.model.ModifierScope.FORM), id + ": supports the Form scope");
-            check(type.getSupportedScopes().contains(mchorse.bbs_mod.modifiers.model.ModifierScope.LIMB), id + ": supports the Limb scope (the mask too, since it picks the limbs it covers)");
+            check(type.getSupportedScopes().contains(ModifierScope.FORM), id + ": supports the Form scope");
+            check(type.getSupportedScopes().contains(ModifierScope.LIMB), id + ": supports the Limb scope (the mask too, since it picks the limbs it covers)");
 
             Modifier copy = type.create();
 
@@ -236,7 +245,7 @@ public class ColorModifiersCheck
             mask.op.set("subtract");
             mask.invert.set(true);
             mask.strength.set(0.25F);
-            mask.colorTargets.set(java.util.Set.of("a", "b"));
+            mask.colorTargets.set(Set.of("a", "b"));
 
             ColorMaskModifier loaded = new ColorMaskModifier();
 
@@ -244,42 +253,42 @@ public class ColorModifiersCheck
 
             check(loaded.volume().equals(mask.volume()) && loaded.volume().shape() == ColorMaskShape.TRIANGLE && loaded.volume().anchorBottom(), "the stored mask values survive a load");
             check(loaded.layer().op() == ColorMaskOp.SUBTRACT && loaded.layer().invert() && loaded.layer().strength() == 0.25F, "the stored operation survives a load");
-            check(loaded.colorTargets.get().equals(java.util.Set.of("a", "b")), "the target list survives a load");
+            check(loaded.colorTargets.get().equals(Set.of("a", "b")), "the target list survives a load");
             check(loaded.layer().texture() == null && !loaded.layer().usesTexture(), "a mask has no image until one is picked");
 
             mask.shape.set("texture");
-            mask.texture.set(mchorse.bbs_mod.resources.Link.create("bbs:textures/heart.png"));
+            mask.texture.set(Link.create("bbs:textures/heart.png"));
 
             ColorMaskModifier pictured = new ColorMaskModifier();
 
             pictured.fromData(mask.toData());
 
             check(pictured.layer().volume().shape() == ColorMaskShape.TEXTURE && pictured.layer().usesTexture(), "the Texture shape and its image survive a load");
-            check(pictured.layer().texture().equals(mchorse.bbs_mod.resources.Link.create("bbs:textures/heart.png")), "the image is the one that was picked");
+            check(pictured.layer().texture().equals(Link.create("bbs:textures/heart.png")), "the image is the one that was picked");
             check(ColorMaskShape.fromId("texture") == ColorMaskShape.TEXTURE && ColorMaskShape.TEXTURE.ordinal() == 3, "the Texture shape is the fourth one, as the shader reads it");
             check(near(pictured.layer().volume().weight(0D, 0D, 0D, null), 1F) || pictured.layer().volume().space() != ColorMaskSpace.FORM, "the volume of a Texture mask is its box");
 
             /* The keyed image: a track of links, with the frame suffix advancing between two keys */
             pictured.instanceId.set("pic");
 
-            mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps frames = new mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps("modifier_keyframes");
-            mchorse.bbs_mod.utils.keyframes.KeyframeChannel<mchorse.bbs_mod.resources.Link> track = (mchorse.bbs_mod.utils.keyframes.KeyframeChannel<mchorse.bbs_mod.resources.Link>) frames.getOrCreate(
-                mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths.path("pic", frames.getActiveBank("pic"), "texture"),
-                mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories.LINK
+            ModifierKeyframeMaps frames = new ModifierKeyframeMaps("modifier_keyframes");
+            KeyframeChannel<Link> track = (KeyframeChannel<Link>) frames.getOrCreate(
+                ModifierKeyframePaths.path("pic", "texture"),
+                KeyframeFactories.LINK
             );
 
-            track.insert(0F, mchorse.bbs_mod.resources.Link.create("bbs:anim/frame_1.png"));
-            track.insert(10F, mchorse.bbs_mod.resources.Link.create("bbs:anim/frame_5.png"));
+            track.insert(0F, Link.create("bbs:anim/frame_1.png"));
+            track.insert(10F, Link.create("bbs:anim/frame_5.png"));
 
             ModifierEnv start = new ModifierEnv(0F, ModifierKeyframeContext.FILM_REPLAY, frames, InstanceContext.ROOT);
             ModifierEnv end = new ModifierEnv(10F, ModifierKeyframeContext.FILM_REPLAY, frames, InstanceContext.ROOT);
             ModifierEnv defaults = new ModifierEnv(10F, ModifierKeyframeContext.FORM_DEFAULTS, frames, InstanceContext.ROOT);
 
-            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(start.keyContext(), frames, "pic", "texture", 0F, null).path.endsWith("frame_1.png"), "a keyed image gives the first key at its tick");
-            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(end.keyContext(), frames, "pic", "texture", 10F, null).path.endsWith("frame_5.png"), "a keyed image gives the last key at its tick");
-            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(end.keyContext(), frames, "pic", "texture", 5F, null).path.matches(".*frame_[2-4]\\.png"), "between two keys the frame of the suffix advances");
-            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(defaults.keyContext(), frames, "pic", "texture", 10F, pictured.texture.get()).equals(pictured.texture.get()), "form defaults ignore the track");
-            check(mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver.resolveLink(start.keyContext(), null, "pic", "texture", 0F, pictured.texture.get()).equals(pictured.texture.get()), "no maps gives the stored image");
+            check(ModifierParamResolver.resolveLink(start.keyContext(), frames, "pic", "texture", 0F, null).path.endsWith("frame_1.png"), "a keyed image gives the first key at its tick");
+            check(ModifierParamResolver.resolveLink(end.keyContext(), frames, "pic", "texture", 10F, null).path.endsWith("frame_5.png"), "a keyed image gives the last key at its tick");
+            check(ModifierParamResolver.resolveLink(end.keyContext(), frames, "pic", "texture", 5F, null).path.matches(".*frame_[2-4]\\.png"), "between two keys the frame of the suffix advances");
+            check(ModifierParamResolver.resolveLink(defaults.keyContext(), frames, "pic", "texture", 10F, pictured.texture.get()).equals(pictured.texture.get()), "form defaults ignore the track");
+            check(ModifierParamResolver.resolveLink(start.keyContext(), null, "pic", "texture", 0F, pictured.texture.get()).equals(pictured.texture.get()), "no maps gives the stored image");
             check(new ColorMaskModifierType().getAnimatableParams().contains("texture") && !new ColorMaskModifierType().getExposedVariables().stream().anyMatch((v) -> v.id().equals("texture")), "the image is a keyed parameter but not a variable");
         }
 
@@ -301,8 +310,8 @@ public class ColorModifiersCheck
         grade.brightness.set(0.3F);
         tint.colorR.set(0.5F);
         tint.mode.set("add");
-        box.colorTargets.set(java.util.Set.of("t", "g"));
-        ball.colorTargets.set(java.util.Set.of("g"));
+        box.colorTargets.set(Set.of("t", "g"));
+        ball.colorTargets.set(Set.of("g"));
         ball.shape.set("ellipsoid");
         ball.op.set("intersect");
 
@@ -360,7 +369,7 @@ public class ColorModifiersCheck
         check(!included.plan().isEmpty(), "a modifier that includes the body parts colours the nested form");
 
         /* What the limits leave out is known before drawing: effects past the shader limit, and masks past the limit of an effect */
-        List<mchorse.bbs_mod.modifiers.model.Modifier> stack = new java.util.ArrayList<>();
+        List<Modifier> stack = new ArrayList<>();
         ColorGradeModifier[] grades = new ColorGradeModifier[3];
 
         for (int i = 0; i < grades.length; i++)
@@ -374,7 +383,7 @@ public class ColorModifiersCheck
 
         stack.add(0, neutralGrade);
 
-        java.util.Set<String> beyond = mchorse.bbs_mod.modifiers.color.ColorLimitOverflow.effectsBeyond(stack, 2);
+        Set<String> beyond = ColorLimitOverflow.effectsBeyond(stack, 2);
 
         check(beyond.size() == 1 && beyond.contains(grades[2].instanceId.get()), "the effects past the shader limit are the last ones, and a neutral one takes no place");
 
@@ -382,11 +391,11 @@ public class ColorModifiersCheck
         ColorMaskModifier second = new ColorMaskModifier();
         String maskedId = grades[0].instanceId.get();
 
-        first.colorTargets.set(java.util.Set.of(maskedId));
-        second.colorTargets.set(java.util.Set.of(maskedId));
+        first.colorTargets.set(Set.of(maskedId));
+        second.colorTargets.set(Set.of(maskedId));
         stack.add(first);
         stack.add(second);
-        check(!mchorse.bbs_mod.modifiers.color.ColorLimitOverflow.maskBeyond(stack, first, maskedId, 1) && mchorse.bbs_mod.modifiers.color.ColorLimitOverflow.maskBeyond(stack, second, maskedId, 1), "the masks past the limit of an effect are the later ones");
+        check(!ColorLimitOverflow.maskBeyond(stack, first, maskedId, 1) && ColorLimitOverflow.maskBeyond(stack, second, maskedId, 1), "the masks past the limit of an effect are the later ones");
 
         ColorMaskModifier lonely = new ColorMaskModifier();
 
@@ -406,7 +415,7 @@ public class ColorModifiersCheck
 
             ColorMaskModifier extraMask = new ColorMaskModifier();
 
-            extraMask.colorTargets.set(java.util.Set.of("e0"));
+            extraMask.colorTargets.set(Set.of("e0"));
             extraMask.contributeColor(crowdedTarget, env);
         }
 
@@ -436,7 +445,7 @@ public class ColorModifiersCheck
         glow.radius.set(6F);
         glow.colorG.set(0.25F);
         glow.colorMix.set(0.4F);
-        lookMask.colorTargets.set(java.util.Set.of("gl", "p2"));
+        lookMask.colorTargets.set(Set.of("gl", "p2"));
         plain.contributeColor(looksTarget, env);
         shining.contributeColor(looksTarget, env);
         darkShining.contributeColor(looksTarget, env);
@@ -491,16 +500,16 @@ public class ColorModifiersCheck
 
         headGrade.brightness.set(0.4F);
         headGrade.targetFilter.scope.set(ModifierScope.LIMB.id);
-        headGrade.targetFilter.targets.set(java.util.Set.of("limb/head"));
+        headGrade.targetFilter.targets.set(Set.of("limb/head"));
         wholeGrade.brightness.set(0.2F);
         formAlpha.alpha.set(0.5F);
         armAlpha.alpha.set(0.5F);
         armAlpha.targetFilter.scope.set(ModifierScope.LIMB.id);
-        armAlpha.targetFilter.targets.set(java.util.Set.of("limb/arm"));
+        armAlpha.targetFilter.targets.set(Set.of("limb/arm"));
         armSet.alpha.set(0.9F);
         armSet.mode.set("set");
         armSet.targetFilter.scope.set(ModifierScope.LIMB.id);
-        armSet.targetFilter.targets.set(java.util.Set.of("limb/arm"));
+        armSet.targetFilter.targets.set(Set.of("limb/arm"));
 
         for (IColorModifier each : List.<IColorModifier>of(headGrade, wholeGrade, formAlpha, armAlpha, armSet))
         {
@@ -509,7 +518,7 @@ public class ColorModifiersCheck
 
         ColorPassPlan scopedPlan = scoped.plan();
 
-        check(scopedPlan.colorLimbs().equals(java.util.Set.of("limb/head")), "the limbs with an effect of their own do not include the ones with only an alpha");
+        check(scopedPlan.colorLimbs().equals(Set.of("limb/head")), "the limbs with an effect of their own do not include the ones with only an alpha");
         check(scopedPlan.forLimb("limb/head").steps().size() == 2, "the head gets the effect of the whole form and its own");
         check(scopedPlan.forLimb("limb/arm").steps().size() == 1 && scopedPlan.forLimb(null).steps().size() == 1, "the rest of the form gets only the effect of the whole form");
         check(near(scopedPlan.alphaOfForm(1F), 0.5F), "the alpha of the whole form multiplies the opacity of the form");
@@ -585,7 +594,7 @@ public class ColorModifiersCheck
 
         /* The pick mode that chooses modifier instances on the timeline */
         InstancePickState pick = new InstancePickState();
-        java.util.List<String> chosen = new java.util.ArrayList<>();
+        List<String> chosen = new ArrayList<>();
         int[] ended = {0};
 
         check(!pick.pick("a") && !pick.isActive(), "pick: an inactive mode consumes nothing");

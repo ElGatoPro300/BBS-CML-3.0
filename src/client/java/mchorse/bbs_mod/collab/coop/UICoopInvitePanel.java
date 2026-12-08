@@ -1,23 +1,22 @@
 package mchorse.bbs_mod.collab.coop;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.commits.CommitUi;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.CollabFilmCache;
-import mchorse.bbs_mod.collab.locks.UIPlayerFaceRenderer;
 import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
 import mchorse.bbs_mod.collab.network.CollabCoopClientNetwork;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.collab.ui.UICollabChrome;
+import mchorse.bbs_mod.collab.ui.UICollabPlayerPicker;
+import mchorse.bbs_mod.collab.utils.CollabPlayerCatalog.Entry;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.api.EnvType;
@@ -27,63 +26,113 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
- * Multi-select online player picker for initiating a cooperative recording session.
- * Flushes and commits dirty local edits first so newly added replays exist on the branch
- * before the server validates slot counts.
+ * CML 3.0 window overlay for selecting online teammates to invite into a cooperative
+ * recording session. Flushes dirty local edits first so newly added replays exist on the
+ * server branch before slot counts are validated.
  *
  * <p>Adapted from Together Link, Copyright (c) 2026 yizhenlingfeng, MIT; see licenses/Together-Link.md.</p>
  */
 @Environment(EnvType.CLIENT)
-public class UICoopInvitePanel extends UIOverlayPanel
+public class UICoopInvitePanel extends UIWindowOverlayPanel
 {
-    private static final int ROW = 22;
+    private static final int PADDING = 8;
+    private static final int HEADER_H = 24;
+    private static final int FOOTER_H = 22;
 
     private final String filmId;
-    private final Set<UUID> selected = new LinkedHashSet<>();
-    private final PlayerList list;
+    private final UIElement headerStrip;
+    private final UICollabPlayerPicker picker;
     private final UIButton invite;
 
     public UICoopInvitePanel(String filmId)
     {
         super(UIKeys.COLLAB_COOP_INVITE_TITLE);
 
-        this.filmId = filmId;
+        this.resizable(320, 280);
+        this.filmId = filmId == null ? "" : filmId;
 
-        this.list = new PlayerList();
-        this.list.relative(this.content).xy(0, 0).w(1F).h(1F, -26);
+        this.headerStrip = new UIElement();
+        this.headerStrip.relative(this.content).xy(PADDING, PADDING).w(1F, -PADDING * 2).h(HEADER_H);
 
-        this.invite = this.createInviteButton();
+        UILabel filmLabel = UI.label(UIKeys.COLLAB_COOP_ROOM_FILM.format(this.filmId)).labelAnchor(0F, 0.5F).color(Colors.WHITE);
+        filmLabel.relative(this.headerStrip).xy(8, 0).w(1F, -16).h(1F);
+        this.headerStrip.add(filmLabel);
 
-        UIElement buttons = UI.row(4, this.invite, this.createCancelButton());
+        this.invite = new UIButton(UIKeys.COLLAB_COOP_INVITE_SEND, (b) -> this.send());
+        this.invite.setEnabled(false);
 
-        buttons.relative(this.content).x(0).y(1F, -24).w(1F).h(22);
+        UIButton cancel = new UIButton(UIKeys.COLLAB_COOP_INVITE_CANCEL, (b) -> this.close());
+        UIElement buttons = UI.row(6, this.invite, cancel);
+        buttons.relative(this.content).x(PADDING).y(1F, -(PADDING + FOOTER_H)).w(1F, -PADDING * 2).h(FOOTER_H);
 
-        this.content.add(this.list, buttons);
-        this.list.refresh();
+        int pickerTop = PADDING + HEADER_H + 6;
+
+        this.picker = new UICollabPlayerPicker(UIKeys.COLLAB_COOP_INVITE_EMPTY, this::updateInviteEnabled);
+        this.picker.relative(this.content).xy(PADDING, pickerTop).w(1F, -PADDING * 2).h(1F, -(pickerTop + PADDING + FOOTER_H + 6));
+
+        this.content.add(this.headerStrip, this.picker, buttons);
+        this.populateOnlinePlayers();
     }
 
-    private UIButton createInviteButton()
+    @Override
+    protected void onAdd(UIElement parent)
     {
-        UIButton button = new UIButton(UIKeys.COLLAB_COOP_INVITE_SEND, (b) -> this.send());
+        super.onAdd(parent);
 
-        button.setEnabled(false);
-
-        return button;
+        this.getContext().focus(this.picker.search);
     }
 
-    private UIButton createCancelButton()
+    @Override
+    protected void renderBackground(UIContext context)
     {
-        return new UIButton(UIKeys.COLLAB_COOP_INVITE_CANCEL, (b) -> this.close());
+        super.renderBackground(context);
+        UICollabChrome.renderPane(context, this.headerStrip.area);
+    }
+
+    private void populateOnlinePlayers()
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        UUID self = mc == null || mc.player == null ? null : mc.player.getUuid();
+        List<Entry> entries = new ArrayList<>();
+
+        if (mc != null && mc.getNetworkHandler() != null)
+        {
+            for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList())
+            {
+                UUID id = entry.getProfile() == null ? null : entry.getProfile().getId();
+                String name = entry.getProfile() == null ? null : entry.getProfile().getName();
+
+                if (id == null || name == null || name.isEmpty() || id.equals(self))
+                {
+                    continue;
+                }
+
+                entries.add(new Entry(id, name, true, ""));
+            }
+        }
+
+        this.picker.setEntries(entries, Collections.emptyList());
+    }
+
+    private void updateInviteEnabled()
+    {
+        this.invite.setEnabled(this.picker.getSelectedCount() > 0);
     }
 
     private void send()
     {
+        List<UUID> targets = this.picker.getSelectedIds();
+
+        if (targets.isEmpty())
+        {
+            return;
+        }
+
         if (CollabFilmClientNetwork.isConnected() && CollabEditSyncQueue.hasDirtyEdits())
         {
             Film film = CommitUi.liveFilm(this.filmId);
@@ -95,159 +144,7 @@ public class UICoopInvitePanel extends UIOverlayPanel
             }
         }
 
-        CollabCoopClientNetwork.sendInvite(this.filmId, new ArrayList<>(this.selected));
+        CollabCoopClientNetwork.sendInvite(this.filmId, targets);
         this.close();
-    }
-
-    private void updateInviteEnabled()
-    {
-        this.invite.setEnabled(!this.selected.isEmpty());
-    }
-
-    private class PlayerList extends UIScrollView
-    {
-        PlayerList()
-        {
-            super();
-
-            this.column(0).vertical().stretch().scroll();
-        }
-
-        void refresh()
-        {
-            this.removeAll();
-            UICoopInvitePanel.this.selected.clear();
-
-            MinecraftClient mc = MinecraftClient.getInstance();
-            UUID self = mc.player == null ? null : mc.player.getUuid();
-            List<OnlinePlayer> players = new ArrayList<>();
-
-            if (mc.getNetworkHandler() != null)
-            {
-                for (PlayerListEntry entry : mc.getNetworkHandler().getPlayerList())
-                {
-                    UUID id = entry.getProfile() == null ? null : entry.getProfile().getId();
-                    String name = entry.getProfile() == null ? null : entry.getProfile().getName();
-
-                    if (id == null || name == null || name.isEmpty() || id.equals(self))
-                    {
-                        continue;
-                    }
-
-                    players.add(new OnlinePlayer(id, name));
-                }
-            }
-
-            players.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
-
-            if (players.isEmpty())
-            {
-                this.add(new EmptyRow());
-            }
-
-            for (OnlinePlayer player : players)
-            {
-                this.add(new PlayerRow(player));
-            }
-
-            this.resize();
-        }
-    }
-
-    private static final class OnlinePlayer
-    {
-        private final UUID id;
-        private final String name;
-
-        OnlinePlayer(UUID id, String name)
-        {
-            this.id = id;
-            this.name = name;
-        }
-    }
-
-    private class EmptyRow extends UIElement
-    {
-        public EmptyRow()
-        {
-            this.h(20);
-        }
-
-        @Override
-        public void render(UIContext context)
-        {
-            super.render(context);
-
-            context.batcher.text(UIKeys.COLLAB_COOP_INVITE_EMPTY.get(), this.area.x + 4, this.area.y + 6, Colors.GRAY, false);
-        }
-    }
-
-    private class PlayerRow extends UIElement
-    {
-        private final OnlinePlayer player;
-
-        public PlayerRow(OnlinePlayer player)
-        {
-            this.player = player;
-            this.h(ROW);
-        }
-
-        private boolean isSelected()
-        {
-            return UICoopInvitePanel.this.selected.contains(this.player.id);
-        }
-
-        @Override
-        public boolean subMouseClicked(UIContext context)
-        {
-            if (this.area.isInside(context) && context.mouseButton == 0)
-            {
-                if (UICoopInvitePanel.this.selected.contains(this.player.id))
-                {
-                    UICoopInvitePanel.this.selected.remove(this.player.id);
-                }
-                else
-                {
-                    UICoopInvitePanel.this.selected.add(this.player.id);
-                }
-
-                UICoopInvitePanel.this.updateInviteEnabled();
-
-                return true;
-            }
-
-            return super.subMouseClicked(context);
-        }
-
-        @Override
-        public void render(UIContext context)
-        {
-            super.render(context);
-
-            Batcher2D batcher = context.batcher;
-            boolean hover = this.area.isInside(context);
-            boolean selected = this.isSelected();
-            int primary = 0xFF000000 | BBSSettings.primaryColor.get();
-
-            if (selected)
-            {
-                this.area.render(batcher, (primary & 0xFFFFFF) | 0x50000000);
-            }
-            else if (hover)
-            {
-                this.area.render(batcher, Colors.A25 | Colors.WHITE);
-            }
-
-            int faceY = this.area.y + (this.area.h - 16) / 2;
-
-            UIPlayerFaceRenderer.draw(batcher, this.player.name, this.player.id, this.area.x + 4, faceY, 16);
-            batcher.text(this.player.name, this.area.x + 26, this.area.y + (this.area.h - batcher.getFont().getHeight()) / 2 + 1,
-                selected ? Colors.WHITE : Colors.LIGHTEST_GRAY, false);
-
-            if (selected)
-            {
-                batcher.icon(Icons.ADD, primary, this.area.ex() - 16, this.area.y + (this.area.h - 16) / 2);
-            }
-        }
     }
 }

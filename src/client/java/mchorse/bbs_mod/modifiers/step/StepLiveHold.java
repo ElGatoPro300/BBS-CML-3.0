@@ -441,17 +441,6 @@ public final class StepLiveHold
             return StepTimeline.leadLag(this.stack, trail, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         }
 
-        /** The same stepped time for a time in the clock of the entity (the baked poses of the copies are read at it). */
-        public float clockTime(float time)
-        {
-            if (this.timeChannel == null)
-            {
-                return time;
-            }
-
-            return StepTimeline.channelTime(this.stack, null, ModifierKeyframeContext.FORM_DEFAULTS, null, this.timeChannel, time);
-        }
-
         /** Puts the held values on the entity for the draw; call {@link Frame#restore()} in a {@code finally}. */
         public Frame begin()
         {
