@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.film.clips;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.camera.clips.effects.EffectsClip.EffectFamily;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -12,18 +14,71 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Package-private catalog of effects clip track metadata (titles, icons,
- * colors) and picker overlays for {@link UIEffectsClip}.
+ * Catalog of effects clip track metadata (titles, icons, colors, families)
+ * and picker overlays for {@link UIEffectsClip}.
  */
-final class EffectsClipTrackCatalog
+public final class EffectsClipTrackCatalog
 {
     private EffectsClipTrackCatalog()
     {}
+
+    public static IKey getFamilyTitle(EffectFamily family)
+    {
+        EffectFamily safe = family == null ? EffectFamily.STYLIZED : family;
+
+        return L10n.lang("bbs.ui.camera.panels.effects.family." + safe.id);
+    }
+
+    static void offerEffectsPicker(
+        UIContext context,
+        UIEffectsPickerOverlayPanel.Tab initialTab,
+        List<String> existingChannels,
+        Consumer<UIEffectsClip.EffectGroup> onAddGroup,
+        Consumer<UIEffectsClip.EffectGroup> onRemoveGroup,
+        Consumer<String> onAddChannel,
+        Consumer<String> onRemoveChannel
+    )
+    {
+        Runnable openClassic = () ->
+        {
+            if (initialTab == UIEffectsPickerOverlayPanel.Tab.CHANNELS)
+            {
+                offerEffectsKeys(context, existingChannels, onAddChannel);
+            }
+            else
+            {
+                Set<String> existingCategories = new HashSet<>();
+
+                if (existingChannels != null)
+                {
+                    for (String id : existingChannels)
+                    {
+                        existingCategories.add(EffectsClip.getChannelCategory(id));
+                    }
+                }
+
+                offerEffectsGroups(context, existingCategories, onAddGroup);
+            }
+        };
+
+        UIEffectsPickerOverlayPanel picker = new UIEffectsPickerOverlayPanel(
+            initialTab,
+            existingChannels,
+            onAddGroup,
+            onRemoveGroup,
+            onAddChannel,
+            onRemoveChannel,
+            openClassic
+        );
+
+        UIOverlay.addOverlay(context, picker, 0.78F, 0.78F);
+    }
 
     static void offerEffectsGroups(UIContext context, Set<String> existingCategories, Consumer<UIEffectsClip.EffectGroup> callback)
     {

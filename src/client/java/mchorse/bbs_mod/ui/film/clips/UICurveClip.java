@@ -50,6 +50,11 @@ public class UICurveClip extends UIClip<CurveClip>
 
     public static void offerCurveKeys(UIContext context, List<String> existing, Consumer<String> callback)
     {
+        offerCurveKeys(context, existing, callback, null);
+    }
+
+    public static void offerCurveKeys(UIContext context, List<String> existing, Consumer<String> callback, Consumer<String> onRemove)
+    {
         if (BBSSettings.shaderCurvesEnabled.get())
         {
             ShaderMenu menu = BBSRendering.buildShaderMenu();
@@ -63,6 +68,7 @@ public class UICurveClip extends UIClip<CurveClip>
                     rawLang,
                     existing,
                     callback,
+                    onRemove,
                     () -> offerLegacyCurveKeys(context, existing, callback)
                 );
 
@@ -159,6 +165,10 @@ public class UICurveClip extends UIClip<CurveClip>
                     }
 
                     this.fillData();
+                }, (s) ->
+                {
+                    this.removeCurveKey(s, existing);
+                    this.fillData();
                 });
             }).order(-3);
 
@@ -244,6 +254,66 @@ public class UICurveClip extends UIClip<CurveClip>
         }
         if (!existing.contains(CurveClip.CHROMA_SKY_COLOR)) this.clip.channels.addChannel(CurveClip.CHROMA_SKY_COLOR, KeyframeFactories.COLOR);
         if (!existing.contains(CurveClip.CHROMA_SKY_BILLBOARD)) this.clip.channels.addChannel(CurveClip.CHROMA_SKY_BILLBOARD, KeyframeFactories.DOUBLE);
+    }
+
+    private void removeCurveKey(String key, List<String> existing)
+    {
+        if (CurveClip.CHROMA_SKY.equals(key))
+        {
+            List<String> chromaIds = List.of(
+                CurveClip.CHROMA_SKY_ENABLED,
+                CurveClip.CHROMA_SKY_COLOR,
+                CurveClip.CHROMA_SKY_TERRAIN,
+                CurveClip.CHROMA_SKY_CLOUDS,
+                CurveClip.CHROMA_SKY_BILLBOARD
+            );
+
+            BaseValue.edit(this.clip, (clip) ->
+            {
+                for (String id : chromaIds)
+                {
+                    KeyframeChannel<?> channel = (KeyframeChannel<?>) clip.channels.get(id);
+
+                    if (channel != null)
+                    {
+                        clip.channels.removeChannel(channel);
+                    }
+                }
+            });
+
+            existing.removeAll(chromaIds);
+
+            return;
+        }
+
+        String rawOption = ShaderCurveCatalog.isShaderChannel(key) ? ShaderCurveCatalog.stripShaderPrefix(key) : null;
+
+        BaseValue.edit(this.clip, (clip) ->
+        {
+            KeyframeChannel<?> channel = (KeyframeChannel<?>) clip.channels.get(key);
+
+            if (channel != null)
+            {
+                clip.channels.removeChannel(channel);
+            }
+
+            if (rawOption != null)
+            {
+                KeyframeChannel<?> rawChannel = (KeyframeChannel<?>) clip.channels.get(rawOption);
+
+                if (rawChannel != null)
+                {
+                    clip.channels.removeChannel(rawChannel);
+                }
+            }
+        });
+
+        existing.remove(key);
+
+        if (rawOption != null)
+        {
+            existing.remove(rawOption);
+        }
     }
 
     @Override

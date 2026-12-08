@@ -50,6 +50,7 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
     private static final int NAV_H = 22;
     static final int CARD_H = 34;
     static final int ADDED_COLOR = 0xff3fd477;
+    private static final int REMOVE_COLOR = 0xffe85d5d;
 
     private enum Tab
     {
@@ -63,6 +64,7 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
     private final ShaderCurveCategoryBrowser categoryBrowser;
     private final Set<String> addedKeys = new HashSet<>();
     private final Consumer<String> callback;
+    private final Consumer<String> onRemove;
     private final Runnable onOpenClassic;
 
     private final UITabStrip tabs;
@@ -84,6 +86,7 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
         Map<String, String> rawLang,
         List<String> existing,
         Consumer<String> callback,
+        Consumer<String> onRemove,
         Runnable onOpenClassic
     )
     {
@@ -95,6 +98,7 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
         this.rawLang = rawLang;
         this.categoryBrowser = new ShaderCurveCategoryBrowser(this, menu, rawLang);
         this.callback = callback;
+        this.onRemove = onRemove;
         this.onOpenClassic = onOpenClassic;
 
         if (existing != null)
@@ -554,12 +558,25 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
         return this.addedKeys.contains(key);
     }
 
-    private void addCurve(String curveKey, String rawOptionId)
+    private void toggleCurve(String curveKey, String rawOptionId)
     {
         if (CurveClip.CHROMA_SKY.equals(curveKey))
         {
             if (this.isWorldCurveAdded(curveKey))
             {
+                if (this.onRemove == null)
+                {
+                    return;
+                }
+
+                this.addedKeys.remove(CurveClip.CHROMA_SKY_ENABLED);
+                this.addedKeys.remove(CurveClip.CHROMA_SKY_COLOR);
+                this.addedKeys.remove(CurveClip.CHROMA_SKY_TERRAIN);
+                this.addedKeys.remove(CurveClip.CHROMA_SKY_CLOUDS);
+                this.addedKeys.remove(CurveClip.CHROMA_SKY_BILLBOARD);
+                UIUtils.playClick();
+                this.onRemove.accept(curveKey);
+
                 return;
             }
 
@@ -571,8 +588,26 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
         }
         else
         {
-            if (this.addedKeys.contains(curveKey) || (rawOptionId != null && this.addedKeys.contains(rawOptionId)))
+            boolean alreadyAdded = this.addedKeys.contains(curveKey)
+                || (rawOptionId != null && this.addedKeys.contains(rawOptionId));
+
+            if (alreadyAdded)
             {
+                if (this.onRemove == null)
+                {
+                    return;
+                }
+
+                this.addedKeys.remove(curveKey);
+
+                if (rawOptionId != null && !rawOptionId.isEmpty())
+                {
+                    this.addedKeys.remove(rawOptionId);
+                }
+
+                UIUtils.playClick();
+                this.onRemove.accept(curveKey);
+
                 return;
             }
 
@@ -701,7 +736,7 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
         {
             if (this.curvable && this.area.isInside(context) && context.mouseButton == 0)
             {
-                UIShaderCurvePickerOverlayPanel.this.addCurve(CurveClip.SHADER_CURVES_PREFIX + this.optionId, this.optionId);
+                UIShaderCurvePickerOverlayPanel.this.toggleCurve(CurveClip.SHADER_CURVES_PREFIX + this.optionId, this.optionId);
 
                 return true;
             }
@@ -714,12 +749,18 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
         {
             boolean added = UIShaderCurvePickerOverlayPanel.this.isShaderOptionAdded(this.optionId);
             boolean hover = this.curvable && this.area.isInside(context);
+            boolean hoverRemove = added && hover && UIShaderCurvePickerOverlayPanel.this.onRemove != null;
             int primary = Colors.A100 | BBSSettings.primaryColor.get();
 
             int bg;
             int border;
 
-            if (added)
+            if (hoverRemove)
+            {
+                bg = Colors.setA(REMOVE_COLOR, 0.24F);
+                border = Colors.setA(REMOVE_COLOR, 0.90F);
+            }
+            else if (added)
             {
                 bg = Colors.setA(ADDED_COLOR, 0.20F);
                 border = Colors.setA(ADDED_COLOR, 0.85F);
@@ -745,7 +786,7 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
 
             if (added)
             {
-                context.batcher.box(this.area.x, this.area.y, this.area.x + 3, this.area.ey(), ADDED_COLOR);
+                context.batcher.box(this.area.x, this.area.y, this.area.x + 3, this.area.ey(), hoverRemove ? REMOVE_COLOR : ADDED_COLOR);
             }
 
             FontRenderer font = context.batcher.getFont();
@@ -753,7 +794,7 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
 
             if (added)
             {
-                context.batcher.icon(Icons.CHECKMARK, ADDED_COLOR, this.area.ex() - 20, this.area.my() - 8);
+                context.batcher.icon(hoverRemove ? Icons.REMOVE : Icons.CHECKMARK, hoverRemove ? REMOVE_COLOR : ADDED_COLOR, this.area.ex() - 20, this.area.my() - 8);
                 rightReserve = 24;
             }
             else if (!this.value.isEmpty())
@@ -773,7 +814,7 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
                 font.limitToWidth(this.label, maxTitleW),
                 textX,
                 this.area.y + 5,
-                added ? 0xff9dffb5 : (this.curvable ? Colors.WHITE : Colors.GRAY)
+                hoverRemove ? 0xffffa6a6 : (added ? 0xff9dffb5 : (this.curvable ? Colors.WHITE : Colors.GRAY))
             );
             context.batcher.textShadow(
                 font.limitToWidth(this.subtitle, maxSubW),
@@ -801,7 +842,7 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
         {
             if (this.area.isInside(context) && context.mouseButton == 0)
             {
-                UIShaderCurvePickerOverlayPanel.this.addCurve(this.curveKey, null);
+                UIShaderCurvePickerOverlayPanel.this.toggleCurve(this.curveKey, null);
 
                 return true;
             }
@@ -814,24 +855,31 @@ public final class UIShaderCurvePickerOverlayPanel extends UIWindowOverlayPanel
         {
             boolean added = UIShaderCurvePickerOverlayPanel.this.isWorldCurveAdded(this.curveKey);
             boolean hover = this.area.isInside(context);
+            boolean hoverRemove = added && hover && UIShaderCurvePickerOverlayPanel.this.onRemove != null;
             int primary = Colors.A100 | BBSSettings.primaryColor.get();
-            int bg = added ? Colors.setA(ADDED_COLOR, 0.20F) : (hover ? Colors.setA(primary, 0.26F) : 0x22000000);
-            int border = added ? Colors.setA(ADDED_COLOR, 0.85F) : (hover ? Colors.setA(primary, 0.85F) : 0x30ffffff);
+            int bg = hoverRemove
+                ? Colors.setA(REMOVE_COLOR, 0.24F)
+                : (added ? Colors.setA(ADDED_COLOR, 0.20F) : (hover ? Colors.setA(primary, 0.26F) : 0x22000000));
+            int border = hoverRemove
+                ? Colors.setA(REMOVE_COLOR, 0.90F)
+                : (added ? Colors.setA(ADDED_COLOR, 0.85F) : (hover ? Colors.setA(primary, 0.85F) : 0x30ffffff));
 
             this.area.render(context.batcher, bg);
             context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), border);
 
             if (added)
             {
-                context.batcher.box(this.area.x, this.area.y, this.area.x + 3, this.area.ey(), ADDED_COLOR);
-                context.batcher.icon(Icons.CHECKMARK, ADDED_COLOR, this.area.ex() - 20, this.area.my() - 8);
+                int stateColor = hoverRemove ? REMOVE_COLOR : ADDED_COLOR;
+
+                context.batcher.box(this.area.x, this.area.y, this.area.x + 3, this.area.ey(), stateColor);
+                context.batcher.icon(hoverRemove ? Icons.REMOVE : Icons.CHECKMARK, stateColor, this.area.ex() - 20, this.area.my() - 8);
             }
 
             FontRenderer font = context.batcher.getFont();
             int textX = this.area.x + 10;
             int maxW = Math.max(20, this.area.w - (added ? 36 : 18));
 
-            context.batcher.textShadow(font.limitToWidth(this.label.get(), maxW), textX, this.area.y + 5, added ? 0xff9dffb5 : Colors.WHITE);
+            context.batcher.textShadow(font.limitToWidth(this.label.get(), maxW), textX, this.area.y + 5, hoverRemove ? 0xffffa6a6 : (added ? 0xff9dffb5 : Colors.WHITE));
             context.batcher.textShadow(font.limitToWidth(this.curveKey, maxW), textX, this.area.y + 18, Colors.LIGHTEST_GRAY);
         }
     }

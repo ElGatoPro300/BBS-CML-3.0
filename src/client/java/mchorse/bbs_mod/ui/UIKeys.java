@@ -237,6 +237,14 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_EFFECTS_ADD_GROUP = L10n.lang("bbs.ui.camera.panels.effects.add_group");
     public static final IKey CAMERA_PANELS_EFFECTS_ADD_CHANNEL = L10n.lang("bbs.ui.camera.panels.effects.add_channel");
     public static final IKey CAMERA_PANELS_EFFECTS_REMOVE = L10n.lang("bbs.ui.camera.panels.effects.remove");
+    public static final IKey EFFECTS_PICKER_TITLE = L10n.lang("bbs.ui.camera.panels.effects_picker.title");
+    public static final IKey EFFECTS_PICKER_TAB_EFFECTS = L10n.lang("bbs.ui.camera.panels.effects_picker.tab.effects");
+    public static final IKey EFFECTS_PICKER_TAB_CHANNELS = L10n.lang("bbs.ui.camera.panels.effects_picker.tab.channels");
+    public static final IKey EFFECTS_PICKER_FAMILY_ALL = L10n.lang("bbs.ui.camera.panels.effects_picker.family.all");
+    public static final IKey EFFECTS_PICKER_ADDED_COUNT = L10n.lang("bbs.ui.camera.panels.effects_picker.added_count");
+    public static final IKey EFFECTS_PICKER_CHANNELS_COUNT = L10n.lang("bbs.ui.camera.panels.effects_picker.channels_count");
+    public static final IKey EFFECTS_PICKER_ADD_ALL = L10n.lang("bbs.ui.camera.panels.effects_picker.add_all");
+    public static final IKey EFFECTS_INSPECTOR_ONLY_ACTIVE = L10n.lang("bbs.ui.camera.panels.effects_picker.only_active");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_ABERRATION = L10n.lang("bbs.ui.camera.panels.effects.group.aberration");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_LENS = L10n.lang("bbs.ui.camera.panels.effects.group.lens");
     public static final IKey CAMERA_PANELS_EFFECTS_GROUP_GRADE = L10n.lang("bbs.ui.camera.panels.effects.group.grade");

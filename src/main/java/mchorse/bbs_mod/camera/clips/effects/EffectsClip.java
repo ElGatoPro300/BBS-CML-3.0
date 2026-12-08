@@ -269,6 +269,41 @@ public class EffectsClip extends CameraClip
         "halftone", "speedlines", "color", "letterbox", "eye", "impact"
     );
 
+    public enum EffectFamily
+    {
+        CAMERA("camera", 0x38B6C8),
+        COLOR("color", 0xF5B942),
+        ATMOSPHERE("atmosphere", 0x4FC4E0),
+        STYLIZED("stylized", 0xB873F5),
+        ACTION("action", 0xF0546E);
+
+        public final String id;
+        public final int color;
+
+        EffectFamily(String id, int color)
+        {
+            this.id = id;
+            this.color = color;
+        }
+    }
+
+    public static EffectFamily getCategoryFamily(String category)
+    {
+        if (category == null)
+        {
+            return EffectFamily.STYLIZED;
+        }
+
+        return switch (category)
+        {
+            case "aberration", "lens", "blur", "dof", "vignette" -> EffectFamily.CAMERA;
+            case "grade", "bloom", "gradient", "color", "light_leak" -> EffectFamily.COLOR;
+            case "underwater", "rain", "heat" -> EffectFamily.ATMOSPHERE;
+            case "speedlines", "letterbox", "eye", "impact" -> EffectFamily.ACTION;
+            default -> EffectFamily.STYLIZED;
+        };
+    }
+
     public final ValueChannels channels = new ValueChannels("channels");
     public final ValueChannels staticValues = new ValueChannels("static_values");
     public final ValueGroup groups = new ValueGroup("groups");
