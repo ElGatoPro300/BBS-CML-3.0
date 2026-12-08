@@ -89,6 +89,14 @@ final class FilmEntityRenderer
             return;
         }
 
+        /* The time the groups are read at: the one of the replay, with the transition of the frame */
+        float groupTick = (Float.isNaN(context.animationTick) ? Float.isNaN(context.stepTick) ? 0F : context.stepTick : context.animationTick) + context.transition;
+
+        if (context.replay != null && !GroupApplication.isVisible(context.replay, groupTick))
+        {
+            return;
+        }
+
         Vector3d position = Vectors.TEMP_3D.set(
             Lerps.lerp(entity.getPrevX(), entity.getX(), transition),
             Lerps.lerp(entity.getPrevY(), entity.getY(), transition),
@@ -170,6 +178,7 @@ final class FilmEntityRenderer
         }
 
         MatrixStackUtils.multiply(stack, target);
+        GroupApplication.applyTransforms(stack, context.replay, groupTick);
 
         if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
         {

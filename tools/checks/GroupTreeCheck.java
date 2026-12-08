@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.film.groups.GroupCombine;
 import mchorse.bbs_mod.film.groups.GroupPaths;
 import mchorse.bbs_mod.film.groups.GroupTree;
 import mchorse.bbs_mod.film.groups.GroupTree.Node;
@@ -16,6 +17,7 @@ public final class GroupTreeCheck
         nesting();
         collapsing();
         strays();
+        combine();
 
         if (failures > 0)
         {
@@ -91,6 +93,15 @@ public final class GroupTreeCheck
         GroupTree self = new GroupTree(List.of(new Node("g", true, "g")));
 
         expect("a group in itself is a root", self.parentOf(0) == -1 && rows(self, (path) -> true).equals(List.of(0)));
+    }
+
+    private static void combine()
+    {
+        expect("gates", GroupCombine.isGate("visible") && GroupCombine.isGate("render") && !GroupCombine.isGate("transform"));
+        expect("parent transforms", GroupCombine.isParentTransform("transform") && GroupCombine.isParentTransform("transform_overlay") && !GroupCombine.isParentTransform("color"));
+        expect("everything else is an override", GroupCombine.isOverride("color") && GroupCombine.isOverride("lighting") && !GroupCombine.isOverride("visible")
+            && !GroupCombine.isOverride("transform") && !GroupCombine.isOverride("pose/head") && !GroupCombine.isOverride(""));
+        expect("a group loops on its own length", GroupCombine.groupTime(0, 125F) == 125F && GroupCombine.groupTime(100, 125F) == 25F);
     }
 
     private static List<Integer> rows(GroupTree tree, java.util.function.Predicate<String> expanded)

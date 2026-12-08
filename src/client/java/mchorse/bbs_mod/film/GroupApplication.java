@@ -1,0 +1,153 @@
+package mchorse.bbs_mod.film;
+
+import mchorse.bbs_mod.film.groups.GroupCombine;
+import mchorse.bbs_mod.film.groups.GroupPaths;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.Replays;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import net.minecraft.client.util.math.MatrixStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What the groups a replay is in do to it when it is drawn: they can hide it, move it as a parent
+ * transform, and put their own values on its form. Reads only the tracks a group has; a group with
+ * no keyframes changes nothing. The time of a group is the time of the replay, looped by the group.
+ */
+public final class GroupApplication
+{
+    private GroupApplication()
+    {}
+
+    /** The groups the replay is in, outermost first; empty for a replay at the root. */
+    public static List<Replay> ancestors(Replay replay)
+    {
+        List<Replay> groups = new ArrayList<>();
+
+        if (replay == null || replay.group.get().isEmpty() || !(replay.getParent() instanceof Replays replays))
+        {
+            return groups;
+        }
+
+        for (String id : GroupPaths.ids(replay.group.get()))
+        {
+            for (Replay candidate : replays.getList())
+            {
+                if (candidate.isGroup.get() && id.equals(candidate.uid.get()))
+                {
+                    groups.add(candidate);
+
+                    break;
+                }
+            }
+        }
+
+        return groups;
+    }
+
+    /** Whether every group of the replay lets it be shown at that time. */
+    public static boolean isVisible(Replay replay, float tick)
+    {
+        for (Replay group : ancestors(replay))
+        {
+            if (!group.enabled.get())
+            {
+                return false;
+            }
+
+            float time = GroupCombine.groupTime(group.looping.get(), tick);
+
+            for (String key : new String[] {"visible", "render"})
+            {
+                KeyframeChannel<?> channel = channel(group, key);
+
+                if (channel != null && Boolean.FALSE.equals(channel.interpolate(time)))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /** Puts the transforms of the groups on the stack, outermost first, as the parent of the form. */
+    public static void applyTransforms(MatrixStack stack, Replay replay, float tick)
+    {
+        for (Replay group : ancestors(replay))
+        {
+            float time = GroupCombine.groupTime(group.looping.get(), tick);
+
+            for (String key : new String[] {"transform", "transform_overlay"})
+            {
+                KeyframeChannel<?> channel = channel(group, key);
+
+                if (channel != null && channel.interpolate(time) instanceof Transform transform && !transform.isDefault())
+                {
+                    MatrixStackUtils.applyTransform(stack, transform);
+                }
+            }
+        }
+    }
+
+    /** Puts the other tracks of the groups on the form: a color is multiplied, anything else replaces the value. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void applyOverrides(Replay replay, Form form, float tick)
+    {
+        if (form == null)
+        {
+            return;
+        }
+
+        for (Replay group : ancestors(replay))
+        {
+            float time = GroupCombine.groupTime(group.looping.get(), tick);
+
+            for (BaseValue value : group.properties.getAll())
+            {
+                if (!(value instanceof KeyframeChannel channel) || channel.isEmpty() || !GroupCombine.isOverride(channel.getId()))
+                {
+                    continue;
+                }
+
+                BaseValueBasic property = FormUtils.getProperty(form, channel.getId());
+                Object groupValue = property == null ? null : channel.interpolate(time);
+
+                if (groupValue == null)
+                {
+                    continue;
+                }
+
+                Object own = property.get();
+
+                if (own instanceof Color color && groupValue instanceof Color other)
+                {
+                    Color product = color.copy();
+
+                    product.mul(other);
+                    property.set(product);
+                }
+                else if (own == null || own.getClass().isInstance(groupValue))
+                {
+                    property.set(groupValue);
+                }
+            }
+        }
+    }
+
+    private static KeyframeChannel<?> channel(Replay group, String key)
+    {
+        BaseValue value = group.properties.get(key);
+
+        return value instanceof KeyframeChannel<?> channel && !channel.isEmpty() ? channel : null;
+    }
+}
