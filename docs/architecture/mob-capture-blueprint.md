@@ -133,23 +133,33 @@ small collaborators instead of one class.
 
 One phase per request, each ends compiling and with the roadmap rows updated.
 
-| Phase | Scope | Result a user can see |
-|-------|-------|------------------------|
-| **MC0** | This blueprint, the decisions of section 7, and a check of the missing prerequisites against the 3.0 code (channels, visibility) | — |
-| **MC1** | Settings (`auto_capture_mobs`, `auto_capture_projectiles`, `auto_capture_mob_actions`, `mob_capture_on_alt`, `mob_capture_conditions_summary`), hidden conditions value, `CaptureConditions` (pure) and `MobCaptureSetup`; strings | The settings exist (they only take effect from MC3 on) |
-| **MC2** | Domain: `CaptureSessions`, `DeathTimeline`, `ConversionTracker`, with a plain-Java check in `tools/` | — |
-| **RG0–RG4** | Replay groups (section 9): their own blueprint, data and list, application to members, tracks common to all members, 2.2 import | Folders in the replay list with their own tracks |
-| **MC3** | `EntityFormCapture`, `MobCaptureRecorder` for living mobs without death, hook in `Recorder` and the editor, capture by interaction (hit or use a mob while recording), `simplify`; a captured replay goes into the group of its entity type when RG exists, and stays a plain replay with the type in `category` until then | Hit a mob while recording and it becomes a replay that follows it |
-| **ME-D** (Block E, own phase) | `MobDeathActionClip` (Block E row *Mob death*): the clip, its playback and its editor panel | A death clip can be added to any replay by hand |
-| **MC4** | Death, fire and particles, visibility keyframes, drops; needs ME-D and the channel / visibility decision of MC0 | A mob that dies in the take dies in the film |
-| **MC5** | `MobCaptureAreaScanner` and the overlay (Entities and Conditions tabs, summary, Alt trigger), `bulkCapture` at the start | Pick the mobs of the area before recording |
-| **MC6** | `ProjectileCapture` (arrows and thrown items, impact effects) | Projectiles of the take become replays |
-| **MC7** | Combat actions and conversions: server broadcasts, two packets, `MobActionCapture`, successor capture | Hits show as swipe / attack clips; a zombie villager cure follows |
-| **MC8** | Players: `PlayerCaptureForms` (nametag, model form), the capture conditions for players | Players around you are captured too |
-| **MS1–MS4** | Mob sounds (section 10): setting and filter, detection, clip creation, playback of the clips on non-actor replays | Mobs make their sounds in the film |
-| **MC9** | Vanilla mob playback: `MobCemPoseCapture` and `MobCemItemCapture`, the `vanillaMobPlayback` value of the replay with its toggle in the replays overlay and the `vanilla_mob_playback_default` setting, and the per-entity marks of the capture overlay | A captured mob keeps its real walk, bow draw and hurt animations |
-| **MC10** | Mounts (`MorphMountSync`: riding / ridden) and the snow golem trail (`RecorderWorldEffectCapture`) | Riders and trails |
-| **LS0–LS5** | The **Leash** modifier and its integration with the capture; see section 11 | Ropes between entities, recorded with the take |
+| Phase | Scope | Result a user can see | Difficulty and reasoning |
+|-------|-------|------------------------|--------------------------|
+| **MC0** | This blueprint, the decisions of section 7, and a check of the missing prerequisites against the 3.0 code (channels, visibility) | — | **Low** · reasoning low. Reading and checking; already done for the blueprint. |
+| **MC1** | Settings (`auto_capture_mobs`, `auto_capture_projectiles`, `auto_capture_mob_actions`, `mob_capture_on_alt`, `mob_capture_conditions_summary`), hidden conditions value, `CaptureConditions` (pure) and `MobCaptureSetup`; strings | The settings exist (they only take effect from MC3 on) | **Low** · reasoning low. Port of 2.2 (settings, a hidden value group, pure conditions): mechanical. Most of the time goes into the 22 translations. |
+| **MC2** | Domain: `CaptureSessions`, `DeathTimeline`, `ConversionTracker`, with a plain-Java check in `tools/` | — | **Medium** · reasoning medium-high. Redesign, not a copy: the death and conversion timers of a 1753-line 2.2 class become small pure state machines, so the 2.2 behaviour must be read carefully first. |
+| **RG0–RG4** | Replay groups (section 9): their own blueprint, data and list, application to members, tracks common to all members, 2.2 import | Folders in the replay list with their own tracks | **High** · reasoning high. RG0 (own blueprint) high; RG1 list and data medium-high (port of a large 2.2 list, decomposed); RG2 application to members medium (port); **RG3 common tracks high (new: intersection of the form tracks, form colors, hidden data kept)**; RG4 2.2 import medium (port). |
+| **MC3** | `EntityFormCapture`, `MobCaptureRecorder` for living mobs without death, hook in `Recorder` and the editor, capture by interaction (hit or use a mob while recording), `simplify`; a captured replay goes into the group of its entity type when RG exists, and stays a plain replay with the type in `category` until then | Hit a mob while recording and it becomes a replay that follows it | **High** · reasoning high. Port of 2.2 but decomposed: entity-to-form, replay creation, per-tick recording, hooks in `Recorder`, the editor and the interaction mixin. Cannot be tested without the game. |
+| **ME-D** (Block E, own phase) | `MobDeathActionClip` (Block E row *Mob death*): the clip, its playback and its editor panel | A death clip can be added to any replay by hand | **Medium** · reasoning medium. Port of an action clip, its playback and its panel; the pattern already exists in 3.0 (other action clips). |
+| **MC4** | Death, fire and particles, visibility keyframes, drops; needs ME-D and the channel / visibility decision of MC0 | A mob that dies in the take dies in the film | **Very high** · reasoning high to max. Port of the most fragile part of 2.2 (death timing, visibility keyframes, drops) and the 3.0 channels it needs do not exist yet, so part of it is new design. |
+| **MC5** | `MobCaptureAreaScanner` and the overlay (Entities and Conditions tabs, summary, Alt trigger), `bulkCapture` at the start | Pick the mobs of the area before recording | **High** · reasoning medium. Port of a 1448-line overlay, split into panes: mostly mechanical UI, but long; depends on RG and the scanner. |
+| **MC6** | `ProjectileCapture` (arrows and thrown items, impact effects) | Projectiles of the take become replays | **Medium** · reasoning medium. Port of 396 lines (sessions, owner resolving, impact effects). |
+| **MC7** | Combat actions and conversions: server broadcasts, two packets, `MobActionCapture`, successor capture | Hits show as swipe / attack clips; a zombie villager cure follows | **High** · reasoning high. Port plus server work: two packets, the `ActionManager` hooks and the successor capture of a conversion; compatibility with servers without the mod. |
+| **MC8** | Players: `PlayerCaptureForms` (nametag, model form), the capture conditions for players | Players around you are captured too | **Medium** · reasoning medium. Port of 232 lines of player forms and their conditions. |
+| **MS1–MS4** | Mob sounds (section 10): setting and filter, detection, clip creation, playback of the clips on non-actor replays | Mobs make their sounds in the film | **High** · reasoning high. New in 3.0 (no 2.2 reference): MS1 setting low, **MS2 detection high (check what the sound listener exposes, same variant on every playback)**, MS3 clip creation medium, MS4 playback on non-actor replays medium-high. |
+| **MC9** | Vanilla mob playback: `MobCemPoseCapture` and `MobCemItemCapture`, the `vanillaMobPlayback` value of the replay with its toggle in the replays overlay and the `vanilla_mob_playback_default` setting, and the per-entity marks of the capture overlay | A captured mob keeps its real walk, bow draw and hurt animations | **High** · reasoning high. Port of 463 lines of CEM pose and item capture whose target (how 3.0 poses a mob form) differs from 2.2; hard to check without the game. |
+| **MC10** | Mounts (`MorphMountSync`: riding / ridden) and the snow golem trail (`RecorderWorldEffectCapture`) | Riders and trails | **Medium** · reasoning medium. Port of 596 lines (mount sync and snow trail); the mount channels do not exist in 3.0 and have to be modelled. |
+| **LS0–LS5** | The **Leash** modifier and its integration with the capture; see section 11 | Ropes between entities, recorded with the take | **Very high** · reasoning high to max. All new in 3.0 (no 2.2 reference); per phase in section 11.4. |
+
+**Difficulty and reasoning column.** *Difficulty* is the size and risk of the phase;
+*reasoning* is the level of AI reasoning to ask for. Most of the blueprint already exists in 2.2
+and is a port, which is cheaper than new design: **low** for mechanical ports (settings,
+strings), **medium** for ports of one self-contained class or panel, **high** for ports that must
+be decomposed or that touch the network, the recorder or several systems, and **high to max**
+only for what is new in 3.0 or for the fragile parts (death and conversion timing, the Leash
+rendering). The new things are: replay-group tracks common to all members (RG3), the mob sounds
+(MS1–MS4) and the whole Leash modifier (LS0–LS5). Phases that cannot be checked without the game
+(most of them) need the developer's in-game test after each one, whatever their difficulty.
 
 MC1–MC3 are the minimum that gives a working feature. MC4 depends on ME-D, MC7 on server work;
 MC5 is the biggest UI piece. Everything in the list is in scope; the order above is the order
@@ -337,14 +347,14 @@ uses the *Block* destination.
 
 ### 11.4 Phases
 
-| Phase | Scope |
-|-------|-------|
-| **LS0** | Leash blueprint (feasibility note, data model, rope shape, destination resolving, route per form type) |
-| **LS1** | Domain and registration: type, values, evaluation, the rope geometry (pure: sag curve and straight mode) |
-| **LS2** | Rendering for model, mob, billboard and extruded forms, with and without a shader pack |
-| **LS3** | Inspector: destination entity and bone, origin bone tree, start transform, mode and look; strings in the 22 languages |
-| **LS4** | Capture integration: leash attach and detach recorded as modifiers |
-| **LS5** | Polish found in use (fences, several ropes, shader and soft-transparency checks) |
+| Phase | Scope | Difficulty and reasoning |
+|-------|-------|--------------------------|
+| **LS0** | Leash blueprint (feasibility note, data model, rope shape, destination resolving, route per form type) | **High** · reasoning high. New design and feasibility note, no code. |
+| **LS1** | Domain and registration: type, values, evaluation, the rope geometry (pure: sag curve and straight mode) | **Medium-high** · reasoning high. Pure geometry (sag curve, straight mode) and registration following `how-to-modifier.md`; easy to check in plain Java. |
+| **LS2** | Rendering for model, mob, billboard and extruded forms, with and without a shader pack | **Very high** · reasoning high to max. New rendering across model, mob, billboard and extruded forms, vanilla and shader packs, soft transparency; the riskiest phase. |
+| **LS3** | Inspector: destination entity and bone, origin bone tree, start transform, mode and look; strings in the 22 languages | **Medium** · reasoning medium. Inspector following the modifier panel rules; the bone trees and the entity field already exist in the Array modifier. |
+| **LS4** | Capture integration: leash attach and detach recorded as modifiers | **High** · reasoning high. New capture logic (leash holder per tick, attach and detach as modifier tracks); needs MC3. |
+| **LS5** | Polish found in use (fences, several ropes, shader and soft-transparency checks) | **Medium** · reasoning medium. Polish found in use. |
 
 LS0–LS3 only need the modifier system; LS4 needs MC3.
 
