@@ -405,7 +405,7 @@ public final class MobCaptureRecorder
     }
 
     /** Shows the new replays in the film editor, when it is the film that is open. */
-    private static void refreshFilmUi(Film film)
+    static void refreshFilmUi(Film film)
     {
         MinecraftClient.getInstance().execute(() ->
         {

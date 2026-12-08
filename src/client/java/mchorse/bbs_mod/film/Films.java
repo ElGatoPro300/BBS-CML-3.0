@@ -12,6 +12,7 @@ import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
+import mchorse.bbs_mod.film.capture.ProjectileCapture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -49,6 +50,7 @@ public class Films
     private Recorder recorder;
     private final ReplayRecordingGuard recordingGuard = new ReplayRecordingGuard();
     private final MobCaptureRecorder editorMobCapture = new MobCaptureRecorder();
+    private final ProjectileCapture editorProjectileCapture = new ProjectileCapture();
 
     /**
      * When set, video recording is stopped automatically when the film with this id finishes playback.
@@ -179,6 +181,11 @@ public class Films
         return this.editorMobCapture;
     }
 
+    public ProjectileCapture getEditorProjectileCapture()
+    {
+        return this.editorProjectileCapture;
+    }
+
     public Recorder getRecorder()
     {
         return this.recorder;
@@ -249,6 +256,7 @@ public class Films
             }
 
             recorder.getMobCapture().finish(recorder.film);
+            recorder.getProjectileCapture().clear();
             recorder.shutdown();
         }
 

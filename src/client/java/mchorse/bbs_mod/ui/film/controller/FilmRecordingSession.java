@@ -299,6 +299,7 @@ public class FilmRecordingSession
         }
 
         BBSModClient.getFilms().getEditorMobCapture().finish(panel.getData());
+        BBSModClient.getFilms().getEditorProjectileCapture().clear();
 
         panel.setCursor(this.recordingTick);
 
@@ -378,6 +379,7 @@ public class FilmRecordingSession
         {
             this.prepareKeyframes();
             BBSModClient.getFilms().getEditorMobCapture().recordTick(panel.getData(), panel.getCursor());
+            BBSModClient.getFilms().getEditorProjectileCapture().recordTick(panel.getData(), panel.getCursor(), BBSModClient.getFilms().getEditorMobCapture(), BBSModClient.getFilms().actors.get(panel.getData().getId()));
 
             if (this.povCapture != null)
             {
