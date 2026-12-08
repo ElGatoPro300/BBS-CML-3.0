@@ -187,7 +187,7 @@ flowchart TB
 | ✅ | Use item / Use block item / Drop item | present both | Done |
 | ✅ | Attack / Damage / Swipe | present both | Done |
 | 🔳 | Close container | `CloseContainerActionClip` | Missing |
-| 🔳 | Mob death | `MobDeathActionClip` | Missing |
+| 🔳 | Mob death | `MobDeathActionClip` | Missing — phase ME-D of [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md), before the death capture (MC4) |
 | 🟨 | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Recorded launches, item state and projectile data expanded in `747fa9b`; full legacy attack parity still requires comparison |
 | ✅ | 3.0-only extras to keep | `SpawnEntity`, `Sound`, `ItemPickup`, `InteractEntity` | Keep |
 
@@ -415,17 +415,17 @@ Replay shell exists in 3.0; several **recording** and **quick-access** overlays 
 | ✅ | Keyframe sheet filter overlay | `UIKeyframeSheetFilterOverlayPanel` | Present |
 | ✅ | Process replays (batch) | 3.0 `UIProcessReplaysPanel`, `ReplayBatchProcessor` | Present (3.0 peel) |
 | ✅ | Replay category bar / list actions | 3.0 collaborators | Present |
-| 🔳 | **Quick replay** overlay (pick replay while playing) | `UIQuickReplayOverlayPanel` | **Missing** — high UX value |
-| 🔳 | Mob-capture record overlay | `UIMobCaptureRecordOverlayPanel` | Missing |
+| ✅ | **Quick replay** overlay (pick replay while playing) | `UIQuickReplayOverlayPanel` | Ported (`UIQuickReplayOverlayPanel`, key `open_quick_replays` on `]` like 2.2, `ClientKeyActions.openQuickReplays`): a 240 px list of the replays of the film (form icon and name) opens over the game without pausing it, with the cursor centered; the wheel moves the marked replay, a click or the same key picks it, Escape closes. It picks from the film of the editor, or the one being recorded when there is no film open; picking opens that replay in the replay editor. Not ported: 2.2's global `selectedReplay` (it also fed the recording hotkey) and the lookup through the films that are playing; in-game verification pending |
+| 🔳 | Mob-capture record overlay | `UIMobCaptureRecordOverlayPanel` | Missing — see [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md) (phase MC5) |
 | ✅ | Rename keyframe sheet overlay | `UIRenameSheetOverlayPanel` | Name and color per replay, from the context menu and the toolbar (TB11 of [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)); in-game verification pending |
-| 🔳 | Replay preset preview widget | `UIReplayPresetPreview` | Missing |
+| ✅ | Replay preset preview widget | `UIReplayPresetPreview` | Covered by the preset visualizer of the presets overlay (`UIPresetVisualizerPane` with `UIPreset3DPreview` and `KeyframePresetPlayer`, `1d8c4ae49`): it plays a preset on the form of the replay in a 3D preview with the track clips, a scrubber and a camera reset, which is what 2.2's widget (a form renderer that applied the preset animated) did; in-game parity check pending |
 | ✅ | Film pose gizmo drag | `FilmPoseGizmoDrag` | Equivalent in 3.0: `FilmGizmoDrag` (`ui/film/controller`), used by `FilmPickingController`; in-game parity check pending |
-| 🔳 | Recording auto-capture mobs / projectiles | `recordingAutoCaptureMobs`, `recordingAutoCaptureProjectiles`, `recordingAutoCaptureMobActions` | Missing settings + behaviour |
-| 🔳 | Mob capture on Alt / conditions / summary | `recordingMobCaptureOnAlt`, `recordingMobCaptureConditions*` | Missing |
-| 🟨 | Recording pose / transform overlays | 2.2 `recordingPoseTransformOverlays` / 3.0 `recordingPoseOverlays` | Verify parity |
+| 🔳 | Recording auto-capture mobs / projectiles | `recordingAutoCaptureMobs`, `recordingAutoCaptureProjectiles`, `recordingAutoCaptureMobActions` | Missing settings + behaviour — see [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md) (phases MC1–MC4, MC6, MC7) |
+| 🔳 | Mob capture on Alt / conditions / summary | `recordingMobCaptureOnAlt`, `recordingMobCaptureConditions*` | Missing — see [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md) (phases MC1, MC5) |
+| ✅ | Recording pose / transform overlays | 2.2 `recordingPoseTransformOverlays` / 3.0 `recordingPoseOverlays` | Parity checked (see Block O): 3.0 splits the one 2.2 setting into `transform_overlays` and `pose_overlays`, both 0–42 |
 | ✅ | Recording camera preview future frames | `recordingCameraPreviewFutureCount` | Ported (`recording.camera_preview_future_count`, 1–8, 3 by default, Recording › Camera): besides the current camera (white), the viewport shows the cameras that come next, the first in green and the rest in orange, each more transparent (`CameraPreviewTimeline`; which ticks come next is pure logic in `CameraPreviewTicks`: the next camera clips when none plays, the next keyframes of a keyframe clip, the next points of a path clip, the next clips after any other). It is drawn in the film editor and in the playback of a film in the world, and the existing `camera_preview` switch hides all of it. Unlike 2.2, the upcoming keyframes are the nearest ones across all channels (2.2 took the first it found per channel); in-game verification pending |
 | ✅ | Replay HUD chrome (see also Block O) | `editorReplayHud*` | Ported, see the Replay HUD row of Block O |
-| 🟨 | Replay editor title limit | `editorReplayEditorTitleLimit` | Missing setting |
+| ✅ | Replay editor title limit | `editorReplayEditorTitleLimit` | Not ported on purpose: in 2.2 it only shortens the names of replay **groups** in the replay list (`UIReplayList`, when `isGroup` is set), and 3.0 has no replay groups (see the replay context options row of Block O), so there is nothing to shorten |
 
 ### 🔳 Block O — Film / editor UX settings & guides
 
@@ -499,6 +499,9 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Soft transparency backfaces / noshading opaque | `softTransparencyBackfaces`, `noshadingOpaqueForms` | Present (settings group "Iris improvements"; not yet verified in game) — see [soft-transparency-iris-improvements-blueprint.md](../architecture/soft-transparency-iris-improvements-blueprint.md) |
 | ✅ | Armor opacity toggles (form and per limb, animatable) and soft armor | `armorOpacity` on `ModelForm` and `PoseTransform`, `SoftArmorPolicy` | Present (default off: armor stays opaque; not yet verified in game) — see [procedural-poses-and-soft-armor-blueprint.md](../architecture/procedural-poses-and-soft-armor-blueprint.md) |
 | 🔳 | Draw Order modifier (manual sort-order bias for soft parts) | planned modifier capability + `ModelFormSoftDraw` / `SoftArmorDeferred` consumers | Blueprint only; waits for the modifiers branch merge — see [draw-order-modifier-blueprint.md](../architecture/draw-order-modifier-blueprint.md) |
+| 🔳 | Leash modifier (new in 3.0, not in 2.2) and its capture | planned modifier type | Idea of the developer, after the mob capture: draws a hanging rope (vanilla look, or a straight mode) from selected bones of the holder to one entity and optional bone, and the mob capture records leashes; phases LS0–LS5 in [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md#11-leash-modifier-phases-ls0ls5-reworked) |
+| 🔳 | Replay groups (folders with their own tracks, only the tracks common to all members) | `Replay.isGroup`, `Replay.group`, group tracks of `UIReplaysEditor` | Missing; prerequisite of the mob capture overlay; phases RG0–RG4 in [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md#9-replay-groups-phases-rg0rg4) |
+| 🔳 | Record mob sounds (new in 3.0, not in 2.2) | planned option of the mob capture | Sound clips on the replay of a captured mob when it makes a sound; phases MS1–MS4 in [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md#10-mob-sounds-phases-ms1ms4) |
 | ✅ | Outline modifier (form and limb scope) replacing the outline properties of model forms, with migration | `IOutlineModifier`, `OutlineTable`, `ModelOutlineRenderer` consuming it | Blueprint; O0 ✅ (findings), O1 ✅ (domain and type), O2 ✅ (form scope drawn, panel), O3 ✅ (limb masks), O4 ✅ (migration, properties removed), O5 ✅ (closure) — see [outline-modifier-blueprint.md](../architecture/outline-modifier-blueprint.md) |
 | ✅ | Soft transparency for BOBJ (emoticon) models: form sorting and per-bone alpha by weights | `BobjSoftDraw`, `BOBJVertexAlpha`, `BOBJModelVAO` alpha attribute | Present (B0–B4: form sorted in the soft queue, per-bone alpha through the weights; not yet verified in game) — see [bobj-soft-transparency-blueprint.md](../architecture/bobj-soft-transparency-blueprint.md) |
 | 🔳 | Fluid realistic model interaction | `fluidRealisticModelInteraction` | Missing with FluidForm |
