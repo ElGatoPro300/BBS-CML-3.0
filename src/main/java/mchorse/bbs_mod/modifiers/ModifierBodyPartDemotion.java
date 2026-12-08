@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers;
 
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -210,8 +209,6 @@ public final class ModifierBodyPartDemotion
 
         for (String path : paths)
         {
-            ModifierKeyframeBank bank = ModifierKeyframePaths.extractBank(path);
-
             if (ModifierKeyframePaths.isTargetPath(path))
             {
                 String id = ModifierKeyframePaths.extractTargetLimbPath(path);
@@ -229,7 +226,7 @@ public final class ModifierBodyPartDemotion
                 }
                 else
                 {
-                    renames.put(path, ModifierKeyframePaths.targetPath(instanceId, bank, rest));
+                    renames.put(path, ModifierKeyframePaths.targetPath(instanceId, rest));
                 }
             }
             else if (!ModifierKeyframePaths.perTargetParamOf(path).isEmpty()
@@ -241,7 +238,7 @@ public final class ModifierBodyPartDemotion
                 if (id.startsWith(prefix))
                 {
                     renames.put(path, ModifierKeyframePaths.perTargetLimbPath(
-                        instanceId, bank, param, id.substring(prefix.length())
+                        instanceId, param, id.substring(prefix.length())
                     ));
                 }
             }
@@ -249,20 +246,17 @@ public final class ModifierBodyPartDemotion
 
         if (formScope)
         {
-            for (ModifierKeyframeBank bank : ModifierKeyframeBank.values())
-            {
-                String form = ModifierKeyframePaths.scopeFormPath(instanceId, bank);
-                String limb = ModifierKeyframePaths.scopeLimbPath(instanceId, bank);
+            String form = ModifierKeyframePaths.scopeFormPath(instanceId);
+            String limb = ModifierKeyframePaths.scopeLimbPath(instanceId);
 
-                if (nonEmpty(maps.get(limb)) && !nonEmpty(maps.get(form)))
-                {
-                    remove.add(form);
-                    renames.put(limb, form);
-                }
-                else
-                {
-                    remove.add(limb);
-                }
+            if (nonEmpty(maps.get(limb)) && !nonEmpty(maps.get(form)))
+            {
+                remove.add(form);
+                renames.put(limb, form);
+            }
+            else
+            {
+                remove.add(limb);
             }
         }
 

@@ -3,11 +3,8 @@ package mchorse.bbs_mod.modifiers.ui.stack;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
-import mchorse.bbs_mod.modifiers.glint.GlintMapping;
-import mchorse.bbs_mod.modifiers.glint.GlintModifier;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
@@ -312,11 +309,7 @@ public class UIModifierStackPanel extends UIElement
 
         Modifier created = ModifierRegistry.INSTANCE.create(type);
 
-        /* A label is flat: the UV of its text is the mapping that follows it everywhere (the form space of a model block stretches the pattern) */
-        if (this.form instanceof LabelForm && created instanceof GlintModifier glint)
-        {
-            glint.mapping.set(GlintMapping.UV.id);
-        }
+        created.configureForForm(this.form);
 
         this.form.modifiers.addModifier(created);
         this.refresh();

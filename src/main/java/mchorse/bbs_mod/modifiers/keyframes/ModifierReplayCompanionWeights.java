@@ -151,41 +151,6 @@ public final class ModifierReplayCompanionWeights
         return out;
     }
 
-    /**
-     * Insert weight {@link #EMPTY_CHANNEL_FALLBACK} at {@code tick} for each
-     * leaf of a newly created binding (skip paths that already have a key).
-     */
-    @SuppressWarnings("unchecked")
-    public static void seedBindingWeightsAtTick(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        ModifierReplayBinding binding,
-        float tick
-    )
-    {
-        if (maps == null || instanceId == null || instanceId.isEmpty() || binding == null)
-        {
-            return;
-        }
-
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
-        for (String relative : relativeWeightParams(binding))
-        {
-            String path = ModifierKeyframePaths.path(instanceId, bank, relative);
-            KeyframeChannel<Float> channel = (KeyframeChannel<Float>) maps.getOrCreate(
-                path, KeyframeFactories.FLOAT
-            );
-
-            if (channel == null || hasKeyAt(channel, tick))
-            {
-                continue;
-            }
-
-            channel.insert(tick, EMPTY_CHANNEL_FALLBACK, false);
-        }
-    }
-
     public static List<Leaf> collectVisible(Modifier modifier, ModifierKeyframeMaps maps)
     {
         if (modifier == null || maps == null)
@@ -194,7 +159,6 @@ public final class ModifierReplayCompanionWeights
         }
 
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         LinkedHashSet<String> seenPaths = new LinkedHashSet<>();
         List<Leaf> out = new ArrayList<>();
 
@@ -219,7 +183,7 @@ public final class ModifierReplayCompanionWeights
                 {
                     addLeaf(
                         out, seenPaths,
-                        ModifierKeyframePaths.replayMaskPath(instanceId, bank, bindingId, componentId),
+                        ModifierKeyframePaths.replayMaskPath(instanceId, bindingId, componentId),
                         bindingId, "mask", componentId, label
                     );
                 }
@@ -233,7 +197,7 @@ public final class ModifierReplayCompanionWeights
 
                     addLeaf(
                         out, seenPaths,
-                        ModifierKeyframePaths.replayBonePath(instanceId, bank, bindingId, bone),
+                        ModifierKeyframePaths.replayBonePath(instanceId, bindingId, bone),
                         bindingId, "bones", bone, label
                     );
                 }
@@ -244,7 +208,7 @@ public final class ModifierReplayCompanionWeights
                 {
                     addLeaf(
                         out, seenPaths,
-                        ModifierKeyframePaths.replayChannelPath(instanceId, bank, bindingId, channelId),
+                        ModifierKeyframePaths.replayChannelPath(instanceId, bindingId, channelId),
                         bindingId, "channels", channelId, label
                     );
                 }
@@ -252,7 +216,7 @@ public final class ModifierReplayCompanionWeights
         }
 
         /* Orphan keyed replay leaves (binding removed or id changed). */
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
         maps.forEachPath(path ->
         {
@@ -358,23 +322,5 @@ public final class ModifierReplayCompanionWeights
         int slash = path.lastIndexOf('/');
 
         return slash == -1 ? path : path.substring(slash + 1);
-    }
-
-    private static boolean hasKeyAt(KeyframeChannel<?> channel, float tick)
-    {
-        if (channel == null || channel.isEmpty())
-        {
-            return false;
-        }
-
-        for (Keyframe<?> keyframe : channel.getKeyframes())
-        {
-            if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

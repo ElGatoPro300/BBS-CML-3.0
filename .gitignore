@@ -70,3 +70,5 @@ __pycache__/
 # Agy prompts
 agy-prompts/*
 !agy-prompts/agy-prompt-command-base.txt
+
+docs_local

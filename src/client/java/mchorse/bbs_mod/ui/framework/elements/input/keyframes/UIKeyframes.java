@@ -2,8 +2,12 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.math.Operation;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
@@ -93,6 +97,8 @@ public class UIKeyframes extends UIElement
     private Runnable trackPickCancel;
 
     private UICopyPasteController copyPasteController;
+    private final KeyframeActions actions;
+    private final TimelineInteractionController interactions = new TimelineInteractionController();
     private UIDraggable labelResizer;
 
     public static Map<String, PastedKeyframes> parseKeyframes(MapType data)
@@ -131,9 +137,45 @@ public class UIKeyframes extends UIElement
 
                 this.pasteKeyframes(parseKeyframes(data), (float) offset, mouseY);
             })
+            .previewForm(this::findContextForm)
             .canCopy(() -> this.currentGraph.getSelected() != null);
 
-        new KeyframesContextAndKeys(this, this.operations, this.copyPasteController).register();
+        this.actions = new KeyframeActions(this, this.operations, this.copyPasteController);
+        new KeyframesContextAndKeys(this, this.operations, this.copyPasteController, this.actions).register();
+    }
+
+    /** The mode the timeline is in, if any. */
+    public TimelineInteractionController getInteractions()
+    {
+        return this.interactions;
+    }
+
+    private Form findContextForm()
+    {
+        if (this.currentGraph == null)
+        {
+            return null;
+        }
+
+        for (UIKeyframeSheet sheet : this.currentGraph.getSheets())
+        {
+            if (sheet.property != null)
+            {
+                Form form = FormUtils.getForm(sheet.property);
+
+                if (form != null)
+                {
+                    return form;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public KeyframeActions getActions()
+    {
+        return this.actions;
     }
 
     public int getLabelWidth()
@@ -212,6 +254,8 @@ public class UIKeyframes extends UIElement
 
     public void editSheet(UIKeyframeSheet sheet)
     {
+        this.interactions.cancel();
+
         if (sheet == null)
         {
             this.currentGraph = this.dopeSheet;
@@ -518,7 +562,7 @@ public class UIKeyframes extends UIElement
 
     public boolean shouldHighlightTrackPick(UIKeyframeSheet sheet)
     {
-        return this.trackPickHighlight != null && sheet != null && this.trackPickHighlight.test(sheet);
+        return this.interactions.highlights(sheet) || this.trackPickHighlight != null && sheet != null && this.trackPickHighlight.test(sheet);
     }
 
     public boolean tryTrackPick(UIKeyframeSheet sheet)
@@ -726,6 +770,14 @@ public class UIKeyframes extends UIElement
         }
 
         this.currentGraph.postRender(context);
+
+        if (this.interactions.isActive() && this.graphArea.isInside(context))
+        {
+            context.batcher.clip(this.graphArea, context);
+            this.interactions.renderPreview(context);
+            context.batcher.unclip(context);
+        }
+
         context.batcher.unclip(context);
 
         if (this.hasTimelineChrome())
@@ -735,6 +787,13 @@ public class UIKeyframes extends UIElement
 
         this.renderForeground(context);
         context.batcher.unclip(context);
+
+        this.interactions.renderHint(context, this.graphArea);
+
+        if (this.operations.getHint() != null)
+        {
+            ModifierTrackPickVisuals.renderHint(context, this.graphArea, this.operations.getHint());
+        }
 
         if (this.labelResizer.isVisible() && (this.labelResizer.area.isInside(context) || this.labelResizer.isDragging()))
         {

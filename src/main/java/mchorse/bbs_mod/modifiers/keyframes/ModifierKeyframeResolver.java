@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
@@ -52,6 +53,8 @@ public final class ModifierKeyframeResolver
         float tick,
         float formDefault)
     {
+        ModifierProfiler.count(ModifierProfiler.Section.KEYED_READ);
+
         if (context == ModifierKeyframeContext.FORM_DEFAULTS)
         {
             return formDefault;
@@ -106,6 +109,8 @@ public final class ModifierKeyframeResolver
         float tick,
         Link stored)
     {
+        ModifierProfiler.count(ModifierProfiler.Section.KEYED_READ);
+
         if (context == ModifierKeyframeContext.FORM_DEFAULTS || maps == null || path == null || path.isEmpty())
         {
             return stored;
@@ -139,6 +144,8 @@ public final class ModifierKeyframeResolver
         float tick,
         int stored)
     {
+        ModifierProfiler.count(ModifierProfiler.Section.KEYED_READ);
+
         boolean keyed = context != ModifierKeyframeContext.FORM_DEFAULTS && maps != null && path != null && !path.isEmpty() && !maps.hasExpression(path);
         KeyframeChannel<?> raw = keyed ? maps.get(path) : null;
         KeyframeSegment<?> segment = raw == null || raw.isEmpty() ? null : raw.find(tick);
@@ -176,6 +183,8 @@ public final class ModifierKeyframeResolver
         float tick,
         String stored)
     {
+        ModifierProfiler.count(ModifierProfiler.Section.KEYED_READ);
+
         StringBlend fixed = new StringBlend(stored, stored, 0F);
 
         if (context == ModifierKeyframeContext.FORM_DEFAULTS || maps == null || path == null || path.isEmpty())
@@ -214,6 +223,8 @@ public final class ModifierKeyframeResolver
         float tick,
         String stored)
     {
+        ModifierProfiler.count(ModifierProfiler.Section.KEYED_READ);
+
         StringBlend blend = resolveStringBlend(context, maps, path, tick, stored);
 
         return blend.mix() >= 0.5F ? blend.to() : blend.from();
@@ -245,6 +256,8 @@ public final class ModifierKeyframeResolver
         float tick,
         boolean formDefault)
     {
+        ModifierProfiler.count(ModifierProfiler.Section.KEYED_READ);
+
         if (context == ModifierKeyframeContext.FORM_DEFAULTS)
         {
             return formDefault;

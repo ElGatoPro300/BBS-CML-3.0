@@ -168,8 +168,8 @@ public final class UIAboutOverlayPanel extends UIWindowOverlayPanel
                     ? UIKeys.ABOUT_LOADING
                     : UIKeys.ABOUT_EMPTY).get(), Math.max(40, this.area.w - 24));
 
-                ListingChrome.paintHomeWash(context, x, y, ex, ey, BBSSettings.SURFACE_DARKEST);
-                context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
+                ListingChrome.paintHomeWash(context, x, y, ex, ey, BBSSettings.neutralDarkest());
+                context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
                 context.batcher.textShadow(message, this.area.mx() - font.getWidth(message) / 2, y + 18, Colors.LIGHTER_GRAY);
 
                 super.render(context);
@@ -199,9 +199,9 @@ public final class UIAboutOverlayPanel extends UIWindowOverlayPanel
                 int ey = this.area.ey();
                 FontRenderer font = context.batcher.getFont();
 
-                ListingChrome.paintHomeWash(context, x, y, ex, ey, BBSSettings.SURFACE_DARKEST);
+                ListingChrome.paintHomeWash(context, x, y, ex, ey, BBSSettings.neutralDarkest());
                 context.batcher.box(x, y, ex, y + 2, BBSSettings.primaryColor(Colors.A100));
-                context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
+                context.batcher.outline(x, y, ex, ey, BBSSettings.outlineFor(BBSSettings.neutralDarkest()));
 
                 Matrix3x2fStack matrices = context.batcher.getContext().pose();
                 String brand = "BBS CML";
@@ -353,9 +353,9 @@ public final class UIAboutOverlayPanel extends UIWindowOverlayPanel
             FontRenderer font = context.batcher.getFont();
 
             ListingChrome.paintHomeWash(context, x, y, ex, ey,
-                this.hover ? BBSSettings.SURFACE_LIGHT : BBSSettings.SURFACE_DARK);
+                this.hover ? BBSSettings.neutralLight() : BBSSettings.neutralDark());
             context.batcher.outline(x, y, ex, ey,
-                this.hover ? BBSSettings.primaryColor(Colors.A100) : BBSSettings.outlineFor(BBSSettings.SURFACE_DARK));
+                this.hover ? BBSSettings.primaryColor(Colors.A100) : BBSSettings.outlineFor(BBSSettings.neutralDark()));
 
             int iconColor = this.hover ? Colors.WHITE : Colors.LIGHTEST_GRAY;
             int textColor = this.hover ? Colors.WHITE : Colors.LIGHTER_GRAY;

@@ -20,12 +20,18 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 /** Camera-facing chroma fallback for packs that generate their own sky. */
 public final class ChromaSkyRenderer
 {
+    public static Color getActiveColor()
+    {
+        Integer override = BBSRendering.getChromaSkyColorArgb();
+
+        return Color.rgba(override == null ? BBSSettings.chromaSkyColor.get() : override);
+    }
+
     public static void renderBillboard()
     {
         float distance = BBSRendering.getChromaSkyBillboard();
         if (!BBSRendering.isChromaSkyEnabled() || distance <= 0F) return;
-        Integer override = BBSRendering.getChromaSkyColorArgb();
-        Color color = Color.rgba(override == null ? BBSSettings.chromaSkyColor.get() : override);
+        Color color = getActiveColor();
         PoseStack stack = new PoseStack();
         /* Cancel the active model-view transform: the quad is authored in view space. */
         stack.last().pose().set(RenderSystem.getModelViewMatrixCopy()).invert();

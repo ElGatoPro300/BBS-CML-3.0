@@ -66,6 +66,7 @@
     "key.bbs.demorph": "변형",
     "key.bbs.item_editor": "아이템 편집",
     "key.bbs.open_morphing": "변형 메뉴 열기",
+    "key.bbs.open_quick_replays": "빠른 재생 열기",
     "key.bbs.open_replays": "현재 녹화 열기",
     "key.bbs.pause_film": "필름 정지",
     "key.bbs.play_film": "필름 재생",
@@ -73,5 +74,6 @@
     "key.bbs.record_replay": "현재 녹화 리플레이",
     "key.bbs.record_video": "영상 녹화",
     "key.bbs.teleport": "녹화 위치로 텔레포트",
+    "key.bbs.toggle_replay_hud": "재생 HUD 전환",
     "key.bbs.zoom": "Zoom (BBS gun)"
 }

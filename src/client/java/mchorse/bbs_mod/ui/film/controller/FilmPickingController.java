@@ -550,6 +550,11 @@ public class FilmPickingController implements GizmoViewport
             }
         }
 
+        if (!altPressed && pair != null && !MarkedBonePicking.allows(pair.a, pair.b))
+        {
+            return;
+        }
+
         this.stencil.renderPreview(context, area, index, highlightColor);
 
         if (altPressed)

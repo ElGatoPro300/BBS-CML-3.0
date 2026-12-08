@@ -66,6 +66,7 @@
     "key.bbs.demorph": "Deshacer transformación",
     "key.bbs.item_editor": "Editor de items",
     "key.bbs.open_morphing": "Abrir menú de transformaciones",
+    "key.bbs.open_quick_replays": "Abrir reproducciones rápidas",
     "key.bbs.open_replays": "Abrir reproducciones actuales",
     "key.bbs.pause_film": "Pausar película",
     "key.bbs.play_film": "Reproducir película",
@@ -73,5 +74,6 @@
     "key.bbs.record_replay": "Grabar reproducción actual",
     "key.bbs.record_video": "Grabar vídeo",
     "key.bbs.teleport": "Teletransportarse a la reproducción actual",
+    "key.bbs.toggle_replay_hud": "Alternar HUD de replay",
     "key.bbs.zoom": "Zoom (Pistola BBS)"
 }

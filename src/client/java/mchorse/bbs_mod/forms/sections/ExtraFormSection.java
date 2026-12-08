@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.forms.forms.FluidForm;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.forms.LabelForm;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 
 public class ExtraFormSection extends FormSection
 {
@@ -85,6 +87,11 @@ public class ExtraFormSection extends FormSection
         extra.addForm(trail);
         extra.addForm(framebuffer);
         extra.addForm(fluid);
+
+        for (Supplier<Form> factory : FormCategories.getExtraForms())
+        {
+            extra.addForm(factory.get());
+        }
 
         this.mobsAnimals = new FormCategory(UIKeys.FORMS_CATEGORIES_MOBS_ANIMALS, this.parent.visibility.get("mobs_animals"));
         this.mobsNeutral = new FormCategory(UIKeys.FORMS_CATEGORIES_MOBS_NEUTRAL, this.parent.visibility.get("mobs_neutral"));

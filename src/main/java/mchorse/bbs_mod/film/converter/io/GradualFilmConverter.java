@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.converter.io;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -59,6 +60,7 @@ public final class GradualFilmConverter
         new Snapshot(State.IDLE, null, 0, 0, 0, 0, 0, 0, "", "", "")
     );
     private final AtomicBoolean cancelRequested = new AtomicBoolean(false);
+    private volatile List<PresetScanner.PresetEntry> presets = List.of();
 
     public Snapshot getSnapshot()
     {
@@ -75,7 +77,13 @@ public final class GradualFilmConverter
         this.cancelRequested.set(true);
     }
 
-    public synchronized boolean scanAsync(Path gameFolder, Path assetsFolder)
+    /** The presets the last scan found, next to its films. */
+    public List<PresetScanner.PresetEntry> getPresets()
+    {
+        return this.presets;
+    }
+
+    public synchronized boolean scanAsync(Path gameFolder, Path assetsFolder, Path settingsFolder)
     {
         if (this.isBusy())
         {
@@ -90,6 +98,9 @@ public final class GradualFilmConverter
             try
             {
                 WorldFilmScanner.ScanResult result = WorldFilmScanner.scanAll(gameFolder, assetsFolder);
+
+                /* Set before the state turns ready, which is when it is read */
+                this.presets = List.copyOf(PresetScanner.scan(settingsFolder, assetsFolder));
 
                 if (this.cancelRequested.get())
                 {
@@ -115,18 +126,33 @@ public final class GradualFilmConverter
         return true;
     }
 
-    public synchronized boolean startAsync(WorldFilmScanner.ScanResult scan, boolean includeAmbiguous, boolean unifyRotations)
+    /** A file to convert: what it is called while it is converted, and the conversion. */
+    private record Job(String scope, String name, Callable<FilmConversionIO.ConversionOutcome> conversion)
+    {}
+
+    /** Converts the films and the presets that were picked, and only those. */
+    public synchronized boolean startAsync(
+        WorldFilmScanner.ScanResult scan,
+        List<WorldFilmScanner.FilmEntry> films,
+        List<PresetScanner.PresetEntry> pickedPresets,
+        boolean unifyRotations
+    )
     {
         if (this.isBusy() || scan == null)
         {
             return false;
         }
 
-        List<WorldFilmScanner.FilmEntry> queue = new ArrayList<>(scan.legacyFilms());
+        List<Job> queue = new ArrayList<>();
 
-        if (includeAmbiguous)
+        for (WorldFilmScanner.FilmEntry film : films)
         {
-            queue.addAll(scan.ambiguousFilms());
+            queue.add(new Job(film.scopeName(), film.filmId(), () -> FilmConversionIO.convertInPlace(film, true, unifyRotations)));
+        }
+
+        for (PresetScanner.PresetEntry preset : pickedPresets)
+        {
+            queue.add(new Job(preset.type().id, preset.name(), () -> PresetConversionIO.convertInPlace(preset, unifyRotations)));
         }
 
         int total = queue.size();
@@ -141,7 +167,7 @@ public final class GradualFilmConverter
         this.cancelRequested.set(false);
         this.snapshot.set(new Snapshot(State.RUNNING, scan, 0, total, 0, 0, 0, 0, "", "", ""));
 
-        Thread worker = new Thread(() -> this.runGradual(scan, queue, includeAmbiguous, unifyRotations), "BBS-CML2-Gradual-Converter");
+        Thread worker = new Thread(() -> this.runGradual(scan, queue), "BBS-CML2-Gradual-Converter");
 
         worker.setDaemon(true);
         worker.setPriority(Thread.MIN_PRIORITY + 1);
@@ -150,12 +176,7 @@ public final class GradualFilmConverter
         return true;
     }
 
-    private void runGradual(
-        WorldFilmScanner.ScanResult scan,
-        List<WorldFilmScanner.FilmEntry> queue,
-        boolean includeAmbiguous,
-        boolean unifyRotations
-    )
+    private void runGradual(WorldFilmScanner.ScanResult scan, List<Job> queue)
     {
         int total = queue.size();
         int processed = 0;
@@ -164,7 +185,7 @@ public final class GradualFilmConverter
         int failed = 0;
         int warnings = 0;
 
-        for (WorldFilmScanner.FilmEntry entry : queue)
+        for (Job entry : queue)
         {
             if (this.cancelRequested.get())
             {
@@ -175,12 +196,12 @@ public final class GradualFilmConverter
 
             this.snapshot.set(new Snapshot(
                 State.RUNNING, scan, processed, total, converted, skipped, failed, warnings,
-                entry.scopeName(), entry.filmId(), ""
+                entry.scope(), entry.name(), ""
             ));
 
             try
             {
-                FilmConversionIO.ConversionOutcome outcome = FilmConversionIO.convertInPlace(entry, includeAmbiguous, unifyRotations);
+                FilmConversionIO.ConversionOutcome outcome = entry.conversion().call();
 
                 if (outcome.status() == FilmConversionIO.Status.CONVERTED)
                 {
@@ -201,7 +222,7 @@ public final class GradualFilmConverter
 
             this.snapshot.set(new Snapshot(
                 State.RUNNING, scan, processed, total, converted, skipped, failed, warnings,
-                entry.scopeName(), entry.filmId(), ""
+                entry.scope(), entry.name(), ""
             ));
 
             /* Cooperative pacing between films to prevent disk/CPU spikes and client lag. */

@@ -94,7 +94,8 @@ final class KeyframesInputController
 
         if (this.operations.isScaling())
         {
-            this.operations.finishScaling(false);
+            /* A right click gives up on a scaling started from outside, whose hint says so */
+            this.operations.finishScaling(context.mouseButton == 1 && this.operations.isHinted());
 
             return true;
         }
@@ -108,6 +109,11 @@ final class KeyframesInputController
 
         if (this.keyframes.graphArea.isInside(context))
         {
+            if (this.keyframes.getInteractions().click(context))
+            {
+                return true;
+            }
+
             this.lastX = this.originalX = context.mouseX;
             this.lastY = this.originalY = context.mouseY;
 
@@ -197,6 +203,11 @@ final class KeyframesInputController
 
     boolean handleKeyPressed(UIContext context)
     {
+        if (this.keyframes.getInteractions().keyPressed(context))
+        {
+            return true;
+        }
+
         if (this.keyframes.isTrackPickActive() && context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.keyframes.cancelTrackPick();

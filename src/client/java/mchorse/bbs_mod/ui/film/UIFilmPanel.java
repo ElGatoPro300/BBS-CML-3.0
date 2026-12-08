@@ -18,6 +18,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.RenderQueue;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickSession;
@@ -81,6 +82,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 {
     RunnerCameraController runner;
     final Position position = new Position(0, 0, 0, 0, 0);
+    private final RenderQueue renderQueue = new RenderQueue();
 
     public UIFilmSelectionPanel selectionPanel;
 
@@ -133,6 +135,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     UIFilmFullscreenPlaybackBar fullscreenPlaybackBar;
 
     private boolean closingPanel;
+    private long saveFlashStart = -1L;
     final FilmPresentationController presentation = new FilmPresentationController(this);
     private final FilmDocumentController documentController = new FilmDocumentController(this);
 
@@ -819,6 +822,35 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.documentController.fillDefaultData(data);
     }
 
+    /** When the document was last saved, for the save icon to flash; -1 before the first save. */
+    public long getSaveFlashStart()
+    {
+        return this.saveFlashStart;
+    }
+
+    @Override
+    protected void notifySaved(UIContext context)
+    {
+        if (UIFilmStatusIcons.isActive(this))
+        {
+            this.saveFlashStart = System.currentTimeMillis();
+        }
+        else
+        {
+            super.notifySaved(context);
+        }
+    }
+
+    public RenderQueue getRenderQueue()
+    {
+        return this.renderQueue;
+    }
+
+    public void openRenderQueueOverlay()
+    {
+        UIOverlay.addOverlay(this.getContext(), new UIRenderQueueOverlayPanel(this), 0.78F, 0.74F);
+    }
+
     @Override
     public void fill(Film data)
     {
@@ -962,7 +994,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.playerToCamera = BBSSettings.editorPlayerFollowsCamera.get();
         this.controller.update();
 
-        if (this.playerToCamera && this.data != null && !this.controller.isControlling())
+        /* Only with the camera POV: the player has to be where the film camera is, not where the orbit or the flight look from */
+        if (this.playerToCamera && this.data != null && !this.controller.isControlling() && this.controller.getPovMode() == UIFilmController.CAMERA_MODE_CAMERA)
         {
             this.teleportToCamera();
         }

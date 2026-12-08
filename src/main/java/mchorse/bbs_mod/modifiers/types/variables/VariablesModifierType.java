@@ -26,6 +26,12 @@ public class VariablesModifierType implements IModifierType
     }
 
     @Override
+    public boolean hasVariableTracks()
+    {
+        return true;
+    }
+
+    @Override
     public Modifier create()
     {
         return new VariablesModifier();

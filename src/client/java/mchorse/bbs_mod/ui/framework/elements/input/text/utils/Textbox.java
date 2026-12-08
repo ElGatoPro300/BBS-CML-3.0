@@ -5,6 +5,8 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UISurfaceControl;
+import mchorse.bbs_mod.ui.framework.elements.input.text.highlighting.ISyntaxHighlighter;
+import mchorse.bbs_mod.ui.framework.elements.input.text.highlighting.SyntaxLine;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.StringGroupMatcher;
@@ -35,6 +37,8 @@ public class Textbox
     private IKey placeholder = IKey.EMPTY;
     private boolean background = true;
     private int color = Colors.WHITE;
+    /* Colours of the text while the field is not being typed in; null draws it in one colour */
+    private SyntaxLine highlighted;
     private boolean border;
 
     private boolean holding;
@@ -430,6 +434,12 @@ public class Textbox
         this.background = background;
     }
 
+    /** Colours the text with a highlighter while the field is not focused (opt-in; {@code null} turns it off). */
+    public void setHighlighter(ISyntaxHighlighter highlighter)
+    {
+        this.highlighted = highlighter == null ? null : new SyntaxLine(highlighter);
+    }
+
     public int getColor()
     {
         return this.color;
@@ -746,7 +756,14 @@ public class Textbox
             context.batcher.gradientHBox(sx, y - 2, sx + sw, y + this.font.getHeight() + 2, c1, c2);
         }
 
-        context.batcher.textShadow(text, x, y, color);
+        if (this.highlighted != null && !this.focused && !empty)
+        {
+            this.highlighted.render(context, text, x, y, this.area.ex() - 4);
+        }
+        else
+        {
+            context.batcher.textShadow(text, x, y, color);
+        }
 
         if (this.focused)
         {

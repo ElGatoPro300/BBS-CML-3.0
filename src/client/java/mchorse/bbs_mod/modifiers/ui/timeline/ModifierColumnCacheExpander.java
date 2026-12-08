@@ -147,7 +147,7 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
 
         for (String instanceId : columnInstances)
         {
-            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
             maps.forEachPath(path ->
             {
@@ -256,7 +256,7 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
         }
 
         Set<KeyframeChannel<?>> channels = new HashSet<>();
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
         maps.forEachPath(path ->
         {

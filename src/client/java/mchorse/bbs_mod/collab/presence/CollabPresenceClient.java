@@ -63,6 +63,11 @@ public final class CollabPresenceClient
         return PLAYER_CURSORS;
     }
 
+    public static Map<UUID, String> getFilmSelections()
+    {
+        return Collections.unmodifiableMap(new HashMap<>(FILM_SELECTIONS));
+    }
+
     public static void applyCursorPacket(boolean full, Map<UUID, CollabPresenceTypes.CursorPosition> incoming)
     {
         for (Map.Entry<UUID, CollabPresenceTypes.CursorPosition> entry : incoming.entrySet())

@@ -20,6 +20,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
 import mchorse.bbs_mod.ui.film.gizmo.UIPlacementGizmo2D;
+import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.film.views.SceneInteractionScope;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
@@ -79,7 +80,10 @@ public class UIFilmPreview extends UIElement
     public UIIcon perspective;
     public UIIcon recordReplay;
     public UIIcon recordVideo;
+    public UIIcon renderQueue;
     public UIIcon shaders;
+    private final FilmViewportStrip strip;
+    private final TimelineInteractionController interactions = new TimelineInteractionController();
 
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
@@ -195,6 +199,8 @@ public class UIFilmPreview extends UIElement
             });
         });
         this.recordVideo.tooltip(UIKeys.CAMERA_TOOLTIPS_RECORD);
+        this.renderQueue = new UIIcon(Icons.FILM, (b) -> this.panel.openRenderQueueOverlay());
+        this.renderQueue.tooltip(UIKeys.FILM_OPEN_RENDER_QUEUE);
         this.recordVideo.context((menu) ->
         {
             menu.action(Icons.CAMERA, UIKeys.FILM_SCREENSHOT, () ->
@@ -235,17 +241,12 @@ public class UIFilmPreview extends UIElement
             });
         });
 
-        this.icons.add(this.onionSkin, this.plause, this.teleport, this.flight, this.control, this.perspective, this.recordReplay, this.recordVideo);
-
         this.shaders = new UIIcon(Icons.SUN, (b) -> BBSRendering.toggleIrisShaders());
         this.shaders.tooltip(UIKeys.FILM_TOGGLE_SHADERS);
 
-        if (BBSRendering.isIrisPresent())
-        {
-            this.icons.add(this.shaders);
-        }
-
         this.gizmoToolbar = new FilmGizmoToolbar(this);
+        this.strip = new FilmViewportStrip(this, this.panel);
+        this.strip.update();
 
         this.add(this.icons, this.gizmoToolbar.getRoot());
 
@@ -259,6 +260,11 @@ public class UIFilmPreview extends UIElement
     public static void registerOverlay(Function<UIFilmPreview, UIElement> factory)
     {
         OVERLAYS.add(factory);
+    }
+
+    void setGizmoToolbarVisible(boolean visible)
+    {
+        this.gizmoToolbar.getRoot().setVisible(visible);
     }
 
     public void openOnionSkin()
@@ -286,9 +292,15 @@ public class UIFilmPreview extends UIElement
         }
     }
 
+    /* Asked for while the preview is still being built, before the gizmo bar exists */
+    private int getLaneWidth()
+    {
+        return this.gizmoToolbar == null ? FilmGizmoToolbar.SIDEBAR_WIDTH : this.gizmoToolbar.getLaneWidth();
+    }
+
     public int getViewportWidth()
     {
-        return Math.max(1, this.area.w - FilmGizmoToolbar.SIDEBAR_WIDTH);
+        return Math.max(1, this.area.w - this.getLaneWidth());
     }
 
     public int getViewportHeight()
@@ -313,33 +325,64 @@ public class UIFilmPreview extends UIElement
 
     private void renderTransportHighlights(UIContext context)
     {
-        if (BBSRendering.isIrisShadersEnabled())
+        if (this.strip.isShown(this.strip.getHideButton()) && this.strip.isHidingSomething())
+        {
+            UIDashboardPanels.renderHighlight(context.batcher, this.strip.getHideButton().area);
+        }
+
+        if (this.strip.isShown(this.shaders) && BBSRendering.isIrisShadersEnabled())
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.shaders.area);
         }
 
-        if (this.panel.isFlying())
+        if (this.strip.isShown(this.flight) && this.panel.isFlying())
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.flight.area);
         }
-        if (this.panel.getController().isControlling())
+        if (this.strip.isShown(this.control) && this.panel.getController().isControlling())
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.control.area);
         }
-        if (this.panel.getController().isRecording())
+        if (this.strip.isShown(this.recordReplay) && this.panel.getController().isRecording())
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.recordReplay.area);
         }
-        if (this.panel.recorder.isRecording())
+        if (this.strip.isShown(this.recordVideo) && this.panel.recorder.isRecording())
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.recordVideo.area);
         }
-        if (this.panel.getController().getOnionSkin().enabled.get())
+        if (this.strip.isShown(this.onionSkin) && this.panel.getController().getOnionSkin().enabled.get())
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.onionSkin.area);
         }
 
         this.recordReplay.setEnabled(BbsOpClientState.canRecord());
+    }
+
+    /** The mode that waits for a click in the viewport, if any. */
+    public TimelineInteractionController getInteractions()
+    {
+        return this.interactions;
+    }
+
+    @Override
+    protected boolean subKeyPressed(UIContext context)
+    {
+        return this.interactions.keyPressed(context) || super.subKeyPressed(context);
+    }
+
+    /** The action safe area (90 % of the frame) and the title safe area (80 %), drawn as two frames. */
+    private void renderSafeMargins(UIContext context, Area area)
+    {
+        int color = BBSSettings.editorSafeMarginsColor.get();
+
+        for (float margin : new float[] {0.05F, 0.1F})
+        {
+            int x = Math.round(area.w * margin);
+            int y = Math.round(area.h * margin);
+
+            context.batcher.outline(area.x + x, area.y + y, area.ex() - x, area.ey() - y, color);
+        }
     }
 
     public Area getViewport()
@@ -365,7 +408,7 @@ public class UIFilmPreview extends UIElement
         Area area = new Area();
 
         area.setSize(size.x, size.y);
-        area.setPos(this.area.x + FilmGizmoToolbar.SIDEBAR_WIDTH + (w - area.w) / 2, this.area.y + (h - area.h) / 2);
+        area.setPos(this.area.x + this.getLaneWidth() + (w - area.w) / 2, this.area.y + (h - area.h) / 2);
 
         return area;
     }
@@ -374,6 +417,19 @@ public class UIFilmPreview extends UIElement
     protected boolean subMouseClicked(UIContext context)
     {
         Area area = this.getViewport();
+
+        /* A right click on the bare transport bar customizes it; its buttons have menus of their own */
+        if (context.mouseButton == 1 && this.area.isInside(context) && context.mouseY >= this.area.y + this.getViewportHeight())
+        {
+            this.strip.openCustomizer();
+
+            return true;
+        }
+
+        if (area.isInside(context) && !this.panel.isFlying() && this.interactions.click(context))
+        {
+            return true;
+        }
 
         if (area.isInside(context))
         {
@@ -391,6 +447,9 @@ public class UIFilmPreview extends UIElement
     @Override
     public void render(UIContext context)
     {
+        this.strip.update();
+        this.gizmoToolbar.update();
+
         Texture texture = BBSRendering.getTexture();
         Area area = this.getViewport();
         Camera camera = this.panel.getCamera();
@@ -409,8 +468,9 @@ public class UIFilmPreview extends UIElement
 
         boolean needGuides = BBSSettings.editorRuleOfThirds.get()
             || BBSSettings.editorCenterLines.get()
-            || BBSSettings.editorCrosshair.get();
-        if (needGuides)
+            || BBSSettings.editorCrosshair.get()
+            || BBSSettings.editorSafeMargins.get();
+        if (needGuides && BBSSettings.editorFilmOverlayVisible.get())
         {
             if (BBSSettings.editorRuleOfThirds.get())
             {
@@ -440,6 +500,11 @@ public class UIFilmPreview extends UIElement
 
                 context.batcher.box(x - 4, y - 1, x + 3, y, Colors.setA(Colors.WHITE, 0.5F));
                 context.batcher.box(x - 1, y - 4, x, y + 3, Colors.setA(Colors.WHITE, 0.5F));
+            }
+
+            if (BBSSettings.editorSafeMargins.get())
+            {
+                this.renderSafeMargins(context, area);
             }
         }
 
@@ -478,6 +543,12 @@ public class UIFilmPreview extends UIElement
         context.batcher.clip(this.area, context);
         super.render(context);
         context.batcher.unclip(context);
+
+        if (this.interactions.isActive())
+        {
+            this.interactions.renderPreview(context);
+            this.interactions.renderHint(context, this.getViewport());
+        }
     }
 
     /**

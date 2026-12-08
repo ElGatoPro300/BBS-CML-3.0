@@ -9,8 +9,11 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.film.clips.CurveClipTrackCatalog;
 import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.shaders.ShaderCurveCatalog.Classification;
+import mchorse.bbs_mod.utils.shaders.ShaderCurveCatalog.Subcategory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,9 +72,21 @@ public final class UIKeyframeTrackLayout
     {
         List<UIKeyframeElement> elements = new ArrayList<>();
         Map<String, TrackGroup> groups = new LinkedHashMap<>();
+        CurveClipTrackCatalog.Context curveContext = null;
 
         for (UIKeyframeSheet sheet : sheets)
         {
+            if (CurveClipTrackCatalog.isCurveSheet(sheet))
+            {
+                if (curveContext == null)
+                {
+                    curveContext = CurveClipTrackCatalog.Context.capture();
+                }
+
+                arrangeCurveSheet(sheet, curveContext, elements, groups, collapsed);
+                continue;
+            }
+
             Form form = sheet.property == null ? null : FormUtils.getForm(sheet.property);
             String path = bodyPath(sheet.id);
             List<UIKeyframeElement> container = elements;
@@ -162,6 +177,58 @@ public final class UIKeyframeTrackLayout
         groups.values().forEach(group -> AddonTrackPresentation.order(group.children));
 
         return elements;
+    }
+
+    private static void arrangeCurveSheet(
+        UIKeyframeSheet sheet,
+        CurveClipTrackCatalog.Context context,
+        List<UIKeyframeElement> elements,
+        Map<String, TrackGroup> groups,
+        Map<String, Boolean> collapsed
+    )
+    {
+        Classification classification = CurveClipTrackCatalog.classify(sheet.id, context);
+        String catId = ":curve:" + classification.category.id;
+        TrackGroup group = groups.get(catId);
+
+        if (group == null)
+        {
+            IKey title = CurveClipTrackCatalog.getCategoryTitle(classification.category);
+            int color = CurveClipTrackCatalog.getCategoryColor(classification.category);
+
+            group = new TrackGroup(catId, title, color, collapsed.getOrDefault(catId, false));
+            group.icon = CurveClipTrackCatalog.getCategoryIcon(classification.category);
+            groups.put(catId, group);
+            elements.add(group);
+        }
+
+        TrackGroup targetGroup = group;
+        Subcategory subcategory = classification.subcategory;
+
+        if (subcategory != null)
+        {
+            String subId = catId + ":" + subcategory.id;
+            TrackGroup subGroup = groups.get(subId);
+
+            if (subGroup == null)
+            {
+                IKey subTitle = CurveClipTrackCatalog.getSubcategoryTitle(subcategory);
+                int subColor = CurveClipTrackCatalog.getSubcategoryColor(subcategory);
+
+                subGroup = new TrackGroup(subId, subTitle, subColor, collapsed.getOrDefault(subId, false));
+                subGroup.icon = CurveClipTrackCatalog.getSubcategoryIcon(subcategory);
+                subGroup.child = true;
+                groups.put(subId, subGroup);
+                group.children.add(subGroup);
+            }
+
+            targetGroup = subGroup;
+        }
+
+        sheet.color = CurveClipTrackCatalog.getTrackColor(sheet.id, classification);
+        sheet.icon(CurveClipTrackCatalog.getTrackIcon(classification));
+        sheet.separator = false;
+        targetGroup.add(sheet);
     }
 
     private static String bodyPath(String id)

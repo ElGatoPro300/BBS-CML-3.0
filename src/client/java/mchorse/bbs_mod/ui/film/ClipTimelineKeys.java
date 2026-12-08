@@ -54,6 +54,7 @@ final class ClipTimelineKeys
             menu.action(Icons.SHIFT_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION, clips.actions::shiftDurationToCursor);
         }
 
+        menu.action(Icons.MAXIMIZE, UIKeys.CAMERA_TIMELINE_CONTEXT_MAXIMIZE, clips::viewAll);
         menu.action(Icons.EXCHANGE, UIKeys.CAMERA_TIMELINE_CONTEXT_REORGANIZE, () -> clips.clips.sortLayers());
 
         if (hasSelected)
@@ -74,20 +75,8 @@ final class ClipTimelineKeys
         clips.keys().register(Keys.ADD_ON_TOP, clips.actions::showAddsOnTop).category(UIClips.KEYS_CATEGORY).active(canEditKeybindsSelected);
         clips.keys().register(Keys.ADD_AT_CURSOR, clips.actions::showAddsAtCursor).category(UIClips.KEYS_CATEGORY).active(canEditKeybinds);
         clips.keys().register(Keys.ADD_AT_TICK, clips.actions::showAddsAtTick).category(UIClips.KEYS_CATEGORY).active(canEditKeybinds);
-        clips.keys().register(Keys.COPY, () ->
-        {
-            if (clips.copyPasteController.copy())
-            {
-                UIUtils.playClick();
-            }
-        }).category(UIClips.KEYS_CATEGORY).active(canUseKeybindsSelected);
-        clips.keys().register(Keys.CUT, () ->
-        {
-            if (clips.copyPasteController.cut(clips.actions::removeSelected))
-            {
-                UIUtils.playClick();
-            }
-        }).category(UIClips.KEYS_CATEGORY).active(canEditKeybindsSelected);
+        clips.keys().register(Keys.COPY, clips::copySelection).category(UIClips.KEYS_CATEGORY).active(canUseKeybindsSelected);
+        clips.keys().register(Keys.CUT, clips::cutSelection).category(UIClips.KEYS_CATEGORY).active(canEditKeybindsSelected);
         clips.keys().register(Keys.PASTE, () ->
         {
             UIContext context = clips.getContext();
@@ -118,21 +107,7 @@ final class ClipTimelineKeys
         clips.keys().register(Keys.CLIP_SELECT_TRACK_AFTER, clips.actions::selectTrackAfter).category(UIClips.KEYS_CATEGORY).active(canUseKeybinds);
         clips.keys().register(Keys.CLIP_SELECT_AFTER, clips.actions::selectAfter).category(UIClips.KEYS_CATEGORY).active(canUseKeybinds);
         clips.keys().register(Keys.CLIP_SELECT_BEFORE, clips.actions::selectBefore).category(UIClips.KEYS_CATEGORY).active(canUseKeybinds);
-        clips.keys().register(Keys.FADE_IN, () ->
-        {
-            Clip clip = clips.delegate.getClip();
-            int tick = Math.max(0, clips.delegate.getCursor() - clip.tick.get());
-
-            clip.envelope.fadeIn.set((float) tick);
-            clips.delegate.fillData();
-        }).category(UIClips.KEYS_CATEGORY).active(canUseKeybindsSelected);
-        clips.keys().register(Keys.FADE_OUT, () ->
-        {
-            Clip clip = clips.delegate.getClip();
-            int tick = Math.max(0, clip.tick.get() + clip.duration.get() - clips.delegate.getCursor());
-
-            clip.envelope.fadeOut.set((float) tick);
-            clips.delegate.fillData();
-        }).category(UIClips.KEYS_CATEGORY).active(canUseKeybindsSelected);
+        clips.keys().register(Keys.FADE_IN, clips.actions::fadeIn).category(UIClips.KEYS_CATEGORY).active(canUseKeybindsSelected);
+        clips.keys().register(Keys.FADE_OUT, clips.actions::fadeOut).category(UIClips.KEYS_CATEGORY).active(canUseKeybindsSelected);
     }
 }

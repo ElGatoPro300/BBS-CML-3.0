@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.modifiers.array.ArrayModifier;
 import mchorse.bbs_mod.modifiers.color.ColorMaskModifier;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -11,6 +10,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.types.color.ReplayChoice;
 import mchorse.bbs_mod.modifiers.ui.limb.UIMemberSelector;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayPicker;
@@ -73,9 +73,10 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
             {
                 for (Modifier modifier : ModifierEvaluationOrder.merge(carrier.form.get().modifiers, carrier.contextModifiers))
                 {
-                    if (modifier instanceof ArrayModifier array && array.instanceId.get().equals(segments[1]))
+                    /* The stored replay of the modifier that owns the track (an Array), read by the id of its parameter */
+                    if (modifier.instanceId.get().equals(segments[1]) && modifier.get("object_replay") instanceof ValueString value)
                     {
-                        stored = array.objectReplay.get();
+                        stored = value.get();
                     }
                 }
             }

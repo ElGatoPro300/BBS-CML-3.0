@@ -43,6 +43,9 @@ public class KeyCodes
         return out.toString();
     }
 
+    /** Short name of the left mouse button, which is not a key code. */
+    public static final String LEFT_MOUSE = "LMB";
+
     public static String getName(int keyCode)
     {
         if (keyCode == 0)

@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.formula;
 
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.formula.FormulaPoseApplier.Operation;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierClipBindingEligibility;
@@ -60,8 +59,7 @@ public final class FormulaChannelApplier
             return 0F;
         }
 
-        ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(instanceId);
-        float strength = envelope * ModifierChannelOverlay.resolveScopeStrengthMul(context, maps, instanceId, bank, tick, modifier.targetFilter);
+        float strength = envelope * ModifierChannelOverlay.resolveScopeStrengthMul(context, maps, instanceId, tick, modifier.targetFilter);
 
         return strength <= ModifierChannelOverlay.APPLY_EPSILON ? 0F : strength;
     }
@@ -112,7 +110,6 @@ public final class FormulaChannelApplier
 
         ModifierKeyframeMaps maps = env.maps();
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(instanceId);
         FormulaEvaluation evaluation = null;
         double current = value;
 
@@ -130,7 +127,7 @@ public final class FormulaChannelApplier
                 continue;
             }
 
-            float weight = ModifierReplayOverlay.resolveChannelWeight(binding, env.keyContext(), maps, instanceId, bank, env.tick(), channel);
+            float weight = ModifierReplayOverlay.resolveChannelWeight(binding, env.keyContext(), maps, instanceId, env.tick(), channel);
 
             if (weight <= ModifierChannelOverlay.APPLY_EPSILON)
             {
@@ -156,7 +153,6 @@ public final class FormulaChannelApplier
 
         ModifierKeyframeMaps maps = env.maps();
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(instanceId);
         FormulaEvaluation evaluation = null;
         double current = value;
 
@@ -176,7 +172,7 @@ public final class FormulaChannelApplier
                 continue;
             }
 
-            float weight = ModifierClipOverlay.resolveChannelWeight(binding, maps, instanceId, bank, env.tick(), channel);
+            float weight = ModifierClipOverlay.resolveChannelWeight(binding, maps, instanceId, env.tick(), channel);
 
             if (weight <= ModifierChannelOverlay.APPLY_EPSILON)
             {

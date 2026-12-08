@@ -1,15 +1,16 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.client.render.SolidFeaturesStage;
+import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
@@ -32,15 +33,17 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
+import org.joml.Vector4f;
+
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.resource.ResourceHandle;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -51,6 +54,10 @@ public class WorldRendererMixin
     @Shadow
     @Final
     private RenderTarget entityOutlineTarget;
+
+    @Shadow
+    @Final
+    private LevelTargetBundle targets;
 
     @Inject(method = "render", at = @At("HEAD"))
     private void bbs$resizePersistentOutlineTarget(CallbackInfo info)
@@ -134,12 +141,15 @@ public class WorldRendererMixin
     {
         if (BBSRendering.isChromaSkyEnabled())
         {
-            Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
-            int argb = fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
-            Color color = Color.rgba(argb);
+            Color color = ChromaSkyRenderer.getActiveColor();
+            FramePass pass = frameGraphBuilder.addPass("bbs_chroma_sky");
+            ResourceHandle<RenderTarget> main = pass.readsAndWrites(this.targets.main);
 
-            GL11.glClearColor(color.r, color.g, color.b, 1F);
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            this.targets.main = main;
+            pass.executes(() -> RenderSystem.getDevice().createCommandEncoder().clearColorTexture(
+                main.get().getColorTexture(),
+                new Vector4f(color.r, color.g, color.b, 1F)
+            ));
 
             info.cancel();
         }

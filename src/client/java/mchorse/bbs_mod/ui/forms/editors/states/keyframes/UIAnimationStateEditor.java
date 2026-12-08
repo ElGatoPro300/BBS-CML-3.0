@@ -25,11 +25,18 @@ import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierTimelineHost;
 import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelineView;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIAnimationToPoseOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
+import mchorse.bbs_mod.ui.film.toolbar.TimelineToolbarHost;
+import mchorse.bbs_mod.ui.film.toolbar.ToolbarItem;
+import mchorse.bbs_mod.ui.film.toolbar.ToolbarSection;
+import mchorse.bbs_mod.ui.film.toolbar.sections.HistorySection;
+import mchorse.bbs_mod.ui.film.toolbar.sections.KeyframeSections;
+import mchorse.bbs_mod.ui.film.toolbar.sections.TimelineSections;
 import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
 import mchorse.bbs_mod.ui.film.variables.VariablesHost;
 import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
@@ -84,6 +91,8 @@ public class UIAnimationStateEditor extends UIElement
     private UIAnimationStateCategoryBar categoryBar;
     private UIModifiersTimelineView modifiersTimeline;
     private UIVariablesTimelinePanel variablesPanel;
+    private final TimelineToolbarHost toolbar;
+    private AnimationStateCategory toolbarCategory;
 
     public UIAnimationStateEditor(UIFormEditor editor)
     {
@@ -113,6 +122,9 @@ public class UIAnimationStateEditor extends UIElement
 
         this.draggable.hoverOnly().relative(this).x(0.5F).y(0).w(80).h(6).anchor(0.5F, 0.5F);
 
+        this.toolbar = new TimelineToolbarHost(this, ValueTimelineToolbarDocks.ANIMATION_STATE, List.of());
+        this.toolbar.setTimelineVisible(false);
+        /* Over the toolbar, so the editor can still be resized with the bar docked at the top */
         this.add(this.draggable);
         this.ensureModifiersUi();
     }
@@ -228,7 +240,7 @@ public class UIAnimationStateEditor extends UIElement
                 .target(this.editor.keyframeEditorContainer)
                 .editPanelTopOffset(() -> 0)
                 .pickListener(() -> this.editor.setInspectorMode(UIFormEditor.InspectorMode.KEYFRAME));
-            this.keyframeEditor.relative(this).full(this);
+            this.keyframeEditor.relative(this.toolbar.getContent()).full(this.toolbar.getContent());
             this.keyframeEditor.setUndoId("form_animation_state_keyframe_editor");
 
             /* Reset */
@@ -260,7 +272,7 @@ public class UIAnimationStateEditor extends UIElement
                                     IEntity entity = this.editor.renderer.getTargetEntity();
 
                                     UIReplaysEditorUtils.animationToPoseKeyframes(this.keyframeEditor, sheet, modelForm, entity, current, animationKey, onlyKeyframes, length, step);
-                                }, modelForm, sheet), 200, 197);
+                                }, modelForm, sheet), 560, 340);
                             }
                         });
                     }
@@ -268,18 +280,7 @@ public class UIAnimationStateEditor extends UIElement
 
                 if (this.keyframeEditor.view.getGraph() instanceof UIKeyframeDopeSheet)
                 {
-                    menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, () ->
-                    {
-                        UIKeyframeSheetFilterOverlayPanel panel = new UIKeyframeSheetFilterOverlayPanel(BBSSettings.disabledSheets.get(), this.keys);
-
-                        UIOverlay.addOverlay(this.getContext(), panel, 240, 0.9F);
-
-                        panel.onClose((e) ->
-                        {
-                            this.setState(this.state);
-                            BBSSettings.disabledSheets.set(BBSSettings.disabledSheets.get());
-                        });
-                    });
+                    menu.action(Icons.FILTER, UIKeys.FILM_REPLAY_FILTER_SHEETS, this::openTrackFilter);
                 }
             });
 
@@ -290,7 +291,7 @@ public class UIAnimationStateEditor extends UIElement
 
             this.keyframeEditor.view.organizeTracks();
 
-            this.prepend(this.keyframeEditor);
+            this.toolbar.getContent().prepend(this.keyframeEditor);
         }
 
         if (this.modifiersTimeline != null)
@@ -356,6 +357,56 @@ public class UIAnimationStateEditor extends UIElement
         }
     }
 
+    private void updateToolbar(boolean hasState)
+    {
+        if (this.toolbarCategory != this.category)
+        {
+            this.toolbarCategory = this.category;
+            this.toolbar.setSections(this.createToolbarSections());
+        }
+
+        this.toolbar.setTimelineVisible(hasState);
+    }
+
+    private List<ToolbarSection> createToolbarSections()
+    {
+        List<ToolbarSection> sections = new ArrayList<>();
+
+        if (this.category == AnimationStateCategory.MODIFIERS && this.modifiersTimeline != null)
+        {
+            sections.addAll(KeyframeSections.build(this.modifiersTimeline::getKeyframes, TimelineSections.modifierItems(this.modifiersTimeline), null));
+        }
+        else if (this.category == AnimationStateCategory.VARIABLES && this.variablesPanel != null)
+        {
+            sections.addAll(KeyframeSections.build(this.variablesPanel::getKeyframes, TimelineSections.variableItems(this.variablesPanel), null));
+        }
+        else
+        {
+            ToolbarItem filter = ToolbarItem.action(UIKeys.FILM_REPLAY_FILTER_SHEETS, this::openTrackFilter)
+                .icon(Icons.FILTER)
+                .enabledIf(() -> this.keyframeEditor != null && !this.keyframeEditor.view.isEditing());
+
+            sections.addAll(KeyframeSections.build(() -> this.keyframeEditor == null ? null : this.keyframeEditor.view, List.of(), List.of(filter)));
+        }
+
+        sections.add(HistorySection.history(this.editor::undo, this.editor::redo, () -> this.state != null));
+
+        return sections;
+    }
+
+    private void openTrackFilter()
+    {
+        UIKeyframeSheetFilterOverlayPanel panel = new UIKeyframeSheetFilterOverlayPanel(BBSSettings.disabledSheets.get(), this.keys);
+
+        UIOverlay.addOverlay(this.getContext(), panel, 240, 0.9F);
+
+        panel.onClose((e) ->
+        {
+            this.setState(this.state);
+            BBSSettings.disabledSheets.set(BBSSettings.disabledSheets.get());
+        });
+    }
+
     private void ensureModifiersUi()
     {
         if (!ModifiersFeatures.isEnabled() || this.categoryBar != null)
@@ -364,19 +415,19 @@ public class UIAnimationStateEditor extends UIElement
         }
 
         this.categoryBar = new UIAnimationStateCategoryBar(this::getCategory, this::setCategory);
-        this.categoryBar.relative(this).x(0).y(0).w(UIKeyframes.LABEL_WIDTH_DEFAULT).h(20);
+        this.categoryBar.relative(this.toolbar.getContent()).x(0).y(0).w(UIKeyframes.LABEL_WIDTH_DEFAULT).h(20);
 
         this.modifiersTimeline = new UIModifiersTimelineView(new StateModifierTimelineHost());
-        this.modifiersTimeline.relative(this).full(this);
+        this.modifiersTimeline.relative(this.toolbar.getContent()).full(this.toolbar.getContent());
         this.modifiersTimeline.setVisible(false);
 
         this.variablesPanel = new UIVariablesTimelinePanel(new StateVariablesHost());
-        this.variablesPanel.relative(this).full(this);
+        this.variablesPanel.relative(this.toolbar.getContent()).full(this.toolbar.getContent());
         this.variablesPanel.setVisible(false);
 
-        this.add(this.modifiersTimeline);
-        this.add(this.variablesPanel);
-        this.add(this.categoryBar);
+        this.toolbar.getContent().add(this.modifiersTimeline);
+        this.toolbar.getContent().add(this.variablesPanel);
+        this.toolbar.getContent().add(this.categoryBar);
     }
 
     private void bringCategoryBarToFront()
@@ -391,7 +442,7 @@ public class UIAnimationStateEditor extends UIElement
             this.categoryBar.removeFromParent();
         }
 
-        this.add(this.categoryBar);
+        this.toolbar.getContent().add(this.categoryBar);
     }
 
     private void applyCategoryVisibility()
@@ -399,6 +450,8 @@ public class UIAnimationStateEditor extends UIElement
         boolean modifiersEnabled = ModifiersFeatures.isEnabled() && this.categoryBar != null;
         boolean hasState = this.state != null;
         boolean modifiersMode = modifiersEnabled && this.category == AnimationStateCategory.MODIFIERS;
+
+        this.updateToolbar(hasState);
 
         if (this.categoryBar != null)
         {
@@ -801,7 +854,7 @@ public class UIAnimationStateEditor extends UIElement
         {
             int labelWidth = this.getActiveLabelWidth();
 
-            this.categoryBar.relative(this).x(0).y(0).w(labelWidth).h(20);
+            this.categoryBar.relative(this.toolbar.getContent()).x(0).y(0).w(labelWidth).h(20);
             this.categoryBar.resize();
         }
 
@@ -826,6 +879,6 @@ public class UIAnimationStateEditor extends UIElement
             }
         }
 
-        super.render(context);
+        this.toolbar.render(context, () -> UIAnimationStateEditor.super.render(context));
     }
 }

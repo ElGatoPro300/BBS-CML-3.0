@@ -23,11 +23,6 @@ public final class TrailLazyAxis implements TrailAxis
         this.inactiveRate = inactiveRate;
     }
 
-    public TrailAxisTable getTable()
-    {
-        return this.table;
-    }
-
     /** Extends the table so that it covers {@code time}. */
     public void extendTo(double time)
     {

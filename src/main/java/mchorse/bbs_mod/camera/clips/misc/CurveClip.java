@@ -49,6 +49,7 @@ public class CurveClip extends CameraClip
         this.add(this.channels);
         this.channels.addChannel("sun_rotation");
         this.channels.addChannel(SUN_PATH_ROTATION);
+        this.channels.addChannel("brightness");
     }
 
     @Override

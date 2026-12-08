@@ -76,20 +76,23 @@ public final class ModifierReplayBindingFromSheet
             return posePath == null ? null : poseTrackBinding(posePath, provider);
         }
 
-        ModifierReplayBinding binding = new ModifierReplayBinding();
-        Object sample = sampleValue(sheet);
-
         String path = ownerRelative(form, ownerPath, sheet.id);
 
-        if (path == null)
-        {
-            return null;
-        }
+        return path == null ? null : numeric(ModifierReplayBindingKind.NUMERIC_TRACK, path, guessFamily(sheet), provider, sheet);
+    }
 
-        binding.setKind(ModifierReplayBindingKind.NUMERIC_TRACK);
+    /**
+     * A numeric binding of {@code kind} to the track at {@code path}, with the overlay channels the provider offers for the first
+     * value of the sheet (the scalar channel when it offers none). Shared with {@link ModifierClipBindingFromSheet}.
+     */
+    static ModifierReplayBinding numeric(ModifierReplayBindingKind kind, String path, String family, IOverlayChannelProvider provider, UIKeyframeSheet sheet)
+    {
+        ModifierReplayBinding binding = new ModifierReplayBinding();
+
+        binding.setKind(kind);
         binding.targetPath.set(path);
-        binding.timelineFamily.set(guessFamily(sheet));
-        binding.channels.set(new HashSet<>(provider.defaultOverlayChannels(sample)));
+        binding.timelineFamily.set(family);
+        binding.channels.set(new HashSet<>(provider.defaultOverlayChannels(sampleValue(sheet))));
 
         if (binding.channels.get().isEmpty())
         {

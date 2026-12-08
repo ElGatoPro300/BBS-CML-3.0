@@ -13,6 +13,8 @@ import mchorse.bbs_mod.ui.utils.animation.UIAnimations;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
+
 public abstract class UIContextMenu extends UIElement
 {
     private final UIAnimation closing = new UIAnimation(UIAnimations.DURATION, Easing.EASE_OUT_CUBIC, 1F);
@@ -120,6 +122,14 @@ public abstract class UIContextMenu extends UIElement
         context.batcher.setOpacity(opacity * visibility);
         try
         {
+            this.clearDepth(context);
+
+            /* Whatever lies under the menu must not show its tooltip through it */
+            if (this.area.isInside(context))
+            {
+                context.tooltip.set(context, null);
+            }
+
             this.renderBackground(context);
             super.render(context);
         }
@@ -127,6 +137,17 @@ public abstract class UIContextMenu extends UIElement
         {
             context.batcher.setOpacity(opacity);
         }
+    }
+
+    /**
+     * Text shadows write depth slightly in front of the UI plane, so text drawn later at
+     * the same spot would lose those pixels. A menu covers what is under it, depth included.
+     */
+    private void clearDepth(UIContext context)
+    {
+        context.batcher.flush();
+        GlStateManager._depthMask(true);
+        DepthConvention.clearDepth();
     }
 
     protected void renderBackground(UIContext context)

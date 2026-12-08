@@ -27,6 +27,8 @@ public class BillboardForm extends Form
     public final ValueFloat offsetY = new ValueFloat("offsetY", 0F);
     public final ValueFloat rotation = new ValueFloat("rotation", 0F);
     public final ValueBoolean shading = new ValueBoolean("shading", true);
+    public final ValueFloat pbrNormalIntensity = new ValueFloat("pbr_normal_intensity", 1F, 0F, 4F);
+    public final ValueFloat pbrSpecularIntensity = new ValueFloat("pbr_specular_intensity", 1F, 0F, 4F);
 
     public final ValueFloat curve = new ValueFloat("curve", 0F, -360F, 360F);
     public final ValueInt curveAxis = new ValueInt("curve_axis", CURVE_HORIZONTAL, CURVE_HORIZONTAL, CURVE_VERTICAL);
@@ -54,6 +56,8 @@ public class BillboardForm extends Form
         this.add(this.offsetY);
         this.add(this.rotation);
         this.add(this.shading);
+        this.add(this.pbrNormalIntensity);
+        this.add(this.pbrSpecularIntensity);
         this.add(this.curve);
         this.add(this.curveAxis);
         this.add(this.curveSegments);

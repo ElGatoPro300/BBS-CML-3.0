@@ -2,6 +2,7 @@ package mchorse.bbs_mod.settings.ui;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.value.ValueKeyCombo;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -11,10 +12,21 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.settings.values.ui.IIconToolbarValue;
+import mchorse.bbs_mod.settings.values.ui.ValueFormEditorGizmoToolbar;
+import mchorse.bbs_mod.settings.values.ui.ValueGizmoToolbar;
+import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
+import mchorse.bbs_mod.settings.values.ui.ValueModelDebug;
+import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
+import mchorse.bbs_mod.settings.values.ui.ValueViewportToolbar;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.GizmoToolbarButtons;
+import mchorse.bbs_mod.ui.film.ViewportToolbarButtons;
 import mchorse.bbs_mod.ui.film.converter.UICml2MigrationOverlay;
+import mchorse.bbs_mod.ui.forms.editors.FormEditorGizmoToolbarButtons;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIDebugOverlayContextMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -22,6 +34,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIKeybind;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
@@ -29,12 +42,15 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIFontOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.ClientFFmpegDownloader;
 import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.OS;
@@ -49,6 +65,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 
 public class UIValueMap
 {
@@ -57,11 +74,52 @@ public class UIValueMap
 
     private static Map<Class<? extends BaseValue>, IUIValueFactory<? extends BaseValue>> factories = new HashMap<>();
 
+    /** Some actions only live in the toolbar menus, so hiding the toolbars asks first; closing the dialog keeps them. */
+    private static void warnHiddenToolbar(ValueBoolean value, UIToggle toggle)
+    {
+        if (toggle.getValue())
+        {
+            return;
+        }
+
+        UIConfirmOverlayPanel panel = new UIConfirmOverlayPanel(UIKeys.CONFIG_TIMELINE_TOOLBAR_TITLE, UIKeys.CONFIG_TIMELINE_TOOLBAR_WARNING, (confirmed) ->
+        {
+            if (!confirmed)
+            {
+                value.set(true);
+                toggle.setValue(true);
+            }
+        });
+
+        UIOverlay.addOverlay(toggle.getContext(), panel);
+    }
+
+    /** The order editor of a bar of icons, the same one its overlay shows. */
+    private static List<UIElement> toolbarOrderUI(BaseValue value, IIconToolbarValue toolbar, Function<String, Icon> icons, Function<String, IKey> tooltips)
+    {
+        UIIconToolbarOrderEditor editor = new UIIconToolbarOrderEditor(toolbar, icons, tooltips, null);
+
+        editor.w(1F);
+
+        /* On the row of its label, like the other options; what does not fit scrolls sideways */
+        return Arrays.asList(UIValueFactory.column(editor, value));
+    }
+
     public static void setup()
     {
+        register(ValueIKDebug.class, (value, ui) -> debugOverlayUI(value));
+        register(ValuePhysicsDebug.class, (value, ui) -> debugOverlayUI(value));
+
+        register(ValueGizmoToolbar.class, (value, ui) -> toolbarOrderUI(value, value, GizmoToolbarButtons::getIcon, GizmoToolbarButtons::getTooltip));
+        register(ValueFormEditorGizmoToolbar.class, (value, ui) -> toolbarOrderUI(value, value, FormEditorGizmoToolbarButtons::getIcon, FormEditorGizmoToolbarButtons::getTooltip));
+
+        register(ValueViewportToolbar.class, (value, ui) -> toolbarOrderUI(value, value, ViewportToolbarButtons::getIcon, ViewportToolbarButtons::getTooltip));
+
         register(ValueBoolean.class, (value, ui) ->
         {
-            UIToggle toggle = UIValueFactory.booleanUI(value, null);
+            UIToggle toggle = UIValueFactory.booleanUI(value, value == BBSSettings.editorTimelineToolbar
+                ? (element) -> warnHiddenToolbar(value, element)
+                : null);
             toggle.resetFlex();
             return Arrays.asList(toggle);
         });
@@ -221,13 +279,34 @@ public class UIValueMap
 
                     if (context != null)
                     {
-                        UIOverlay.addOverlay(context, new UICml2MigrationOverlay(), 360, 230);
+                        UIOverlay.addOverlay(context, new UICml2MigrationOverlay(), UICml2MigrationOverlay.WIDTH, UICml2MigrationOverlay.HEIGHT);
                     }
                 });
 
                 open.w(120);
 
                 return Arrays.asList(UIValueFactory.column(open, value));
+            }
+
+            if (value == BBSSettings.uiFont)
+            {
+                UIButton pick = new UIButton(UIFontOverlayPanel.labelFor(BBSSettings.uiFont.get()), (button) ->
+                {
+                    UIContext context = button.getContext();
+
+                    if (context != null)
+                    {
+                        UIFontOverlayPanel.open(context, BBSSettings.uiFont.get(), (selected) ->
+                        {
+                            BBSSettings.uiFont.set(selected == null ? "" : selected);
+                            button.label = UIFontOverlayPanel.labelFor(selected);
+                        });
+                    }
+                });
+
+                pick.w(120);
+
+                return Arrays.asList(UIValueFactory.column(pick, value));
             }
 
             UITextbox textbox = UIValueFactory.stringUI(value, null);
@@ -363,6 +442,30 @@ public class UIValueMap
         {
             return Arrays.asList(new UIVideoSettingsEditor(value));
         });
+    }
+
+    /** Same controls as the debug row of the IK and physics form panels. */
+    private static List<UIElement> debugOverlayUI(ValueModelDebug value)
+    {
+        UIToggle toggle = new UIToggle(L10n.lang(UIValueFactory.getValueLabelKey(value)), value.enabled.get(), (b) -> value.enabled.set(b.getValue()));
+        UIIcon gear = new UIIcon(Icons.GEAR, (b) ->
+        {
+            UIDebugOverlayContextMenu menu = new UIDebugOverlayContextMenu(value);
+
+            /* The menu can flip the enabled flag too */
+            menu.getEvents().register(UIRemovedEvent.class, (e) -> toggle.setValue(value.enabled.get()));
+            b.getContext().replaceContextMenu(menu);
+        });
+
+        gear.tooltip(UIKeys.MODEL_DEBUG_CONFIGURE);
+        gear.wh(20, 20);
+
+        UIElement row = new UIElement();
+
+        row.row(0).preferred(0).height(20);
+        row.add(toggle, gear);
+
+        return Arrays.asList(UIValueFactory.commetTooltip(row, value));
     }
 
     private static KeyframeShape shapeAt(int ordinal)

@@ -466,6 +466,7 @@ public class UIModifierReplayBindingRow extends UISection
             }
         );
         trackpad.expressionIssue(() -> this.sink != null && !this.sink.unknownVariables(this.sink.readExpression(param)).isEmpty());
+        trackpad.expressionHighlighter(new ModifierFormulaHighlighter());
 
         trackpad.getEvents().register(UITrackpadDragStartEvent.class, (e) ->
         {

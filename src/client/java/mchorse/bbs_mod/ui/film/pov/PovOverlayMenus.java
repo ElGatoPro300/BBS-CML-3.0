@@ -7,12 +7,8 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-
-import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.UUID;
 
@@ -25,7 +21,7 @@ public final class PovOverlayMenus
         if (replay == null) return;
         menu.action(Icons.ADD, UIKeys.POV.get("add_status_effect"), () ->
         {
-            UIListOverlayPanel picker = new UIListOverlayPanel(UIKeys.POV.get("add_status_effect"), id ->
+            UIStatusEffectOverlayPanel.open(context, UIKeys.POV.get("add_status_effect"), id ->
             {
                 BaseValue.edit(replay.pov.overlays.effects, IValueListener.FLAG_UNMERGEABLE, rows ->
                 {
@@ -38,8 +34,6 @@ public final class PovOverlayMenus
                 });
                 refresh.run();
             });
-            picker.addValues(BuiltInRegistries.MOB_EFFECT.keySet().stream().map(Object::toString).sorted().toList());
-            UIOverlay.addOverlay(context, picker, 300, 0.7F);
         });
         menu.action(Icons.ADD, UIKeys.POV.get("add_boss_bar"), () ->
         {

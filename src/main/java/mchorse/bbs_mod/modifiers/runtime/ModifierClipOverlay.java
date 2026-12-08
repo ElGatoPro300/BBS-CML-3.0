@@ -5,7 +5,6 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -288,10 +287,6 @@ public final class ModifierClipOverlay
         }
 
         String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-
         for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
         {
             if (binding.getKind() != ModifierReplayBindingKind.CLIP_NUMERIC_TRACK)
@@ -326,7 +321,7 @@ public final class ModifierClipOverlay
                 ? KeyframeOverlayChannels.SCALAR
                 : trackId;
             float weight = resolveChannelWeight(
-                binding, maps, instanceId, bank, filmTick, weightChannel
+                binding, maps, instanceId, filmTick, weightChannel
             );
 
             if (weight <= ModifierChannelOverlay.APPLY_EPSILON)
@@ -355,7 +350,6 @@ public final class ModifierClipOverlay
         ModifierReplayBinding binding,
         ModifierKeyframeMaps maps,
         String instanceId,
-        ModifierKeyframeBank bank,
         float tick,
         String channelId
     )
@@ -367,7 +361,7 @@ public final class ModifierClipOverlay
         }
 
         String path = ModifierKeyframePaths.replayChannelPath(
-            instanceId, bank, binding.bindingId.get(), channelId
+            instanceId, binding.bindingId.get(), channelId
         );
 
         float keyed = ModifierKeyframeResolver.resolveFloat(

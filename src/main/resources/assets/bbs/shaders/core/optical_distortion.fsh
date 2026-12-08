@@ -91,6 +91,7 @@ float heatFbm(vec2 p)
 void main()
 {
     vec2 distortedUV = v_uv;
+    float fisheyeMask = 0.0;
 
     /* 1. Fisheye / Lens Distortion */
     if (abs(u_lensDistortion) > 0.001 && (u_lensRadiusX > 0.001 || u_lensRadiusY > 0.001))
@@ -140,6 +141,7 @@ void main()
         }
 
         distortedUV = mix(v_uv, warpedUV, clamp(lensMask, 0.0, 1.0));
+        fisheyeMask = lensMask;
     }
 
     /* 2. VHS Glitch horizontal jitter */
@@ -264,15 +266,19 @@ void main()
         rgb = toSRGB(acc / max(1.0e-4, weightSum));
     }
 
-    /* 7. Lens Sharpen */
-    if (u_lensSharpen > 0.001)
+    /* 7. Lens Sharpen: a radial center sharpen for a positive fisheye, whose center goes soft */
+    if (u_lensSharpen > 0.001 && u_lensDistortion > 0.001)
     {
         vec2 pixel = 1.0 / vec2(textureSize(u_sampler, 0));
         vec3 neighbors = (texture(u_sampler, distortedUV + vec2(pixel.x, 0.0)).rgb
             + texture(u_sampler, distortedUV - vec2(pixel.x, 0.0)).rgb
             + texture(u_sampler, distortedUV + vec2(0.0, pixel.y)).rgb
             + texture(u_sampler, distortedUV - vec2(0.0, pixel.y)).rgb) * 0.25;
-        rgb += (rgb - neighbors) * u_lensSharpen;
+        vec3 sharp = rgb + (rgb - neighbors) * u_lensSharpen;
+        float centerW = 1.0 - smoothstep(0.0, 0.85, length(v_uv - vec2(0.5)) / 0.70710678);
+        float sharpenW = clamp(u_lensSharpen, 0.0, 2.0) * centerW * max(fisheyeMask, 0.0);
+
+        rgb = mix(rgb, sharp, clamp(sharpenW, 0.0, 1.0));
     }
 
     /* 8. VHS Scanlines */

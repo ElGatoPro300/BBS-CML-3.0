@@ -15,6 +15,7 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.replays.overlays.UIQuickReplayOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.utils.keys.InputCodes;
@@ -200,6 +201,30 @@ final class ClientKeyActions
         {
             BBSModClient.getFilms().startRecording(film, CollectionUtils.getIndex(film.replays.getList(), replay), 0);
         }
+    }
+
+    /** Opens the list of the replays of the film in the editor (or of the one being recorded) to pick the one the editor works on. */
+    static void openQuickReplays()
+    {
+        UIDashboard dashboard = BBSModClient.getDashboard();
+        UIFilmPanel panel = dashboard.getPanel(UIFilmPanel.class);
+        Recorder recorder = BBSModClient.getFilms().getRecorder();
+        Film film = panel != null && panel.getData() != null ? panel.getData() : recorder == null ? null : recorder.film;
+
+        if (film == null || film.replays.getList().isEmpty())
+        {
+            return;
+        }
+
+        Replay current = panel != null && panel.getData() == film ? panel.replayEditor.getReplay() : null;
+
+        UIQuickReplayOverlayPanel.open(new UIQuickReplayOverlayPanel(film.replays.getList(), current, (replay) ->
+        {
+            if (panel != null && panel.getData() == film)
+            {
+                panel.replayEditor.setReplay(replay);
+            }
+        }));
     }
 
     static void openReplays()

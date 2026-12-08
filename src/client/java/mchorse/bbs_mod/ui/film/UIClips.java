@@ -11,6 +11,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.clips.renderer.UIClipRenderers;
+import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -84,6 +85,7 @@ public class UIClips extends UIElement
 
     UICopyPasteController copyPasteController;
     final ClipTimelineActions actions;
+    private final TimelineInteractionController interactions = new TimelineInteractionController();
     final ClipTimelineDragController drag;
     private final ClipTimelineRenderer timelineRenderer;
 
@@ -135,8 +137,19 @@ public class UIClips extends UIElement
 
     public String getClipDisplayName(Clip clip)
     {
-        if (!clip.title.get().isEmpty()) return clip.title.get();
-        if (!BBSSettings.editorClipAutoName.get()) return "";
+        String title = clip.title.get();
+
+        if (!title.isEmpty())
+        {
+            /* The type goes before the title only when asked for */
+            return BBSSettings.editorClipTypeLabels.get() ? UIKeys.C_CLIP.get(this.factory.getType(clip)).get() + " - " + title : title;
+        }
+
+        if (!BBSSettings.editorClipAutoName.get())
+        {
+            return "";
+        }
+
         return this.renderers.get(clip).getDefaultLabel(this, clip);
     }
 
@@ -185,7 +198,7 @@ public class UIClips extends UIElement
      */
     public boolean isSelectionDimmed()
     {
-        return this.getParent() instanceof UIClipsPanel panel && !panel.isActiveEditor();
+        return this.delegate instanceof UIClipsPanel panel && !panel.isActiveEditor();
     }
 
     /** Moves the view (not the zoom) so the clip is in view, when it is not already */
@@ -278,6 +291,11 @@ public class UIClips extends UIElement
 
     public void setClips(Clips clips)
     {
+        if (clips != this.clips)
+        {
+            this.interactions.cancel();
+        }
+
         this.clips = clips;
         if (clips != null)
         {
@@ -345,7 +363,7 @@ public class UIClips extends UIElement
 
     boolean canEditTimeline()
     {
-        return !(this.getParent() instanceof UIClipsPanel clipsPanel) || BbsOpClientState.canEditPanel(clipsPanel.filmPanel);
+        return !(this.delegate instanceof UIClipsPanel clipsPanel) || BbsOpClientState.canEditPanel(clipsPanel.filmPanel);
     }
 
     public int getLayerHeight()
@@ -373,9 +391,93 @@ public class UIClips extends UIElement
         return (int) (this.scale.to(value));
     }
 
+    /* What the timeline toolbar does, shared with the keys */
+
+    public ClipTimelineActions getActions()
+    {
+        return this.actions;
+    }
+
+    /** Whether the timeline itself, rather than an embedded editor, takes actions. */
+    public boolean canUseTimeline()
+    {
+        return this.delegate.canUseKeybinds() && !this.hasEmbeddedView();
+    }
+
+    public boolean canEdit()
+    {
+        return this.canEditTimeline();
+    }
+
+    public Clip getEditedClip()
+    {
+        return this.delegate.getClip();
+    }
+
+    public void deselect()
+    {
+        this.pickClip(null);
+    }
+
+    public void viewAll()
+    {
+        this.resetView();
+    }
+
+    public void copySelection()
+    {
+        if (this.copyPasteController.copy())
+        {
+            UIUtils.playClick();
+        }
+    }
+
+    public void cutSelection()
+    {
+        if (this.copyPasteController.cut(this.actions::removeSelected))
+        {
+            UIUtils.playClick();
+        }
+    }
+
+    public void pasteAtPlayhead()
+    {
+        if (this.copyPasteController.paste(this.toGraphX(this.delegate.getCursor()), this.area.my()))
+        {
+            UIUtils.playClick();
+        }
+    }
+
+    public void openPresetsAtPlayhead()
+    {
+        if (this.copyPasteController.canPreviewPresets())
+        {
+            this.copyPasteController.openPresets(this.getContext(), this.toGraphX(this.delegate.getCursor()), this.area.my());
+            UIUtils.playClick();
+        }
+    }
+
     public void setLoopMin()
     {
         this.loopMin = this.delegate.getCursor();
+    }
+
+    public void setLoopMin(int tick)
+    {
+        this.loopMin = tick;
+        this.loopMax = Math.max(this.loopMax, tick);
+    }
+
+    public void setLoopMax(int tick)
+    {
+        this.loopMax = tick;
+        this.loopMin = Math.min(this.loopMin, tick);
+    }
+
+    /** The mode the timeline is in, if any. */
+    public TimelineInteractionController getInteractions()
+    {
+        return this.interactions;
     }
 
     public void setLoopMax()
@@ -406,6 +508,7 @@ public class UIClips extends UIElement
 
     public void embedView(UIElement element)
     {
+        this.interactions.cancel();
         this.embeddedClose.removeFromParent();
 
         if (this.embedded != null)
@@ -454,6 +557,12 @@ public class UIClips extends UIElement
     protected boolean subMouseClicked(UIContext context)
     {
         if (this.vertical.mouseClicked(context))
+        {
+            return true;
+        }
+
+        /* The ruler stays out of the modes, so the playhead can still be moved during one */
+        if (!this.hasEmbeddedView() && this.vertical.area.isInside(context) && this.interactions.click(context))
         {
             return true;
         }
@@ -669,6 +778,11 @@ public class UIClips extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
+        if (this.embedded == null && this.interactions.keyPressed(context))
+        {
+            return true;
+        }
+
         if (this.embedded != null && context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.embedView(null);
@@ -693,7 +807,7 @@ public class UIClips extends UIElement
             this.handleScrolling(context.mouseX, context.mouseY);
             this.timelineRenderer.paint(context);
 
-            if (this.getParent() instanceof UIClipsPanel clipsPanel)
+            if (this.delegate instanceof UIClipsPanel clipsPanel)
             {
                 CollabTimelineCursorRenderer.renderClipTimelinePresence(this, clipsPanel, context);
 
@@ -720,6 +834,18 @@ public class UIClips extends UIElement
         }
 
         super.render(context);
+
+        if (this.clips != null && !this.hasEmbeddedView() && this.interactions.isActive())
+        {
+            if (this.vertical.area.isInside(context))
+            {
+                context.batcher.clip(this.area, context);
+                this.interactions.renderPreview(context);
+                context.batcher.unclip(context);
+            }
+
+            this.interactions.renderHint(context, this.area);
+        }
 
         if (this.delegate instanceof UIClipsPanel clipsPanel
             && clipsPanel.filmPanel.modifierClipBindingPick != null

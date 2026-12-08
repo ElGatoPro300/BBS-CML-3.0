@@ -47,6 +47,10 @@ public final class ModifierPlaybackFrame
     private Replay replay;
     /* Cached between calls; revalidated against the tree shape, never serialized. */
     private ModifierHostChain hostChain;
+    /* Bumped by every change of what the modifiers are evaluated with: what was worked out for one arming is not reused by the next. */
+    private int generation;
+    /* What this arming already worked out in the current frame (capability tables, the result of the rules); never serialized. */
+    private final ModifierFrameCache cache = new ModifierFrameCache();
 
     public void set(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
@@ -72,6 +76,7 @@ public final class ModifierPlaybackFrame
         this.resultSide = null;
         this.poseResultSide = null;
         this.instance = InstanceContext.ROOT;
+        this.generation += 1;
     }
 
     public void clear()
@@ -88,6 +93,7 @@ public final class ModifierPlaybackFrame
         this.resultSide = null;
         this.poseResultSide = null;
         this.instance = InstanceContext.ROOT;
+        this.generation += 1;
     }
 
     /** The fade of the animation state that armed the frame, 0 to 1; call it after {@link #set}. */
@@ -116,12 +122,14 @@ public final class ModifierPlaybackFrame
     public void setModifierTicks(Map<Modifier, Float> modifierTicks)
     {
         this.modifierTicks = modifierTicks == null || modifierTicks.isEmpty() ? null : modifierTicks;
+        this.generation += 1;
     }
 
     /** The modifiers below the Trail of the copy being drawn (identity keys); {@code null} for none. */
     public void setResultSide(Set<Modifier> resultSide)
     {
         this.resultSide = resultSide == null || resultSide.isEmpty() ? null : resultSide;
+        this.generation += 1;
     }
 
     public Set<Modifier> getResultSide()
@@ -133,6 +141,7 @@ public final class ModifierPlaybackFrame
     public void setPoseResultSide(Set<Modifier> poseResultSide)
     {
         this.poseResultSide = poseResultSide == null || poseResultSide.isEmpty() ? null : poseResultSide;
+        this.generation += 1;
     }
 
     public Set<Modifier> getPoseResultSide()
@@ -154,6 +163,7 @@ public final class ModifierPlaybackFrame
     public void setInstance(InstanceContext instance)
     {
         this.instance = instance == null ? InstanceContext.ROOT : instance;
+        this.generation += 1;
     }
 
     /** Instance the Variables rules are evaluated for. */
@@ -187,6 +197,7 @@ public final class ModifierPlaybackFrame
     public void setReplay(Replay replay)
     {
         this.replay = replay;
+        this.generation += 1;
     }
 
     public Replay getReplay()
@@ -197,11 +208,24 @@ public final class ModifierPlaybackFrame
     public void setRealTick(float realTick)
     {
         this.realTick = realTick;
+        this.generation += 1;
     }
 
     public float getRealTick()
     {
         return this.realTick;
+    }
+
+    /** The arming this frame is at: it changes with every change of what the modifiers are evaluated with. */
+    public int getGeneration()
+    {
+        return this.generation;
+    }
+
+    /** What this arming already worked out in the current frame of the client. */
+    public ModifierFrameCache getCache()
+    {
+        return this.cache;
     }
 
     public boolean isExplicit()

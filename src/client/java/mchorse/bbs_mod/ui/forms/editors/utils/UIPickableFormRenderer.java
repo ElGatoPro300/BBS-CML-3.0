@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.api.client.events.EditorViewportEvents;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -198,6 +199,11 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     @Override
     public boolean subMouseClicked(UIContext context)
     {
+        if (EditorViewportEvents.FORM_MOUSE_CLICKED.invoker().onMouse(this, context))
+        {
+            return true;
+        }
+
         if (this.formEditor.clickViewport(context, this.stencil))
         {
             return true;
@@ -209,6 +215,11 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     @Override
     public boolean subMouseReleased(UIContext context)
     {
+        if (EditorViewportEvents.FORM_MOUSE_RELEASED.invoker().onMouse(this, context))
+        {
+            return true;
+        }
+
         if (this.gizmo.mouseReleased(context))
         {
             return true;
@@ -282,7 +293,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             .set(previewType, previewEntity, this.stack, previewLight, OverlayTexture.NO_OVERLAY, this.getPreviewTransition(context))
             .camera(this.camera)
             .previewTick(this.formEditor.getPreviewTick(context))
-            .modelRenderer();
+            .modelRenderer()
+            .equipment(BBSSettings.previewEquipment.get());
 
         if (worldAlignedGizmos)
         {
@@ -302,6 +314,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         {
             FramebufferLookAtState.unbindPreviewCamera();
         }
+
+        EditorViewportEvents.FORM_FRAME.invoker().onFrame(this, context);
     }
 
     private void renderPickablePreview(UIContext context, FormRenderingContext formContext)

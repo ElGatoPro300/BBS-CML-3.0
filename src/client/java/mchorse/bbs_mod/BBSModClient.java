@@ -56,6 +56,7 @@ import mchorse.bbs_mod.settings.SettingsThread;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.addons.AddonIconSourcePack;
+import mchorse.bbs_mod.ui.film.replays.overlays.UIQuickReplayOverlayPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
@@ -129,12 +130,17 @@ public class BBSModClient implements ClientModInitializer
     private static KeyMapping keyRecordVideo;
     private static KeyMapping keyPlayFilmAndRecord;
     private static KeyMapping keyOpenReplays;
+    private static KeyMapping keyOpenQuickReplays;
     private static KeyMapping keyOpenMorphing;
     private static KeyMapping keyDemorph;
     private static KeyMapping keyTeleport;
+    private static KeyMapping keyToggleReplayHud;
     private static KeyMapping keyZoom;
 
     private static UIDashboard dashboard;
+    /* Goes up on every world joined or left, so that what was opened in one is never saved into another */
+    private static int worldSession;
+    private static boolean inWorld;
 
     private static CameraController cameraController = new CameraController();
     private static ModelBlockItemRenderer modelBlockItemRenderer = new ModelBlockItemRenderer();
@@ -263,6 +269,11 @@ public class BBSModClient implements ClientModInitializer
         return keyZoom;
     }
 
+    public static KeyMapping getKeyOpenQuickReplays()
+    {
+        return keyOpenQuickReplays;
+    }
+
     public static KeyMapping getKeyRecordVideo()
     {
         return keyRecordVideo;
@@ -297,6 +308,51 @@ public class BBSModClient implements ClientModInitializer
     }
 
     /** Returns the dashboard without creating it. Used to avoid creating UI when handling keys (e.g. F6) before user has opened BBS. */
+    public static int getWorldSession()
+    {
+        return worldSession;
+    }
+
+    /**
+     * Lets go of everything of the world that was left. It is called on the client thread by the disconnect of the game itself:
+     * a task queued from the networking event is dropped by that disconnect when the event runs first.
+     */
+    public static void onWorldLeft()
+    {
+        if (!inWorld)
+        {
+            return;
+        }
+
+        Minecraft client = Minecraft.getInstance();
+
+        inWorld = false;
+        worldSession += 1;
+        dashboard = null;
+        films = new Films();
+        BBSMod.setRegistryManager(null);
+        BBSMod.setClientRegistryManager(null);
+        PovHandDepth.of(client.gameRenderer).close();
+        windows.closeAll();
+        TextureTweenManager.get().invalidateAll();
+        liveFluids.clear();
+        videoExport.onDisconnect(videoRecorder);
+
+        if (videos != null)
+        {
+            videos.delete();
+        }
+
+        if (fonts != null)
+        {
+            fonts.delete();
+        }
+
+        ClientNetwork.resetHandshake();
+        films.reset();
+        cameraController.reset();
+    }
+
     public static UIDashboard getDashboardIfCreated()
     {
         return dashboard;
@@ -486,9 +542,11 @@ public class BBSModClient implements ClientModInitializer
         keyRecordVideo = this.createKey("record_video", InputCodes.KEY_F4);
         keyPlayFilmAndRecord = this.createKey("play_film_and_record", InputCodes.KEY_F6);
         keyOpenReplays = this.createKey("open_replays", InputCodes.KEY_RIGHT_SHIFT);
+        keyOpenQuickReplays = this.createKey("open_quick_replays", InputCodes.KEY_RIGHT_BRACKET);
         keyOpenMorphing = this.createKey("open_morphing", InputCodes.KEY_B);
         keyDemorph = this.createKey("demorph", InputCodes.KEY_PERIOD);
         keyTeleport = this.createKey("teleport", InputCodes.KEY_Y);
+        keyToggleReplayHud = this.createKey("toggle_replay_hud", InputCodes.KEY_P);
         keyZoom = this.createKeyMouse("zoom", 2);
     }
 
@@ -507,38 +565,16 @@ public class BBSModClient implements ClientModInitializer
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
         {
+            /* A proxy can move the player to another world with no disconnect: nothing opened before is of this one */
+            worldSession += 1;
+            dashboard = null;
+            inWorld = true;
+
             BBSMod.setRegistryManager(handler.registryAccess());
             BBSMod.setClientRegistryManager(handler.registryAccess());
         });
 
         ModelBlockPickCallback.EVENT.register((world, pos) -> !ModelBlockPickGuard.isDenied(world, pos));
-
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
-        {
-            BBSMod.setRegistryManager(null);
-            BBSMod.setClientRegistryManager(null);
-            PovHandDepth.of(client.gameRenderer).close();
-            windows.closeAll();
-            TextureTweenManager.get().invalidateAll();
-            liveFluids.clear();
-            dashboard = null;
-            films = new Films();
-            videoExport.onDisconnect(videoRecorder);
-
-            if (videos != null)
-            {
-                videos.delete();
-            }
-
-            if (fonts != null)
-            {
-                fonts.delete();
-            }
-
-            ClientNetwork.resetHandshake();
-            films.reset();
-            cameraController.reset();
-        }));
 
         SceneRenderBackend.worldChanges(liveFluids::clear, () -> TextureTweenManager.get().invalidateAll());
 
@@ -629,6 +665,13 @@ public class BBSModClient implements ClientModInitializer
             while (keyRecordVideo.consumeClick()) videoExport.keyRecordVideo(mc, films, videoRecorder);
             while (keyPlayFilmAndRecord.consumeClick()) videoExport.keyPlayFilmAndRecord(films, videoRecorder);
             while (keyOpenReplays.consumeClick()) ClientKeyActions.openReplays();
+            while (keyOpenQuickReplays.consumeClick())
+            {
+                if (!UIQuickReplayOverlayPanel.isOpened())
+                {
+                    ClientKeyActions.openQuickReplays();
+                }
+            }
             while (keyOpenMorphing.consumeClick())
             {
                 UIDashboard d = getDashboard();
@@ -638,6 +681,7 @@ public class BBSModClient implements ClientModInitializer
             }
             while (keyDemorph.consumeClick()) ClientNetwork.sendPlayerForm(null);
             while (keyTeleport.consumeClick()) ClientKeyActions.teleport();
+            while (keyToggleReplayHud.consumeClick()) BBSSettings.replayHud.set(!BBSSettings.replayHud.get());
 
             if (mc.player != null)
             {
