@@ -288,6 +288,8 @@ public class FilmRecordingSession
             actorControl.toggleControl();
         }
 
+        BBSModClient.getFilms().getEditorMobCapture().finish(panel.getData());
+
         panel.setCursor(this.recordingTick);
 
         if (panel.getRunner().isRunning())
@@ -365,6 +367,8 @@ public class FilmRecordingSession
         if (this.recordingCountdown <= 0)
         {
             this.prepareKeyframes();
+            BBSModClient.getFilms().getEditorMobCapture().recordTick(panel.getData(), panel.getCursor());
+
             if (this.povCapture != null)
             {
                 this.povCapture.capture(panel.getCursor());

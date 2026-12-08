@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HotbarRecording;
+import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.pov.PovCapture;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.Inventory;
@@ -59,6 +60,7 @@ public class Recorder extends WorldFilmController
     public Vector4f lastRotation;
 
     public int countdown;
+    private final MobCaptureRecorder mobCapture = new MobCaptureRecorder();
     public final int initialTick;
     public final PovCapture pov;
     private final Replay targetReplay;
@@ -198,6 +200,11 @@ public class Recorder extends WorldFilmController
         return this.targetReplay.equals(atOriginalIndex) ? atOriginalIndex : null;
     }
 
+    public MobCaptureRecorder getMobCapture()
+    {
+        return this.mobCapture;
+    }
+
     public boolean hasNotStarted()
     {
         return this.countdown > 0;
@@ -211,6 +218,7 @@ public class Recorder extends WorldFilmController
         }
 
         this.capturePlayerFrame();
+        this.mobCapture.recordTick(this.film, this.tick);
         super.update();
     }
 
