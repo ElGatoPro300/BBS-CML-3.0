@@ -61,6 +61,7 @@
         "LivingEntityUpdateMixin",
         "LivingEntityItemAccessor",
         "ClientPlayerInteractionManagerMixin",
+        "FireworkRocketEntityAccessor",
         "LivingEntityRendererMixin",
         "FeatureRendererMixin",
         "SheepAnimationAccessor",

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.capture;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.mixin.client.FireworkRocketEntityAccessor;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -12,6 +13,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.util.math.BlockPos;
 
@@ -26,7 +28,8 @@ import java.util.Set;
  * Puts the projectiles shot during a take in the film: each one becomes a {@code summon} command
  * on the replay of whoever shot it, at the tick it appeared, and the fire it leaves where it lands
  * becomes {@code setblock} commands. The projectiles of the player who records are not taken:
- * the actions of the take already hold them.
+ * the actions of the take already hold them. The shooter of a firework rocket is read from the
+ * field the game keeps it in.
  */
 public final class ProjectileCapture
 {
@@ -121,6 +124,12 @@ public final class ProjectileCapture
     private int ownerReplay(Film film, Entity projectile, ClientPlayerEntity player, MobCaptureRecorder mobs, Map<String, Integer> actors)
     {
         Entity owner = projectile instanceof ProjectileEntity shot ? shot.getOwner() : null;
+
+        /* A firework keeps who shot it in a field of its own */
+        if (owner == null && projectile instanceof FireworkRocketEntity firework)
+        {
+            owner = ((FireworkRocketEntityAccessor) firework).bbs$getShooter();
+        }
 
         if (owner == null || owner == player)
         {
