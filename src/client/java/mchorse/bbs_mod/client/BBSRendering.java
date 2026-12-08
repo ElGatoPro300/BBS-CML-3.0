@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
+import mchorse.bbs_mod.utils.shaders.ShaderMenu;
 import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -459,6 +460,16 @@ public class BBSRendering
     public static Map<String, String> getShadersLanguageMap(String language)
     {
         return iris ? IrisUtils.getShadersLanguageMap(language) : Collections.emptyMap();
+    }
+
+    public static Map<String, String> getShadersRawLanguageMap(String language)
+    {
+        return iris ? IrisUtils.getShadersRawLanguageMap(language) : Collections.emptyMap();
+    }
+
+    public static ShaderMenu buildShaderMenu()
+    {
+        return iris ? IrisUtils.buildShaderMenu() : null;
     }
 
     /* Curves */

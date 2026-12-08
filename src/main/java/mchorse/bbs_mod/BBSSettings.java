@@ -311,6 +311,7 @@ public class BBSSettings {
 	public static ValueBoolean damageControl;
 
 	public static ValueBoolean shaderCurvesEnabled;
+	public static ValueBoolean shaderCurvesAllFloats;
 
 	/** Master switch of the soft transparency path (deferred, sorted drawing of translucent forms). */
 	public static ValueBoolean irisImprovements;
@@ -944,6 +945,7 @@ public class BBSSettings {
 
 		builder.category("shader_curves");
 		shaderCurvesEnabled = builder.getBoolean("enabled", true);
+		shaderCurvesAllFloats = builder.getBoolean("all_floats", true);
 
 		builder.category("iris_improvements");
 		irisImprovements = builder.getBoolean("enabled", true);

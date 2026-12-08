@@ -31,6 +31,11 @@ public class WorldFilmController extends BaseFilmController
         this.context.clips = film.camera;
     }
 
+    public CameraClipContext getContext()
+    {
+        return this.context;
+    }
+
     @Override
     public Map<String, Integer> getActors()
     {
