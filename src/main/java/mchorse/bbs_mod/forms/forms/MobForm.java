@@ -18,6 +18,9 @@ public class MobForm extends Form implements IPosedForm
 
     public final ValueLink texture = new ValueLink("texture", null);
     public final ValueBoolean slim = new ValueBoolean("slim", false);
+    /** Whose skin a captured player wears (empty: the stock skin of the arm model). */
+    public final ValueString playerName = new ValueString("playerName", "");
+    public final ValueString playerUuid = new ValueString("playerUuid", "");
 
     public final ValuePose pose = new ValuePose("pose", new Pose());
     public final ValuePose poseOverlay = new ValuePose("pose_overlay", new Pose());
@@ -59,6 +62,8 @@ public class MobForm extends Form implements IPosedForm
     public MobForm()
     {
         this.slim.invisible();
+        this.playerName.invisible();
+        this.playerUuid.invisible();
 
         this.add(this.mobID);
         this.add(this.mobNBT);
@@ -69,6 +74,8 @@ public class MobForm extends Form implements IPosedForm
         this.add(this.pbrSpecularIntensity);
         this.add(this.texture);
         this.add(this.slim);
+        this.add(this.playerName);
+        this.add(this.playerUuid);
         this.add(this.mobAnimationEnabled);
         this.add(this.mobWalkPosition);
         this.add(this.mobWalkStrength);

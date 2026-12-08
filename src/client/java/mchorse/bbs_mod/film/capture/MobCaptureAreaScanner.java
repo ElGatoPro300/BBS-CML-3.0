@@ -18,8 +18,8 @@ import java.util.Map;
 
 /**
  * Looks for the entities that can be captured inside the area of a take and groups them by type,
- * the nearest type first and the nearest entity first inside each type. Players are not scanned
- * until they can be captured.
+ * the nearest type first and the nearest entity first inside each type. Players are
+ * included when the setup asks for them.
  */
 public final class MobCaptureAreaScanner
 {
@@ -40,7 +40,7 @@ public final class MobCaptureAreaScanner
     private MobCaptureAreaScanner()
     {}
 
-    public static Map<String, TypeBucket> scan(CaptureConditions area)
+    public static Map<String, TypeBucket> scan(CaptureConditions area, boolean includePlayers)
     {
         Map<String, TypeBucket> buckets = new LinkedHashMap<>();
         MinecraftClient client = MinecraftClient.getInstance();
@@ -57,7 +57,7 @@ public final class MobCaptureAreaScanner
             ? new Box(area.originX - radius, area.originY - radius, area.originZ - radius, area.originX + radius, area.originY + radius, area.originZ + radius)
             : new Box(area.originX - radius, world.getBottomY(), area.originZ - radius, area.originX + radius, world.getBottomY() + world.getDimension().logicalHeight(), area.originZ + radius);
 
-        for (Entity entity : world.getOtherEntities(player, box, MobCaptureAreaScanner::canScan))
+        for (Entity entity : world.getOtherEntities(player, box, (entity) -> canScan(entity, includePlayers)))
         {
             if (!area.contains(entity.getX(), entity.getY(), entity.getZ()))
             {
@@ -89,9 +89,9 @@ public final class MobCaptureAreaScanner
         return sorted;
     }
 
-    /** What the overlay lists: the film actors are already replays, and players wait for their own phase. */
-    private static boolean canScan(Entity entity)
+    /** What the overlay lists: the film actors are already replays, and players only when they are wanted. */
+    private static boolean canScan(Entity entity, boolean includePlayers)
     {
-        return !(entity instanceof ActorEntity) && !(entity instanceof PlayerEntity);
+        return !(entity instanceof ActorEntity) && (includePlayers || !(entity instanceof PlayerEntity));
     }
 }

@@ -47,10 +47,23 @@ final class MobCaptureConditionsTab
         UITrackpad z = coordinate(setup.originZ, (v) -> setup.originZ = v, areaChanged);
         UIToggle sounds = new UIToggle(UIKeys.FILM_MOB_CAPTURE_RECORD_SOUNDS, setup.recordSounds, (b) -> setup.recordSounds = b.getValue());
 
+        UIToggle players = new UIToggle(UIKeys.FILM_MOB_CAPTURE_PLAYERS, setup.capturePlayers, (b) ->
+        {
+            setup.capturePlayers = b.getValue();
+            areaChanged.run();
+        });
+        UIToggle nametags = new UIToggle(UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS, setup.playerNametags, (b) -> setup.playerNametags = b.getValue());
+        UIToggle models = new UIToggle(UIKeys.FILM_MOB_CAPTURE_PLAYER_MODELS, setup.playerModelForms, (b) -> setup.playerModelForms = b.getValue());
+
+        players.tooltip(UIKeys.FILM_MOB_CAPTURE_PLAYERS_TOOLTIP);
+        nametags.tooltip(UIKeys.FILM_MOB_CAPTURE_PLAYER_NAMETAGS_TOOLTIP);
+        models.tooltip(UIKeys.FILM_MOB_CAPTURE_PLAYER_MODELS_TOOLTIP);
+
         pane.add(
             UI.label(UIKeys.FILM_MOB_CAPTURE_RADIUS), radius,
             height,
             player, UI.row(x, y, z),
+            players, nametags, models,
             sounds
         );
     }

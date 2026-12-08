@@ -97,6 +97,13 @@ final class MobDeathCapture
         ReplayPropertyWriter.insert(replay, VISIBLE, tick, Boolean.TRUE);
     }
 
+    /** A dead player is back at the tick: shown again and standing, not lying dead. */
+    static void revive(Replay replay, int tick)
+    {
+        appear(replay, tick);
+        ReplayPropertyWriter.insert(replay, DEATH_TIME, tick, 0F);
+    }
+
     /** The mob is gone at the tick: hidden from then on, and the puff of smoke when it had died. */
     static void disappear(Replay replay, int tick, boolean withSmoke)
     {

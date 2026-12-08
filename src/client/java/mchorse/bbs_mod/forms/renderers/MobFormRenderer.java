@@ -97,6 +97,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private String lastId = "";
     private String lastNBT = "";
     private boolean lastSlim;
+    private String lastPlayerName = "";
+    private String lastPlayerUuid = "";
 
     private EntityModel<?> skeletonModel;
     private MobSkeleton skeleton;
@@ -248,11 +250,17 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         String nbt = this.form.mobNBT.get();
         boolean slim = this.form.slim.get();
 
-        if (!this.lastId.equals(id) || !this.lastNBT.equals(nbt) || slim != this.lastSlim)
+        String playerName = this.form.playerName.get();
+        String playerUuid = this.form.playerUuid.get();
+
+        if (!this.lastId.equals(id) || !this.lastNBT.equals(nbt) || slim != this.lastSlim
+            || !this.lastPlayerName.equals(playerName) || !this.lastPlayerUuid.equals(playerUuid))
         {
             this.lastId = id;
             this.lastNBT = nbt;
             this.lastSlim = slim;
+            this.lastPlayerName = playerName;
+            this.lastPlayerUuid = playerUuid;
             this.entity = null;
         }
 
@@ -262,6 +270,25 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         this.entity = createEntity(this.form);
+    }
+
+    /** The profile a player form wears: the captured player when it has one, else the stock one of its arm model. */
+    private static GameProfile playerProfile(MobForm form, boolean slim)
+    {
+        String uuid = form.playerUuid.get();
+        String name = form.playerName.get();
+
+        if (!uuid.isEmpty())
+        {
+            try
+            {
+                return new GameProfile(UUID.fromString(uuid), name.isEmpty() ? null : name);
+            }
+            catch (IllegalArgumentException exception)
+            {}
+        }
+
+        return slim ? SLIM : WIDE;
     }
 
     /** A new entity of the mob of a form, with its data, or {@code null} when there is none to make. */
@@ -282,7 +309,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (entity == null && form.isPlayer())
         {
-            entity = new PlayerAnimationEntity(MinecraftClient.getInstance().world, slim ? SLIM : WIDE);
+            entity = new PlayerAnimationEntity(MinecraftClient.getInstance().world, playerProfile(form, slim));
             entity.getDataTracker().set(PlayerUtils.ProtectedAccess.getModelParts(), (byte) 0b1111111);
         }
 

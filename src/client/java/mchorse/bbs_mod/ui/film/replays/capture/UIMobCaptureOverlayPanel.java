@@ -139,7 +139,7 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
 
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
 
-        this.buckets = player == null ? new LinkedHashMap<>() : MobCaptureAreaScanner.scan(this.area());
+        this.buckets = player == null ? new LinkedHashMap<>() : MobCaptureAreaScanner.scan(this.area(), this.setup.capturePlayers);
 
         /* What was picked and is no longer in the area is forgotten */
         Set<Integer> found = new HashSet<>();

@@ -31,6 +31,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Turns the mobs around a take into replays while a film is being recorded, and records them
@@ -49,6 +50,10 @@ public final class MobCaptureRecorder
     /** The group of each entity type opened by this take (type id to the id of the group). */
     private final Map<String, String> typeGroups = new HashMap<>();
     private int lastTick;
+    /** What to do with players, set by the overlay at the start of a take. */
+    private boolean capturePlayers = true;
+    private boolean playerNametags;
+    private boolean playerModelForms;
 
     /** Whether the capture of mobs is on and a take of a film is running. */
     public static boolean isEnabled()
@@ -155,7 +160,7 @@ public final class MobCaptureRecorder
             return false;
         }
 
-        Form form = EntityFormCapture.capture(target);
+        Form form = target instanceof PlayerEntity player ? PlayerCaptureForms.create(player, this.playerModelForms) : EntityFormCapture.capture(target);
 
         if (form == null)
         {
@@ -170,6 +175,11 @@ public final class MobCaptureRecorder
 
             replay.form.set(form);
             replay.label.set(label(target));
+
+            if (target instanceof PlayerEntity player && this.playerNametags)
+            {
+                replay.nameTag.set(player.getGameProfile().getName());
+            }
 
             String type = Registries.ENTITY_TYPE.getId(target.getType()).toString();
             String group = this.typeGroups.get(type);
@@ -203,7 +213,8 @@ public final class MobCaptureRecorder
             return false;
         }
 
-        CaptureSession session = new CaptureSession(target.getId(), index[0], target instanceof LivingEntity);
+        boolean player = target instanceof PlayerEntity;
+        CaptureSession session = new CaptureSession(target.getId(), index[0], target instanceof LivingEntity, target.getUuid(), player, player && this.playerNametags, player && this.playerModelForms);
 
         MobDeathCapture.samplePose(session.last, target);
 
@@ -235,10 +246,14 @@ public final class MobCaptureRecorder
             return;
         }
 
+        this.capturePlayers = setup.capturePlayers;
+        this.playerNametags = setup.playerNametags;
+        this.playerModelForms = setup.playerModelForms;
+
         CaptureConditions area = setup.area(player.getX(), player.getY(), player.getZ());
         boolean any = false;
 
-        for (MobCaptureAreaScanner.TypeBucket bucket : MobCaptureAreaScanner.scan(area).values())
+        for (MobCaptureAreaScanner.TypeBucket bucket : MobCaptureAreaScanner.scan(area, setup.capturePlayers).values())
         {
             List<Entity> picked = new ArrayList<>();
 
@@ -297,6 +312,14 @@ public final class MobCaptureRecorder
             }
 
             Replay replay = film.replays.getList().get(session.replayIndex);
+
+            if (session.timeline.isWaitingForRespawn())
+            {
+                changed |= this.tryRespawn(replay, session, tick, world);
+
+                continue;
+            }
+
             Entity entity = world.getEntityById(session.entityId);
             DeathTimeline.Step step = session.timeline.step(observe(entity));
 
@@ -325,10 +348,15 @@ public final class MobCaptureRecorder
 
                     if (step.finishesDeath())
                     {
-                        MobDeathCapture.disappear(replay, tick, true);
+                        MobDeathCapture.disappear(replay, tick, !session.playerEntity);
                         session.timeline.finishDeath();
-                        iterator.remove();
                         this.sessions.forget(session.entityId);
+
+                        /* A player comes back: its session waits for the respawn */
+                        if (!session.playerEntity)
+                        {
+                            iterator.remove();
+                        }
 
                         changed = true;
                     }
@@ -341,8 +369,12 @@ public final class MobCaptureRecorder
                     }
 
                     MobDeathCapture.disappear(replay, tick, false);
-                    iterator.remove();
                     this.sessions.forget(session.entityId);
+
+                    if (step.action() != DeathTimeline.Action.PLAYER_GONE)
+                    {
+                        iterator.remove();
+                    }
 
                     changed = true;
                 }
@@ -481,6 +513,9 @@ public final class MobCaptureRecorder
         this.conversions.clear();
         this.converting.clear();
         this.typeGroups.clear();
+        this.capturePlayers = true;
+        this.playerNametags = false;
+        this.playerModelForms = false;
     }
 
     private boolean canCapture(Entity target)
@@ -490,8 +525,44 @@ public final class MobCaptureRecorder
         return target != null
             && target != client.player
             && !(target instanceof ActorEntity)
-            && !(target instanceof PlayerEntity)
+            && (!(target instanceof PlayerEntity) || (this.capturePlayers && !this.isPlayerCaptured(target.getUuid())))
             && !this.sessions.isCaptured(target.getId());
+    }
+
+    /** A player that is dead keeps its session, so it is captured even while its entity is gone. */
+    private boolean isPlayerCaptured(UUID uuid)
+    {
+        for (CaptureSession session : this.sessions.view())
+        {
+            if (session.playerEntity && uuid.equals(session.entityUuid))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** A dead player that is back in the world: the same replay shows it again and records it from here. */
+    private boolean tryRespawn(Replay replay, CaptureSession session, int tick, ClientWorld world)
+    {
+        for (PlayerEntity player : world.getPlayers())
+        {
+            if (player.getUuid().equals(session.entityUuid) && player.isAlive() && player.deathTime <= 0)
+            {
+                this.sessions.rebind(session, player.getId());
+                session.timeline.respawned();
+                session.lastFire = null;
+                MobDeathCapture.samplePose(session.last, player);
+                MobDeathCapture.revive(replay, tick);
+                this.record(replay, player, tick);
+                MobDeathCapture.recordFire(replay, session, player, tick);
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static DeathTimeline.Observation observe(Entity entity)
@@ -514,7 +585,7 @@ public final class MobCaptureRecorder
         replay.keyframes.record(tick, wrapper, null);
 
         /* The look of the mob can change while it is recorded (a sheep is sheared): the form follows it */
-        if (replay.form.get() instanceof MobForm form)
+        if (!(entity instanceof PlayerEntity) && replay.form.get() instanceof MobForm form)
         {
             String nbt = EntityFormCapture.lookNbt(entity);
 
@@ -527,6 +598,11 @@ public final class MobCaptureRecorder
 
     private static String label(Entity entity)
     {
+        if (entity instanceof PlayerEntity player)
+        {
+            return player.getGameProfile().getName();
+        }
+
         String id = Registries.ENTITY_TYPE.getId(entity.getType()).getPath();
 
         return id.isEmpty() ? entity.getName().getString() : id;
