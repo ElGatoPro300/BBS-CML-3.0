@@ -31,6 +31,8 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
+import mchorse.bbs_mod.settings.values.ui.ValueTrackColors;
+import mchorse.bbs_mod.settings.values.ui.ValueTrackTitles;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
@@ -87,6 +89,9 @@ public class Replay extends ValueGroup
     public final ValueString axesPreviewBone = new ValueString("axes_preview_bone", "");
     /** Ids of the pose tracks (a pose or a layer of overlay of a form) whose tracks list the bones the form hides, saved with the film. */
     public final ValueStringKeys shownHiddenBones = new ValueStringKeys("shown_hidden_bones");
+    /* The ids are the ones 2.2 saves, so its names and colors load */
+    public final ValueTrackTitles trackTitles = new ValueTrackTitles("custom_sheet_titles");
+    public final ValueTrackColors trackColors = new ValueTrackColors("sheet_colors");
     private long actionRevision;
     private long indexedActions = -1L;
     private final Map<Integer, List<Clip>> pointActions = new HashMap<>();
@@ -156,6 +161,8 @@ public class Replay extends ValueGroup
         this.add(this.axesPreview);
         this.add(this.axesPreviewBone);
         this.add(this.shownHiddenBones);
+        this.add(this.trackTitles);
+        this.add(this.trackColors);
         this.actions.postCallback((value, flag) -> this.actionRevision++);
         this.keyframes.postCallback((value, flag) -> this.handBobbing.clear());
     }

@@ -111,8 +111,18 @@ public class ShaderCurves
     {
         /* Remove irrelevant variables */
         List<String> filter = BBSRendering.getShadersSliderOptions();
+        boolean allFloats = BBSSettings.shaderCurvesAllFloats == null || BBSSettings.shaderCurvesAllFloats.get();
 
-        variables.values().removeIf((v) -> !filter.contains(v.name));
+        if (allFloats)
+        {
+            /* GLSL only requires compile-time constants for integers (array sizes, loop bounds);
+             * floats are safe to drive via uniforms even when not marked as sliders. */
+            variables.values().removeIf((v) -> v.integer && !filter.contains(v.name));
+        }
+        else
+        {
+            variables.values().removeIf((v) -> !filter.contains(v.name));
+        }
 
         for (String prohibitedVariable : prohibitedVariables)
         {
@@ -129,9 +139,14 @@ public class ShaderCurves
             {
                 String substr = source.substring(index, newLine);
 
-                if (substr.startsWith("#if") || substr.startsWith("#elif"))
+                /* Only #if / #elif evaluate numeric macro values at compile time;
+                 * #ifdef / #ifndef only test macro existence and stay valid with uniforms. */
+                boolean valueConditional = (substr.startsWith("#if") && !substr.startsWith("#ifdef") && !substr.startsWith("#ifndef"))
+                    || substr.startsWith("#elif");
+
+                if (valueConditional)
                 {
-                    variables.values().removeIf((v) -> substr.contains(v.name));
+                    variables.values().removeIf((v) -> containsIdentifier(substr, v.name));
                 }
                 else if (substr.startsWith("#define"))
                 {
@@ -164,10 +179,31 @@ public class ShaderCurves
 
                     final String subsubstr = substr.substring(iindex);
 
-                    variables.values().removeIf((v) -> subsubstr.contains(v.name));
+                    variables.values().removeIf((v) -> containsIdentifier(subsubstr, v.name));
                 }
             }
         }
+    }
+
+    private static boolean containsIdentifier(String haystack, String identifier)
+    {
+        int from = 0;
+
+        while ((from = haystack.indexOf(identifier, from)) != -1)
+        {
+            int end = from + identifier.length();
+            boolean leftOk = from == 0 || !isIdentifierPart(haystack.charAt(from - 1));
+            boolean rightOk = end >= haystack.length() || !isIdentifierPart(haystack.charAt(end));
+
+            if (leftOk && rightOk)
+            {
+                return true;
+            }
+
+            from = end;
+        }
+
+        return false;
     }
 
     private static Map<String, ShaderVariable> parseVariables(String source)

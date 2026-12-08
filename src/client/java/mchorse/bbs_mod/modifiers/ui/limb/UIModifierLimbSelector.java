@@ -107,11 +107,6 @@ public class UIModifierLimbSelector extends UIElement
         }
     }
 
-    public boolean isShowingHidden()
-    {
-        return this.showingHidden;
-    }
-
     /** Puts the eye in a state without running the action (a panel that takes the state of the one it replaces). */
     public void setShowingHidden(boolean showing)
     {

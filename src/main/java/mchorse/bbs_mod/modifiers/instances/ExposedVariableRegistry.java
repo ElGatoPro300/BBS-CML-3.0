@@ -109,10 +109,4 @@ public final class ExposedVariableRegistry
 
         return null;
     }
-
-    /** Removes every extra (tests, resource reloads). */
-    public synchronized void clearExtras()
-    {
-        this.extras.clear();
-    }
 }

@@ -95,18 +95,17 @@ public class ColorMaskModifier extends ColorModifier implements IColorModifier
         }
 
         /* A replay that is keyed changes over the keys: the volume carries both ends of the change */
-        ModifierKeyframeResolver.StringBlend replay = this.blend(env, REPLAY, this.replay.get());
+        ModifierKeyframeResolver.StringBlend replay = this.keyedBlend(env, REPLAY, this.replay.get());
         ColorMaskVolume volume = new ColorMaskVolume(
             ColorMaskShape.fromId(this.shape.get()), ColorMaskSpace.fromId(this.space.get()),
-            this.value(env, "position_x", this.positionX.get()), this.value(env, "position_y", this.positionY.get()), this.value(env, "position_z", this.positionZ.get()),
-            this.value(env, "rotation_x", this.rotationX.get()), this.value(env, "rotation_y", this.rotationY.get()), this.value(env, "rotation_z", this.rotationZ.get()),
-            this.value(env, "size_x", this.sizeX.get()), this.value(env, "size_y", this.sizeY.get()), this.value(env, "size_z", this.sizeZ.get()),
-            this.value(env, "softness", this.softness.get()), this.flag(env, "anchor_bottom", this.anchorBottom.get()),
-            this.value(env, "pivot_x", this.pivotX.get()), this.value(env, "pivot_y", this.pivotY.get()), this.value(env, "pivot_z", this.pivotZ.get()),
-            replay.to(), this.flag(env, "replay_rotation", this.replayRotation.get()), replay.from(), replay.mix()
-        );
+            this.keyedFloat(env, "position_x", this.positionX.get()), this.keyedFloat(env, "position_y", this.positionY.get()), this.keyedFloat(env, "position_z", this.positionZ.get()),
+            this.keyedFloat(env, "rotation_x", this.rotationX.get()), this.keyedFloat(env, "rotation_y", this.rotationY.get()), this.keyedFloat(env, "rotation_z", this.rotationZ.get()),
+            this.keyedFloat(env, "size_x", this.sizeX.get()), this.keyedFloat(env, "size_y", this.sizeY.get()), this.keyedFloat(env, "size_z", this.sizeZ.get()),
+            this.keyedFloat(env, "softness", this.softness.get()), this.keyedFlag(env, "anchor_bottom", this.anchorBottom.get()),
+            this.keyedFloat(env, "pivot_x", this.pivotX.get()), this.keyedFloat(env, "pivot_y", this.pivotY.get()), this.keyedFloat(env, "pivot_z", this.pivotZ.get()),
+            replay.to(), this.keyedFlag(env, "replay_rotation", this.replayRotation.get()), replay.from(), replay.mix());
 
-        ColorMaskLayer layer = new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.flag(env, "invert", this.invert.get()), this.value(env, "strength", this.strength.get()), this.link(env, "texture", this.texture.get()), this.flag(env, "particle_vertex", this.particleVertex.get()) ? ColorMaskParticleMode.VERTEX : ColorMaskParticleMode.CENTRE, limbsOf(reach));
+        ColorMaskLayer layer = new ColorMaskLayer(volume, ColorMaskOp.fromId(this.op.get()), this.keyedFlag(env, "invert", this.invert.get()), this.keyedFloat(env, "strength", this.strength.get()), this.keyedLink(env, "texture", this.texture.get()), this.keyedFlag(env, "particle_vertex", this.particleVertex.get()) ? ColorMaskParticleMode.VERTEX : ColorMaskParticleMode.CENTRE, limbsOf(reach));
 
         target.table().addMask(nowhere ? layer.silenced() : layer, this.colorTargets.get(), this.renderLayers.reach());
     }

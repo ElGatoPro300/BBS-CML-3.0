@@ -13,16 +13,22 @@ public final class DissipationActivations implements TextureCoordinates
     private final int width;
     private final int height;
     private final float reach;
+    private final float widthRatio;
+    private final float depthRatio;
     private final float[] activations;
 
     /**
      * @param surface the coordinates of the model, or {@code null} for the plane of the image
      * @param reach   the distance the wave covers, or {@code 0} for the diagonal of the box
+     * @param widthRatio the width of the box the coordinates are in over its height
+     * @param depthRatio its depth over its height
      */
-    public DissipationActivations(TextureCoordinates surface, int width, int height, float reach)
+    public DissipationActivations(TextureCoordinates surface, int width, int height, float reach, float widthRatio, float depthRatio)
     {
         this.surface = surface;
         this.reach = reach;
+        this.widthRatio = widthRatio;
+        this.depthRatio = depthRatio;
         this.width = width;
         this.height = height;
         this.activations = new float[width * height];
@@ -44,6 +50,16 @@ public final class DissipationActivations implements TextureCoordinates
     float reach()
     {
         return this.reach;
+    }
+
+    float widthRatio()
+    {
+        return this.widthRatio;
+    }
+
+    float depthRatio()
+    {
+        return this.depthRatio;
     }
 
     @Override

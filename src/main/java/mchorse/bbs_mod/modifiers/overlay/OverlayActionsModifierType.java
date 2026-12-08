@@ -49,6 +49,12 @@ public class OverlayActionsModifierType implements IModifierType
 
     /** The switch is the package row; the track of the actions is its one child row, so the column of the timeline is kept together. */
     @Override
+    public boolean hasActionsTrack()
+    {
+        return true;
+    }
+
+    @Override
     public List<String> getAnimatableParams()
     {
         return ANIMATABLE;

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
+import mchorse.bbs_mod.api.client.events.KeyframeSheetEvents;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -53,6 +54,8 @@ public class UIKeyframeSheet extends UIKeyframeElement
         this.selection = new KeyframeSelection(channel);
         this.property = property;
         this.isBoneTrack = isBoneTrack;
+
+        KeyframeSheetEvents.CREATED.invoker().onSheetCreated(this);
     }
 
     public UIKeyframeSheet icon(Icon icon)

@@ -6,7 +6,6 @@ import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierAmountScopeMti;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -82,9 +81,6 @@ public final class ShakePoseApplier
         }
 
         String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
         boolean enabled = !shake.isMuted() && ModifierParamResolver.resolveBooleanHost(
             context, maps, instanceId, "enabled", tick, shake.enabled.get()
         );
@@ -228,9 +224,6 @@ public final class ShakePoseApplier
     )
     {
         String instanceId = shake.instanceId.get();
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
         float envelope = ModifierParamResolver.resolveFloatHost(
             context, maps, instanceId, "envelope", tick, shake.envelope.get()
         );
@@ -259,7 +252,7 @@ public final class ShakePoseApplier
         if (overrides != null && overrides.has(instanceId, "amount"))
         {
             float raw = ModifierKeyframeResolver.resolveFloat(
-                context, maps, ModifierKeyframePaths.path(instanceId, bank, "amount"), tick, amountFallback
+                context, maps, ModifierKeyframePaths.path(instanceId, "amount"), tick, amountFallback
             );
             float effective = (float) overrides.apply(instanceId, "amount", ValueType.FLOAT, raw);
 
@@ -271,10 +264,10 @@ public final class ShakePoseApplier
             else
             {
                 formStrength = effective * ModifierScopeWeights.resolveForm(
-                    context, maps, instanceId, bank, tick, shake.targetFilter
+                    context, maps, instanceId, tick, shake.targetFilter
                 ) * envelope;
                 limbStrength = effective * ModifierScopeWeights.resolveLimb(
-                    context, maps, instanceId, bank, tick, shake.targetFilter
+                    context, maps, instanceId, tick, shake.targetFilter
                 ) * envelope;
             }
         }

@@ -134,56 +134,12 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         {
             menu.action(Icons.ADD, UIKeys.CAMERA_PANELS_EFFECTS_ADD_GROUP, () ->
             {
-                Set<String> existingCategories = new HashSet<>();
-
-                for (KeyframeChannel<?> channel : this.clip.channels.getAllKeyframeChannels())
-                {
-                    existingCategories.add(EffectsClip.getChannelCategory(channel.getId()));
-                }
-
-                offerEffectsGroups(this.getContext(), existingCategories, (group) ->
-                {
-                    for (String channelId : group.channels)
-                    {
-                        if (this.clip.channels.get(channelId) == null)
-                        {
-                            if (EffectsClip.isColorChannelId(channelId))
-                            {
-                                this.clip.channels.addChannel(channelId, KeyframeFactories.COLOR);
-                            }
-                            else
-                            {
-                                this.clip.channels.addChannel(channelId, KeyframeFactories.DOUBLE);
-                            }
-                        }
-                    }
-
-                    this.fillData();
-                });
+                this.openEffectsPicker(UIEffectsPickerOverlayPanel.Tab.EFFECTS);
             }).order(-4);
 
             menu.action(Icons.MORE, UIKeys.CAMERA_PANELS_EFFECTS_ADD_CHANNEL, () ->
             {
-                List<String> existing = new ArrayList<>();
-
-                for (KeyframeChannel<?> channel : this.clip.channels.getAllKeyframeChannels())
-                {
-                    existing.add(channel.getId());
-                }
-
-                offerEffectsKeys(this.getContext(), existing, (s) ->
-                {
-                    if (EffectsClip.isColorChannelId(s))
-                    {
-                        this.clip.channels.addChannel(s, KeyframeFactories.COLOR);
-                    }
-                    else
-                    {
-                        this.clip.channels.addChannel(s, KeyframeFactories.DOUBLE);
-                    }
-
-                    this.fillData();
-                });
+                this.openEffectsPicker(UIEffectsPickerOverlayPanel.Tab.CHANNELS);
             }).order(-3);
 
             int mouseY = this.getContext().mouseY;
@@ -218,6 +174,113 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             this.keyframes.view.getGraph().clearSelection();
         });
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
+    }
+
+    private void openEffectsPicker(UIEffectsPickerOverlayPanel.Tab initialTab)
+    {
+        List<String> existing = new ArrayList<>();
+
+        for (KeyframeChannel<?> channel : this.clip.channels.getAllKeyframeChannels())
+        {
+            existing.add(channel.getId());
+        }
+
+        EffectsClipTrackCatalog.offerEffectsPicker(
+            this.getContext(),
+            initialTab,
+            existing,
+            this::addGroupChannels,
+            this::removeGroupChannels,
+            this::addSingleChannel,
+            this::removeSingleChannel
+        );
+    }
+
+    private void addGroupChannels(EffectGroup group)
+    {
+        BaseValue.edit(this.clip, (clip) ->
+        {
+            for (String channelId : group.channels)
+            {
+                if (clip.channels.get(channelId) == null)
+                {
+                    if (EffectsClip.isColorChannelId(channelId))
+                    {
+                        clip.channels.addChannel(channelId, KeyframeFactories.COLOR);
+                    }
+                    else
+                    {
+                        clip.channels.addChannel(channelId, KeyframeFactories.DOUBLE);
+                    }
+                }
+            }
+        });
+
+        this.fillData();
+    }
+
+    private void removeGroupChannels(EffectGroup group)
+    {
+        BaseValue.edit(this.clip, (clip) ->
+        {
+            for (String channelId : group.channels)
+            {
+                KeyframeChannel<?> channel = (KeyframeChannel<?>) clip.channels.get(channelId);
+
+                if (channel != null)
+                {
+                    clip.channels.removeChannel(channel);
+                }
+
+                KeyframeChannel<?> staticChannel = (KeyframeChannel<?>) clip.staticValues.get(channelId);
+
+                if (staticChannel != null)
+                {
+                    clip.staticValues.removeChannel(staticChannel);
+                }
+            }
+        });
+
+        this.fillData();
+    }
+
+    private void addSingleChannel(String channelId)
+    {
+        if (this.clip.channels.get(channelId) == null)
+        {
+            if (EffectsClip.isColorChannelId(channelId))
+            {
+                this.clip.channels.addChannel(channelId, KeyframeFactories.COLOR);
+            }
+            else
+            {
+                this.clip.channels.addChannel(channelId, KeyframeFactories.DOUBLE);
+            }
+        }
+
+        this.fillData();
+    }
+
+    private void removeSingleChannel(String channelId)
+    {
+        BaseValue.edit(this.clip, (clip) ->
+        {
+            KeyframeChannel<?> channel = (KeyframeChannel<?>) clip.channels.get(channelId);
+
+            if (channel != null)
+            {
+                clip.channels.removeChannel(channel);
+            }
+
+            KeyframeChannel<?> staticChannel = (KeyframeChannel<?>) clip.staticValues.get(channelId);
+
+            if (staticChannel != null)
+            {
+                clip.staticValues.removeChannel(staticChannel);
+            }
+        });
+
+        this.fillData();
     }
 
     private UIKeyframeSheet findFirstSheet(UIKeyframeGroup group)

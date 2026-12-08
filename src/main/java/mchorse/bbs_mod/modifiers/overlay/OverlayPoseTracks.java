@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.modifiers.overlay;
 
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
@@ -35,14 +34,14 @@ public final class OverlayPoseTracks
     }
 
     /** The path of the track in the keys of the host. */
-    public static String pathOf(String instanceId, ModifierKeyframeBank bank, String limbPath)
+    public static String pathOf(String instanceId, String limbPath)
     {
-        return ModifierKeyframePaths.poseTrackPath(instanceId, bank, limbPath);
+        return ModifierKeyframePaths.poseTrackPath(instanceId, limbPath);
     }
 
     /** The channel of a track, or {@code null} when nothing has been keyed (or created) there. */
-    public static KeyframeChannel<?> channelOf(ModifierKeyframeMaps maps, String instanceId, ModifierKeyframeBank bank, String limbPath)
+    public static KeyframeChannel<?> channelOf(ModifierKeyframeMaps maps, String instanceId, String limbPath)
     {
-        return maps.get(pathOf(instanceId, bank, limbPath));
+        return maps.get(pathOf(instanceId, limbPath));
     }
 }

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.api.client.events.SoftTransparencyEvents;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
@@ -57,6 +58,11 @@ public class SoftDrawGate
      */
     public boolean canDeferPostComposite(boolean preview, boolean picking)
     {
+        if (!SoftTransparencyEvents.DEFER.invoker().mayDefer())
+        {
+            return false;
+        }
+
         /* Inside a framebuffer form nothing waits for the frame of the pack: the buffer is filled at once, and its own soft queue is flushed into it (see SoftDrawQueue#hold) */
         return !preview && !picking && !FramebufferEmission.inFill() && !this.postComposite.isFlushing() && BBSRendering.isRenderingWorld()
             && BBSRendering.isIrisShadersEnabled() && !BBSRendering.isIrisShadowPass();
@@ -65,6 +71,11 @@ public class SoftDrawGate
     /** The frame-level part of the decision, for callers that check several alphas (the bones of a model). */
     public boolean canDefer(boolean preview, boolean picking)
     {
+        if (!SoftTransparencyEvents.DEFER.invoker().mayDefer())
+        {
+            return false;
+        }
+
         if (preview || picking || this.queue.isFlushing())
         {
             return false;

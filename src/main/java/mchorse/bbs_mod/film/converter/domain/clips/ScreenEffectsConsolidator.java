@@ -94,7 +94,7 @@ public final class ScreenEffectsConsolidator
             Map.entry("aberration_hardness", "aberration.hardness"), Map.entry("aberration_balance", "aberration.balance"),
             Map.entry("aberration_green", "aberration.green"), Map.entry("aberration_spectrum", "aberration.spectrum"),
             Map.entry("lensDistortion", "lens.distortion"), Map.entry("lens_hardness", "lens.hardness"),
-            Map.entry("lens_sharpen", "lens.sharpen"), Map.entry("vhs", "vhs.strength"), Map.entry("vintage", "vintage.strength"),
+            Map.entry("lens_sharpen", "lens.sharpen"), Map.entry("lens_distance_factor", "lens.distance_factor"), Map.entry("vhs", "vhs.strength"), Map.entry("vintage", "vintage.strength"),
             Map.entry("radialBlur", "blur.radial"), Map.entry("rain", "rain.strength"), Map.entry("dust", "vintage.dust"),
             Map.entry("lightLeak", "light_leak.strength"), Map.entry("heat_strength", "heat.strength"),
             Map.entry("heat_speed", "heat.speed"), Map.entry("heat_scale", "heat.scale"));

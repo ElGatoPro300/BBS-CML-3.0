@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ModifierProfiler;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.effects.IPoseModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
@@ -229,15 +230,14 @@ public final class ModifierPosePlayback
             return;
         }
 
+        long start = ModifierProfiler.start();
         ModifierHostChain chain = form.modifierPlayback.hostChain(form);
         Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
 
         /* The context stack is owned by the root form of the tree; its anchored
          * modifiers interleave with the root stack, the rest run last. */
         Form owner = chain.depth() == 0 ? form : chain.ancestor(0);
-        ModifierRuleHost.prepareForInstance(
-            maps, context, tick, ModifierEvaluationOrder.merge(owner.modifiers, contextModifiers), form.modifierPlayback.getInstance()
-        );
+        ModifierRuleHost.prepareForFrame(form.modifierPlayback, maps, context, tick, owner.modifiers, contextModifiers);
 
         ModifierEvaluationOrder.Split split = ModifierEvaluationOrder.split(
             owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
@@ -272,6 +272,8 @@ public final class ModifierPosePlayback
             form, formTransform, pose, bodyPartTransform, bodyPart,
             split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick, ticks, order, accept
         );
+
+        ModifierProfiler.end(ModifierProfiler.Section.POSE_WALK, start);
     }
 
     /**

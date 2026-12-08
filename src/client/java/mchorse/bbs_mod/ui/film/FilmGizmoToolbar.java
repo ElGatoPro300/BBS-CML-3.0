@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
+import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -34,7 +35,8 @@ public class FilmGizmoToolbar
     private static final int GIZMO_ICON_HOVER = Colors.WHITE;
 
     private final UIFilmPreview preview;
-    private final UIElement root;
+    private UIElement root;
+    private boolean horizontal;
     private final Map<String, UIIcon> buttonMap = new HashMap<>();
 
     private final UIIcon moveBtn;
@@ -104,7 +106,22 @@ public class FilmGizmoToolbar
         this.buttonMap.put(ValueGizmoToolbar.THICKNESS, this.thicknessBtn);
         this.buttonMap.put(ValueGizmoToolbar.TRANSLATE_SPEED, this.translateSpeedBtn);
 
-        UIScrollView sidebar = new UIScrollView()
+        this.horizontal = BBSSettings.editorGizmoToolbarHorizontal.get();
+        this.root = this.createRoot();
+
+        this.rebuild();
+
+        if (BBSSettings.editorGizmoToolbar != null)
+        {
+            BBSSettings.editorGizmoToolbar.postCallback((v, f) -> this.rebuild());
+        }
+    }
+
+    /** The column has a lane of its own beside the viewport; the row lies over its top. */
+    private UIElement createRoot()
+    {
+        boolean row = this.horizontal;
+        UIScrollView bar = new UIScrollView(row ? ScrollDirection.HORIZONTAL : ScrollDirection.VERTICAL)
         {
             @Override
             public void render(UIContext context)
@@ -113,8 +130,16 @@ public class FilmGizmoToolbar
                 int y = FilmGizmoToolbar.this.preview.area.y;
                 int bottom = y + FilmGizmoToolbar.this.preview.getViewportHeight();
 
-                context.batcher.box(x, y, x + SIDEBAR_WIDTH, bottom, 0xff10151e);
-                context.batcher.box(x + SIDEBAR_WIDTH - 1, y, x + SIDEBAR_WIDTH, bottom, 0xff202731);
+                if (row)
+                {
+                    this.area.render(context.batcher, Colors.A50);
+                }
+                else
+                {
+                    context.batcher.box(x, y, x + SIDEBAR_WIDTH, bottom, 0xff10151e);
+                    context.batcher.box(x + SIDEBAR_WIDTH - 1, y, x + SIDEBAR_WIDTH, bottom, 0xff202731);
+                }
+
                 FilmGizmoToolbar.this.refreshActiveStates();
                 super.render(context);
             }
@@ -133,17 +158,46 @@ public class FilmGizmoToolbar
                 return super.subMouseClicked(context);
             }
         };
-        sidebar.scroll.noScrollbar();
-        this.root = sidebar;
-        this.root.column(0).scroll().vertical().stretch().height(20);
-        this.root.relative(this.preview).x(2).y(2).w(20).h(1F, -UIFilmPreview.TRANSPORT_HEIGHT - 4);
 
-        this.rebuild();
+        bar.scroll.noScrollbar();
 
-        if (BBSSettings.editorGizmoToolbar != null)
+        if (row)
         {
-            BBSSettings.editorGizmoToolbar.postCallback((v, f) -> this.rebuild());
+            bar.row(0).scroll().height(20);
+            bar.relative(this.preview).x(2).y(2).h(20);
         }
+        else
+        {
+            bar.column(0).scroll().vertical().stretch().height(20);
+            bar.relative(this.preview).x(2).y(2).w(20).h(1F, -UIFilmPreview.TRANSPORT_HEIGHT - 4);
+        }
+
+        return bar;
+    }
+
+    /** How much of the preview the bar takes from the side of the viewport. */
+    int getLaneWidth()
+    {
+        return this.horizontal ? 0 : SIDEBAR_WIDTH;
+    }
+
+    /** Follows the orientation setting, which can change while the editor is open. */
+    void update()
+    {
+        if (this.horizontal == BBSSettings.editorGizmoToolbarHorizontal.get())
+        {
+            return;
+        }
+
+        UIElement old = this.root;
+
+        this.horizontal = !this.horizontal;
+        this.root = this.createRoot();
+        this.root.setVisible(old.isVisible());
+        old.removeFromParent();
+        this.preview.add(this.root);
+        this.rebuild();
+        this.preview.resize();
     }
 
     public UIElement getRoot()
@@ -172,6 +226,13 @@ public class FilmGizmoToolbar
 
             button.setVisible(true);
             this.root.add(button);
+        }
+
+        if (this.horizontal)
+        {
+            int width = this.root.getChildren(UIElement.class).size() * 20;
+
+            this.root.w(Math.min(width, this.preview.area.w > 0 ? this.preview.area.w - 4 : width));
         }
 
         this.root.resize();

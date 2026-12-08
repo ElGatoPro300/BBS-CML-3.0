@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.replays;
 
 import mchorse.bbs_mod.api.FormPropertyAliases;
+import mchorse.bbs_mod.api.FormPropertyInterceptors;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -240,6 +241,11 @@ public class FormProperties extends ValueGroup
      */
     private void applyProperty(float tick, Form form, KeyframeChannel value, float blend, ChannelTick components, float realTick)
     {
+        if (FormPropertyInterceptors.intercept(form, value, tick, blend))
+        {
+            return;
+        }
+
         PerLimbService.PoseBonePath poseBonePath = PerLimbService.parsePoseBonePath(value.getId());
 
         if (poseBonePath != null)

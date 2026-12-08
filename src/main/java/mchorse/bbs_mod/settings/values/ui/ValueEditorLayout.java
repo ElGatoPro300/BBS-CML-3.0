@@ -40,6 +40,8 @@ public class ValueEditorLayout extends BaseValue
     private final Map<String, Set<String>> hiddenByLayout = new LinkedHashMap<>();
     /** Docks left in layout-editing mode, so unlock survives a restart. */
     private final Set<String> unlockedDocks = new HashSet<>();
+    /* The film dock starts unlocked, so it is the lock that has to be remembered */
+    private boolean filmDockLocked;
     /** Modifier timeline tracks shown in expanded (per-param) mode, by instance id. */
     private final Set<String> expandedModifierTracks = new HashSet<>();
     /**
@@ -198,14 +200,18 @@ public class ValueEditorLayout extends BaseValue
 
     public boolean isDockUnlocked(String dockId)
     {
-        return this.unlockedDocks.contains(dockId);
+        return FILM.equals(dockId) ? !this.filmDockLocked : this.unlockedDocks.contains(dockId);
     }
 
     public void setDockUnlocked(String dockId, boolean unlocked)
     {
         BaseValue.edit(this, (v) ->
         {
-            if (unlocked)
+            if (FILM.equals(dockId))
+            {
+                this.filmDockLocked = !unlocked;
+            }
+            else if (unlocked)
             {
                 this.unlockedDocks.add(dockId);
             }
@@ -444,6 +450,11 @@ public class ValueEditorLayout extends BaseValue
             data.put("unlocked_docks", unlocked);
         }
 
+        if (this.filmDockLocked)
+        {
+            data.putBool("film_dock_locked", true);
+        }
+
         ListType expandedTracks = new ListType();
 
         for (String id : this.expandedModifierTracks)
@@ -510,6 +521,7 @@ public class ValueEditorLayout extends BaseValue
         this.bound.clear();
         this.hiddenByLayout.clear();
         this.unlockedDocks.clear();
+        this.filmDockLocked = false;
         this.expandedModifierTracks.clear();
         this.modifierTrackFolds.clear();
         this.placements.clear();
@@ -578,6 +590,8 @@ public class ValueEditorLayout extends BaseValue
                 this.hiddenByLayout.put(id, ids);
             }
         }
+
+        this.filmDockLocked = map.getBool("film_dock_locked");
 
         for (BaseType id : map.getList("unlocked_docks"))
         {

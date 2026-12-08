@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.step;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -53,27 +52,22 @@ public class StepModifier extends Modifier
     /** The settings at a tick: the keyed values (with the Variables rules in force on the host), the stored ones for the rest. */
     public StepSettings settings(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
     {
-        String id = this.instanceId.get();
-
         return new StepSettings(
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "step", tick, this.step.get()),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "offset", tick, this.offset.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.MOVEMENT, tick, this.groupMovement.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.POSE, tick, this.groupPose.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.PROCEDURAL, tick, this.groupProcedural.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.PHYSICS, tick, this.groupPhysics.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.TRANSFORM, tick, this.groupTransform.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.PROPERTIES, tick, this.groupProperties.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.TEXTURES, tick, this.groupTextures.get()),
-            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, StepGroups.CLIP, tick, this.groupClip.get())
-        );
+            this.keyedFloat(keyContext, maps, "step", tick, this.step.get()),
+            this.keyedFloat(keyContext, maps, "offset", tick, this.offset.get()),
+            this.keyedFlag(keyContext, maps, StepGroups.MOVEMENT, tick, this.groupMovement.get()),
+            this.keyedFlag(keyContext, maps, StepGroups.POSE, tick, this.groupPose.get()),
+            this.keyedFlag(keyContext, maps, StepGroups.PROCEDURAL, tick, this.groupProcedural.get()),
+            this.keyedFlag(keyContext, maps, StepGroups.PHYSICS, tick, this.groupPhysics.get()),
+            this.keyedFlag(keyContext, maps, StepGroups.TRANSFORM, tick, this.groupTransform.get()),
+            this.keyedFlag(keyContext, maps, StepGroups.PROPERTIES, tick, this.groupProperties.get()),
+            this.keyedFlag(keyContext, maps, StepGroups.TEXTURES, tick, this.groupTextures.get()),
+            this.keyedFlag(keyContext, maps, StepGroups.CLIP, tick, this.groupClip.get()));
     }
 
     /** Whether the modifier takes part at a tick: not muted and its keyed {@code enabled} on. */
     public boolean isActive(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
     {
-        return !this.isMuted() && ModifierParamResolver.resolveBooleanHost(
-            keyContext, maps, this.instanceId.get(), "enabled", tick, this.enabled.get()
-        );
+        return !this.isMuted() && this.keyedFlag(keyContext, maps, "enabled", tick, this.enabled.get());
     }
 }

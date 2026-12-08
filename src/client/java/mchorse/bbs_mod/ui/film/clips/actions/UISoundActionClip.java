@@ -5,17 +5,23 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UISoundEventOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.Text;
 
 public class UISoundActionClip extends UIActionClip<SoundActionClip>
 {
+    private UIButton pickSound;
+    private UIIcon previewSound;
     private UITextbox sound;
     private UIDropdown category;
     private UITrackpad volume;
@@ -33,6 +39,18 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     protected void registerUI()
     {
         super.registerUI();
+        this.pickSound = new UIButton(UIKeys.OVERLAYS_SOUND_EVENTS_PICK, (b) ->
+        {
+            UISoundEventOverlayPanel.open(this.getContext(), this.clip.sound.get(), this.clip.pitch.get(), (id) ->
+            {
+                this.editor.editMultiple(this.clip.sound, field -> field.set(id));
+                this.sound.setText(id);
+            });
+        });
+        this.previewSound = new UIIcon(Icons.PLAY, (b) ->
+            UISoundEventOverlayPanel.playSoundEvent(this.clip.sound.get(), this.clip.pitch.get(), this.clip.volume.get())
+        );
+        this.previewSound.tooltip(UIKeys.OVERLAYS_SOUND_EVENTS_PREVIEW);
         this.sound = new UITextbox(256, value -> this.editor.editMultiple(this.clip.sound, field -> field.set(value)));
         this.category = new UIDropdown(value -> this.editor.editMultiple(this.clip.category, field -> field.set(SoundCategory.values()[value.getValue()].name())));
 
@@ -54,7 +72,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     protected void registerPanels()
     {
         super.registerPanels();
-        this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, this.sound, this.category, UI.row(this.volume, this.pitch)),
+        this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, UI.row(this.pickSound, this.previewSound), this.sound, this.category, UI.row(this.volume, this.pitch)),
             new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z)));
     }
 

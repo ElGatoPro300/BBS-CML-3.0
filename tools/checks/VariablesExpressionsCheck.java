@@ -4,7 +4,6 @@ import mchorse.bbs_mod.film.variables.HostVariables;
 import mchorse.bbs_mod.film.variables.VariableKind;
 import mchorse.bbs_mod.film.variables.VariableTrack;
 import mchorse.bbs_mod.film.variables.VariableTracks;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -15,7 +14,6 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Checks (VT3f) the field expressions of the modifier parameters in the domain: the last numeric literal of a text, the
@@ -124,7 +122,7 @@ public class VariablesExpressionsCheck
 
     private static String pathOf(ModifierKeyframeMaps maps, String param)
     {
-        return ModifierKeyframePaths.path(ID, maps.getActiveBank(ID), param);
+        return ModifierKeyframePaths.path(ID, param);
     }
 
     private static void checkMaps()

@@ -4,7 +4,6 @@ import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.formula.FormulaPoseApplier.Operation;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
@@ -56,7 +55,6 @@ public final class FormulaBindingApplier
         ModifierKeyframeMaps maps = env.maps();
         float tick = env.tick();
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(instanceId);
         List<String> defaults = ModifierReplayOverlay.poseMaskDefaults(modifier);
         FormulaEvaluation evaluation = null;
 
@@ -71,7 +69,7 @@ public final class FormulaBindingApplier
                 continue;
             }
 
-            ToDoubleFunction<String> mask = ModifierReplayOverlay.poseMaskWeights(binding, context, maps, instanceId, bank, tick, defaults);
+            ToDoubleFunction<String> mask = ModifierReplayOverlay.poseMaskWeights(binding, context, maps, instanceId, tick, defaults);
 
             for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
             {
@@ -80,7 +78,7 @@ public final class FormulaBindingApplier
                     continue;
                 }
 
-                float scale = strength * ModifierReplayOverlay.resolveBoneWeight(binding, context, maps, instanceId, bank, tick, entry.getKey());
+                float scale = strength * ModifierReplayOverlay.resolveBoneWeight(binding, context, maps, instanceId, tick, entry.getKey());
 
                 if (scale <= ModifierChannelOverlay.APPLY_EPSILON)
                 {
@@ -162,7 +160,6 @@ public final class FormulaBindingApplier
 
         ModifierKeyframeMaps maps = env.maps();
         String instanceId = modifier.instanceId.get();
-        ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(instanceId);
         boolean allKeys = selected.contains(KeyframeOverlayChannels.SCALAR);
         Object current = runtime;
 
@@ -174,7 +171,7 @@ public final class FormulaBindingApplier
             }
 
             float weight = ModifierReplayOverlay.resolveChannelWeight(
-                binding, env.keyContext(), maps, instanceId, bank, env.tick(), allKeys ? KeyframeOverlayChannels.SCALAR : channelId
+                binding, env.keyContext(), maps, instanceId, env.tick(), allKeys ? KeyframeOverlayChannels.SCALAR : channelId
             );
 
             if (weight <= ModifierChannelOverlay.APPLY_EPSILON)

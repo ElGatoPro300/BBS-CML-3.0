@@ -57,6 +57,7 @@
     "key.bbs.demorph": "Demorfuj",
     "key.bbs.item_editor": "Edytor itemów",
     "key.bbs.open_morphing": "Otwórz menu morfingu",
+    "key.bbs.open_quick_replays": "Otwórz szybkie powtórki",
     "key.bbs.open_replays": "Otwórz bieżące powtórki",
     "key.bbs.pause_film": "Zatrzymaj film",
     "key.bbs.play_film": "Włącz film",
@@ -64,5 +65,6 @@
     "key.bbs.record_replay": "Nagraj bieżącą powtórkę",
     "key.bbs.record_video": "Nagraj wideo",
     "key.bbs.teleport": "Teleportuj do bieżącej powtórki",
+    "key.bbs.toggle_replay_hud": "Przełącz HUD odtwarzania powtórkowego",
     "key.bbs.zoom": "Zoom (Pistoletu BBS)"
 }

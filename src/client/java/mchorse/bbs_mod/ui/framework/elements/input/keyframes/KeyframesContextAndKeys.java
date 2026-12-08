@@ -4,13 +4,11 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UITransformKeyframeGraph;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.ui.utils.presets.UIPresetContextMenu;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.function.Supplier;
 
@@ -23,8 +21,11 @@ final class KeyframesContextAndKeys
     private final KeyframesOperations operations;
     private final UICopyPasteController copyPasteController;
 
-    KeyframesContextAndKeys(UIKeyframes keyframes, KeyframesOperations operations, UICopyPasteController copyPasteController)
+    private final KeyframeActions actions;
+
+    KeyframesContextAndKeys(UIKeyframes keyframes, KeyframesOperations operations, UICopyPasteController copyPasteController, KeyframeActions actions)
     {
+        this.actions = actions;
         this.keyframes = keyframes;
         this.operations = operations;
         this.copyPasteController = copyPasteController;
@@ -42,20 +43,8 @@ final class KeyframesContextAndKeys
         this.keyframes.keys().register(Keys.KEYFRAMES_SELECT_TRACK, this.operations::selectAllOnTrackUnderCursor).inside().category(category).active(canModify);
         this.keyframes.keys().register(Keys.KEYFRAMES_SELECT_TRACK_LEFT, () -> this.operations.selectTrackSideUnderCursor(-1)).inside().category(category).active(canModify);
         this.keyframes.keys().register(Keys.KEYFRAMES_SELECT_TRACK_RIGHT, () -> this.operations.selectTrackSideUnderCursor(1)).inside().category(category).active(canModify);
-        this.keyframes.keys().register(Keys.COPY, () ->
-        {
-            if (this.copyPasteController.copy())
-            {
-                UIUtils.playClick();
-            }
-        }).inside().category(category);
-        this.keyframes.keys().register(Keys.CUT, () ->
-        {
-            if (this.copyPasteController.cut(() -> this.keyframes.getGraph().removeSelected()))
-            {
-                UIUtils.playClick();
-            }
-        }).inside().category(category).active(() -> canModify.get() && this.copyPasteController.canCopy());
+        this.keyframes.keys().register(Keys.COPY, this.actions::copy).inside().category(category);
+        this.keyframes.keys().register(Keys.CUT, this.actions::cut).inside().category(category).active(() -> canModify.get() && this.copyPasteController.canCopy());
         this.keyframes.keys().register(Keys.PASTE, () ->
         {
             UIContext context = this.keyframes.getContext();
@@ -75,7 +64,7 @@ final class KeyframesContextAndKeys
                 UIUtils.playClick();
             }
         }).category(category).active(canModify);
-        this.keyframes.keys().register(Keys.DELETE, () -> this.keyframes.getGraph().removeSelected()).inside().category(category).active(canModify);
+        this.keyframes.keys().register(Keys.DELETE, this.actions::remove).inside().category(category).active(canModify);
         this.keyframes.keys().register(Keys.KEYFRAMES_SELECT_LEFT, () ->
         {
             UIContext context = this.keyframes.getContext();
@@ -117,7 +106,7 @@ final class KeyframesContextAndKeys
             {
                 UIKeyframeSheet sheet = this.keyframes.getDopeSheet().getSheet(context.mouseY);
 
-                if (sheet != null && (KeyframeFactories.isNumeric(sheet.channel.getFactory()) || UITransformKeyframeGraph.supports(sheet)))
+                if (this.actions.canEditTrack(sheet))
                 {
                     menu.action(Icons.EDIT, UIKeys.KEYFRAMES_CONTEXT_EDIT_TRACK.format(sheet.title.get()), () -> this.keyframes.editSheet(sheet));
                 }

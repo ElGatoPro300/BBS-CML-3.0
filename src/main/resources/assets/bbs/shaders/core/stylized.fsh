@@ -4,6 +4,8 @@ in vec2 v_uv;
 out vec4 fragColor;
 
 uniform sampler2D u_sampler;
+uniform sampler2D u_depthSampler;
+uniform float u_hasDepth;
 uniform vec2 u_texelSize;
 uniform float u_aspect;
 uniform float u_time;
@@ -24,10 +26,30 @@ uniform vec3 u_crt;
 
 /* Comic Halftone: x = strength, y = scale, z = angle (deg) */
 uniform vec3 u_halftone;
+/* Halftone Depth / Spider-Verse: x = depthMode, y = focusDist, z = focusRange, w = autofocus */
+uniform vec4 u_halftoneDepth;
+/* Halftone Comic extras: x = cmykShift, y = shadowHatching */
+uniform vec2 u_halftoneComic;
 
 float hash12(vec2 p)
 {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float readLinearDepth(vec2 uv)
+{
+    if (u_hasDepth < 0.5)
+    {
+        return 0.0;
+    }
+
+    float z = texture(u_depthSampler, clamp(uv, vec2(0.001), vec2(0.999))).r;
+    float nearPlane = 0.05;
+    float farPlane = 160.0;
+    float ndc = z * 2.0 - 1.0;
+    float linear = (2.0 * nearPlane) / max(1.0e-4, farPlane + nearPlane - ndc * (farPlane - nearPlane));
+
+    return clamp(linear, 0.0, 1.0);
 }
 
 float valueNoise(vec2 p)
@@ -183,21 +205,96 @@ void main()
         }
     }
 
-    /* 4. Comic Halftone (Spider-Verse / printed comic dot screen) */
+    /* 4. Comic Halftone & Spider-Verse Depth Mode (Ben-Day dots + CMYK print shift + shadow hatching) */
     float halfStr = clamp(u_halftone.x, 0.0, 1.0);
     if (halfStr > 0.001)
     {
+        float depthMode = clamp(u_halftoneDepth.x, 0.0, 1.0);
+        float cmykShift = clamp(u_halftoneComic.x, 0.0, 1.0);
+        float hatchStr = clamp(u_halftoneComic.y, 0.0, 1.0);
+
+        float coc = 1.0;
+        float pixelDepth = 0.0;
+
+        if (u_hasDepth > 0.5 && depthMode > 0.001)
+        {
+            pixelDepth = readLinearDepth(clampedUV);
+            float focusDist = u_halftoneDepth.y;
+
+            if (u_halftoneDepth.w > 0.001)
+            {
+                float c0 = readLinearDepth(vec2(0.5, 0.5));
+                float c1 = readLinearDepth(vec2(0.49, 0.5));
+                float c2 = readLinearDepth(vec2(0.51, 0.5));
+                float c3 = readLinearDepth(vec2(0.5, 0.49));
+                float c4 = readLinearDepth(vec2(0.5, 0.51));
+                float centerDepth = (c0 * 2.0 + c1 + c2 + c3 + c4) / 6.0;
+                focusDist = mix(focusDist, centerDepth, clamp(u_halftoneDepth.w, 0.0, 1.0));
+            }
+
+            float depthDiff = abs(pixelDepth - focusDist);
+            float halfRange = max(0.002, u_halftoneDepth.z * 0.5);
+            float outerRange = halfRange + max(0.015, u_halftoneDepth.z * 1.6 + 0.04);
+            coc = smoothstep(halfRange, outerRange, depthDiff);
+        }
+
+        /* A. CMYK / Print Plate Misregistration in out-of-focus areas */
+        vec3 comicRGB = rgb;
+        if (cmykShift > 0.001 && depthMode > 0.001 && u_hasDepth > 0.5)
+        {
+            float shiftPx = cmykShift * depthMode * coc * 7.5;
+            vec2 offC = vec2(-shiftPx,  shiftPx * 0.45) * u_texelSize;
+            vec2 offM = vec2( shiftPx,  shiftPx * 0.35) * u_texelSize;
+            vec2 offY = vec2( 0.0,     -shiftPx * 0.85) * u_texelSize;
+
+            float rPlate = texture(u_sampler, clamp(pixSampleUV + offC, vec2(0.001), vec2(0.999))).r;
+            float gPlate = texture(u_sampler, clamp(pixSampleUV + offM, vec2(0.001), vec2(0.999))).g;
+            float bPlate = texture(u_sampler, clamp(pixSampleUV + offY, vec2(0.001), vec2(0.999))).b;
+            comicRGB = mix(comicRGB, vec3(rPlate, gPlate, bPlate), clamp(depthMode * coc * 0.92, 0.0, 1.0));
+        }
+
+        /* B. Rotated Ben-Day Halftone Dots (bold in out-of-focus background, crisp in-focus subject) */
         float rad = radians(u_halftone.z);
         mat2 rot = mat2(cos(rad), -sin(rad), sin(rad), cos(rad));
-        vec2 p = rot * (vec2(clampedUV.x * u_aspect, clampedUV.y) * max(20.0, u_halftone.y));
+        float baseScale = max(20.0, u_halftone.y);
+        float dynamicScale = mix(baseScale, baseScale * mix(1.25, 0.65, coc), depthMode);
+        vec2 p = rot * (vec2(clampedUV.x * u_aspect, clampedUV.y) * dynamicScale);
         vec2 cell = fract(p) - 0.5;
         float dist = length(cell);
-        float luma = dot(rgb, vec3(0.299, 0.587, 0.114));
-        float dotRadius = sqrt(clamp(1.0 - luma, 0.0, 1.0)) * 0.58;
+
+        float luma = dot(comicRGB, vec3(0.299, 0.587, 0.114));
+        float dotWeight = mix(1.0, 0.14 + 0.96 * coc, depthMode);
+        float dotRadius = sqrt(clamp(1.0 - luma, 0.0, 1.0)) * 0.58 * dotWeight;
         float inkDot = 1.0 - smoothstep(dotRadius - 0.08, dotRadius + 0.08, dist);
-        vec3 paperColor = mix(rgb, min(rgb * 1.18 + 0.06, vec3(1.0)), 0.45);
-        vec3 inkColor = rgb * 0.18;
-        vec3 halftoneRGB = mix(paperColor, inkColor, inkDot);
+
+        /* Bright Spider-Verse highlight dots in out-of-focus bright areas */
+        float brightDotRadius = sqrt(clamp(luma - 0.52, 0.0, 0.48) * 1.9) * 0.50 * coc * depthMode;
+        float brightDot = 1.0 - smoothstep(brightDotRadius - 0.08, brightDotRadius + 0.08, dist);
+
+        vec3 paperColor = mix(comicRGB, min(comicRGB * 1.15 + 0.05, vec3(1.0)), 0.42 * dotWeight);
+        vec3 inkColor = comicRGB * 0.16;
+        vec3 halftoneRGB = mix(paperColor, inkColor, inkDot * dotWeight);
+        halftoneRGB = mix(halftoneRGB, min(comicRGB * 1.32 + 0.14, vec3(1.0)), brightDot * 0.72);
+
+        /* C. Diagonal Comic Shadow Hatching (///) + Depth Silhouette Ink Lines */
+        if (hatchStr > 0.001)
+        {
+            float hatchMask = smoothstep(0.42, 0.12, luma);
+            float linePhase = sin((p.x + p.y) * 6.2831853 * 0.75);
+            float hatchLines = smoothstep(0.55, 0.85, linePhase) * hatchMask;
+            halftoneRGB = mix(halftoneRGB, halftoneRGB * 0.18, hatchLines * hatchStr * 0.78);
+
+            if (u_hasDepth > 0.5)
+            {
+                float dL = readLinearDepth(clampedUV - vec2(u_texelSize.x * 1.5, 0.0));
+                float dR = readLinearDepth(clampedUV + vec2(u_texelSize.x * 1.5, 0.0));
+                float dD = readLinearDepth(clampedUV - vec2(0.0, u_texelSize.y * 1.5));
+                float dU = readLinearDepth(clampedUV + vec2(0.0, u_texelSize.y * 1.5));
+                float depthEdge = smoothstep(0.025, 0.08, abs(dR - dL) + abs(dU - dD));
+                halftoneRGB = mix(halftoneRGB, vec3(0.04, 0.03, 0.06), depthEdge * hatchStr * 0.75);
+            }
+        }
+
         rgb = mix(rgb, halftoneRGB, halfStr);
     }
 

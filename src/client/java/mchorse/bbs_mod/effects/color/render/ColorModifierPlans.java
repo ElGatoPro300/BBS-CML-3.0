@@ -1,13 +1,8 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.modifiers.LiveModifierClock;
-import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.runtime.ColorPlayback;
-import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 
 /** Reads the colour modifiers of a form for the frame that is being drawn, the way the pose of a form reads its modifiers. */
 public final class ColorModifierPlans
@@ -21,28 +16,6 @@ public final class ColorModifierPlans
      */
     public static ColorPassPlan planOf(Form form)
     {
-        if (!ModifiersFeatures.isEnabled())
-        {
-            return ColorPassPlan.EMPTY;
-        }
-
-        ModifierPlaybackFrame frame = form.modifierPlayback;
-
-        if (!frame.shouldApply(form))
-        {
-            return ColorPassPlan.EMPTY;
-        }
-
-        if (frame.isExplicit())
-        {
-            return ColorPlayback.collect(form, frame.getContext(), frame.getMaps(), frame.getTick(), frame.getContextModifiers(), BBSShaders.getColorLimits());
-        }
-
-        return ColorPlayback.collect(form, ModifierKeyframeContext.FORM_DEFAULTS, null, clientTick(), null, BBSShaders.getColorLimits());
-    }
-
-    public static float clientTick()
-    {
-        return LiveModifierClock.now();
+        return ModifierFrameTables.of(form).color();
     }
 }

@@ -21,9 +21,13 @@ public class UIParticleSettings extends UIElement
     {
         this.particle = new UIButton(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_PICK, (b) ->
         {
-            UIParticleListOverlay overlayPanel = new UIParticleListOverlay(this.settings, this::setParticle);
+            UIParticleListOverlay overlayPanel = new UIParticleListOverlay(this.settings, this::setParticle, (args) ->
+            {
+                this.setArguments(args);
+                this.arguments.setText(args);
+            });
 
-            UIOverlay.addOverlay(this.getContext(), overlayPanel);
+            UIOverlay.addOverlay(this.getContext(), overlayPanel, 500, 320);
         });
 
         this.arguments = new UITextbox(1000, this::setArguments);

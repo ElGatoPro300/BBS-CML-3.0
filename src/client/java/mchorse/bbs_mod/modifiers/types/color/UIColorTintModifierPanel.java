@@ -2,19 +2,20 @@ package mchorse.bbs_mod.modifiers.types.color;
 
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 /** Inspector of {@link ColorTintModifier}: the colour, how strongly it applies and how it combines with the surface. */
 public class UIColorTintModifierPanel extends UIColorModifierPanel<ColorTintModifier>
 {
     public final UIColor tint;
     public final UITrackpad strength;
-    public final UICirculate mode;
+    public final UIModifierChoiceStrip mode;
 
     public UIColorTintModifierPanel()
     {
@@ -23,16 +24,16 @@ public class UIColorTintModifierPanel extends UIColorModifierPanel<ColorTintModi
         this.tint = this.rgbPicker();
         this.strength = this.floatTrackpad("strength", (m, v) -> m.strength.set(v));
         this.strength.limit(0D, 1D);
-        this.mode = new UICirculate((b) ->
+        this.mode = new UIModifierChoiceStrip((b) ->
         {
             if (this.color != null)
             {
                 this.color.mode.set(ColorPassPlan.TintMode.values()[b.getValue()].id);
             }
         });
-        this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_MULTIPLY);
-        this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_ADD);
-        this.mode.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_REPLACE);
+        this.mode.option(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_MULTIPLY);
+        this.mode.option(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_ADD);
+        this.mode.option(Icons.EXCHANGE, UIKeys.FORMS_EDITORS_MODIFIERS_COLOR_MODE_REPLACE);
 
         /* A tip on every option */
         this.tint.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TIP.get("color.tint"));

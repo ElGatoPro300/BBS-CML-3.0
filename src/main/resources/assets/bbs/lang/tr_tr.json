@@ -57,6 +57,7 @@
     "key.bbs.demorph": "Normale dönüş",
     "key.bbs.item_editor": "Eşya düzenleyicisi",
     "key.bbs.open_morphing": "Dönüşme menüsünü aç",
+    "key.bbs.open_quick_replays": "Hızlı tekrarları aç",
     "key.bbs.open_replays": "Kayıt listesini göster",
     "key.bbs.pause_film": "Filmi duraklat",
     "key.bbs.play_film": "Filmi oynat",
@@ -64,5 +65,6 @@
     "key.bbs.record_replay": "Seçili aktörü kaydet",
     "key.bbs.record_video": "Video kaydet",
     "key.bbs.teleport": "Seçili aktöre ışınlan",
+    "key.bbs.toggle_replay_hud": "Tekrar oynatma HUD'unu aç/kapat",
     "key.bbs.zoom": "Yakınlaştır (BBS silahı)"
 }

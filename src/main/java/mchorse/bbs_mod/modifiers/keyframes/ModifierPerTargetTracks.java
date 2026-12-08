@@ -42,10 +42,7 @@ public final class ModifierPerTargetTracks
             return 0F;
         }
 
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-        String path = ModifierKeyframePaths.perTargetLimbPath(instanceId, bank, param, limbPath);
+        String path = ModifierKeyframePaths.perTargetLimbPath(instanceId, param, limbPath);
         float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 0F);
 
         return ModifierTargetOverrides.applyLimb(maps, instanceId, limbPath, param, keyed);
@@ -68,10 +65,7 @@ public final class ModifierPerTargetTracks
             return 0F;
         }
 
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
-        String path = ModifierKeyframePaths.perTargetBindingPath(instanceId, bank, param, bindingId);
+        String path = ModifierKeyframePaths.perTargetBindingPath(instanceId, param, bindingId);
         float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 0F);
 
         return ModifierTargetOverrides.applyBinding(maps, instanceId, bindingId, "", param, keyed);
@@ -95,11 +89,8 @@ public final class ModifierPerTargetTracks
             return 0F;
         }
 
-        ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
-            : maps.getActiveBank(instanceId);
         String path = ModifierKeyframePaths.perTargetBindingBonePath(
-            instanceId, bank, param, bindingId, boneName
+            instanceId, param, bindingId, boneName
         );
         float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, 0F);
 
@@ -151,8 +142,7 @@ public final class ModifierPerTargetTracks
 
         if (maps != null && instanceId != null && !instanceId.isEmpty())
         {
-            ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
             maps.forEachPath((path) ->
             {
@@ -198,8 +188,7 @@ public final class ModifierPerTargetTracks
         if (maps != null && modifier != null)
         {
             String instanceId = modifier.instanceId.get();
-            ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
             maps.forEachPath((path) ->
             {
@@ -252,8 +241,7 @@ public final class ModifierPerTargetTracks
         if (maps != null && binding != null && instanceId != null && !instanceId.isEmpty())
         {
             String bindingId = binding.bindingId.get();
-            ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId);
 
             maps.forEachPath((path) ->
             {

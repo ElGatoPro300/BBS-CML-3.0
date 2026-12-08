@@ -33,10 +33,10 @@ public class ColorGradeModifier extends ColorModifier implements IColorModifier
             return;
         }
 
-        float resolvedBrightness = this.value(env, "brightness", this.brightness.get());
-        float resolvedContrast = this.value(env, "contrast", this.contrast.get());
-        float resolvedHue = this.value(env, "hue", this.hue.get());
-        float resolvedSaturation = this.value(env, "saturation", this.saturation.get());
+        float resolvedBrightness = this.keyedFloat(env, "brightness", this.brightness.get());
+        float resolvedContrast = this.keyedFloat(env, "contrast", this.contrast.get());
+        float resolvedHue = this.keyedFloat(env, "hue", this.hue.get());
+        float resolvedSaturation = this.keyedFloat(env, "saturation", this.saturation.get());
 
         target.table().addGrade(this.instanceId.get(), resolvedBrightness, resolvedContrast, resolvedHue, resolvedSaturation, limbsOf(reach), this.renderLayers.reach());
     }
@@ -45,5 +45,17 @@ public class ColorGradeModifier extends ColorModifier implements IColorModifier
     public Link getType()
     {
         return ColorGradeModifierType.ID;
+    }
+
+    @Override
+    public ColorPassPlan.Kind shaderKind()
+    {
+        return ColorPassPlan.Kind.GRADE;
+    }
+
+    @Override
+    public boolean isNeutral()
+    {
+        return this.brightness.get() == 0F && this.contrast.get() == 1F && this.hue.get() % 360F == 0F && this.saturation.get() == 1F;
     }
 }

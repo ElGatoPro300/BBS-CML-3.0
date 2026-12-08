@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -58,6 +60,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
                 if (model != null)
                 {
+                    this.poseEditor.setPreviewForm(modelForm);
                     this.poseEditor.setPose(keyframe.getValue(), model.poseGroup);
                     this.poseEditor.fillGroups(model.model, model.flippedParts, false, model.getEffectiveDisabledBones());
                     filled = true;
@@ -67,6 +70,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             {
                 List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
 
+                this.poseEditor.setPreviewForm(mobForm);
                 this.poseEditor.setPose(keyframe.getValue(), mobForm.mobID.get());
                 this.poseEditor.fillGroupsTree(bones, false);
                 /* The colour of a bone is drawn (a mob is drawn bone by bone for it); its lighting is not */
@@ -326,6 +330,67 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             this.editor = editor;
         }
 
+        /**
+         * With realtime keyframes on, moving the values while the cursor is on another tick than the keyframe
+         * makes a keyframe at the cursor, from the pose as it is interpolated there, and goes on with it.
+         */
+        private void checkRealtimeKeyframe()
+        {
+            if (!BBSSettings.realtimeKeyframes.get() || this.editor.keyframe == null)
+            {
+                return;
+            }
+
+            UIFilmPanel film = this.editor.getParent(UIFilmPanel.class);
+
+            if (film == null)
+            {
+                return;
+            }
+
+            int cursor = film.getCursor();
+            Keyframe<Pose> current = this.editor.keyframe;
+
+            if (Math.abs(current.getTick() - cursor) < 0.0001F)
+            {
+                return;
+            }
+
+            UIKeyframeSheet sheet = this.editor.editor.getGraph().getSheet(current);
+
+            if (sheet == null)
+            {
+                return;
+            }
+
+            List<String> bones = new ArrayList<>(this.editor.groups.getCurrent());
+            int index = sheet.channel.insert(cursor, (Pose) sheet.channel.interpolate(cursor));
+            Keyframe<Pose> created = (Keyframe<Pose>) sheet.channel.get(index);
+
+            if (created == null)
+            {
+                return;
+            }
+
+            this.editor.keyframe = created;
+            this.editor.setPose(created.getValue(), this.editor.getGroup());
+            this.editor.groups.setCurrent(bones);
+
+            /* The controls work out their change from the transform they hold: it has to be the one of the new keyframe */
+            if (!bones.isEmpty())
+            {
+                PoseTransform transform = created.getValue().get(bones.get(0));
+
+                if (transform != null)
+                {
+                    this.setTransform(transform);
+                }
+            }
+
+            sheet.selection.clear();
+            sheet.selection.add(created);
+        }
+
         @Override
         protected void reset()
         {
@@ -380,6 +445,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         @Override
         public void setP(Axis axis, double x, double y, double z)
         {
+            this.checkRealtimeKeyframe();
             Transform transform = this.getTransform();
             float dx = (float) (x - (transform != null ? transform.pivot.x : 0F));
             float dy = (float) (y - (transform != null ? transform.pivot.y : 0F));
@@ -396,6 +462,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         @Override
         public void setT(Axis axis, double x, double y, double z)
         {
+            this.checkRealtimeKeyframe();
             Transform transform = this.getTransform();
             float dx = (float) (x - (transform != null ? transform.translate.x : 0F));
             float dy = (float) (y - (transform != null ? transform.translate.y : 0F));
@@ -412,6 +479,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         @Override
         public void setS(Axis axis, double x, double y, double z)
         {
+            this.checkRealtimeKeyframe();
             Transform transform = this.getTransform();
             float dx = (float) (x - (transform != null ? transform.scale.x : 1F));
             float dy = (float) (y - (transform != null ? transform.scale.y : 1F));
@@ -434,6 +502,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         @Override
         public void setR(Axis axis, double x, double y, double z)
         {
+            this.checkRealtimeKeyframe();
             Transform transform = this.getTransform();
 
             if (transform != null && transform.rotationMode == Transform.RotationMode.QUATERNION)
@@ -458,6 +527,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         @Override
         public void setRQuat(Quaternionf quat)
         {
+            this.checkRealtimeKeyframe();
             UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) ->
             {
                 poseT.quat.set(quat);

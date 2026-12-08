@@ -5,9 +5,11 @@ import mchorse.bbs_mod.collab.commits.UIFilmCommitsView;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelinePanel;
+import mchorse.bbs_mod.settings.values.ui.ValueTimelineToolbarDocks;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.replays.UIReplayPanelsMerged;
+import mchorse.bbs_mod.ui.film.toolbar.sections.TimelineSections;
 import mchorse.bbs_mod.ui.film.variables.FilmVariablesHost;
 import mchorse.bbs_mod.ui.film.variables.UIVariablesTimelinePanel;
 import mchorse.bbs_mod.ui.film.views.UIFreeCameraPanel;
@@ -115,6 +117,8 @@ final class FilmWorkspace extends UIElement
         if (want && existing == null)
         {
             UIVariablesTimelinePanel variables = new UIVariablesTimelinePanel(new FilmVariablesHost(this.film));
+
+            variables.mountToolbar(ValueTimelineToolbarDocks.VARIABLES, TimelineSections.variables(this.film, variables));
 
             this.film.panelById.put(id, variables);
             this.add(variables);

@@ -16,8 +16,8 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.modifiers.runtime.ModifierStackWalk;
 import mchorse.bbs_mod.modifiers.step.StepModifier;
-import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.trail.CopyPhases;
+import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
@@ -75,7 +75,7 @@ public class RuleTimeCheck
         {
             String id = this.overlay.instanceId.get();
             KeyframeChannel<Float> channel = (KeyframeChannel<Float>) this.maps.getOrCreate(
-                ModifierKeyframePaths.path(id, this.maps.getActiveBank(id), "translate_y"), KeyframeFactories.FLOAT
+                ModifierKeyframePaths.path(id, "translate_y"), KeyframeFactories.FLOAT
             );
 
             for (float tick = 0F; tick <= 60F; tick += every)

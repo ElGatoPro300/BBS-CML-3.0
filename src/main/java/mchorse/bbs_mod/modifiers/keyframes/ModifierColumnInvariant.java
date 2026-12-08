@@ -134,8 +134,7 @@ public final class ModifierColumnInvariant
             return;
         }
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        Set<Float> dopeTicks = collectDopeTicks(maps, instanceId, bank, type);
+        Set<Float> dopeTicks = collectDopeTicks(maps, instanceId, type);
 
         for (Float tick : dopeTicks)
         {
@@ -149,7 +148,6 @@ public final class ModifierColumnInvariant
     private static Set<Float> collectDopeTicks(
         ModifierKeyframeMaps maps,
         String instanceId,
-        ModifierKeyframeBank bank,
         IModifierType type
     )
     {
@@ -159,7 +157,7 @@ public final class ModifierColumnInvariant
         for (String paramId : dope)
         {
             KeyframeChannel<?> channel = maps.get(
-                ModifierKeyframePaths.path(instanceId, bank, paramId)
+                ModifierKeyframePaths.path(instanceId, paramId)
             );
 
             if (channel == null || channel.isEmpty())
