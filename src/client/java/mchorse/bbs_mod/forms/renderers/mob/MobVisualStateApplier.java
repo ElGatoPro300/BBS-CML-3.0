@@ -34,6 +34,7 @@ public final class MobVisualStateApplier
         boolean onFire,
         float frozen,
         boolean hurt,
+        float deathTime,
         boolean sneaking,
         float swimming,
         boolean charged,
@@ -52,6 +53,7 @@ public final class MobVisualStateApplier
                 form.mobOnFire.get(),
                 form.mobFrozen.get(),
                 form.mobHurt.get(),
+                form.mobDeathTime.get(),
                 form.mobSneaking.get(),
                 form.mobSwimming.get(),
                 form.mobCharged.get(),
@@ -138,6 +140,14 @@ public final class MobVisualStateApplier
 
             restore.add(() -> living.hurtTime = prevHurt);
             living.hurtTime = 10;
+        }
+
+        if (state.deathTime() > 0F)
+        {
+            int prevDeath = living.deathTime;
+
+            restore.add(() -> living.deathTime = prevDeath);
+            living.deathTime = Math.min(20, Math.round(state.deathTime()));
         }
 
         float swim = MathUtils.clamp(state.swimming(), 0F, 1F);

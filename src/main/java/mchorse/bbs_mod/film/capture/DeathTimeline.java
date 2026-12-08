@@ -79,6 +79,12 @@ public final class DeathTimeline
         return this.deathHandled;
     }
 
+    /** The frame of the death reached so far (0 while alive). */
+    public int deathIndex()
+    {
+        return this.deathIndex;
+    }
+
     public boolean isWaitingForRespawn()
     {
         return this.phase == Phase.WAITING_RESPAWN;

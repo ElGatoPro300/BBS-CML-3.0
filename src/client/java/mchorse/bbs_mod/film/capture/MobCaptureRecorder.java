@@ -28,12 +28,13 @@ import java.util.Iterator;
  * every tick. The world side of the capture: it reads the game and writes the film, and leaves
  * every decision to the pure classes next to it ({@link CaptureSessions}, {@link DeathTimeline}).
  *
- * <p>Until the death phase (MC4) a mob that dies or vanishes simply ends its session: its replay
- * keeps the last pose it was recorded in.</p>
+ * <p>A mob that dies is recorded for the 20 ticks of its death, then hidden with the puff of
+ * smoke ({@link MobDeathCapture}); one that vanishes without dying is only hidden.</p>
  */
 public final class MobCaptureRecorder
 {
     private final CaptureSessions sessions = new CaptureSessions();
+    private int lastTick;
 
     /** Whether the capture of mobs is on and a take of a film is running. */
     public static boolean isEnabled()
@@ -89,7 +90,13 @@ public final class MobCaptureRecorder
 
         CaptureSession session = new CaptureSession(target.getId(), index[0], target instanceof LivingEntity);
 
-        this.updatePose(session, target);
+        MobDeathCapture.samplePose(session.last, target);
+
+        if (target instanceof LivingEntity living)
+        {
+            MobDeathCapture.recordFire(film.replays.getList().get(index[0]), session, living, tick);
+        }
+
         this.sessions.add(session);
         refreshFilmUi(film);
 
@@ -106,7 +113,10 @@ public final class MobCaptureRecorder
             return;
         }
 
+        this.lastTick = tick;
+
         Iterator<CaptureSession> iterator = this.sessions.list().iterator();
+        boolean changed = false;
 
         while (iterator.hasNext())
         {
@@ -120,40 +130,106 @@ public final class MobCaptureRecorder
                 continue;
             }
 
+            Replay replay = film.replays.getList().get(session.replayIndex);
             Entity entity = world.getEntityById(session.entityId);
             DeathTimeline.Step step = session.timeline.step(observe(entity));
 
-            if (step.action() == DeathTimeline.Action.RECORD)
+            switch (step.action())
             {
-                this.updatePose(session, entity);
-                this.record(film.replays.getList().get(session.replayIndex), entity, tick);
+                case RECORD ->
+                {
+                    MobDeathCapture.samplePose(session.last, entity);
+                    this.record(replay, entity, tick);
+
+                    if (entity instanceof LivingEntity living)
+                    {
+                        MobDeathCapture.recordFire(replay, session, living, tick);
+                    }
+                }
+                case DEATH_FRAME ->
+                {
+                    if (step.beginsDeath())
+                    {
+                        MobDeathCapture.begin(replay, session, entity, tick, world);
+
+                        changed = true;
+                    }
+
+                    MobDeathCapture.frame(replay, session, entity, tick, step.deathTime());
+
+                    if (step.finishesDeath())
+                    {
+                        MobDeathCapture.disappear(replay, tick, true);
+                        session.timeline.finishDeath();
+                        iterator.remove();
+                        this.sessions.forget(session.entityId);
+
+                        changed = true;
+                    }
+                }
+                case REMOVE_HIDDEN, SILENT_REMOVAL, PLAYER_GONE ->
+                {
+                    MobDeathCapture.disappear(replay, tick, false);
+                    iterator.remove();
+                    this.sessions.forget(session.entityId);
+
+                    changed = true;
+                }
+                case NONE ->
+                {}
             }
-            else if (step.action() != DeathTimeline.Action.NONE)
-            {
-                iterator.remove();
-                this.sessions.forget(session.entityId);
-            }
+        }
+
+        if (changed)
+        {
+            refreshFilmUi(film);
         }
     }
 
-    /** Ends the take: thins the recorded keyframes and forgets the sessions. */
+    /** Ends the take: a mob that is still dying is finished, the keyframes are thinned and the sessions forgotten. */
     public void finish(Film film)
     {
         if (film != null)
         {
             for (CaptureSession session : this.sessions.list())
             {
-                if (session.replayIndex >= 0 && session.replayIndex < film.replays.getList().size())
+                if (session.replayIndex < 0 || session.replayIndex >= film.replays.getList().size())
                 {
-                    for (KeyframeChannel<?> channel : film.replays.getList().get(session.replayIndex).keyframes.getChannels())
-                    {
-                        channel.simplify();
-                    }
+                    continue;
+                }
+
+                Replay replay = film.replays.getList().get(session.replayIndex);
+
+                if (session.timeline.phase() == DeathTimeline.Phase.DYING)
+                {
+                    this.finishOpenDeath(replay, session);
+                }
+
+                for (KeyframeChannel<?> channel : replay.keyframes.getChannels())
+                {
+                    channel.simplify();
                 }
             }
         }
 
         this.clear();
+    }
+
+    /** The take stopped in the middle of a death: the frames that are left are written after the last tick. */
+    private void finishOpenDeath(Replay replay, CaptureSession session)
+    {
+        int tick = this.lastTick;
+        int deathTime = session.timeline.deathIndex();
+
+        while (deathTime < DeathTimeline.DEATH_TICKS)
+        {
+            deathTime += 1;
+            tick += 1;
+
+            MobDeathCapture.frame(replay, session, null, tick, deathTime);
+        }
+
+        MobDeathCapture.disappear(replay, tick, true);
     }
 
     public void clear()
@@ -201,18 +277,6 @@ public final class MobCaptureRecorder
                 form.mobNBT.set(nbt);
             }
         }
-    }
-
-    private void updatePose(CaptureSession session, Entity entity)
-    {
-        boolean living = entity instanceof LivingEntity;
-
-        session.last.set(
-            entity.getX(), entity.getY(), entity.getZ(),
-            entity.getYaw(), entity.getPitch(),
-            living ? ((LivingEntity) entity).getHeadYaw() : entity.getYaw(),
-            living ? ((LivingEntity) entity).bodyYaw : entity.getYaw()
-        );
     }
 
     private static String label(Entity entity)
