@@ -18,6 +18,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.RenderQueue;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickSession;
@@ -83,6 +84,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 {
     RunnerCameraController runner;
     final Position position = new Position(0, 0, 0, 0, 0);
+    private final RenderQueue renderQueue = new RenderQueue();
 
     public UIFilmSelectionPanel selectionPanel;
 
@@ -841,9 +843,14 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
+    public RenderQueue getRenderQueue()
+    {
+        return this.renderQueue;
+    }
+
     public void openRenderQueueOverlay()
     {
-        UIOverlay.addOverlay(this.getContext(), new UIRenderQueueOverlayPanel(this), 500, 0.65F);
+        UIOverlay.addOverlay(this.getContext(), new UIRenderQueueOverlayPanel(this), 0.78F, 0.74F);
     }
 
     @Override
