@@ -138,7 +138,7 @@ One phase per request, each ends compiling with the roadmap updated.
 | Phase | Scope | Difficulty and reasoning |
 |-------|-------|--------------------------|
 | **RG0** | This blueprint and the answers of section 8 | **High** · reasoning high. Design, no code. |
-| **RG1** | Data (`is_group`, `group`), the pure `GroupPaths` and `GroupTree`, the plain-Java check | **Medium** · reasoning medium. Port of the 2.2 data model; the tree is pure and small. |
+| **RG1** ✅ | Data (`is_group`, `group`), the pure `GroupPaths` and `GroupTree`, the plain-Java check (**Done**: `Replay.isGroup` and `Replay.group`, written only when they are not the default, so no saved film changes; `GroupPaths`, `GroupTree` (with `flatten` for collapsed groups, descendants, member count, and strays shown at the root) and `ReplayGroups.tree` in `mchorse.bbs_mod.film.groups`; `tools/check_group_tree.py`) | **Medium** · reasoning medium. Port of the 2.2 data model; the tree is pure and small. |
 | **RG2** | The list: group rows, nesting, collapse, create, rename, leave, ungroup, delete, drag in and out | **High** · reasoning medium-high. Port of a large 2.2 list into the 3.0 collaborators (`ReplayListActions`, `ReplayCategoryController`), long but mechanical. |
 | **RG3** | Application of the groups at render and in the editor preview (`GroupCombine`) | **High** · reasoning high. Port of the 2.2 maths, but over the 3.0 render path and with a generic rule for any property. |
 | **RG4** | The group timeline: `GroupTrackSet.common`, sheets with the form colors, hidden data kept | **High** · reasoning high. **New in 3.0** (the 2.2 list was fixed); the part most likely to hide bugs. |
