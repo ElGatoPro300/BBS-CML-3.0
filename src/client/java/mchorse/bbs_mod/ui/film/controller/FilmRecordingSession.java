@@ -10,6 +10,7 @@ import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.pov.PovCapture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -220,6 +221,15 @@ public class FilmRecordingSession
         }
 
         this.recordingTick = this.host.getTick();
+
+        /* What the mob capture overlay picked is captured at the start of the take */
+        MobCaptureSetup setup = MobCaptureSetup.pending;
+
+        if (setup != null)
+        {
+            BBSModClient.getFilms().getEditorMobCapture().bulkCapture(this.host.panel().getData(), this.recordingTick, setup);
+            MobCaptureSetup.pending = null;
+        }
         this.recording = true;
         this.recordingCountdown = Math.max(0, TimeUtils.toTick(BBSSettings.recordingCountdown.get()));
         this.recordingGroups = groups;

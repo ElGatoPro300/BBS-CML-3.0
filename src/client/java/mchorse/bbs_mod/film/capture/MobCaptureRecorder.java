@@ -15,14 +15,17 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -102,6 +105,11 @@ public final class MobCaptureRecorder
     /** Makes a replay of the entity at the tick and starts following it; false when it cannot be captured. */
     public boolean tryCapture(Film film, int tick, Entity target)
     {
+        return this.capture(film, tick, target, true);
+    }
+
+    private boolean capture(Film film, int tick, Entity target, boolean refresh)
+    {
         if (film == null || tick < 0 || !this.canCapture(target))
         {
             return false;
@@ -156,9 +164,60 @@ public final class MobCaptureRecorder
         }
 
         this.sessions.add(session);
-        refreshFilmUi(film);
+
+        if (refresh)
+        {
+            refreshFilmUi(film);
+        }
 
         return true;
+    }
+
+    /**
+     * Captures what the overlay picked at the start of a take: one group per entity type, with a
+     * replay for each picked entity of that type inside it.
+     */
+    public void bulkCapture(Film film, int tick, MobCaptureSetup setup)
+    {
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+
+        if (film == null || setup == null || player == null || !setup.shouldCapture())
+        {
+            return;
+        }
+
+        CaptureConditions area = setup.area(player.getX(), player.getY(), player.getZ());
+        boolean any = false;
+
+        for (MobCaptureAreaScanner.TypeBucket bucket : MobCaptureAreaScanner.scan(area).values())
+        {
+            List<Entity> picked = new ArrayList<>();
+
+            for (Entity entity : bucket.entities)
+            {
+                if (setup.selectedEntityIds.contains(entity.getId()) && this.canCapture(entity))
+                {
+                    picked.add(entity);
+                }
+            }
+
+            if (picked.isEmpty())
+            {
+                continue;
+            }
+
+            this.openTypeGroup(film, bucket.typeId, bucket.label);
+
+            for (Entity entity : picked)
+            {
+                any |= this.capture(film, tick, entity, false);
+            }
+        }
+
+        if (any)
+        {
+            refreshFilmUi(film);
+        }
     }
 
     /** Records every captured entity for the tick. */

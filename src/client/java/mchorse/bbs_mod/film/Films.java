@@ -11,6 +11,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
+import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -200,6 +201,15 @@ public class Films
         Morph morph = Morph.getMorph(MinecraftClient.getInstance().player);
 
         this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick, returnToEditor);
+
+        /* What the mob capture overlay picked is captured at the start of the take */
+        MobCaptureSetup setup = MobCaptureSetup.pending;
+
+        if (setup != null)
+        {
+            this.recorder.getMobCapture().bulkCapture(film, tick, setup);
+            MobCaptureSetup.pending = null;
+        }
         CollabRecordingSync.beginSession(film);
 
         if (ClientNetwork.isIsBBSModOnServer())
