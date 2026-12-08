@@ -71,6 +71,14 @@ public final class ReplayChannelSheetBuilder
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = new HashMap<>();
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = new HashMap<>();
 
+        /* A group has the tracks its forms have in common, in the tabs that show the form properties */
+        if (replay.isGroup.get())
+        {
+            boolean shown = all || category == UIReplaysEditor.ReplayCategory.MODEL;
+
+            return new Result(shown ? GroupSheets.build(replay) : sheets, poseTabs, poseTabMetas);
+        }
+
         if (category.isPov())
         {
             PovTimelineSheets.add(replay, sheets, category);

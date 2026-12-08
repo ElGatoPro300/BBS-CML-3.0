@@ -144,6 +144,13 @@ public class ReplayGroupController
 
         this.host.collapsedGroups().clear();
         this.afterChange(selected);
+
+        if (this.host.getPanel().replayEditor.getReplay() == group)
+        {
+            List<Replay> remaining = film.replays.getList();
+
+            this.host.setActiveReplay(remaining.isEmpty() ? null : remaining.get(MathUtils.clamp(index, 0, remaining.size() - 1)));
+        }
     }
 
     /** The group and everything inside it are removed. */

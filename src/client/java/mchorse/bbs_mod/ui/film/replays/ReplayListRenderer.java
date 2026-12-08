@@ -357,7 +357,8 @@ final class ReplayListRenderer
         int h = this.list.scroll.scrollItemSize;
         int dragging = this.list.getDraggingIndex();
         boolean dropTarget = hover && this.list.isDraggingEntry() && this.list.exists(dragging) && this.list.getEntries().get(dragging).isReplay();
-        boolean highlight = hover || dropTarget;
+        boolean open = this.list.panel.replayEditor.getReplay() == element.replay;
+        boolean highlight = hover || dropTarget || open;
 
         context.batcher.box(left, y, left + w, y + h, highlight ? 0x36000000 : 0x24000000);
         context.batcher.gradientHBox(left, y, left + w, y + h,
@@ -365,7 +366,7 @@ final class ReplayListRenderer
             Colors.setA(accent, highlight ? 0.08F : 0.02F));
         context.batcher.box(left, y + h - 1, left + w, y + h, 0x18FFFFFF);
 
-        if (dropTarget)
+        if (dropTarget || open)
         {
             context.batcher.outline(left, y, left + w, y + h, accent | Colors.A100);
         }

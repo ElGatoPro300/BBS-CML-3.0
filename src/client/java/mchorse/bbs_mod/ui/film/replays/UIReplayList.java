@@ -41,6 +41,9 @@ import java.util.function.Function;
  */
 public class UIReplayList extends UIList<ReplayListEntry>
 {
+    /** How wide the end of a group row is, in pixels: the part of it that opens and closes the group. */
+    private static final int GROUP_CHEVRON_ZONE = 24;
+
     public UIFilmPanel panel;
     private final Consumer<Form> formConsumer;
     private final ReplayListHostBridge hostBridge;
@@ -485,16 +488,27 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
                 if (entry.isGroup())
                 {
-                    if (!this.collapsedGroups.remove(entry.groupPath))
+                    int scrollbarW = this.scroll.hasScrollbar() ? this.scroll.getScrollbarWidth() : 0;
+
+                    /* The chevron at the end of the row opens and closes the group; the rest of the row opens its timeline */
+                    if (context.mouseX >= this.area.ex() - scrollbarW - GROUP_CHEVRON_ZONE)
                     {
-                        this.collapsedGroups.add(entry.groupPath);
+                        if (!this.collapsedGroups.remove(entry.groupPath))
+                        {
+                            this.collapsedGroups.add(entry.groupPath);
+                        }
+
+                        List<Replay> keep = new ArrayList<>(this.getSelectedReplays());
+
+                        this.refreshReplayList();
+                        this.restoreReplaySelection(keep);
+                        this.update();
                     }
-
-                    List<Replay> keep = new ArrayList<>(this.getSelectedReplays());
-
-                    this.refreshReplayList();
-                    this.restoreReplaySelection(keep);
-                    this.update();
+                    else
+                    {
+                        this.current.clear();
+                        this.panel.replayEditor.setReplay(entry.replay, false, false);
+                    }
 
                     return true;
                 }

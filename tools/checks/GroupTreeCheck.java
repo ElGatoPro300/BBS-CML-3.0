@@ -1,5 +1,7 @@
 import mchorse.bbs_mod.film.groups.GroupCombine;
 import mchorse.bbs_mod.film.groups.GroupPaths;
+import mchorse.bbs_mod.film.groups.GroupTrackSet;
+import mchorse.bbs_mod.film.groups.GroupTrackSet.Property;
 import mchorse.bbs_mod.film.groups.GroupTree;
 import mchorse.bbs_mod.film.groups.GroupTree.Node;
 
@@ -18,6 +20,7 @@ public final class GroupTreeCheck
         collapsing();
         strays();
         combine();
+        trackSet();
 
         if (failures > 0)
         {
@@ -102,6 +105,25 @@ public final class GroupTreeCheck
         expect("everything else is an override", GroupCombine.isOverride("color") && GroupCombine.isOverride("lighting") && !GroupCombine.isOverride("visible")
             && !GroupCombine.isOverride("transform") && !GroupCombine.isOverride("pose/head") && !GroupCombine.isOverride(""));
         expect("a group loops on its own length", GroupCombine.groupTime(0, 125F) == 125F && GroupCombine.groupTime(100, 125F) == 25F);
+    }
+
+    private static void trackSet()
+    {
+        Property visible = new Property("visible", "bool");
+        Property transform = new Property("transform", "transform");
+        Property color = new Property("color", "color");
+        Property fire = new Property("mob_on_fire", "bool");
+
+        expect("no forms, no tracks", GroupTrackSet.common(List.of()).isEmpty());
+        expect("one form offers all its properties", GroupTrackSet.common(List.of(List.of(visible, transform, fire))).equals(List.of(visible, transform, fire)));
+        expect("only what every form has, in the order of the first", GroupTrackSet.common(List.of(
+            List.of(visible, transform, color, fire),
+            List.of(color, transform, visible),
+            List.of(transform, visible, color))).equals(List.of(visible, transform, color)));
+        expect("the same name with another kind of value is not common", GroupTrackSet.common(List.of(
+            List.of(visible, new Property("color", "color")),
+            List.of(visible, new Property("color", "int")))).equals(List.of(visible)));
+        expect("forms with nothing in common leave nothing", GroupTrackSet.common(List.of(List.of(fire), List.of(color))).isEmpty());
     }
 
     private static List<Integer> rows(GroupTree tree, java.util.function.Predicate<String> expanded)
