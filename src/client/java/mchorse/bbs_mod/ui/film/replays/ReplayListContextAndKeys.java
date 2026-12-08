@@ -115,6 +115,25 @@ final class ReplayListContextAndKeys
             menu.action(Icons.TRASH, UIKeys.SCENE_REPLAYS_CONTEXT_REMOVE_CATEGORY, () -> this.categories.removeCategory(cat));
         }
 
+        if (film != null)
+        {
+            menu.action(Icons.FOLDER, UIKeys.SCENE_REPLAYS_CONTEXT_ADD_GROUP, this.list::addGroup);
+        }
+
+        if (film != null && this.list.contextGroup != null)
+        {
+            Replay group = this.list.contextGroup;
+
+            menu.action(Icons.EDIT, UIKeys.SCENE_REPLAYS_CONTEXT_RENAME_GROUP, () -> this.list.renameGroup(group));
+            menu.action(Icons.CLOSE, UIKeys.SCENE_REPLAYS_CONTEXT_UNGROUP, () -> this.list.ungroup(group));
+            menu.action(Icons.TRASH, UIKeys.SCENE_REPLAYS_CONTEXT_DELETE_GROUP, () -> this.list.deleteGroup(group));
+        }
+
+        if (film != null && this.list.selectionInGroup())
+        {
+            menu.action(Icons.SHIFT_TO, UIKeys.SCENE_REPLAYS_CONTEXT_LEAVE_GROUP, this.list::leaveGroup);
+        }
+
         divide[0] = separated;
 
         if (this.list.hasReplaySelection())

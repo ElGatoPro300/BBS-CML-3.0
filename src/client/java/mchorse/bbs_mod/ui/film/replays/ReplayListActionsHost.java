@@ -56,4 +56,7 @@ public interface ReplayListActionsHost
     void openFormEditorFor(Replay replay);
 
     Set<String> collapsedCategories();
+
+    /** The paths of the groups whose content is hidden. */
+    Set<String> collapsedGroups();
 }

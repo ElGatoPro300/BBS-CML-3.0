@@ -263,6 +263,8 @@ public class ReplayCategoryController
             return;
         }
 
+        /* Dropping on a folder is a move to the top level of the list, so the replay leaves its group */
+        draggedEntry.replay.group.set("");
         this.applyCategory(List.of(draggedEntry.replay), folderEntry.folderName);
     }
 

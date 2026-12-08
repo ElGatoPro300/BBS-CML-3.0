@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -180,6 +181,13 @@ final class ReplayListRenderer
             return;
         }
 
+        if (element.isGroup())
+        {
+            this.renderGroupRow(context, element, x, y, hover);
+
+            return;
+        }
+
         if (element.indent > 0 && !element.categoryName.isEmpty())
         {
             int guideColor = Colors.setA(this.categories.getColor(this.list.panel.getData(), element.categoryName), 0.35F);
@@ -336,6 +344,48 @@ final class ReplayListRenderer
         String label = font.limitToWidth(element.folderName, Math.max(8, countX - labelX - 6));
 
         context.batcher.textShadow(label, labelX, textY, highlight ? Colors.WHITE : 0xFFE6E6E6);
+    }
+
+    /** A group header: tinted with the accent color, a folder icon, the name, the count and the chevron. */
+    private void renderGroupRow(UIContext context, ReplayListEntry element, int x, int y, boolean hover)
+    {
+        boolean collapsed = this.list.collapsedGroups.contains(element.groupPath);
+        int accent = BBSSettings.primaryColor(Colors.A100);
+        int scrollbarW = this.list.scroll.hasScrollbar() ? this.list.scroll.getScrollbarWidth() : 0;
+        int left = x + element.indent;
+        int w = this.list.area.w - scrollbarW - element.indent;
+        int h = this.list.scroll.scrollItemSize;
+        int dragging = this.list.getDraggingIndex();
+        boolean dropTarget = hover && this.list.isDraggingEntry() && this.list.exists(dragging) && this.list.getEntries().get(dragging).isReplay();
+        boolean highlight = hover || dropTarget;
+
+        context.batcher.box(left, y, left + w, y + h, highlight ? 0x36000000 : 0x24000000);
+        context.batcher.gradientHBox(left, y, left + w, y + h,
+            Colors.setA(accent, highlight ? 0.26F : 0.12F),
+            Colors.setA(accent, highlight ? 0.08F : 0.02F));
+        context.batcher.box(left, y + h - 1, left + w, y + h, 0x18FFFFFF);
+
+        if (dropTarget)
+        {
+            context.batcher.outline(left, y, left + w, y + h, accent | Colors.A100);
+        }
+
+        Icon chevron = collapsed ? Icons.HORIZONTAL_ARROW : Icons.VERTICAL_ARROW;
+        int chevronX = left + w - chevron.w;
+
+        context.batcher.icon(chevron, highlight ? Colors.WHITE : 0xFFD0D0D0, chevronX, y + (h - chevron.h) / 2);
+
+        FontRenderer font = context.batcher.getFont();
+        String countText = String.valueOf(element.count);
+        int countX = chevronX - font.getWidth(countText) - 2;
+        int textY = y + (h - font.getHeight()) / 2;
+
+        context.batcher.textShadow(countText, countX, textY, Colors.setA(Colors.WHITE, highlight ? 0.85F : 0.50F));
+        context.batcher.icon(Icons.FOLDER, accent | Colors.A100, left + 3, y + (h - Icons.FOLDER.h) / 2);
+
+        int labelX = left + 3 + Icons.FOLDER.w + 4;
+
+        context.batcher.textShadow(font.limitToWidth(UIReplayList.groupName(element.replay), Math.max(8, countX - labelX - 6)), labelX, textY, highlight ? Colors.WHITE : 0xFFE6E6E6);
     }
 
     private boolean isRowHovered(UIContext context, int top, int bottom)
