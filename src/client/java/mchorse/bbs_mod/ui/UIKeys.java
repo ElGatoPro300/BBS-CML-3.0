@@ -2354,6 +2354,9 @@ public class UIKeys
     public static final IKey SCENE_REPLAYS_CONTEXT_ADD_CATEGORY = L10n.lang("bbs.ui.scene.replays.context.add_category");
     public static final IKey SCENE_REPLAYS_CONTEXT_ADD_GROUP = L10n.lang("bbs.ui.scene.replays.context.add_group");
     public static final IKey SCENE_REPLAYS_CONTEXT_RENAME_GROUP = L10n.lang("bbs.ui.scene.replays.context.rename_group");
+    public static final IKey SCENE_REPLAYS_CONTEXT_COPY_GROUP = L10n.lang("bbs.ui.scene.replays.context.copy_group");
+    public static final IKey SCENE_REPLAYS_CONTEXT_DUPE_GROUP = L10n.lang("bbs.ui.scene.replays.context.dupe_group");
+    public static final IKey SCENE_REPLAYS_CONTEXT_PASTE_GROUP = L10n.lang("bbs.ui.scene.replays.context.paste_group");
     public static final IKey SCENE_REPLAYS_CONTEXT_UNGROUP = L10n.lang("bbs.ui.scene.replays.context.ungroup");
     public static final IKey SCENE_REPLAYS_CONTEXT_DELETE_GROUP = L10n.lang("bbs.ui.scene.replays.context.delete_group");
     public static final IKey SCENE_REPLAYS_CONTEXT_LEAVE_GROUP = L10n.lang("bbs.ui.scene.replays.context.leave_group");

@@ -1,10 +1,14 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.ListType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.groups.GroupPaths;
 import mchorse.bbs_mod.film.groups.GroupTree;
 import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -14,7 +18,11 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Group actions of the replay list: put replays in a group, take them out, rename, ungroup and
@@ -23,6 +31,9 @@ import java.util.List;
  */
 public class ReplayGroupController
 {
+    /** The key the copied group is kept in on the clipboard. */
+    public static final String CLIPBOARD_KEY = "_CopyGroup";
+
     private final ReplayListActionsHost host;
 
     public ReplayGroupController(ReplayListActionsHost host)
@@ -252,6 +263,132 @@ public class ReplayGroupController
 
         this.host.collapsedGroups().remove(path);
         this.afterChange(selected);
+    }
+
+    /** Puts a group and everything inside it on the clipboard. */
+    public void copy(Replay group)
+    {
+        List<BaseType> data = this.dataOf(group);
+
+        if (data.isEmpty())
+        {
+            return;
+        }
+
+        MapType map = new MapType();
+        ListType list = new ListType();
+
+        data.forEach(list::add);
+        map.put("replays", list);
+
+        Window.setClipboard(map, CLIPBOARD_KEY);
+    }
+
+    /** Makes a copy of the group and its content, next to it, in the same group. */
+    public void duplicate(Replay group)
+    {
+        List<BaseType> data = this.dataOf(group);
+
+        if (!data.isEmpty())
+        {
+            this.insert(data);
+        }
+    }
+
+    /** Pastes the group of the clipboard, at the root unless the groups it was in are still in the film. */
+    public void paste(MapType clipboard)
+    {
+        if (clipboard != null && clipboard.has("replays"))
+        {
+            List<BaseType> data = new ArrayList<>();
+
+            clipboard.getList("replays").forEach(data::add);
+
+            if (!data.isEmpty())
+            {
+                this.insert(data);
+            }
+        }
+    }
+
+    /** The data of a group and of every replay below it, in the order of the list. */
+    private List<BaseType> dataOf(Replay group)
+    {
+        Film film = this.host.getFilm();
+        List<BaseType> data = new ArrayList<>();
+        int index = film == null || group == null ? -1 : film.replays.getList().indexOf(group);
+
+        if (index < 0 || !group.isGroup.get())
+        {
+            return data;
+        }
+
+        data.add(group.toData());
+
+        for (int below : ReplayGroups.tree(film.replays.getList()).descendantsOf(index))
+        {
+            data.add(film.replays.getList().get(below).toData());
+        }
+
+        return data;
+    }
+
+    /** Adds replays from their data with new ids: every group gets a new id and the paths follow it. */
+    private void insert(List<BaseType> data)
+    {
+        Film film = this.host.getFilm();
+
+        if (film == null)
+        {
+            return;
+        }
+
+        List<Replay> created = new ArrayList<>();
+
+        this.edit(film, () ->
+        {
+            Map<String, String> ids = new HashMap<>();
+
+            for (BaseType replayData : data)
+            {
+                Replay replay = film.replays.addReplay();
+
+                replay.fromData(replayData);
+                replay.stableId.set("");
+
+                String old = replay.uid.get();
+
+                replay.uid.set("");
+
+                if (replay.isGroup.get())
+                {
+                    ids.put(old, replay.ensureUid());
+                }
+
+                created.add(replay);
+            }
+
+            Set<String> groups = new HashSet<>();
+
+            for (Replay replay : film.replays.getList())
+            {
+                if (replay.isGroup.get() && !replay.uid.get().isEmpty())
+                {
+                    groups.add(replay.uid.get());
+                }
+            }
+
+            for (Replay replay : created)
+            {
+                String path = GroupPaths.remap(replay.group.get(), ids);
+
+                /* A path that goes through a group the film does not have is a path to nowhere */
+                replay.group.set(groups.containsAll(GroupPaths.ids(path)) ? path : "");
+            }
+        });
+
+        this.afterChange(created);
+        this.host.syncStructureSnapshot();
     }
 
     private void edit(Film film, Runnable change)

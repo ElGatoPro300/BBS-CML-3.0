@@ -125,8 +125,17 @@ final class ReplayListContextAndKeys
             Replay group = this.list.contextGroup;
 
             menu.action(Icons.EDIT, UIKeys.SCENE_REPLAYS_CONTEXT_RENAME_GROUP, () -> this.list.renameGroup(group));
+            menu.action(Icons.COPY, UIKeys.SCENE_REPLAYS_CONTEXT_COPY_GROUP, () -> this.list.copyGroup(group));
+            menu.action(Icons.DUPE, UIKeys.SCENE_REPLAYS_CONTEXT_DUPE_GROUP, () -> this.list.duplicateGroup(group));
             menu.action(Icons.CLOSE, UIKeys.SCENE_REPLAYS_CONTEXT_UNGROUP, () -> this.list.ungroup(group));
             menu.action(Icons.TRASH, UIKeys.SCENE_REPLAYS_CONTEXT_DELETE_GROUP, () -> this.list.deleteGroup(group));
+        }
+
+        MapType copiedGroup = Window.getClipboardMap(ReplayGroupController.CLIPBOARD_KEY);
+
+        if (film != null && copiedGroup != null)
+        {
+            menu.action(Icons.PASTE, UIKeys.SCENE_REPLAYS_CONTEXT_PASTE_GROUP, () -> this.list.pasteGroup(copiedGroup));
         }
 
         if (film != null && this.list.selectionInGroup())

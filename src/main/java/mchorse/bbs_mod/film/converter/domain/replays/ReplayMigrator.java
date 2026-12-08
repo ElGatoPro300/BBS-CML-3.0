@@ -25,11 +25,7 @@ public final class ReplayMigrator
         MapType migrated = replay.copy().asMap();
         if (migrated.get("keyframes") instanceof MapType tracks) ActionTrackMigrator.apply(tracks, context);
 
-        if (migrated.has("group") && !migrated.has("category"))
-        {
-            migrated.putString("category", migrated.getString("group", ""));
-            migrated.remove("group");
-        }
+        /* The group path and the group ids are settled for the whole film by ReplayGroupMigrator */
 
         if (migrated.has("form") && migrated.get("form") instanceof MapType formMap)
         {

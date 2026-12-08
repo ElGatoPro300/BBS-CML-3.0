@@ -929,6 +929,27 @@ public class UIReplayList extends UIList<ReplayListEntry>
         }
     }
 
+    void copyGroup(Replay group)
+    {
+        this.groups.copy(group);
+    }
+
+    void duplicateGroup(Replay group)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.duplicate(group);
+        }
+    }
+
+    void pasteGroup(MapType data)
+    {
+        if (this.canEditStructure())
+        {
+            this.groups.paste(data);
+        }
+    }
+
     void leaveGroup()
     {
         if (this.canEditStructure())
