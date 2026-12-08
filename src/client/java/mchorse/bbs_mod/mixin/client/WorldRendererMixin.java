@@ -1,21 +1,25 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.DefaultFramebufferSet;
 import net.minecraft.client.render.Fog;
-import net.minecraft.client.render.FogShape;
 import net.minecraft.client.render.FrameGraphBuilder;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderPass;
 import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.util.Handle;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -71,6 +75,10 @@ public class WorldRendererMixin
     @Shadow
     public Framebuffer entityOutlineFramebuffer;
 
+    @Shadow
+    @Final
+    private DefaultFramebufferSet framebufferSet;
+
     @Inject(method = "render", at = @At("HEAD"))
     private void bbs$resizePersistentOutlineTarget(CallbackInfo info)
     {
@@ -83,22 +91,40 @@ public class WorldRendererMixin
     {
         if (BBSRendering.isChromaSkyEnabled())
         {
-            Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
-            int argb = fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
-            Color color = Color.rgba(argb);
+            Color color = ChromaSkyRenderer.getActiveColor();
+            RenderPass pass = frameGraphBuilder.createPass("bbs_chroma_sky");
 
-            GL11.glClearColor(color.r, color.g, color.b, 1F);
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-            RenderSystem.setShaderFog(new Fog(0F, Float.MAX_VALUE, FogShape.SPHERE, color.r, color.g, color.b, 1F));
+            this.framebufferSet.mainFramebuffer = pass.transfer(this.framebufferSet.mainFramebuffer);
+            pass.setRenderer(() ->
+            {
+                RenderSystem.clearColor(color.r, color.g, color.b, 1F);
+                RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT);
+            });
 
             info.cancel();
         }
     }
 
-    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
-    private void bbs$chromaClouds(CallbackInfo info)
+    @Inject(method = "renderClouds(Lnet/minecraft/client/render/FrameGraphBuilder;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/option/CloudRenderMode;Lnet/minecraft/util/math/Vec3d;FIF)V", at = @At("HEAD"), cancellable = true)
+    private void bbs$chromaClouds(FrameGraphBuilder frameGraphBuilder, Matrix4f positionMatrix, Matrix4f projectionMatrix, CloudRenderMode renderMode, Vec3d cameraPos, float ticks, int color, float cloudHeight, CallbackInfo info)
     {
-        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds()) info.cancel();
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds())
+        {
+            if (this.framebufferSet.cloudsFramebuffer != null)
+            {
+                RenderPass pass = frameGraphBuilder.createPass("bbs_chroma_clouds");
+                Handle<Framebuffer> clouds = pass.transfer(this.framebufferSet.cloudsFramebuffer);
+
+                this.framebufferSet.cloudsFramebuffer = clouds;
+                pass.setRenderer(() ->
+                {
+                    clouds.get().setClearColor(0F, 0F, 0F, 0F);
+                    clouds.get().clear();
+                });
+            }
+
+            info.cancel();
+        }
     }
 
     @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
