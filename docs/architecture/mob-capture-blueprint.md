@@ -1,6 +1,6 @@
 # Mob and projectile capture (Block N) — blueprint
 
-Status: **blueprint, waiting for sign-off. No code written.** Function and behaviour come from
+Status: **blueprint signed off (decisions in section 7); no code written yet.** Function and behaviour come from
 BBS CML Edition 2.2 (`RecorderMobCapture` and friends), used only as a specification: nothing is
 copied. 3.0 has no part of this subsystem yet.
 
@@ -87,7 +87,7 @@ Missing prerequisites (each is something the capture writes or reads):
 | `MobDeathActionClip` (Block E row *Mob death*) | The death of a captured mob | Block E; needed for MC4 |
 | Replay keyframe channels `fire`, `particles`, `riding`, `ridden` and `insertIfChanged` | Fire, particle state, mounts | Check how 3.0 models these (form properties vs channels) before MC4 |
 | `insertVisibleRenderEnabled` on `FormProperties` | Hiding a replay after death / before a successor | Equivalent to be found in 3.0 |
-| `Replay.vanillaMobPlayback` | Playing a mob as the real vanilla entity | Not in 3.0; decide if it comes back |
+| `Replay.vanillaMobPlayback` (+ the replay overlay toggle and the `vanilla_mob_playback_default` setting) | Samples the vanilla mob animations (walk, bow draw, hurt, …) and item stats into pose keyframes while recording and playing | Not in 3.0; ported in MC9 |
 | Server hooks that call `broadcastMobCombatHit` and `broadcastMobConversion`, and their two packets | Combat clips and conversions | Server side; MC7 |
 | `MobCemPoseCapture`, `MobCemItemCapture`, `MorphMountSync`, `RecorderWorldEffectCapture` | CEM, mounts, snow trail | Optional |
 | Replay `group` / `groupPath` | Putting captured replays in a group | **Not ported on purpose**: 3.0 has no replay groups |
@@ -135,18 +135,23 @@ One phase per request, each ends compiling and with the roadmap rows updated.
 
 | Phase | Scope | Result a user can see |
 |-------|-------|------------------------|
-| **MC0** | This blueprint, decisions of section 7, and a check of the missing prerequisites against the 3.0 code (channels, visibility, death clip) | — |
+| **MC0** | This blueprint, the decisions of section 7, and a check of the missing prerequisites against the 3.0 code (channels, visibility) | — |
 | **MC1** | Settings (`auto_capture_mobs`, `auto_capture_projectiles`, `auto_capture_mob_actions`, `mob_capture_on_alt`, `mob_capture_conditions_summary`), hidden conditions value, `CaptureConditions` (pure) and `MobCaptureSetup`; strings | The settings exist (they only take effect from MC3 on) |
 | **MC2** | Domain: `CaptureSessions`, `DeathTimeline`, `ConversionTracker`, with a plain-Java check in `tools/` | — |
-| **MC3** | `EntityFormCapture`, `MobCaptureRecorder` for living mobs without death, hook in `Recorder` and the editor, capture by interaction (hit or use a mob while recording), `simplify` | Hit a mob while recording and it becomes a replay that follows it |
-| **MC4** | Death, fire and particles, visibility keyframes, drops (needs `MobDeathActionClip` from Block E and the channel decision) | A mob that dies in the take dies in the film |
+| **MC3** | `EntityFormCapture`, `MobCaptureRecorder` for living mobs without death, hook in `Recorder` and the editor, capture by interaction (hit or use a mob while recording), `simplify`; captured replays are plain replays with the entity type in `category` | Hit a mob while recording and it becomes a replay that follows it |
+| **ME-D** (Block E, own phase) | `MobDeathActionClip` (Block E row *Mob death*): the clip, its playback and its editor panel | A death clip can be added to any replay by hand |
+| **MC4** | Death, fire and particles, visibility keyframes, drops; needs ME-D and the channel / visibility decision of MC0 | A mob that dies in the take dies in the film |
 | **MC5** | `MobCaptureAreaScanner` and the overlay (Entities and Conditions tabs, summary, Alt trigger), `bulkCapture` at the start | Pick the mobs of the area before recording |
 | **MC6** | `ProjectileCapture` (arrows and thrown items, impact effects) | Projectiles of the take become replays |
 | **MC7** | Combat actions and conversions: server broadcasts, two packets, `MobActionCapture`, successor capture | Hits show as swipe / attack clips; a zombie villager cure follows |
-| **MC8** (optional) | Players (`PlayerCaptureForms`), mounts, snow trail, CEM pose and item capture | Players and riders |
+| **MC8** | Players: `PlayerCaptureForms` (nametag, model form), the capture conditions for players | Players around you are captured too |
+| **MC9** | Vanilla mob playback: `MobCemPoseCapture` and `MobCemItemCapture`, the `vanillaMobPlayback` value of the replay with its toggle in the replays overlay and the `vanilla_mob_playback_default` setting, and the per-entity marks of the capture overlay | A captured mob keeps its real walk, bow draw and hurt animations |
+| **MC10** | Mounts (`MorphMountSync`: riding / ridden) and the snow golem trail (`RecorderWorldEffectCapture`) | Riders and trails |
+| **LS0–LS5** | The **Leash** modifier and its integration with the capture; see section 9 | Ropes between entities, recorded with the take |
 
-MC1–MC3 are the minimum that gives a working feature. MC4 and MC7 depend on Block E and on
-server work; MC5 is the biggest UI piece.
+MC1–MC3 are the minimum that gives a working feature. MC4 depends on ME-D, MC7 on server work;
+MC5 is the biggest UI piece. Everything in the list is in scope; the order above is the order
+of work, one phase per request.
 
 ## 6. Risks and trade-offs
 
@@ -164,19 +169,19 @@ server work; MC5 is the biggest UI piece.
 - **Alternative considered:** porting `RecorderMobCapture` almost as it is. Rejected: 1753 lines
   in one class break the class limit and the rules of this repository.
 
-## 7. Decisions needed before MC1
+## 7. Decisions (taken by the developer)
 
-1. **Scope.** Port the whole list (MC1–MC8), or stop after MC1–MC3 and MC5 and leave death,
-   projectiles and combat for later?
-2. **Replay groups.** 2.2 puts captured replays into a group; 3.0 has none. Proposal: captured
-   replays are plain replays, with the entity type as the `category` field 3.0 already has.
-3. **Vanilla mob playback** (`vanillaMobPlayback`). It plays a captured mob as the real entity.
-   Proposal: leave it out for now (it needs a playback feature 3.0 does not have).
-4. **Players** (`PlayerCaptureForms`, MC8). Port with the rest, or later?
-5. **Death clip.** MC4 needs `MobDeathActionClip` (Block E, *Mob death*). Port it inside MC4,
-   or as its own Block E phase first?
-6. **Overlay layout.** Keep the two tabs (Entities, Conditions) as 2.2, or fold the conditions
-   into a single scrollable page?
+1. **Scope: everything** (MC1–MC10), including players, vanilla mob playback, mounts and the
+   snow trail; then the Leash phases of section 9.
+2. **Replay groups:** for now captured replays are plain replays with the entity type in
+   `category`. Once the whole capture is done the developer will decide whether to bring the
+   replay groups of 2.2 back and move the capture onto them.
+3. **Vanilla mob playback:** included (MC9). It is a replay option: with it on, the vanilla
+   animations of the mob (walk cycle, bow draw, hurt, item use) are sampled into pose keyframes
+   and item stats while recording and playing, instead of leaving the mob form to guess them.
+4. **Players:** included (MC8).
+5. **Death clip:** its own phase (ME-D, Block E), before MC4.
+6. **Overlay:** keep the two tabs, Entities and Conditions, as in 2.2.
 
 ## 8. Relationship to BBS CML 2.2
 
@@ -184,3 +189,51 @@ server work; MC5 is the biggest UI piece.
 the 20-tick death recording, the conversion timeouts, the way entities are grouped by type and
 distance in the overlay, and the combat clips. Nothing is copied: the classes above are new and
 decomposed.
+
+## 9. Follow-up: the Leash modifier and its capture (LS phases)
+
+Requested by the developer for after the capture is done. A *leash* here is the lead of the
+game (the rope that ties an entity to a fence, to a player or to another entity). The
+architecture notes already list a future Leash among the modifier types
+([bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md), *Component
+selection*: it has no component mask).
+
+### 9.1 What it is
+
+A modifier that draws a rope from one entity to another, on any replay form, with:
+
+- **Holder and held** entities (replay targets), so a rope can run between two replays.
+- **Start transform:** where the rope starts, adjustable (translate / rotate), and its origin:
+  the **base transform of the form** or a **limb** of the form tree (the limb scope that
+  modifiers already have, [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md)).
+- The end follows the other replay (or a limb of it), so the rope moves with both.
+- Rope look (thickness, sag, colors, textures) kept simple at first; vanilla look by default.
+
+It must follow [how-to-modifier.md](how-to-modifier.md): feasibility note, authoring contract,
+inspector rules (a tip on every option, grouped parameters), one action one undo step, and
+the form parity rule (the same on every form type). It needs its own blueprint, written in LS0.
+
+### 9.2 Integration with the capture
+
+Once it exists, the capture records the leashes of the world:
+
+- When a captured player ties an entity (or unties it), a leash modifier is added to the replay
+  with its start and end ticks; the same for mob-to-mob leashes and for leashes to a fence.
+- The recorder reads the holder of each captured mob every tick (the vanilla leash holder) and
+  writes attach and detach changes, not a rope per tick.
+- The holder is mapped to a replay through `CaptureSessions` (a holder that is not captured is
+  stored as a fixed point or left empty, by decision in LS0).
+
+### 9.3 Phases
+
+| Phase | Scope |
+|-------|-------|
+| **LS0** | Leash blueprint (feasibility note, data model, scopes, rendering route per form type, how the end point finds the other replay) |
+| **LS1** | Domain and registration: the modifier type, its values and evaluation (pure), no drawing |
+| **LS2** | Rendering of the rope for the model, mob, billboard and extruded forms, in vanilla and with a shader pack; origin from the base transform or from a limb |
+| **LS3** | Inspector panel: holder, held, start transform and origin, rope look; strings in the 22 languages |
+| **LS4** | Capture integration: leash attach and detach of entities and players recorded as modifiers |
+| **LS5** | Polish found in use (fences, several ropes per form, shader and soft-transparency checks) |
+
+LS0–LS3 only need the modifier system; LS4 needs MC3 (and MC7 for the server-side events if
+the leash change is reported by the server).
