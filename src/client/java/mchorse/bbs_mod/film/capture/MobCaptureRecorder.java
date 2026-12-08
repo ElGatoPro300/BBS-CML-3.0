@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Turns the mobs around a take into replays while a film is being recorded, and records them
@@ -56,6 +57,10 @@ public final class MobCaptureRecorder
     private boolean playerModelForms;
     /** Whether the take records the sounds of the captured entities (set by the overlay, off by default). */
     private boolean recordSounds;
+    private final MobSoundDetector soundDetector = new MobSoundDetector();
+    private final SoundDedup soundDedup = new SoundDedup();
+    /** Where the sounds of the captured entities go (the clip maker); null while nothing listens. */
+    private Consumer<RecordedSound> soundSink;
 
     /** Whether the capture of mobs is on and a take of a film is running. */
     public static boolean isEnabled()
@@ -109,6 +114,12 @@ public final class MobCaptureRecorder
     public boolean recordsSounds()
     {
         return this.recordSounds;
+    }
+
+    /** Sets who receives the sounds of the captured entities as they are recorded. */
+    public void setSoundSink(Consumer<RecordedSound> sink)
+    {
+        this.soundSink = sink;
     }
 
     public boolean isEmpty()
@@ -259,6 +270,11 @@ public final class MobCaptureRecorder
         this.playerModelForms = setup.playerModelForms;
         this.recordSounds = setup.recordSounds;
 
+        if (this.recordSounds)
+        {
+            this.soundDetector.start();
+        }
+
         CaptureConditions area = setup.area(player.getX(), player.getY(), player.getZ());
         boolean any = false;
 
@@ -298,7 +314,14 @@ public final class MobCaptureRecorder
     {
         ClientWorld world = MinecraftClient.getInstance().world;
 
-        if (film == null || world == null || tick < 0 || (this.sessions.isEmpty() && this.conversions.isEmpty()))
+        if (film == null || world == null || tick < 0)
+        {
+            return;
+        }
+
+        this.collectSounds(tick, world);
+
+        if (this.sessions.isEmpty() && this.conversions.isEmpty())
         {
             return;
         }
@@ -400,6 +423,47 @@ public final class MobCaptureRecorder
         if (changed)
         {
             refreshFilmUi(film);
+        }
+    }
+
+    /** Gives each sound heard in the last tick to the captured entity that made it, once, with the tick it was recorded at. */
+    private void collectSounds(int tick, ClientWorld world)
+    {
+        if (!this.recordSounds)
+        {
+            return;
+        }
+
+        List<MobSoundDetector.Heard> heard = this.soundDetector.drain();
+
+        if (heard.isEmpty() || this.soundSink == null)
+        {
+            return;
+        }
+
+        List<SoundOwners.Candidate> candidates = new ArrayList<>();
+
+        for (CaptureSession session : this.sessions.view())
+        {
+            Entity entity = this.sessions.isCaptured(session.entityId) ? world.getEntityById(session.entityId) : null;
+
+            if (entity != null)
+            {
+                candidates.add(new SoundOwners.Candidate(entity.getId(), entity.getX(), entity.getY(), entity.getZ()));
+            }
+        }
+
+        ClientPlayerEntity self = MinecraftClient.getInstance().player;
+        SoundOwners.Candidate rival = self == null ? null : new SoundOwners.Candidate(-1, self.getX(), self.getY(), self.getZ());
+
+        for (MobSoundDetector.Heard sound : heard)
+        {
+            int owner = this.sessions.isCaptured(sound.followedEntityId()) ? sound.followedEntityId() : SoundOwners.nearest(sound.x(), sound.y(), sound.z(), candidates, rival);
+
+            if (owner >= 0 && this.soundDedup.accept(tick, owner, sound.soundId()))
+            {
+                this.soundSink.accept(new RecordedSound(owner, tick, sound.soundId(), sound.category(), sound.x(), sound.y(), sound.z(), sound.volume(), sound.pitch(), sound.seed()));
+            }
         }
     }
 
@@ -526,6 +590,8 @@ public final class MobCaptureRecorder
         this.playerNametags = false;
         this.playerModelForms = false;
         this.recordSounds = false;
+        this.soundDetector.stop();
+        this.soundDedup.clear();
     }
 
     private boolean canCapture(Entity target)

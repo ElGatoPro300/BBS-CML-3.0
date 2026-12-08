@@ -16,6 +16,13 @@ public final class MobSoundFilter
         return soundId != null && !soundId.isEmpty() && !isFootstep(soundId);
     }
 
+    /** Whether a sound category (the name of the enum) can hold the sound of an entity: not the blocks, the music, the weather or the voices. */
+    public static boolean isEntityCategory(String category)
+    {
+        return category != null && !category.equals("BLOCKS") && !category.equals("MUSIC") && !category.equals("RECORDS")
+            && !category.equals("WEATHER") && !category.equals("MASTER") && !category.equals("VOICE");
+    }
+
     public static boolean isFootstep(String soundId)
     {
         String path = soundId.indexOf(':') >= 0 ? soundId.substring(soundId.indexOf(':') + 1) : soundId;
