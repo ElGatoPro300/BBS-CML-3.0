@@ -13,6 +13,7 @@ import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.WaterCreatureEntity;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.passive.AxolotlEntity;
@@ -38,6 +39,10 @@ public final class MobAnimationRenderScope implements AutoCloseable
             case "mob_attack_progress" -> entity instanceof LivingEntity && !(entity instanceof PlayerAnimationEntity)
                 && MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?> renderer
                 && renderer.getModel() instanceof BipedEntityModel;
+            case "mob_on_fire", "mob_frozen", "mob_sneaking" -> true;
+            case "mob_hurt", "mob_death_time", "mob_swimming" -> entity instanceof LivingEntity;
+            case "mob_charged" -> entity instanceof CreeperEntity;
+            case "mob_aggressive" -> entity instanceof MobEntity;
             case "mob_baby" -> entity instanceof PassiveEntity || entity instanceof ZombieEntity;
             case "mob_sitting" -> entity instanceof TameableEntity;
             case "mob_sheared", "mob_eating_progress" -> entity instanceof SheepEntity;
