@@ -36,7 +36,6 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
@@ -277,8 +276,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             CustomVertexConsumerProvider.hijackVertexFormat(hook);
         }
 
-        /* A framebuffer form being filled, and the atlas of the blocks has PBR: the blocks are drawn with the program of the model, which writes the attachments (see FramebufferEmission). As with an
-         * effect, the vertices carry the shade of their faces already, so the program does not apply its diffuse a second time */
+        /* A framebuffer form being filled, and the atlas of the blocks has PBR: the blocks are drawn with the program of the model, which writes the attachments (see FramebufferEmission). Its diffuse
+         * shades the faces, like the entity layers do */
         boolean pbr = effect == null && hook == null && !picking && FramebufferEmission.filling();
 
         if (pbr)
@@ -292,7 +291,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                     RenderSystem.enableBlend();
                     RenderSystem.setShader(BBSShaders::getModel);
                     FramebufferEmission.prepareMeshProgram(model);
-                    FramebufferEmission.setNoDiffuse(model, true);
+                    FramebufferEmission.setNoDiffuse(model, false);
                     FramebufferEmission.onProgram(model);
                 }
                 else if (RenderSystem.getShader() != null)
@@ -304,13 +303,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             });
         }
 
-        GlUniform diffuse = effect == null ? null : effect.getUniform("NoDiffuse");
-
-        if (diffuse != null)
-        {
-            diffuse.set(1F);
-        }
-
         try
         {
             this.baked.render(stack.peek(), consumers, illumination, (effectGain == 1F ? shade : MobPackColorPass.unitOf(shade, effectGain)).getARGBColor(), picking, active, filter);
@@ -318,21 +310,11 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
         finally
         {
-            if (diffuse != null)
-            {
-                diffuse.set(0F);
-            }
-
             FramebufferEmission.afterDraw();
 
             if (effectGain != 1F)
             {
                 RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-            }
-
-            if (pbr)
-            {
-                FramebufferEmission.setNoDiffuse(BBSShaders.getModel(), false);
             }
 
             if (effect != null || hook != null || pbr)
