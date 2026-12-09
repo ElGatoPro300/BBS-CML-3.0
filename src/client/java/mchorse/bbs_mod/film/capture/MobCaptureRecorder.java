@@ -28,6 +28,9 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.Box;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -49,6 +52,8 @@ import java.util.UUID;
  */
 public final class MobCaptureRecorder
 {
+    private static final Logger LOGGER = LoggerFactory.getLogger(MobCaptureRecorder.class);
+
     private final CaptureSessions sessions = new CaptureSessions();
     private final ConversionTracker conversions = new ConversionTracker();
     /** The mobs the server said are turning into another one: their removal is not a plain vanish. */
@@ -64,6 +69,11 @@ public final class MobCaptureRecorder
     private boolean recordSounds;
     /** Whether the links to the recording player were cleared from where this take starts. */
     private boolean playerMountCleared;
+    /** What became of the sounds heard in this take, for the log. */
+    private int soundsHeard;
+    private int soundsRecorded;
+    private int soundsWithoutOwner;
+    private int soundsRepeated;
     /** Every replay this take captured, also the ones whose mob is gone, to thin them when the take ends. */
     private final Set<Replay> capturedReplays = Collections.newSetFromMap(new IdentityHashMap<>());
     private final MobSoundDetector soundDetector = new MobSoundDetector();
@@ -172,6 +182,8 @@ public final class MobCaptureRecorder
     {
         if (film == null || tick < 0 || !this.canCapture(target))
         {
+            LOGGER.info("Mob capture skipped {} (#{}): {}", target == null ? "null" : target.getType().getUntranslatedName(), target == null ? -1 : target.getId(), film == null || tick < 0 ? "no film or negative tick" : "it cannot be captured (already captured, a player, an actor or the player that records)");
+
             return false;
         }
 
@@ -308,6 +320,8 @@ public final class MobCaptureRecorder
                 any |= this.capture(film, tick, entity, false, null, setup.vanillaPlaybackEntityIds.contains(entity.getId()));
             }
         }
+
+        LOGGER.info("Mob capture started: {} entities picked, {} replays captured, {} sessions", setup.selectedEntityIds.size(), this.capturedReplays.size(), this.sessions.list().size());
 
         if (any)
         {
@@ -454,7 +468,9 @@ public final class MobCaptureRecorder
             return;
         }
 
-        List<SoundOwners.Candidate> candidates = new ArrayList<>();
+        /* The sounds of players are the ones of the PLAYERS category; the player that records is never a candidate, so its own are never a mob's */
+        List<SoundOwners.Candidate> mobs = new ArrayList<>();
+        List<SoundOwners.Candidate> players = new ArrayList<>();
 
         for (CaptureSession session : this.sessions.view())
         {
@@ -462,19 +478,28 @@ public final class MobCaptureRecorder
 
             if (entity != null)
             {
-                candidates.add(new SoundOwners.Candidate(entity.getId(), entity.getX(), entity.getY(), entity.getZ()));
+                (session.playerEntity ? players : mobs).add(new SoundOwners.Candidate(entity.getId(), entity.getX(), entity.getY(), entity.getZ()));
             }
         }
 
-        ClientPlayerEntity self = MinecraftClient.getInstance().player;
-        SoundOwners.Candidate rival = self == null ? null : new SoundOwners.Candidate(-1, self.getX(), self.getY(), self.getZ());
-
         for (MobSoundDetector.Heard sound : heard)
         {
-            int owner = this.sessions.isCaptured(sound.followedEntityId()) ? sound.followedEntityId() : SoundOwners.nearest(sound.x(), sound.y(), sound.z(), candidates, rival);
+            this.soundsHeard += 1;
 
-            if (owner >= 0 && this.soundDedup.accept(tick, owner, sound.soundId()))
+            boolean playerSound = sound.category().equals("PLAYERS");
+            int owner = this.sessions.isCaptured(sound.followedEntityId()) ? sound.followedEntityId() : SoundOwners.nearest(sound.x(), sound.y(), sound.z(), playerSound ? players : mobs, null);
+
+            if (owner < 0)
             {
+                this.soundsWithoutOwner += 1;
+            }
+            else if (!this.soundDedup.accept(tick, owner, sound.soundId()))
+            {
+                this.soundsRepeated += 1;
+            }
+            else
+            {
+                this.soundsRecorded += 1;
                 this.addSoundClip(film, new RecordedSound(owner, tick, sound.soundId(), sound.category(), sound.x(), sound.y(), sound.z(), sound.volume(), sound.pitch(), sound.seed()));
             }
         }
@@ -490,6 +515,12 @@ public final class MobCaptureRecorder
 
         if (vehicle != null)
         {
+            /* What a captured entity rides is part of the scene too (a mob in a boat): it is captured with it */
+            if (this.sessions.replayIndexFor(vehicle.getId()) < 0)
+            {
+                this.capture(film, tick, vehicle, true, null, false);
+            }
+
             this.linkRider(replays, this.sessions.replayIndexFor(vehicle.getId()), session.replayIndex, tick);
         }
     }
@@ -642,6 +673,9 @@ public final class MobCaptureRecorder
     {
         if (film != null)
         {
+            LOGGER.info("Mob capture finished: {} replays captured, {} still followed; sounds heard {}, recorded {}, without a captured owner {}, repeated {}, not an entity sound {}",
+                this.capturedReplays.size(), this.sessions.list().size(), this.soundsHeard, this.soundsRecorded, this.soundsWithoutOwner, this.soundsRepeated, this.soundDetector.filteredCount());
+
             for (CaptureSession session : this.sessions.list())
             {
                 if (session.replayIndex >= 0 && session.replayIndex < film.replays.getList().size() && session.timeline.phase() == DeathTimeline.Phase.DYING)
@@ -699,6 +733,10 @@ public final class MobCaptureRecorder
         this.playerModelForms = false;
         this.recordSounds = false;
         this.playerMountCleared = false;
+        this.soundsHeard = 0;
+        this.soundsRecorded = 0;
+        this.soundsWithoutOwner = 0;
+        this.soundsRepeated = 0;
         this.soundDetector.stop();
         this.soundDedup.clear();
     }

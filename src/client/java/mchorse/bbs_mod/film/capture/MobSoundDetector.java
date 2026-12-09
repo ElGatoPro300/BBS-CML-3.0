@@ -34,6 +34,8 @@ final class MobSoundDetector implements SoundInstanceListener
 
     private final List<Heard> heard = new ArrayList<>();
     private boolean listening;
+    /** How many sounds the game played that were not taken as the sound of an entity (interface sounds, loops, steps, other categories). */
+    private int filtered;
 
     void start()
     {
@@ -53,6 +55,12 @@ final class MobSoundDetector implements SoundInstanceListener
         }
 
         this.heard.clear();
+        this.filtered = 0;
+    }
+
+    int filteredCount()
+    {
+        return this.filtered;
     }
 
     /** What was heard since the last call. */
@@ -79,12 +87,16 @@ final class MobSoundDetector implements SoundInstanceListener
         /* What a clip of the film plays is not something an entity did */
         if (ClientSoundBridge.isPlaying())
         {
+            this.filtered += 1;
+
             return;
         }
 
         /* Interface sounds and loops (a minecart) are not what an entity says */
         if (sound.isRelative() || sound.isRepeatable() || !MobSoundFilter.shouldRecord(id) || !MobSoundFilter.isEntityCategory(category))
         {
+            this.filtered += 1;
+
             return;
         }
 
