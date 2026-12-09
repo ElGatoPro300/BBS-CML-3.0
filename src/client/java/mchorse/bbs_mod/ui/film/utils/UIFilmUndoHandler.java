@@ -174,7 +174,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
 
             UIFilmPanel panel = (UIFilmPanel) this.uiElement;
 
-            if (panel.getData() != null && panel.getData().getEditBinding() == null)
+            if (panel.getData() != null && panel.getData().getEditBinding() == null && ClientNetwork.isIsBBSModOnServer())
             {
                 for (BaseValue syncData : this.syncData)
                 {

@@ -1,6 +1,6 @@
 # BBS CML 3.0 addon API
 
-The API version is **3**. Existing version-1 and version-2 entrypoints and registration methods remain available. New facilities are additive. API version describes the supported contracts here; it does not promise compatibility with arbitrary internal classes across BBS or Minecraft releases.
+The API version is **1** (BBS CML 3.0 pre-release baseline). API version describes the supported contracts here; it does not promise compatibility with arbitrary internal classes across BBS or Minecraft releases.
 
 ## Quick start
 
@@ -32,7 +32,7 @@ public class MyAddon implements BBSAddonMod
     @Override
     public int requiredApiVersion()
     {
-        return 2;
+        return 1;
     }
 
     @Subscribe
@@ -179,9 +179,9 @@ Client-only `ClientVanillaAccess` provides the client and optional player/world/
 
 Custom Values and replay channels travel through existing BBS film/form serialization when those data are synchronized. For addon-specific gameplay messages, use Fabric's typed payload registration/receivers on both sides and your own namespace. BBS does not need a second packet bus or a conflicting set of numeric packet IDs. Keep permissions and authoritative changes on the server. Define installation requirements through Fabric metadata rather than assuming another player's client has the addon.
 
-## Render, editor and settings hooks (API 3)
+## Render, editor and settings hooks
 
-These hooks let a rendering or editor addon work without mixins into BBS. Return `requiredApiVersion()` of 3 to fail with a clear message on an older BBS.
+These hooks let a rendering or editor addon work without mixins into BBS.
 
 **Form drawing.** `FormRenderEvents.BEFORE/AFTER` run around every form BBS draws. BBS restores the depth state (test, function, write mask) and the culling after the `BEFORE` and the `AFTER` listeners, so a listener that flushes a vertex consumer (vanilla render layers end with the depth test off) no longer makes the next form drawn without a render layer — a billboard, a video, a framebuffer — show through the world. Nothing is restored, and nothing is queried, for an event with no listener.
 
@@ -198,6 +198,20 @@ These hooks let a rendering or editor addon work without mixins into BBS. Return
 **Soft transparency.** `SoftTransparencyEvents.DEFER` lets a listener forbid holding draws back right now (an addon's own shadow bake must get them at once). `SUBMIT` wraps a held draw, to carry the state of its submission to the moment it runs; BBS's own scopes wrap what the listeners return. `ENTRY_DRAW` runs right before a held draw, after BBS set its matrices, fog, depth and blending.
 
 **Settings panel.** `SettingsBuilder.category(id, icon)` gives a category of an addon's settings its own icon. `SettingsPanelEvents.BEFORE_OPTIONS/AFTER_OPTIONS` run around the building of the options of a category, with the settings owner, the category, the option list (its first child is the header), the lower-case filter and a refresh callback. Check the owner's id: category ids are only unique within one owner. Labels must use translation keys, as everywhere else.
+
+## Multiplayer, commands and morph transports
+
+These hooks let addons integrate cleanly with BBS's unified `/bbs` command tree, collaborative permissions, per-server local mode, and external morph synchronization (such as friend-to-friend relays on servers without BBS).
+
+- **Unified `/bbs` commands (`RegisterBBSCommandsEvent`)**: Posted on `BBSMod.events` during command registration. Call `event.register(CommandManager.literal("my_addon")...)` to mount your subcommand tree under `/bbs`. Built-in categories (`morph`, `film`, `world`, `collab`, `system`) are reserved and rejected with a warning.
+- **Server morph facade (`ServerMorphApi`)**: `ServerMorphApi.getMorph(player)` and `ServerMorphApi.setMorph(player, form)` read or update a player's morph on the server and broadcast it to tracking clients.
+- **Collaborative permissions & locks (`CollabApi`)**: Read-only server facade exposing `isPermissionsActive()`, `getPermissionLevel(player)`, `canEdit(player, BbsOpDomain)`, `canEditAsset(player, AssetLockType, id)`, and `canWriteFilm(player, filmId)`.
+- **Client session state (`ClientSessionApi`, `ClientSessionChangedEvent`)**: Query `ClientSessionApi.getMode()` (`DISCONNECTED`, `SINGLEPLAYER`, `BBS_SERVER`, `LOCAL_VANILLA_SERVER`) and `ClientSessionApi.getServerStorageKey()`. Subscribe to `ClientSessionChangedEvent` on `BBSMod.events` to react to world joins, BBS handshakes, and disconnects.
+- **Client morphs & external transports (`ClientMorphApi`, `RegisterMorphTransportsEvent`, `MorphTransport`)**:
+  - `ClientMorphApi.setLocalMorph(player, form)` applies a visual-only morph locally on any client-side `PlayerEntity` without sending network packets.
+  - Subscribe to `RegisterMorphTransportsEvent` on `BBSMod.events` to register a `MorphTransport`. When the player is connected to a server without BBS (`LOCAL_VANILLA_SERVER`), BBS invokes `onLocalMorphChanged(uuid, form)` and `onLocalFormTrigger(uuid, triggerId, type)` instead of sending unregistered `bbs:*` packets to the server.
+
+For server-side plugins (Paper, Spigot, Velocity) that do not run on Fabric, see [PROTOCOL.md](PROTOCOL.md) for the `bbs:*` `CustomPayload` wire specification.
 
 ## Experimental document ownership and delegated scalar edits
 

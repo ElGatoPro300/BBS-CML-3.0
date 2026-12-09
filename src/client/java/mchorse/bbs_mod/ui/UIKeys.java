@@ -2039,6 +2039,8 @@ public class UIKeys
     public static final IKey OPEN_TITLE = L10n.lang("bbs.ui.open.title");
     public static final IKey OPEN_UP = L10n.lang("bbs.ui.open.up");
     public static final IKey MENU_BBS = L10n.lang("bbs.ui.menu.bbs");
+    public static final IKey MENU_LOCAL_SERVER = L10n.lang("bbs.ui.menu.local_server");
+    public static final IKey MENU_LOCAL_SERVER_TOOLTIP = L10n.lang("bbs.ui.menu.local_server_tooltip");
     public static final IKey MENU_EDIT = L10n.lang("bbs.ui.menu.edit");
     public static final IKey MENU_FILE = L10n.lang("bbs.ui.menu.file");
     public static final IKey MENU_HELP = L10n.lang("bbs.ui.menu.help");
