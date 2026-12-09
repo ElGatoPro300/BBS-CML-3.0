@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /** One captured entity: which replay it feeds and what is known about it. Plain data, no game classes. */
@@ -22,6 +24,8 @@ public final class CaptureSession
     public Boolean lastParticles;
 
     public boolean tracksSnowTrail;
+    /** The snow layers already written by the trail, by block position. */
+    public final Map<Long, Integer> snowLayers = new HashMap<>();
 
     public CaptureSession(int entityId, int replayIndex, boolean livingEntity)
     {

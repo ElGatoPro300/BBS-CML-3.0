@@ -20,6 +20,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -237,6 +238,7 @@ public final class MobCaptureRecorder
         CaptureSession session = new CaptureSession(target.getId(), index[0], target instanceof LivingEntity, target.getUuid(), player, player && this.playerNametags, player && this.playerModelForms);
 
         MobDeathCapture.samplePose(session.last, target);
+        session.tracksSnowTrail = target.getType() == EntityType.SNOW_GOLEM;
 
         if (target instanceof LivingEntity living)
         {
@@ -366,6 +368,11 @@ public final class MobCaptureRecorder
                     if (entity instanceof LivingEntity living)
                     {
                         MobDeathCapture.recordFire(replay, session, living, tick);
+
+                        if (session.tracksSnowTrail)
+                        {
+                            SnowTrailCapture.record(replay, session, living, tick, world);
+                        }
                     }
                 }
                 case DEATH_FRAME ->
