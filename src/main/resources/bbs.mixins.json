@@ -18,7 +18,8 @@
         "ServerPlayerEntityMixin",
         "LimbAnimatorAccessor",
         "LevelPropertiesAccessor",
-        "EntityMixin"
+        "EntityMixin",
+        "EntityStepSoundMixin"
     ],
     "injectors": {
         "defaultRequire": 1

@@ -231,7 +231,7 @@ public abstract class BaseFilmController
 
                 if (!this.isFirstPersonReplay(replay) && this.shouldEmitReplayMotionFx(entity))
                 {
-                    this.motionFx.emitStubMotionFx(replay, localTick, this.paused);
+                    this.motionFx.emitStubMotionFx(replay, localTick, entity, this.paused);
                 }
 
                 if (this.shouldEmitReplayMotionFx(entity))
