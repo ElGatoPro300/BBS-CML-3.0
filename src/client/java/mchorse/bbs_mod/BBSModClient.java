@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.api.AddonContext;
 import mchorse.bbs_mod.api.adapter.AddonLoader;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -84,6 +85,7 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.Window;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.entry.RegistryEntry;
 
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -461,6 +463,11 @@ public class BBSModClient implements ClientModInitializer
         TextureTweenManager.initialize();
         framebuffers = new FramebufferManager();
         sounds = new SoundManager(provider);
+
+        /* The game plays a positioned sound with a seed in a client world only for the local player */
+        ClientSoundBridge.setPlayer((world, event, category, x, y, z, volume, pitch, seed) ->
+            world.playSound(MinecraftClient.getInstance().player, x, y, z, RegistryEntry.of(event), category, volume, pitch, seed));
+
         videos = new VideoManager();
         fonts = new BBSFontManager();
         l10n = new L10n();

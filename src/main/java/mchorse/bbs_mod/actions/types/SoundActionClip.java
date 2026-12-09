@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.actions.types;
 
+import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueLong;
@@ -15,6 +17,13 @@ import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
+import net.minecraft.world.World;
+
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 public final class SoundActionClip extends ActionClip
 {
@@ -25,6 +34,15 @@ public final class SoundActionClip extends ActionClip
     public final ValueFloat pitch = new ValueFloat("pitch", 1F, 0F, 4F);
     public final ValueLong seed = new ValueLong("seed", 0L);
 
+    /** What each entity already played at the tick the film is parked on, so a parked playhead does not repeat a sound. */
+    private static final Map<IEntity, Played> CLIENT_PLAYED = new WeakHashMap<>();
+
+    private static final class Played
+    {
+        int tick = Integer.MIN_VALUE;
+        final Set<SoundActionClip> clips = Collections.newSetFromMap(new IdentityHashMap<>());
+    }
+
     public SoundActionClip()
     {
         this.add(this.sound);
@@ -33,6 +51,60 @@ public final class SoundActionClip extends ActionClip
         this.add(this.volume);
         this.add(this.pitch);
         this.add(this.seed);
+    }
+
+    /** Forgets what the entity played when the film leaves the tick, so coming back plays it again. */
+    public static void noteClientFilmTick(IEntity entity, int tick)
+    {
+        Played played = CLIENT_PLAYED.get(entity);
+
+        if (played != null && played.tick != tick)
+        {
+            CLIENT_PLAYED.remove(entity);
+        }
+    }
+
+    /** The sound also plays on the client, for the replays the server does not play (the ones that are not actors). */
+    @Override
+    public boolean isClient()
+    {
+        return true;
+    }
+
+    @Override
+    protected void applyClientAction(IEntity entity, Film film, Replay replay, int tick)
+    {
+        World world = entity.getWorld();
+        Identifier id = Identifier.tryParse(this.sound.get());
+
+        /* Actors are played by the server, which plays the sound for everybody */
+        if (world == null || !world.isClient() || id == null || replay.actor.get() || replay.fp.get())
+        {
+            return;
+        }
+
+        Played played = CLIENT_PLAYED.computeIfAbsent(entity, (key) -> new Played());
+
+        if (played.tick != tick)
+        {
+            played.tick = tick;
+            played.clips.clear();
+        }
+
+        if (!played.clips.add(this))
+        {
+            return;
+        }
+
+        try
+        {
+            Point point = this.position.get();
+
+            /* The same seed picks the same variant of the sound as it did when it was recorded */
+            ClientSoundBridge.play(world, id, SoundCategory.valueOf(this.category.get()), point.x, point.y, point.z, this.volume.get(), this.pitch.get(), this.seed.get());
+        }
+        catch (IllegalArgumentException exception)
+        {}
     }
 
     @Override

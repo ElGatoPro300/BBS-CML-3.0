@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.replays;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.actions.types.ActionClip;
+import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.actions.types.SwipeActionClip;
 import mchorse.bbs_mod.actions.types.item.InventoryActionClip;
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
@@ -350,6 +351,7 @@ public class Replay extends ValueGroup
         tick = this.getTick(tick);
 
         SwipeActionClip.noteClientFilmTick(entity, tick);
+        SoundActionClip.noteClientFilmTick(entity, tick);
 
         List<Clip> clips = this.getEventClips(tick);
 
