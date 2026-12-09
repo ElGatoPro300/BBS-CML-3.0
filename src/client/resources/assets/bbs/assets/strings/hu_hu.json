@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "Tömörítve",
     "bbs.config.replays.compacted_options.default": "Alapértelmezett",
     "bbs.config.replays.compacted_options.separated": "Elválasztva",
+    "bbs.config.replays.mob_step_sounds": "Mobformák lépéshangjai",
+    "bbs.config.replays.mob_step_sounds-comment": "A mobformák a saját mobjuk lépéshangjával járnak; kapcsold ki a blokktól függő játékoslépések használatához",
     "bbs.config.replays.replay_fp_bobbing_frequency": "Első személyű imbolygás gyakorisága",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "Az első személyű visszajátszás során a nézet és a kéz imbolygásának sebességét skálázza (az 1 megfelel a vanilla Minecraftnak)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "Első személyű imbolygás erőssége",

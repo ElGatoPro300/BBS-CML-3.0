@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "Dipadatkan",
     "bbs.config.replays.compacted_options.default": "Bawaan",
     "bbs.config.replays.compacted_options.separated": "Terpisah",
+    "bbs.config.replays.mob_step_sounds": "Suara langkah bentuk mob",
+    "bbs.config.replays.mob_step_sounds-comment": "Bentuk mob berjalan dengan suara langkah mob-nya; matikan untuk memakai langkah pemain yang bergantung pada blok",
     "bbs.config.replays.replay_fp_bobbing_frequency": "Frekuensi goyangan orang pertama",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "Menskalakan kecepatan goyangan pandangan dan tangan saat memutar replay dari sudut pandang orang pertama (1 sama dengan Minecraft vanilla)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "Intensitas goyangan orang pertama",

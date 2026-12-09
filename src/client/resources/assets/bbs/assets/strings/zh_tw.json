@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "壓實",
     "bbs.config.replays.compacted_options.default": "預設",
     "bbs.config.replays.compacted_options.separated": "分開",
+    "bbs.config.replays.mob_step_sounds": "生物形態腳步聲",
+    "bbs.config.replays.mob_step_sounds-comment": "生物形態行走時使用該生物的腳步聲；關閉後使用隨方塊變化的玩家腳步聲",
     "bbs.config.replays.replay_fp_bobbing_frequency": "第一人稱晃動頻率",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "縮放第一人稱回放時視角與手部晃動的速度（1 與原版 Minecraft 相同）",
     "bbs.config.replays.replay_fp_bobbing_intensity": "第一人稱晃動強度",

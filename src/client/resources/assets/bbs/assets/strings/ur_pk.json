@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "کمپیکٹڈ",
     "bbs.config.replays.compacted_options.default": "طے شدہ",
     "bbs.config.replays.compacted_options.separated": "الگ",
+    "bbs.config.replays.mob_step_sounds": "ماب فارمز کے قدموں کی آوازیں",
+    "bbs.config.replays.mob_step_sounds-comment": "ماب فارمز اپنے ماب کے قدموں کی آواز کے ساتھ چلتے ہیں؛ بلاک پر منحصر کھلاڑی کے قدموں کی آواز استعمال کرنے کے لیے اسے بند کریں",
     "bbs.config.replays.replay_fp_bobbing_frequency": "فرسٹ پرسن ہلنے کی رفتار",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "فرسٹ پرسن ری پلے چلاتے وقت منظر اور ہاتھ کے ہلنے کی رفتار کو ایڈجسٹ کرتا ہے (1 اصل مائن کرافٹ کے برابر ہے)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "فرسٹ پرسن ہلنے کی شدت",

@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "Compactado",
     "bbs.config.replays.compacted_options.default": "Padrão",
     "bbs.config.replays.compacted_options.separated": "Separado",
+    "bbs.config.replays.mob_step_sounds": "Sons de passos de formas de mob",
+    "bbs.config.replays.mob_step_sounds-comment": "As formas de mob andam com os sons de passos do seu mob; desative para usar os passos de jogador, que dependem do bloco",
     "bbs.config.replays.replay_fp_bobbing_frequency": "Frequência do balanço em primeira pessoa",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "Escala a velocidade do balanço da visão e da mão ao reproduzir um replay em primeira pessoa (1 equivale ao Minecraft vanilla)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "Intensidade do balanço em primeira pessoa",

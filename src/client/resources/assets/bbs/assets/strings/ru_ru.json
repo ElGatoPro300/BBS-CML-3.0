@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "Компактно",
     "bbs.config.replays.compacted_options.default": "По умолчанию",
     "bbs.config.replays.compacted_options.separated": "Раздельно",
+    "bbs.config.replays.mob_step_sounds": "Звуки шагов форм мобов",
+    "bbs.config.replays.mob_step_sounds-comment": "Формы мобов ходят со звуками шагов своего моба; отключите, чтобы использовать шаги игрока, зависящие от блока",
     "bbs.config.replays.replay_fp_bobbing_frequency": "Частота покачивания от первого лица",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "Масштабирует скорость покачивания вида и руки при воспроизведении записи от первого лица (1 соответствует ванильному Minecraft)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "Интенсивность покачивания от первого лица",

@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "Verdichtet",
     "bbs.config.replays.compacted_options.default": "Standard",
     "bbs.config.replays.compacted_options.separated": "Getrennt",
+    "bbs.config.replays.mob_step_sounds": "Schrittgeräusche von Mob-Formen",
+    "bbs.config.replays.mob_step_sounds-comment": "Mob-Formen laufen mit den Schrittgeräuschen ihres Mobs; deaktiviere dies, um die vom Block abhängigen Spielerschritte zu verwenden",
     "bbs.config.replays.replay_fp_bobbing_frequency": "Frequenz des Wippens in der Ego-Perspektive",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "Skaliert die Geschwindigkeit des Ansichts- und Handwippens bei der Wiedergabe einer Aufnahme in der Ego-Perspektive (1 entspricht Vanilla-Minecraft)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "Intensität des Wippens in der Ego-Perspektive",

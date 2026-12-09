@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "فشرده شده",
     "bbs.config.replays.compacted_options.default": "پیش‌فرض",
     "bbs.config.replays.compacted_options.separated": "جدا شده",
+    "bbs.config.replays.mob_step_sounds": "صدای قدم فرم‌های ماب",
+    "bbs.config.replays.mob_step_sounds-comment": "فرم‌های ماب با صدای قدم ماب خود راه می‌روند؛ برای استفاده از صدای قدم بازیکن که به بلوک بستگی دارد، آن را خاموش کنید",
     "bbs.config.replays.replay_fp_bobbing_frequency": "بسامد تکان دید اول‌شخص",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "سرعت تکان دید و دست را هنگام پخش بازپخش در دید اول‌شخص مقیاس می‌دهد (مقدار ۱ با ماینکرافت اصلی برابر است)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "شدت تکان دید اول‌شخص",

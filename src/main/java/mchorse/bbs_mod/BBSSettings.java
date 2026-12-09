@@ -306,6 +306,8 @@ public class BBSSettings {
 	public static ValueBoolean replaySprintParticles;
 	/** Replays emit step sounds while driven by replay data. */
 	public static ValueBoolean replayStepSound;
+	/** Mob forms step with the sounds of their mob instead of the ones of the block. */
+	public static ValueBoolean mobStepSounds;
 	/** Scales the amplitude of the first person view and hand bobbing during replay playback; 1 is vanilla. */
 	public static ValueFloat replayFpBobbingIntensity;
 	/** Scales the speed of the first person view and hand bobbing during replay playback; 1 is vanilla. */
@@ -947,6 +949,7 @@ public class BBSSettings {
 		replayMarkedBonesOnly = builder.getBoolean("replay_marked_bones_only", false);
 		replaySprintParticles = builder.getBoolean("replay_sprint_particles", true);
 		replayStepSound = builder.getBoolean("replay_step_sound", true);
+		mobStepSounds = builder.getBoolean("mob_step_sounds", true);
 		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
 		replayFpBobbingFrequency = builder.getFloat("replay_fp_bobbing_frequency", 1F, 0F, 3F);
 

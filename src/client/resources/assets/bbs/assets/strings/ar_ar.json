@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "مضغوط",
     "bbs.config.replays.compacted_options.default": "الافتراضي",
     "bbs.config.replays.compacted_options.separated": "منفصل",
+    "bbs.config.replays.mob_step_sounds": "أصوات خطوات أشكال الكائنات",
+    "bbs.config.replays.mob_step_sounds-comment": "تمشي أشكال الكائنات بأصوات خطوات كائنها؛ عطّل هذا لاستخدام خطوات اللاعب التي تعتمد على المكعب",
     "bbs.config.replays.replay_fp_bobbing_frequency": "تردد اهتزاز منظور الشخص الأول",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "يضبط سرعة اهتزاز المنظور واليد أثناء تشغيل إعادة التشغيل بمنظور الشخص الأول (القيمة 1 تطابق ماينكرافت الأصلية)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "شدة اهتزاز منظور الشخص الأول",

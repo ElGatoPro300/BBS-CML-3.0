@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "מקוצר",
     "bbs.config.replays.compacted_options.default": "ברירת מחדל",
     "bbs.config.replays.compacted_options.separated": "מופרד",
+    "bbs.config.replays.mob_step_sounds": "צלילי צעדים של צורות מוב",
+    "bbs.config.replays.mob_step_sounds-comment": "צורות מוב הולכות עם צלילי הצעדים של המוב שלהן; כבו כדי להשתמש בצעדי השחקן, התלויים בבלוק",
     "bbs.config.replays.replay_fp_bobbing_frequency": "תדירות התנודה בגוף ראשון",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "מכוון את מהירות התנודה של התצוגה והיד בעת ניגון שידור חוזר בגוף ראשון (1 שווה ל-Minecraft המקורי)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "עוצמת התנודה בגוף ראשון",

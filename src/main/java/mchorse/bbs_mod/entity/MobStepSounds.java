@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.entity;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 
@@ -59,11 +60,11 @@ public final class MobStepSounds
     /**
      * The sounds of one step at the given place, for a caller that plays them its own way.
      *
-     * @return null when the form has no mob to ask
+     * @return null when the form has no mob to ask, or the setting asks for the steps of the block
      */
     public List<IStepSoundSource.Step> capture(World world, Form form, double x, double y, double z, BlockPos pos, BlockState state)
     {
-        if (!(form instanceof MobForm mobForm))
+        if (!BBSSettings.mobStepSounds.get() || !(form instanceof MobForm mobForm))
         {
             return null;
         }

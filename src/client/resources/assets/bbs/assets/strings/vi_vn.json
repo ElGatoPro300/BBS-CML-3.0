@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "nén",
     "bbs.config.replays.compacted_options.default": "Mặc định",
     "bbs.config.replays.compacted_options.separated": "Tách biệt",
+    "bbs.config.replays.mob_step_sounds": "Tiếng bước chân của dạng mob",
+    "bbs.config.replays.mob_step_sounds-comment": "Các dạng mob đi với tiếng bước chân của mob đó; tắt để dùng tiếng bước chân của người chơi, tùy theo khối",
     "bbs.config.replays.replay_fp_bobbing_frequency": "Tần số lắc ở góc nhìn thứ nhất",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "Điều chỉnh tốc độ lắc của tầm nhìn và bàn tay khi phát bản phát lại ở góc nhìn thứ nhất (1 tương đương Minecraft gốc)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "Cường độ lắc ở góc nhìn thứ nhất",

@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "อัดแน่น",
     "bbs.config.replays.compacted_options.default": "ค่าเริ่มต้น",
     "bbs.config.replays.compacted_options.separated": "แยกจากกัน",
+    "bbs.config.replays.mob_step_sounds": "เสียงฝีเท้าของฟอร์มม็อบ",
+    "bbs.config.replays.mob_step_sounds-comment": "ฟอร์มม็อบเดินด้วยเสียงฝีเท้าของม็อบนั้น ปิดเพื่อใช้เสียงฝีเท้าของผู้เล่นซึ่งขึ้นอยู่กับบล็อก",
     "bbs.config.replays.replay_fp_bobbing_frequency": "ความถี่ของการโยกในมุมมองบุคคลที่หนึ่ง",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "ปรับความเร็วการโยกของมุมมองและมือเมื่อเล่นรีเพลย์ในมุมมองบุคคลที่หนึ่ง (1 เท่ากับ Minecraft ต้นฉบับ)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "ความแรงของการโยกในมุมมองบุคคลที่หนึ่ง",

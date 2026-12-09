@@ -699,6 +699,8 @@
     "bbs.config.replays.compacted_options.compacted": "압축됨",
     "bbs.config.replays.compacted_options.default": "기본값",
     "bbs.config.replays.compacted_options.separated": "분리됨",
+    "bbs.config.replays.mob_step_sounds": "몹 폼 발소리",
+    "bbs.config.replays.mob_step_sounds-comment": "몹 폼이 해당 몹의 발소리로 걷습니다. 끄면 블록에 따라 달라지는 플레이어 발소리를 사용합니다",
     "bbs.config.replays.replay_fp_bobbing_frequency": "1인칭 흔들림 빈도",
     "bbs.config.replays.replay_fp_bobbing_frequency-comment": "1인칭 리플레이 재생 시 시야와 손의 흔들림 속도를 조절합니다 (1은 바닐라 마인크래프트와 같습니다)",
     "bbs.config.replays.replay_fp_bobbing_intensity": "1인칭 흔들림 강도",

@@ -134,7 +134,7 @@ public final class SettingsOrganization
                 "replay_hud", "replay_hud_position", "replay_hud_display_name", "compacted_options"
             )),
             new Subcategory("effects", UIKeys.CONFIG_SUB_REPLAYS_EFFECTS, List.of(
-                "replay_sprint_particles", "replay_step_sound",
+                "replay_sprint_particles", "replay_step_sound", "mob_step_sounds",
                 "replay_fp_bobbing_intensity", "replay_fp_bobbing_frequency"
             ))
         )),
