@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Warna bayangan",
     "bbs.ui.forms.editors.label.shadow_offset": "Offset bayangan",
     "bbs.ui.forms.editors.label.title": "Label",
+    "bbs.ui.forms.editors.mob.aggressive": "Agresif (tangan terangkat)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Animasi manual",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Progres serangan",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Bayi",

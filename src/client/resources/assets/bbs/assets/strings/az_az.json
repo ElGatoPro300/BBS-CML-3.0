@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Kölgə rəngi",
     "bbs.ui.forms.editors.label.shadow_offset": "Kölgə ofseti",
     "bbs.ui.forms.editors.label.title": "Etiket seçimləri",
+    "bbs.ui.forms.editors.mob.aggressive": "Aqressiv (qollar yuxarıda)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Əl ilə animasiya",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Hücumun gedişi",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Bala",

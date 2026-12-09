@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Couleur de l'ombre",
     "bbs.ui.forms.editors.label.shadow_offset": "Décalage de l'ombre",
     "bbs.ui.forms.editors.label.title": "Options du texte",
+    "bbs.ui.forms.editors.mob.aggressive": "Agressif (bras levés)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Animation manuelle",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Progression de l’attaque",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Bébé",

@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "رنگ سایه",
     "bbs.ui.forms.editors.label.shadow_offset": "موقعیت سایه",
     "bbs.ui.forms.editors.label.title": "گزینه‌های برچسب",
+    "bbs.ui.forms.editors.mob.aggressive": "تهاجمی (دست‌ها بالا)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "پویانمایی دستی",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "پیشرفت حمله",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "بچه",

@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "سائے کا رنگ",
     "bbs.ui.forms.editors.label.shadow_offset": "سائے کا اوف سیٹ",
     "bbs.ui.forms.editors.label.title": "لیبل کے اختیارات",
+    "bbs.ui.forms.editors.mob.aggressive": "جارحانہ (بازو اٹھے ہوئے)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "دستی اینیمیشن",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "حملے کی پیش رفت",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "بچہ",

@@ -751,6 +751,7 @@ public final class MobCaptureRecorder
                 this.sessions.rebind(session, player.getId());
                 session.timeline.respawned();
                 session.lastFire = null;
+                session.lastAggressive = null;
                 MobDeathCapture.samplePose(session.last, player);
                 MobDeathCapture.revive(replay, tick);
                 this.record(replay, player, tick);

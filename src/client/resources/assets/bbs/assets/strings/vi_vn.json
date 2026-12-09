@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Màu bóng",
     "bbs.ui.forms.editors.label.shadow_offset": "Độ lệch bóng",
     "bbs.ui.forms.editors.label.title": "Tùy chọn nhãn",
+    "bbs.ui.forms.editors.mob.aggressive": "Hung hăng (giơ tay)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Hoạt ảnh thủ công",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Tiến trình tấn công",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Con non",

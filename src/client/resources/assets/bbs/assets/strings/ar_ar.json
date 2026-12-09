@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "لون الظل",
     "bbs.ui.forms.editors.label.shadow_offset": "إزاحة الظل",
     "bbs.ui.forms.editors.label.title": "خيارات التسمية",
+    "bbs.ui.forms.editors.mob.aggressive": "عدواني (الذراعان مرفوعتان)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "تحريك يدوي",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "تقدم الهجوم",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "صغير",

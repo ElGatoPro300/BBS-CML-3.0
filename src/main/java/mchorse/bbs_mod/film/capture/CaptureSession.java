@@ -21,6 +21,8 @@ public final class CaptureSession
 
     /** Last fire and particle state written, so only changes are recorded; null until the first one. */
     public Boolean lastFire;
+    /** Whether the mob was in its aggressive stance when it was last written, null before the first look. */
+    public Boolean lastAggressive;
     public Boolean lastParticles;
 
     public boolean tracksSnowTrail;

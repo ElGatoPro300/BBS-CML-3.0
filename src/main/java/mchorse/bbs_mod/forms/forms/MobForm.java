@@ -45,6 +45,8 @@ public class MobForm extends Form implements IPosedForm
     public final ValueBoolean mobOnFire = new ValueBoolean("mob_on_fire", false);
     public final ValueFloat mobFrozen = new ValueFloat("mob_frozen", 0F, 0F, 1F);
     public final ValueBoolean mobHurt = new ValueBoolean("mob_hurt", false);
+    /** The aggressive stance of a mob that has a target (a zombie holds its arms up); the capture records it. */
+    public final ValueBoolean mobAggressive = new ValueBoolean("mob_aggressive", false);
     /** How far the death animation of the mob has gone, in ticks (0 is alive, 20 is lying down); the capture records it. */
     public final ValueFloat mobDeathTime = new ValueFloat("mob_death_time", 0F, 0F, 20F);
     public final ValueBoolean mobSneaking = new ValueBoolean("mob_sneaking", false);
@@ -90,6 +92,7 @@ public class MobForm extends Form implements IPosedForm
         this.add(this.mobOnFire);
         this.add(this.mobFrozen);
         this.add(this.mobHurt);
+        this.add(this.mobAggressive);
         this.add(this.mobDeathTime);
         this.add(this.mobSneaking);
         this.add(this.mobSwimming);

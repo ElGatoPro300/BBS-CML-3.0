@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Kolor cienia",
     "bbs.ui.forms.editors.label.shadow_offset": "Odchylenie cienia",
     "bbs.ui.forms.editors.label.title": "Opcje napisu",
+    "bbs.ui.forms.editors.mob.aggressive": "Agresywny (ręce uniesione)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Animacja ręczna",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Postęp ataku",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Młode",

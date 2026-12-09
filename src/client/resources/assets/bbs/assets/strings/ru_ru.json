@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Цвет тени",
     "bbs.ui.forms.editors.label.shadow_offset": "Смещение тени",
     "bbs.ui.forms.editors.label.title": "Настройки текста",
+    "bbs.ui.forms.editors.mob.aggressive": "Агрессия (руки подняты)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Ручная анимация",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Прогресс атаки",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Детёныш",

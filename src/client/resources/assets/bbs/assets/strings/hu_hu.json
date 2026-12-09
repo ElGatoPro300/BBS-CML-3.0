@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Árnyék szín",
     "bbs.ui.forms.editors.label.shadow_offset": "Árnyék eltolás",
     "bbs.ui.forms.editors.label.title": "Címke opciók",
+    "bbs.ui.forms.editors.mob.aggressive": "Agresszív (felemelt karok)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Kézi animáció",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Támadás előrehaladása",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Kölyök",

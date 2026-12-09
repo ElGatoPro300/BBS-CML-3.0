@@ -13,6 +13,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -136,6 +137,8 @@ final class MobDeathCapture
     /** Fire is a property of the form: only its changes are written. */
     static void recordFire(Replay replay, CaptureSession session, LivingEntity living, int tick)
     {
+        recordStance(replay, session, living, tick);
+
         boolean fire = living.getFireTicks() > 0;
 
         if (session.lastFire == null || session.lastFire.booleanValue() != fire)
@@ -143,6 +146,25 @@ final class MobDeathCapture
             ReplayPropertyWriter.insertIfChanged(replay, ON_FIRE, tick, fire);
             session.lastFire = fire;
         }
+    }
+
+    /** The aggressive stance (a zombie with a target holds its arms up) is a property of the form: only its changes are written. */
+    private static void recordStance(Replay replay, CaptureSession session, LivingEntity living, int tick)
+    {
+        if (!(living instanceof MobEntity mob))
+        {
+            return;
+        }
+
+        boolean aggressive = mob.isAttacking();
+        boolean before = session.lastAggressive != null && session.lastAggressive.booleanValue();
+
+        if (aggressive != before)
+        {
+            ReplayPropertyWriter.insert(replay, "mob_aggressive", tick, aggressive);
+        }
+
+        session.lastAggressive = aggressive;
     }
 
     static void samplePose(PoseState pose, Entity entity)

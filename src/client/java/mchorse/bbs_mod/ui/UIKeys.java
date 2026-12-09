@@ -1180,6 +1180,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MOB_ON_FIRE = L10n.lang("bbs.ui.forms.editors.mob.on_fire");
     public static final IKey FORMS_EDITORS_MOB_FROZEN = L10n.lang("bbs.ui.forms.editors.mob.frozen");
     public static final IKey FORMS_EDITORS_MOB_HURT = L10n.lang("bbs.ui.forms.editors.mob.hurt");
+    public static final IKey FORMS_EDITORS_MOB_AGGRESSIVE = L10n.lang("bbs.ui.forms.editors.mob.aggressive");
     public static final IKey FORMS_EDITORS_MOB_SNEAKING = L10n.lang("bbs.ui.forms.editors.mob.sneaking");
     public static final IKey FORMS_EDITORS_MOB_SWIMMING = L10n.lang("bbs.ui.forms.editors.mob.swimming");
     public static final IKey FORMS_EDITORS_MOB_CHARGED = L10n.lang("bbs.ui.forms.editors.mob.charged");

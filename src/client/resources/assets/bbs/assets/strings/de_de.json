@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Schattenfarbe",
     "bbs.ui.forms.editors.label.shadow_offset": "Schatten Versatz",
     "bbs.ui.forms.editors.label.title": "Text Optionen",
+    "bbs.ui.forms.editors.mob.aggressive": "Aggressiv (Arme gehoben)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Manuelle Animation",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Angriffsfortschritt",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Jungtier",

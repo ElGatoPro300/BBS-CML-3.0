@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "阴影颜色",
     "bbs.ui.forms.editors.label.shadow_offset": "阴影偏移",
     "bbs.ui.forms.editors.label.title": "文字标签选项",
+    "bbs.ui.forms.editors.mob.aggressive": "攻击姿态（举起手臂）",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "手动动画",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "攻击进度",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "幼体",

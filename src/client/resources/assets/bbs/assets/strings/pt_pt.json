@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Cor da sombra",
     "bbs.ui.forms.editors.label.shadow_offset": "Desvio da sombra",
     "bbs.ui.forms.editors.label.title": "Opções do rótulo",
+    "bbs.ui.forms.editors.mob.aggressive": "Agressivo (braços levantados)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Animação manual",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Progresso do ataque",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Cria",

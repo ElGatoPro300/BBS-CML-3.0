@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "צבע צל",
     "bbs.ui.forms.editors.label.shadow_offset": "היסט צל",
     "bbs.ui.forms.editors.label.title": "אפשרויות תווית",
+    "bbs.ui.forms.editors.mob.aggressive": "תוקפני (ידיים מורמות)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "הנפשה ידנית",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "התקדמות התקיפה",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "גור",

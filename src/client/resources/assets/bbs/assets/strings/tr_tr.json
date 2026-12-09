@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Gölge rengi",
     "bbs.ui.forms.editors.label.shadow_offset": "Gölge ötelemesi",
     "bbs.ui.forms.editors.label.title": "Etiket seçenekleri",
+    "bbs.ui.forms.editors.mob.aggressive": "Saldırgan (kollar kalkık)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Elle animasyon",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Saldırı ilerlemesi",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Yavru",

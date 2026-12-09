@@ -13,6 +13,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.ShulkerEntity;
 import net.minecraft.entity.passive.CatEntity;
 import net.minecraft.entity.passive.SheepEntity;
@@ -34,6 +35,7 @@ public final class MobVisualStateApplier
         boolean onFire,
         float frozen,
         boolean hurt,
+        boolean aggressive,
         float deathTime,
         boolean sneaking,
         float swimming,
@@ -53,6 +55,7 @@ public final class MobVisualStateApplier
                 form.mobOnFire.get(),
                 form.mobFrozen.get(),
                 form.mobHurt.get(),
+                form.mobAggressive.get(),
                 form.mobDeathTime.get(),
                 form.mobSneaking.get(),
                 form.mobSwimming.get(),
@@ -140,6 +143,14 @@ public final class MobVisualStateApplier
 
             restore.add(() -> living.hurtTime = prevHurt);
             living.hurtTime = 10;
+        }
+
+        if (state.aggressive() && living instanceof MobEntity mob)
+        {
+            boolean prevAggressive = mob.isAttacking();
+
+            restore.add(() -> mob.setAttacking(prevAggressive));
+            mob.setAttacking(true);
         }
 
         if (state.deathTime() > 0F)

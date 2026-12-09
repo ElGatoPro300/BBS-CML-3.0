@@ -2280,6 +2280,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "Shadow color",
     "bbs.ui.forms.editors.label.shadow_offset": "Shadow offset",
     "bbs.ui.forms.editors.label.title": "Label options",
+    "bbs.ui.forms.editors.mob.aggressive": "Aggressive (arms raised)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "Manual animation",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "Attack progress",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "Baby",

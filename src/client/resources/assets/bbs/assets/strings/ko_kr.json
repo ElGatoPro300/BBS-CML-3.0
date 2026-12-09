@@ -2276,6 +2276,7 @@
     "bbs.ui.forms.editors.label.shadow_color": "그림자 색상",
     "bbs.ui.forms.editors.label.shadow_offset": "그림자 오프셋",
     "bbs.ui.forms.editors.label.title": "라벨 옵션",
+    "bbs.ui.forms.editors.mob.aggressive": "공격 태세 (팔 올림)",
     "bbs.ui.forms.editors.mob.animation.mob_animation_enabled": "수동 애니메이션",
     "bbs.ui.forms.editors.mob.animation.mob_attack_progress": "공격 진행도",
     "bbs.ui.forms.editors.mob.animation.mob_baby": "새끼",
