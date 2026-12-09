@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Uniquement pour les replays d’acteur. Sert de valeur par défaut à la piste Invulnérable quand elle n’a aucune image clé ; les images clés de cette piste la remplacent.",
     "bbs.ui.forms.editors.general.hitbox": "Boîte de collision",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hauteur des yeux de la boite de collision",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Ajuster au mob vanilla",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Règle la largeur, la hauteur, le multiplicateur d'accroupissement et la hauteur des yeux sur ceux du mob",
     "bbs.ui.forms.editors.general.hitbox_height": "Hauteur de la boîte de collision",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Multiplication de la boite de colision (sneak)",
     "bbs.ui.forms.editors.general.hitbox_width": "Largeur de la boite de collision (et profondeur)",

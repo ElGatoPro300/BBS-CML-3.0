@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Tylko dla powtórek aktora. Używane jako wartość domyślna ścieżki Nietykalny, gdy nie ma ona klatek kluczowych; klatki kluczowe tej ścieżki mają pierwszeństwo.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Wysokość hitboxa oczu",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Dopasuj do moba z vanilli",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Ustawia szerokość, wysokość, mnożnik skradania i wysokość oczu takie jak u moba",
     "bbs.ui.forms.editors.general.hitbox_height": "Wysokość hitboxa",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Mnożnik hitboxa skradania ",
     "bbs.ui.forms.editors.general.hitbox_width": "Szerokość hitboxa (i głębokość)",

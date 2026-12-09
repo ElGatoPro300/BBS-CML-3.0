@@ -55,6 +55,7 @@ import mchorse.bbs_mod.utils.pose.PoseTransform;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
@@ -394,7 +395,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             {
                 VertexConsumerProvider uiConsumers = MobDefaultTextureResolver.filterProvider(consumers, customTexture, only);
 
-                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, MobVisualStateApplier.deathDelta(MobVisualStateApplier.Snapshot.of(this.form), context.getTransition()), stack, uiConsumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
+                this.withoutHitbox(() -> MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, MobVisualStateApplier.deathDelta(MobVisualStateApplier.Snapshot.of(this.form), context.getTransition()), stack, uiConsumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE));
                 consumers.draw();
             }
             finally
@@ -414,8 +415,38 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
     }
 
+    /** For editor previews and thumbnails: the hitbox of the game (F3 + B) belongs to the world, not to the mob drawn there. */
+    private void withoutHitbox(Runnable draw)
+    {
+        EntityRenderDispatcher dispatcher = MinecraftClient.getInstance().getEntityRenderDispatcher();
+        boolean hitboxes = dispatcher.shouldRenderHitboxes();
+
+        dispatcher.setRenderHitboxes(false);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            dispatcher.setRenderHitboxes(hitboxes);
+        }
+    }
+
     @Override
     protected void render3D(FormRenderingContext context)
+    {
+        if (context.modelRenderer)
+        {
+            this.withoutHitbox(() -> this.render3DMob(context));
+        }
+        else
+        {
+            this.render3DMob(context);
+        }
+    }
+
+    private void render3DMob(FormRenderingContext context)
     {
         if (context.maskPass)
         {

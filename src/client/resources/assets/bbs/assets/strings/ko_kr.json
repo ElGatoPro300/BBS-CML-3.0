@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "액터 리플레이 전용입니다. 무적 트랙에 키프레임이 없을 때 기본값으로 사용되며, 해당 트랙의 키프레임이 이 값보다 우선합니다.",
     "bbs.ui.forms.editors.general.hitbox": "히트박스",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "히트박스 눈높이",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "바닐라 몹 크기에 맞추기",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "너비, 높이, 웅크리기 배수, 눈높이를 해당 몹의 값으로 설정합니다",
     "bbs.ui.forms.editors.general.hitbox_height": "히트박스 높이",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "히트박스 잠행 배율",
     "bbs.ui.forms.editors.general.hitbox_width": "히트박스 너비 (및 깊이)",

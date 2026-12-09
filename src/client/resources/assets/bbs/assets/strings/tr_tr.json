@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Yalnızca aktör kayıtları için. Yaralanmaz izinde anahtar kare yokken varsayılan değer olarak kullanılır; o izdeki anahtar kareler bunu geçersiz kılar.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hitbox göz hizası",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Vanilla mob boyutuna uydur",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Genişlik, yükseklik, eğilme çarpanı ve göz yüksekliğini mobunkilerle aynı yapar",
     "bbs.ui.forms.editors.general.hitbox_height": "Hitbox yüksekliği",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Hitbox eğilme çarpanı",
     "bbs.ui.forms.editors.general.hitbox_width": "Hitbox genişliği (ve derinliği)",

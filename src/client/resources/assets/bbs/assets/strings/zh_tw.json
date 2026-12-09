@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "僅用於角色回放。當「無敵」軌道沒有關鍵影格時作為其預設值；該軌道上的關鍵影格優先生效。",
     "bbs.ui.forms.editors.general.hitbox": "碰撞箱",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "碰撞箱眼睛高度",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "符合原版生物尺寸",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "將寬度、高度、潛行倍率和眼睛高度設為該生物的數值",
     "bbs.ui.forms.editors.general.hitbox_height": "碰撞箱高度",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "碰撞箱潛行倍率",
     "bbs.ui.forms.editors.general.hitbox_width": "碰撞箱寬度（和深度）",

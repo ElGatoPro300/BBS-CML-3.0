@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "لإعادات تشغيل الممثل فقط. تُستخدم كقيمة افتراضية لمسار \"منيع ضد الضرر\" عندما لا يحتوي على إطارات رئيسية؛ وتتجاوزها الإطارات الرئيسية في ذلك المسار.",
     "bbs.ui.forms.editors.general.hitbox": "صندوق الاصطدام",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "ارتفاع عين صندوق الاصطدام",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "ملاءمة حجم الكائن الأصلي",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "يضبط العرض والارتفاع ومضاعف التسلل وارتفاع العينين على قيم الكائن",
     "bbs.ui.forms.editors.general.hitbox_height": "ارتفاع صندوق الاصطدام",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "مضاعف التسلل لصندوق الاصطدام",
     "bbs.ui.forms.editors.general.hitbox_width": "عرض صندوق الاصطدام (والعمق)",

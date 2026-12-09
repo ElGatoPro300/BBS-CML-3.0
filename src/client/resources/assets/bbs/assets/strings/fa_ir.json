@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "فقط برای بازپخش‌های بازیگر. وقتی مسیر «آسیب‌ناپذیر» کلیدفریمی ندارد، به‌عنوان مقدار پیش‌فرض آن استفاده می‌شود؛ کلیدفریم‌های آن مسیر بر این مقدار اولویت دارند.",
     "bbs.ui.forms.editors.general.hitbox": "هیت‌باکس",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "ارتفاع چشم هیت‌باکس",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "تطبیق با اندازهٔ ماب وانیلا",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "عرض، ارتفاع، ضریب خم‌شدن و ارتفاع چشم را برابر با مقادیر ماب قرار می‌دهد",
     "bbs.ui.forms.editors.general.hitbox_height": "ارتفاع هیت‌باکس",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "ضریب خم شدن هیت‌باکس",
     "bbs.ui.forms.editors.general.hitbox_width": "عرض (و عمق) هیت‌باکس",

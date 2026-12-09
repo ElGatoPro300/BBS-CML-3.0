@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Nur für Schauspieler-Aufnahmen. Dient als Standardwert der Spur „Unverwundbar“, wenn sie keine Keyframes hat; Keyframes dieser Spur haben Vorrang.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hitbox Augenhöhe",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "An Vanilla-Mob anpassen",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Setzt Breite, Höhe, Schleich-Multiplikator und Augenhöhe auf die Werte des Mobs",
     "bbs.ui.forms.editors.general.hitbox_height": "Hitbox Höhe",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Hitbox Schleich-Multiplikator",
     "bbs.ui.forms.editors.general.hitbox_width": "Hitbox Breite (und Tiefe)",

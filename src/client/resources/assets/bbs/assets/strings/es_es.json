@@ -2222,6 +2222,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Solo para replays de actor. Se usa como valor por defecto de la pista Invulnerable cuando no tiene keyframes; los keyframes de esa pista lo sustituyen.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox (Caja de Colisiones)",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Altura de los ojos de la hitbox",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Ajustar al mob vanilla",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Pone el ancho, la altura, el multiplicador al agacharse y la altura de los ojos iguales a los del mob",
     "bbs.ui.forms.editors.general.hitbox_height": "Altura de la hitbox",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Multiplicador de la hitbox al agacharse",
     "bbs.ui.forms.editors.general.hitbox_width": "Ancho (y profundidad) de la hitbox",

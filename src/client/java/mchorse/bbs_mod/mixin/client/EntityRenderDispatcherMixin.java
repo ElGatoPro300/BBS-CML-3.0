@@ -82,6 +82,12 @@ public class EntityRenderDispatcherMixin
     )
     private static void bbs$keepHitboxAxes(MatrixStack matrices, VertexConsumer vertices, Entity entity, float tickDelta, float red, float green, float blue, Operation<Void> original)
     {
+        /* The box of the entity of the world is the real one, the mob of its form would only add a second one */
+        if (MobMotionSync.standsForWorldEntity(entity))
+        {
+            return;
+        }
+
         Quaternionf turn = matrices.peek().getPositionMatrix().getNormalizedRotation(new Quaternionf());
         float angle = (float) Math.atan2(2D * (turn.w * turn.y + turn.x * turn.z), 1D - 2D * (turn.y * turn.y + turn.z * turn.z));
 

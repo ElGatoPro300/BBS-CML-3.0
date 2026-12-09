@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Apenas para replays de ator. Usada como predefinição da pista Invulnerável quando não tem quadros-chave; os quadros-chave dessa pista têm prioridade.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Altura dos olhos na Hitbox",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Ajustar ao mob vanilla",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Define a largura, a altura, o multiplicador ao agachar e a altura dos olhos iguais aos do mob",
     "bbs.ui.forms.editors.general.hitbox_height": "Altura da hitbox",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Multiplicador da Hitbox",
     "bbs.ui.forms.editors.general.hitbox_width": "Largura (e profundidade) da hitbox",

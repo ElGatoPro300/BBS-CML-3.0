@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "לשידורים חוזרים של שחקן בלבד. משמש כברירת מחדל של המסלול \"בלתי פגיע\" כשאין בו מסגרות מפתח; מסגרות מפתח במסלול זה גוברות עליו.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "גובה עיניים של Hitbox",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "התאמה לגודל המוב המקורי",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "מגדיר את הרוחב, הגובה, מכפיל ההתכופפות וגובה העיניים לפי אלה של המוב",
     "bbs.ui.forms.editors.general.hitbox_height": "גובה Hitbox",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "מכפיל התגנבות של Hitbox",
     "bbs.ui.forms.editors.general.hitbox_width": "רוחב (ועומק) של Hitbox",

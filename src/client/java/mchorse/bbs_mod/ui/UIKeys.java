@@ -1111,6 +1111,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_GENERAL_DISPLAY = L10n.lang("bbs.ui.forms.editors.general.display");
     public static final IKey FORMS_EDITORS_GENERAL_HITBOX = L10n.lang("bbs.ui.forms.editors.general.hitbox");
     public static final IKey FORMS_EDITORS_GENERAL_HITBOX_EYE_HEIGHT = L10n.lang("bbs.ui.forms.editors.general.hitbox_eye_height");
+    public static final IKey FORMS_EDITORS_GENERAL_HITBOX_FIT_MOB = L10n.lang("bbs.ui.forms.editors.general.hitbox_fit_mob");
+    public static final IKey FORMS_EDITORS_GENERAL_HITBOX_FIT_MOB_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_HITBOX_HEIGHT = L10n.lang("bbs.ui.forms.editors.general.hitbox_height");
     public static final IKey FORMS_EDITORS_GENERAL_HITBOX_SNEAK_MULTIPLIER = L10n.lang("bbs.ui.forms.editors.general.hitbox_sneak_multiplier");
     public static final IKey FORMS_EDITORS_GENERAL_HITBOX_WIDTH = L10n.lang("bbs.ui.forms.editors.general.hitbox_width");

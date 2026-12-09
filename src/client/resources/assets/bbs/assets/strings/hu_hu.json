@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Csak színész-visszajátszásokhoz. A Sebezhetetlen sáv alapértéke, ha annak nincsenek kulcskockái; a sáv kulcskockái felülírják.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hitbox szemmagasság",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Igazítás a vanilla mobhoz",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "A szélességet, magasságot, lopakodási szorzót és szemmagasságot a mobéra állítja",
     "bbs.ui.forms.editors.general.hitbox_height": "Hitbox magassága",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Hitbox lopakodó szorzó",
     "bbs.ui.forms.editors.general.hitbox_width": "Hitbox szélessége (és mélysége)",

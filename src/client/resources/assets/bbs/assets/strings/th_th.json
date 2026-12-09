@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "ใช้กับรีเพลย์นักแสดงเท่านั้น ใช้เป็นค่าเริ่มต้นของแทร็กคงกระพันเมื่อแทร็กนั้นไม่มีคีย์เฟรม โดยคีย์เฟรมของแทร็กนั้นจะมีผลก่อน",
     "bbs.ui.forms.editors.general.hitbox": "ฮิตบ็อกซ์",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "ความสูงจากสายตาของฮิตบ็อกซ์",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "ปรับให้เท่าม็อบวานิลลา",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "ตั้งความกว้าง ความสูง ตัวคูณขณะย่อ และความสูงดวงตาให้เท่ากับของม็อบ",
     "bbs.ui.forms.editors.general.hitbox_height": "ความสูงของฮิตบ็อกซ์",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "ตัวคูณ hitbox ขณะย่อง",
     "bbs.ui.forms.editors.general.hitbox_width": "ความกว้างของ hitbox (และความลึก)",

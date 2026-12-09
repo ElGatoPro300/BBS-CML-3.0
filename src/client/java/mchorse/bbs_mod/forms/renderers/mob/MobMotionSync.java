@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
@@ -203,6 +204,14 @@ public final class MobMotionSync
     /** The entity of the replay that each mob is drawn for, to read the yaws it recorded for the line of sight of the hitbox view. */
     /* Weak values: the entity of the replay reaches the mob through its form, and a strong value would keep the mob (the key) alive */
     private static final Map<Entity, WeakReference<IEntity>> SOURCES = new WeakHashMap<>();
+
+    /** Whether the mob is drawn in place of an entity of the world, such as a morphed player or an actor, which has a hitbox of its own. */
+    public static boolean standsForWorldEntity(Entity mob)
+    {
+        WeakReference<IEntity> reference = SOURCES.get(mob);
+
+        return reference != null && reference.get() instanceof MCEntity;
+    }
 
     /** The recorded yaw and head yaw of the mob between the last two ticks, like the game does for an entity, or null. */
     public static float[] lookYaw(Entity mob, float tickDelta)

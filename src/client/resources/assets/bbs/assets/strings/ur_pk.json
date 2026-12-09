@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "صرف اداکار ری پلے کے لیے۔ جب \"زخم ناپذیر\" ٹریک میں کی فریمز نہ ہوں تو یہ ڈیفالٹ کے طور پر استعمال ہوتی ہے؛ اس ٹریک کے کی فریمز اس پر فوقیت رکھتے ہیں۔",
     "bbs.ui.forms.editors.general.hitbox": "ہِٹ باکس",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "ہِٹ باکس آنکھ کی اونچائی",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "وینیلا ماب کے سائز کے مطابق کریں",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "چوڑائی، اونچائی، جھکنے کا ضارب اور آنکھوں کی اونچائی ماب کے برابر کرتا ہے",
     "bbs.ui.forms.editors.general.hitbox_height": "ہِٹ باکس کی اونچائی",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "ہِٹ باکس اسنیک ملٹی پلائر",
     "bbs.ui.forms.editors.general.hitbox_width": "ہِٹ باکس چوڑائی (اور گہرائی)",

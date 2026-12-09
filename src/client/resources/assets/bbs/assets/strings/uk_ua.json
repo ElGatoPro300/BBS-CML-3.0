@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Лише для записів-акторів. Використовується як значення за замовчуванням для доріжки «Невразливий», якщо на ній немає ключових кадрів; ключові кадри доріжки мають пріоритет.",
     "bbs.ui.forms.editors.general.hitbox": "Хітбокс",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Висота хітбоксу очей",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Підігнати під розмір моба",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Задає ширину, висоту, множник при присіданні та висоту очей як у моба",
     "bbs.ui.forms.editors.general.hitbox_height": "Висота хітбоксу",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Множник хітбоксу крадькома",
     "bbs.ui.forms.editors.general.hitbox_width": "Ширина та довжина хітбокса",

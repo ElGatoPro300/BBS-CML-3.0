@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Chỉ dành cho bản phát lại diễn viên. Dùng làm giá trị mặc định của track Miễn nhiễm sát thương khi track không có khung hình chính; khung hình chính của track đó sẽ được ưu tiên.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "chiều cao của mắt hitbox",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Khớp với mob vanilla",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Đặt chiều rộng, chiều cao, hệ số khi cúi và độ cao mắt bằng với mob đó",
     "bbs.ui.forms.editors.general.hitbox_height": "Chiều cao hitbox",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Hệ số hitbox khi rón rén",
     "bbs.ui.forms.editors.general.hitbox_width": "Chiều rộng (và độ sâu) của hitbox",

@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Только для записей-актёров. Используется как значение по умолчанию для дорожки «Неуязвимость», если на ней нет ключевых кадров; ключевые кадры дорожки имеют приоритет.",
     "bbs.ui.forms.editors.general.hitbox": "Хитбокс",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Множитель уровня глаз хитбокса",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Подогнать под размер моба",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Задаёт ширину, высоту, множитель при приседании и высоту глаз как у моба",
     "bbs.ui.forms.editors.general.hitbox_height": "Высота хитбокса",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Множитель хитбокса когда крадёшься",
     "bbs.ui.forms.editors.general.hitbox_width": "Ширина и длина хитбокса",

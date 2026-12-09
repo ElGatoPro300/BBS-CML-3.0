@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Hanya untuk replay aktor. Dipakai sebagai nilai bawaan trek Kebal saat tidak memiliki keyframe; keyframe pada trek itu menimpanya.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Tinggi mata hitbox",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Sesuaikan dengan mob vanilla",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Mengatur lebar, tinggi, pengali menyelinap, dan tinggi mata sesuai mob tersebut",
     "bbs.ui.forms.editors.general.hitbox_height": "Tinggi hitbox",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Pengali menyelinap hitbox",
     "bbs.ui.forms.editors.general.hitbox_width": "Lebar hitbox (dan kedalaman)",

@@ -2218,6 +2218,8 @@
     "bbs.ui.forms.editors.general.film_invulnerable-tooltip": "Yalnız aktyor qeydləri üçün. \"Zədələnməz\" izinin açar kadrları olmadıqda standart dəyər kimi istifadə olunur; həmin izdəki açar kadrlar bunu əvəz edir.",
     "bbs.ui.forms.editors.general.hitbox": "Hitbox",
     "bbs.ui.forms.editors.general.hitbox_eye_height": "Hitbox göz səviyyəsi",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob": "Vanilla mob ölçüsünə uyğunlaşdır",
+    "bbs.ui.forms.editors.general.hitbox_fit_mob-tooltip": "Eni, hündürlüyü, əyilmə əmsalını və göz hündürlüyünü mobunkulara bərabər edir",
     "bbs.ui.forms.editors.general.hitbox_height": "Hitbox hündürlüyü",
     "bbs.ui.forms.editors.general.hitbox_sneak_multiplier": "Hitbox əyilmə çarpanı",
     "bbs.ui.forms.editors.general.hitbox_width": "Hitbox genişliyi (və dərinliyi)",
