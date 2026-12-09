@@ -2,6 +2,8 @@ package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.actions.types.SoundActionClip;
+import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -32,7 +34,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 /**
  * Turns the mobs around a take into replays while a film is being recorded, and records them
@@ -59,8 +60,6 @@ public final class MobCaptureRecorder
     private boolean recordSounds;
     private final MobSoundDetector soundDetector = new MobSoundDetector();
     private final SoundDedup soundDedup = new SoundDedup();
-    /** Where the sounds of the captured entities go (the clip maker); null while nothing listens. */
-    private Consumer<RecordedSound> soundSink;
 
     /** Whether the capture of mobs is on and a take of a film is running. */
     public static boolean isEnabled()
@@ -114,12 +113,6 @@ public final class MobCaptureRecorder
     public boolean recordsSounds()
     {
         return this.recordSounds;
-    }
-
-    /** Sets who receives the sounds of the captured entities as they are recorded. */
-    public void setSoundSink(Consumer<RecordedSound> sink)
-    {
-        this.soundSink = sink;
     }
 
     public boolean isEmpty()
@@ -319,7 +312,7 @@ public final class MobCaptureRecorder
             return;
         }
 
-        this.collectSounds(tick, world);
+        this.collectSounds(film, tick, world);
 
         if (this.sessions.isEmpty() && this.conversions.isEmpty())
         {
@@ -427,7 +420,7 @@ public final class MobCaptureRecorder
     }
 
     /** Gives each sound heard in the last tick to the captured entity that made it, once, with the tick it was recorded at. */
-    private void collectSounds(int tick, ClientWorld world)
+    private void collectSounds(Film film, int tick, ClientWorld world)
     {
         if (!this.recordSounds)
         {
@@ -436,7 +429,7 @@ public final class MobCaptureRecorder
 
         List<MobSoundDetector.Heard> heard = this.soundDetector.drain();
 
-        if (heard.isEmpty() || this.soundSink == null)
+        if (heard.isEmpty())
         {
             return;
         }
@@ -462,9 +455,35 @@ public final class MobCaptureRecorder
 
             if (owner >= 0 && this.soundDedup.accept(tick, owner, sound.soundId()))
             {
-                this.soundSink.accept(new RecordedSound(owner, tick, sound.soundId(), sound.category(), sound.x(), sound.y(), sound.z(), sound.volume(), sound.pitch(), sound.seed()));
+                this.addSoundClip(film, new RecordedSound(owner, tick, sound.soundId(), sound.category(), sound.x(), sound.y(), sound.z(), sound.volume(), sound.pitch(), sound.seed()));
             }
         }
+    }
+
+    /** The sound becomes a clip on the replay of its entity, with the seed that keeps its variant. */
+    private void addSoundClip(Film film, RecordedSound sound)
+    {
+        int index = this.sessions.replayIndexFor(sound.entityId());
+
+        if (index < 0 || index >= film.replays.getList().size())
+        {
+            return;
+        }
+
+        BaseValue.edit(film.replays.getList().get(index).actions, (actions) ->
+        {
+            SoundActionClip clip = new SoundActionClip();
+
+            clip.tick.set(sound.tick());
+            clip.duration.set(1);
+            clip.sound.set(sound.soundId());
+            clip.category.set(sound.category());
+            clip.position.set(new Point(sound.x(), sound.y(), sound.z()));
+            clip.volume.set(sound.volume());
+            clip.pitch.set(sound.pitch());
+            clip.seed.set(sound.seed());
+            actions.addClip(clip);
+        });
     }
 
     /** A mob vanished in silence: if the server announced a conversion the successor is already awaited, else look around for it. */
