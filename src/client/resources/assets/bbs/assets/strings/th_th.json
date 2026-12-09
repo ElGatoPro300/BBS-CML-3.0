@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "ไฟล์",
     "bbs.ui.menu.help": "ช่วยเหลือ",
     "bbs.ui.menu.keybinds": "ปุ่มลัด",
+    "bbs.ui.menu.local_server": "โหมดโลคัล",
+    "bbs.ui.menu.local_server_tooltip": "เซิร์ฟเวอร์นี้ไม่ได้ติดตั้ง BBS ไว้ ภาพยนตร์จะถูกบันทึกไว้ในเครื่องสำหรับ %s",
     "bbs.ui.menu.new": "ใหม่",
     "bbs.ui.menu.open": "เปิด",
     "bbs.ui.menu.recent": "เปิดล่าสุด",

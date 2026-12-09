@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "File",
     "bbs.ui.menu.help": "Bantuan",
     "bbs.ui.menu.keybinds": "Pintasan Tombol",
+    "bbs.ui.menu.local_server": "Mode lokal",
+    "bbs.ui.menu.local_server_tooltip": "Server ini tidak memiliki BBS terpasang. Film disimpan secara lokal untuk %s.",
     "bbs.ui.menu.new": "Baru",
     "bbs.ui.menu.open": "Buka",
     "bbs.ui.menu.recent": "Buka yang terbaru",

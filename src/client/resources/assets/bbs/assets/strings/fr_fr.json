@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "Fichier",
     "bbs.ui.menu.help": "Aide",
     "bbs.ui.menu.keybinds": "Raccourcis",
+    "bbs.ui.menu.local_server": "Mode local",
+    "bbs.ui.menu.local_server_tooltip": "Ce serveur n'a pas BBS installé. Les films sont enregistrés localement pour %s.",
     "bbs.ui.menu.new": "Nouveau",
     "bbs.ui.menu.open": "Ouvrir",
     "bbs.ui.menu.recent": "Ouvrir récent",

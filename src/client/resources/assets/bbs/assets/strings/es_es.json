@@ -3833,6 +3833,8 @@
     "bbs.ui.menu.file": "Archivo",
     "bbs.ui.menu.help": "Ayuda",
     "bbs.ui.menu.keybinds": "Atajos de teclado",
+    "bbs.ui.menu.local_server": "Modo local",
+    "bbs.ui.menu.local_server_tooltip": "Este servidor no tiene BBS instalado. Los films se guardan localmente para %s.",
     "bbs.ui.menu.new": "Nuevo",
     "bbs.ui.menu.open": "Abrir",
     "bbs.ui.menu.recent": "Abrir reciente",

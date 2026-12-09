@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "Tệp",
     "bbs.ui.menu.help": "Trợ giúp",
     "bbs.ui.menu.keybinds": "Phím tắt",
+    "bbs.ui.menu.local_server": "Chế độ cục bộ",
+    "bbs.ui.menu.local_server_tooltip": "Máy chủ này chưa cài BBS. Phim được lưu cục bộ cho %s.",
     "bbs.ui.menu.new": "Mới",
     "bbs.ui.menu.open": "Mở",
     "bbs.ui.menu.recent": "Mở gần đây",

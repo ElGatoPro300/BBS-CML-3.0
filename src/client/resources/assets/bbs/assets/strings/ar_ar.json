@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "ملف",
     "bbs.ui.menu.help": "مساعدة",
     "bbs.ui.menu.keybinds": "اختصارات المفاتيح",
+    "bbs.ui.menu.local_server": "وضع محلي",
+    "bbs.ui.menu.local_server_tooltip": "هذا الخادم لا يحتوي على BBS مثبتًا. يتم حفظ الأفلام محليًا لـ %s.",
     "bbs.ui.menu.new": "جديد",
     "bbs.ui.menu.open": "فتح",
     "bbs.ui.menu.recent": "فتح الأخير",

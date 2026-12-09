@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "Fayl",
     "bbs.ui.menu.help": "Kömək edin",
     "bbs.ui.menu.keybinds": "Klaviatura bağları",
+    "bbs.ui.menu.local_server": "Yerli rejim",
+    "bbs.ui.menu.local_server_tooltip": "Bu serverdə BBS quraşdırılmayıb. Filmlər %s üçün yerli olaraq saxlanılır.",
     "bbs.ui.menu.new": "Yeni",
     "bbs.ui.menu.open": "Açıq",
     "bbs.ui.menu.recent": "Sonu açın",

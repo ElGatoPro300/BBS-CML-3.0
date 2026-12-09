@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "קובץ",
     "bbs.ui.menu.help": "עזרה",
     "bbs.ui.menu.keybinds": "Keybinds",
+    "bbs.ui.menu.local_server": "מצב מקומי",
+    "bbs.ui.menu.local_server_tooltip": "בשרת זה לא מותקן BBS. הסרטים נשמרים מקומית עבור %s.",
     "bbs.ui.menu.new": "חדש",
     "bbs.ui.menu.open": "פתוח",
     "bbs.ui.menu.recent": "פתח לאחרונה",

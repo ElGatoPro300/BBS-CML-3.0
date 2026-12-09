@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "فایل",
     "bbs.ui.menu.help": "کمک کنید",
     "bbs.ui.menu.keybinds": "کلیدهای",
+    "bbs.ui.menu.local_server": "حالت محلی",
+    "bbs.ui.menu.local_server_tooltip": "BBS روی این سرور نصب نیست. فیلم‌ها به صورت محلی برای %s ذخیره می‌شوند.",
     "bbs.ui.menu.new": "جدید",
     "bbs.ui.menu.open": "باز کنید",
     "bbs.ui.menu.recent": "اخیر را باز کنید",

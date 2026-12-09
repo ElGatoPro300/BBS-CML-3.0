@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "Plik",
     "bbs.ui.menu.help": "Pomoc",
     "bbs.ui.menu.keybinds": "Skróty klawiszowe",
+    "bbs.ui.menu.local_server": "Tryb lokalny",
+    "bbs.ui.menu.local_server_tooltip": "Ten serwer nie ma zainstalowanego BBS. Filmy są zapisywane lokalnie dla %s.",
     "bbs.ui.menu.new": "Nowy",
     "bbs.ui.menu.open": "Otwórz",
     "bbs.ui.menu.recent": "Ostatnio otwierane",

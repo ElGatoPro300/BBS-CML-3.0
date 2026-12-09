@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "Dosya",
     "bbs.ui.menu.help": "Yardım",
     "bbs.ui.menu.keybinds": "Kısayollar",
+    "bbs.ui.menu.local_server": "Yerel mod",
+    "bbs.ui.menu.local_server_tooltip": "Bu sunucuda BBS yüklü değil. Filmler %s için yerel olarak kaydedilir.",
     "bbs.ui.menu.new": "Yeni",
     "bbs.ui.menu.open": "Aç",
     "bbs.ui.menu.recent": "Son kullanılanları aç",

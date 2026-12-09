@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "파일",
     "bbs.ui.menu.help": "도움말",
     "bbs.ui.menu.keybinds": "단축키",
+    "bbs.ui.menu.local_server": "로컬 모드",
+    "bbs.ui.menu.local_server_tooltip": "이 서버에는 BBS가 설치되어 있지 않습니다. 필름은 %s용으로 로컬에 저장됩니다.",
     "bbs.ui.menu.new": "새로 만들기",
     "bbs.ui.menu.open": "열기",
     "bbs.ui.menu.recent": "최근 항목 열기",

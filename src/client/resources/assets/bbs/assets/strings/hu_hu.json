@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "Fájl",
     "bbs.ui.menu.help": "Súgó",
     "bbs.ui.menu.keybinds": "Gyorsbillentyűk",
+    "bbs.ui.menu.local_server": "Helyi mód",
+    "bbs.ui.menu.local_server_tooltip": "Ezen a szerveren nincs telepítve a BBS. A filmek helyileg mentődnek ehhez: %s.",
     "bbs.ui.menu.new": "Új",
     "bbs.ui.menu.open": "Megnyitás",
     "bbs.ui.menu.recent": "Legutóbbi megnyitása",

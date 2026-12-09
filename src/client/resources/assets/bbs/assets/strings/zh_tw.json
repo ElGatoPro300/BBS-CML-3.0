@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "檔案",
     "bbs.ui.menu.help": "說明",
     "bbs.ui.menu.keybinds": "快捷鍵",
+    "bbs.ui.menu.local_server": "本機模式",
+    "bbs.ui.menu.local_server_tooltip": "此伺服器未安裝 BBS。影片將以本機檔案儲存於 %s 目錄下。",
     "bbs.ui.menu.new": "新建",
     "bbs.ui.menu.open": "打開",
     "bbs.ui.menu.recent": "最近打開",

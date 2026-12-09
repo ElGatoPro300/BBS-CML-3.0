@@ -3829,6 +3829,8 @@
     "bbs.ui.menu.file": "Файл",
     "bbs.ui.menu.help": "Довідка",
     "bbs.ui.menu.keybinds": "Гарячі клавіші",
+    "bbs.ui.menu.local_server": "Локальний режим",
+    "bbs.ui.menu.local_server_tooltip": "На цьому сервері не встановлено BBS. Фільми зберігаються локально для %s.",
     "bbs.ui.menu.new": "Новий",
     "bbs.ui.menu.open": "Відкрити",
     "bbs.ui.menu.recent": "Відкрити нещодавні",
