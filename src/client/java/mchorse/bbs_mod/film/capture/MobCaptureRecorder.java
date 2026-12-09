@@ -31,9 +31,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.Box;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -55,7 +52,6 @@ import java.util.UUID;
  */
 public final class MobCaptureRecorder
 {
-    private static final Logger LOGGER = LoggerFactory.getLogger(MobCaptureRecorder.class);
     static final List<String> MOB_GROUPS = List.of(ReplayKeyframes.GROUP_POSITION, ReplayKeyframes.GROUP_ROTATION, ReplayKeyframes.GROUP_ACTIONS);
     /** How many ticks pass between two readings of the look (NBT) of a captured mob. */
     private static final int LOOK_INTERVAL = 20;
@@ -75,15 +71,6 @@ public final class MobCaptureRecorder
     private boolean recordSounds;
     /** Whether the links to the recording player were cleared from where this take starts. */
     private boolean playerMountCleared;
-    /** What became of the sounds heard in this take, for the log. */
-    private int soundsHeard;
-    private int soundsRecorded;
-    private int soundsWithoutOwner;
-    private int soundsRepeated;
-    /** Why the entities stopped being followed, for the log. */
-    private int endedInvalid;
-    private int endedMissing;
-    private int endedDead;
     /** Every replay this take captured, also the ones whose mob is gone, to thin them when the take ends. */
     private final Set<Replay> capturedReplays = Collections.newSetFromMap(new IdentityHashMap<>());
     private final MobSoundDetector soundDetector = new MobSoundDetector();
@@ -192,8 +179,6 @@ public final class MobCaptureRecorder
     {
         if (film == null || tick < 0 || !this.canCapture(target))
         {
-            LOGGER.info("Mob capture skipped {} (#{}): {}", target == null ? "null" : target.getType().getUntranslatedName(), target == null ? -1 : target.getId(), film == null || tick < 0 ? "no film or negative tick" : "it cannot be captured (already captured, a player, an actor or the player that records)");
-
             return false;
         }
 
@@ -331,8 +316,6 @@ public final class MobCaptureRecorder
             }
         }
 
-        LOGGER.info("Mob capture started: {} entities picked, {} replays captured, {} sessions", setup.selectedEntityIds.size(), this.capturedReplays.size(), this.sessions.list().size());
-
         if (any)
         {
             refreshFilmUi(film);
@@ -369,7 +352,6 @@ public final class MobCaptureRecorder
             {
                 iterator.remove();
                 this.sessions.forget(session.entityId);
-                this.endedInvalid += 1;
 
                 continue;
             }
@@ -421,7 +403,6 @@ public final class MobCaptureRecorder
                         MobDeathCapture.disappear(replay, tick, !session.playerEntity);
                         session.timeline.finishDeath();
                         this.sessions.forget(session.entityId);
-                        this.endedDead += 1;
 
                         /* A player comes back: its session waits for the respawn */
                         if (!session.playerEntity)
@@ -441,7 +422,6 @@ public final class MobCaptureRecorder
 
                     MobDeathCapture.disappear(replay, tick, false);
                     this.sessions.forget(session.entityId);
-                    this.endedMissing += 1;
 
                     if (step.action() != DeathTimeline.Action.PLAYER_GONE)
                     {
@@ -497,22 +477,11 @@ public final class MobCaptureRecorder
 
         for (MobSoundDetector.Heard sound : heard)
         {
-            this.soundsHeard += 1;
-
             boolean playerSound = sound.category().equals("PLAYERS");
             int owner = this.sessions.isCaptured(sound.followedEntityId()) ? sound.followedEntityId() : SoundOwners.nearest(sound.x(), sound.y(), sound.z(), playerSound ? players : mobs, null);
 
-            if (owner < 0)
+            if (owner >= 0 && this.soundDedup.accept(tick, owner, sound.soundId()))
             {
-                this.soundsWithoutOwner += 1;
-            }
-            else if (!this.soundDedup.accept(tick, owner, sound.soundId()))
-            {
-                this.soundsRepeated += 1;
-            }
-            else
-            {
-                this.soundsRecorded += 1;
                 this.addSoundClip(film, new RecordedSound(owner, tick, sound.soundId(), sound.category(), sound.x(), sound.y(), sound.z(), sound.volume(), sound.pitch(), sound.seed()));
             }
         }
@@ -686,9 +655,6 @@ public final class MobCaptureRecorder
     {
         if (film != null)
         {
-            LOGGER.info("Mob capture finished: {} replays captured, {} still followed; ended: index out of the film {}, entity missing {}, died {}; sounds heard {}, recorded {}, without a captured owner {}, repeated {}, not an entity sound {}",
-                this.capturedReplays.size(), this.sessions.list().size(), this.endedInvalid, this.endedMissing, this.endedDead, this.soundsHeard, this.soundsRecorded, this.soundsWithoutOwner, this.soundsRepeated, this.soundDetector.filteredCount());
-
             for (CaptureSession session : this.sessions.list())
             {
                 if (session.replayIndex >= 0 && session.replayIndex < film.replays.getList().size() && session.timeline.phase() == DeathTimeline.Phase.DYING)
@@ -746,13 +712,6 @@ public final class MobCaptureRecorder
         this.playerModelForms = false;
         this.recordSounds = false;
         this.playerMountCleared = false;
-        this.soundsHeard = 0;
-        this.soundsRecorded = 0;
-        this.soundsWithoutOwner = 0;
-        this.soundsRepeated = 0;
-        this.endedInvalid = 0;
-        this.endedMissing = 0;
-        this.endedDead = 0;
         this.soundDetector.stop();
         this.soundDedup.clear();
     }

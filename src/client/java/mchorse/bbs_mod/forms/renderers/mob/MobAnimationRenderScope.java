@@ -20,6 +20,7 @@ import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.passive.SheepEntity;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.passive.TurtleEntity;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,6 +59,21 @@ public final class MobAnimationRenderScope implements AutoCloseable
 
     public MobAnimationRenderScope(Entity entity, MobAnimationValues values, float transition)
     {
+        /*
+         * The game draws a yellow plate from the rider to the seat it sits on (F3 + B), measured in the world and drawn in the
+         * frame of the form, which is turned by the film: it would land far from the mob. With the rider on its seat the plate
+         * is at its feet.
+         */
+        Entity vehicle = entity.getVehicle();
+
+        if (vehicle != null)
+        {
+            Vec3d own = entity.getPos();
+
+            this.restore.add(() -> entity.setPosition(own));
+            entity.setPosition(vehicle.getPassengerRidingPos(entity));
+        }
+
         /* Always-active visual states and non-empty equipment overrides */
         MobVisualStateApplier.apply(entity, values.visual(), this.restore);
 

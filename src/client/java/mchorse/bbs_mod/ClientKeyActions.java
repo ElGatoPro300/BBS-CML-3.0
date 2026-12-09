@@ -30,17 +30,11 @@ import net.minecraft.util.Hand;
 
 import org.lwjgl.glfw.GLFW;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 /**
  * Client-side global keybind actions and in-world hotkey triggers for {@link BBSModClient}.
  */
-
 final class ClientKeyActions
 {
-    private static final Logger LOGGER = LoggerFactory.getLogger(ClientKeyActions.class);
-
     private ClientKeyActions()
     {}
 
@@ -185,11 +179,6 @@ final class ClientKeyActions
         if (recorder != null)
         {
             recorder = BBSModClient.getFilms().stopRecording();
-
-            if (recorder != null && (recorder.hasNotStarted() || film != recorder.film))
-            {
-                LOGGER.info("The take was not merged into the open film: started {}, same film {}", !recorder.hasNotStarted(), film == recorder.film);
-            }
 
             try
             {

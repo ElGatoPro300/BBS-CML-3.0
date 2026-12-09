@@ -29,9 +29,6 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.network.PacketByteBuf;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -49,8 +46,6 @@ import java.util.Set;
  */
 public final class CollabFilmSyncClient
 {
-    private static final Logger LOGGER = LoggerFactory.getLogger(CollabFilmSyncClient.class);
-
     private static final Set<String> SERVER_KEPT_KEYS = Set.of("time_spent_active", "contributors");
 
     public static void handleFilmBranchLabel(String filmId, String branch)
@@ -100,12 +95,8 @@ public final class CollabFilmSyncClient
          * received out of the film, and the save that follows would write the film without them. What the server holds is sent again with them, see FilmDocumentController#receiveActions */
         if (CollabRecordingSync.shouldSuppressFullFilmSaveAfterRecording() && !CoopSessionClient.isInSession())
         {
-            LOGGER.info("Film sync: the saved film of the server was ignored, a take just ended ({} replays)", data.asMap().getList("replays").size());
-
             return;
         }
-
-        LOGGER.info("Film sync: the server sent the saved film {} with {} replays", filmId, data.asMap().getList("replays").size());
 
         String pending = CollabFilmCache.pendingCheckoutBranch(filmId);
         String previousBranch = CollabFilmCache.getFilmBranch(filmId);
@@ -171,8 +162,6 @@ public final class CollabFilmSyncClient
 
         if (recording != null && recording.film.getId() != null && recording.film.getId().equals(filmId) && !CoopSessionClient.isInSession())
         {
-            LOGGER.info("Film sync: the film of the server was ignored while a take of it is running");
-
             return;
         }
 
@@ -399,8 +388,6 @@ public final class CollabFilmSyncClient
     {
         Film film = panel.getData();
 
-        LOGGER.info("Film sync: the open film is replaced by the one of the server, {} replays become {} (recording session active: {})", film.replays.getList().size(), data.getList("replays").size(), CollabRecordingSync.isRecordingSessionActive());
-
         if (!force && FilmPathResolver.wouldClearLocalCamera(film, data))
         {
             return;
@@ -466,8 +453,6 @@ public final class CollabFilmSyncClient
     private static void applyHiddenFilmUpdate(UIFilmPanel panel, MapType data)
     {
         Film film = panel.getData();
-
-        LOGGER.info("Film sync: the hidden film is replaced by the one of the server, {} replays become {} (recording session active: {})", film.replays.getList().size(), data.getList("replays").size(), CollabRecordingSync.isRecordingSessionActive());
         Replay currentReplay = panel.replayEditor == null ? null : panel.replayEditor.getReplay();
         Film incoming = new Film();
 
