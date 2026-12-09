@@ -219,4 +219,23 @@ public interface IEntity
     public Vec3d lerpVelocity(float transition);
 
     public boolean isUsingRiptide();
+
+    /* Mounts */
+
+    public IEntity getMountTarget();
+
+    public void setMountTarget(IEntity mountTarget);
+
+    public IEntity getRiderTarget();
+
+    public void setRiderTarget(IEntity riderTarget);
+
+    public boolean isSitting();
+
+    public void setSitting(boolean sitting);
+
+    public default boolean isRiding()
+    {
+        return this.getMountTarget() != null;
+    }
 }

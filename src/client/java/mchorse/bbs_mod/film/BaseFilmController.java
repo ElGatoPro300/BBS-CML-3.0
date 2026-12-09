@@ -158,6 +158,7 @@ public abstract class BaseFilmController
     protected void updateEntities(int ticks)
     {
         FilmEvents.TICK_BEFORE.invoker().onFilmTick(this, ticks);
+        MorphMountSync.assignMountTargets(this.entities, this.film.replays.getList(), ticks);
 
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
@@ -239,6 +240,9 @@ public abstract class BaseFilmController
                 }
             }
         }
+
+        /* Every replay is applied: the riders can follow the place their mounts are at now */
+        MorphMountSync.syncMountedState(this.entities, this.film.replays.getList(), ticks);
 
         FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
     }

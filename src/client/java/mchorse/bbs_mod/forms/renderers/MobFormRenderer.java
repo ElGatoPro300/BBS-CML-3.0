@@ -9,6 +9,7 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
+import mchorse.bbs_mod.film.MorphMountSync;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
@@ -242,6 +243,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 context.stencilMap.addPicking(this.form, bone);
             }
         }
+    }
+
+    /** The entity the form draws, made if it was not; mounts need it to put a mob on another. */
+    public Entity getRenderEntity()
+    {
+        this.ensureEntity();
+
+        return this.entity;
     }
 
     private void ensureEntity()
@@ -723,6 +732,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         if (this.entity != null)
         {
             this.motionSync.tickEntity(this.entity, entity);
+            MorphMountSync.applyRiding(this.entity, entity);
         }
     }
 

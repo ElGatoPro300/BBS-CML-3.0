@@ -14,6 +14,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Hand;
@@ -213,7 +214,10 @@ public final class MobMotionSync
         mob.setOnGround(source.isOnGround());
         mob.setSneaking(source.isSneaking());
         mob.setSprinting(source.isSprinting());
-        mob.setPose(source.getEntityPose());
+        EntityPose pose = source.getEntityPose();
+
+        /* A rider, or a replay that sits alone, is drawn sitting */
+        mob.setPose((source.isRiding() || source.isSitting()) && pose == EntityPose.STANDING ? EntityPose.SITTING : pose);
 
         if (mob instanceof LivingEntity living)
         {

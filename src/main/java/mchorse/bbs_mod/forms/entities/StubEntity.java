@@ -18,6 +18,10 @@ import java.util.Map;
 public class StubEntity implements IEntity
 {
     private World world;
+    /** What this entity rides and who rides it in the film (set by the film from the mount tracks). */
+    private IEntity mountTarget;
+    private IEntity riderTarget;
+    private boolean sitting;
     private PlayerAnimationState playerAnimation;
     private PlayerAnimationState previousAnimation;
     private Vec3d previousVelocity = Vec3d.ZERO;
@@ -631,5 +635,41 @@ public class StubEntity implements IEntity
     public boolean isUsingRiptide()
     {
         return this.getPlayerAnimationState().has(PlayerAnimationState.RIPTIDE);
+    }
+
+    @Override
+    public IEntity getMountTarget()
+    {
+        return this.mountTarget;
+    }
+
+    @Override
+    public void setMountTarget(IEntity mountTarget)
+    {
+        this.mountTarget = mountTarget;
+    }
+
+    @Override
+    public IEntity getRiderTarget()
+    {
+        return this.riderTarget;
+    }
+
+    @Override
+    public void setRiderTarget(IEntity riderTarget)
+    {
+        this.riderTarget = riderTarget;
+    }
+
+    @Override
+    public boolean isSitting()
+    {
+        return this.sitting;
+    }
+
+    @Override
+    public void setSitting(boolean sitting)
+    {
+        this.sitting = sitting;
     }
 }
