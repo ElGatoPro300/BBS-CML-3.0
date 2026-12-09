@@ -109,7 +109,10 @@ public class UIMenuBar extends UIElement
         this.filmStatus = new UIFilmStatusIcons(dashboard);
         this.filmStatus.relative(this).x(1F, -UIFilmStatusIcons.WIDTH - 4).y(0).w(UIFilmStatusIcons.WIDTH).h(1F);
 
-        this.add(new UIRenderable(this::renderBackground), this.items, this.filmStatus);
+        UILocalServerBadge localBadge = new UILocalServerBadge();
+        localBadge.relative(this).x(1F, -UIFilmStatusIcons.WIDTH - UILocalServerBadge.MAX_WIDTH - 10).y(0).w(UILocalServerBadge.MAX_WIDTH).h(1F);
+
+        this.add(new UIRenderable(this::renderBackground), this.items, localBadge, this.filmStatus);
     }
 
     public void registerMenu(String id, IKey label, BooleanSupplier visible, Consumer<ContextMenuManager> builder)

@@ -9,7 +9,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -19,7 +18,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.Collection;
 
 /**
- * Registers and executes {@code /bbsop <targets> ...} permission commands.
+ * Builds and executes {@code /bbs collab op <targets> ...} permission commands.
  */
 public final class BbsOpCommand
 {
@@ -36,7 +35,7 @@ public final class BbsOpCommand
     private static final SuggestionProvider<CommandSourceStack> MODE_SUGGESTIONS = (ctx, builder) ->
         SharedSuggestionProvider.suggest(new String[]{"allow", "deny", "reset"}, builder);
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode()
     {
         RequiredArgumentBuilder<CommandSourceStack, EntitySelector> target = Commands.argument("targets", EntityArgument.players())
             .executes((ctx) -> queryLevels(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")));
@@ -68,11 +67,9 @@ public final class BbsOpCommand
 
         target.then(grant);
 
-        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("bbsop")
+        return Commands.literal("op")
             .requires(BbsOpCommand::canUseBbsOp)
             .then(target);
-
-        dispatcher.register(root);
     }
 
     private static boolean canUseBbsOp(CommandSourceStack source)

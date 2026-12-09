@@ -8,6 +8,9 @@ import mchorse.bbs_mod.api.client.events.RegisterFormSectionsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterKeybindsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterL10nEvent;
 import mchorse.bbs_mod.api.client.events.RegisterModelLoadersEvent;
+import mchorse.bbs_mod.api.client.events.RegisterMorphTransportsEvent;
+import mchorse.bbs_mod.api.client.multiplayer.ClientMorphApi;
+import mchorse.bbs_mod.api.client.multiplayer.ClientSessionApi;
 import mchorse.bbs_mod.api.events.AddonShutdownEvent;
 import mchorse.bbs_mod.api.events.ModelBlockPickCallback;
 import mchorse.bbs_mod.api.replays.TrackPresentationRegistry;
@@ -54,6 +57,7 @@ import mchorse.bbs_mod.resources.packs.URLSourcePack;
 import mchorse.bbs_mod.resources.packs.URLTextureErrorCallback;
 import mchorse.bbs_mod.selectors.EntitySelectors;
 import mchorse.bbs_mod.settings.SettingsThread;
+import mchorse.bbs_mod.storage.ClientServerFilmStorage;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.addons.AddonIconSourcePack;
@@ -530,6 +534,7 @@ public class BBSModClient implements ClientModInitializer
 
         ClientSettingsBootstrap.ensureDefaultAssetFolders();
 
+        BBSMod.events.post(new RegisterMorphTransportsEvent(ClientMorphApi.getTransports()));
         BBSMod.events.post(new BBSClientReadyEvent());
     }
 
@@ -575,9 +580,11 @@ public class BBSModClient implements ClientModInitializer
             worldSession += 1;
             dashboard = null;
             inWorld = true;
+            ClientServerFilmStorage.reset();
 
             BBSMod.setRegistryManager(handler.registryAccess());
             BBSMod.setClientRegistryManager(handler.registryAccess());
+            ClientSessionApi.notifySessionChanged();
         });
 
         ModelBlockPickCallback.EVENT.register((world, pos) -> !ModelBlockPickGuard.isDenied(world, pos));
