@@ -6,6 +6,8 @@ import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -23,6 +25,7 @@ import mchorse.bbs_mod.utils.undo.IUndo;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public class UIFilmUndoHandler extends UIFormUndoHandler
@@ -32,10 +35,57 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     private final Set<DataPath> undoPaths = new LinkedHashSet<>();
     /** An undo or a redo took actions out of the film or put them back: the server plays it again from its start, with the film it was just given, so the world goes back to what it was */
     private boolean restartPlayback;
+    /** The film as it was when a take began, while one is running: the whole take becomes one undo step instead of one for every tick it writes. */
+    private BaseType takeBefore;
 
     public UIFilmUndoHandler(UIFilmPanel panel)
     {
         super(panel);
+    }
+
+    /**
+     * A take is starting: the changes it makes (the replays of the captured mobs, the keyframes of every tick) are
+     * not undo steps of their own, because hundreds of them would push the replays out of the history.
+     */
+    public void beginTake(Film film)
+    {
+        if (this.takeBefore == null && film != null)
+        {
+            this.submitUndo();
+            this.takeBefore = film.replays.toData();
+        }
+    }
+
+    /**
+     * The take is over: what it did to the film is one step of the history, so one undo takes the whole take (and the
+     * mobs it captured) away and one redo brings it back. The merge of the take into its replay that follows joins it.
+     */
+    public void endTake(Film film)
+    {
+        BaseType before = this.takeBefore;
+
+        this.takeBefore = null;
+        this.cachedValues.clear();
+
+        if (before == null || film == null)
+        {
+            return;
+        }
+
+        /* The replays are what a take changes in the film, and what the server follows and checks an undo against */
+        BaseType after = film.replays.toData();
+
+        if (Objects.equals(before, after))
+        {
+            return;
+        }
+
+        ValueChangeUndo undo = new ValueChangeUndo(film.replays.getPath(), before, after);
+
+        undo.uiBefore = new MapType();
+        undo.uiAfter = new MapType();
+
+        this.undoManager.pushUndo(undo);
     }
 
     @Override
@@ -43,7 +93,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     {
         /* time_spent_active is a passive counter updated every second; it should not
          * pollute undo history with dozens of entries per minute */
-        if (RemoteSyncGuard.isApplyingRemoteSync() || this.isWorkMetadata(baseValue))
+        if (this.takeBefore != null || RemoteSyncGuard.isApplyingRemoteSync() || this.isWorkMetadata(baseValue))
         {
             return;
         }
@@ -135,7 +185,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     @Override
     protected void handleValue(BaseValue value)
     {
-        if (RemoteSyncGuard.isApplyingRemoteSync())
+        if (this.takeBefore != null || RemoteSyncGuard.isApplyingRemoteSync())
         {
             return;
         }

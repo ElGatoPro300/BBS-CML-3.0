@@ -141,9 +141,11 @@ final class FilmEntityRenderer
             target = defaultMatrix;
         }
 
+        /* A rider can sit half a block into the ground (a mob in a boat on the water): the light is the brightest of the places along its body, or it would be drawn in the dark */
         BlockPos pos = BlockPos.ofFloored(position.x, position.y + 0.5D, position.z);
-        int sky = entity.getWorld().getLightLevel(LightType.SKY, pos);
-        int torch = entity.getWorld().getLightLevel(LightType.BLOCK, pos);
+        BlockPos high = BlockPos.ofFloored(position.x, position.y + 1.2D, position.z);
+        int sky = Math.max(entity.getWorld().getLightLevel(LightType.SKY, pos), entity.getWorld().getLightLevel(LightType.SKY, high));
+        int torch = Math.max(entity.getWorld().getLightLevel(LightType.BLOCK, pos), entity.getWorld().getLightLevel(LightType.BLOCK, high));
         int light = LightmapTextureManager.pack(torch, sky);
         int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(context.hurtOverlay && entity.getHurtTimer() > 0));
 

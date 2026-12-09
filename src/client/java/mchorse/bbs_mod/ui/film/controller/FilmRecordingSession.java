@@ -233,6 +233,12 @@ public class FilmRecordingSession
 
         this.recordingTick = this.host.getTick();
 
+        /* The whole take is one undo step */
+        if (this.host.panel().getUndoHandler() != null)
+        {
+            this.host.panel().getUndoHandler().beginTake(film);
+        }
+
         /* What the mob capture overlay picked is captured at the start of the take */
         MobCaptureSetup setup = MobCaptureSetup.pending;
 
@@ -294,6 +300,24 @@ public class FilmRecordingSession
         {
             return;
         }
+
+        try
+        {
+            this.finishTake();
+        }
+        finally
+        {
+            UIFilmPanel panel = this.host.panel();
+
+            if (panel.getUndoHandler() != null)
+            {
+                panel.getUndoHandler().endTake(panel.getData());
+            }
+        }
+    }
+
+    private void finishTake()
+    {
 
         List<String> recordedGroups = this.recordingGroups;
 

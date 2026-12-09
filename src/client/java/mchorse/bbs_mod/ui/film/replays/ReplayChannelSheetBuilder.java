@@ -146,6 +146,10 @@ public final class ReplayChannelSheetBuilder
                     {
                         sheets.add(new UIKeyframeSheet(track.id(), UIKeys.FILM_REPLAY_TRACK_RIDDEN, Colors.YELLOW, false, channel, null));
                     }
+                    else if (track.id().equals(MountTracks.MOUNT))
+                    {
+                        sheets.add(new UIKeyframeSheet(track.id(), UIKeys.FILM_REPLAY_TRACK_MOUNT, Colors.YELLOW, false, channel, null));
+                    }
                     else if (track.id().equals(ActorInvulnerabilityTrack.TRACK))
                     {
                         sheets.add(new UIKeyframeSheet(track.id(), UIKeys.FILM_REPLAY_TRACK_INVULNERABLE, Colors.YELLOW, false, channel, null).icon(Icons.LOCKED));

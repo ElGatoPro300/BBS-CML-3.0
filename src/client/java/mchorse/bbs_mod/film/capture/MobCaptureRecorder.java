@@ -518,7 +518,9 @@ public final class MobCaptureRecorder
         Entity vehicle = entity.getVehicle();
         List<Replay> replays = film.replays.getList();
 
-        MountCapture.writeRiding(replays.get(session.replayIndex), vehicle != null, tick);
+        Replay rider = replays.get(session.replayIndex);
+
+        MountCapture.writeRiding(rider, vehicle != null, tick);
 
         if (vehicle != null)
         {
@@ -528,14 +530,18 @@ public final class MobCaptureRecorder
                 this.capture(film, tick, vehicle, true, null, false);
             }
 
-            this.linkRider(replays, this.sessions.replayIndexFor(vehicle.getId()), session.replayIndex, tick);
+            MountCapture.writeMount(rider, this.sessions.replayIndexFor(vehicle.getId()), tick);
+        }
+        else
+        {
+            MountCapture.writeMount(rider, -1, tick);
         }
     }
 
     /**
-     * The player who records rides a captured mount: the link goes to the replay of the player. The
+     * The player who records rides a captured mount: the replay of the player gets the link to it. The
      * vehicle of the player is captured too, so the mount shows in the film. The links to the player
-     * that an earlier take left from this tick on are cleared first.
+     * that an earlier take left on the mounts (the old way) are cleared from this tick on first.
      *
      * @param playerReplayIndex the replay the player is recorded in
      */
@@ -563,6 +569,8 @@ public final class MobCaptureRecorder
 
         if (vehicle == null || !isEnabled())
         {
+            MountCapture.writeMount(replays.get(playerReplayIndex), -1, tick);
+
             return;
         }
 
@@ -571,15 +579,7 @@ public final class MobCaptureRecorder
             this.capture(film, tick, vehicle, true, null, false);
         }
 
-        this.linkRider(replays, this.sessions.replayIndexFor(vehicle.getId()), playerReplayIndex, tick);
-    }
-
-    private void linkRider(List<Replay> replays, int mountIndex, int riderIndex, int tick)
-    {
-        if (mountIndex >= 0 && mountIndex < replays.size())
-        {
-            MountCapture.writeRidden(replays.get(mountIndex), riderIndex, tick);
-        }
+        MountCapture.writeMount(replays.get(playerReplayIndex), this.sessions.replayIndexFor(vehicle.getId()), tick);
     }
 
     /** The sound becomes a clip on the replay of its entity, with the seed that keeps its variant. */

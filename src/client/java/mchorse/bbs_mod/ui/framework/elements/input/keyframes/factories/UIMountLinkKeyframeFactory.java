@@ -1,11 +1,13 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.film.replays.MountLink;
+import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
@@ -19,9 +21,13 @@ public class UIMountLinkKeyframeFactory extends UIKeyframeFactory<MountLink>
     {
         super(keyframe, editor);
 
-        this.active = new UIToggle(UIKeys.GENERIC_KEYFRAMES_MOUNT_HAS_RIDER, (b) -> this.setActive(b.getValue()));
+        UIKeyframeSheet sheet = editor.getGraph().getSheet(keyframe);
+        boolean onRider = sheet != null && MountTracks.MOUNT.equals(sheet.id);
+
+        /* On the track of a rider the link is what it rides; on the track of a mount, whom it carries */
+        this.active = new UIToggle(onRider ? UIKeys.GENERIC_KEYFRAMES_MOUNT_RIDING : UIKeys.GENERIC_KEYFRAMES_MOUNT_HAS_RIDER, (b) -> this.setActive(b.getValue()));
         this.active.setValue(keyframe.getValue().active);
-        this.rider = new UIButton(UIKeys.GENERIC_KEYFRAMES_MOUNT_PICK_RIDER, (b) -> this.displayActors());
+        this.rider = new UIButton(onRider ? UIKeys.GENERIC_KEYFRAMES_MOUNT_PICK_MOUNT : UIKeys.GENERIC_KEYFRAMES_MOUNT_PICK_RIDER, (b) -> this.displayActors());
 
         this.scroll.add(this.active, this.rider);
     }

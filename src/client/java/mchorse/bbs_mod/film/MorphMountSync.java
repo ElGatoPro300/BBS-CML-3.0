@@ -13,12 +13,15 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.MathHelper;
 
 import io.netty.util.collection.IntObjectMap;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Puts the riders of a film on their mounts: which entity rides which is read from the mount
@@ -28,6 +31,9 @@ import java.util.List;
  */
 public final class MorphMountSync
 {
+    /** The seat of each mob that sits alone: an entity that is never in the world, so the game draws the mob sitting. */
+    private static final Map<Entity, Entity> SEATS = new WeakHashMap<>();
+
     private MorphMountSync()
     {}
 
@@ -172,18 +178,18 @@ public final class MorphMountSync
 
         if (mountTarget == null)
         {
-            if (rider.hasVehicle())
-            {
-                rider.stopRiding();
-            }
+            sitOnSeat(rider, source.isSitting());
 
             return;
         }
 
         Entity vehicle = getRenderedEntity(mountTarget);
 
+        /* A mount that is not drawn as a mob cannot be ridden by the game: the rider still sits */
         if (vehicle == null)
         {
+            sitOnSeat(rider, true);
+
             return;
         }
 
@@ -201,6 +207,25 @@ public final class MorphMountSync
         {
             accessor.setPrevSpeed(0F);
             accessor.setSpeed(0F);
+        }
+    }
+
+    /** A mob that sits with nothing under it is drawn sitting too, on a seat that is not there; one that does not sit gets up. */
+    private static void sitOnSeat(Entity rider, boolean sit)
+    {
+        Entity seat = sit ? SEATS.computeIfAbsent(rider, (key) -> EntityType.ARMOR_STAND.create(key.getWorld())) : null;
+
+        if (seat != null)
+        {
+            if (rider.getVehicle() != seat)
+            {
+                rider.stopRiding();
+                rider.startRiding(seat, true);
+            }
+        }
+        else if (rider.hasVehicle())
+        {
+            rider.stopRiding();
         }
     }
 

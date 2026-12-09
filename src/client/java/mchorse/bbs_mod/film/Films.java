@@ -20,6 +20,7 @@ import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -209,6 +210,14 @@ public class Films
 
         this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick, returnToEditor);
 
+        /* The whole take is one undo step */
+        UIFilmUndoHandler undo = undoHandlerOf(film);
+
+        if (undo != null)
+        {
+            undo.beginTake(film);
+        }
+
         /* What the mob capture overlay picked is captured at the start of the take */
         MobCaptureSetup setup = MobCaptureSetup.pending;
 
@@ -258,9 +267,26 @@ public class Films
             recorder.getMobCapture().finish(recorder.film);
             recorder.getProjectileCapture().clear();
             recorder.shutdown();
+
+            /* The take is merged into its replay right after this returns: the step of the history closes on the next turn of the game, with the merge in it */
+            UIFilmUndoHandler undo = undoHandlerOf(recorder.film);
+
+            if (undo != null)
+            {
+                MinecraftClient.getInstance().send(() -> undo.endTake(recorder.film));
+            }
         }
 
         return recorder;
+    }
+
+    /** The undo history of the film when it is the one that the editor has open, else null. */
+    private static UIFilmUndoHandler undoHandlerOf(Film film)
+    {
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+
+        return panel != null && panel.getData() == film ? panel.getUndoHandler() : null;
     }
 
     public boolean canRecord(Film film, Replay replay)

@@ -8,8 +8,8 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 /**
- * Writes the mounts of a take into the replays: the rider gets its riding flag, and the replay of
- * the mount gets a link to the rider in its ridden track. Only a change is written.
+ * Writes the mounts of a take into the replays: the rider gets its riding flag and a link to the
+ * replay of what it rides, in its own track. Only a change is written.
  */
 final class MountCapture
 {
@@ -35,21 +35,24 @@ final class MountCapture
         }
     }
 
-    /** The link of the mount to its rider at the tick, when it is not already what the track says. */
+    /**
+     * What the rider rides at the tick (the replay of the mount, or none when the mount is not in the film),
+     * on the track of the rider, when it is not already what that track says.
+     */
     @SuppressWarnings("unchecked")
-    static void writeRidden(Replay mount, int riderIndex, int tick)
+    static void writeMount(Replay rider, int mountIndex, int tick)
     {
-        if (!(mount.keyframes.get(MountTracks.RIDDEN) instanceof KeyframeChannel<?> raw))
+        if (!(rider.keyframes.get(MountTracks.MOUNT) instanceof KeyframeChannel<?> raw))
         {
             return;
         }
 
         KeyframeChannel<MountLink> channel = (KeyframeChannel<MountLink>) raw;
-        MountLink link = new MountLink(true, riderIndex);
+        MountLink link = mountIndex >= 0 ? new MountLink(true, mountIndex) : new MountLink();
 
         if (!MountResolver.linkAt(channel, tick).hasSameTarget(link))
         {
-            BaseValue.edit(mount.keyframes, (keyframes) -> channel.insert(tick, link));
+            BaseValue.edit(rider.keyframes, (keyframes) -> channel.insert(tick, link));
         }
     }
 }

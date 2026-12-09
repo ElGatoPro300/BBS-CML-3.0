@@ -15,6 +15,8 @@ import java.util.List;
 public final class MountTracks
 {
     public static final String RIDDEN = "bbs:ridden";
+    /** On the rider: what it rides, from this keyframe on. Many riders can ride the same mount, which the link on the mount cannot say. */
+    public static final String MOUNT = "bbs:mount";
     public static final String RIDING = "action_riding";
 
     private MountTracks()
@@ -23,6 +25,7 @@ public final class MountTracks
     public static void register(ReplayTrackRegistry registry)
     {
         registry.register(new ReplayTrack<>(RIDDEN, KeyframeFactories.MOUNT_LINK, ReplayTrack.Category.ACTIONS, "actions"), null, null);
+        registry.register(new ReplayTrack<>(MOUNT, KeyframeFactories.MOUNT_LINK, ReplayTrack.Category.ACTIONS, "actions"), null, null);
     }
 
     /** Whom the replay carries at the tick. */
@@ -30,6 +33,13 @@ public final class MountTracks
     public static MountLink riddenAt(Replay replay, float tick)
     {
         return replay.keyframes.get(RIDDEN) instanceof KeyframeChannel<?> channel ? MountResolver.linkAt((KeyframeChannel<MountLink>) channel, tick) : new MountLink();
+    }
+
+    /** What the replay rides at the tick, from its own track. */
+    @SuppressWarnings("unchecked")
+    public static MountLink mountAt(Replay replay, float tick)
+    {
+        return replay.keyframes.get(MOUNT) instanceof KeyframeChannel<?> channel ? MountResolver.linkAt((KeyframeChannel<MountLink>) channel, tick) : new MountLink();
     }
 
     /** Whether the replay is a rider at the tick. */
@@ -46,9 +56,19 @@ public final class MountTracks
             return new MountLink();
         }
 
-        boolean flag = isRiding(replays.get(riderIndex), tick);
+        Replay rider = replays.get(riderIndex);
+        boolean flag = isRiding(rider, tick);
 
-        return MountResolver.riding(flag, flag ? mountOf(replays, riderIndex, tick) : -1);
+        if (!flag)
+        {
+            return new MountLink();
+        }
+
+        /* The rider says what it rides; a film where the mounts say whom they carry (2.2) is read too */
+        MountLink own = mountAt(rider, tick);
+        int mount = own.active && own.replay >= 0 && own.replay < replays.size() ? own.replay : mountOf(replays, riderIndex, tick);
+
+        return MountResolver.riding(true, mount);
     }
 
     public static int mountOf(List<Replay> replays, int riderIndex, float tick)
