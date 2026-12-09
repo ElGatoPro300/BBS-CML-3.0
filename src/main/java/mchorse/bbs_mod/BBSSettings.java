@@ -946,7 +946,7 @@ public class BBSSettings {
 		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
 		replayMarkedBonesOnly = builder.getBoolean("replay_marked_bones_only", false);
 		replaySprintParticles = builder.getBoolean("replay_sprint_particles", true);
-		replayStepSound = builder.getBoolean("replay_step_sound", false);
+		replayStepSound = builder.getBoolean("replay_step_sound", true);
 		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
 		replayFpBobbingFrequency = builder.getFloat("replay_fp_bobbing_frequency", 1F, 0F, 3F);
 
