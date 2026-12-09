@@ -7,6 +7,9 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Map;
 
 /**
@@ -14,6 +17,8 @@ import java.util.Map;
  */
 final class FilmRecordingMerge
 {
+    private static final Logger LOGGER = LoggerFactory.getLogger(FilmRecordingMerge.class);
+
     private FilmRecordingMerge()
     {}
 
@@ -23,8 +28,12 @@ final class FilmRecordingMerge
 
         if (rp == null)
         {
+            LOGGER.info("The take has no replay to merge into in this film");
+
             return;
         }
+
+        LOGGER.info("Merging the take into a film of {} replays", film.replays.getList().size());
 
         BaseValue.edit(film, (f) ->
         {

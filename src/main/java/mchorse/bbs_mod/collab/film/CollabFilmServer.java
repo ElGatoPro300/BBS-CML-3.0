@@ -22,6 +22,9 @@ import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -41,6 +44,8 @@ import java.util.concurrent.TimeUnit;
  */
 public final class CollabFilmServer
 {
+    private static final Logger LOGGER = LoggerFactory.getLogger(CollabFilmServer.class);
+
     private static final long SAVE_DEBOUNCE_MS = 1000L;
     private static final long RECORDING_BASELINE_DEDUP_MS = 2000L;
 
@@ -488,6 +493,8 @@ public final class CollabFilmServer
 
         MapType snapshot = parsed.asMap();
 
+        LOGGER.info("Film sync: recording baseline accepted for {} with {} replays", filmId, snapshot.getList("replays").size());
+
         replaceWorkingFilmData(filmId, branch, snapshot);
         saveNow(filmId, branch, snapshot);
     }
@@ -498,6 +505,8 @@ public final class CollabFilmServer
 
         if (branch == null || !CollabFilmWriteGuard.canWriteBase(player, filmId, true))
         {
+            LOGGER.info("Film sync: the finished take of {} was refused (branch {}, may write: {})", filmId, branch, branch != null && CollabFilmWriteGuard.canWriteBase(player, filmId, true));
+
             return;
         }
 
@@ -530,8 +539,12 @@ public final class CollabFilmServer
 
         if (replayIndex < 0 || replayIndex >= replays.size())
         {
+            LOGGER.info("Film sync: the finished take of {} was refused, replay {} is not in the {} replays of the film of the server", filmId, replayIndex, replays.size());
+
             return;
         }
+
+        LOGGER.info("Film sync: the finished take of {} is merged into replay {} of {}", filmId, replayIndex, replays.size());
 
         ReplayStructureHelper.mergeReplayData(
             replays.get(replayIndex),

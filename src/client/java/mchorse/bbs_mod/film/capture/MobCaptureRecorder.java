@@ -74,6 +74,10 @@ public final class MobCaptureRecorder
     private int soundsRecorded;
     private int soundsWithoutOwner;
     private int soundsRepeated;
+    /** Why the entities stopped being followed, for the log. */
+    private int endedInvalid;
+    private int endedMissing;
+    private int endedDead;
     /** Every replay this take captured, also the ones whose mob is gone, to thin them when the take ends. */
     private final Set<Replay> capturedReplays = Collections.newSetFromMap(new IdentityHashMap<>());
     private final MobSoundDetector soundDetector = new MobSoundDetector();
@@ -359,6 +363,7 @@ public final class MobCaptureRecorder
             {
                 iterator.remove();
                 this.sessions.forget(session.entityId);
+                this.endedInvalid += 1;
 
                 continue;
             }
@@ -410,6 +415,7 @@ public final class MobCaptureRecorder
                         MobDeathCapture.disappear(replay, tick, !session.playerEntity);
                         session.timeline.finishDeath();
                         this.sessions.forget(session.entityId);
+                        this.endedDead += 1;
 
                         /* A player comes back: its session waits for the respawn */
                         if (!session.playerEntity)
@@ -429,6 +435,7 @@ public final class MobCaptureRecorder
 
                     MobDeathCapture.disappear(replay, tick, false);
                     this.sessions.forget(session.entityId);
+                    this.endedMissing += 1;
 
                     if (step.action() != DeathTimeline.Action.PLAYER_GONE)
                     {
@@ -673,8 +680,8 @@ public final class MobCaptureRecorder
     {
         if (film != null)
         {
-            LOGGER.info("Mob capture finished: {} replays captured, {} still followed; sounds heard {}, recorded {}, without a captured owner {}, repeated {}, not an entity sound {}",
-                this.capturedReplays.size(), this.sessions.list().size(), this.soundsHeard, this.soundsRecorded, this.soundsWithoutOwner, this.soundsRepeated, this.soundDetector.filteredCount());
+            LOGGER.info("Mob capture finished: {} replays captured, {} still followed; ended: index out of the film {}, entity missing {}, died {}; sounds heard {}, recorded {}, without a captured owner {}, repeated {}, not an entity sound {}",
+                this.capturedReplays.size(), this.sessions.list().size(), this.endedInvalid, this.endedMissing, this.endedDead, this.soundsHeard, this.soundsRecorded, this.soundsWithoutOwner, this.soundsRepeated, this.soundDetector.filteredCount());
 
             for (CaptureSession session : this.sessions.list())
             {
@@ -737,6 +744,9 @@ public final class MobCaptureRecorder
         this.soundsRecorded = 0;
         this.soundsWithoutOwner = 0;
         this.soundsRepeated = 0;
+        this.endedInvalid = 0;
+        this.endedMissing = 0;
+        this.endedDead = 0;
         this.soundDetector.stop();
         this.soundDedup.clear();
     }

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -28,6 +29,9 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.network.PacketByteBuf;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -45,6 +49,8 @@ import java.util.Set;
  */
 public final class CollabFilmSyncClient
 {
+    private static final Logger LOGGER = LoggerFactory.getLogger(CollabFilmSyncClient.class);
+
     private static final Set<String> SERVER_KEPT_KEYS = Set.of("time_spent_active", "contributors");
 
     public static void handleFilmBranchLabel(String filmId, String branch)
@@ -94,8 +100,12 @@ public final class CollabFilmSyncClient
          * received out of the film, and the save that follows would write the film without them. What the server holds is sent again with them, see FilmDocumentController#receiveActions */
         if (CollabRecordingSync.shouldSuppressFullFilmSaveAfterRecording() && !CoopSessionClient.isInSession())
         {
+            LOGGER.info("Film sync: the saved film of the server was ignored, a take just ended ({} replays)", data.asMap().getList("replays").size());
+
             return;
         }
+
+        LOGGER.info("Film sync: the server sent the saved film {} with {} replays", filmId, data.asMap().getList("replays").size());
 
         String pending = CollabFilmCache.pendingCheckoutBranch(filmId);
         String previousBranch = CollabFilmCache.getFilmBranch(filmId);
@@ -155,6 +165,17 @@ public final class CollabFilmSyncClient
 
     private static void applyFullFilmPacket(String filmId, BaseType data, boolean force)
     {
+        /* A take of this film is running: the film in memory is the one the recorder writes the replays and the captured mobs into, and the server only has the film as it was when the take began.
+         * Replacing it now would throw the replays of the take away (and the mobs the recorder follows with them); the finished take is sent to the server when it ends */
+        Recorder recording = BBSModClient.getFilms().getRecorder();
+
+        if (recording != null && recording.film.getId() != null && recording.film.getId().equals(filmId) && !CoopSessionClient.isInSession())
+        {
+            LOGGER.info("Film sync: the film of the server was ignored while a take of it is running");
+
+            return;
+        }
+
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
         boolean openVisible = panel != null && panel.getData() != null && filmId.equals(panel.getData().getId()) && panel.isVisible();
@@ -378,6 +399,8 @@ public final class CollabFilmSyncClient
     {
         Film film = panel.getData();
 
+        LOGGER.info("Film sync: the open film is replaced by the one of the server, {} replays become {} (recording session active: {})", film.replays.getList().size(), data.getList("replays").size(), CollabRecordingSync.isRecordingSessionActive());
+
         if (!force && FilmPathResolver.wouldClearLocalCamera(film, data))
         {
             return;
@@ -443,6 +466,8 @@ public final class CollabFilmSyncClient
     private static void applyHiddenFilmUpdate(UIFilmPanel panel, MapType data)
     {
         Film film = panel.getData();
+
+        LOGGER.info("Film sync: the hidden film is replaced by the one of the server, {} replays become {} (recording session active: {})", film.replays.getList().size(), data.getList("replays").size(), CollabRecordingSync.isRecordingSessionActive());
         Replay currentReplay = panel.replayEditor == null ? null : panel.replayEditor.getReplay();
         Film incoming = new Film();
 
