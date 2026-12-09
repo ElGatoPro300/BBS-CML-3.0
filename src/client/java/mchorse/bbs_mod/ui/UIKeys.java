@@ -896,7 +896,6 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_INCLUDE_HEIGHT_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.include_height-tooltip");
     public static final IKey FILM_MOB_CAPTURE_REFRESH = L10n.lang("bbs.ui.film.mob_capture.refresh");
     public static final IKey FILM_MOB_CAPTURE_SELECT_ALL = L10n.lang("bbs.ui.film.mob_capture.select_all");
-    public static final IKey FILM_MOB_CAPTURE_DESELECT_ALL = L10n.lang("bbs.ui.film.mob_capture.deselect_all");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY = L10n.lang("bbs.ui.film.mob_capture.summary");
     public static final IKey FILM_MOB_CAPTURE_START = L10n.lang("bbs.ui.film.mob_capture.start");
     public static final IKey FILM_RECORD_MOB_TO_MORPH = L10n.lang("bbs.ui.film.record.mob_to_morph");
@@ -906,6 +905,18 @@ public class UIKeys
     public static final IKey GENERIC_KEYFRAMES_MOUNT_PICK_RIDER = L10n.lang("bbs.ui.generic_keyframes.mount.pick_rider");
     public static final IKey FILM_REPLAY_VANILLA_MOB_PLAYBACK = L10n.lang("bbs.ui.film.replay.vanilla_mob_playback");
     public static final IKey FILM_REPLAY_VANILLA_MOB_PLAYBACK_TOOLTIP = L10n.lang("bbs.ui.film.replay.vanilla_mob_playback-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_COLUMN_ADD = L10n.lang("bbs.ui.film.mob_capture.column_add");
+    public static final IKey FILM_MOB_CAPTURE_COLUMN_VA = L10n.lang("bbs.ui.film.mob_capture.column_va");
+    public static final IKey FILM_MOB_CAPTURE_SECTION_CONDITIONS = L10n.lang("bbs.ui.film.mob_capture.section_conditions");
+    public static final IKey FILM_MOB_CAPTURE_SECTION_ENTITIES = L10n.lang("bbs.ui.film.mob_capture.section_entities");
+    public static final IKey FILM_MOB_CAPTURE_SEE_MORE = L10n.lang("bbs.ui.film.mob_capture.see_more");
+    public static final IKey FILM_MOB_CAPTURE_SUMMARY_COORDS = L10n.lang("bbs.ui.film.mob_capture.summary_coords");
+    public static final IKey FILM_MOB_CAPTURE_SUMMARY_PLAYERS = L10n.lang("bbs.ui.film.mob_capture.summary_players");
+    public static final IKey FILM_MOB_CAPTURE_SUMMARY_NAMETAGS = L10n.lang("bbs.ui.film.mob_capture.summary_nametags");
+    public static final IKey FILM_MOB_CAPTURE_SUMMARY_MODELS = L10n.lang("bbs.ui.film.mob_capture.summary_models");
+    public static final IKey FILM_MOB_CAPTURE_ORIGIN = L10n.lang("bbs.ui.film.mob_capture.origin");
+    public static final IKey FILM_MOB_CAPTURE_ORIGIN_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.origin-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_sounds-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS = L10n.lang("bbs.ui.film.mob_capture.record_sounds");
     public static final IKey FILM_MOB_CAPTURE_PLAYERS = L10n.lang("bbs.ui.film.mob_capture.players");
     public static final IKey FILM_MOB_CAPTURE_PLAYERS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.players-tooltip");
