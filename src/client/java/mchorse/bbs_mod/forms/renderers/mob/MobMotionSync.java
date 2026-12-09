@@ -18,6 +18,7 @@ import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Hand;
+import net.minecraft.util.math.MathHelper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -196,17 +197,28 @@ public final class MobMotionSync
         };
     }
 
-    /** The yaw and head yaw the replay recorded for the mob (the dummy keeps 0 and the form is turned instead), for the line of sight of the hitbox view. */
-    private static final Map<Entity, float[]> LOOK_YAW = new WeakHashMap<>();
+    /** The entity of the replay that each mob is drawn for, to read the yaws it recorded for the line of sight of the hitbox view. */
+    private static final Map<Entity, IEntity> SOURCES = new WeakHashMap<>();
 
-    public static float[] lookYaw(Entity mob)
+    /** The recorded yaw and head yaw of the mob between the last two ticks, like the game does for an entity, or null. */
+    public static float[] lookYaw(Entity mob, float tickDelta)
     {
-        return LOOK_YAW.get(mob);
+        IEntity source = SOURCES.get(mob);
+
+        if (source == null)
+        {
+            return null;
+        }
+
+        return new float[] {
+            MathHelper.lerpAngleDegrees(tickDelta, source.getPrevYaw(), source.getYaw()),
+            MathHelper.lerpAngleDegrees(tickDelta, source.getPrevHeadYaw(), source.getHeadYaw())
+        };
     }
 
     public void tickEntity(Entity mob, IEntity source)
     {
-        LOOK_YAW.put(mob, new float[] {source.getYaw(), source.getHeadYaw()});
+        SOURCES.put(mob, source);
         mob.tick();
         mob.prevPitch = this.prevPitch;
         mob.prevYaw = 0F;

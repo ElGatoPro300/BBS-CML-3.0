@@ -85,7 +85,7 @@ public class EntityRenderDispatcherMixin
         Quaternionf turn = matrices.peek().getPositionMatrix().getNormalizedRotation(new Quaternionf());
         float angle = (float) Math.atan2(2D * (turn.w * turn.y + turn.x * turn.z), 1D - 2D * (turn.y * turn.y + turn.z * turn.z));
 
-        if (Math.abs(angle) < 1.0E-4F && MobMotionSync.lookYaw(entity) == null)
+        if (Math.abs(angle) < 1.0E-4F && MobMotionSync.lookYaw(entity, tickDelta) == null)
         {
             original.call(matrices, vertices, entity, tickDelta, red, green, blue);
 
@@ -95,7 +95,7 @@ public class EntityRenderDispatcherMixin
         float degrees = (float) Math.toDegrees(angle);
         float yaw = entity.getYaw();
         float prevYaw = entity.prevYaw;
-        float[] recorded = MobMotionSync.lookYaw(entity);
+        float[] recorded = MobMotionSync.lookYaw(entity, tickDelta);
         LivingEntity living = entity instanceof LivingEntity l ? l : null;
         float head = living == null ? 0F : living.getHeadYaw();
         float prevHead = living == null ? 0F : living.prevHeadYaw;
