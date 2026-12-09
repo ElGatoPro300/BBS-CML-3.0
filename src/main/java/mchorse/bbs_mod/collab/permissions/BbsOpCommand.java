@@ -8,7 +8,6 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -18,7 +17,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.Collection;
 
 /**
- * Registers and executes {@code /bbsop <targets> ...} permission commands.
+ * Builds and executes {@code /bbs collab op <targets> ...} permission commands.
  */
 public final class BbsOpCommand
 {
@@ -35,7 +34,7 @@ public final class BbsOpCommand
     private static final SuggestionProvider<ServerCommandSource> MODE_SUGGESTIONS = (ctx, builder) ->
         CommandSource.suggestMatching(new String[]{"allow", "deny", "reset"}, builder);
 
-    public static void register(CommandDispatcher<ServerCommandSource> dispatcher)
+    public static LiteralArgumentBuilder<ServerCommandSource> buildNode()
     {
         RequiredArgumentBuilder<ServerCommandSource, EntitySelector> target = CommandManager.argument("targets", EntityArgumentType.players())
             .executes((ctx) -> queryLevels(ctx.getSource(), EntityArgumentType.getPlayers(ctx, "targets")));
@@ -67,11 +66,9 @@ public final class BbsOpCommand
 
         target.then(grant);
 
-        LiteralArgumentBuilder<ServerCommandSource> root = CommandManager.literal("bbsop")
+        return CommandManager.literal("op")
             .requires(BbsOpCommand::canUseBbsOp)
             .then(target);
-
-        dispatcher.register(root);
     }
 
     private static boolean canUseBbsOp(ServerCommandSource source)

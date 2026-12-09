@@ -2,6 +2,8 @@ package mchorse.bbs_mod.network;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.actions.ActionState;
+import mchorse.bbs_mod.api.client.multiplayer.ClientMorphApi;
+import mchorse.bbs_mod.api.client.multiplayer.ClientSessionApi;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -29,6 +31,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.storage.ClientServerFilmStorage;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -77,6 +80,11 @@ public class ClientNetwork
 
     public static void sendCrushed(Identifier channel, BaseType data, Consumer<PacketByteBuf> header)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         MinecraftClient client = MinecraftClient.getInstance();
 
         if (client != null && client.player != null && data != null)
@@ -90,6 +98,11 @@ public class ClientNetwork
 
     public static void sendCrushed(Identifier channel, byte[] bytes, Consumer<PacketByteBuf> header)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         MinecraftClient client = MinecraftClient.getInstance();
 
         if (client != null && client.player != null && bytes != null)
@@ -105,6 +118,7 @@ public class ClientNetwork
     {
         isBBSModOnServer = false;
         crusher.reset();
+        ClientServerFilmStorage.reset();
         BbsOpClientState.reset();
         AssetLockClient.reset();
         CollabBehaviorClient.reset();
@@ -112,6 +126,7 @@ public class ClientNetwork
         CollabFilmClientNetwork.reset();
         CollabCommitClientNetwork.reset();
         CoopSessionClient.reset();
+        ClientSessionApi.notifySessionChanged();
     }
 
     public static boolean isIsBBSModOnServer()
@@ -246,7 +261,11 @@ public class ClientNetwork
     private static void handleHandshakePacket(MinecraftClient client, PacketByteBuf buf)
     {
         isBBSModOnServer = true;
-        client.execute(CollabAssetSyncClient::onServerReady);
+        client.execute(() ->
+        {
+            CollabAssetSyncClient.onServerReady();
+            ClientSessionApi.notifySessionChanged();
+        });
     }
 
     private static void handleRecordedActionsPacket(MinecraftClient client, PacketByteBuf buf)
@@ -457,9 +476,24 @@ public class ClientNetwork
     }
 
     /* API */
-    
+
+    private static void sendIfConnected(Identifier channel, PacketByteBuf buf)
+    {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
+        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(channel)));
+    }
+
     public static void sendModelBlockForm(BlockPos pos, ModelBlockEntity modelBlock)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_MODEL_BLOCK_FORM_PACKET, modelBlock.getProperties().toData(), (packetByteBuf) ->
         {
             packetByteBuf.writeBlockPos(pos);
@@ -468,6 +502,19 @@ public class ClientNetwork
 
     public static void sendPlayerForm(Form form)
     {
+        if (!isBBSModOnServer)
+        {
+            MinecraftClient client = MinecraftClient.getInstance();
+
+            if (client != null && client.player != null)
+            {
+                ClientMorphApi.setLocalMorph(client.player, form);
+                ClientMorphApi.getTransports().notifyMorphChanged(client.player.getUuid(), form);
+            }
+
+            return;
+        }
+
         MapType mapType = FormUtils.toData(form);
 
         crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_PLAYER_FORM_PACKET, mapType == null ? new MapType() : mapType, (packetByteBuf) ->
@@ -476,6 +523,11 @@ public class ClientNetwork
 
     public static void sendModelBlockTransforms(MapType data)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_MODEL_BLOCK_TRANSFORMS_PACKET, data, (packetByteBuf) ->
         {});
     }
@@ -490,6 +542,11 @@ public class ClientNetwork
 
     public static void sendManagerData(RepositoryOperation op, BaseType data, Consumer<BaseType> consumer)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         int id = ids;
 
         callbacks.put(id, consumer);
@@ -500,6 +557,11 @@ public class ClientNetwork
 
     public static void sendManagerData(int callbackId, RepositoryOperation op, BaseType data)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_MANAGER_DATA_PACKET, data, (packetByteBuf) ->
         {
             packetByteBuf.writeInt(callbackId);
@@ -509,6 +571,11 @@ public class ClientNetwork
 
     public static void sendActionRecording(String filmId, int replayId, int tick, int countdown, boolean state)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeString(filmId);
@@ -517,32 +584,47 @@ public class ClientNetwork
         buf.writeInt(countdown);
         buf.writeBoolean(state);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ACTION_RECORDING)));
+        sendIfConnected(ServerNetwork.SERVER_ACTION_RECORDING, buf);
     }
 
     public static void sendToggleFilm(String filmId, boolean withCamera)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeString(filmId);
         buf.writeBoolean(withCamera);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_TOGGLE_FILM)));
+        sendIfConnected(ServerNetwork.SERVER_TOGGLE_FILM, buf);
     }
 
     public static void sendActionState(String filmId, ActionState state, int tick)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeString(filmId);
         buf.writeByte(state.ordinal());
         buf.writeInt(tick);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ACTION_CONTROL)));
+        sendIfConnected(ServerNetwork.SERVER_ACTION_CONTROL, buf);
     }
 
     public static void sendSyncData(String filmId, BaseValue data)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_FILM_DATA_SYNC, data.toData(), (packetByteBuf) ->
         {
             DataPath path = data.getPath();
@@ -564,6 +646,11 @@ public class ClientNetwork
 
     public static void sendTeleport(double x, double y, double z, float yaw, float bodyYaw, float pitch)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeDouble(x);
@@ -573,21 +660,38 @@ public class ClientNetwork
         buf.writeFloat(bodyYaw);
         buf.writeFloat(pitch);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_PLAYER_TP)));
+        sendIfConnected(ServerNetwork.SERVER_PLAYER_TP, buf);
     }
 
     public static void sendFormTrigger(String triggerId, int type)
     {
+        if (!isBBSModOnServer)
+        {
+            MinecraftClient client = MinecraftClient.getInstance();
+
+            if (client != null && client.player != null)
+            {
+                ClientMorphApi.getTransports().notifyFormTrigger(client.player.getUuid(), triggerId, type);
+            }
+
+            return;
+        }
+
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeString(triggerId);
         buf.writeInt(type);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ANIMATION_STATE_TRIGGER)));
+        sendIfConnected(ServerNetwork.SERVER_ANIMATION_STATE_TRIGGER, buf);
     }
 
     public static void sendSharedForm(Form form, UUID uuid)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         MapType mapType = FormUtils.toData(form);
 
         crusher.send(MinecraftClient.getInstance().player, ServerNetwork.SERVER_SHARED_FORM, mapType == null ? new MapType() : mapType, (packetByteBuf) ->
@@ -598,20 +702,30 @@ public class ClientNetwork
 
     public static void sendZoom(boolean zoom)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeBoolean(zoom);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_ZOOM)));
+        sendIfConnected(ServerNetwork.SERVER_ZOOM, buf);
     }
 
     public static void sendPauseFilm(String filmId)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeString(filmId);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_PAUSE_FILM)));
+        sendIfConnected(ServerNetwork.SERVER_PAUSE_FILM, buf);
     }
 
     /**
@@ -627,7 +741,7 @@ public class ClientNetwork
      */
     public static void sendSetGameMode(GameMode mode, int flying)
     {
-        if (mode == null || MinecraftClient.getInstance().player == null)
+        if (!isBBSModOnServer || mode == null || MinecraftClient.getInstance().player == null)
         {
             return;
         }
@@ -636,11 +750,16 @@ public class ClientNetwork
 
         buf.writeVarInt(mode.getIndex());
         buf.writeVarInt(flying);
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_SET_GAME_MODE)));
+        sendIfConnected(ServerNetwork.SERVER_SET_GAME_MODE, buf);
     }
 
     public static void sendApplyFilmPlayerSettingsToPlayer(Film film)
     {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
         PacketByteBuf buf = PacketByteBufs.create();
 
         buf.writeFloat(film.hp.get());
@@ -653,6 +772,6 @@ public class ClientNetwork
         buf.writeInt(invBytes.length);
         buf.writeBytes(invBytes);
 
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(ServerNetwork.SERVER_APPLY_FILM_PLAYER_SETTINGS)));
+        sendIfConnected(ServerNetwork.SERVER_APPLY_FILM_PLAYER_SETTINGS, buf);
     }
 }
