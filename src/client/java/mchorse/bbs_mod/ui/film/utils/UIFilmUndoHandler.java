@@ -119,6 +119,14 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
             {
                 BaseValue value = FilmPathResolver.resolveValue(panel.getData(), valueChange.getName());
 
+                if (value != null && value == panel.getData().replays)
+                {
+                    /* The replays of the film changed under the editor (a take was undone or redone): the list and the entities are made again */
+                    panel.replayEditor.replaysList.replays.refreshReplayList();
+                    panel.replayEditor.updateChannelsList();
+                    panel.getController().createEntities();
+                }
+
                 /* The server that plays the film gets the value that the undo or the redo left, as after an edit. The collaborators do not go
                  * this way: CollabUndoSync sends them the undo itself, and a value queued here would make it send a rollback of its own */
                 if (value != null && !this.isWorkMetadata(value) && this.isReplayActions(value))

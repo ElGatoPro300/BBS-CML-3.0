@@ -8,6 +8,7 @@ import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
@@ -22,9 +23,11 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.Box;
 
@@ -53,6 +56,9 @@ import java.util.UUID;
 public final class MobCaptureRecorder
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(MobCaptureRecorder.class);
+    private static final List<String> MOB_GROUPS = List.of(ReplayKeyframes.GROUP_POSITION, ReplayKeyframes.GROUP_ROTATION, ReplayKeyframes.GROUP_ACTIONS);
+    /** How many ticks pass between two readings of the look (NBT) of a captured mob. */
+    private static final int LOOK_INTERVAL = 20;
 
     private final CaptureSessions sessions = new CaptureSessions();
     private final ConversionTracker conversions = new ConversionTracker();
@@ -815,15 +821,18 @@ public final class MobCaptureRecorder
         MCEntity wrapper = new MCEntity(entity);
 
         wrapper.update();
-        replay.keyframes.record(tick, wrapper, null);
+
+        /* A mob has no sticks, triggers or hotbar: only where it is, where it looks and what it does are written every tick, and what it holds when it changes */
+        replay.keyframes.record(tick, wrapper, MOB_GROUPS);
 
         if (entity instanceof LivingEntity living)
         {
+            recordEquipment(replay, living, tick);
             MobPoseCapture.record(replay, living, tick);
         }
 
-        /* The look of the mob can change while it is recorded (a sheep is sheared): the form follows it */
-        if (!(entity instanceof PlayerEntity) && replay.form.get() instanceof MobForm form)
+        /* The look of the mob can change while it is recorded (a sheep is sheared): the form follows it, looked at once a second because reading it is the costly part */
+        if (tick % LOOK_INTERVAL == 0 && !(entity instanceof PlayerEntity) && replay.form.get() instanceof MobForm form)
         {
             String nbt = EntityFormCapture.lookNbt(entity);
 
@@ -831,6 +840,25 @@ public final class MobCaptureRecorder
             {
                 form.mobNBT.set(nbt);
             }
+        }
+    }
+
+    /** What the mob wears and holds, written only when it is not what the tracks already say. */
+    private static void recordEquipment(Replay replay, LivingEntity living, int tick)
+    {
+        recordSlot(replay.keyframes.mainHand, living.getEquippedStack(EquipmentSlot.MAINHAND), tick);
+        recordSlot(replay.keyframes.offHand, living.getEquippedStack(EquipmentSlot.OFFHAND), tick);
+        recordSlot(replay.keyframes.armorHead, living.getEquippedStack(EquipmentSlot.HEAD), tick);
+        recordSlot(replay.keyframes.armorChest, living.getEquippedStack(EquipmentSlot.CHEST), tick);
+        recordSlot(replay.keyframes.armorLegs, living.getEquippedStack(EquipmentSlot.LEGS), tick);
+        recordSlot(replay.keyframes.armorFeet, living.getEquippedStack(EquipmentSlot.FEET), tick);
+    }
+
+    private static void recordSlot(KeyframeChannel<ItemStack> channel, ItemStack stack, int tick)
+    {
+        if (channel.isEmpty() ? !stack.isEmpty() : !ItemStack.areEqual(channel.interpolate(tick), stack))
+        {
+            channel.insert(tick, stack.copy());
         }
     }
 

@@ -39,7 +39,6 @@ public final class SoundActionClip extends ActionClip
 
     private static final class Played
     {
-        int tick = Integer.MIN_VALUE;
         final Set<SoundActionClip> clips = Collections.newSetFromMap(new IdentityHashMap<>());
     }
 
@@ -53,14 +52,18 @@ public final class SoundActionClip extends ActionClip
         this.add(this.seed);
     }
 
-    /** Forgets what the entity played when the film leaves the tick, so coming back plays it again. */
+    /**
+     * Forgets the clips of the entity that the film left behind, so coming back plays them again. The film asks for the
+     * same tick from more than one place and one tick apart in the same frame of the game, so only a move of two ticks
+     * or more counts as leaving: otherwise each sound would play twice while the film plays.
+     */
     public static void noteClientFilmTick(IEntity entity, int tick)
     {
         Played played = CLIENT_PLAYED.get(entity);
 
-        if (played != null && played.tick != tick)
+        if (played != null)
         {
-            CLIENT_PLAYED.remove(entity);
+            played.clips.removeIf((clip) -> Math.abs(clip.tick.get() - tick) >= 2);
         }
     }
 
@@ -84,12 +87,6 @@ public final class SoundActionClip extends ActionClip
         }
 
         Played played = CLIENT_PLAYED.computeIfAbsent(entity, (key) -> new Played());
-
-        if (played.tick != tick)
-        {
-            played.tick = tick;
-            played.clips.clear();
-        }
 
         if (!played.clips.add(this))
         {

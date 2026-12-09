@@ -208,7 +208,8 @@ public class FilmEditorController extends BaseFilmController
             IEntity entity = entry.getValue();
             Replay replay = CollectionUtils.getSafe(replays, i);
 
-            if (!this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES) || !this.replayDrivesEntity(entity) || entity instanceof MCEntity)
+            /* An undo can take replays out of the film before the entities are made again */
+            if (replay == null || !this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES) || !this.replayDrivesEntity(entity) || entity instanceof MCEntity)
             {
                 continue;
             }
