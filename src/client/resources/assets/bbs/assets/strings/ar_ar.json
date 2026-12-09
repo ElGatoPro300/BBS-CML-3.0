@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "التبديل إلى تبويب الوضعية",
     "bbs.ui.film.replay.title": "عمليات إعادة التشغيل",
     "bbs.ui.film.replay.track.invulnerable": "منيع ضد الضرر",
+    "bbs.ui.film.replay.vanilla_mob_playback": "تشغيل الفانيليا الغوغاء",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "يكتب حركات الكائن الأصلية (المشي، شد القوس، تلقي الضرر، إلخ) في إطارات مفتاحية للوضعية أثناء التسجيل.",
     "bbs.ui.film.replays.action.action_attack": "الهجوم",
     "bbs.ui.film.replays.action.action_block": "الصد",
     "bbs.ui.film.replays.action.action_bow": "شد القوس",

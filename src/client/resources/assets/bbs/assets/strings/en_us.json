@@ -1907,6 +1907,8 @@
     "bbs.ui.film.replay.tab.5": "Switch to Pose tab",
     "bbs.ui.film.replay.title": "Replays",
     "bbs.ui.film.replay.track.invulnerable": "Invulnerable",
+    "bbs.ui.film.replay.vanilla_mob_playback": "Vanilla mob playback",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Writes the vanilla animations of the mob (walking, bow draw, hurt, etc.) into Pose keyframes while it is recorded.",
     "bbs.ui.film.replays.action.action_attack": "Attacking",
     "bbs.ui.film.replays.action.action_block": "Blocking",
     "bbs.ui.film.replays.action.action_bow": "Drawing bow",

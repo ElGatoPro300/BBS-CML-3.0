@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "Passer à l'onglet Pose",
     "bbs.ui.film.replay.title": "Relectures",
     "bbs.ui.film.replay.track.invulnerable": "Invulnérable",
+    "bbs.ui.film.replay.vanilla_mob_playback": "Lecture de foule vanille",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Écrit les animations vanilla du mob (marche, arc bandé, dégâts, etc.) en keyframes de pose pendant l'enregistrement.",
     "bbs.ui.film.replays.action.action_attack": "Attaquer",
     "bbs.ui.film.replays.action.action_block": "Bloquer",
     "bbs.ui.film.replays.action.action_bow": "Bander l’arc",

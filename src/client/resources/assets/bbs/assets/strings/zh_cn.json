@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "切换到姿态标签页",
     "bbs.ui.film.replay.title": "回放",
     "bbs.ui.film.replay.track.invulnerable": "无敌",
+    "bbs.ui.film.replay.vanilla_mob_playback": "原版暴民回放",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "录制时将生物的原版动画（行走、拉弓、受伤等）写入姿势关键帧。",
     "bbs.ui.film.replays.action.action_attack": "攻击",
     "bbs.ui.film.replays.action.action_block": "格挡",
     "bbs.ui.film.replays.action.action_bow": "拉弓",

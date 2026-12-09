@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.replays.capture;
 
 import mchorse.bbs_mod.film.capture.CaptureConditions;
 import mchorse.bbs_mod.film.capture.MobCaptureAreaScanner;
+import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import net.minecraft.entity.Entity;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -104,10 +106,13 @@ final class MobCaptureEntitiesTab
             changed.run();
         });
 
+        UIToggle vanilla = vanillaToggle(bucket.entities, setup, changed);
+
         row.h(20);
-        toggle.relative(row).w(1F, -24).h(20);
+        toggle.relative(row).w(1F, -48).h(20);
+        vanilla.relative(row).x(1F, -44).w(20).h(20);
         expand.relative(row).x(1F, -20).w(20).h(20);
-        row.add(toggle, expand);
+        row.add(toggle, vanilla, expand);
 
         return row;
     }
@@ -135,11 +140,60 @@ final class MobCaptureEntitiesTab
         );
         UIElement row = new UIElement();
 
+        UIToggle vanilla = vanillaToggle(List.of(entity), setup, changed);
+
         row.h(20);
-        toggle.relative(row).x(16).w(1F, -16).h(20);
-        row.add(toggle);
+        toggle.relative(row).x(16).w(1F, -40).h(20);
+        vanilla.relative(row).x(1F, -44).w(20).h(20);
+        row.add(toggle, vanilla);
 
         return row;
+    }
+
+    /**
+     * The mark of the vanilla mob playback for the entities of a row: on when every picked one that
+     * can have it has it, and only for entities that are picked.
+     */
+    private static UIToggle vanillaToggle(List<Entity> entities, MobCaptureSetup setup, Runnable changed)
+    {
+        List<Entity> eligible = new ArrayList<>();
+
+        for (Entity entity : entities)
+        {
+            if (setup.selectedEntityIds.contains(entity.getId()) && MobCaptureRecorder.allowsVanillaPlayback(entity, setup.playerModelForms))
+            {
+                eligible.add(entity);
+            }
+        }
+
+        boolean all = !eligible.isEmpty();
+
+        for (Entity entity : eligible)
+        {
+            all &= setup.vanillaPlaybackEntityIds.contains(entity.getId());
+        }
+
+        UIToggle toggle = new UIToggle(IKey.EMPTY, all, (b) ->
+        {
+            for (Entity entity : eligible)
+            {
+                if (b.getValue())
+                {
+                    setup.vanillaPlaybackEntityIds.add(entity.getId());
+                }
+                else
+                {
+                    setup.vanillaPlaybackEntityIds.remove(entity.getId());
+                }
+            }
+
+            changed.run();
+        });
+
+        toggle.tooltip(UIKeys.FILM_REPLAY_VANILLA_MOB_PLAYBACK_TOOLTIP);
+        toggle.setEnabled(!eligible.isEmpty());
+
+        return toggle;
     }
 
     private static boolean allPicked(List<Entity> entities, MobCaptureSetup setup)

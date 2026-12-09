@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "Zum Reiter Pose wechseln",
     "bbs.ui.film.replay.title": "Aufnahmen",
     "bbs.ui.film.replay.track.invulnerable": "Unverwundbar",
+    "bbs.ui.film.replay.vanilla_mob_playback": "Vanilla-Mob-Wiedergabe",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Schreibt die Vanilla-Animationen des Mobs (Gehen, Bogenspannen, Treffer usw.) während der Aufnahme als Pose-Keyframes.",
     "bbs.ui.film.replays.action.action_attack": "Angreifen",
     "bbs.ui.film.replays.action.action_block": "Blocken",
     "bbs.ui.film.replays.action.action_bow": "Bogen spannen",

@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "포즈 탭으로 전환",
     "bbs.ui.film.replay.title": "리플레이",
     "bbs.ui.film.replay.track.invulnerable": "무적",
+    "bbs.ui.film.replay.vanilla_mob_playback": "바닐라 몹 재생",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "녹화하는 동안 몹의 바닐라 애니메이션(걷기, 활 당기기, 피격 등)을 포즈 키프레임으로 기록합니다.",
     "bbs.ui.film.replays.action.action_attack": "공격",
     "bbs.ui.film.replays.action.action_block": "막기",
     "bbs.ui.film.replays.action.action_bow": "활 당기기",

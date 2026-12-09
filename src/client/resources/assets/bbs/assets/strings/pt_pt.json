@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "Mudar para o separador Pose",
     "bbs.ui.film.replay.title": "Reproduções",
     "bbs.ui.film.replay.track.invulnerable": "Invulnerável",
+    "bbs.ui.film.replay.vanilla_mob_playback": "Reprodução de multidão baunilha",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Grava as animações vanilla do mob (andar, esticar o arco, dano, etc.) em keyframes de pose durante a gravação.",
     "bbs.ui.film.replays.action.action_attack": "Atacar",
     "bbs.ui.film.replays.action.action_block": "Bloquear",
     "bbs.ui.film.replays.action.action_bow": "Puxar arco",

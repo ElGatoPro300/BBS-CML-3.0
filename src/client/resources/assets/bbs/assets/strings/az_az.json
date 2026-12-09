@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "Poza nişanına keç",
     "bbs.ui.film.replay.title": "Qeydlər",
     "bbs.ui.film.replay.track.invulnerable": "Zədələnməz",
+    "bbs.ui.film.replay.vanilla_mob_playback": "Vanil mob oxutması",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Qeyd zamanı mobun vanil animasiyalarını (yeriş, yayı dartmaq, zədə almaq və s.) poza açar kadrlarına yazır.",
     "bbs.ui.film.replays.action.action_attack": "Hücum",
     "bbs.ui.film.replays.action.action_block": "Bloklamaq",
     "bbs.ui.film.replays.action.action_bow": "Yayı çəkmək",

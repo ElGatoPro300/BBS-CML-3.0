@@ -29,6 +29,8 @@ public class MobCaptureSetup
 
     public final Set<String> selectedTypeIds = new HashSet<>();
     public final Set<Integer> selectedEntityIds = new HashSet<>();
+    /** The picked entities whose replay gets the vanilla mob playback. */
+    public final Set<Integer> vanillaPlaybackEntityIds = new HashSet<>();
 
     public boolean shouldCapture()
     {

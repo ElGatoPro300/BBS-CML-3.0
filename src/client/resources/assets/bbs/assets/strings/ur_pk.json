@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "پوز ٹیب پر جائیں",
     "bbs.ui.film.replay.title": "ری پلےز",
     "bbs.ui.film.replay.track.invulnerable": "زخم ناپذیر",
+    "bbs.ui.film.replay.vanilla_mob_playback": "ونیلا موب پلے بیک",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "ریکارڈنگ کے دوران موب کی وینیلا حرکات (چلنا، کمان کھینچنا، نقصان پہنچنا وغیرہ) کو پوز کی فریمز میں لکھتا ہے۔",
     "bbs.ui.film.replays.action.action_attack": "حملہ کرنا",
     "bbs.ui.film.replays.action.action_block": "روکنا",
     "bbs.ui.film.replays.action.action_bow": "کمان کھینچنا",

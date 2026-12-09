@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "Przełącz na kartę Poza",
     "bbs.ui.film.replay.title": "Powtórki",
     "bbs.ui.film.replay.track.invulnerable": "Nietykalny",
+    "bbs.ui.film.replay.vanilla_mob_playback": "Odtwarzanie mobów waniliowych",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Zapisuje waniliowe animacje moba (chodzenie, napinanie łuku, otrzymywanie obrażeń itp.) w klatkach kluczowych pozy podczas nagrywania.",
     "bbs.ui.film.replays.action.action_attack": "Atakowanie",
     "bbs.ui.film.replays.action.action_block": "Blokowanie",
     "bbs.ui.film.replays.action.action_bow": "Naciąganie łuku",

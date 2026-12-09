@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.replays.capture;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.capture.CaptureConditions;
 import mchorse.bbs_mod.film.capture.MobCaptureAreaScanner;
+import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -36,6 +37,8 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
     private final MobCaptureSetup setup = new MobCaptureSetup();
     private final Consumer<MobCaptureSetup> callback;
     private final Set<String> openedTypes = new HashSet<>();
+    /** The entities that already got their starting mark of the vanilla mob playback. */
+    private final Set<Integer> vanillaSeen = new HashSet<>();
     private final UIButton entitiesTab;
     private final UIButton conditionsTab;
     private final UIScrollView entities = UI.scrollView(5, 6);
@@ -146,6 +149,19 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
 
         this.buckets.values().forEach((bucket) -> bucket.entities.forEach((entity) -> found.add(entity.getId())));
         this.setup.selectedEntityIds.retainAll(found);
+        this.setup.vanillaPlaybackEntityIds.retainAll(found);
+
+        /* An entity seen for the first time starts with the default of the settings; what the user changes after stays */
+        if (BBSSettings.recordingVanillaMobPlaybackDefault.get())
+        {
+            this.buckets.values().forEach((bucket) -> bucket.entities.forEach((entity) ->
+            {
+                if (this.vanillaSeen.add(entity.getId()) && MobCaptureRecorder.allowsVanillaPlayback(entity, this.setup.playerModelForms))
+                {
+                    this.setup.vanillaPlaybackEntityIds.add(entity.getId());
+                }
+            }));
+        }
 
         this.refreshEntities();
     }

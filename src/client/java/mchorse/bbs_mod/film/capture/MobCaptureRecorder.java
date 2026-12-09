@@ -109,6 +109,12 @@ public final class MobCaptureRecorder
         return false;
     }
 
+    /** Whether the entity can have the vanilla mob playback: a living mob, but not a player that is captured as a model form. */
+    public static boolean allowsVanillaPlayback(Entity entity, boolean playerModelForms)
+    {
+        return entity instanceof LivingEntity && !(entity instanceof PlayerEntity && playerModelForms);
+    }
+
     /** Whether the sounds of the captured entities are recorded in this take. */
     public boolean recordsSounds()
     {
@@ -129,7 +135,7 @@ public final class MobCaptureRecorder
     /** Makes a replay of the entity at the tick and starts following it; false when it cannot be captured. */
     public boolean tryCapture(Film film, int tick, Entity target)
     {
-        return this.capture(film, tick, target, true, null);
+        return this.capture(film, tick, target, true, null, BBSSettings.recordingVanillaMobPlaybackDefault.get());
     }
 
     /**
@@ -165,7 +171,7 @@ public final class MobCaptureRecorder
         return new ConversionTracker.Inherit(replay == null ? "" : replay.group.get(), replay != null && replay.vanillaMobPlayback.get());
     }
 
-    private boolean capture(Film film, int tick, Entity target, boolean refresh, ConversionTracker.Inherit inherit)
+    private boolean capture(Film film, int tick, Entity target, boolean refresh, ConversionTracker.Inherit inherit, boolean vanilla)
     {
         if (film == null || tick < 0 || !this.canCapture(target))
         {
@@ -211,7 +217,7 @@ public final class MobCaptureRecorder
             }
 
             /* A successor keeps the playback of the mob it replaces; the others take the default of the settings */
-            replay.vanillaMobPlayback.set(inherit != null ? inherit.vanillaPlayback() : BBSSettings.recordingVanillaMobPlaybackDefault.get());
+            replay.vanillaMobPlayback.set((inherit != null ? inherit.vanillaPlayback() : vanilla) && allowsVanillaPlayback(target, this.playerModelForms));
             this.record(replay, target, tick);
 
             if (inherit != null)
@@ -294,7 +300,7 @@ public final class MobCaptureRecorder
 
             for (Entity entity : picked)
             {
-                any |= this.capture(film, tick, entity, false, null);
+                any |= this.capture(film, tick, entity, false, null, setup.vanillaPlaybackEntityIds.contains(entity.getId()));
             }
         }
 
@@ -524,7 +530,7 @@ public final class MobCaptureRecorder
         {
             Entity entity = world.getEntityById(entityId);
 
-            if (entity != null && this.canCapture(entity) && this.capture(film, tick, entity, false, inherit))
+            if (entity != null && this.canCapture(entity) && this.capture(film, tick, entity, false, inherit, false))
             {
                 captured[0] = true;
             }

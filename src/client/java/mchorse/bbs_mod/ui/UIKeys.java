@@ -899,6 +899,8 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_DESELECT_ALL = L10n.lang("bbs.ui.film.mob_capture.deselect_all");
     public static final IKey FILM_MOB_CAPTURE_SUMMARY = L10n.lang("bbs.ui.film.mob_capture.summary");
     public static final IKey FILM_MOB_CAPTURE_START = L10n.lang("bbs.ui.film.mob_capture.start");
+    public static final IKey FILM_REPLAY_VANILLA_MOB_PLAYBACK = L10n.lang("bbs.ui.film.replay.vanilla_mob_playback");
+    public static final IKey FILM_REPLAY_VANILLA_MOB_PLAYBACK_TOOLTIP = L10n.lang("bbs.ui.film.replay.vanilla_mob_playback-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS = L10n.lang("bbs.ui.film.mob_capture.record_sounds");
     public static final IKey FILM_MOB_CAPTURE_PLAYERS = L10n.lang("bbs.ui.film.mob_capture.players");
     public static final IKey FILM_MOB_CAPTURE_PLAYERS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.players-tooltip");

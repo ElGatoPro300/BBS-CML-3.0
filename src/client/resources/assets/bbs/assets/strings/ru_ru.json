@@ -1903,6 +1903,8 @@
     "bbs.ui.film.replay.tab.5": "Переключиться на вкладку Поза",
     "bbs.ui.film.replay.title": "Записи",
     "bbs.ui.film.replay.track.invulnerable": "Неуязвимость",
+    "bbs.ui.film.replay.vanilla_mob_playback": "Воспроизведение ванильных мобов",
+    "bbs.ui.film.replay.vanilla_mob_playback-tooltip": "Записывает ванильные анимации моба (ходьба, натяжение лука, получение урона и т. д.) в ключевые кадры позы во время записи.",
     "bbs.ui.film.replays.action.action_attack": "Атаковать",
     "bbs.ui.film.replays.action.action_block": "Блокировать",
     "bbs.ui.film.replays.action.action_bow": "Натягивать лук",
