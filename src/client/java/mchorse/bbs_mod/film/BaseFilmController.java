@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.forms.renderers.mob.BoatMaskQueue;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
@@ -617,19 +618,28 @@ public abstract class BaseFilmController
     {
         RenderSystem.enableDepthTest();
         Gizmo.INSTANCE.forgetPlacement();
+        BoatMaskQueue.begin();
 
-        for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
+        try
         {
-            int i = entry.getKey();
-            IEntity entity = entry.getValue();
-            Replay replay = this.film.replays.getList().get(i);
-
-            if (!this.canUpdate(i, replay, entity, UpdateMode.RENDER))
+            for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
             {
-                continue;
-            }
+                int i = entry.getKey();
+                IEntity entity = entry.getValue();
+                Replay replay = this.film.replays.getList().get(i);
 
-            this.renderEntity(context, replay, entity);
+                if (!this.canUpdate(i, replay, entity, UpdateMode.RENDER))
+                {
+                    continue;
+                }
+
+                this.renderEntity(context, replay, entity);
+            }
+        }
+        finally
+        {
+            /* The water masks of the boats go last, so they hide the water and not the riders */
+            BoatMaskQueue.flush();
         }
 
         FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
