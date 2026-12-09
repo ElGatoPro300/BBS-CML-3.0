@@ -28,6 +28,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
+import mchorse.bbs_mod.forms.renderers.mob.MobVisualStateApplier;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
@@ -393,7 +394,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             {
                 VertexConsumerProvider uiConsumers = MobDefaultTextureResolver.filterProvider(consumers, customTexture, only);
 
-                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), stack, uiConsumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, MobVisualStateApplier.deathDelta(MobVisualStateApplier.Snapshot.of(this.form), context.getTransition()), stack, uiConsumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
                 consumers.draw();
             }
             finally

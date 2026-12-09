@@ -76,6 +76,29 @@ public final class MobVisualStateApplier
         }
     }
 
+    /**
+     * The game turns a dying mob by its death ticks plus the transition of the frame minus one, so with a whole number of ticks that
+     * is held while the transition runs from 0 to 1 over and over, the mob would shake. The ticks are the whole part of the time
+     * here and {@link #deathDelta} gives the rest, so the turn follows the time exactly.
+     */
+    private static int deathTicks(float time)
+    {
+        return MathUtils.clamp((int) Math.floor(time), 1, 20);
+    }
+
+    /** The transition to draw a mob with when its death time is set: the fraction of that time, or the frame's own when it is not dying. */
+    public static float deathDelta(Snapshot state, float transition)
+    {
+        if (state == null || state.deathTime() <= 0F)
+        {
+            return transition;
+        }
+
+        float time = state.deathTime();
+
+        return time < 1F || time >= 20F ? 0F : time - (float) Math.floor(time);
+    }
+
     public static void apply(Entity entity, Snapshot state, List<Runnable> restore)
     {
         if (entity == null || state == null)
@@ -158,7 +181,7 @@ public final class MobVisualStateApplier
             int prevDeath = living.deathTime;
 
             restore.add(() -> living.deathTime = prevDeath);
-            living.deathTime = Math.min(20, Math.round(state.deathTime()));
+            living.deathTime = deathTicks(state.deathTime());
         }
 
         float swim = MathUtils.clamp(state.swimming(), 0F, 1F);

@@ -169,7 +169,7 @@ public final class MobEffectDraw
         {
             Runnable record = () -> this.withEntityState(draw, () ->
                 MinecraftClient.getInstance().getEntityRenderDispatcher().render(
-                    this.host.entity(), 0D, 0D, 0D, 0F, draw.delta(), draw.stack(),
+                    this.host.entity(), 0D, 0D, 0D, 0F, MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
                     MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture(), draw.only()), draw.light()
                 ));
 
@@ -569,7 +569,7 @@ public final class MobEffectDraw
         }
 
         MinecraftClient.getInstance().getEntityRenderDispatcher().render(
-            this.host.entity(), 0D, 0D, 0D, 0F, draw.delta(), draw.stack(),
+            this.host.entity(), 0D, 0D, 0D, 0F, MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
             MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()), light
         );
     }
