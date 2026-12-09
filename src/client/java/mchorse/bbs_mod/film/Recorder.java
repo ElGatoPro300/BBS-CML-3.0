@@ -226,6 +226,7 @@ public class Recorder extends WorldFilmController
 
         this.capturePlayerFrame();
         this.mobCapture.recordTick(this.film, this.tick);
+        this.mobCapture.recordPlayerMount(this.film, this.tick, this.exception);
         this.projectileCapture.recordTick(this.film, this.tick, this.mobCapture, this.getActors());
         super.update();
     }

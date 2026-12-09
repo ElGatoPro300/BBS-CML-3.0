@@ -6,6 +6,7 @@ import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -59,6 +60,8 @@ public final class MobCaptureRecorder
     private boolean playerModelForms;
     /** Whether the take records the sounds of the captured entities (set by the overlay, off by default). */
     private boolean recordSounds;
+    /** Whether the links to the recording player were cleared from where this take starts. */
+    private boolean playerMountCleared;
     private final MobSoundDetector soundDetector = new MobSoundDetector();
     private final SoundDedup soundDedup = new SoundDedup();
 
@@ -374,6 +377,8 @@ public final class MobCaptureRecorder
                             SnowTrailCapture.record(replay, session, living, tick, world);
                         }
                     }
+
+                    this.recordMount(film, session, entity, tick);
                 }
                 case DEATH_FRAME ->
                 {
@@ -472,6 +477,70 @@ public final class MobCaptureRecorder
             {
                 this.addSoundClip(film, new RecordedSound(owner, tick, sound.soundId(), sound.category(), sound.x(), sound.y(), sound.z(), sound.volume(), sound.pitch(), sound.seed()));
             }
+        }
+    }
+
+    /** A captured entity that rides something sits, and the replay of what it rides says it carries it. */
+    private void recordMount(Film film, CaptureSession session, Entity entity, int tick)
+    {
+        Entity vehicle = entity.getVehicle();
+        List<Replay> replays = film.replays.getList();
+
+        MountCapture.writeRiding(replays.get(session.replayIndex), vehicle != null, tick);
+
+        if (vehicle != null)
+        {
+            this.linkRider(replays, this.sessions.replayIndexFor(vehicle.getId()), session.replayIndex, tick);
+        }
+    }
+
+    /**
+     * The player who records rides a captured mount: the link goes to the replay of the player. The
+     * vehicle of the player is captured too, so the mount shows in the film. The links to the player
+     * that an earlier take left from this tick on are cleared first.
+     *
+     * @param playerReplayIndex the replay the player is recorded in
+     */
+    public void recordPlayerMount(Film film, int tick, int playerReplayIndex)
+    {
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        List<Replay> replays = film.replays.getList();
+
+        if (player == null || tick < 0 || playerReplayIndex < 0 || playerReplayIndex >= replays.size())
+        {
+            return;
+        }
+
+        if (!this.playerMountCleared)
+        {
+            this.playerMountCleared = true;
+
+            for (Replay replay : replays)
+            {
+                MountTracks.removeLinksFrom(replay, tick, playerReplayIndex);
+            }
+        }
+
+        Entity vehicle = player.getVehicle();
+
+        if (vehicle == null || !isEnabled())
+        {
+            return;
+        }
+
+        if (this.sessions.replayIndexFor(vehicle.getId()) < 0)
+        {
+            this.capture(film, tick, vehicle, true, null, false);
+        }
+
+        this.linkRider(replays, this.sessions.replayIndexFor(vehicle.getId()), playerReplayIndex, tick);
+    }
+
+    private void linkRider(List<Replay> replays, int mountIndex, int riderIndex, int tick)
+    {
+        if (mountIndex >= 0 && mountIndex < replays.size())
+        {
+            MountCapture.writeRidden(replays.get(mountIndex), riderIndex, tick);
         }
     }
 
@@ -624,6 +693,7 @@ public final class MobCaptureRecorder
         this.playerNametags = false;
         this.playerModelForms = false;
         this.recordSounds = false;
+        this.playerMountCleared = false;
         this.soundDetector.stop();
         this.soundDedup.clear();
     }

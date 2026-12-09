@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
+import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -140,6 +141,10 @@ public final class ReplayChannelSheetBuilder
                     if (track.id().equals(HotbarReplayCapture.TRACK))
                     {
                         sheets.add(new UIKeyframeSheet(track.id(), UIKeys.HOTBAR.get("recorded_hud"), 0xE8B347, false, channel, null));
+                    }
+                    else if (track.id().equals(MountTracks.RIDDEN))
+                    {
+                        sheets.add(new UIKeyframeSheet(track.id(), UIKeys.FILM_REPLAY_TRACK_RIDDEN, Colors.YELLOW, false, channel, null));
                     }
                     else if (track.id().equals(ActorInvulnerabilityTrack.TRACK))
                     {
