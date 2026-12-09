@@ -39,7 +39,6 @@ import java.util.function.Predicate;
  */
 public final class MobMotionSync
 {
-    private float prevHandSwing;
     private float prevYawHead;
     private float prevPitch;
 
@@ -308,19 +307,11 @@ public final class MobMotionSync
             a.setPos(b.getPos());
         }
 
-        float handSwingProgress = source.getHandSwingProgress(0F);
-
-        if (handSwingProgress < this.prevHandSwing)
-        {
-            this.prevHandSwing = 0F;
-        }
-
-        if (handSwingProgress > 0F && this.prevHandSwing == 0F)
-        {
-            livingEntity.swingHand(Hand.MAIN_HAND);
-        }
-
-        this.prevHandSwing = handSwingProgress;
+        /* The swing is copied rather than started again on the mob, which would trail the replay by a few ticks and
+         * only advance on the mobs that tick their arm. The hand tells the biped models which arm it is */
+        livingEntity.preferredHand = Hand.MAIN_HAND;
+        livingEntity.lastHandSwingProgress = source.getHandSwingProgress(0F);
+        livingEntity.handSwingProgress = source.getHandSwingProgress(1F);
     }
 
     public record TintGroup(Color color, Set<String> bones)
