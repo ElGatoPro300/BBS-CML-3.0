@@ -1,0 +1,134 @@
+package mchorse.bbs_mod.commands;
+
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.data.DataToString;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.mixin.LevelPropertiesAccessor;
+import mchorse.bbs_mod.network.ServerNetwork;
+import mchorse.bbs_mod.settings.Settings;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.storage.WorldData;
+
+import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+
+/**
+ * Registers the {@code /bbs system} command category (server config and integrated-server cheats).
+ */
+public final class SystemCommands
+{
+    public static LiteralArgumentBuilder<CommandSourceStack> buildNode(Commands.CommandSelection environment)
+    {
+        LiteralArgumentBuilder<CommandSourceStack> system = Commands.literal("system");
+
+        system.then(buildConfigNode());
+
+        if (!environment.includeDedicated)
+        {
+            system.then(buildCheatsNode());
+        }
+
+        return system;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> buildConfigNode()
+    {
+        return Commands.literal("config")
+            .requires((source) -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
+            .then(Commands.literal("set")
+                .then(Commands.argument("option", StringArgumentType.word())
+                    .suggests((ctx, builder) ->
+                    {
+                        Settings settings = BBSMod.getSettings().modules.get("bbs");
+
+                        if (settings != null)
+                        {
+                            for (ValueGroup value : settings.categories.values())
+                            {
+                                for (BaseValue baseValue : value.getAll())
+                                {
+                                    builder.suggest(value.getId() + "." + baseValue.getId());
+                                }
+                            }
+                        }
+
+                        return builder.buildFuture();
+                    })
+                    .then(Commands.argument("value", StringArgumentType.greedyString())
+                        .executes(SystemCommands::setConfigOption))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> buildCheatsNode()
+    {
+        return Commands.literal("cheats")
+            .then(Commands.argument("enabled", BoolArgumentType.bool())
+                .executes(SystemCommands::setCheats));
+    }
+
+    private static int setConfigOption(CommandContext<CommandSourceStack> ctx)
+    {
+        Settings settings = BBSMod.getSettings().modules.get("bbs");
+
+        if (settings != null)
+        {
+            String option = StringArgumentType.getString(ctx, "option");
+            String value = StringArgumentType.getString(ctx, "value");
+            BaseType valueType = DataToString.fromString(value);
+            String[] split = option.split("\\.");
+
+            if (valueType != null && split.length >= 2)
+            {
+                BaseValue baseValue = settings.get(split[0], split[1]);
+
+                if (baseValue != null)
+                {
+                    baseValue.fromData(valueType);
+                    settings.saveLater();
+                }
+            }
+        }
+
+        return 1;
+    }
+
+    private static int setCheats(CommandContext<CommandSourceStack> ctx)
+    {
+        MinecraftServer server = ctx.getSource().getServer();
+        boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
+        WorldData saveProperties = server.getWorldData();
+
+        if (saveProperties instanceof LevelPropertiesAccessor accessor)
+        {
+            LevelSettings levelInfo = saveProperties.getLevelSettings();
+
+            accessor.bbs$setLevelInfo(new LevelSettings(
+                levelInfo.levelName(),
+                levelInfo.gameType(),
+                levelInfo.difficultySettings(),
+                enabled,
+                levelInfo.dataConfiguration()
+            ));
+
+            for (ServerPlayer serverPlayerEntity : server.getPlayerList().getPlayers())
+            {
+                server.getCommands().sendCommands(serverPlayerEntity);
+                ServerNetwork.sendCheatsPermission(serverPlayerEntity, enabled);
+            }
+        }
+
+        return 1;
+    }
+
+    private SystemCommands()
+    {}
+}
