@@ -128,23 +128,47 @@ public final class PovToastCapture
         else if (toast instanceof SystemToast system)
         {
             PovSystemToastAccessor access = (PovSystemToastAccessor) system;
+            PovSystemToastText text = (PovSystemToastText) system;
+
             clip.type.set("system");
-            Component original = ((PovSystemToastText) system).bbs$povDescription();
+
+            Component title = text.bbs$povTitle();
+
+            if (title == null)
+            {
+                title = joinLines(access.bbs$getPovSystemTitleLines());
+            }
+
+            Component original = text.bbs$povDescription();
+
             if (original != null)
             {
-                write(clip, tick, access.bbs$getPovSystemTitle(), original, ItemStack.EMPTY);
+                write(clip, tick, title, original, ItemStack.EMPTY);
+
                 return;
             }
-            MutableComponent message = Component.empty();
-            for (FormattedCharSequence line : access.bbs$getPovSystemLines())
+
+            write(clip, tick, title, joinLines(access.bbs$getPovSystemLines()), ItemStack.EMPTY);
+        }
+    }
+
+    private static Component joinLines(List<FormattedCharSequence> lines)
+    {
+        MutableComponent message = Component.empty();
+
+        if (lines != null)
+        {
+            for (FormattedCharSequence line : lines)
             {
                 if (!message.getString().isEmpty())
                 {
                     message.append("\n");
                 }
+
                 message.append(PovClientText.toText(line));
             }
-            write(clip, tick, access.bbs$getPovSystemTitle(), message, ItemStack.EMPTY);
         }
+
+        return message;
     }
 }

@@ -2,7 +2,6 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.film.pov.PovSystemToastText;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
 
@@ -11,31 +10,40 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SystemToast.class)
 public abstract class PovSystemToastTextMixin implements PovSystemToastText
 {
     @Unique
+    private Component bbs$povTitle;
+
+    @Unique
     private Component bbs$povDescription;
 
-    @Inject(method = "multiline", at = @At("RETURN"))
-    private static void bbs$captureWrapped(Minecraft client, SystemToast.SystemToastId type, Component title, Component description,
-        CallbackInfoReturnable<SystemToast> info)
-    {
-        ((PovSystemToastText) info.getReturnValue()).bbs$povDescription(description);
-    }
-
     @Inject(method = "<init>(Lnet/minecraft/client/gui/components/toasts/SystemToast$SystemToastId;Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/Component;)V", at = @At("RETURN"))
-    private void bbs$captureDescription(SystemToast.SystemToastId type, Component title, Component description, CallbackInfo info)
+    private void bbs$captureText(SystemToast.SystemToastId type, Component title, Component description, CallbackInfo info)
     {
+        this.bbs$povTitle(title);
         this.bbs$povDescription(description);
     }
 
     @Inject(method = "reset", at = @At("HEAD"))
-    private void bbs$updateDescription(Component title, Component description, CallbackInfo info)
+    private void bbs$updateText(Component title, Component description, CallbackInfo info)
     {
+        this.bbs$povTitle(title);
         this.bbs$povDescription(description);
+    }
+
+    @Override
+    public Component bbs$povTitle()
+    {
+        return this.bbs$povTitle;
+    }
+
+    @Override
+    public void bbs$povTitle(Component title)
+    {
+        this.bbs$povTitle = title == null ? null : title.copy();
     }
 
     @Override
