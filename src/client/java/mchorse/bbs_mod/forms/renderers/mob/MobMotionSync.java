@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -17,6 +19,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
 
@@ -253,6 +256,7 @@ public final class MobMotionSync
             living.equipStack(EquipmentSlot.CHEST, source.getEquipmentStack(EquipmentSlot.CHEST));
             living.equipStack(EquipmentSlot.LEGS, source.getEquipmentStack(EquipmentSlot.LEGS));
             living.equipStack(EquipmentSlot.FEET, source.getEquipmentStack(EquipmentSlot.FEET));
+            this.applyItemUse(living, source);
         }
 
         mob.age = source.getAge();
@@ -260,6 +264,36 @@ public final class MobMotionSync
 
         this.prevYawHead = source.getHeadYaw() - source.getBodyYaw();
         this.prevPitch = source.getPitch();
+    }
+
+    /**
+     * What the replay recorded of the use of an item (a bow being drawn, food being eaten, a shield raised): the mob draws the
+     * item as it was used, and its model takes the arm pose of the game for it. Read from the same state the player tracks use.
+     */
+    private void applyItemUse(LivingEntity living, IEntity source)
+    {
+        PlayerAnimationState state = source.getPlayerAnimationState();
+        LivingEntityItemAccessor accessor = (LivingEntityItemAccessor) living;
+        boolean offHand = state.has(PlayerAnimationState.USING_OFFHAND);
+        ItemStack stack = living.getStackInHand(offHand ? Hand.OFF_HAND : Hand.MAIN_HAND);
+
+        if (!state.has(PlayerAnimationState.USING_ITEM) || stack.isEmpty())
+        {
+            if (living.isUsingItem())
+            {
+                accessor.bbs$setLivingFlag(1, false);
+                accessor.bbs$setLivingFlag(2, false);
+                accessor.setActiveItemStack(ItemStack.EMPTY);
+                accessor.setItemUseTimeLeft(0);
+            }
+
+            return;
+        }
+
+        accessor.setActiveItemStack(stack);
+        accessor.bbs$setLivingFlag(1, true);
+        accessor.bbs$setLivingFlag(2, offHand);
+        accessor.setItemUseTimeLeft(Math.max(1, stack.getMaxUseTime(living) - state.useTicks()));
     }
 
     private void syncLivingAnimation(LivingEntity livingEntity, IEntity source)
