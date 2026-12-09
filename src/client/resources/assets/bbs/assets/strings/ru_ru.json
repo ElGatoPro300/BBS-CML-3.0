@@ -162,7 +162,7 @@
     "bbs.collab.hub.locks.type.film": "Фильм",
     "bbs.collab.hub.locks.type.model": "Модель",
     "bbs.collab.hub.locks.unlock": "Снять блокировку",
-    "bbs.collab.hub.offline.behaviors": "Локальный режим — журнал действий и права /bbsop требуют сервер",
+    "bbs.collab.hub.offline.behaviors": "Локальный режим — журнал действий и права /bbs collab op требуют сервер",
     "bbs.collab.hub.offline.commits": "Локальный режим — подключитесь к серверу BBS для коммитов и веток",
     "bbs.collab.hub.offline.coop": "Совместная запись доступна на многопользовательских серверах BBS",
     "bbs.collab.hub.offline.locks": "Блокировки ресурсов синхронизируются автоматически на серверах",

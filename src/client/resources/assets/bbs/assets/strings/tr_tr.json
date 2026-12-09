@@ -162,7 +162,7 @@
     "bbs.collab.hub.locks.type.film": "Film",
     "bbs.collab.hub.locks.type.model": "Model",
     "bbs.collab.hub.locks.unlock": "Kilidi kaldır",
-    "bbs.collab.hub.offline.behaviors": "Yerel mod — etkinlik günlükleri ve /bbsop izinleri sunucu gerektirir",
+    "bbs.collab.hub.offline.behaviors": "Yerel mod — etkinlik günlükleri ve /bbs collab op izinleri sunucu gerektirir",
     "bbs.collab.hub.offline.commits": "Yerel mod — paylaşılan commitler için BBS sunucusuna katılın",
     "bbs.collab.hub.offline.coop": "Ortak kayıt çok oyunculu BBS sunucularında kullanılabilir",
     "bbs.collab.hub.offline.locks": "Varlık kilitleri çok oyunculu sunucularda otomatik senkronize edilir",

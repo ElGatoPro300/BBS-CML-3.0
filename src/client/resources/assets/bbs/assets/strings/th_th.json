@@ -162,7 +162,7 @@
     "bbs.collab.hub.locks.type.film": "ฟิล์ม",
     "bbs.collab.hub.locks.type.model": "โมเดล",
     "bbs.collab.hub.locks.unlock": "ปลดล็อก",
-    "bbs.collab.hub.offline.behaviors": "โหมดโลคัล — บันทึกกิจกรรมและสิทธิ์ /bbsop ต้องใช้เซิร์ฟเวอร์",
+    "bbs.collab.hub.offline.behaviors": "โหมดโลคัล — บันทึกกิจกรรมและสิทธิ์ /bbs collab op ต้องใช้เซิร์ฟเวอร์",
     "bbs.collab.hub.offline.commits": "โหมดโลคัล — เข้าร่วมเซิร์ฟเวอร์ BBS เพื่อดูคอมมิตและสาขา",
     "bbs.collab.hub.offline.coop": "การบันทึกร่วมกันใช้งานได้บนเซิร์ฟเวอร์ BBS แบบผู้เล่นหลายคน",
     "bbs.collab.hub.offline.locks": "การล็อกทรัพยากรจะซิงค์อัตโนมัติบนเซิร์ฟเวอร์",

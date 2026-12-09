@@ -162,7 +162,7 @@
     "bbs.collab.hub.locks.type.film": "فیلم",
     "bbs.collab.hub.locks.type.model": "مدل",
     "bbs.collab.hub.locks.unlock": "حذف قفل",
-    "bbs.collab.hub.offline.behaviors": "حالت محلی — گزارش فعالیت و دسترسی‌های /bbsop نیازمند سرور است",
+    "bbs.collab.hub.offline.behaviors": "حالت محلی — گزارش فعالیت و دسترسی‌های /bbs collab op نیازمند سرور است",
     "bbs.collab.hub.offline.commits": "حالت محلی — برای دیدن کامیت‌ها و شاخه‌ها به سرور BBS متصل شوید",
     "bbs.collab.hub.offline.coop": "ضبط گروهی در سرورهای چندنفره BBS در دسترس است",
     "bbs.collab.hub.offline.locks": "قفل منابع به‌صورت خودکار در سرورهای چندنفره همگام می‌شود",

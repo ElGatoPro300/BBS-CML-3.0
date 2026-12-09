@@ -162,7 +162,7 @@
     "bbs.collab.hub.locks.type.film": "فيلم",
     "bbs.collab.hub.locks.type.model": "نموذج",
     "bbs.collab.hub.locks.unlock": "إزالة القفل",
-    "bbs.collab.hub.offline.behaviors": "وضع محلي — سجلات النشاط وصلاحيات /bbsop تتطلب خادمًا",
+    "bbs.collab.hub.offline.behaviors": "وضع محلي — سجلات النشاط وصلاحيات /bbs collab op تتطلب خادمًا",
     "bbs.collab.hub.offline.commits": "وضع محلي — انضم إلى خادم BBS لاستعراض السجلات والفروع المشتركة",
     "bbs.collab.hub.offline.coop": "التسجيل التعاوني متاح على خوادم BBS متعددة اللاعبين",
     "bbs.collab.hub.offline.locks": "تتم مزامنة أقفال الموارد تلقائيًا على الخوادم",

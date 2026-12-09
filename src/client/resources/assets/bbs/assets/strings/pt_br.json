@@ -162,7 +162,7 @@
     "bbs.collab.hub.locks.type.film": "Filme",
     "bbs.collab.hub.locks.type.model": "Modelo",
     "bbs.collab.hub.locks.unlock": "Remover bloqueio",
-    "bbs.collab.hub.offline.behaviors": "Modo local — registros de atividade e /bbsop requerem um servidor",
+    "bbs.collab.hub.offline.behaviors": "Modo local — registros de atividade e /bbs collab op requerem um servidor",
     "bbs.collab.hub.offline.commits": "Modo local — entre em um servidor BBS para ver commits e branches",
     "bbs.collab.hub.offline.coop": "A gravação cooperativa está disponível em servidores BBS",
     "bbs.collab.hub.offline.locks": "Bloqueios de recursos são sincronizados automaticamente em servidores",

@@ -162,7 +162,7 @@
     "bbs.collab.hub.locks.type.film": "Film",
     "bbs.collab.hub.locks.type.model": "Modell",
     "bbs.collab.hub.locks.unlock": "Zárolás feloldása",
-    "bbs.collab.hub.offline.behaviors": "Helyi mód — a naplókhoz és /bbsop jogokhoz szerver szükséges",
+    "bbs.collab.hub.offline.behaviors": "Helyi mód — a naplókhoz és /bbs collab op jogokhoz szerver szükséges",
     "bbs.collab.hub.offline.commits": "Helyi mód — csatlakozz BBS szerverhez a közös commitokhoz",
     "bbs.collab.hub.offline.coop": "A közös felvétel többjátékos BBS szervereken érhető el",
     "bbs.collab.hub.offline.locks": "Az erőforrás-zárolások szerveren szinkronizálódnak",

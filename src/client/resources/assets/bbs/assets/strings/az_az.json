@@ -162,7 +162,7 @@
     "bbs.collab.hub.locks.type.film": "Film",
     "bbs.collab.hub.locks.type.model": "Model",
     "bbs.collab.hub.locks.unlock": "Kilidi sil",
-    "bbs.collab.hub.offline.behaviors": "Yerli rejim — fəaliyyət jurnalı və /bbsop icazələri server tələb edir",
+    "bbs.collab.hub.offline.behaviors": "Yerli rejim — fəaliyyət jurnalı və /bbs collab op icazələri server tələb edir",
     "bbs.collab.hub.offline.commits": "Yerli rejim — ortaq kommitlər üçün BBS serverinə qoşulun",
     "bbs.collab.hub.offline.coop": "Birgə qeydiyyat çoxoyunçulu BBS serverlərində əlçatandır",
     "bbs.collab.hub.offline.locks": "Resurs kilidləri serverlərdə avtomatik sinxronlaşdırılır",
