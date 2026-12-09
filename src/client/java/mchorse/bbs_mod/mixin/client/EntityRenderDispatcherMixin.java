@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.actions.RecordedWorldItem;
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
 
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.EntityRenderer;
@@ -18,6 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
+import org.joml.Quaternionf;
 
 @Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin
@@ -62,5 +65,50 @@ public class EntityRenderDispatcherMixin
         }
 
         original.call(renderer, entity, yaw, tickDelta, matrices, vcp, light);
+    }
+
+    /**
+     * The hitbox of the game (F3 + B) never turns: it is drawn in the world axes, only its line of sight follows the mob. A mob
+     * of a form is drawn inside the matrix of the film, which is turned with the replay, so the boxes would turn with it. Here
+     * that turn is taken back for the boxes and given to the line of sight, which is read from the yaw of the entity.
+     */
+    @WrapOperation(
+        method = "render",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;renderHitbox(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/entity/Entity;FFFF)V"
+        )
+    )
+    private static void bbs$keepHitboxAxes(MatrixStack matrices, VertexConsumer vertices, Entity entity, float tickDelta, float red, float green, float blue, Operation<Void> original)
+    {
+        Quaternionf turn = matrices.peek().getPositionMatrix().getNormalizedRotation(new Quaternionf());
+        float angle = (float) Math.atan2(2D * (turn.w * turn.y + turn.x * turn.z), 1D - 2D * (turn.y * turn.y + turn.z * turn.z));
+
+        if (Math.abs(angle) < 1.0E-4F)
+        {
+            original.call(matrices, vertices, entity, tickDelta, red, green, blue);
+
+            return;
+        }
+
+        float degrees = (float) Math.toDegrees(angle);
+        float yaw = entity.getYaw();
+        float prevYaw = entity.prevYaw;
+
+        matrices.push();
+        matrices.multiply(new Quaternionf().rotationY(-angle));
+        entity.setYaw(yaw - degrees);
+        entity.prevYaw = prevYaw - degrees;
+
+        try
+        {
+            original.call(matrices, vertices, entity, tickDelta, red, green, blue);
+        }
+        finally
+        {
+            entity.setYaw(yaw);
+            entity.prevYaw = prevYaw;
+            matrices.pop();
+        }
     }
 }
