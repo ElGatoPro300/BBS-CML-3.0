@@ -7,17 +7,22 @@ import mchorse.bbs_mod.mixin.client.LivingEntityLeaningAccessor;
 import mchorse.bbs_mod.mixin.client.WolfCollarInvoker;
 import mchorse.bbs_mod.utils.MathUtils;
 
+import net.minecraft.block.BlockState;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.BlockStateComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.mob.EndermanEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.mob.ShulkerEntity;
 import net.minecraft.entity.passive.CatEntity;
 import net.minecraft.entity.passive.SheepEntity;
 import net.minecraft.entity.passive.WolfEntity;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.DyeColor;
 
@@ -214,6 +219,31 @@ public final class MobVisualStateApplier
         applySlot(living, EquipmentSlot.CHEST, state.chest(), restore);
         applySlot(living, EquipmentSlot.LEGS, state.legs(), restore);
         applySlot(living, EquipmentSlot.FEET, state.feet(), restore);
+
+        if (living instanceof EndermanEntity enderman)
+        {
+            applyCarriedBlock(enderman, restore);
+        }
+    }
+
+    /**
+     * An enderman shows no items in its hands, only the block it carries, so a block in its main hand is carried.
+     * Anything else leaves the block of its data alone.
+     */
+    private static void applyCarriedBlock(EndermanEntity enderman, List<Runnable> restore)
+    {
+        ItemStack stack = enderman.getEquippedStack(EquipmentSlot.MAINHAND);
+
+        if (!(stack.getItem() instanceof BlockItem item))
+        {
+            return;
+        }
+
+        BlockState previous = enderman.getCarriedBlock();
+        BlockStateComponent state = stack.getOrDefault(DataComponentTypes.BLOCK_STATE, BlockStateComponent.DEFAULT);
+
+        restore.add(() -> enderman.setCarriedBlock(previous));
+        enderman.setCarriedBlock(state.applyToState(item.getBlock().getDefaultState()));
     }
 
     private static void applySlot(LivingEntity living, EquipmentSlot slot, ItemStack stack, List<Runnable> restore)
