@@ -58,7 +58,8 @@ final class MobActionCapture
                     AttackActionClip clip = new AttackActionClip();
 
                     clip.damage.set(amount);
-                    clip.target.capture(victim);
+                    /* The victim is the replay of the film, not the entity that was hit: the clip must never reach a real one */
+                    clip.target.replay.set(replayAt(film, victimIndex).getId());
                     addClip(attacker, tick, clip);
                 }
             }

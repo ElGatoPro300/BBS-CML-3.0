@@ -28,6 +28,21 @@ final class ReplayPropertyWriter
         return true;
     }
 
+    /**
+     * Makes the track hold the value before its first keyframe. A track that starts at the tick of an event (the death of a mob) would
+     * otherwise hold that first value from the start of the film, so the mob would be dead and red the whole time before.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static void insertBaseline(Replay replay, String property, float tick, Object value)
+    {
+        KeyframeChannel channel = replay.form.get() == null ? null : replay.properties.getOrCreate(replay.form.get(), property);
+
+        if (channel != null && channel.findAtOrBefore(tick - 1F) == null && channel.findAtOrBefore(tick) == null)
+        {
+            BaseValue.edit(replay.properties, (properties) -> channel.insert(Math.max(tick - 1F, 0F), value));
+        }
+    }
+
     /** Same, but nothing is written when the track already holds that value at the tick. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     static boolean insertIfChanged(Replay replay, String property, float tick, Object value)

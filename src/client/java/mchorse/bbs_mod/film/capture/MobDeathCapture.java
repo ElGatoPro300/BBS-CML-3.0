@@ -81,6 +81,7 @@ final class MobDeathCapture
             replay.keyframes.recordChanged(tick, stubAt(session.death), MobCaptureRecorder.MOB_GROUPS);
         }
 
+        ReplayPropertyWriter.insertBaseline(replay, DEATH_TIME, tick, 0F);
         ReplayPropertyWriter.insertIfChanged(replay, DEATH_TIME, tick, (float) deathTime);
         replay.keyframes.damage.insertIfChanged(tick, 10D);
     }
