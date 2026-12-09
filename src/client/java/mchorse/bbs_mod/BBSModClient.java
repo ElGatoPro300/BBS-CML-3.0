@@ -8,6 +8,9 @@ import mchorse.bbs_mod.api.client.events.RegisterFormSectionsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterKeybindsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterL10nEvent;
 import mchorse.bbs_mod.api.client.events.RegisterModelLoadersEvent;
+import mchorse.bbs_mod.api.client.events.RegisterMorphTransportsEvent;
+import mchorse.bbs_mod.api.client.multiplayer.ClientMorphApi;
+import mchorse.bbs_mod.api.client.multiplayer.ClientSessionApi;
 import mchorse.bbs_mod.api.events.AddonShutdownEvent;
 import mchorse.bbs_mod.api.events.ModelBlockPickCallback;
 import mchorse.bbs_mod.api.replays.TrackPresentationRegistry;
@@ -515,6 +518,7 @@ public class BBSModClient implements ClientModInitializer
 
         ClientSettingsBootstrap.ensureDefaultAssetFolders();
 
+        BBSMod.events.post(new RegisterMorphTransportsEvent(ClientMorphApi.getTransports()));
         BBSMod.events.post(new BBSClientReadyEvent());
     }
 
@@ -566,6 +570,7 @@ public class BBSModClient implements ClientModInitializer
 
             BBSMod.setRegistryManager(handler.getRegistryManager());
             BBSMod.setClientRegistryManager(handler.getRegistryManager());
+            ClientSessionApi.notifySessionChanged();
         });
 
         ModelBlockPickCallback.EVENT.register((world, pos) -> !ModelBlockPickGuard.isDenied(world, pos));

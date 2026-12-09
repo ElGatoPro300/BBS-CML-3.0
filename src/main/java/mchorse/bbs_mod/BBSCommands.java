@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.api.events.RegisterBBSCommandsEvent;
 import mchorse.bbs_mod.commands.CollabCommands;
 import mchorse.bbs_mod.commands.FilmCommands;
 import mchorse.bbs_mod.commands.MorphCommands;
@@ -31,6 +32,8 @@ public final class BBSCommands
         bbs.then(WorldCommands.buildNode(hasPermissions));
         bbs.then(CollabCommands.buildNode());
         bbs.then(SystemCommands.buildNode(environment));
+
+        BBSMod.events.post(new RegisterBBSCommandsEvent(bbs, registryAccess, environment));
 
         dispatcher.register(bbs);
     }

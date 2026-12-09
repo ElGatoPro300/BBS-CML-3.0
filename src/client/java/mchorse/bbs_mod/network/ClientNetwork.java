@@ -2,6 +2,8 @@ package mchorse.bbs_mod.network;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.actions.ActionState;
+import mchorse.bbs_mod.api.client.multiplayer.ClientMorphApi;
+import mchorse.bbs_mod.api.client.multiplayer.ClientSessionApi;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.client.BBSRendering;
@@ -124,6 +126,7 @@ public class ClientNetwork
         CollabFilmClientNetwork.reset();
         CollabCommitClientNetwork.reset();
         CoopSessionClient.reset();
+        ClientSessionApi.notifySessionChanged();
     }
 
     public static boolean isIsBBSModOnServer()
@@ -258,7 +261,11 @@ public class ClientNetwork
     private static void handleHandshakePacket(MinecraftClient client, PacketByteBuf buf)
     {
         isBBSModOnServer = true;
-        client.execute(CollabAssetSyncClient::onServerReady);
+        client.execute(() ->
+        {
+            CollabAssetSyncClient.onServerReady();
+            ClientSessionApi.notifySessionChanged();
+        });
     }
 
     private static void handleRecordedActionsPacket(MinecraftClient client, PacketByteBuf buf)
@@ -506,12 +513,8 @@ public class ClientNetwork
 
             if (client != null && client.player != null)
             {
-                Morph morph = Morph.getMorph(client.player);
-
-                if (morph != null)
-                {
-                    morph.setForm(FormUtils.copy(form));
-                }
+                ClientMorphApi.setLocalMorph(client.player, form);
+                ClientMorphApi.getTransports().notifyMorphChanged(client.player.getUuid(), form);
             }
 
             return;
@@ -669,6 +672,13 @@ public class ClientNetwork
     {
         if (!isBBSModOnServer)
         {
+            MinecraftClient client = MinecraftClient.getInstance();
+
+            if (client != null && client.player != null)
+            {
+                ClientMorphApi.getTransports().notifyFormTrigger(client.player.getUuid(), triggerId, type);
+            }
+
             return;
         }
 
