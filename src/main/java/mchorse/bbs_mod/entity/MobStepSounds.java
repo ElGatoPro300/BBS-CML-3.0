@@ -14,6 +14,8 @@ import net.minecraft.world.World;
 
 import com.mojang.brigadier.StringReader;
 
+import java.util.List;
+
 /**
  * Plays the footsteps of the mob a mob form wears. A mob that is never spawned is kept to be asked
  * for them, so whatever the mob does in its own step method applies.
@@ -32,21 +34,14 @@ public final class MobStepSounds
      */
     public boolean play(World world, Form form, double x, double y, double z, BlockPos pos, BlockState state)
     {
-        if (!(form instanceof MobForm mobForm))
+        List<IStepSoundSource.Step> steps = this.capture(world, form, x, y, z, pos, state);
+
+        if (steps == null)
         {
             return false;
         }
 
-        this.ensureMob(world, mobForm);
-
-        if (this.mob == null)
-        {
-            return false;
-        }
-
-        this.mob.setPosition(x, y, z);
-
-        for (IStepSoundSource.Step step : ((IStepSoundSource) this.mob).bbs$captureStep(pos, state))
+        for (IStepSoundSource.Step step : steps)
         {
             if (world.isClient)
             {
@@ -59,6 +54,30 @@ public final class MobStepSounds
         }
 
         return true;
+    }
+
+    /**
+     * The sounds of one step at the given place, for a caller that plays them its own way.
+     *
+     * @return null when the form has no mob to ask
+     */
+    public List<IStepSoundSource.Step> capture(World world, Form form, double x, double y, double z, BlockPos pos, BlockState state)
+    {
+        if (!(form instanceof MobForm mobForm))
+        {
+            return null;
+        }
+
+        this.ensureMob(world, mobForm);
+
+        if (this.mob == null)
+        {
+            return null;
+        }
+
+        this.mob.setPosition(x, y, z);
+
+        return ((IStepSoundSource) this.mob).bbs$captureStep(pos, state);
     }
 
     private void ensureMob(World world, MobForm form)
