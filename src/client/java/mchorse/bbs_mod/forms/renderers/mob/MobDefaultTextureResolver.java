@@ -108,15 +108,25 @@ public final class MobDefaultTextureResolver
      */
     public static VertexConsumerProvider filterProvider(VertexConsumerProvider base, Link customTexture, Link only)
     {
-        if (customTexture == null || only != null)
-        {
-            return base;
-        }
-
+        /*
+         * A boat draws a water mask, a plane that only writes depth to keep the water out of the boat. In the world it sits below
+         * its riders, but the riders of a film are placed by the replays and the mask would cut off whatever is drawn after it.
+         */
+        boolean skins = customTexture != null && only == null;
         Identifier[] primaryTexture = {null};
 
         return (RenderLayer layer) ->
         {
+            if (layer == RenderLayer.getWaterMask())
+            {
+                return DiscardingVertexConsumer.INSTANCE;
+            }
+
+            if (!skins)
+            {
+                return base.getBuffer(layer);
+            }
+
             Identifier texture = entitySkinTexture(layer);
 
             if (texture != null)
