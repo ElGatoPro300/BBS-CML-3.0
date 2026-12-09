@@ -16,7 +16,9 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.util.math.MatrixStack;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What the groups a replay is in do to it when it is drawn: they can hide it, move it as a parent
@@ -38,16 +40,25 @@ public final class GroupApplication
             return groups;
         }
 
-        for (String id : GroupPaths.ids(replay.group.get()))
-        {
-            for (Replay candidate : replays.getList())
-            {
-                if (candidate.isGroup.get() && id.equals(candidate.uid.get()))
-                {
-                    groups.add(candidate);
+        List<String> ids = GroupPaths.ids(replay.group.get());
+        Map<String, Replay> found = new HashMap<>();
 
-                    break;
-                }
+        /* One pass over the film, not one per group of the path */
+        for (Replay candidate : replays.getList())
+        {
+            if (found.size() < ids.size() && candidate.isGroup.get() && ids.contains(candidate.uid.get()))
+            {
+                found.putIfAbsent(candidate.uid.get(), candidate);
+            }
+        }
+
+        for (String id : ids)
+        {
+            Replay group = found.get(id);
+
+            if (group != null)
+            {
+                groups.add(group);
             }
         }
 

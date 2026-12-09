@@ -29,8 +29,10 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.math.Box;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +64,8 @@ public final class MobCaptureRecorder
     private boolean recordSounds;
     /** Whether the links to the recording player were cleared from where this take starts. */
     private boolean playerMountCleared;
+    /** Every replay this take captured, also the ones whose mob is gone, to thin them when the take ends. */
+    private final Set<Replay> capturedReplays = Collections.newSetFromMap(new IdentityHashMap<>());
     private final MobSoundDetector soundDetector = new MobSoundDetector();
     private final SoundDedup soundDedup = new SoundDedup();
 
@@ -117,17 +121,6 @@ public final class MobCaptureRecorder
     public static boolean allowsVanillaPlayback(Entity entity, boolean playerModelForms)
     {
         return entity instanceof LivingEntity && !(entity instanceof PlayerEntity && playerModelForms);
-    }
-
-    /** Whether the sounds of the captured entities are recorded in this take. */
-    public boolean recordsSounds()
-    {
-        return this.recordSounds;
-    }
-
-    public boolean isEmpty()
-    {
-        return this.sessions.isEmpty();
     }
 
     /** The replay of a captured entity, or -1. */
@@ -249,6 +242,7 @@ public final class MobCaptureRecorder
         }
 
         this.sessions.add(session);
+        this.capturedReplays.add(film.replays.getList().get(index[0]));
 
         if (refresh)
         {
@@ -266,11 +260,12 @@ public final class MobCaptureRecorder
     {
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
 
-        if (film == null || setup == null || player == null || !setup.shouldCapture())
+        if (film == null || setup == null || player == null)
         {
             return;
         }
 
+        /* The options belong to the whole take, also when nothing is picked and mobs are captured by hitting them */
         this.capturePlayers = setup.capturePlayers;
         this.playerNametags = setup.playerNametags;
         this.playerModelForms = setup.playerModelForms;
@@ -279,6 +274,11 @@ public final class MobCaptureRecorder
         if (this.recordSounds)
         {
             this.soundDetector.start();
+        }
+
+        if (!setup.shouldCapture())
+        {
+            return;
         }
 
         CaptureConditions area = setup.area(player.getX(), player.getY(), player.getZ());
@@ -644,21 +644,25 @@ public final class MobCaptureRecorder
         {
             for (CaptureSession session : this.sessions.list())
             {
-                if (session.replayIndex < 0 || session.replayIndex >= film.replays.getList().size())
+                if (session.replayIndex >= 0 && session.replayIndex < film.replays.getList().size() && session.timeline.phase() == DeathTimeline.Phase.DYING)
                 {
-                    continue;
+                    this.finishOpenDeath(film.replays.getList().get(session.replayIndex), session);
                 }
+            }
 
-                Replay replay = film.replays.getList().get(session.replayIndex);
-
-                if (session.timeline.phase() == DeathTimeline.Phase.DYING)
-                {
-                    this.finishOpenDeath(replay, session);
-                }
-
+            for (Replay replay : this.capturedReplays)
+            {
                 for (KeyframeChannel<?> channel : replay.keyframes.getChannels())
                 {
                     channel.simplify();
+                }
+
+                for (BaseValue value : replay.properties.getAll())
+                {
+                    if (value instanceof KeyframeChannel<?> channel)
+                    {
+                        channel.simplify();
+                    }
                 }
             }
         }
@@ -686,6 +690,7 @@ public final class MobCaptureRecorder
     public void clear()
     {
         this.sessions.clear();
+        this.capturedReplays.clear();
         this.conversions.clear();
         this.converting.clear();
         this.typeGroups.clear();

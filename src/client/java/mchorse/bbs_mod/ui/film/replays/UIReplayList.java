@@ -600,9 +600,6 @@ public class UIReplayList extends UIList<ReplayListEntry>
             return;
         }
 
-        this.categories.assignCategoryValue(ef.replay, et.replay.category.get());
-        ef.replay.group.set(et.replay.group.get());
-
         int globalFrom = all.indexOf(ef.replay);
         int globalTo = all.indexOf(et.replay);
 
@@ -613,8 +610,11 @@ public class UIReplayList extends UIList<ReplayListEntry>
 
         Replay value = all.get(globalFrom);
 
+        /* The category, the group and the move are one undo step */
         data.preNotify(IValueListener.FLAG_UNMERGEABLE);
 
+        this.categories.assignCategoryValue(ef.replay, et.replay.category.get());
+        ef.replay.group.set(et.replay.group.get());
         replays.move(globalFrom, globalTo);
 
         data.postNotify(IValueListener.FLAG_UNMERGEABLE);

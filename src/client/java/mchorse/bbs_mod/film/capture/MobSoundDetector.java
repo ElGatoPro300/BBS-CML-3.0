@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.capture;
 
+import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.mixin.client.EntityTrackingSoundInstanceAccessor;
 
 import net.minecraft.client.MinecraftClient;
@@ -74,6 +75,12 @@ final class MobSoundDetector implements SoundInstanceListener
     {
         String id = sound.getId().toString();
         String category = sound.getCategory().name();
+
+        /* What a clip of the film plays is not something an entity did */
+        if (ClientSoundBridge.isPlaying())
+        {
+            return;
+        }
 
         /* Interface sounds and loops (a minecart) are not what an entity says */
         if (sound.isRelative() || sound.isRepeatable() || !MobSoundFilter.shouldRecord(id) || !MobSoundFilter.isEntityCategory(category))

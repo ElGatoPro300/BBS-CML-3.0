@@ -19,6 +19,8 @@ public final class ClientSoundBridge
     }
 
     private static volatile Player player;
+    /** True while a clip is playing its sound, so the mob capture does not record what the film itself plays. */
+    private static volatile boolean playing;
 
     private ClientSoundBridge()
     {}
@@ -34,7 +36,22 @@ public final class ClientSoundBridge
 
         if (current != null)
         {
-            current.play(world, SoundEvent.of(id), category, x, y, z, volume, pitch, seed);
+            playing = true;
+
+            try
+            {
+                current.play(world, SoundEvent.of(id), category, x, y, z, volume, pitch, seed);
+            }
+            finally
+            {
+                playing = false;
+            }
         }
+    }
+
+    /** Whether the sound being heard right now is one a sound clip is playing. */
+    public static boolean isPlaying()
+    {
+        return playing;
     }
 }

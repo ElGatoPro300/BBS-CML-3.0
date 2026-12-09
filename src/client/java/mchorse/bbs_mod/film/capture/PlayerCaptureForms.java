@@ -100,7 +100,8 @@ public final class PlayerCaptureForms
 
     private static File skinFile(String name)
     {
-        return name == null || name.isEmpty() ? null : new File(BBSMod.getAssetsPath(SKINS_FOLDER), name + ".png");
+        /* The name comes from the server: only what a player name can hold becomes part of a path */
+        return name == null || !name.matches("[A-Za-z0-9_]{1,16}") ? null : new File(BBSMod.getAssetsPath(SKINS_FOLDER), name + ".png");
     }
 
     /** Downloads the skin away from the game thread and puts it on the form once it is saved. */
