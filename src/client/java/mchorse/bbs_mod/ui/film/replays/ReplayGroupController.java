@@ -18,11 +18,14 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Group actions of the replay list: put replays in a group, take them out, rename, ungroup and
@@ -70,12 +73,7 @@ public class ReplayGroupController
                 group.category.set(first.category.get());
             }
 
-            String path = GroupPaths.child(parent, group.uid.get());
-
-            for (Replay replay : selected)
-            {
-                replay.group.set(path);
-            }
+            this.relocate(film, selected, (replay) -> GroupPaths.child(parent, group.uid.get()));
 
             /* The group takes the place of its first member in the list */
             List<Replay> all = film.replays.getList();
@@ -224,16 +222,62 @@ public class ReplayGroupController
 
         this.edit(film, () ->
         {
-            for (Replay replay : selected)
-            {
-                if (!replay.group.get().isEmpty())
-                {
-                    replay.group.set(GroupPaths.parent(replay.group.get()));
-                }
-            }
+            this.relocate(film, selected, (replay) -> GroupPaths.parent(replay.group.get()));
         });
 
         this.afterChange(selected);
+    }
+
+    /**
+     * Puts each replay in the group path the function gives. A group takes everything inside it along
+     * (its members hold its full path, which changes with it), and a replay that is inside a group
+     * that is moved too stays where it is in it instead of being pulled out.
+     */
+    private void relocate(Film film, List<Replay> replays, Function<Replay, String> target)
+    {
+        List<Replay> all = film.replays.getList();
+        GroupTree tree = ReplayGroups.tree(all);
+        Set<Replay> carried = Collections.newSetFromMap(new IdentityHashMap<>());
+        Map<Replay, List<Replay>> inside = new IdentityHashMap<>();
+
+        for (Replay replay : replays)
+        {
+            int index = all.indexOf(replay);
+
+            if (!replay.isGroup.get() || index < 0)
+            {
+                continue;
+            }
+
+            List<Replay> below = new ArrayList<>();
+
+            for (int i : tree.descendantsOf(index))
+            {
+                below.add(all.get(i));
+                carried.add(all.get(i));
+            }
+
+            inside.put(replay, below);
+        }
+
+        for (Replay replay : replays)
+        {
+            String path = target.apply(replay);
+
+            if (carried.contains(replay) || path.equals(replay.group.get()))
+            {
+                continue;
+            }
+
+            String old = GroupPaths.child(replay.group.get(), replay.uid.get());
+
+            replay.group.set(path);
+
+            for (Replay member : inside.getOrDefault(replay, List.of()))
+            {
+                member.group.set(GroupPaths.reparent(member.group.get(), old, GroupPaths.child(path, replay.uid.get())));
+            }
+        }
     }
 
     /** Dragging replays onto a group row puts them inside it, unless that would put a group in itself. */

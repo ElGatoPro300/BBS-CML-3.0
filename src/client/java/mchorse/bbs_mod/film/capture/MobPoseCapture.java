@@ -4,6 +4,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
@@ -54,11 +55,6 @@ final class MobPoseCapture
 
         Pose pose = sample(entity);
 
-        if (pose.isEmpty())
-        {
-            return;
-        }
-
         BaseValue.edit(replay.properties, (properties) ->
         {
             KeyframeChannel<Pose> channel = properties.getOrCreate(replay.form.get(), POSE);
@@ -68,9 +64,18 @@ final class MobPoseCapture
                 return;
             }
 
-            if (!channel.isEmpty() && VanillaBonePose.approximatelyEqual(channel.get(channel.getKeyframes().size() - 1).getValue(), pose))
+            Keyframe<Pose> last = channel.isEmpty() ? null : channel.get(channel.getKeyframes().size() - 1);
+
+            /* A pose at rest is only written to end a pose that was held; with none held there is nothing to say */
+            if (last == null ? pose.isEmpty() : VanillaBonePose.approximatelyEqual(last.getValue(), pose))
             {
                 return;
+            }
+
+            /* The last pose is held up to the tick before this one, or the keys would blend from where it was last written */
+            if (last != null && last.getTick() < tick - 1)
+            {
+                channel.insert(tick - 1, last.getValue().copy());
             }
 
             channel.insert(tick, pose);

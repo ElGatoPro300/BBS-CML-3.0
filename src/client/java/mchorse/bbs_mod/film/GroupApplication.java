@@ -108,7 +108,11 @@ public final class GroupApplication
             return;
         }
 
-        for (Replay group : ancestors(replay))
+        List<Replay> groups = ancestors(replay);
+
+        resetOverridden(replay, form, groups);
+
+        for (Replay group : groups)
         {
             float time = GroupCombine.groupTime(group.looping.get(), tick);
 
@@ -134,11 +138,46 @@ public final class GroupApplication
                     Color product = color.copy();
 
                     product.mul(other);
-                    property.set(product);
+                    property.setRuntimeValue(product);
                 }
                 else if (own == null || own.getClass().isInstance(groupValue))
                 {
-                    property.set(groupValue);
+                    property.setRuntimeValue(groupValue);
+                }
+            }
+        }
+    }
+
+    /**
+     * What a group puts on a form is a runtime value, never the value the form is saved with. The
+     * runtime value a group left in the last frame is dropped before this one is made, for the
+     * properties the replay does not animate itself (its own tracks set theirs every frame), so
+     * a color is not multiplied again each frame and a value does not outlive its group.
+     */
+    @SuppressWarnings("rawtypes")
+    private static void resetOverridden(Replay replay, Form form, List<Replay> groups)
+    {
+        for (Replay group : groups)
+        {
+            for (BaseValue value : group.properties.getAll())
+            {
+                if (!(value instanceof KeyframeChannel channel) || channel.isEmpty() || !GroupCombine.isOverride(channel.getId()))
+                {
+                    continue;
+                }
+
+                BaseValue own = replay.properties.get(channel.getId());
+
+                if (own instanceof KeyframeChannel<?> ownChannel && !ownChannel.isEmpty())
+                {
+                    continue;
+                }
+
+                BaseValueBasic property = FormUtils.getProperty(form, channel.getId());
+
+                if (property != null)
+                {
+                    property.setRuntimeValue(null);
                 }
             }
         }
