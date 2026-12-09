@@ -20,6 +20,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -36,6 +37,12 @@ public final class SoundActionClip extends ActionClip
 
     /** What each entity already played at the tick the film is parked on, so a parked playhead does not repeat a sound. */
     private static final Map<IEntity, Played> CLIENT_PLAYED = new WeakHashMap<>();
+
+    /**
+     * When each sound of each replay was last played here. Two controllers of the same film (the editor and a playing one)
+     * have their own entities, so the sets above cannot tell that both are about to play the same sound.
+     */
+    private static final Map<String, Long> RECENT = new HashMap<>();
 
     private static final class Played
     {
@@ -88,7 +95,7 @@ public final class SoundActionClip extends ActionClip
 
         Played played = CLIENT_PLAYED.computeIfAbsent(entity, (key) -> new Played());
 
-        if (!played.clips.add(this))
+        if (!played.clips.add(this) || this.heardJustNow(world, replay, id))
         {
             return;
         }
@@ -102,6 +109,21 @@ public final class SoundActionClip extends ActionClip
         }
         catch (IllegalArgumentException exception)
         {}
+    }
+
+    /** Whether the same sound of the same replay was played in this tick or the one before, by another entity of the film. */
+    private boolean heardJustNow(World world, Replay replay, Identifier id)
+    {
+        long time = world.getTime();
+        String key = replay.getId() + "|" + this.tick.get() + "|" + id + "|" + this.seed.get();
+        Long last = RECENT.put(key, time);
+
+        if (RECENT.size() > 512)
+        {
+            RECENT.clear();
+        }
+
+        return last != null && Math.abs(time - last) <= 1L;
     }
 
     @Override
@@ -120,6 +142,12 @@ public final class SoundActionClip extends ActionClip
     @Override
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {
+        /* The clients play the replays that are not actors (applyClientAction): the server playing them too would be heard twice */
+        if (!replay.actor.get() && !replay.fp.get())
+        {
+            return;
+        }
+
         Identifier id = Identifier.tryParse(this.sound.get());
 
         if (id == null)

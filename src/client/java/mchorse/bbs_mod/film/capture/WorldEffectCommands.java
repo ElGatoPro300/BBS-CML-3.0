@@ -6,6 +6,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtDouble;
 import net.minecraft.nbt.NbtList;
@@ -38,7 +39,26 @@ final class WorldEffectCommands
             nbt.remove(key);
         }
 
+        Vec3d position = entity.getPos();
         Vec3d velocity = entity.getVelocity();
+
+        /*
+         * A projectile is first seen after its first move: it was shot from where it stood the tick before, with the step it
+         * just made. Summoning it there puts it at the hand that threw it, not a step ahead, and the first move of the copy
+         * is checked against the blocks like the first move of the original.
+         */
+        if (entity instanceof ProjectileEntity && entity.age == 1)
+        {
+            Vec3d before = new Vec3d(entity.prevX, entity.prevY, entity.prevZ);
+            Vec3d step = position.subtract(before);
+
+            if (step.lengthSquared() > 1.0E-8D)
+            {
+                position = before;
+                velocity = step;
+            }
+        }
+
         NbtList motion = new NbtList();
 
         motion.add(NbtDouble.of(velocity.x));
@@ -47,7 +67,7 @@ final class WorldEffectCommands
         nbt.put("Motion", motion);
 
         String command = "summon " + Registries.ENTITY_TYPE.getId(entity.getType())
-            + String.format(Locale.US, " %.5f %.5f %.5f", entity.getX(), entity.getY(), entity.getZ())
+            + String.format(Locale.US, " %.5f %.5f %.5f", position.x, position.y, position.z)
             + (nbt.isEmpty() ? "" : " " + nbt);
 
         addCommand(replay, tick, command);
