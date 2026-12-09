@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Concerne le systeme d'enregistrement du joueur",
     "bbs.config.recording.transform_overlays": "Overlays de transformation additionnels",
     "bbs.config.recording.transform_overlays-comment": "Nombre de pistes supplémentaires de transformation que les formes auront (reconnectez-vous au monde ou rechargez la scène pour actualiser le nombre d'overlays)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Lecture de la foule vanille par défaut",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "Lors de la capture automatique de foules dans un film, activez la lecture de foules classiques lors des nouvelles rediffusions afin que les animations et les particules utilisent une vraie foule pendant la lecture.",
     "bbs.config.replays.actor_damage_animation": "Jouer l'animation de dégâts sur les acteurs",
     "bbs.config.replays.actor_damage_animation-comment": "Si activé (par défaut), frapper un replay d'acteur pendant la lecture dans le monde joue sa réaction aux dégâts (action de blessure sur les formes emoticon/BOBJ, amplification du balancement des membres sur les formes de joueur). Si désactivé, la pose du film est conservée et les animations de coups en direct sont ignorées",
     "bbs.config.replays.actor_damage_flash": "Éclair de dégâts de l'acteur",

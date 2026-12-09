@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "นี่คือทุกสิ่งที่เกี่ยวข้องกับระบบการบันทึกของผู้เล่น",
     "bbs.config.recording.transform_overlays": "การแสดงผลซ้อนการเคลื่อนไหวเพิ่มเติม",
     "bbs.config.recording.transform_overlays-comment": "ตั้งจำนวนเส้นควบคุมการเคลื่อนไหวเพิ่มเติมที่ตัวแบบจะมี (เข้าสู่โลกใหม่เพื่อรีเฟรชจำนวน)",
+    "bbs.config.recording.vanilla_mob_playback_default": "การเล่นม็อบวานิลลาตามค่าเริ่มต้น",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "เมื่อจับ mobs ลงในภาพยนตร์โดยอัตโนมัติ ให้เปิดใช้งานการเล่น vanilla mob ในการเล่นซ้ำใหม่ เพื่อให้แอนิเมชั่นและอนุภาคใช้ mob จริงในระหว่างการเล่น",
     "bbs.config.replays.actor_damage_animation": "เล่นแอนิเมชันความเสียหายกับนักแสดง",
     "bbs.config.replays.actor_damage_animation-comment": "เมื่อเปิดใช้งาน (ค่าเริ่มต้น) การโจมตีรีเพลย์นักแสดงระหว่างเล่นในโลกจะเล่นปฏิกิริยาต่อความเสียหาย (แอ็กชันบาดเจ็บในฟอร์ม emoticon/BOBJ และเพิ่มการแกว่งแขนขาในฟอร์มผู้เล่น) เมื่อปิดใช้งาน จะคงท่าของฟิล์มและไม่สนใจแอนิเมชันการโจมตีสด",
     "bbs.config.replays.actor_damage_flash": "แสงวาบเมื่อนักแสดงได้รับความเสียหาย",

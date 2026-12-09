@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "הנה כל מה שקשור למערכת הקלטת נגן",
     "bbs.config.recording.transform_overlays": "שכבות המרה נוספות",
     "bbs.config.recording.transform_overlays-comment": "כמה רצועות המרה נוספות יהיו לטפסים (התחבר מחדש לעולם כדי לרענן את מספר שכבות העל)",
+    "bbs.config.recording.vanilla_mob_playback_default": "ניגון יצורים וניל כברירת מחדל",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "בעת לכידה אוטומטית של יצורים לתוך סרט, הפעל ניגון יצורים וניל ברפליי חדשים כך שהאנימציות והחלקיקים ישתמשו ביצור אמיתי בזמן הניגון",
     "bbs.config.replays.actor_damage_animation": "ניגון אנימציית נזק בשחקנים",
     "bbs.config.replays.actor_damage_animation-comment": "כאשר מופעל (ברירת מחדל), פגיעה בשידור חוזר של שחקן במהלך ניגון בעולם מנגנת את תגובת הנזק שלו (פעולת פציעה בצורות emoticon/BOBJ, הגברת תנודת גפיים בצורות שחקן). כאשר כבוי, תנוחת הסרט נשמרת ואנימציות הפגיעה החיה אינן נלקחות בחשבון",
     "bbs.config.replays.actor_damage_flash": "הבהוב נזק של שחקן",

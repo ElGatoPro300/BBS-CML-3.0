@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Opsi terkait perekaman rekaman pemain",
     "bbs.config.recording.transform_overlays": "Hamparan transformasi tambahan",
     "bbs.config.recording.transform_overlays-comment": "Berapa banyak trek transformasi tambahan yang akan dimiliki bentuk (masuk kembali ke dunia untuk menyegarkan jumlah hamparan)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Pemutaran mob vanilla secara default",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "Saat menangkap monster secara otomatis ke dalam film, aktifkan pemutaran monster vanilla pada pemutaran ulang baru sehingga animasi dan partikel menggunakan monster asli selama pemutaran",
     "bbs.config.replays.actor_damage_animation": "Putar animasi kerusakan pada aktor",
     "bbs.config.replays.actor_damage_animation-comment": "Jika diaktifkan (default), memukul replay aktor saat pemutaran di dunia memainkan reaksi kerusakannya (aksi terluka pada bentuk emoticon/BOBJ, ayunan anggota tubuh lebih kuat pada bentuk pemain). Jika dinonaktifkan, pose film dipertahankan dan animasi pukulan langsung diabaikan",
     "bbs.config.replays.actor_damage_flash": "Kilatan kerusakan aktor",

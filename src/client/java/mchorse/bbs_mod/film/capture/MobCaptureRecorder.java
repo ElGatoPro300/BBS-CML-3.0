@@ -162,7 +162,7 @@ public final class MobCaptureRecorder
         List<Replay> replays = film.replays.getList();
         Replay replay = session.replayIndex >= 0 && session.replayIndex < replays.size() ? replays.get(session.replayIndex) : null;
 
-        return new ConversionTracker.Inherit(replay == null ? "" : replay.group.get(), false);
+        return new ConversionTracker.Inherit(replay == null ? "" : replay.group.get(), replay != null && replay.vanillaMobPlayback.get());
     }
 
     private boolean capture(Film film, int tick, Entity target, boolean refresh, ConversionTracker.Inherit inherit)
@@ -210,6 +210,8 @@ public final class MobCaptureRecorder
                 replay.category.set(type);
             }
 
+            /* A successor keeps the playback of the mob it replaces; the others take the default of the settings */
+            replay.vanillaMobPlayback.set(inherit != null ? inherit.vanillaPlayback() : BBSSettings.recordingVanillaMobPlaybackDefault.get());
             this.record(replay, target, tick);
 
             if (inherit != null)
@@ -678,6 +680,11 @@ public final class MobCaptureRecorder
 
         wrapper.update();
         replay.keyframes.record(tick, wrapper, null);
+
+        if (entity instanceof LivingEntity living)
+        {
+            MobPoseCapture.record(replay, living, tick);
+        }
 
         /* The look of the mob can change while it is recorded (a sheep is sheared): the form follows it */
         if (!(entity instanceof PlayerEntity) && replay.form.get() instanceof MobForm form)

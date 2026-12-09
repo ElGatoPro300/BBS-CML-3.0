@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "کھلاڑی ریکارڈنگ سسٹم سے متعلق تمام اختیارات",
     "bbs.config.recording.transform_overlays": "اضافی ٹرانسفارم اوورلے",
     "bbs.config.recording.transform_overlays-comment": "ٹرانسفارم ٹریکس کے لیے کتنے اضافی اوورلے ہوں (نمبر تازہ کرنے کے لیے دنیا میں دوبارہ لاگ اِن کریں)",
+    "bbs.config.recording.vanilla_mob_playback_default": "ونیلا موب پلے بیک بطور ڈیفالٹ",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "جب ہجوم کو کسی فلم میں خود کار طریقے سے کیپچر کرتے ہیں، تو نئے ری پلے پر ونیلا موب پلے بیک کو فعال کریں تاکہ پلے بیک کے دوران متحرک تصاویر اور ذرات حقیقی ہجوم کا استعمال کریں۔",
     "bbs.config.replays.actor_damage_animation": "اداکاروں پر نقصان کی اینیمیشن چلائیں",
     "bbs.config.replays.actor_damage_animation-comment": "فعال ہونے پر (ڈیفالٹ) دنیا میں پلے بیک کے دوران اداکار ری پلے کو مارنے سے اس کا نقصان کا ردعمل چلتا ہے (emoticon/BOBJ فارمز میں زخمی ہونے کا ایکشن، کھلاڑی فارمز میں اعضا کی حرکت میں اضافہ)۔ غیر فعال ہونے پر فلم کا پوز برقرار رہتا ہے اور براہِ راست وار کی اینیمیشنز نظرانداز کی جاتی ہیں",
     "bbs.config.replays.actor_damage_flash": "اداکار کے نقصان کی چمک",

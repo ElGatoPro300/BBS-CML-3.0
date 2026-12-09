@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Oyunçu qeyd sistemi ilə əlaqəli hər şey",
     "bbs.config.recording.transform_overlays": "Əlavə transformasiya xətləri",
     "bbs.config.recording.transform_overlays-comment": "Formaların neçə dənə daha əlavə transformasiya xətlərinə sahib olacağını müəyyən edir (əlavə xətt sayını yeniləmək üçün dünyaya yenidən daxil olun)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Defolt olaraq vanil mob oxutması",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "Mobları filmə avtomatik tutarkən, yeni replaylarda vanil mob oxutmasını aktivləşdir ki, animasiyalar və hissəciklər oxutma zamanı real moba əsaslansın",
     "bbs.config.replays.actor_damage_animation": "Aktyorlarda zədə animasiyasını oynat",
     "bbs.config.replays.actor_damage_animation-comment": "Aktiv olduqda (standart), dünyada oynadılma zamanı aktyor qeydinə vurmaq onun zədə reaksiyasını oynadır (emoticon/BOBJ formalarında yaralanma hərəkəti, oyunçu formalarında üzv yellənməsinin gücləndirilməsi). Deaktiv olduqda film pozası saxlanılır və canlı zərbə animasiyaları nəzərə alınmır",
     "bbs.config.replays.actor_damage_flash": "Aktyorun zədə parıltısı",

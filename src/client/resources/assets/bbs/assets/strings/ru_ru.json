@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Настройки записи игрока и его действий",
     "bbs.config.recording.transform_overlays": "Доп. оверлеи transform",
     "bbs.config.recording.transform_overlays-comment": "Сколько доп. дорожек transform формы будут иметь (перезайдите в мир чтобы новое число оверлеев отобразилось)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Воспроизведение ванильных мобов по умолчанию",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "При автоматическом добавлении мобов в фильм включать воспроизведение ванильных мобов в новых повторах, чтобы анимации и частицы использовали настоящего моба во время воспроизведения",
     "bbs.config.replays.actor_damage_animation": "Анимация урона у актёров",
     "bbs.config.replays.actor_damage_animation-comment": "При включении (по умолчанию) удар по записи-актёру во время воспроизведения в мире запускает реакцию на урон (действие получения урона у форм emoticon/BOBJ, усиленный взмах конечностей у форм игрока). При отключении сохраняется поза фильма, а анимации живых ударов игнорируются",
     "bbs.config.replays.actor_damage_flash": "Вспышка урона актёра",

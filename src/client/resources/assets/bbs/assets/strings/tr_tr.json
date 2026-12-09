@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Oyuncu kayıt sistemiyle ilgili her şey",
     "bbs.config.recording.transform_overlays": "Ek dönüşüm hatları",
     "bbs.config.recording.transform_overlays-comment": "Formların kaç tane daha fazladan dönüşüm hatlarına sahip olacağını belirler (ek hat sayısını yenilemek için dünyaya yeniden giriş yapın)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Varsayılan olarak Vanilla mob oynatma",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "Bir filmde canavarları otomatik olarak yakalarken, yeni tekrarlarda vanilya mob oynatmayı etkinleştirin, böylece animasyonlar ve parçacıklar oynatma sırasında gerçek bir mob kullanır",
     "bbs.config.replays.actor_damage_animation": "Aktörlerde hasar animasyonunu oynat",
     "bbs.config.replays.actor_damage_animation-comment": "Etkinleştirildiğinde (varsayılan), dünya oynatması sırasında bir aktör kaydına vurmak hasar tepkisini oynatır (emoticon/BOBJ formlarında yaralanma eylemi, oyuncu formlarında uzuv sallanması artışı). Devre dışıyken film pozu korunur ve canlı vuruş animasyonları yok sayılır",
     "bbs.config.replays.actor_damage_flash": "Aktör hasar parlaması",

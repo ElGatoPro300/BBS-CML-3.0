@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Тут є все, що пов'язане з системою запису гравця",
     "bbs.config.recording.transform_overlays": "Додаткове накладання трансформацій",
     "bbs.config.recording.transform_overlays-comment": "Скільки додаткових трансформацій буде (перезайдіть у світ, щоб оновити кількість накладок)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Відтворення Vanilla mob за замовчуванням",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "Під час автоматичного захоплення мобів у фільмі ввімкніть відтворення ванільного мобу під час нових повторів, щоб анімація та частинки використовували справжнього моба під час відтворення",
     "bbs.config.replays.actor_damage_animation": "Відтворювати анімацію шкоди в акторів",
     "bbs.config.replays.actor_damage_animation-comment": "Якщо ввімкнено (за замовчуванням), удар по запису-актору під час відтворення у світі запускає реакцію на шкоду (дія ушкодження у форм emoticon/BOBJ, посилений мах кінцівками у форм гравця). Якщо вимкнено, поза фільму зберігається, а анімації живих ударів ігноруються",
     "bbs.config.replays.actor_damage_flash": "Спалах шкоди актора",

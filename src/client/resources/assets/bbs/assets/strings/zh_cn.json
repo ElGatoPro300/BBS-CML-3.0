@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "与玩家录制系统相关的所有内容",
     "bbs.config.recording.transform_overlays": "额外 Transform 附加层",
     "bbs.config.recording.transform_overlays-comment": "形态能有多少额外的 transform 关键帧轨道（重新进入世界以刷新附加层的数量）",
+    "bbs.config.recording.vanilla_mob_playback_default": "默认情况下原版生物播放",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "将生物自动捕捉到影片中时，在新的重播中启用普通生物播放，以便动画和粒子在播放期间使用真实的生物",
     "bbs.config.replays.actor_damage_animation": "为角色播放受伤动画",
     "bbs.config.replays.actor_damage_animation-comment": "启用后（默认），在世界中播放时击中角色回放会播放其受伤反应（emoticon/BOBJ 形态播放受伤动作，玩家形态增强肢体摆动）。禁用时保持影片姿势，并忽略实时击中动画",
     "bbs.config.replays.actor_damage_flash": "角色受伤闪光",

@@ -76,6 +76,8 @@ public class Replay extends ValueGroup
     public final ValueString category = new ValueString("category", "");
     /** Whether this replay is a group: a folder with a timeline of its own that acts on its members; it has no form. */
     public final ValueBoolean isGroup = new ValueBoolean("is_group", false);
+    /** Whether the vanilla animations of the mob are written as pose keyframes while it is recorded (see the mob capture). */
+    public final ValueBoolean vanillaMobPlayback = new ValueBoolean("vanilla_mob_playback", false);
     /** The groups this replay is in: their ids ({@link #uid}), outermost first, joined by {@code /}; empty at the root. */
     public final ValueString group = new ValueString("group", "");
     public final ValueString label = new ValueString("label", "");
@@ -121,7 +123,7 @@ public class Replay extends ValueGroup
     protected boolean canPersist(BaseValue value)
     {
         /* Only a film that uses groups carries their fields */
-        if ((value == this.isGroup || value == this.group) && ((BaseValueBasic<?>) value).isDefault())
+        if ((value == this.isGroup || value == this.group || value == this.vanillaMobPlayback) && ((BaseValueBasic<?>) value).isDefault())
         {
             return false;
         }
@@ -158,6 +160,7 @@ public class Replay extends ValueGroup
         this.add(this.enabled);
         this.add(this.category);
         this.add(this.isGroup);
+        this.add(this.vanillaMobPlayback);
         this.add(this.group);
         this.add(this.label);
         this.add(this.nameTag);

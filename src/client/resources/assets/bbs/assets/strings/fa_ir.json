@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "اینجا همه چیز مربوط به سیستم ضبط بازیکن است",
     "bbs.config.recording.transform_overlays": "لایه‌های تبدیل اضافی",
     "bbs.config.recording.transform_overlays-comment": "چه تعداد لایه تبدیل اضافی فرم‌ها خواهند داشت (برای تازه‌سازی تعداد لایه‌ها، دوباره وارد جهان شوید)",
+    "bbs.config.recording.vanilla_mob_playback_default": "پخش موجود وانیلا به‌صورت پیش‌فرض",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "وقتی ماب‌ها هنگام ضبط به‌صورت خودکار به فیلم اضافه می‌شوند، پخش موجود وانیلا روی عناصر جدید فعال می‌شود تا انیمیشن‌ها و ذرات با موجود واقعی پخش شوند",
     "bbs.config.replays.actor_damage_animation": "پخش انیمیشن آسیب روی بازیگران",
     "bbs.config.replays.actor_damage_animation-comment": "در صورت فعال بودن (پیش‌فرض)، ضربه زدن به بازپخش بازیگر هنگام پخش در دنیا واکنش آسیب آن را پخش می‌کند (اکشن آسیب‌دیدن در فرم‌های emoticon/BOBJ، تقویت تاب اندام‌ها در فرم‌های بازیکن). در صورت غیرفعال بودن، ژست فیلم حفظ می‌شود و انیمیشن‌های ضربه زنده نادیده گرفته می‌شوند",
     "bbs.config.replays.actor_damage_flash": "چشمک آسیب بازیگر",

@@ -278,6 +278,7 @@ public class BBSSettings {
 	public static ValueBoolean recordingAutoCaptureMobs;
 	public static ValueBoolean recordingAutoCaptureProjectiles;
 	public static ValueBoolean recordingAutoCaptureMobActions;
+	public static ValueBoolean recordingVanillaMobPlaybackDefault;
 	public static ValueBoolean recordingMobCaptureOnAlt;
 	public static ValueBoolean recordingMobCaptureConditionsSummary;
 	public static ValueMobCaptureConditions recordingMobCaptureConditions;
@@ -897,6 +898,7 @@ public class BBSSettings {
 		recordingAutoCaptureMobs = builder.getBoolean("auto_capture_mobs", true);
 		recordingAutoCaptureProjectiles = builder.getBoolean("auto_capture_projectiles", true);
 		recordingAutoCaptureMobActions = builder.getBoolean("auto_capture_mob_actions", true);
+		recordingVanillaMobPlaybackDefault = builder.getBoolean("vanilla_mob_playback_default", false);
 		recordingMobCaptureOnAlt = builder.getBoolean("mob_capture_on_alt", false);
 		recordingMobCaptureConditionsSummary = builder.getBoolean("mob_capture_conditions_summary", true);
 		recordingMobCaptureConditions = new ValueMobCaptureConditions("mob_capture_conditions");

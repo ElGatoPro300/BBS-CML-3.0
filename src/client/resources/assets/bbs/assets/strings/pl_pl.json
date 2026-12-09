@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Oto wszystko, co jest związane z systemem nagrywania gracza",
     "bbs.config.recording.transform_overlays": "Dodatkowe nakładki transformacji",
     "bbs.config.recording.transform_overlays-comment": "Ile dodatkowych ścieżek transformacji formy będą miały (zaloguj się ponownie do świata, aby odświeżyć liczbę nakładek)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Domyślne odtwarzanie mobów Vanilla",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "Podczas automatycznego przechwytywania mobów do filmu, włącz odtwarzanie zwykłych mobów przy nowych powtórkach, aby animacje i cząstki wykorzystywały prawdziwego moba podczas odtwarzania",
     "bbs.config.replays.actor_damage_animation": "Odtwarzaj animację obrażeń u aktorów",
     "bbs.config.replays.actor_damage_animation-comment": "Po włączeniu (domyślnie) uderzenie powtórki aktora podczas odtwarzania w świecie odtwarza jej reakcję na obrażenia (akcja zranienia w formach emoticon/BOBJ, wzmocniony zamach kończyn w formach gracza). Po wyłączeniu zachowana jest poza z filmu, a animacje trafień na żywo są ignorowane",
     "bbs.config.replays.actor_damage_flash": "Błysk obrażeń aktora",

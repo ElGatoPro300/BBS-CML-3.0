@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Hier ist alles verbunden mit dem Spieler-Aufnahme-System",
     "bbs.config.recording.transform_overlays": "Zusätzliche Transformations-Überlagerungen",
     "bbs.config.recording.transform_overlays-comment": "Wie viele zusätzliche Transformations-Spuren Formen haben werden. (Logge dich erneut in die Welt ein um die Anzahl der Überlagerungen zu aktualisieren)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Vanilla-Mob-Wiedergabe standardmäßig",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "Wenn Sie Mobs automatisch in einen Film einfangen, aktivieren Sie die Vanilla-Mob-Wiedergabe bei neuen Wiederholungen, damit Animationen und Partikel während der Wiedergabe einen echten Mob verwenden",
     "bbs.config.replays.actor_damage_animation": "Schadensanimation bei Schauspielern abspielen",
     "bbs.config.replays.actor_damage_animation-comment": "Wenn aktiviert (Standard), spielt ein Treffer auf eine Schauspieler-Aufnahme während der Weltwiedergabe deren Schadensreaktion ab (Verletzungsaktion bei Emoticon-/BOBJ-Formen, verstärktes Gliederschwingen bei Spielerformen). Wenn deaktiviert, bleibt die Filmpose erhalten und Live-Treffer-Animationen werden ignoriert",
     "bbs.config.replays.actor_damage_flash": "Schadensblitz des Schauspielers",

@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Mọi thứ liên quan đến hệ thống ghi hình của người chơi",
     "bbs.config.recording.transform_overlays": "Overlay transform bổ sung",
     "bbs.config.recording.transform_overlays-comment": "Số lượng track transform bổ sung cho form (login lại world để áp dụng)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Phát lại đám đông Vanilla theo mặc định",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "Khi tự động bắt mob vào phim, hãy bật phát lại mob bình thường trên các bản phát lại mới để hoạt ảnh và các hạt sử dụng mob thực trong khi phát lại",
     "bbs.config.replays.actor_damage_animation": "Phát hoạt ảnh sát thương cho diễn viên",
     "bbs.config.replays.actor_damage_animation-comment": "Khi bật (mặc định), đánh một bản phát lại diễn viên trong lúc phát trong thế giới sẽ phát phản ứng sát thương (hành động bị thương trên dạng emoticon/BOBJ, tăng độ vung chân tay trên dạng người chơi). Khi tắt, giữ nguyên tư thế phim và bỏ qua hoạt ảnh đòn đánh trực tiếp",
     "bbs.config.replays.actor_damage_flash": "Nháy sát thương của diễn viên",

@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "여기에는 플레이어 녹화 시스템과 관련된 모든 것이 있습니다",
     "bbs.config.recording.transform_overlays": "추가 변환 오버레이",
     "bbs.config.recording.transform_overlays-comment": "폼에 추가할 변환 트랙 수 (오버레이 수를 갱신하려면 월드에 다시 접속하세요)",
+    "bbs.config.recording.vanilla_mob_playback_default": "기본적으로 바닐라 몹 재생",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "몹을 영화로 자동 캡처할 때 새로운 리플레이에서 바닐라 몹 재생을 활성화하여 애니메이션과 파티클이 재생 중에 실제 몹을 사용하도록 합니다.",
     "bbs.config.replays.actor_damage_animation": "액터에 피해 애니메이션 재생",
     "bbs.config.replays.actor_damage_animation-comment": "활성화하면(기본값) 월드 재생 중 액터 리플레이를 타격할 때 피해 반응이 재생됩니다(emoticon/BOBJ 폼은 피격 액션, 플레이어 폼은 팔다리 흔들림 강화). 비활성화하면 필름 포즈를 유지하고 실시간 타격 애니메이션을 무시합니다",
     "bbs.config.replays.actor_damage_flash": "액터 피해 번쩍임",

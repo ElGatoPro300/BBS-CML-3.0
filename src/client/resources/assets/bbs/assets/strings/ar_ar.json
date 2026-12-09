@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "هنا كل ما يتعلق بنظام تسجيل اللاعب",
     "bbs.config.recording.transform_overlays": "طبقات التحويل الإضافية",
     "bbs.config.recording.transform_overlays-comment": "كم عدد مسارات التحويل الإضافية التي ستمتلكها الأشكال (أعد تسجيل الدخول إلى العالم لتحديث عدد الطبقات)",
+    "bbs.config.recording.vanilla_mob_playback_default": "تشغيل Vanilla mob بشكل افتراضي",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "عند التقاط الغوغاء تلقائيًا في فيلم، قم بتمكين تشغيل Vanilla mob في عمليات إعادة التشغيل الجديدة بحيث تستخدم الرسوم المتحركة والجزيئات حشدًا حقيقيًا أثناء التشغيل",
     "bbs.config.replays.actor_damage_animation": "تشغيل رسوم الضرر المتحركة على الممثلين",
     "bbs.config.replays.actor_damage_animation-comment": "عند التفعيل (الافتراضي)، يؤدي ضرب إعادة تشغيل الممثل أثناء التشغيل في العالم إلى تشغيل رد فعل الضرر (إجراء الإصابة في أشكال emoticon/BOBJ، وتعزيز تأرجح الأطراف في أشكال اللاعب). عند التعطيل يُحتفظ بوضعية الفيلم وتُتجاهل رسوم الضربات المباشرة",
     "bbs.config.replays.actor_damage_flash": "وميض ضرر الممثل",

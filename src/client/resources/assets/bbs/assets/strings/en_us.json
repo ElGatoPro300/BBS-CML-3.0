@@ -686,6 +686,8 @@
     "bbs.config.recording.tooltip": "Here is everything related to player recording system",
     "bbs.config.recording.transform_overlays": "Transform overlays",
     "bbs.config.recording.transform_overlays-comment": "How many additional transform tracks forms will have (relog into the world to refresh the number of overlays)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Vanilla mob playback by default",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "When auto-capturing mobs into a film, enable vanilla mob playback on new replays so animations and particles use a real mob during playback",
     "bbs.config.replays.actor_damage_animation": "Play damage animation on actors",
     "bbs.config.replays.actor_damage_animation-comment": "When enabled (default), hitting an actor replay during world playback plays its damage reaction (hurt action on emoticon/BOBJ forms, limb-swing boost on player forms). When disabled, the film pose is kept and live hit animations are ignored",
     "bbs.config.replays.actor_damage_flash": "Actor damage flash",

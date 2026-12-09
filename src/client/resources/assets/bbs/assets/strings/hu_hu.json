@@ -682,6 +682,8 @@
     "bbs.config.recording.tooltip": "Itt található minden, ami a játékosfelvételi rendszerrel kapcsolatos",
     "bbs.config.recording.transform_overlays": "Kiegészítő transzformációs rétegek",
     "bbs.config.recording.transform_overlays-comment": "Megadja, hány plusz transzformációs réteget kapjanak a formák. (A szám frissítéséhez lépj ki és vissza a világba.)",
+    "bbs.config.recording.vanilla_mob_playback_default": "Vanilla mob lejátszás alapértelmezés szerint",
+    "bbs.config.recording.vanilla_mob_playback_default-comment": "Amikor a mobokat automatikusan rögzíti egy filmbe, engedélyezze a vanilla mob lejátszást az új ismétléseknél, hogy az animációk és a részecskék valódi mobot használhassanak a lejátszás során",
     "bbs.config.replays.actor_damage_animation": "Sebzésanimáció lejátszása színészeken",
     "bbs.config.replays.actor_damage_animation-comment": "Bekapcsolva (alapértelmezett) egy színész-visszajátszás megütése világbeli lejátszás közben lejátssza a sebzésreakciót (sérülés akció emoticon/BOBJ formákon, végtaglendítés-erősítés játékosformákon). Kikapcsolva a film pózát tartja, az élő találat animációkat figyelmen kívül hagyja",
     "bbs.config.replays.actor_damage_flash": "Színész sebzés-villanása",
