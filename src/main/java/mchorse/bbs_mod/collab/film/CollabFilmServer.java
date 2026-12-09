@@ -43,6 +43,7 @@ public final class CollabFilmServer
 {
     private static final long SAVE_DEBOUNCE_MS = 1000L;
     private static final long RECORDING_BASELINE_DEDUP_MS = 2000L;
+    private static final RecordingTakes TAKES = new RecordingTakes();
 
     private static final Set<String> DELETED_FILMS = ConcurrentHashMap.newKeySet();
     private static final ConcurrentHashMap<String, Film> WORKING_FILMS = new ConcurrentHashMap<>();
@@ -233,6 +234,7 @@ public final class CollabFilmServer
         LAST_SAVED_SNAPSHOTS.clear();
         DELETED_FILMS.clear();
         RECORDING_BASELINE_TIMESTAMPS.clear();
+        TAKES.clear();
     }
 
     public static void handleFilmSaveSync(MinecraftServer server, ServerPlayerEntity player, byte[] bytes, String filmId, String sentBranch)
@@ -484,6 +486,12 @@ public final class CollabFilmServer
             return;
         }
 
+        /* Another player is recording this film: its working film is not replaced with the one of this take, whose merge at the end finds its replay by uid */
+        if (player != null && !TAKES.begin(filmId, player.getUuid(), now))
+        {
+            return;
+        }
+
         RECORDING_BASELINE_TIMESTAMPS.put(filmId, now);
 
         MapType snapshot = parsed.asMap();
@@ -499,6 +507,11 @@ public final class CollabFilmServer
         if (branch == null || !CollabFilmWriteGuard.canWriteBase(player, filmId, true))
         {
             return;
+        }
+
+        if (player != null)
+        {
+            TAKES.end(filmId, player.getUuid());
         }
 
         BaseType parsed = DataStorageUtils.readFromBytes(bytes);
@@ -528,13 +541,23 @@ public final class CollabFilmServer
 
         List<Replay> replays = film.replays.getList();
 
-        if (replayIndex < 0 || replayIndex >= replays.size())
+        List<String> uids = new ArrayList<>();
+
+        for (Replay replay : replays)
+        {
+            uids.add(replay.uid.get());
+        }
+
+        /* Other players may have added or removed replays since the take began: the replay is found by its uid, not by the index the client saw */
+        int target = RecordingTakes.resolve(uids, replayIndex, parsed.asMap().getString("uid", ""));
+
+        if (target < 0)
         {
             return;
         }
 
         ReplayStructureHelper.mergeReplayData(
-            replays.get(replayIndex),
+            replays.get(target),
             parsed.asMap(),
             BBSMod.getFactoryActionClips(),
             null

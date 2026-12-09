@@ -59,6 +59,8 @@ public final class CollabRecordingSync
         }
 
         suppressFullSaveUntil = System.currentTimeMillis() + POST_RECORD_SAVE_SUPPRESS_MS;
+        replay.ensureUid();
+
         MapType payload = replay.toData().asMap();
         payload.put(CollabPovMerge.BASE_KEY, baseline.get(String.valueOf(replayIndex)));
         CollabFilmClientNetwork.sendRecordingFinishedData(film.getId(), replayIndex, payload);
