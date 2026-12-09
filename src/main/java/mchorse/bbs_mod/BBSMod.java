@@ -91,6 +91,7 @@ import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.film.FilmManager;
+import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.film.replays.pov.actions.PovChatClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovGuiClip;
 import mchorse.bbs_mod.film.replays.pov.actions.PovMenuClip;
@@ -596,6 +597,7 @@ public class BBSMod implements ModInitializer
         ModifierRegistry.INSTANCE.freeze();
         HotbarReplayCapture.register(replayTracks);
         ActorInvulnerabilityTrack.register(replayTracks);
+        MountTracks.register(replayTracks);
         events.post(new RegisterReplayTracksEvent(replayTracks));
         replayTracks.freeze();
 

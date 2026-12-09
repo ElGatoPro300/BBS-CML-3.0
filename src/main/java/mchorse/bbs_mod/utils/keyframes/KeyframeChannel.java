@@ -17,6 +17,7 @@ import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Keyframe channel
@@ -237,6 +238,25 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
     {
         this.preNotify();
         this.list.removeIf((next) -> next.getTick() >= tick);
+        this.sync();
+        this.postNotify();
+    }
+
+    /**
+     * Remove the keyframes at the given tick and every later one whose value matches; a null
+     * test removes all of them. A null value never matches.
+     */
+    public void removeFrom(float tick, Predicate<T> match)
+    {
+        if (match == null)
+        {
+            this.removeFrom(tick);
+
+            return;
+        }
+
+        this.preNotify();
+        this.list.removeIf((next) -> next.getTick() >= tick && next.getValue() != null && match.test(next.getValue()));
         this.sync();
         this.postNotify();
     }
