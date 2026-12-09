@@ -18,6 +18,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
 
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -97,6 +98,20 @@ public final class MobDefaultTextureResolver
         return entitySkinTexture(layer) != null;
     }
 
+    /** Layers already looked at, by identity: a shader pack wraps the layers (iris_wrapped:...), so the water mask is not always the one of the game. */
+    private static final Map<RenderLayer, Boolean> WATER_MASKS = new IdentityHashMap<>();
+
+    /** Whether the layer is the water mask of a boat, wrapped by a shader pack or not. */
+    private static boolean isWaterMask(RenderLayer layer)
+    {
+        if (layer == RenderLayer.getWaterMask())
+        {
+            return true;
+        }
+
+        return WATER_MASKS.computeIfAbsent(layer, (key) -> key.toString().contains("water_mask"));
+    }
+
     /**
      * When a mob has a custom texture (single or {@link MultiLink}), keeps the primary body skin
      * texture pass (all layers sharing that texture) plus equipment/armor/items/auras, while
@@ -114,9 +129,9 @@ public final class MobDefaultTextureResolver
 
         return (RenderLayer layer) ->
         {
-            if (layer == RenderLayer.getWaterMask())
+            if (isWaterMask(layer))
             {
-                return BoatMaskQueue.consumer(layer, base);
+                return BoatMaskQueue.consumer(RenderLayer.getWaterMask(), base);
             }
 
             if (!skins)

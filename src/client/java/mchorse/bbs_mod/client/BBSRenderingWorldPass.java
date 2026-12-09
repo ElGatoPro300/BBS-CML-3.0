@@ -12,6 +12,7 @@ import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
+import mchorse.bbs_mod.forms.renderers.mob.BoatMaskQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderBackend;
@@ -370,6 +371,9 @@ final class BBSRenderingWorldPass
             depth.captureWorld();
         }
 
+        /* The editor, the playing films and the recording each draw their forms: the water masks of the boats wait for all of them */
+        BoatMaskQueue.begin();
+
         try
         {
             if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
@@ -381,6 +385,8 @@ final class BBSRenderingWorldPass
         }
         finally
         {
+            BoatMaskQueue.flush();
+
             if (captureDepth)
             {
                 if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate)

@@ -24,7 +24,7 @@ public final class BoatMaskQueue
     private BoatMaskQueue()
     {}
 
-    /** Starts holding the masks: the film that draws its forms calls {@link #flush} when it is done. */
+    /** Starts holding the masks: whoever draws the forms of the frame calls {@link #flush} when it is done with all of them. */
     public static void begin()
     {
         active = true;
