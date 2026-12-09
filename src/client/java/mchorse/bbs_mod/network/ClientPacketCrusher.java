@@ -11,6 +11,11 @@ public class ClientPacketCrusher extends PacketCrusher
     @Override
     protected void sendBuffer(Player entity, Identifier identifier, FriendlyByteBuf buf)
     {
+        if (!ClientNetwork.isIsBBSModOnServer())
+        {
+            return;
+        }
+
         ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(identifier)));
     }
 }
