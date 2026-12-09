@@ -20,6 +20,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.MathHelper;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -198,12 +199,14 @@ public final class MobMotionSync
     }
 
     /** The entity of the replay that each mob is drawn for, to read the yaws it recorded for the line of sight of the hitbox view. */
-    private static final Map<Entity, IEntity> SOURCES = new WeakHashMap<>();
+    /* Weak values: the entity of the replay reaches the mob through its form, and a strong value would keep the mob (the key) alive */
+    private static final Map<Entity, WeakReference<IEntity>> SOURCES = new WeakHashMap<>();
 
     /** The recorded yaw and head yaw of the mob between the last two ticks, like the game does for an entity, or null. */
     public static float[] lookYaw(Entity mob, float tickDelta)
     {
-        IEntity source = SOURCES.get(mob);
+        WeakReference<IEntity> reference = SOURCES.get(mob);
+        IEntity source = reference == null ? null : reference.get();
 
         if (source == null)
         {
@@ -218,7 +221,7 @@ public final class MobMotionSync
 
     public void tickEntity(Entity mob, IEntity source)
     {
-        SOURCES.put(mob, source);
+        SOURCES.put(mob, new WeakReference<>(source));
         mob.tick();
         mob.prevPitch = this.prevPitch;
         mob.prevYaw = 0F;

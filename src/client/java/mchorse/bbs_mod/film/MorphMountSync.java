@@ -19,6 +19,7 @@ import net.minecraft.util.math.MathHelper;
 
 import io.netty.util.collection.IntObjectMap;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -32,7 +33,8 @@ import java.util.WeakHashMap;
 public final class MorphMountSync
 {
     /** The seat of each mob that sits alone: an entity that is never in the world, so the game draws the mob sitting. */
-    private static final Map<Entity, Entity> SEATS = new WeakHashMap<>();
+    /* Weak values: the seat holds its rider as a passenger, and a strong value would keep the rider (the key) alive; the rider holds its seat as its vehicle */
+    private static final Map<Entity, WeakReference<Entity>> SEATS = new WeakHashMap<>();
 
     private MorphMountSync()
     {}
@@ -213,7 +215,7 @@ public final class MorphMountSync
     /** A mob that sits with nothing under it is drawn sitting too, on a seat that is not there; one that does not sit gets up. */
     private static void sitOnSeat(Entity rider, boolean sit)
     {
-        Entity seat = sit ? SEATS.computeIfAbsent(rider, (key) -> EntityType.ARMOR_STAND.create(key.getWorld())) : null;
+        Entity seat = sit ? seatOf(rider) : null;
 
         if (seat != null)
         {
@@ -227,6 +229,20 @@ public final class MorphMountSync
         {
             rider.stopRiding();
         }
+    }
+
+    private static Entity seatOf(Entity rider)
+    {
+        WeakReference<Entity> reference = SEATS.get(rider);
+        Entity seat = reference == null ? null : reference.get();
+
+        if (seat == null)
+        {
+            seat = EntityType.ARMOR_STAND.create(rider.getWorld());
+            SEATS.put(rider, new WeakReference<>(seat));
+        }
+
+        return seat;
     }
 
     public static Entity getRenderedEntity(IEntity entity)
