@@ -212,6 +212,22 @@ public class ReplayKeyframes extends ValueGroup
 
     public void record(int tick, IEntity entity, List<String> groups)
     {
+        this.record(tick, entity, groups, false);
+    }
+
+    /**
+     * Same as {@link #record(int, IEntity, List)}, writing a keyframe only where a value changes (see
+     * {@link KeyframeChannel#insertIfChanged}). For what is recorded from scratch, like the mobs of a take, which
+     * would otherwise grow a keyframe per channel per tick even when they stand still. A take over a timeline that
+     * already has keyframes is not recorded this way: the cut of the take (bridge and seal) counts on them.
+     */
+    public void recordChanged(int tick, IEntity entity, List<String> groups)
+    {
+        this.record(tick, entity, groups, true);
+    }
+
+    private void record(int tick, IEntity entity, List<String> groups, boolean changedOnly)
+    {
         BBSMod.getReplayTracks().record(this, tick, entity, groups);
         boolean empty = groups == null || groups.isEmpty();
         boolean position = empty || groups.contains(GROUP_POSITION);
@@ -225,65 +241,65 @@ public class ReplayKeyframes extends ValueGroup
         /* Position and rotation */
         if (position)
         {
-            this.x.insert(tick, entity.getX());
-            this.y.insert(tick, entity.getY());
-            this.z.insert(tick, entity.getZ());
+            this.put(this.x, tick, entity.getX(), changedOnly);
+            this.put(this.y, tick, entity.getY(), changedOnly);
+            this.put(this.z, tick, entity.getZ(), changedOnly);
 
-            this.vX.insert(tick, entity.getVelocity().x);
-            this.vY.insert(tick, entity.getVelocity().y);
-            this.vZ.insert(tick, entity.getVelocity().z);
+            this.put(this.vX, tick, entity.getVelocity().x, changedOnly);
+            this.put(this.vY, tick, entity.getVelocity().y, changedOnly);
+            this.put(this.vZ, tick, entity.getVelocity().z, changedOnly);
 
-            this.fall.insert(tick, (double) entity.getFallDistance());
+            this.put(this.fall, tick, (double) entity.getFallDistance(), changedOnly);
         }
 
-        this.sneaking.insert(tick, entity.isSneaking() ? 1D : 0D);
-        this.sprinting.insert(tick, entity.isSprinting() ? 1D : 0D);
-        this.grounded.insert(tick, entity.isOnGround() ? 1D : 0D);
-        this.damage.insert(tick, (double) entity.getHurtTimer());
+        this.put(this.sneaking, tick, entity.isSneaking() ? 1D : 0D, changedOnly);
+        this.put(this.sprinting, tick, entity.isSprinting() ? 1D : 0D, changedOnly);
+        this.put(this.grounded, tick, entity.isOnGround() ? 1D : 0D, changedOnly);
+        this.put(this.damage, tick, (double) entity.getHurtTimer(), changedOnly);
 
         if (rotation)
         {
-            this.yaw.insert(tick, (double) entity.getYaw());
-            this.pitch.insert(tick, (double) entity.getPitch());
-            this.headYaw.insert(tick, (double) entity.getHeadYaw());
-            this.bodyYaw.insert(tick, (double) entity.getBodyYaw());
+            this.put(this.yaw, tick, (double) entity.getYaw(), changedOnly);
+            this.put(this.pitch, tick, (double) entity.getPitch(), changedOnly);
+            this.put(this.headYaw, tick, (double) entity.getHeadYaw(), changedOnly);
+            this.put(this.bodyYaw, tick, (double) entity.getBodyYaw(), changedOnly);
         }
 
         float[] sticks = entity.getExtraVariables();
 
         if (leftStick)
         {
-            this.stickLeftX.insert(tick, (double) sticks[0]);
-            this.stickLeftY.insert(tick, (double) sticks[1]);
+            this.put(this.stickLeftX, tick, (double) sticks[0], changedOnly);
+            this.put(this.stickLeftY, tick, (double) sticks[1], changedOnly);
         }
 
         if (rightStick)
         {
-            this.stickRightX.insert(tick, (double) sticks[2]);
-            this.stickRightY.insert(tick, (double) sticks[3]);
+            this.put(this.stickRightX, tick, (double) sticks[2], changedOnly);
+            this.put(this.stickRightY, tick, (double) sticks[3], changedOnly);
         }
 
         if (triggers)
         {
-            this.triggerLeft.insert(tick, (double) sticks[4]);
-            this.triggerRight.insert(tick, (double) sticks[5]);
+            this.put(this.triggerLeft, tick, (double) sticks[4], changedOnly);
+            this.put(this.triggerRight, tick, (double) sticks[5], changedOnly);
         }
 
         if (extra1)
         {
-            this.extra1X.insert(tick, (double) sticks[6]);
-            this.extra1Y.insert(tick, (double) sticks[7]);
+            this.put(this.extra1X, tick, (double) sticks[6], changedOnly);
+            this.put(this.extra1Y, tick, (double) sticks[7], changedOnly);
         }
 
         if (extra2)
         {
-            this.extra2X.insert(tick, (double) sticks[8]);
-            this.extra2Y.insert(tick, (double) sticks[9]);
+            this.put(this.extra2X, tick, (double) sticks[8], changedOnly);
+            this.put(this.extra2Y, tick, (double) sticks[9], changedOnly);
         }
 
         if (empty || groups.contains(GROUP_ACTIONS))
         {
-            this.playerAnimation.record(tick, entity);
+            this.playerAnimation.record(tick, entity, changedOnly);
         }
 
         if (empty)
@@ -295,6 +311,18 @@ public class ReplayKeyframes extends ValueGroup
             this.armorLegs.insert(tick, entity.getEquipmentStack(EquipmentSlot.LEGS).copy());
             this.armorFeet.insert(tick, entity.getEquipmentStack(EquipmentSlot.FEET).copy());
             this.selectedSlot.insert(tick, entity.getSelectedSlot());
+        }
+    }
+
+    private <T> void put(KeyframeChannel<T> channel, int tick, T value, boolean changedOnly)
+    {
+        if (changedOnly)
+        {
+            channel.insertIfChanged(tick, value);
+        }
+        else
+        {
+            channel.insert(tick, value);
         }
     }
 

@@ -261,6 +261,50 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         this.postNotify();
     }
 
+    /** The last keyframe at or before the tick, or null. The list is in order, so this reads it from its end, where a take writes. */
+    public Keyframe<T> findAtOrBefore(float tick)
+    {
+        for (int i = this.list.size() - 1; i >= 0; i--)
+        {
+            if (this.list.get(i).getTick() <= tick)
+            {
+                return this.list.get(i);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Inserts a keyframe only when the value is not the one the channel already has at the tick. When the value changes
+     * after a gap of more than one tick, a keyframe that holds the previous value is put on the tick before, so the line
+     * between the keyframes is the one that writing every tick (and thinning the channel afterwards) would have left.
+     *
+     * @return the index of the keyframe that was written, or -1 when nothing was
+     */
+    public int insertIfChanged(float tick, T value)
+    {
+        Keyframe<T> previous = this.findAtOrBefore(tick);
+
+        if (previous == null)
+        {
+            return this.insert(tick, value);
+        }
+
+        if (this.factory.compare(previous.getValue(), value))
+        {
+            /* The same tick written again takes the new value, as insert does */
+            return previous.getTick() == tick ? this.insert(tick, value) : -1;
+        }
+
+        if (tick > previous.getTick() + 1F)
+        {
+            this.insert(tick - 1F, this.factory.copy(previous.getValue()));
+        }
+
+        return this.insert(tick, value);
+    }
+
     public void insertSpace(int where, int ticks)
     {
         KeyframeSegment<T> segment = this.findSegment(where);

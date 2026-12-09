@@ -74,15 +74,15 @@ final class MobDeathCapture
             MCEntity wrapper = new MCEntity(entity);
 
             wrapper.update();
-            replay.keyframes.record(tick, wrapper, null);
+            replay.keyframes.recordChanged(tick, wrapper, MobCaptureRecorder.MOB_GROUPS);
         }
         else
         {
-            replay.keyframes.record(tick, stubAt(session.death), null);
+            replay.keyframes.recordChanged(tick, stubAt(session.death), MobCaptureRecorder.MOB_GROUPS);
         }
 
         ReplayPropertyWriter.insertIfChanged(replay, DEATH_TIME, tick, (float) deathTime);
-        replay.keyframes.damage.insert(tick, 10D);
+        replay.keyframes.damage.insertIfChanged(tick, 10D);
     }
 
     /** The mob shows up at the tick (the successor of a conversion): hidden until then. */

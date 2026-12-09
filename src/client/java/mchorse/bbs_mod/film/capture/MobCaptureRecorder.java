@@ -56,7 +56,7 @@ import java.util.UUID;
 public final class MobCaptureRecorder
 {
     private static final Logger LOGGER = LoggerFactory.getLogger(MobCaptureRecorder.class);
-    private static final List<String> MOB_GROUPS = List.of(ReplayKeyframes.GROUP_POSITION, ReplayKeyframes.GROUP_ROTATION, ReplayKeyframes.GROUP_ACTIONS);
+    static final List<String> MOB_GROUPS = List.of(ReplayKeyframes.GROUP_POSITION, ReplayKeyframes.GROUP_ROTATION, ReplayKeyframes.GROUP_ACTIONS);
     /** How many ticks pass between two readings of the look (NBT) of a captured mob. */
     private static final int LOOK_INTERVAL = 20;
 
@@ -823,7 +823,7 @@ public final class MobCaptureRecorder
         wrapper.update();
 
         /* A mob has no sticks, triggers or hotbar: only where it is, where it looks and what it does are written every tick, and what it holds when it changes */
-        replay.keyframes.record(tick, wrapper, MOB_GROUPS);
+        replay.keyframes.recordChanged(tick, wrapper, MOB_GROUPS);
 
         if (entity instanceof LivingEntity living)
         {

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -44,22 +45,31 @@ public final class PlayerAnimationChannels
 
     public void record(int tick, IEntity entity)
     {
+        this.record(tick, entity, false);
+    }
+
+    /**
+     * @param changedOnly whether a state that is the one the channel already holds is not written again: every keyframe of
+     *     these channels is constant (the state holds until the next one), so nothing is lost
+     */
+    public void record(int tick, IEntity entity, boolean changedOnly)
+    {
         PlayerAnimationState state = entity.getPlayerAnimationState();
 
-        this.insert(this.pose, tick, state.pose());
-        this.insert(this.flags, tick, state.flags());
-        this.insert(this.useTicks, tick, state.useTicks());
-        this.insert(this.flightTicks, tick, state.flightTicks());
-        this.insert(this.deathTicks, tick, state.deathTicks());
-        this.insert(this.lean, tick, state.leaningPitch());
-        this.insert(this.swing, tick, state.swingProgress());
-        this.insert(this.sleepYaw, tick, state.sleepYaw());
-        this.insert(this.age, tick, entity.getAge());
+        this.insert(this.pose, tick, state.pose(), changedOnly);
+        this.insert(this.flags, tick, state.flags(), changedOnly);
+        this.insert(this.useTicks, tick, state.useTicks(), changedOnly);
+        this.insert(this.flightTicks, tick, state.flightTicks(), changedOnly);
+        this.insert(this.deathTicks, tick, state.deathTicks(), changedOnly);
+        this.insert(this.lean, tick, state.leaningPitch(), changedOnly);
+        this.insert(this.swing, tick, state.swingProgress(), changedOnly);
+        this.insert(this.sleepYaw, tick, state.sleepYaw(), changedOnly);
+        this.insert(this.age, tick, entity.getAge(), changedOnly);
 
         if (entity instanceof MCEntity adapter && adapter.getMcEntity() instanceof PlayerEntity player)
         {
-            this.insert(this.walkDistance, tick, player.horizontalSpeed);
-            this.insert(this.strideDistance, tick, player.strideDistance);
+            this.insert(this.walkDistance, tick, player.horizontalSpeed, changedOnly);
+            this.insert(this.strideDistance, tick, player.strideDistance, changedOnly);
         }
         boolean hold = false;
 
@@ -68,7 +78,7 @@ public final class PlayerAnimationChannels
             hold |= entity.getEquipmentStack(slot).isOf(Items.CROSSBOW) && CrossbowItem.isCharged(entity.getEquipmentStack(slot));
         }
 
-        this.actions.record(tick, state, PlayerAnimationAdapter.getUseAction(entity).name(), hold);
+        this.actions.record(tick, state, PlayerAnimationAdapter.getUseAction(entity).name(), hold, changedOnly);
     }
 
     public boolean isEmpty()
@@ -107,8 +117,18 @@ public final class PlayerAnimationChannels
             this.swing.interpolate(tick, 0F), this.sleepYaw.interpolate(tick, 0F));
     }
 
-    private <T> void insert(KeyframeChannel<T> channel, int tick, T value)
+    private <T> void insert(KeyframeChannel<T> channel, int tick, T value, boolean changedOnly)
     {
+        if (changedOnly)
+        {
+            Keyframe<T> previous = channel.findAtOrBefore(tick);
+
+            if (previous != null && previous.getTick() < tick && channel.getFactory().compare(previous.getValue(), value))
+            {
+                return;
+            }
+        }
+
         int index = channel.insert(tick, value);
 
         /* Discrete state must never blend into an unrelated pose or flag bitset. */
