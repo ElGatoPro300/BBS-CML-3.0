@@ -1848,6 +1848,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Arrastra para reordenar. Clic derecho para ocultar o mostrar un botón en el visor.",
     "bbs.ui.film.project.export": "Exportar proyecto",
     "bbs.ui.film.project.import": "Importar proyecto",
+    "bbs.ui.film.record.mob_to_morph": "Añadir criaturas",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "Si está activado, al elegir un grupo de keyframes se abre primero el panel de criaturas cercanas y luego empieza la grabación con ese grupo",
     "bbs.ui.film.recording": "Grabando %s",
     "bbs.ui.film.recording_no_film": "No hay ninguna película abierta. Abre o crea una película para grabar una reproducción.",
     "bbs.ui.film.recording_no_replay": "No hay ninguna reproducción seleccionada. Selecciona o crea una reproducción en la película abierta antes de grabar.",

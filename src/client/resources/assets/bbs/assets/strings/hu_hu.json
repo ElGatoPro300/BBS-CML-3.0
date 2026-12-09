@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Húzza át az átrendezéshez. Kattintson a jobb gombbal egy gomb elrejtéséhez vagy megjelenítéséhez a nézetablakban.",
     "bbs.ui.film.project.export": "Projekt exportálása",
     "bbs.ui.film.project.import": "Projekt importálása",
+    "bbs.ui.film.record.mob_to_morph": "Mob morfondírozni",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "Ha engedélyezve van, a kulcsképcsoport kiválasztása először a közeli mobs panelt nyitja meg, majd megkezdi a rögzítést azzal a csoporttal",
     "bbs.ui.film.recording": "Felvétel %s",
     "bbs.ui.film.recording_no_film": "Nincs megnyitott film. Visszajátszás rögzítéséhez nyiss meg vagy hozz létre egy filmet.",
     "bbs.ui.film.recording_no_replay": "Nincs kijelölt visszajátszás. Rögzítés előtt jelölj ki vagy hozz létre egy visszajátszást a megnyitott filmben.",

@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Tarik untuk menyusun ulang. Klik kanan untuk menyembunyikan atau menampilkan tombol di area pandang.",
     "bbs.ui.film.project.export": "Ekspor proyek",
     "bbs.ui.film.project.import": "Impor proyek",
+    "bbs.ui.film.record.mob_to_morph": "Massa menjadi berubah",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "Saat diaktifkan, memilih grup bingkai utama akan membuka panel monster terdekat terlebih dahulu, lalu mulai merekam dengan grup tersebut",
     "bbs.ui.film.recording": "Merekam %s",
     "bbs.ui.film.recording_no_film": "Tidak ada film yang terbuka. Buka atau buat film untuk merekam tayangan ulang.",
     "bbs.ui.film.recording_no_replay": "Tidak ada tayangan ulang yang dipilih. Pilih atau buat tayangan ulang dalam film yang terbuka sebelum merekam.",

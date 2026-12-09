@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "재정렬하려면 드래그하세요. 뷰포트에서 버튼을 숨기거나 표시하려면 마우스 오른쪽 버튼을 클릭하세요.",
     "bbs.ui.film.project.export": "프로젝트 내보내기",
     "bbs.ui.film.project.import": "프로젝트 가져오기",
+    "bbs.ui.film.record.mob_to_morph": "몹을 변신시키다",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "활성화되면 키프레임 그룹을 선택하면 근처의 몹 패널이 먼저 열린 다음 해당 그룹으로 녹화가 시작됩니다.",
     "bbs.ui.film.recording": "녹화 중 %s",
     "bbs.ui.film.recording_no_film": "열린 필름이 없습니다. 리플레이를 녹화하려면 필름을 열거나 만드세요.",
     "bbs.ui.film.recording_no_replay": "선택한 리플레이가 없습니다. 녹화하기 전에 열린 필름에서 리플레이를 선택하거나 만드세요.",

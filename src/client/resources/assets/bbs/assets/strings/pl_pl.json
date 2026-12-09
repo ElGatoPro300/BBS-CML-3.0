@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Przeciągnij, aby zmienić kolejność. Kliknij prawym przyciskiem myszy, aby ukryć lub wyświetlić przycisk w rzutni.",
     "bbs.ui.film.project.export": "Eksportuj projekt",
     "bbs.ui.film.project.import": "Importuj projekt",
+    "bbs.ui.film.record.mob_to_morph": "Mob do morph",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "Po włączeniu wybranie grupy klatek kluczowych otwiera najpierw panel pobliskich mobów, a następnie rozpoczyna nagrywanie z tą grupą",
     "bbs.ui.film.recording": "Nagranie %s",
     "bbs.ui.film.recording_no_film": "Żaden film nie jest otwarty. Otwórz lub utwórz film, aby nagrać powtórkę.",
     "bbs.ui.film.recording_no_replay": "Nie wybrano powtórki. Przed nagrywaniem wybierz lub utwórz powtórkę w otwartym filmie.",

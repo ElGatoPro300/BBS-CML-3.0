@@ -1848,6 +1848,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Drag to reorder. Right-click to hide or show a button in the viewport.",
     "bbs.ui.film.project.export": "Export project",
     "bbs.ui.film.project.import": "Import project",
+    "bbs.ui.film.record.mob_to_morph": "Mob to morph",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "When enabled, picking a keyframe group opens the nearby mobs panel first, then starts recording with that group",
     "bbs.ui.film.recording": "Recording %s",
     "bbs.ui.film.recording_no_film": "No film is open. Open or create a film to record a replay.",
     "bbs.ui.film.recording_no_replay": "No replay is selected. Select or create a replay in the open film before recording.",

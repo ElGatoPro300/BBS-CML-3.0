@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Kéo để sắp xếp lại. Bấm chuột phải để ẩn hoặc hiển thị một nút trong khung nhìn.",
     "bbs.ui.film.project.export": "Xuất dự án",
     "bbs.ui.film.project.import": "Nhập dự án",
+    "bbs.ui.film.record.mob_to_morph": "Mob để biến hình",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "Khi được bật, việc chọn một nhóm khung chính sẽ mở bảng mob gần đó trước, sau đó bắt đầu ghi với nhóm đó",
     "bbs.ui.film.recording": "Đang ghi %s",
     "bbs.ui.film.recording_no_film": "Chưa mở phim nào. Hãy mở hoặc tạo phim để ghi bản phát lại.",
     "bbs.ui.film.recording_no_replay": "Chưa chọn bản phát lại. Hãy chọn hoặc tạo bản phát lại trong phim đang mở trước khi ghi.",

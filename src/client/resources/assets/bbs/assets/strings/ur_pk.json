@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "دوبارہ ترتیب دینے کے لیے گھسیٹیں۔ ویو پورٹ میں بٹن کو چھپانے یا دکھانے کے لیے دائیں کلک کریں۔",
     "bbs.ui.film.project.export": "پروجیکٹ برآمد کریں",
     "bbs.ui.film.project.import": "پروجیکٹ درآمد کریں",
+    "bbs.ui.film.record.mob_to_morph": "موب ٹو مورف",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "فعال ہونے پر، کلیدی فریم گروپ کو چننے سے پہلے قریبی موبس پینل کھلتا ہے، پھر اس گروپ کے ساتھ ریکارڈنگ شروع ہو جاتی ہے۔",
     "bbs.ui.film.recording": "ریکارڈ کر رہے ہیں %s",
     "bbs.ui.film.recording_no_film": "کوئی فلم کھلی نہیں ہے۔ ری پلے ریکارڈ کرنے کے لیے فلم کھولیں یا بنائیں۔",
     "bbs.ui.film.recording_no_replay": "کوئی ری پلے منتخب نہیں ہے۔ ریکارڈنگ سے پہلے کھلی ہوئی فلم میں ری پلے منتخب کریں یا بنائیں۔",

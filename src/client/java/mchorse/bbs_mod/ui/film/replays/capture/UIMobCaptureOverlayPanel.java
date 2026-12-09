@@ -7,6 +7,7 @@ import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -46,6 +47,34 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
     private final UILabel summary;
     private final UILabel conditionsSummary;
     private Map<String, MobCaptureAreaScanner.TypeBucket> buckets = new LinkedHashMap<>();
+    /** Runs when the window is closed without starting the take (null when nobody waits for that). */
+    private Runnable onCancel;
+    private boolean started;
+
+    /**
+     * Opens it over a window that is already open (the film editor). The choices go to the callback
+     * when the take starts; closing it without starting calls {@code onCancel}.
+     */
+    public static void openOnContext(UIContext context, Consumer<MobCaptureSetup> callback, Runnable onCancel)
+    {
+        if (context == null || isOpened())
+        {
+            return;
+        }
+
+        UIMobCaptureOverlayPanel panel = new UIMobCaptureOverlayPanel(callback);
+
+        panel.onCancel = onCancel;
+        panel.onClose((event) ->
+        {
+            if (!panel.started && panel.onCancel != null)
+            {
+                panel.onCancel.run();
+            }
+        });
+
+        UIOverlay.addOverlay(context, panel, 500, 480);
+    }
 
     /** Opens it over the game, as the window of a screen of its own. */
     public static void openInGame(Consumer<MobCaptureSetup> callback)
@@ -223,6 +252,7 @@ public class UIMobCaptureOverlayPanel extends UIOverlayPanel
     {
         this.setup.saveToPreferences();
         this.setup.captureMobs = true;
+        this.started = true;
         this.close();
         this.callback.accept(this.setup);
     }

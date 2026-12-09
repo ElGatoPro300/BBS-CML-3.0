@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "拖动以重新排序。右键单击可隐藏或显示视口中的按钮。",
     "bbs.ui.film.project.export": "导出项目",
     "bbs.ui.film.project.import": "导入项目",
+    "bbs.ui.film.record.mob_to_morph": "暴徒变形",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "启用后，选择一个关键帧组首先打开附近的生物面板，然后开始使用该组进行录制",
     "bbs.ui.film.recording": "正在录制 %s",
     "bbs.ui.film.recording_no_film": "当前未打开影片。请打开或创建影片后再录制回放。",
     "bbs.ui.film.recording_no_replay": "尚未选择回放。请在当前打开的影片中选择或创建回放后再开始录制。",

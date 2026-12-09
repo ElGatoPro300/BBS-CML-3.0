@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "برای تغییر ترتیب بکشید. راست‌کلیک برای مخفی یا نمایش دکمه در ویوپورت.",
     "bbs.ui.film.project.export": "صدور پروژه",
     "bbs.ui.film.project.import": "وارد کردن پروژه",
+    "bbs.ui.film.record.mob_to_morph": "ماب به مورف",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "وقتی فعال باشد، با انتخاب هر گروه کی‌فریم ابتدا پنل ماب‌های اطراف باز می‌شود و سپس ضبط با همان گروه شروع می‌شود",
     "bbs.ui.film.recording": "در حال ضبط %s",
     "bbs.ui.film.recording_no_film": "هیچ فیلمی باز نیست. برای ضبط بازپخش، فیلمی باز کنید یا بسازید.",
     "bbs.ui.film.recording_no_replay": "هیچ بازپخشی انتخاب نشده است. پیش از ضبط، در فیلم بازشده یک بازپخش انتخاب کنید یا بسازید.",

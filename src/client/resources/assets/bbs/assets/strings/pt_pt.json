@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Arraste para reordenar. Clique com o botão direito para ocultar ou mostrar um botão na viewport.",
     "bbs.ui.film.project.export": "Exportar projeto",
     "bbs.ui.film.project.import": "Importar projeto",
+    "bbs.ui.film.record.mob_to_morph": "Mob para se transformar",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "Quando ativado, escolher um grupo de quadros-chave abre primeiro o painel de mobs próximos e depois inicia a gravação com esse grupo",
     "bbs.ui.film.recording": "Gravando %s",
     "bbs.ui.film.recording_no_film": "Não há nenhum filme aberto. Abre ou cria um filme para gravar uma reprodução.",
     "bbs.ui.film.recording_no_replay": "Não há nenhuma reprodução selecionada. Seleciona ou cria uma reprodução no filme aberto antes de gravar.",

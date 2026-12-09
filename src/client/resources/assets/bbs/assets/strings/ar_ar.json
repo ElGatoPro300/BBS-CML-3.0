@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "اسحب لإعادة الترتيب. انقر بزر الماوس الأيمن لإخفاء زر أو إظهاره في إطار العرض.",
     "bbs.ui.film.project.export": "تصدير المشروع",
     "bbs.ui.film.project.import": "استيراد المشروع",
+    "bbs.ui.film.record.mob_to_morph": "الغوغاء ليتحول",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "عند التمكين، يؤدي اختيار مجموعة إطارات رئيسية إلى فتح لوحة الغوغاء القريبة أولاً، ثم يبدأ التسجيل مع تلك المجموعة",
     "bbs.ui.film.recording": "جاري التسجيل %s",
     "bbs.ui.film.recording_no_film": "لا يوجد فيلم مفتوح. افتح فيلمًا أو أنشئ فيلمًا لتسجيل إعادة.",
     "bbs.ui.film.recording_no_replay": "لم يتم تحديد إعادة. حدد إعادة أو أنشئ إعادة في الفيلم المفتوح قبل التسجيل.",

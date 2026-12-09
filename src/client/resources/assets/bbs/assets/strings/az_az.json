@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Sıralamaq üçün sürüşdürün. Düyməni gizlətmək və ya göstərmək üçün sağ klikləyin.",
     "bbs.ui.film.project.export": "Layihəni ixrac et",
     "bbs.ui.film.project.import": "Layihəni idxal et",
+    "bbs.ui.film.record.mob_to_morph": "Mob → morf",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "Aktiv olduqda, açar kadr qrupu seçmək əvvəlcə yaxındakı moblar panelini açır, sonra həmin qrupla qeydi başladır.",
     "bbs.ui.film.recording": "Qeyd %s",
     "bbs.ui.film.recording_no_film": "Açıq film yoxdur. Təkrar yazmaq üçün film açın və ya yaradın.",
     "bbs.ui.film.recording_no_replay": "Təkrar seçilməyib. Yazmağa başlamazdan əvvəl açıq filmdə təkrar seçin və ya yaradın.",

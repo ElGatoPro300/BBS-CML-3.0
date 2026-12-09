@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "Faites glisser pour réorganiser. Cliquez avec le bouton droit pour masquer ou afficher un bouton dans la fenêtre.",
     "bbs.ui.film.project.export": "Exporter le projet",
     "bbs.ui.film.project.import": "Importer le projet",
+    "bbs.ui.film.record.mob_to_morph": "Une foule à transformer",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "Lorsqu'il est activé, la sélection d'un groupe d'images clés ouvre d'abord le panneau des foules à proximité, puis démarre l'enregistrement avec ce groupe.",
     "bbs.ui.film.recording": "Enregistrement %s",
     "bbs.ui.film.recording_no_film": "Aucun film n’est ouvert. Ouvrez ou créez un film pour enregistrer une relecture.",
     "bbs.ui.film.recording_no_replay": "Aucune relecture n’est sélectionnée. Sélectionnez ou créez une relecture dans le film ouvert avant d’enregistrer.",

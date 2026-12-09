@@ -1844,6 +1844,8 @@
     "bbs.ui.film.preview.viewport_toolbar.hint": "ลากเพื่อเรียงลำดับใหม่ คลิกขวาเพื่อซ่อนหรือแสดงปุ่มในวิวพอร์ต",
     "bbs.ui.film.project.export": "ส่งออกโปรเจกต์",
     "bbs.ui.film.project.import": "นำเข้าโปรเจกต์",
+    "bbs.ui.film.record.mob_to_morph": "ม็อบเพื่อ morph",
+    "bbs.ui.film.record.mob_to_morph-tooltip": "เมื่อเปิดใช้งาน การเลือกกลุ่มคีย์เฟรมจะเปิดแผง mobs ใกล้เคียงก่อน จากนั้นจึงเริ่มบันทึกกับกลุ่มนั้น",
     "bbs.ui.film.recording": "บันทึก %s",
     "bbs.ui.film.recording_no_film": "ยังไม่ได้เปิดภาพยนตร์ เปิดหรือสร้างภาพยนตร์เพื่อบันทึกรีเพลย์",
     "bbs.ui.film.recording_no_replay": "ยังไม่ได้เลือกรีเพลย์ เลือกหรือสร้างรีเพลย์ในภาพยนตร์ที่เปิดอยู่ก่อนเริ่มบันทึก",
