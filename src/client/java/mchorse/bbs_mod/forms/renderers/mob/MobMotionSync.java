@@ -26,6 +26,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -195,8 +196,17 @@ public final class MobMotionSync
         };
     }
 
+    /** The yaw and head yaw the replay recorded for the mob (the dummy keeps 0 and the form is turned instead), for the line of sight of the hitbox view. */
+    private static final Map<Entity, float[]> LOOK_YAW = new WeakHashMap<>();
+
+    public static float[] lookYaw(Entity mob)
+    {
+        return LOOK_YAW.get(mob);
+    }
+
     public void tickEntity(Entity mob, IEntity source)
     {
+        LOOK_YAW.put(mob, new float[] {source.getYaw(), source.getHeadYaw()});
         mob.tick();
         mob.prevPitch = this.prevPitch;
         mob.prevYaw = 0F;

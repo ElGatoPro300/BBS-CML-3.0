@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.actions.RecordedWorldItem;
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
+import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -84,7 +85,7 @@ public class EntityRenderDispatcherMixin
         Quaternionf turn = matrices.peek().getPositionMatrix().getNormalizedRotation(new Quaternionf());
         float angle = (float) Math.atan2(2D * (turn.w * turn.y + turn.x * turn.z), 1D - 2D * (turn.y * turn.y + turn.z * turn.z));
 
-        if (Math.abs(angle) < 1.0E-4F)
+        if (Math.abs(angle) < 1.0E-4F && MobMotionSync.lookYaw(entity) == null)
         {
             original.call(matrices, vertices, entity, tickDelta, red, green, blue);
 
@@ -94,11 +95,26 @@ public class EntityRenderDispatcherMixin
         float degrees = (float) Math.toDegrees(angle);
         float yaw = entity.getYaw();
         float prevYaw = entity.prevYaw;
+        float[] recorded = MobMotionSync.lookYaw(entity);
+        LivingEntity living = entity instanceof LivingEntity l ? l : null;
+        float head = living == null ? 0F : living.getHeadYaw();
+        float prevHead = living == null ? 0F : living.prevHeadYaw;
 
         matrices.push();
         matrices.multiply(new Quaternionf().rotationY(-angle));
-        entity.setYaw(yaw - degrees);
-        entity.prevYaw = prevYaw - degrees;
+
+        /* The line of sight is what was recorded, as in a real entity (a living one looks along its head); without it, the turn of the form */
+        float lookYaw = recorded != null ? recorded[0] : yaw - degrees;
+        float lookHead = recorded != null ? recorded[1] : head - degrees;
+
+        entity.setYaw(lookYaw);
+        entity.prevYaw = lookYaw;
+
+        if (living != null)
+        {
+            living.setHeadYaw(lookHead);
+            living.prevHeadYaw = lookHead;
+        }
 
         try
         {
@@ -108,6 +124,13 @@ public class EntityRenderDispatcherMixin
         {
             entity.setYaw(yaw);
             entity.prevYaw = prevYaw;
+
+            if (living != null)
+            {
+                living.setHeadYaw(head);
+                living.prevHeadYaw = prevHead;
+            }
+
             matrices.pop();
         }
     }
