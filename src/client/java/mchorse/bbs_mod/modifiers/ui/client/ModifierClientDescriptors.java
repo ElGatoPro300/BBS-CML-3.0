@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
 import mchorse.bbs_mod.modifiers.formula.MathModifierType;
 import mchorse.bbs_mod.modifiers.formula.ReplaceModifierType;
+import mchorse.bbs_mod.modifiers.rope.LeashModifier;
 import mchorse.bbs_mod.modifiers.types.array.ArrayModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.color.ColorModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.color.UIColorAlphaModifierPanel;
@@ -32,6 +33,7 @@ import mchorse.bbs_mod.modifiers.types.overlay.OverlayPoseModifierClientDescript
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayTextureModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.OverlayTransformModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.overlay.TransitionTextureModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.rope.RopeModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.step.StepModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.trail.TrailModifierClientDescriptor;
@@ -56,6 +58,7 @@ public final class ModifierClientDescriptors
     static
     {
         INSTANCE.register(new ShakeModifierClientDescriptor());
+        INSTANCE.register(new RopeModifierClientDescriptor(LeashModifier.ID, Icons.LINK, 0x8a6a45));
         INSTANCE.register(new FormulaModifierClientDescriptor(MathModifierType.ID, Icons.GRAPH, 0x6820ad));
         INSTANCE.register(new FormulaModifierClientDescriptor(ReplaceModifierType.ID, Icons.REFRESH, 0xc13f9b));
         INSTANCE.register(new VariablesModifierClientDescriptor());

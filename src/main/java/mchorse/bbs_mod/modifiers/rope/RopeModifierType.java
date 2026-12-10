@@ -1,0 +1,64 @@
+package mchorse.bbs_mod.modifiers.rope;
+
+import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerRole;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** What the types of the rope modifiers share: their tracks, their render layer role and their envelope. */
+public abstract class RopeModifierType implements IModifierType
+{
+    private static final List<DopeParamGroup> GROUPS = List.of(
+        new DopeParamGroup("color", List.of("color_r", "color_g", "color_b", "color_a")),
+        new DopeParamGroup("color2", List.of("color2_r", "color2_g", "color2_b", "color2_a")),
+        new DopeParamGroup("origin_offset", List.of("origin_x", "origin_y", "origin_z")),
+        new DopeParamGroup("offset", List.of("offset_x", "offset_y", "offset_z")),
+        new DopeParamGroup("point", List.of("point_x", "point_y", "point_z"))
+    );
+
+    /** Every keyed row but the package one. */
+    private static final List<String> DOPE_PARAMS = List.of(
+        "curve", "style", "segments", "thickness", "sag",
+        "color_r", "color_g", "color_b", "color_a", "color2_r", "color2_g", "color2_b", "color2_a",
+        "hand", "origin_anchor", "origin_x", "origin_y", "origin_z",
+        "destination_mode", "destination_anchor", "offset_x", "offset_y", "offset_z",
+        "point_x", "point_y", "point_z", "relative", "envelope"
+    );
+
+    @Override
+    public List<String> getAnimatableParams()
+    {
+        List<String> params = new ArrayList<>(DOPE_PARAMS);
+
+        params.add("enabled");
+
+        return params;
+    }
+
+    @Override
+    public List<String> getDopeTrackParams()
+    {
+        return DOPE_PARAMS;
+    }
+
+    @Override
+    public List<DopeParamGroup> getDopeParamGroups()
+    {
+        return GROUPS;
+    }
+
+    @Override
+    public boolean supportsEnvelope()
+    {
+        return true;
+    }
+
+    /** The ropes are elements of their own: other effects reach them by their layers. */
+    @Override
+    public RenderLayerRole getRenderLayerRole()
+    {
+        return RenderLayerRole.SOURCE;
+    }
+}
