@@ -3,9 +3,11 @@ package mchorse.bbs_mod.modifiers.rope;
 import mchorse.bbs_mod.modifiers.effects.IRopeModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.RopeTarget;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -54,9 +56,9 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
     public final ValueFloat destinationAnchor = new ValueFloat("destination_anchor", 0F, 0F, 3F);
     /** The hand of the destination, when the rope is tied to one. */
     public final ValueFloat destinationHand = new ValueFloat("destination_hand", 0F, 0F, 1F);
-    /** The uid of the destination replay. Structural: not keyed. */
+    /** The uid of the destination replay. */
     public final ValueString destinationReplay = new ValueString("destination_replay", "");
-    /** The bone of the destination, empty for the replay itself. Structural: not keyed. */
+    /** The bone of the destination, empty for the replay itself. */
     public final ValueString destinationMember = new ValueString("destination_member", "");
     public final ValueFloat offsetX = new ValueFloat("offset_x", 0F);
     public final ValueFloat offsetY = new ValueFloat("offset_y", 0F);
@@ -166,6 +168,9 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
         float sag = this.keyedFloat(env, "sag", this.sag.get());
         int asked = Math.round(this.keyedFloat(env, "segments", this.segments.get()));
 
+        /* Between two keys with another replay the end goes from one to the other, as the offset object of an Array does */
+        ModifierKeyframeResolver.StringBlend replay = this.keyedBlend(env, "destination_replay", this.destinationReplay.get());
+
         return new RopeSettings(
             curve,
             style,
@@ -183,8 +188,10 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
             RopeDestination.at(this.keyedFloat(env, "destination_mode", this.destinationMode.get())),
             RopeAnchor.at(this.keyedFloat(env, "destination_anchor", this.destinationAnchor.get())),
             RopeHand.at(this.keyedFloat(env, "destination_hand", this.destinationHand.get())),
-            this.destinationReplay.get(),
-            this.destinationMember.get(),
+            replay.from(),
+            replay.to(),
+            replay.mix(),
+            ModifierParamResolver.resolveString(env.keyContext(), env.maps(), this.instanceId.get(), "destination_member", env.tick(), this.destinationMember.get()),
             this.keyedFloat(env, "offset_x", this.offsetX.get()),
             this.keyedFloat(env, "offset_y", this.offsetY.get()),
             this.keyedFloat(env, "offset_z", this.offsetZ.get()),

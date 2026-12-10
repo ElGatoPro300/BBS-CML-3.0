@@ -35,7 +35,7 @@ final class RopeLabels
             case "color_r", "color_g", "color_b", "color_a" -> L10n.lang(OUTLINE + id);
             case "color2_r", "color2_g", "color2_b", "color2_a" -> L10n.lang(SECOND + id.substring(id.length() - 1));
             case "point_x", "point_y", "point_z" -> L10n.lang(POSITION + id.substring(id.length() - 1));
-            case "style", "segments", "sag", "hand", "origin_anchor", "destination_mode", "destination_anchor", "destination_hand",
+            case "style", "segments", "sag", "hand", "origin_anchor", "destination_mode", "destination_replay", "destination_member", "destination_anchor", "destination_hand",
                 "origin_x", "origin_y", "origin_z", "offset_x", "offset_y", "offset_z" -> own(id);
             default -> null;
         };

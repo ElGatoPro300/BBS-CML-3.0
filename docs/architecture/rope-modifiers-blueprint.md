@@ -137,7 +137,7 @@ transform, scaled with the model.
   destination must be resolved per copy, and the time of a Trail copy).
 - **Keyframed:** enabled (package row, hold), curve, style, anchor modes, destination mode, point
   x/y/z and Relative, sag, thickness, colors; in Fishing line also bobber toggles and particle
-  state. The destination replay and the bones are structural (not keyed).
+  state. The destination replay and its bone are keyed (`destination_replay`, `destination_member`, with the pickers the Array has for its offset object); the origin bones are keyed as the limbs of any modifier.
 - **Variables:** the numeric parameters (sag, thickness, point, offsets) and colors; no instance
   variables. Every animatable id needs its variable or a declared exemption
   (`ModifierTypeContractCheck`).

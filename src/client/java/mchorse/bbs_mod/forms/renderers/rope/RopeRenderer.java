@@ -103,7 +103,7 @@ public final class RopeRenderer
             return;
         }
 
-        IEntity target = settings.destination() == RopeDestination.ENTITY ? replayEntity(settings) : null;
+        IEntity target = settings.destination() == RopeDestination.ENTITY ? replayEntity(settings.replayMix() < 0.5F ? settings.replay() : settings.nextReplay()) : null;
         int endLight = target != null ? eyeLight(world, target, context.transition) : light(world, destination, camera);
         /* Like the lead of the game, an entity is lit where its eyes are, not where the rope is tied */
         boolean entityHolder = context.type == FormRenderType.ENTITY && context.entity != null;
@@ -124,7 +124,17 @@ public final class RopeRenderer
 
         if (mode == RopeDestination.ENTITY)
         {
-            return replayEnd(settings, context);
+            Vector3f from = replayEnd(settings.replay(), settings, context);
+
+            if (settings.replayMix() <= 0F || settings.replay().equals(settings.nextReplay()))
+            {
+                return from;
+            }
+
+            Vector3f to = replayEnd(settings.nextReplay(), settings, context);
+
+            /* A key without a replay, or with one that is not shown, leaves the end on the other */
+            return from == null ? to : to == null ? from : from.lerp(to, settings.replayMix());
         }
 
         if (settings.relative())
@@ -136,14 +146,14 @@ public final class RopeRenderer
     }
 
     /** The place on the destination replay, measured from the camera; {@code null} outside a film, or when the replay is not shown. */
-    private static Vector3f replayEnd(RopeSettings settings, FormRenderingContext context)
+    private static Vector3f replayEnd(String uid, RopeSettings settings, FormRenderingContext context)
     {
         if (!(ColorReplayView.current() instanceof FilmReplayPlaces places))
         {
             return null;
         }
 
-        IEntity entity = replayEntity(settings);
+        IEntity entity = replayEntity(uid);
 
         if (entity == null)
         {
@@ -157,14 +167,14 @@ public final class RopeRenderer
     }
 
     /** The entity of the destination replay; {@code null} outside a film, or when the replay is not shown. */
-    private static IEntity replayEntity(RopeSettings settings)
+    private static IEntity replayEntity(String uid)
     {
         if (!(ColorReplayView.current() instanceof FilmReplayPlaces places))
         {
             return null;
         }
 
-        int index = places.indexOf(settings.replay());
+        int index = places.indexOf(uid);
         IEntity entity = places.entity(index);
         Replay replay = places.replay(index);
 

@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Misina",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Düz",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Bitiş noktası",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Hedef tekrar",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Hedef kemik",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Hedef eli",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Hedef",
     "bbs.ui.forms.editors.modifiers.rope.hand": "El",

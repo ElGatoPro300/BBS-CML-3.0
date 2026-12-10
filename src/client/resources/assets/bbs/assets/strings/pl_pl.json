@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Żyłka",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Prosta",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Punkt końcowy",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Docelowa powtórka",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Kość celu",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Ręka celu",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Cel",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Ręka",

@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "낚싯줄",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "직선",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "끝 지점",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "목적지 리플레이",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "목적지 본",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "목적지 손",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "목적지",
     "bbs.ui.forms.editors.modifiers.rope.hand": "손",

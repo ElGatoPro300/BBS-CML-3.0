@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Волосінь",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Пряма",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Кінцева точка",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Цільовий повтор",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Кістка призначення",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Рука призначення",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Призначення",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Рука",

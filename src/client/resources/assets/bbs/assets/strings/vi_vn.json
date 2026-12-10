@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Dây câu",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Thẳng",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Điểm cuối",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Replay đích",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Xương đích",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Tay đích",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Đích",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Tay",

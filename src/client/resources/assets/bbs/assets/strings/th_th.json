@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "สายเบ็ด",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "เส้นตรง",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "จุดสิ้นสุด",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "รีเพลย์ปลายทาง",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "กระดูกปลายทาง",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "มือปลายทาง",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "ปลายทาง",
     "bbs.ui.forms.editors.modifiers.rope.hand": "มือ",

@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Angelschnur",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Gerade",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Endpunkt",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Ziel-Replay",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Zielknochen",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Zielhand",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Ziel",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Hand",

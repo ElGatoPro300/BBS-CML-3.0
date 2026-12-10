@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Леска",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Прямая",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Конечная точка",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Целевой повтор",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Кость назначения",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Рука назначения",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Назначение",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Рука",

@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -113,6 +114,9 @@ public class UIRopeModifierPanel extends UIModifierPanel
         this.thickness.limit(0D, 1D);
         this.segments = this.number("segments", (rope) -> rope.segments, "segments");
         this.segments.limit(0D, RopeModifier.MAX_SEGMENTS).integer();
+
+        this.keyedParams(this.replayPicker, "destination_replay");
+        this.keyedParams(this.memberSelector, "destination_member");
 
         this.relative = this.keyedToggle(RopeModifier.class, RopeLabels.own("relative_to_form"), "relative", (rope, v) -> rope.relative.set(v));
         this.relative.tooltip(RopeLabels.tip("relative"));
@@ -344,12 +348,36 @@ public class UIRopeModifierPanel extends UIModifierPanel
         return Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
     }
 
+    private String readText(String param, ValueString stored)
+    {
+        return this.animatableSink != null ? this.animatableSink.readString(param, stored.get()) : stored.get();
+    }
+
+    /** Keys a text at the playhead on a film, or stores it. */
+    private void writeText(String param, String text, ValueString stored)
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.writeString(param, text);
+        }
+        else
+        {
+            stored.set(text);
+        }
+    }
+
     private void setReplay(String uid)
     {
         if (this.rope != null)
         {
-            this.rope.destinationReplay.set(uid);
-            this.rope.destinationMember.set("");
+            this.writeText("destination_replay", uid, this.rope.destinationReplay);
+
+            /* On a film the bone is keyed on its own; only the stored one is put back with the replay */
+            if (this.animatableSink == null)
+            {
+                this.rope.destinationMember.set("");
+            }
+
             this.rebuildReplayRows();
         }
     }
@@ -358,7 +386,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
     {
         if (this.rope != null)
         {
-            this.rope.destinationMember.set(path);
+            this.writeText("destination_member", path, this.rope.destinationMember);
             this.rebuildReplayRows();
         }
     }
@@ -367,7 +395,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
     private void rebuildReplayRows()
     {
         Film film = ReplayChoice.filmOf(this.getContext());
-        String uid = this.rope == null ? "" : this.rope.destinationReplay.get();
+        String uid = this.rope == null ? "" : this.readText("destination_replay", this.rope.destinationReplay);
 
         this.replayRows.removeAll();
 
@@ -383,7 +411,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
 
             if (target != null)
             {
-                this.memberSelector.set(target.form.get(), this.rope.destinationMember.get());
+                this.memberSelector.set(target.form.get(), this.readText("destination_member", this.rope.destinationMember));
                 this.replayRows.add(this.memberSelector);
             }
         }

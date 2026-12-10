@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Horgászzsinór",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Egyenes",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Végpont",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Cél visszajátszás",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Célcsont",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Célkéz",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Cél",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Kéz",

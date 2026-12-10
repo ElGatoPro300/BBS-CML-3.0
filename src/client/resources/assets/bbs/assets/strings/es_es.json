@@ -2761,6 +2761,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Sedal",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Recta",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Punto de llegada",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Replay de destino",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Hueso de destino",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Mano de destino",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Destino",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Mano",

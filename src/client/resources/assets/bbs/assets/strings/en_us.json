@@ -2761,6 +2761,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Fishing line",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Straight",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "End point",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Destination replay",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Destination bone",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Destination hand",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Destination",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Hand",

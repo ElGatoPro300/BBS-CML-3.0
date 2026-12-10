@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "نخ ماهیگیری",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "مستقیم",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "نقطه پایان",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "بازپخش مقصد",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "استخوان مقصد",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "دست مقصد",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "مقصد",
     "bbs.ui.forms.editors.modifiers.rope.hand": "دست",

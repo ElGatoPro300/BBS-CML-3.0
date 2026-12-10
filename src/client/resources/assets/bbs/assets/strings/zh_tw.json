@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "釣線",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "直線",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "終點",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "目標重播",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "目標骨骼",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "目標手",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "目標",
     "bbs.ui.forms.editors.modifiers.rope.hand": "手",

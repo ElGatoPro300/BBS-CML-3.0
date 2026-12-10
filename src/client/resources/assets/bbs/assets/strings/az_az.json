@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Balıq ipi",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Düz",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Son nöqtə",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Hədəf təkrarı",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Hədəf sümüyü",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Hədəf əli",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Təyinat",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Əl",

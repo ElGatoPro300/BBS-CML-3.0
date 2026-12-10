@@ -2757,6 +2757,8 @@
     "bbs.ui.forms.editors.modifiers.rope.curve_fishing": "Ligne de pêche",
     "bbs.ui.forms.editors.modifiers.rope.curve_straight": "Droite",
     "bbs.ui.forms.editors.modifiers.rope.destination_anchor": "Point d'arrivée",
+    "bbs.ui.forms.editors.modifiers.rope.destination_replay": "Replay de destination",
+    "bbs.ui.forms.editors.modifiers.rope.destination_member": "Os de destination",
     "bbs.ui.forms.editors.modifiers.rope.destination_hand": "Main de destination",
     "bbs.ui.forms.editors.modifiers.rope.destination_mode": "Destination",
     "bbs.ui.forms.editors.modifiers.rope.hand": "Main",
