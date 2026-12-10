@@ -56,6 +56,7 @@ public abstract class BaseFilmController
     public int exception = -1;
 
     private final FilmReplayMotionFx motionFx = new FilmReplayMotionFx();
+    private final FilmRopeParticles ropeParticles = new FilmRopeParticles();
     private final PovParticlePlayback povParticles = new PovParticlePlayback();
 
     /* Rendering helpers */
@@ -101,6 +102,7 @@ public abstract class BaseFilmController
     {
         this.entities.clear();
         this.motionFx.clear();
+        this.ropeParticles.clear();
 
         if (this.film == null)
         {
@@ -244,8 +246,26 @@ public abstract class BaseFilmController
 
         /* Every replay is applied: the riders can follow the place their mounts are at now */
         MorphMountSync.syncMountedState(this.entities, this.film.replays.getList(), ticks);
+        this.emitRopeParticles(ticks);
 
         FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
+    }
+
+    /** After every replay is in place: the end of a line can be on any of them. */
+    private void emitRopeParticles(int ticks)
+    {
+        List<Replay> replays = this.film.replays.getList();
+
+        for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
+        {
+            Replay replay = CollectionUtils.getSafe(replays, entry.getKey());
+
+            if (replay != null && this.canUpdate(entry.getKey(), replay, entry.getValue(), UpdateMode.UPDATE)
+                && this.shouldEmitReplayMotionFx(entry.getValue()))
+            {
+                this.ropeParticles.emit(replay, replay.getTick(ticks), entry.getValue(), this.entities, replays, this.paused);
+            }
+        }
     }
 
     /**

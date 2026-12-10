@@ -172,6 +172,12 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
         return null;
     }
 
+    /** The particles at the tick of the evaluation; {@code null} for a type that has none. */
+    protected FishingParticles particles(ModifierEnv env)
+    {
+        return null;
+    }
+
     /** Every parameter at the tick of the evaluation: the keyed value, or the stored one. */
     private RopeSettings settings(ModifierEnv env)
     {
@@ -186,6 +192,7 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
         return new RopeSettings(
             this.grip(),
             this.bobbers(env),
+            this.particles(env),
             curve,
             style,
             RopeGeometry.segments(curve, style, asked, sag),

@@ -2,9 +2,11 @@ package mchorse.bbs_mod.modifiers.types.rope;
 
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.rope.FishState;
 import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
@@ -25,6 +27,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayPicker;
+import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -35,6 +38,8 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+
+import net.minecraft.util.Identifier;
 
 import java.util.function.Function;
 
@@ -76,6 +81,9 @@ public class UIRopeModifierPanel extends UIModifierPanel
     private UITrackpad bobberZ;
     private UIButton bobberTexture;
     private UIElement bobberTextureRow;
+    private UIModifierChoiceStrip particleState;
+    private UIParticleSettings approachingParticle;
+    private UIParticleSettings biteParticle;
 
     private RopeModifier rope;
     private final UIElement replayRows = UI.column();
@@ -196,6 +204,14 @@ public class UIRopeModifierPanel extends UIModifierPanel
                 UI.labelRow(RopeLabels.own("bobber_offset"), UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.bobberX, this.bobberY, this.bobberZ)),
                 UI.labelRow(RopeLabels.own("bobber_texture"), this.bobberTextureRow)
             ));
+            this.addTypeControl(UIModifierSections.section(
+                "rope.particles", RopeLabels.own("section_particles"), false,
+                UI.labelRow(RopeLabels.own("particle_state"), this.particleState),
+                UI.label(RopeLabels.own("approaching_particle")),
+                this.approachingParticle,
+                UI.label(RopeLabels.own("bite_particle")),
+                this.biteParticle
+            ));
         }
     }
 
@@ -216,6 +232,60 @@ public class UIRopeModifierPanel extends UIModifierPanel
         this.bobberTexture.tooltip(RopeLabels.tip("bobber_texture"));
         this.keyedParams(this.bobberTexture, FishingLineModifier.BOBBER_TEXTURE);
         this.bobberTextureRow = imageRow(this.bobberTexture, this::clearBobberTexture);
+        this.createParticleControls();
+    }
+
+    private void createParticleControls()
+    {
+        this.particleState = this.strip("particle_state", (rope) -> ((FishingLineModifier) rope).particleState);
+        this.particleState.option(Icons.CLOSE, RopeLabels.own("state_none"));
+        this.particleState.option(Icons.CURVES, RopeLabels.own("state_approaching"));
+        this.particleState.option(Icons.EXCLAMATION, RopeLabels.own("state_bite"));
+
+        this.approachingParticle = this.particlePicker((line) -> line.approachingParticle, (line) -> line.approachingArguments);
+        this.approachingParticle.particle.tooltip(RopeLabels.tip("approaching_particle"));
+        this.biteParticle = this.particlePicker((line) -> line.biteParticle, (line) -> line.biteArguments);
+        this.biteParticle.particle.tooltip(RopeLabels.tip("bite_particle"));
+    }
+
+    /** The particle widget of the forms over two texts of the modifier, so that what is picked is saved and undone. */
+    private UIParticleSettings particlePicker(Function<FishingLineModifier, ValueString> id, Function<FishingLineModifier, ValueString> args)
+    {
+        return new UIParticleSettings()
+        {
+            @Override
+            protected void setParticle(Identifier picked)
+            {
+                super.setParticle(picked);
+
+                if (UIRopeModifierPanel.this.rope instanceof FishingLineModifier line)
+                {
+                    id.apply(line).set(picked.toString());
+                }
+            }
+
+            @Override
+            protected void setArguments(String typed)
+            {
+                super.setArguments(typed);
+
+                if (UIRopeModifierPanel.this.rope instanceof FishingLineModifier line)
+                {
+                    args.apply(line).set(typed);
+                }
+            }
+        };
+    }
+
+    /** What the particle widget shows: the stored texts as the game's object it works on. */
+    private static ParticleSettings particleSettings(ValueString id, ValueString arguments)
+    {
+        ParticleSettings settings = new ParticleSettings();
+
+        settings.particle = Identifier.tryParse(id.get());
+        settings.arguments = arguments.get();
+
+        return settings;
     }
 
     private UITrackpad bobberNumber(String param, Function<FishingLineModifier, ValueFloat> value, String tip)
@@ -282,6 +352,9 @@ public class UIRopeModifierPanel extends UIModifierPanel
         this.bobberX.setValue(this.read("bobber_x", line.bobberX));
         this.bobberY.setValue(this.read("bobber_y", line.bobberY));
         this.bobberZ.setValue(this.read("bobber_z", line.bobberZ));
+        this.particleState.setValue(FishState.at(this.read("particle_state", line.particleState)).ordinal());
+        this.approachingParticle.setSettings(particleSettings(line.approachingParticle, line.approachingArguments));
+        this.biteParticle.setSettings(particleSettings(line.biteParticle, line.biteArguments));
     }
 
     private boolean readFlag(String param, boolean stored)

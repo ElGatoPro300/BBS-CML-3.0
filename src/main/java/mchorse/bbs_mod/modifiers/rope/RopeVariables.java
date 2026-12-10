@@ -73,6 +73,8 @@ public final class RopeVariables
             variables.add(variable("bobber_" + axis, ValueType.FLOAT, 0D, PREFIX + "bobber_" + axis, "bobber_offset"));
         }
 
+        variables.add(variable("particle_state", ValueType.FLOAT, 0D, PREFIX + "particle_state", "particle_state"));
+
         return List.copyOf(variables);
     }
 

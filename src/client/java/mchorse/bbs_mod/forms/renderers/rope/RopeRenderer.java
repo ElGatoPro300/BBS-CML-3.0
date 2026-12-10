@@ -37,6 +37,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import io.netty.util.collection.IntObjectMap;
 
 import java.util.List;
@@ -197,7 +199,8 @@ public final class RopeRenderer
         Vector3f point = new Vector3f((float) tip.x, (float) tip.y, (float) tip.z);
         Vector3f forward = camera.getHorizontalPlane().get(new Vector3f());
         float ahead = point.dot(forward);
-        float spread = (float) (Math.tan(context.camera.fov / 2F) / Math.tan(MathUtils.toRad(fov) / 2F));
+        /* The one of the projection, which a film changes on its own */
+        float spread = (float) (1D / RenderSystem.getProjectionMatrix().m11() / Math.tan(MathUtils.toRad(fov) / 2F));
 
         return point.sub(forward.x * ahead, forward.y * ahead, forward.z * ahead).mul(spread)
             .add(forward.x * ahead, forward.y * ahead, forward.z * ahead);
@@ -214,16 +217,7 @@ public final class RopeRenderer
             return;
         }
 
-        Vector3f destination = end(settings.destination(), settings, local, context);
-
-        /* A change between the point and a replay is on its way for a few ticks */
-        if (settings.blend() < 1F)
-        {
-            RopeDestination other = settings.destination() == RopeDestination.ENTITY ? RopeDestination.POINT : RopeDestination.ENTITY;
-            Vector3f from = end(other, settings, local, context);
-
-            destination = destination == null ? from : from == null ? destination : from.lerp(destination, settings.blend());
-        }
+        Vector3f destination = destination(settings, local, context);
 
         if (destination == null)
         {
@@ -256,6 +250,60 @@ public final class RopeRenderer
 
             RopeMesh.draw(settings, lineEnd, lineStart, space);
         }
+    }
+
+    /** Where the rope goes, measured from the camera; {@code null} when it cannot be reached. */
+    private static Vector3f destination(RopeSettings settings, Matrix4f local, FormRenderingContext context)
+    {
+        Vector3f destination = end(settings.destination(), settings, local, context);
+
+        /* A change between the point and a replay is on its way for a few ticks */
+        if (settings.blend() < 1F)
+        {
+            RopeDestination other = settings.destination() == RopeDestination.ENTITY ? RopeDestination.POINT : RopeDestination.ENTITY;
+            Vector3f from = end(other, settings, local, context);
+
+            destination = destination == null ? from : from == null ? destination : from.lerp(destination, settings.blend());
+        }
+
+        return destination;
+    }
+
+    /**
+     * Where the bobber at the destination of a fishing line is in the world, for what happens there outside the draw;
+     * {@code null} when the line does not reach it.
+     */
+    public static Vector3d bobberPlace(Form form, IEntity entity, RopeSettings settings, FilmReplayPlaces places, float transition)
+    {
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+        if (renderer == null)
+        {
+            return null;
+        }
+
+        /* Measured from the holder, as the draw measures from the camera: the numbers stay small */
+        Vector3d from = new Vector3d(entity.getX(), entity.getY(), entity.getZ());
+        FormRenderingContext context = new FormRenderingContext()
+            .set(FormRenderType.ENTITY, entity, new MatrixStack(), 0, OverlayTexture.DEFAULT_UV, transition);
+
+        context.camera.position.set(from);
+
+        Matrix4f local = BaseFilmController.getMatrixForRenderWithRotation(entity, from.x, from.y, from.z, transition)
+            .mul(renderer.formMatrix(transition));
+        Vector3f[] end = new Vector3f[1];
+
+        ColorReplayView.during(places, () -> end[0] = destination(settings, local, context));
+
+        if (end[0] == null)
+        {
+            return null;
+        }
+
+        BobberSettings bobbers = settings.bobbers();
+        Vector3d place = new Vector3d(end[0]).add(from);
+
+        return bobbers == null ? place : place.add(bobbers.x(), bobbers.y(), bobbers.z());
     }
 
     /** Where one kind of destination is, measured from the camera; {@code null} when it cannot be reached. */

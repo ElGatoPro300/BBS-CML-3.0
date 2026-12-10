@@ -37,7 +37,7 @@ final class RopeLabels
             case "point_x", "point_y", "point_z" -> L10n.lang(POSITION + id.substring(id.length() - 1));
             case "style", "segments", "sag", "hand", "origin_anchor", "destination_mode", "destination_replay", "destination_member", "destination_anchor", "destination_hand",
                 "origin_x", "origin_y", "origin_z", "offset_x", "offset_y", "offset_z",
-                "bobber_origin", "bobber_destination", "bobber_size", "bobber_x", "bobber_y", "bobber_z", "bobber_texture" -> own(id);
+                "bobber_origin", "bobber_destination", "bobber_size", "bobber_x", "bobber_y", "bobber_z", "bobber_texture", "particle_state" -> own(id);
             default -> null;
         };
     }

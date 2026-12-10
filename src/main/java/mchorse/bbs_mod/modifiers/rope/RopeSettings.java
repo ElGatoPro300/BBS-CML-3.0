@@ -5,6 +5,7 @@ package mchorse.bbs_mod.modifiers.rope;
  * only this: it never reads the modifier.
  *
  * @param bobbers      {@code null} for the ropes that have none
+ * @param particles    {@code null} for the ropes that have none
  * @param color        packed ARGB of the rope, its first alternating color for a ribbon
  * @param color2       the second alternating color of a ribbon
  * @param opacity      the envelope of the modifier
@@ -18,6 +19,7 @@ package mchorse.bbs_mod.modifiers.rope;
 public record RopeSettings(
     RopeGrip grip,
     BobberSettings bobbers,
+    FishingParticles particles,
     RopeCurve curve,
     RopeStyle style,
     int segments,

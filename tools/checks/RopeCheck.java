@@ -3,7 +3,10 @@ import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.rope.FishState;
+import mchorse.bbs_mod.modifiers.rope.FishingParticles;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
 import mchorse.bbs_mod.modifiers.rope.RopeBlend;
@@ -77,6 +80,12 @@ public final class RopeCheck
         expect("and goes with the ticks", near(RopeBlend.progress(mode, 12F, 4F), 0.5D));
         expect("until it is done", RopeBlend.progress(mode, 20F, 4F) == 1F);
         expect("no blend when it takes no time", RopeBlend.progress(mode, 10F, 0F) == 1F);
+
+        Function<Float, FishState> fish = (tick) -> tick >= 30F ? FishState.BITE : FishState.APPROACHING;
+
+        expect("the fish arrives when the state changes", FishingParticles.ticksUntilChange(fish, 10.5F) == 20);
+        expect("no arrival when nothing changes ahead", FishingParticles.ticksUntilChange(fish, 40F) == -1);
+        expect("the state is a choice that holds from key to key", ModifierKeyframePaths.isHeldChoicePath("instances/a/expanded/particle_state"));
 
         capture();
 

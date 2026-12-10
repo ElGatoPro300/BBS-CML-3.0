@@ -9,12 +9,13 @@ import mchorse.bbs_mod.resources.Link;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Type of {@link FishingLineModifier}: the rows of a rope and the ones of its bobbers. */
+/** Type of {@link FishingLineModifier}: the rows of a rope and the ones of its bobbers and particles. */
 public class FishingLineModifierType extends RopeModifierType
 {
     private static final List<ExposedVariable> VARIABLES = RopeVariables.ofFishingLine(new FishingLineModifier());
-    private static final List<String> BOBBER_PARAMS = List.of(
-        "bobber_origin", "bobber_destination", "bobber_size", "bobber_x", "bobber_y", "bobber_z", FishingLineModifier.BOBBER_TEXTURE
+    private static final List<String> EXTRA_PARAMS = List.of(
+        "bobber_origin", "bobber_destination", "bobber_size", "bobber_x", "bobber_y", "bobber_z", FishingLineModifier.BOBBER_TEXTURE,
+        "particle_state"
     );
 
     @Override
@@ -46,7 +47,7 @@ public class FishingLineModifierType extends RopeModifierType
     {
         List<String> params = new ArrayList<>(super.getAnimatableParams());
 
-        params.addAll(BOBBER_PARAMS);
+        params.addAll(EXTRA_PARAMS);
 
         return params;
     }
@@ -56,7 +57,7 @@ public class FishingLineModifierType extends RopeModifierType
     {
         List<String> params = new ArrayList<>(super.getDopeTrackParams());
 
-        params.addAll(BOBBER_PARAMS);
+        params.addAll(EXTRA_PARAMS);
 
         return params;
     }
