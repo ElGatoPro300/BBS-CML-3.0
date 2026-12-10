@@ -61,9 +61,7 @@ public final class MobDefaultTextureResolver
 
         try (MobAnimationRenderScope scope = new MobAnimationRenderScope(entity, form, 0F))
         {
-            MinecraftClient.getInstance().getEntityRenderDispatcher().render(
-                entity, 0D, 0D, 0D, 0F, 0F, new MatrixStack(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE
-            );
+            MobDispatch.draw(entity, 0F, new MatrixStack(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE);
         }
         catch (Exception ignored)
         {}

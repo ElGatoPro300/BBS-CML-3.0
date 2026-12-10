@@ -38,7 +38,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
@@ -168,8 +167,8 @@ public final class MobEffectDraw
         try (MobCapture ignored = capture.open())
         {
             Runnable record = () -> this.withEntityState(draw, () ->
-                MinecraftClient.getInstance().getEntityRenderDispatcher().render(
-                    this.host.entity(), 0D, 0D, 0D, 0F, MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
+                MobDispatch.draw(
+                    this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
                     MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture(), draw.only()), draw.light()
                 ));
 
@@ -568,8 +567,8 @@ public final class MobEffectDraw
             return;
         }
 
-        MinecraftClient.getInstance().getEntityRenderDispatcher().render(
-            this.host.entity(), 0D, 0D, 0D, 0F, MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
+        MobDispatch.draw(
+            this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
             MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()), light
         );
     }
