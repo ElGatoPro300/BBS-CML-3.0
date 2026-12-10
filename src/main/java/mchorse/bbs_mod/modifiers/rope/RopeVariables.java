@@ -43,6 +43,7 @@ public final class RopeVariables
         variables.add(variable("origin_anchor", ValueType.FLOAT, 0D, PREFIX + "origin_anchor", "origin_anchor"));
         variables.add(variable("destination_mode", ValueType.FLOAT, 0D, PREFIX + "destination_mode", "destination_mode"));
         variables.add(variable("destination_anchor", ValueType.FLOAT, 0D, PREFIX + "destination_anchor", "destination_anchor"));
+        variables.add(variable("destination_hand", ValueType.FLOAT, 0D, PREFIX + "destination_hand", "destination_hand"));
 
         for (String axis : new String[] {"x", "y", "z"})
         {
@@ -51,7 +52,7 @@ public final class RopeVariables
             variables.add(variable("point_" + axis, ValueType.FLOAT, 0D, POSITION + axis, "point"));
         }
 
-        variables.add(variable("relative", ValueType.BOOL, 0D, "bbs.ui.camera.panels.relative", "relative"));
+        variables.add(variable("relative", ValueType.BOOL, 0D, PREFIX + "relative_to_form", "relative"));
         variables.add(variable("enabled", ValueType.BOOL, 1D, OUTLINE + "enabled", "enabled"));
         variables.add(variable("envelope", ValueType.FLOAT, 1D, "bbs.ui.forms.editors.modifiers.envelope", "envelope"));
 

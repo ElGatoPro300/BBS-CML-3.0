@@ -28,6 +28,7 @@ public record RopeSettings(
     float originZ,
     RopeDestination destination,
     RopeAnchor destinationAnchor,
+    RopeHand destinationHand,
     String replay,
     String member,
     float offsetX,

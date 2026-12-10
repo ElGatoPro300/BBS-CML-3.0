@@ -264,6 +264,9 @@ A keyed **Hand** parameter (main / off, relative to the main arm of the player) 
 The capture does not split modifiers by hand: in the game a leash leaves from the main arm side
 whatever hand used the lead, and a player has one bobber at a time.
 
+The destination has a keyed **Destination hand** of its own (`destination_hand`), used when its
+anchor is Hand; **Hand** only chooses the side the rope leaves from.
+
 ## 14. Open question (before RP5c)
 
 **Actor that fishes.** An actor replay that fishes already gets a `ProjectileActionClip` that casts

@@ -13,6 +13,7 @@ import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.rope.RopeDestination;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
+import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -44,8 +45,8 @@ public final class RopeRenderer
     private RopeRenderer()
     {}
 
-    /** The stack of the context holds the transform of the form. */
-    public static void render(Form form, FormRenderingContext context)
+    /** {@code local} is the stack with the transform of the form on top, as it was before the form was drawn. */
+    public static void render(Form form, FormRenderingContext context, Matrix4f local)
     {
         if (context.stencilMap != null || context.maskPass)
         {
@@ -59,7 +60,6 @@ public final class RopeRenderer
             return;
         }
 
-        Matrix4f local = context.stack.peek().getPositionMatrix();
         boolean inWorld = !context.ui && !context.cameraRelative && (context.type == FormRenderType.ENTITY || context.type == FormRenderType.MODEL_BLOCK);
 
         for (RopeTable.Entry entry : table.entries())
@@ -103,13 +103,17 @@ public final class RopeRenderer
             return;
         }
 
-        int endLight = light(world, destination, camera);
+        IEntity target = settings.destination() == RopeDestination.ENTITY ? replayEntity(settings) : null;
+        int endLight = target != null ? eyeLight(world, target, context.transition) : light(world, destination, camera);
+        /* Like the lead of the game, an entity is lit where its eyes are, not where the rope is tied */
+        boolean entityHolder = context.type == FormRenderType.ENTITY && context.entity != null;
+        int entityLight = entityHolder ? eyeLight(world, context.entity, context.transition) : 0;
 
         for (Vector3f origin : origins)
         {
             Vector3f holder = local.transformPosition(origin, new Vector3f());
 
-            RopeMesh.draw(settings, destination, holder, new RopeMesh.Space(null, context.camera.fov, light(world, holder, camera), endLight, context.color, false));
+            RopeMesh.draw(settings, destination, holder, new RopeMesh.Space(null, context.camera.fov, entityHolder ? entityLight : light(world, holder, camera), endLight, context.color, false));
         }
     }
 
@@ -139,11 +143,9 @@ public final class RopeRenderer
             return null;
         }
 
-        int index = places.indexOf(settings.replay());
-        IEntity entity = places.entity(index);
-        Replay replay = places.replay(index);
+        IEntity entity = replayEntity(settings);
 
-        if (entity == null || replay == null || !isShown(replay, entity))
+        if (entity == null)
         {
             return null;
         }
@@ -152,6 +154,21 @@ public final class RopeRenderer
         Matrix4f world = BaseFilmController.getMatrixForRenderWithRotation(entity, camera.x, camera.y, camera.z, context.transition);
 
         return world.transformPosition(RopeAnchors.destination(entity, settings, context.transition));
+    }
+
+    /** The entity of the destination replay; {@code null} outside a film, or when the replay is not shown. */
+    private static IEntity replayEntity(RopeSettings settings)
+    {
+        if (!(ColorReplayView.current() instanceof FilmReplayPlaces places))
+        {
+            return null;
+        }
+
+        int index = places.indexOf(settings.replay());
+        IEntity entity = places.entity(index);
+        Replay replay = places.replay(index);
+
+        return entity != null && replay != null && isShown(replay, entity) ? entity : null;
     }
 
     private static boolean isShown(Replay replay, IEntity entity)
@@ -183,6 +200,26 @@ public final class RopeRenderer
     {
         BlockPos pos = BlockPos.ofFloored(fromCamera.x + camera.x, fromCamera.y + camera.y, fromCamera.z + camera.z);
 
+        /* An end on the ground or inside a wall takes the light from above it */
+        if (world.getBlockState(pos).isOpaqueFullCube(world, pos))
+        {
+            pos = pos.up();
+        }
+
+        return lightAt(world, pos);
+    }
+
+    private static int eyeLight(ClientWorld world, IEntity entity, float transition)
+    {
+        double x = Lerps.lerp(entity.getPrevX(), entity.getX(), transition);
+        double y = Lerps.lerp(entity.getPrevY(), entity.getY(), transition) + entity.getEyeHeight();
+        double z = Lerps.lerp(entity.getPrevZ(), entity.getZ(), transition);
+
+        return lightAt(world, BlockPos.ofFloored(x, y, z));
+    }
+
+    private static int lightAt(ClientWorld world, BlockPos pos)
+    {
         return LightmapTextureManager.pack(world.getLightLevel(LightType.BLOCK, pos), world.getLightLevel(LightType.SKY, pos));
     }
 }

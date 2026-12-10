@@ -26,12 +26,15 @@ import org.lwjgl.opengl.GL11;
 /**
  * Builds and draws one rope between two points that are already resolved. The ribbon is the one of
  * the game's lead (two crossed passes of a strip, its colors alternating by segment); the thread is
- * a strip turned to the camera and kept about a pixel wide.
+ * a strip turned to the camera and kept as wide on screen as the line of the game's fishing rod.
  */
 final class RopeMesh
 {
     /** How wide a thread is where there is no camera to measure a pixel with (the editor previews). */
-    private static final float PREVIEW_THREAD = 0.005F;
+    private static final float PREVIEW_THREAD = 0.0125F;
+    /** The width of the game's lines in pixels, and the screen width from which it grows. */
+    private static final float THREAD_PIXELS = 2.5F;
+    private static final float THREAD_SCREEN = 1920F;
     /** Below this a rope is too faint to cast a shadow. */
     private static final float SHADOW_ALPHA = 0.5F;
 
@@ -157,21 +160,23 @@ final class RopeMesh
 
         for (int i = 0; i <= segments; i++)
         {
-            ribbonPair(builder, settings, from, points, space, i, segments, acrossX, acrossZ, width);
+            ribbonPair(builder, settings, from, points, space, i, segments, acrossX, acrossZ, width, 0);
         }
 
         for (int i = segments; i >= 0; i--)
         {
-            ribbonPair(builder, settings, from, points, space, i, segments, acrossX, acrossZ, 0F);
+            ribbonPair(builder, settings, from, points, space, i, segments, acrossX, acrossZ, 0F, 1);
         }
     }
 
-    private static void ribbonPair(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space, int i, int segments, float acrossX, float acrossZ, float rise)
+    private static void ribbonPair(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space, int i, int segments, float acrossX, float acrossZ, float rise, int dark)
     {
         float x = from.x + (float) points[i * 3];
         float y = from.y + (float) points[i * 3 + 1];
         float z = from.z + (float) points[i * 3 + 2];
-        int color = tinted(i % 2 == 0 ? settings.color2() : settings.color(), settings.opacity(), space.tint);
+        /* A piece takes the color of the vertex that closes it, which the way back reaches from the other side: the
+         * colors of the second pass are shifted by one so both passes paint the same pieces, as in the game */
+        int color = tinted(i % 2 == dark ? settings.color2() : settings.color(), settings.opacity(), space.tint);
         int light = light(space, i / (float) segments);
 
         vertex(builder, space, x - acrossX, y + rise, z + acrossZ, color, light);
@@ -182,7 +187,7 @@ final class RopeMesh
     {
         int segments = points.length / 3 - 1;
         int color = tinted(settings.color(), settings.opacity(), space.tint);
-        float pixel = space.fov > 0F ? (float) (2D * Math.tan(space.fov / 2F) / viewportHeight()) : 0F;
+        float pixel = space.fov > 0F ? threadSpread(space.fov) : 0F;
         Vector3f point = new Vector3f();
         Vector3f along = new Vector3f();
         Vector3f view = new Vector3f();
@@ -238,14 +243,19 @@ final class RopeMesh
         }
     }
 
-    /** The height of what is being drawn into, which is not the one of the window while a video is exported. */
-    private static int viewportHeight()
+    /**
+     * The width of a thread one block away from the camera. It is measured on what is being drawn into, which is not
+     * the window while a video is exported.
+     */
+    private static float threadSpread(float fov)
     {
         int[] viewport = new int[4];
 
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
 
-        return Math.max(1, viewport[3]);
+        float pixels = Math.max(THREAD_PIXELS, viewport[2] / THREAD_SCREEN * THREAD_PIXELS);
+
+        return (float) (2D * Math.tan(fov / 2F) * pixels / Math.max(1, viewport[3]));
     }
 
     private static int tinted(int argb, float opacity, int tint)

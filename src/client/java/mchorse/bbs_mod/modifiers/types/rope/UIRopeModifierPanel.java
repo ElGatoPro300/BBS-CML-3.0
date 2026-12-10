@@ -22,7 +22,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayPicker;
-import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -38,6 +38,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
     private final UIModifierChoiceStrip destinationAnchor;
     private final UIModifierChoiceStrip originAnchor;
     private final UIModifierChoiceStrip hand;
+    private final UIModifierChoiceStrip destinationHand;
     private final UIModifierChoiceStrip curve;
     private final UIModifierChoiceStrip style;
     private final UITrackpad blendTicks;
@@ -60,7 +61,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
     private final UIMemberSelector memberSelector = new UIMemberSelector(UIKeys.FORMS_EDITOR_BONE, this::setMember);
 
     private RopeModifier rope;
-    private UISection replaySection;
+    private final UIElement replayRows = UI.column();
     private boolean filling;
 
     public UIRopeModifierPanel()
@@ -72,9 +73,8 @@ public class UIRopeModifierPanel extends UIModifierPanel
         this.destinationAnchor = this.anchorStrip("destination_anchor", (rope) -> rope.destinationAnchor);
         this.originAnchor = this.anchorStrip("origin_anchor", (rope) -> rope.originAnchor);
 
-        this.hand = this.strip("hand", (rope) -> rope.hand);
-        this.hand.option(Icons.ARROW_RIGHT, L10n.lang("bbs.ui.models.items.main"));
-        this.hand.option(Icons.ARROW_LEFT, L10n.lang("bbs.ui.models.items.off"));
+        this.hand = this.handStrip("hand", (rope) -> rope.hand);
+        this.destinationHand = this.handStrip("destination_hand", (rope) -> rope.destinationHand);
 
         this.curve = this.strip("curve", (rope) -> rope.curve);
         this.curve.option(Icons.LINK, UIKeys.C_MODIFIER_TYPE.get(LeashModifier.ID));
@@ -114,7 +114,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
         this.segments = this.number("segments", (rope) -> rope.segments, "segments");
         this.segments.limit(0D, RopeModifier.MAX_SEGMENTS).integer();
 
-        this.relative = this.keyedToggle(RopeModifier.class, UIKeys.CAMERA_PANELS_RELATIVE, "relative", (rope, v) -> rope.relative.set(v));
+        this.relative = this.keyedToggle(RopeModifier.class, RopeLabels.own("relative_to_form"), "relative", (rope, v) -> rope.relative.set(v));
         this.relative.tooltip(RopeLabels.tip("relative"));
 
         this.color = this.picker("color_", "color", false);
@@ -129,12 +129,12 @@ public class UIRopeModifierPanel extends UIModifierPanel
         this.addTypeControl(UIModifierSections.section(
             "rope.destination", RopeLabels.own("destination_mode"), true,
             UI.labelRow(RopeLabels.own("destination_mode"), this.destinationMode),
+            this.replayRows,
             UI.labelRow(RopeLabels.own("destination_anchor"), this.destinationAnchor),
+            UI.labelRow(RopeLabels.own("destination_hand"), this.destinationHand),
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.offsetX, this.offsetY, this.offsetZ),
             UI.labelRow(L10n.lang("bbs.ui.forms.editors.modifiers.trail.transition"), this.blendTicks)
         ));
-        this.replaySection = UIModifierSections.section("rope.replay", L10n.lang("bbs.ui.film.replay.replay"), true);
-        this.addTypeControl(this.replaySection);
         this.addTypeControl(UIModifierSections.section(
             "rope.point", L10n.lang("bbs.ui.camera.panels.point"), false,
             UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.pointX, this.pointY, this.pointZ),
@@ -180,6 +180,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
         this.destinationAnchor.setValue(RopeAnchor.at(this.read("destination_anchor", this.rope.destinationAnchor)).ordinal());
         this.originAnchor.setValue(RopeAnchor.at(this.read("origin_anchor", this.rope.originAnchor)).ordinal());
         this.hand.setValue(RopeHand.at(this.read("hand", this.rope.hand)).ordinal());
+        this.destinationHand.setValue(RopeHand.at(this.read("destination_hand", this.rope.destinationHand)).ordinal());
         this.curve.setValue(RopeCurve.at(this.read("curve", this.rope.curve)).ordinal());
         this.style.setValue(RopeStyle.at(this.read("style", this.rope.style)).ordinal());
         this.blendTicks.setValue(this.rope.blendTicks.get());
@@ -198,6 +199,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
         this.relative.setValue(this.animatableSink != null
             ? this.animatableSink.readBoolean("relative", this.rope.relative.get())
             : this.rope.relative.get());
+        this.syncRelative();
 
         this.filling = true;
 
@@ -211,7 +213,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
             this.filling = false;
         }
 
-        this.rebuildReplaySection();
+        this.rebuildReplayRows();
     }
 
     /** One of the keyed numbers of a rope. */
@@ -253,11 +255,28 @@ public class UIRopeModifierPanel extends UIModifierPanel
             if (this.rope != null)
             {
                 this.write(param, value.of(this.rope), b.getValue());
+                this.syncRelative();
             }
         });
 
         strip.tooltip(RopeLabels.tip(param));
         this.keyedParams(strip, param);
+
+        return strip;
+    }
+
+    /** Only a point is measured from the form: with a replay as destination there is nothing to switch. */
+    private void syncRelative()
+    {
+        this.relative.setEnabled(RopeDestination.at(this.read("destination_mode", this.rope.destinationMode)) == RopeDestination.POINT);
+    }
+
+    private UIModifierChoiceStrip handStrip(String param, Param value)
+    {
+        UIModifierChoiceStrip strip = this.strip(param, value);
+
+        strip.option(Icons.ARROW_RIGHT, L10n.lang("bbs.ui.models.items.main"));
+        strip.option(Icons.ARROW_LEFT, L10n.lang("bbs.ui.models.items.off"));
 
         return strip;
     }
@@ -337,7 +356,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
         {
             this.rope.destinationReplay.set(uid);
             this.rope.destinationMember.set("");
-            this.rebuildReplaySection();
+            this.rebuildReplayRows();
         }
     }
 
@@ -346,17 +365,17 @@ public class UIRopeModifierPanel extends UIModifierPanel
         if (this.rope != null)
         {
             this.rope.destinationMember.set(path);
-            this.rebuildReplaySection();
+            this.rebuildReplayRows();
         }
     }
 
-    /** Only a film has replays, so outside one the section is empty. */
-    private void rebuildReplaySection()
+    /** Only a film has replays, so outside one these rows are empty. */
+    private void rebuildReplayRows()
     {
         Film film = ReplayChoice.filmOf(this.getContext());
         String uid = this.rope == null ? "" : this.rope.destinationReplay.get();
 
-        this.replaySection.fields.removeAll();
+        this.replayRows.removeAll();
 
         if (film != null && this.rope != null)
         {
@@ -364,14 +383,14 @@ public class UIRopeModifierPanel extends UIModifierPanel
 
             this.replayPicker.set(film, uid, panel == null ? null : panel.replayEditor.getReplay());
             this.replayPicker.tooltip(RopeLabels.tip("replay"));
-            this.replaySection.fields.add(this.replayPicker);
+            this.replayRows.add(this.replayPicker);
 
             Replay target = uid.isEmpty() ? null : ReplayChoice.find(film, uid);
 
             if (target != null)
             {
                 this.memberSelector.set(target.form.get(), this.rope.destinationMember.get());
-                this.replaySection.fields.add(this.memberSelector);
+                this.replayRows.add(this.memberSelector);
             }
         }
 

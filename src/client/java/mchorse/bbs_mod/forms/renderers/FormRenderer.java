@@ -176,6 +176,9 @@ public abstract class FormRenderer <T extends Form>
         this.applyTransforms(context.stack, false, context.getTransition());
         this.applyTransforms(context.world, false, context.getTransition());
 
+        /* Taken now: the draw of some forms (models) turns the stack and leaves it turned for their parts */
+        Matrix4f formSpace = new Matrix4f(context.stack.peek().getPositionMatrix());
+
         float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
         int u = context.light & '\uffff';
         int v = context.light >> 16 & '\uffff';
@@ -211,8 +214,8 @@ public abstract class FormRenderer <T extends Form>
                 this.renderBodyParts(context);
             }
 
-            /* The ropes of the modifiers leave from this form: after it, with its transform still on the stack, and outside its outlines */
-            RopeRenderer.render(this.form, context);
+            /* The ropes of the modifiers leave from this form: after it and outside its outlines */
+            RopeRenderer.render(this.form, context, formSpace);
         }
         finally
         {

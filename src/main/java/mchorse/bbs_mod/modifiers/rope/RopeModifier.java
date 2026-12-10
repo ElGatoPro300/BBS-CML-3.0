@@ -49,6 +49,8 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
 
     public final ValueFloat destinationMode = new ValueFloat("destination_mode", 0F, 0F, 1F);
     public final ValueFloat destinationAnchor = new ValueFloat("destination_anchor", 0F, 0F, 3F);
+    /** The hand of the destination, when the rope is tied to one. */
+    public final ValueFloat destinationHand = new ValueFloat("destination_hand", 0F, 0F, 1F);
     /** The uid of the destination replay. Structural: not keyed. */
     public final ValueString destinationReplay = new ValueString("destination_replay", "");
     /** The bone of the destination, empty for the replay itself. Structural: not keyed. */
@@ -96,6 +98,7 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
         this.add(this.originZ);
         this.add(this.destinationMode);
         this.add(this.destinationAnchor);
+        this.add(this.destinationHand);
         this.add(this.destinationReplay);
         this.add(this.destinationMember);
         this.add(this.offsetX);
@@ -155,6 +158,7 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
             this.keyedFloat(env, "origin_z", this.originZ.get()),
             RopeDestination.at(this.keyedFloat(env, "destination_mode", this.destinationMode.get())),
             RopeAnchor.at(this.keyedFloat(env, "destination_anchor", this.destinationAnchor.get())),
+            RopeHand.at(this.keyedFloat(env, "destination_hand", this.destinationHand.get())),
             this.destinationReplay.get(),
             this.destinationMember.get(),
             this.keyedFloat(env, "offset_x", this.offsetX.get()),

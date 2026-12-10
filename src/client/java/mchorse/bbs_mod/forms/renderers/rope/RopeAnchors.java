@@ -156,7 +156,7 @@ final class RopeAnchors
 
         if (point == null && form != null && settings.destinationAnchor() == RopeAnchor.HAND)
         {
-            Vector3f hand = hand(bones, entity, settings.hand(), false);
+            Vector3f hand = hand(bones, entity, settings.destinationHand(), false);
 
             point = hand;
         }

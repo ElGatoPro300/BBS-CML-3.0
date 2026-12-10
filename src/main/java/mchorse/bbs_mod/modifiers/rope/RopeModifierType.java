@@ -23,7 +23,7 @@ public abstract class RopeModifierType implements IModifierType
         "curve", "style", "segments", "thickness", "sag",
         "color_r", "color_g", "color_b", "color_a", "color2_r", "color2_g", "color2_b", "color2_a",
         "hand", "origin_anchor", "origin_x", "origin_y", "origin_z",
-        "destination_mode", "destination_anchor", "offset_x", "offset_y", "offset_z",
+        "destination_mode", "destination_anchor", "destination_hand", "offset_x", "offset_y", "offset_z",
         "point_x", "point_y", "point_z", "relative", "envelope"
     );
 

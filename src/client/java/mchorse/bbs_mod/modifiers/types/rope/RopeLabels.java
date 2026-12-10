@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.types.rope;
 
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.ui.UIKeys;
 
 /** The names of the parameters of the rope modifiers, the ones of the tracks and of the panel. */
 final class RopeLabels
@@ -32,11 +31,11 @@ final class RopeLabels
         {
             case "curve" -> L10n.lang("bbs.ui.camera.clips.bbs:curve");
             case "thickness" -> L10n.lang(OUTLINE + "thickness");
-            case "relative" -> UIKeys.CAMERA_PANELS_RELATIVE;
+            case "relative" -> own("relative_to_form");
             case "color_r", "color_g", "color_b", "color_a" -> L10n.lang(OUTLINE + id);
             case "color2_r", "color2_g", "color2_b", "color2_a" -> L10n.lang(SECOND + id.substring(id.length() - 1));
             case "point_x", "point_y", "point_z" -> L10n.lang(POSITION + id.substring(id.length() - 1));
-            case "style", "segments", "sag", "hand", "origin_anchor", "destination_mode", "destination_anchor",
+            case "style", "segments", "sag", "hand", "origin_anchor", "destination_mode", "destination_anchor", "destination_hand",
                 "origin_x", "origin_y", "origin_z", "offset_x", "offset_y", "offset_z" -> own(id);
             default -> null;
         };
