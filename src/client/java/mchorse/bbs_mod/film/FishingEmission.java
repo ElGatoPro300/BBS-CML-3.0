@@ -4,12 +4,17 @@ import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEffects;
 import mchorse.bbs_mod.modifiers.rope.FishPhase;
 import mchorse.bbs_mod.modifiers.rope.FishState;
+import mchorse.bbs_mod.modifiers.rope.FishingHabitat;
 import mchorse.bbs_mod.modifiers.rope.FishingMotion;
 import mchorse.bbs_mod.modifiers.rope.FishingParticles;
 import mchorse.bbs_mod.utils.MathUtils;
 
+import net.minecraft.block.BlockState;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.fluid.FlowableFluid;
+import net.minecraft.fluid.Fluid;
 import net.minecraft.particle.ParticleEffect;
+import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.random.Random;
@@ -19,7 +24,8 @@ import org.joml.Vector3d;
 /**
  * The particles a fishing line gives off in one tick, shaped as the ones of the game: loose splashes
  * while nothing bites, a wake that winds to the bobber while a fish approaches and a burst on the
- * bite. The random one is handed in, so the same tick can be given off again the same.
+ * bite. As in the game, the splashes and the wake only appear where the line lets them live, and
+ * the second particle of each state is a bubble, which dies out of there. The random one is handed in, so the same tick can be given off again the same.
  */
 final class FishingEmission
 {
@@ -27,7 +33,8 @@ final class FishingEmission
     @FunctionalInterface
     interface Spawner
     {
-        void spawn(ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz);
+        /** @param bubble whether it only lives where the line lets its bubbles */
+        void spawn(boolean bubble, ParticleEffect effect, double x, double y, double z, double vx, double vy, double vz);
     }
 
     /** The splashes of the game while it waits. */
@@ -60,13 +67,28 @@ final class FishingEmission
         }
         else if (state == FishState.BITE)
         {
-            burst(out, bobber, resolve(particles.bite().main()), random);
-            burst(out, bobber, resolve(particles.bite().secondary()), random);
+            burst(out, bobber, resolve(particles.bite().main()), false, random);
+            burst(out, bobber, resolve(particles.bite().secondary()), true, random);
         }
     }
 
+    /** Whether the line lets its bubbles live at a place of the world. */
+    static boolean lets(ClientWorld world, FishingHabitat habitat, double x, double y, double z)
+    {
+        BlockState state = world.getBlockState(BlockPos.ofFloored(x, y, z));
+        Fluid fluid = state.getFluidState().getFluid();
+        String block = state.isAir() ? "minecraft:air" : Registries.BLOCK.getId(state.getBlock()).toString();
+
+        if (fluid instanceof FlowableFluid flowing)
+        {
+            fluid = flowing.getStill();
+        }
+
+        return habitat.lets(block, state.getFluidState().isEmpty() ? "" : Registries.FLUID.getId(fluid).toString());
+    }
+
     /** The particle of the game for the stored one, {@code null} when it does not name one. */
-    private static ParticleEffect resolve(FishingParticles.Particle particle)
+    static ParticleEffect resolve(FishingParticles.Particle particle)
     {
         ParticleSettings settings = new ParticleSettings();
 
@@ -85,11 +107,11 @@ final class FishingEmission
     }
 
     /** A particle that is not pushed, when there is one. */
-    private static void still(Spawner out, ParticleEffect effect, double x, double y, double z)
+    private static void still(Spawner out, boolean bubble, ParticleEffect effect, double x, double y, double z)
     {
         if (effect != null)
         {
-            out.spawn(effect, x, y, z, 0D, 0D, 0D);
+            out.spawn(bubble, effect, x, y, z, 0D, 0D, 0D);
         }
     }
 
@@ -112,13 +134,19 @@ final class FishingEmission
         double z = bobber.z + Math.cos(angle) * away;
         int count = SPLASH_COUNT + random.nextInt(2);
 
+        /* The game looks under the splash for the water it is of */
+        if (!lets(world, particles.habitat(), x, y - 1D, z))
+        {
+            return;
+        }
+
         for (int i = 0; i < count; i++)
         {
             double atX = x + random.nextGaussian() * SPLASH_SPREAD;
             double atZ = z + random.nextGaussian() * SPLASH_SPREAD;
 
-            still(out, main, atX, y, atZ);
-            still(out, secondary, atX, y, atZ);
+            still(out, false, main, atX, y, atZ);
+            still(out, true, secondary, atX, y, atZ);
         }
     }
 
@@ -138,20 +166,25 @@ final class FishingEmission
         double sideX = cos * 0.04D;
         double sideZ = sin * 0.04D;
 
+        if (!lets(world, particles.habitat(), x, y - 1D, z))
+        {
+            return;
+        }
+
         /* Now and then, under the wake: the bubbles of the game */
         if (random.nextFloat() < SECONDARY_CHANCE)
         {
-            still(out, secondary, x + random.nextGaussian() * sin, y - 0.1D + random.nextGaussian() * 0.1D, z + random.nextGaussian() * cos);
+            still(out, true, secondary, x + random.nextGaussian() * sin, y - 0.1D + random.nextGaussian() * 0.1D, z + random.nextGaussian() * cos);
         }
 
         if (main != null)
         {
-            out.spawn(main, x, y, z, sideX, 0.01D, -sideZ);
-            out.spawn(main, x, y, z, -sideX, 0.01D, sideZ);
+            out.spawn(false, main, x, y, z, sideX, 0.01D, -sideZ);
+            out.spawn(false, main, x, y, z, -sideX, 0.01D, sideZ);
         }
     }
 
-    private static void burst(Spawner out, Vector3d bobber, ParticleEffect effect, Random random)
+    private static void burst(Spawner out, Vector3d bobber, ParticleEffect effect, boolean bubble, Random random)
     {
         if (effect == null)
         {
@@ -160,7 +193,7 @@ final class FishingEmission
 
         for (int i = 0; i < BITE_COUNT; i++)
         {
-            out.spawn(effect,
+            out.spawn(bubble, effect,
                 bobber.x + random.nextGaussian() * BITE_SPREAD, bobber.y + 0.5D, bobber.z + random.nextGaussian() * BITE_SPREAD,
                 random.nextGaussian() * BITE_SPEED, random.nextGaussian() * BITE_SPEED, random.nextGaussian() * BITE_SPEED);
         }

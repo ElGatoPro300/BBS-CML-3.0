@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.modifiers.types.rope;
 
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.rope.FishState;
+import mchorse.bbs_mod.modifiers.rope.FishingHabitat;
 import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
@@ -18,14 +20,20 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UISoundEventOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIStringOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
+import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 
 /** The inspector of the fishing line: the one of the ropes, then its bobbers and what the fish does. */
@@ -58,6 +66,11 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     private final UITrackpad wakeWiggle;
     private final ParticleField biteParticle;
     private final ParticleField biteSecondary;
+    private final UIModifierChoiceStrip lifeMode;
+    /** One row per place of the list, rebuilt when the panel is filled. */
+    private final UIElement lifeRows = UI.column();
+    private final UIButton addPlace;
+    private final ParticleField popParticle;
     private final UITextbox biteSound;
     private final UIButton pickBiteSound;
 
@@ -121,6 +134,15 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.keyedParams(this.biteSound, "bite_sound");
         this.pickBiteSound = new UIButton(RopeLabels.own("pick_sound"), (b) -> this.openSounds());
 
+        this.lifeMode = this.strip("life_mode", (rope) -> ((FishingLineModifier) rope).lifeMode);
+        this.lifeMode.option(Icons.CHECKMARK, RopeLabels.own("mode_only"));
+        this.lifeMode.option(Icons.CLOSE, RopeLabels.own("mode_die"));
+        this.addPlace = new UIButton(RopeLabels.own("add_block"), (b) -> this.openPlaces());
+        this.addPlace.tooltip(RopeLabels.tip("life_blocks"));
+        this.keyedParams(this.addPlace, "life_blocks");
+        this.popParticle = this.particle("pop_particle", "pop_arguments", "pop_particle",
+            (line) -> line.popParticle, (line) -> line.popArguments);
+
         this.mountLayout();
     }
 
@@ -142,6 +164,14 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
             "rope.particles", RopeLabels.own("section_particles"), true,
             UI.labelRow(RopeLabels.own("particle_state"), this.particleState),
             UI.labelRow(RopeLabels.own("particle_seed"), this.particleSeed)
+        ));
+        this.addTypeControl(UIModifierSections.section(
+            "rope.habitat", RopeLabels.own("section_habitat"), false,
+            UI.labelRow(RopeLabels.own("life_mode"), this.lifeMode),
+            UI.label(RopeLabels.own("life_blocks")),
+            this.lifeRows,
+            this.addPlace,
+            this.popParticle.rows()
         ));
         this.addTypeControl(UIModifierSections.section(
             "rope.waiting", RopeLabels.own("state_waiting"), false,
@@ -203,6 +233,9 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.fillParticle(this.biteParticle, line);
         this.fillParticle(this.biteSecondary, line);
         this.biteSound.setText(this.readText("bite_sound", line.biteSound));
+        this.lifeMode.setValue(FishingHabitat.of(this.read("life_mode", line.lifeMode), "").only() ? 0 : 1);
+        this.fillParticle(this.popParticle, line);
+        this.rebuildPlaces(line);
     }
 
     private boolean readFlag(String param, boolean stored)
@@ -303,6 +336,63 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         settings.arguments = arguments;
 
         return settings;
+    }
+
+    private List<String> places(FishingLineModifier line)
+    {
+        return FishingHabitat.parse(this.readText("life_blocks", line.lifeBlocks));
+    }
+
+    private void rebuildPlaces(FishingLineModifier line)
+    {
+        this.lifeRows.removeAll();
+
+        for (String id : this.places(line))
+        {
+            UIElement row = new UIElement().h(HEADER);
+            UILabel name = UI.label(IKey.constant(id), HEADER).labelAnchor(0F, 0.5F);
+            UIIcon remove = new UIIcon(Icons.CLOSE, (b) -> this.changePlaces(id, false));
+
+            remove.tooltip(UIKeys.GENERAL_REMOVE);
+            name.relative(row).xy(0, 0).w(1F, -HEADER).h(HEADER);
+            remove.relative(row).x(1F, -HEADER).y(0).wh(HEADER, HEADER);
+            row.add(name, remove);
+            this.lifeRows.add(row);
+        }
+
+        this.relayoutInspector();
+    }
+
+    private void changePlaces(String id, boolean add)
+    {
+        if (!(this.rope instanceof FishingLineModifier line))
+        {
+            return;
+        }
+
+        List<String> places = this.places(line);
+
+        places.remove(id);
+
+        if (add)
+        {
+            places.add(id);
+        }
+
+        this.writeText("life_blocks", String.join(",", places), line.lifeBlocks);
+        this.rebuildPlaces(line);
+    }
+
+    /** Every block of the game and the mods, and the fluids, which also count inside waterlogged blocks. */
+    private void openPlaces()
+    {
+        Set<String> ids = new TreeSet<>();
+
+        Registries.BLOCK.getIds().forEach((id) -> ids.add(id.toString()));
+        Registries.FLUID.getIds().forEach((id) -> ids.add(id.toString()));
+
+        UIOverlay.addOverlay(this.getContext(), new UIStringOverlayPanel(RopeLabels.own("add_block"), false, ids,
+            (id) -> this.changePlaces(id, true)));
     }
 
     private void setBiteSound(String id)

@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.rope.FishingHabitat;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
@@ -105,6 +106,14 @@ public final class RopeCheck
         expect("only a bite dips the bobber", FishingMotion.dip(1F, approach) == 0F);
         expect("which goes under at once",
             near(FishingMotion.dip(1F, new FishPhase(FishState.BITE, 0F, 1F, -1F)), 0.5D) && near(FishingMotion.dip(1F, new FishPhase(FishState.BITE, 0F, 2F, -1F)), 1D));
+        FishingHabitat water = FishingHabitat.of(0F, "water");
+
+        expect("only in the water", water.lets("minecraft:water", "minecraft:water") && !water.lets("minecraft:air", ""));
+        expect("a waterlogged block is water", water.lets("minecraft:oak_slab", "minecraft:water"));
+        expect("or dying in the listed ones",
+            !FishingHabitat.of(1F, "minecraft:lava, air").lets("minecraft:air", "") && FishingHabitat.of(1F, "lava").lets("minecraft:air", ""));
+        expect("an empty list is anywhere", FishingHabitat.of(0F, "").lets("minecraft:air", ""));
+
         expect("the state is a choice that holds from key to key", ModifierKeyframePaths.isHeldChoicePath("instances/a/expanded/particle_state"));
 
         capture();

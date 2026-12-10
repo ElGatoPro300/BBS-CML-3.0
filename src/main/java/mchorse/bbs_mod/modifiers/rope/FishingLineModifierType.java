@@ -19,7 +19,8 @@ public class FishingLineModifierType extends RopeModifierType
         "wake_random", "wake_direction", "wake_distance", "wake_wiggle", "bite_sound",
         "waiting_particle", "waiting_arguments", "waiting_secondary", "waiting_secondary_arguments",
         "approaching_particle", "approaching_arguments", "approaching_secondary", "approaching_secondary_arguments",
-        "bite_particle", "bite_arguments", "bite_secondary", "bite_secondary_arguments"
+        "bite_particle", "bite_arguments", "bite_secondary", "bite_secondary_arguments",
+        "life_mode", "life_blocks", "pop_particle", "pop_arguments"
     );
 
     @Override

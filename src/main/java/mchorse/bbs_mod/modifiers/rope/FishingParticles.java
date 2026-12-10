@@ -9,10 +9,12 @@ package mchorse.bbs_mod.modifiers.rope;
  * @param waiting     the particles of those splashes
  * @param approaching the particles of the wake
  * @param bite        the particles of the bite
+ * @param habitat     where the bubbles live and the wake and the splashes appear
+ * @param pop         the particle left where a bubble dies by that rule, an empty id for none
  * @param biteSound   the id of the sound of the bite, empty for none
  */
 public record FishingParticles(FishPhase phase, int seed, Wake wake, Splashes splashes, Effect waiting, Effect approaching, Effect bite,
-    String biteSound)
+    String biteSound, FishingHabitat habitat, Particle pop)
 {
     /** A particle of the game as it is stored: its id and what it takes, both as text. */
     public record Particle(String id, String arguments)

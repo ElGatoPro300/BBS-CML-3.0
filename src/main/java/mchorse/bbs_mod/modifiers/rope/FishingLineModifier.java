@@ -23,6 +23,8 @@ public class FishingLineModifier extends RopeModifier
     private static final String GAME_SPLASH = "minecraft:splash";
     /** What goes with the wake and the bite of the game. */
     private static final String GAME_BUBBLE = "minecraft:bubble";
+    /** The bubbles and the wake of the game are only found over water. */
+    private static final String GAME_HABITAT = "minecraft:water";
     private static final String GAME_BITE_SOUND = "minecraft:entity.fishing_bobber.splash";
 
     public final ValueBoolean bobberOrigin = new ValueBoolean("bobber_origin", false);
@@ -56,6 +58,12 @@ public class FishingLineModifier extends RopeModifier
     public final ValueFloat wakeWiggle = new ValueFloat("wake_wiggle", FishingMotion.WIGGLE, 0F, 180F);
     /** The particles of the line start their random from it: another one, another look. */
     public final ValueFloat particleSeed = new ValueFloat("particle_seed", 0F, 0F, 1000000F);
+    /** How the list of places is read: 0 the only ones, 1 the ones the bubbles die in. */
+    public final ValueFloat lifeMode = new ValueFloat("life_mode", 0F, 0F, 1F);
+    /** Ids of blocks or fluids with commas between them, see {@link FishingHabitat}. */
+    public final ValueString lifeBlocks = new ValueString("life_blocks", GAME_HABITAT);
+    public final ValueString popParticle = new ValueString("pop_particle", "");
+    public final ValueString popArguments = new ValueString("pop_arguments", "");
     /** Empty: the bite is silent. */
     public final ValueString biteSound = new ValueString("bite_sound", GAME_BITE_SOUND);
     /** A manual extra: how deep the bite pulls the bobber. A captured line moves its point instead. */
@@ -95,6 +103,10 @@ public class FishingLineModifier extends RopeModifier
         this.add(this.biteSecondary);
         this.add(this.biteSecondaryArguments);
         this.add(this.particleSeed);
+        this.add(this.lifeMode);
+        this.add(this.lifeBlocks);
+        this.add(this.popParticle);
+        this.add(this.popArguments);
     }
 
     @Override
@@ -143,7 +155,9 @@ public class FishingLineModifier extends RopeModifier
             this.effect(env, this.waitingParticle, this.waitingArguments, this.waitingSecondary, this.waitingSecondaryArguments),
             this.effect(env, this.approachingParticle, this.approachingArguments, this.approachingSecondary, this.approachingSecondaryArguments),
             this.effect(env, this.biteParticle, this.biteArguments, this.biteSecondary, this.biteSecondaryArguments),
-            this.keyedText(env, this.biteSound));
+            this.keyedText(env, this.biteSound),
+            FishingHabitat.of(this.keyedFloat(env, "life_mode", this.lifeMode.get()), this.keyedText(env, this.lifeBlocks)),
+            new FishingParticles.Particle(this.keyedText(env, this.popParticle), this.keyedText(env, this.popArguments)));
     }
 
     private FishingParticles.Effect effect(ModifierEnv env, ValueString particle, ValueString arguments, ValueString secondary,

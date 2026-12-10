@@ -3,7 +3,9 @@ package mchorse.bbs_mod.film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.particles.BubbleParticle;
 import mchorse.bbs_mod.forms.particles.IsolatedParticleHost;
+import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
@@ -20,6 +22,8 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.particle.ParticleEffect;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.random.Random;
 
 import org.joml.Vector3d;
@@ -27,6 +31,7 @@ import org.joml.Vector3d;
 import io.netty.util.collection.IntObjectMap;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -53,6 +58,8 @@ final class FishingParticlePlayback
     {
         private final List<Particle> particles = new ArrayList<>();
         private final Map<Particle, Long> seeds = new IdentityHashMap<>();
+        /** The ones that only live where the line lets its bubbles. */
+        private final Set<Particle> bubbles = Collections.newSetFromMap(new IdentityHashMap<>());
         private int tick = Integer.MIN_VALUE;
 
         private void clear()
@@ -60,6 +67,7 @@ final class FishingParticlePlayback
             this.particles.forEach(Particle::markDead);
             this.particles.clear();
             this.seeds.clear();
+            this.bubbles.clear();
             this.tick = Integer.MIN_VALUE;
         }
     }
@@ -186,30 +194,28 @@ final class FishingParticlePlayback
     private void step(Line line, BaseFilmController controller, ClientWorld world, List<Replay> replays, Replay replay,
         FilmReplayPlaces places, Form form, IEntity holder, RopeTable.Entry entry, int tick)
     {
-        for (Particle particle : line.particles)
+        RopeSettings settings = entry.at().apply((float) tick);
+        FishingParticles particles = settings == null ? null : settings.particles();
+        List<Vector3d> popped = this.move(line, world, particles, tick);
+
+        if (particles == null)
         {
-            try (VanillaParticleScope scope = VanillaParticleScope.seeded(line.seeds.get(particle) ^ tick * MIX))
+            return;
+        }
+
+        Random random = Random.create(Objects.hash(particles.seed(), entry.instanceId()) * MIX ^ tick);
+
+        for (Vector3d place : popped)
+        {
+            ParticleEffect pop = FishingEmission.resolve(particles.pop());
+
+            if (pop != null)
             {
-                particle.tick();
+                this.create(line, random, false, pop, place.x, place.y, place.z, 0D, 0D, 0D);
             }
         }
 
-        line.particles.removeIf((particle) ->
-        {
-            if (particle.isAlive())
-            {
-                return false;
-            }
-
-            line.seeds.remove(particle);
-
-            return true;
-        });
-
-        RopeSettings settings = entry.at().apply((float) tick);
-        FishingParticles particles = settings == null ? null : settings.particles();
-
-        if (particles == null || particles.phase().state() == FishState.NONE)
+        if (particles.phase().state() == FishState.NONE)
         {
             return;
         }
@@ -223,31 +229,89 @@ final class FishingParticlePlayback
 
         bobber.add(moved(controller, replays, replay, settings, tick - (int) Math.floor(entry.tick())));
 
-        VanillaParticleFactory factory = (VanillaParticleFactory) MinecraftClient.getInstance().particleManager;
-        Random random = Random.create(Objects.hash(particles.seed(), entry.instanceId()) * MIX ^ tick);
         int way = Objects.hash(particles.seed(), entry.instanceId(), particles.phase().start());
 
-        FishingEmission.emit((effect, x, y, z, vx, vy, vz) ->
+        FishingEmission.emit((bubble, effect, x, y, z, vx, vy, vz) -> this.create(line, random, bubble, effect, x, y, z, vx, vy, vz),
+            world, bobber, particles, way, random);
+    }
+
+    /**
+     * Moves the particles of a line a tick on and takes off the dead ones.
+     *
+     * @return the places where a bubble left where it can live and died of it
+     */
+    private List<Vector3d> move(Line line, ClientWorld world, FishingParticles particles, int tick)
+    {
+        List<Vector3d> popped = new ArrayList<>();
+
+        for (Particle particle : line.particles)
         {
-            if (line.particles.size() >= MAX_PARTICLES)
+            try (VanillaParticleScope scope = VanillaParticleScope.seeded(line.seeds.get(particle) ^ tick * MIX))
             {
-                return;
+                particle.tick();
             }
 
-            long seed = random.nextLong();
-            Particle particle;
-
-            try (VanillaParticleScope scope = VanillaParticleScope.seeded(seed))
+            if (particles != null && particle.isAlive() && line.bubbles.contains(particle))
             {
-                particle = factory.bbs$createParticle(effect, x, y, z, vx, vy, vz);
+                Box box = particle.getBoundingBox();
+                Vector3d place = new Vector3d((box.minX + box.maxX) / 2D, box.minY, (box.minZ + box.maxZ) / 2D);
+
+                if (!FishingEmission.lets(world, particles.habitat(), place.x, place.y, place.z))
+                {
+                    particle.markDead();
+                    popped.add(place);
+                }
+            }
+        }
+
+        line.particles.removeIf((particle) ->
+        {
+            if (particle.isAlive())
+            {
+                return false;
             }
 
-            if (particle != null)
-            {
-                line.particles.add(particle);
-                line.seeds.put(particle, seed);
-            }
-        }, world, bobber, particles, way, random);
+            line.seeds.remove(particle);
+            line.bubbles.remove(particle);
+
+            return true;
+        });
+
+        return popped;
+    }
+
+    /** A particle of the line, made from the next seed of the random of its tick. */
+    private void create(Line line, Random random, boolean bubble, ParticleEffect effect,
+        double x, double y, double z, double vx, double vy, double vz)
+    {
+        if (line.particles.size() >= MAX_PARTICLES)
+        {
+            return;
+        }
+
+        VanillaParticleFactory factory = (VanillaParticleFactory) MinecraftClient.getInstance().particleManager;
+        long seed = random.nextLong();
+        Particle particle;
+
+        try (VanillaParticleScope scope = VanillaParticleScope.seeded(seed))
+        {
+            particle = factory.bbs$createParticle(effect, x, y, z, vx, vy, vz);
+        }
+
+        if (particle == null)
+        {
+            return;
+        }
+
+        /* The rule of the line takes the place of the water rule of the bubbles of the game */
+        ((ManagedVanillaParticle) particle).bbs$freeFromWater();
+        line.particles.add(particle);
+        line.seeds.put(particle, seed);
+
+        if (bubble || particle instanceof BubbleParticle)
+        {
+            line.bubbles.add(particle);
+        }
     }
 
     /**
