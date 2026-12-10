@@ -40,11 +40,12 @@ final class RopeBobber
      *
      * @param end   where the line ends, in the space {@code space} describes
      * @param light the packed light there
+     * @param dip   how far down the bite has it, in blocks
      * @return where the line is tied to the bobber
      */
-    static Vector3f draw(BobberSettings bobbers, Vector3f end, float opacity, int light, RopeMesh.Space space)
+    static Vector3f draw(BobberSettings bobbers, Vector3f end, float dip, float opacity, int light, RopeMesh.Space space)
     {
-        Vector3f center = new Vector3f(end).add(bobbers.x(), bobbers.y(), bobbers.z());
+        Vector3f center = new Vector3f(end).add(bobbers.x(), bobbers.y() - dip, bobbers.z());
         float half = bobbers.size() / 2F;
         float alpha = opacity * (space.tint() >>> 24) / 255F;
 

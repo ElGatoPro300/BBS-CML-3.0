@@ -3,7 +3,7 @@ package mchorse.bbs_mod.modifiers.rope;
 /** What the fish does at the bobber of a fishing line, which decides its particles. */
 public enum FishState
 {
-    NONE, APPROACHING, BITE;
+    NONE, WAITING, APPROACHING, BITE;
 
     public static FishState at(float value)
     {

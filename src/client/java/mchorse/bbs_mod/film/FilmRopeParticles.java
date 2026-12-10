@@ -8,15 +8,21 @@ import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.forms.particles.VanillaParticleEffects;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
+import mchorse.bbs_mod.modifiers.rope.FishPhase;
 import mchorse.bbs_mod.modifiers.rope.FishState;
+import mchorse.bbs_mod.modifiers.rope.FishingMotion;
 import mchorse.bbs_mod.modifiers.rope.FishingParticles;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
+import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.random.Random;
 
 import org.joml.Vector3d;
@@ -24,21 +30,27 @@ import org.joml.Vector3d;
 import io.netty.util.collection.IntObjectMap;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
- * The particles of the fishing lines of a film, at the bobber of their destination, shaped as the
- * ones of the game: a wake that comes to the bobber while a fish approaches, and a burst on the
- * bite. They are emitted once per film tick, so a parked playhead does not repeat them.
+ * The particles and sounds of the fishing lines of a film, at the bobber of their destination,
+ * shaped as the ones of the game: loose splashes while nothing bites, a wake that winds to the
+ * bobber while a fish approaches, and a burst with its sound on the bite. They happen once per film
+ * tick, so a parked playhead does not repeat them.
  */
 final class FilmRopeParticles
 {
-    /** Blocks the wake of a fish is away for each tick it has left. */
-    private static final double BLOCKS_PER_TICK = 0.1D;
-    /** The ticks left a wake is drawn with when the track does not say when the fish arrives. */
-    private static final int OPEN_APPROACH = 20;
+    /** The splashes of the game while it waits. */
+    private static final int SPLASH_COUNT = 2;
+    private static final double SPLASH_SPREAD = 0.1D;
+    private static final float BITE_VOLUME = 0.25F;
+    private static final float BITE_PITCH_SPREAD = 0.4F;
+    /** The sound is of the moment of the bite: a playhead that lands later in it stays silent. */
+    private static final float SOUND_TICKS = 2F;
     private static final float BUBBLE_CHANCE = 0.15F;
     /** The bite of the game, for a bobber a quarter of a block wide. */
     private static final int BITE_COUNT = 6;
@@ -47,10 +59,13 @@ final class FilmRopeParticles
 
     /** The last tick each line was emitted at, by replay and modifier. */
     private final Map<String, Integer> lastTicks = new HashMap<>();
+    /** The lines that are in a bite, so its sound plays once. */
+    private final Set<String> biting = new HashSet<>();
 
     void clear()
     {
         this.lastTicks.clear();
+        this.biting.clear();
     }
 
     void emit(Replay replay, int ticks, IEntity entity, IntObjectMap<IEntity> entities, List<Replay> replays, boolean paused)
@@ -81,7 +96,7 @@ final class FilmRopeParticles
             {
                 FishingParticles particles = entry.settings().particles();
 
-                if (particles == null || particles.state() == FishState.NONE)
+                if (particles == null)
                 {
                     continue;
                 }
@@ -94,6 +109,18 @@ final class FilmRopeParticles
                     continue;
                 }
 
+                FishState state = particles.phase().state();
+
+                if (state != FishState.BITE)
+                {
+                    this.biting.remove(key);
+                }
+
+                if (state == FishState.NONE)
+                {
+                    continue;
+                }
+
                 Vector3d bobber = RopeRenderer.bobberPlace(form, entity, entry.settings(), places, 1F);
 
                 if (bobber == null)
@@ -101,13 +128,22 @@ final class FilmRopeParticles
                     continue;
                 }
 
-                if (particles.state() == FishState.BITE)
+                if (state == FishState.WAITING)
                 {
-                    bite(world, bobber, particles.bite());
+                    splash(world, bobber, particles);
+                }
+                else if (state == FishState.APPROACHING)
+                {
+                    approach(world, bobber, particles, Objects.hash(entry.instanceId(), particles.phase().start()));
                 }
                 else
                 {
-                    approach(world, bobber, particles, Objects.hash(entry.instanceId(), particles.ticksLeft() < 0 ? 0 : particles.end()));
+                    bite(world, bobber, particles.bite());
+
+                    if (this.biting.add(key) && particles.phase().elapsed() < SOUND_TICKS)
+                    {
+                        sound(world, bobber, particles.biteSound());
+                    }
                 }
             }
         }
@@ -132,7 +168,40 @@ final class FilmRopeParticles
         return VanillaParticleEffects.resolve(settings);
     }
 
-    /** @param seed the same all along one approach, which keeps its direction */
+    /** Where the particles of the game show: over the water the bobber floats in, else just over the bobber. */
+    private static double surface(ClientWorld world, Vector3d bobber)
+    {
+        boolean wet = !world.getFluidState(BlockPos.ofFloored(bobber.x, bobber.y, bobber.z)).isEmpty();
+
+        return wet ? Math.floor(bobber.y) + 1D : bobber.y + 0.1D;
+    }
+
+    /** Now and then a splash somewhere around, more often as the fish is about to come. */
+    private static void splash(ClientWorld world, Vector3d bobber, FishingParticles particles)
+    {
+        ParticleEffect effect = resolve(particles.waiting());
+        FishingParticles.Splashes splashes = particles.splashes();
+        Random random = world.random;
+
+        if (effect == null || random.nextFloat() >= FishingMotion.splashChance(splashes.chance(), particles.phase()))
+        {
+            return;
+        }
+
+        float angle = random.nextFloat() * MathUtils.PI * 2F;
+        float away = splashes.near() + random.nextFloat() * Math.max(0F, splashes.far() - splashes.near());
+        double x = bobber.x + Math.sin(angle) * away;
+        double y = surface(world, bobber);
+        double z = bobber.z + Math.cos(angle) * away;
+        int count = SPLASH_COUNT + random.nextInt(2);
+
+        for (int i = 0; i < count; i++)
+        {
+            world.addParticle(effect, x + random.nextGaussian() * SPLASH_SPREAD, y, z + random.nextGaussian() * SPLASH_SPREAD, 0D, 0D, 0D);
+        }
+    }
+
+    /** @param seed the same all along one approach, which keeps its way of coming */
     private static void approach(ClientWorld world, Vector3d bobber, FishingParticles particles, int seed)
     {
         ParticleEffect effect = resolve(particles.approaching());
@@ -142,13 +211,15 @@ final class FilmRopeParticles
             return;
         }
 
+        FishingParticles.Wake wake = particles.wake();
+        FishPhase phase = particles.phase();
         Random random = world.random;
-        double angle = Random.create(seed).nextDouble() * Math.PI * 2D;
+        float angle = MathUtils.toRad(FishingMotion.angle(seed, wake.randomDirection(), wake.direction(), wake.wiggle(), phase.elapsed()));
         float sin = (float) Math.sin(angle);
         float cos = (float) Math.cos(angle);
-        double distance = (particles.ticksLeft() < 0 ? OPEN_APPROACH : particles.ticksLeft()) * BLOCKS_PER_TICK;
+        double distance = FishingMotion.distance(wake.distance(), phase);
         double x = bobber.x + sin * distance;
-        double y = bobber.y + 0.1D;
+        double y = surface(world, bobber);
         double z = bobber.z + cos * distance;
         double sideX = cos * 0.04D;
         double sideZ = sin * 0.04D;
@@ -162,6 +233,21 @@ final class FilmRopeParticles
 
         world.addParticle(effect, x, y, z, sideX, 0.01D, -sideZ);
         world.addParticle(effect, x, y, z, -sideX, 0.01D, sideZ);
+    }
+
+    /** Any sound of the game or of a resource pack by its id. */
+    private static void sound(ClientWorld world, Vector3d bobber, String id)
+    {
+        Identifier sound = id.isEmpty() ? null : Identifier.tryParse(id);
+
+        if (sound == null)
+        {
+            return;
+        }
+
+        float pitch = 1F + (world.random.nextFloat() - world.random.nextFloat()) * BITE_PITCH_SPREAD;
+
+        world.playSound(bobber.x, bobber.y, bobber.z, SoundEvent.of(sound), SoundCategory.NEUTRAL, BITE_VOLUME, pitch, false);
     }
 
     private static void bite(ClientWorld world, Vector3d bobber, FishingParticles.Particle particle)

@@ -236,7 +236,7 @@ public final class RopeRenderer
         /* One bobber at the destination, however many ropes reach it */
         if (bobbers != null && bobbers.destination())
         {
-            lineEnd = RopeBobber.draw(bobbers, destination, settings.opacity(), endLight,
+            lineEnd = RopeBobber.draw(bobbers, destination, bobbers.dip(), settings.opacity(), endLight,
                 new RopeMesh.Space(null, context.camera.fov, endLight, endLight, context.color, false));
         }
 
@@ -245,7 +245,7 @@ public final class RopeRenderer
             int holderLight = entityHolder ? entityLight : light(world, holder, camera);
             RopeMesh.Space space = new RopeMesh.Space(null, context.camera.fov, holderLight, endLight, context.color, false);
             Vector3f lineStart = bobbers != null && bobbers.origin()
-                ? RopeBobber.draw(bobbers, holder, settings.opacity(), holderLight, space)
+                ? RopeBobber.draw(bobbers, holder, 0F, settings.opacity(), holderLight, space)
                 : holder;
 
             RopeMesh.draw(settings, lineEnd, lineStart, space);
@@ -394,13 +394,13 @@ public final class RopeRenderer
 
         if (bobbers != null && bobbers.destination())
         {
-            lineEnd = RopeBobber.draw(bobbers, destination, settings.opacity(), light, space);
+            lineEnd = RopeBobber.draw(bobbers, destination, bobbers.dip(), settings.opacity(), light, space);
         }
 
         for (Vector3f origin : origins)
         {
             Vector3f lineStart = bobbers != null && bobbers.origin()
-                ? RopeBobber.draw(bobbers, origin, settings.opacity(), light, space)
+                ? RopeBobber.draw(bobbers, origin, 0F, settings.opacity(), light, space)
                 : origin;
 
             RopeMesh.draw(settings, lineEnd, lineStart, space);

@@ -74,6 +74,14 @@ public final class RopeVariables
         }
 
         variables.add(variable("particle_state", ValueType.FLOAT, 0D, PREFIX + "particle_state", "particle_state"));
+        variables.add(variable("bobber_dip", ValueType.FLOAT, 0D, PREFIX + "bobber_dip", "bobber_dip"));
+        variables.add(variable("splash_chance", ValueType.FLOAT, defaults.splashChance.get(), PREFIX + "splash_chance", "splash_chance"));
+        variables.add(variable("splash_near", ValueType.FLOAT, defaults.splashNear.get(), PREFIX + "splash_near", "splash_radius"));
+        variables.add(variable("splash_far", ValueType.FLOAT, defaults.splashFar.get(), PREFIX + "splash_far", "splash_radius"));
+        variables.add(variable("wake_random", ValueType.BOOL, 1D, PREFIX + "wake_random", "wake_random"));
+        variables.add(variable("wake_direction", ValueType.FLOAT, 0D, PREFIX + "wake_direction", "wake_direction"));
+        variables.add(variable("wake_distance", ValueType.FLOAT, 0D, PREFIX + "wake_distance", "wake_distance"));
+        variables.add(variable("wake_wiggle", ValueType.FLOAT, FishingMotion.WIGGLE, PREFIX + "wake_wiggle", "wake_wiggle"));
 
         return List.copyOf(variables);
     }

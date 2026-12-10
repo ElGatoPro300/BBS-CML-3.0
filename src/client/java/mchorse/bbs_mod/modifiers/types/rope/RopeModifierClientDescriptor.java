@@ -74,6 +74,11 @@ public class RopeModifierClientDescriptor implements IModifierClientDescriptor
     @Override
     public UIModifierPanel createEditorPanel(Modifier modifier)
     {
-        return modifier instanceof RopeModifier ? new UIRopeModifierPanel(modifier instanceof FishingLineModifier) : null;
+        if (modifier instanceof FishingLineModifier)
+        {
+            return new UIFishingLineModifierPanel();
+        }
+
+        return modifier instanceof RopeModifier ? new UIRopeModifierPanel() : null;
     }
 }

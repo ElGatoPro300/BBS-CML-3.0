@@ -1,4 +1,6 @@
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -6,7 +8,8 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.rope.FishState;
-import mchorse.bbs_mod.modifiers.rope.FishingParticles;
+import mchorse.bbs_mod.modifiers.rope.FishPhase;
+import mchorse.bbs_mod.modifiers.rope.FishingMotion;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
 import mchorse.bbs_mod.modifiers.rope.RopeBlend;
@@ -81,10 +84,27 @@ public final class RopeCheck
         expect("until it is done", RopeBlend.progress(mode, 20F, 4F) == 1F);
         expect("no blend when it takes no time", RopeBlend.progress(mode, 10F, 0F) == 1F);
 
-        Function<Float, FishState> fish = (tick) -> tick >= 30F ? FishState.BITE : FishState.APPROACHING;
+        KeyframeChannel<Float> fish = new KeyframeChannel<>("particle_state", KeyframeFactories.FLOAT);
 
-        expect("the fish arrives when the state changes", FishingParticles.ticksUntilChange(fish, 10.5F) == 20);
-        expect("no arrival when nothing changes ahead", FishingParticles.ticksUntilChange(fish, 40F) == -1);
+        fish.insert(0F, 1F);
+        fish.insert(10F, 2F);
+        fish.insert(30F, 3F);
+
+        FishPhase approach = FishingMotion.phase(fish, FishState.APPROACHING, 15.5F);
+
+        expect("a phase starts at its key and ends at the next state",
+            approach.start() == 10F && near(approach.elapsed(), 5.5D) && near(approach.left(), 14.5D));
+        expect("no end when no key follows", FishingMotion.phase(fish, FishState.BITE, 40F).left() == -1F);
+        expect("the wake is as far as the ticks it has left", near(FishingMotion.distance(0F, approach), 14.5F * 0.1F));
+        expect("unless a distance is asked for", FishingMotion.distance(3F, approach) == 3F);
+        expect("the same approach comes the same way",
+            FishingMotion.angle(7L, true, 0F, 9F, 12F) == FishingMotion.angle(7L, true, 0F, 9F, 12F));
+        expect("a fixed direction without wiggle stays", FishingMotion.angle(7L, false, 90F, 0F, 12F) == 90F);
+        expect("splashes grow as the wait ends",
+            FishingMotion.splashChance(0.15F, new FishPhase(FishState.WAITING, 0F, 0F, 10F)) > FishingMotion.splashChance(0.15F, new FishPhase(FishState.WAITING, 0F, 0F, 100F)));
+        expect("only a bite dips the bobber", FishingMotion.dip(1F, approach) == 0F);
+        expect("which goes under at once",
+            near(FishingMotion.dip(1F, new FishPhase(FishState.BITE, 0F, 1F, -1F)), 0.5D) && near(FishingMotion.dip(1F, new FishPhase(FishState.BITE, 0F, 2F, -1F)), 1D));
         expect("the state is a choice that holds from key to key", ModifierKeyframePaths.isHeldChoicePath("instances/a/expanded/particle_state"));
 
         capture();

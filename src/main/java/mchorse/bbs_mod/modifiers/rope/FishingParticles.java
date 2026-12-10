@@ -1,39 +1,34 @@
 package mchorse.bbs_mod.modifiers.rope;
 
-import java.util.function.Function;
-
 /**
- * The particles of a fishing line at a tick.
+ * The particles and sounds of a fishing line at a tick.
  *
- * @param ticksLeft   while a fish approaches, the ticks until the state changes, which is when it arrives;
- *                    {@code -1} when it does not change ahead
- * @param end         the tick of that change, the same all along one approach
- * @param approaching the particle of the wake of a fish that comes
+ * @param wake        how the wake of the fish that comes goes
+ * @param splashes    the loose splashes while nothing bites
+ * @param waiting     the particle of those splashes
+ * @param approaching the particle of the wake
  * @param bite        the particle of the bite
+ * @param biteSound   the id of the sound of the bite, empty for none
  */
-public record FishingParticles(FishState state, int ticksLeft, int end, Particle approaching, Particle bite)
+public record FishingParticles(FishPhase phase, Wake wake, Splashes splashes, Particle waiting, Particle approaching, Particle bite,
+    String biteSound)
 {
     /** A particle of the game as it is stored: its id and what it takes, both as text. */
     public record Particle(String id, String arguments)
     {}
 
-    /** As far ahead as a change is looked for: the longest approach of the game. */
-    public static final int LOOK_AHEAD = 80;
+    /**
+     * @param randomDirection whether each approach comes from its own side, or all from {@code direction} (degrees)
+     * @param distance        the blocks it starts away, 0 as the game does
+     * @param wiggle          how much it turns in a tick, in degrees
+     */
+    public record Wake(boolean randomDirection, float direction, float distance, float wiggle)
+    {}
 
-    /** @return the ticks from {@code tick} to the first one with another state, or {@code -1} within {@link #LOOK_AHEAD} */
-    public static int ticksUntilChange(Function<Float, FishState> stateAt, float tick)
-    {
-        int now = (int) Math.floor(tick);
-        FishState state = stateAt.apply((float) now);
-
-        for (int i = 1; i <= LOOK_AHEAD; i++)
-        {
-            if (stateAt.apply((float) (now + i)) != state)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
+    /**
+     * @param chance the chance of one in a tick
+     * @param near   the closest to the bobber they appear, in blocks, and {@code far} the farthest
+     */
+    public record Splashes(float chance, float near, float far)
+    {}
 }
