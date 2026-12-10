@@ -535,45 +535,6 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         });
     }
 
-    private void beginGesture()
-    {
-        if (this.animatableSink != null)
-        {
-            this.animatableSink.beginEdit();
-        }
-    }
-
-    private void endGesture()
-    {
-        if (this.animatableSink != null)
-        {
-            this.animatableSink.endEdit();
-        }
-    }
-
-    /** Several keys written at once are one step of the history; inside a drag, they are part of the step of the drag. */
-    private void oneStep(Runnable writes)
-    {
-        boolean own = this.animatableSink != null && !this.animatableSink.isEditing();
-
-        if (own)
-        {
-            this.beginGesture();
-        }
-
-        try
-        {
-            writes.run();
-        }
-        finally
-        {
-            if (own)
-            {
-                this.endGesture();
-            }
-        }
-    }
-
     private float read(String param, float stored)
     {
         return this.animatableSink == null ? stored : this.animatableSink.readFloat(param, stored);

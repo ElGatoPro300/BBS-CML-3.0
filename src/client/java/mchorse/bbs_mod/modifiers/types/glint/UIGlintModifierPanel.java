@@ -77,6 +77,7 @@ public class UIGlintModifierPanel extends UIModifierPanel
     public UIGlintModifierPanel()
     {
         this.color = new UIColor((c) -> this.writeColor(c)).withAlpha();
+        this.color.picker.gesture(this::beginGesture, this::endGesture);
 
         this.intensity = this.keyedFloat(GlintModifier.class, "intensity", (m, v) -> m.intensity.set(v));
 
@@ -388,10 +389,13 @@ public class UIGlintModifierPanel extends UIModifierPanel
 
         if (this.animatableSink != null)
         {
-            this.animatableSink.writeFloat("color_r", r);
-            this.animatableSink.writeFloat("color_g", g);
-            this.animatableSink.writeFloat("color_b", b);
-            this.animatableSink.writeFloat("color_a", a);
+            this.oneStep(() ->
+            {
+                this.animatableSink.writeFloat("color_r", r);
+                this.animatableSink.writeFloat("color_g", g);
+                this.animatableSink.writeFloat("color_b", b);
+                this.animatableSink.writeFloat("color_a", a);
+            });
         }
         else
         {

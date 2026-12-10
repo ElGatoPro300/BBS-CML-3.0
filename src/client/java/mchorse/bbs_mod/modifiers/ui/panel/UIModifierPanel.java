@@ -459,6 +459,46 @@ public abstract class UIModifierPanel extends UIElement
     protected void onLimbSelectionChanged()
     {}
 
+    /** A drag over a color picker, or any other action that writes many times: one step of the history until it ends. */
+    public final void beginGesture()
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.beginEdit();
+        }
+    }
+
+    public final void endGesture()
+    {
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.endEdit();
+        }
+    }
+
+    /** Several keys written at once are one step of the history; inside a drag, they are part of the step of the drag. */
+    public final void oneStep(Runnable writes)
+    {
+        boolean own = this.animatableSink != null && !this.animatableSink.isEditing();
+
+        if (own)
+        {
+            this.beginGesture();
+        }
+
+        try
+        {
+            writes.run();
+        }
+        finally
+        {
+            if (own)
+            {
+                this.endGesture();
+            }
+        }
+    }
+
     public void resyncTimelineChrome()
     {
         if (this.modifier == null || this.animatableSink == null || this.animatableSink.isEditing())

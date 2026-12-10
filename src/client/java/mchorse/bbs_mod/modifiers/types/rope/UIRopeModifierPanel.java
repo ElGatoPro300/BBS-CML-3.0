@@ -303,6 +303,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
     {
         UIColor picker = new UIColor((argb) -> this.writeColor(prefix, second, argb)).withAlpha();
 
+        picker.picker.gesture(this::beginGesture, this::endGesture);
         picker.tooltip(RopeLabels.tip(tip));
         this.keyedParams(picker, prefix + "r", prefix + "g", prefix + "b", prefix + "a");
 
@@ -323,20 +324,13 @@ public class UIRopeModifierPanel extends UIModifierPanel
         String[] names = {"r", "g", "b", "a"};
 
         /* The four channels are one step of undo */
-        if (this.animatableSink != null)
+        this.oneStep(() ->
         {
-            this.animatableSink.beginEdit();
-        }
-
-        for (int i = 0; i < channels.length; i++)
-        {
-            this.write(prefix + names[i], channels[i], values[i]);
-        }
-
-        if (this.animatableSink != null)
-        {
-            this.animatableSink.endEdit();
-        }
+            for (int i = 0; i < channels.length; i++)
+            {
+                this.write(prefix + names[i], channels[i], values[i]);
+            }
+        });
     }
 
     private int argb(String prefix, ValueFloat r, ValueFloat g, ValueFloat b, ValueFloat a)

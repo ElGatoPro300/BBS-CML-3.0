@@ -102,6 +102,7 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         }
 
         this.color = new UIColor((c) -> this.writeMain(c)).withAlpha();
+        this.color.picker.gesture(this::beginGesture, this::endGesture);
 
         this.width = this.keyedFloat(OutlineGeometryModifier.class, "width", (m, v) -> m.width.set(v));
 
@@ -150,6 +151,8 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
         for (OutlineFace face : OutlineFace.values())
         {
             UIColor picker = new UIColor((c) -> this.writeFace(face, c)).withAlpha();
+
+            picker.picker.gesture(this::beginGesture, this::endGesture);
 
             picker.direction(Direction.LEFT);
             this.faces.put(face, picker);
@@ -587,9 +590,12 @@ public class UIOutlineGeometryModifierPanel extends UIModifierPanel
     /** Writes the four channels of a packed color through the sink, to the params that begin with {@code prefix}. */
     void writeChannels(String prefix, int argb)
     {
-        this.animatableSink.writeFloat(prefix + "r", ModifierColor.red(argb));
-        this.animatableSink.writeFloat(prefix + "g", ModifierColor.green(argb));
-        this.animatableSink.writeFloat(prefix + "b", ModifierColor.blue(argb));
-        this.animatableSink.writeFloat(prefix + "a", ModifierColor.alpha(argb));
+        this.oneStep(() ->
+        {
+            this.animatableSink.writeFloat(prefix + "r", ModifierColor.red(argb));
+            this.animatableSink.writeFloat(prefix + "g", ModifierColor.green(argb));
+            this.animatableSink.writeFloat(prefix + "b", ModifierColor.blue(argb));
+            this.animatableSink.writeFloat(prefix + "a", ModifierColor.alpha(argb));
+        });
     }
 }
