@@ -18,7 +18,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Identifier;
@@ -51,7 +50,7 @@ final class FilmRopeParticles
     private static final float BITE_PITCH_SPREAD = 0.4F;
     /** The sound is of the moment of the bite: a playhead that lands later in it stays silent. */
     private static final float SOUND_TICKS = 2F;
-    private static final float BUBBLE_CHANCE = 0.15F;
+    private static final float SECONDARY_CHANCE = 0.15F;
     /** The bite of the game, for a bobber a quarter of a block wide. */
     private static final int BITE_COUNT = 6;
     private static final double BITE_SPREAD = 0.25D;
@@ -179,11 +178,12 @@ final class FilmRopeParticles
     /** Now and then a splash somewhere around, more often as the fish is about to come. */
     private static void splash(ClientWorld world, Vector3d bobber, FishingParticles particles)
     {
-        ParticleEffect effect = resolve(particles.waiting());
+        ParticleEffect main = resolve(particles.waiting().main());
+        ParticleEffect secondary = resolve(particles.waiting().secondary());
         FishingParticles.Splashes splashes = particles.splashes();
         Random random = world.random;
 
-        if (effect == null || random.nextFloat() >= FishingMotion.splashChance(splashes.chance(), particles.phase()))
+        if ((main == null && secondary == null) || random.nextFloat() >= FishingMotion.splashChance(splashes.chance(), particles.phase()))
         {
             return;
         }
@@ -197,20 +197,28 @@ final class FilmRopeParticles
 
         for (int i = 0; i < count; i++)
         {
-            world.addParticle(effect, x + random.nextGaussian() * SPLASH_SPREAD, y, z + random.nextGaussian() * SPLASH_SPREAD, 0D, 0D, 0D);
+            double atX = x + random.nextGaussian() * SPLASH_SPREAD;
+            double atZ = z + random.nextGaussian() * SPLASH_SPREAD;
+
+            add(world, main, atX, y, atZ);
+            add(world, secondary, atX, y, atZ);
+        }
+    }
+
+    /** A particle that is not pushed, when there is one. */
+    private static void add(ClientWorld world, ParticleEffect effect, double x, double y, double z)
+    {
+        if (effect != null)
+        {
+            world.addParticle(effect, x, y, z, 0D, 0D, 0D);
         }
     }
 
     /** @param seed the same all along one approach, which keeps its way of coming */
     private static void approach(ClientWorld world, Vector3d bobber, FishingParticles particles, int seed)
     {
-        ParticleEffect effect = resolve(particles.approaching());
-
-        if (effect == null)
-        {
-            return;
-        }
-
+        ParticleEffect main = resolve(particles.approaching().main());
+        ParticleEffect secondary = resolve(particles.approaching().secondary());
         FishingParticles.Wake wake = particles.wake();
         FishPhase phase = particles.phase();
         Random random = world.random;
@@ -224,15 +232,17 @@ final class FilmRopeParticles
         double sideX = cos * 0.04D;
         double sideZ = sin * 0.04D;
 
-        /* The bubbles that go with the wake of the game */
-        if (effect.getType() == ParticleTypes.FISHING && random.nextFloat() < BUBBLE_CHANCE)
+        /* Now and then, under the wake: the bubbles of the game */
+        if (secondary != null && random.nextFloat() < SECONDARY_CHANCE)
         {
-            world.addParticle(ParticleTypes.BUBBLE, x + random.nextGaussian() * sin, y - 0.1D + random.nextGaussian() * 0.1D,
-                z + random.nextGaussian() * cos, 0D, 0D, 0D);
+            add(world, secondary, x + random.nextGaussian() * sin, y - 0.1D + random.nextGaussian() * 0.1D, z + random.nextGaussian() * cos);
         }
 
-        world.addParticle(effect, x, y, z, sideX, 0.01D, -sideZ);
-        world.addParticle(effect, x, y, z, -sideX, 0.01D, sideZ);
+        if (main != null)
+        {
+            world.addParticle(main, x, y, z, sideX, 0.01D, -sideZ);
+            world.addParticle(main, x, y, z, -sideX, 0.01D, sideZ);
+        }
     }
 
     /** Any sound of the game or of a resource pack by its id. */
@@ -250,20 +260,19 @@ final class FilmRopeParticles
         world.playSound(bobber.x, bobber.y, bobber.z, SoundEvent.of(sound), SoundCategory.NEUTRAL, BITE_VOLUME, pitch, false);
     }
 
-    private static void bite(ClientWorld world, Vector3d bobber, FishingParticles.Particle particle)
+    private static void bite(ClientWorld world, Vector3d bobber, FishingParticles.Effect effect)
     {
-        ParticleEffect effect = resolve(particle);
+        ParticleEffect main = resolve(effect.main());
+        ParticleEffect secondary = resolve(effect.secondary());
 
-        if (effect == null)
+        if (main != null)
         {
-            return;
+            burst(world, bobber, main);
         }
 
-        burst(world, bobber, effect);
-
-        if (effect.getType() == ParticleTypes.FISHING)
+        if (secondary != null)
         {
-            burst(world, bobber, ParticleTypes.BUBBLE);
+            burst(world, bobber, secondary);
         }
     }
 

@@ -13,11 +13,13 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UISoundEventOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -29,6 +31,8 @@ import java.util.function.Function;
 /** The inspector of the fishing line: the one of the ropes, then its bobbers and what the fish does. */
 public class UIFishingLineModifierPanel extends UIRopeModifierPanel
 {
+    private static final int HEADER = 18;
+
     private final UIToggle bobberOrigin;
     private final UIToggle bobberDestination;
     private final UITrackpad bobberSize;
@@ -40,16 +44,19 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     private final UIElement bobberTextureRow;
 
     private final UIModifierChoiceStrip particleState;
-    private final UIParticleSettings waitingParticle;
+    private final ParticleField waitingParticle;
+    private final ParticleField waitingSecondary;
     private final UITrackpad splashChance;
     private final UITrackpad splashNear;
     private final UITrackpad splashFar;
-    private final UIParticleSettings approachingParticle;
+    private final ParticleField approachingParticle;
+    private final ParticleField approachingSecondary;
     private final UIToggle wakeRandom;
     private final UITrackpad wakeDirection;
     private final UITrackpad wakeDistance;
     private final UITrackpad wakeWiggle;
-    private final UIParticleSettings biteParticle;
+    private final ParticleField biteParticle;
+    private final ParticleField biteSecondary;
     private final UITextbox biteSound;
     private final UIButton pickBiteSound;
 
@@ -79,7 +86,10 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.particleState.option(Icons.CURVES, RopeLabels.own("state_approaching"));
         this.particleState.option(Icons.EXCLAMATION, RopeLabels.own("state_bite"));
 
-        this.waitingParticle = this.particle("waiting_particle", (line) -> line.waitingParticle, (line) -> line.waitingArguments);
+        this.waitingParticle = this.particle("waiting_particle", "waiting_arguments", "waiting_particle",
+            (line) -> line.waitingParticle, (line) -> line.waitingArguments);
+        this.waitingSecondary = this.particle("waiting_secondary", "waiting_secondary_arguments", "secondary_particle",
+            (line) -> line.waitingSecondary, (line) -> line.waitingSecondaryArguments);
         this.splashChance = this.lineNumber("splash_chance", (line) -> line.splashChance, "splash_chance");
         this.splashChance.limit(0D, 1D);
         this.splashNear = this.lineNumber("splash_near", (line) -> line.splashNear, "splash_radius");
@@ -87,7 +97,10 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.splashFar = this.lineNumber("splash_far", (line) -> line.splashFar, "splash_radius");
         this.splashFar.limit(0D, 64D);
 
-        this.approachingParticle = this.particle("approaching_particle", (line) -> line.approachingParticle, (line) -> line.approachingArguments);
+        this.approachingParticle = this.particle("approaching_particle", "approaching_arguments", "approaching_particle",
+            (line) -> line.approachingParticle, (line) -> line.approachingArguments);
+        this.approachingSecondary = this.particle("approaching_secondary", "approaching_secondary_arguments", "secondary_particle",
+            (line) -> line.approachingSecondary, (line) -> line.approachingSecondaryArguments);
         this.wakeRandom = this.flag("wake_random", (line, v) -> line.wakeRandom.set(v));
         this.wakeDirection = this.lineNumber("wake_direction", (line) -> line.wakeDirection, "wake_direction");
         this.wakeDistance = this.lineNumber("wake_distance", (line) -> line.wakeDistance, "wake_distance");
@@ -95,7 +108,10 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.wakeWiggle = this.lineNumber("wake_wiggle", (line) -> line.wakeWiggle, "wake_wiggle");
         this.wakeWiggle.limit(0D, 180D);
 
-        this.biteParticle = this.particle("bite_particle", (line) -> line.biteParticle, (line) -> line.biteArguments);
+        this.biteParticle = this.particle("bite_particle", "bite_arguments", "bite_particle",
+            (line) -> line.biteParticle, (line) -> line.biteArguments);
+        this.biteSecondary = this.particle("bite_secondary", "bite_secondary_arguments", "secondary_particle",
+            (line) -> line.biteSecondary, (line) -> line.biteSecondaryArguments);
         this.biteSound = new UITextbox(200, this::setBiteSound);
         this.biteSound.tooltip(RopeLabels.tip("bite_sound"));
         this.keyedParams(this.biteSound, "bite_sound");
@@ -124,16 +140,16 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         ));
         this.addTypeControl(UIModifierSections.section(
             "rope.waiting", RopeLabels.own("state_waiting"), false,
-            UI.label(RopeLabels.own("waiting_particle")),
-            this.waitingParticle,
+            this.waitingParticle.rows(),
+            this.waitingSecondary.rows(),
             UI.labelRow(RopeLabels.own("splash_chance"), this.splashChance),
             UI.labelRow(RopeLabels.own("splash_near"), this.splashNear),
             UI.labelRow(RopeLabels.own("splash_far"), this.splashFar)
         ));
         this.addTypeControl(UIModifierSections.section(
             "rope.approach", RopeLabels.own("state_approaching"), false,
-            UI.label(RopeLabels.own("approaching_particle")),
-            this.approachingParticle,
+            this.approachingParticle.rows(),
+            this.approachingSecondary.rows(),
             this.wakeRandom,
             UI.labelRow(RopeLabels.own("wake_direction"), this.wakeDirection),
             UI.labelRow(RopeLabels.own("wake_distance"), this.wakeDistance),
@@ -141,8 +157,8 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         ));
         this.addTypeControl(UIModifierSections.section(
             "rope.bite", RopeLabels.own("state_bite"), false,
-            UI.label(RopeLabels.own("bite_particle")),
-            this.biteParticle,
+            this.biteParticle.rows(),
+            this.biteSecondary.rows(),
             UI.label(RopeLabels.own("bite_sound")),
             this.biteSound,
             this.pickBiteSound
@@ -167,16 +183,19 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.bobberZ.setValue(this.read("bobber_z", line.bobberZ));
         this.bobberDip.setValue(this.read("bobber_dip", line.bobberDip));
         this.particleState.setValue(FishState.at(this.read("particle_state", line.particleState)).ordinal());
-        this.waitingParticle.setSettings(settings(line.waitingParticle, line.waitingArguments));
+        this.fillParticle(this.waitingParticle, line);
+        this.fillParticle(this.waitingSecondary, line);
         this.splashChance.setValue(this.read("splash_chance", line.splashChance));
         this.splashNear.setValue(this.read("splash_near", line.splashNear));
         this.splashFar.setValue(this.read("splash_far", line.splashFar));
-        this.approachingParticle.setSettings(settings(line.approachingParticle, line.approachingArguments));
+        this.fillParticle(this.approachingParticle, line);
+        this.fillParticle(this.approachingSecondary, line);
         this.wakeRandom.setValue(this.readFlag("wake_random", line.wakeRandom.get()));
         this.wakeDirection.setValue(this.read("wake_direction", line.wakeDirection));
         this.wakeDistance.setValue(this.read("wake_distance", line.wakeDistance));
         this.wakeWiggle.setValue(this.read("wake_wiggle", line.wakeWiggle));
-        this.biteParticle.setSettings(settings(line.biteParticle, line.biteArguments));
+        this.fillParticle(this.biteParticle, line);
+        this.fillParticle(this.biteSecondary, line);
         this.biteSound.setText(this.readText("bite_sound", line.biteSound));
     }
 
@@ -208,8 +227,14 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         return trackpad;
     }
 
-    /** The particle widget of the forms over two texts of the modifier, so that what is picked is saved and undone. */
-    private UIParticleSettings particle(String tip, Function<FishingLineModifier, ValueString> id, Function<FishingLineModifier, ValueString> args)
+    /** A particle of the line on the panel: its title with the button that takes it off, and the widget of the forms. */
+    private record ParticleField(UIElement rows, UIParticleSettings widget, String idParam, String argumentsParam,
+        Function<FishingLineModifier, ValueString> id, Function<FishingLineModifier, ValueString> arguments)
+    {}
+
+    /** The widget works over two texts of the modifier, each with its track, so what is picked is keyed and undone. */
+    private ParticleField particle(String idParam, String argumentsParam, String label,
+        Function<FishingLineModifier, ValueString> id, Function<FishingLineModifier, ValueString> args)
     {
         UIParticleSettings widget = new UIParticleSettings()
         {
@@ -217,37 +242,59 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
             protected void setParticle(Identifier picked)
             {
                 super.setParticle(picked);
-
-                if (UIFishingLineModifierPanel.this.rope instanceof FishingLineModifier line)
-                {
-                    id.apply(line).set(picked.toString());
-                }
+                UIFishingLineModifierPanel.this.writeParticle(idParam, picked.toString(), id);
             }
 
             @Override
             protected void setArguments(String typed)
             {
                 super.setArguments(typed);
-
-                if (UIFishingLineModifierPanel.this.rope instanceof FishingLineModifier line)
-                {
-                    args.apply(line).set(typed);
-                }
+                UIFishingLineModifierPanel.this.writeParticle(argumentsParam, typed, args);
             }
         };
 
-        widget.particle.tooltip(RopeLabels.tip(tip));
+        widget.particle.tooltip(RopeLabels.tip(label.equals("secondary_particle") ? label : idParam));
+        this.keyedParams(widget, idParam, argumentsParam);
 
-        return widget;
+        UIElement header = new UIElement().h(HEADER);
+        UILabel title = UI.label(RopeLabels.own(label), HEADER).labelAnchor(0F, 0.5F);
+        UIIcon none = new UIIcon(Icons.CLOSE, (b) ->
+        {
+            this.writeParticle(idParam, "", id);
+            widget.setSettings(settings("", ""));
+        });
+
+        none.tooltip(RopeLabels.own("no_particle"));
+        title.relative(header).xy(0, 0).w(1F, -HEADER).h(HEADER);
+        none.relative(header).x(1F, -HEADER).y(0).wh(HEADER, HEADER);
+        header.add(title, none);
+
+        return new ParticleField(UI.column(header, widget), widget, idParam, argumentsParam, id, args);
     }
 
-    /** What the particle widget shows: the stored texts as the game's object it works on. */
-    private static ParticleSettings settings(ValueString id, ValueString arguments)
+    private void writeParticle(String param, String text, Function<FishingLineModifier, ValueString> value)
+    {
+        if (this.rope instanceof FishingLineModifier line)
+        {
+            this.writeText(param, text, value.apply(line));
+        }
+    }
+
+    private void fillParticle(ParticleField field, FishingLineModifier line)
+    {
+        field.widget().setSettings(settings(
+            this.readText(field.idParam(), field.id().apply(line)),
+            this.readText(field.argumentsParam(), field.arguments().apply(line))
+        ));
+    }
+
+    /** The stored texts as the object of the game the widget works on; an empty id is no particle. */
+    private static ParticleSettings settings(String id, String arguments)
     {
         ParticleSettings settings = new ParticleSettings();
 
-        settings.particle = Identifier.tryParse(id.get());
-        settings.arguments = arguments.get();
+        settings.particle = id.isEmpty() ? null : Identifier.tryParse(id);
+        settings.arguments = arguments;
 
         return settings;
     }

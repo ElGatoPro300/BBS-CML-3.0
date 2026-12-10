@@ -38,7 +38,10 @@ final class RopeLabels
             case "style", "segments", "sag", "hand", "origin_anchor", "destination_mode", "destination_replay", "destination_member", "destination_anchor", "destination_hand",
                 "origin_x", "origin_y", "origin_z", "offset_x", "offset_y", "offset_z",
                 "bobber_origin", "bobber_destination", "bobber_size", "bobber_x", "bobber_y", "bobber_z", "bobber_texture", "bobber_dip", "particle_state", "splash_chance", "splash_near",
-                "splash_far", "wake_random", "wake_direction", "wake_distance", "wake_wiggle", "bite_sound" -> own(id);
+                "splash_far", "wake_random", "wake_direction", "wake_distance", "wake_wiggle", "bite_sound",
+                "waiting_particle", "waiting_arguments", "waiting_secondary", "waiting_secondary_arguments",
+                "approaching_particle", "approaching_arguments", "approaching_secondary", "approaching_secondary_arguments",
+                "bite_particle", "bite_arguments", "bite_secondary", "bite_secondary_arguments" -> own(id);
             default -> null;
         };
     }
@@ -53,6 +56,9 @@ final class RopeLabels
             case "origin_offset" -> own("origin_anchor");
             case "offset" -> own("destination_anchor");
             case "bobber_offset" -> own("bobber_offset");
+            case "waiting_particles" -> own("state_waiting");
+            case "approaching_particles" -> own("state_approaching");
+            case "bite_particles" -> own("state_bite");
             case "point" -> L10n.lang("bbs.ui.camera.panels.point");
             default -> null;
         };

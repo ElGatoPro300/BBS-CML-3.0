@@ -21,6 +21,8 @@ public class FishingLineModifier extends RopeModifier
     /** The particle of the wake and of the bite of the game. */
     private static final String GAME_PARTICLE = "minecraft:fishing";
     private static final String GAME_SPLASH = "minecraft:splash";
+    /** What goes with the wake and the bite of the game. */
+    private static final String GAME_BUBBLE = "minecraft:bubble";
     private static final String GAME_BITE_SOUND = "minecraft:entity.fishing_bobber.splash";
 
     public final ValueBoolean bobberOrigin = new ValueBoolean("bobber_origin", false);
@@ -35,10 +37,16 @@ public class FishingLineModifier extends RopeModifier
     public final ValueFloat particleState = new ValueFloat("particle_state", 0F, 0F, 3F);
     public final ValueString waitingParticle = new ValueString("waiting_particle", GAME_SPLASH);
     public final ValueString waitingArguments = new ValueString("waiting_arguments", "");
+    public final ValueString waitingSecondary = new ValueString("waiting_secondary", "");
+    public final ValueString waitingSecondaryArguments = new ValueString("waiting_secondary_arguments", "");
     public final ValueString approachingParticle = new ValueString("approaching_particle", GAME_PARTICLE);
     public final ValueString approachingArguments = new ValueString("approaching_arguments", "");
+    public final ValueString approachingSecondary = new ValueString("approaching_secondary", GAME_BUBBLE);
+    public final ValueString approachingSecondaryArguments = new ValueString("approaching_secondary_arguments", "");
     public final ValueString biteParticle = new ValueString("bite_particle", GAME_PARTICLE);
     public final ValueString biteArguments = new ValueString("bite_arguments", "");
+    public final ValueString biteSecondary = new ValueString("bite_secondary", GAME_BUBBLE);
+    public final ValueString biteSecondaryArguments = new ValueString("bite_secondary_arguments", "");
     public final ValueFloat splashChance = new ValueFloat("splash_chance", 0.15F, 0F, 1F);
     public final ValueFloat splashNear = new ValueFloat("splash_near", 2.5F, 0F, 64F);
     public final ValueFloat splashFar = new ValueFloat("splash_far", 6F, 0F, 64F);
@@ -78,6 +86,12 @@ public class FishingLineModifier extends RopeModifier
         this.add(this.wakeWiggle);
         this.add(this.biteSound);
         this.add(this.bobberDip);
+        this.add(this.waitingSecondary);
+        this.add(this.waitingSecondaryArguments);
+        this.add(this.approachingSecondary);
+        this.add(this.approachingSecondaryArguments);
+        this.add(this.biteSecondary);
+        this.add(this.biteSecondaryArguments);
     }
 
     @Override
@@ -123,10 +137,25 @@ public class FishingLineModifier extends RopeModifier
         );
 
         return new FishingParticles(this.phase(env), wake, splashes,
-            new FishingParticles.Particle(this.waitingParticle.get(), this.waitingArguments.get()),
-            new FishingParticles.Particle(this.approachingParticle.get(), this.approachingArguments.get()),
-            new FishingParticles.Particle(this.biteParticle.get(), this.biteArguments.get()),
-            ModifierParamResolver.resolveString(env.keyContext(), env.maps(), this.instanceId.get(), "bite_sound", env.tick(), this.biteSound.get()));
+            this.effect(env, this.waitingParticle, this.waitingArguments, this.waitingSecondary, this.waitingSecondaryArguments),
+            this.effect(env, this.approachingParticle, this.approachingArguments, this.approachingSecondary, this.approachingSecondaryArguments),
+            this.effect(env, this.biteParticle, this.biteArguments, this.biteSecondary, this.biteSecondaryArguments),
+            this.keyedText(env, this.biteSound));
+    }
+
+    private FishingParticles.Effect effect(ModifierEnv env, ValueString particle, ValueString arguments, ValueString secondary,
+        ValueString secondaryArguments)
+    {
+        return new FishingParticles.Effect(
+            new FishingParticles.Particle(this.keyedText(env, particle), this.keyedText(env, arguments)),
+            new FishingParticles.Particle(this.keyedText(env, secondary), this.keyedText(env, secondaryArguments))
+        );
+    }
+
+    /** A text of the modifier at the tick, from the track that carries its id; the stored one without keys. */
+    private String keyedText(ModifierEnv env, ValueString stored)
+    {
+        return ModifierParamResolver.resolveString(env.keyContext(), env.maps(), this.instanceId.get(), stored.getId(), env.tick(), stored.get());
     }
 
     /** The state of the fish now, and since and until when, from the keys of its track. */

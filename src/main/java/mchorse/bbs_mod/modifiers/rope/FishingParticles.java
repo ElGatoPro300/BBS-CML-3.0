@@ -5,16 +5,20 @@ package mchorse.bbs_mod.modifiers.rope;
  *
  * @param wake        how the wake of the fish that comes goes
  * @param splashes    the loose splashes while nothing bites
- * @param waiting     the particle of those splashes
- * @param approaching the particle of the wake
- * @param bite        the particle of the bite
+ * @param waiting     the particles of those splashes
+ * @param approaching the particles of the wake
+ * @param bite        the particles of the bite
  * @param biteSound   the id of the sound of the bite, empty for none
  */
-public record FishingParticles(FishPhase phase, Wake wake, Splashes splashes, Particle waiting, Particle approaching, Particle bite,
+public record FishingParticles(FishPhase phase, Wake wake, Splashes splashes, Effect waiting, Effect approaching, Effect bite,
     String biteSound)
 {
     /** A particle of the game as it is stored: its id and what it takes, both as text. */
     public record Particle(String id, String arguments)
+    {}
+
+    /** The particles of one state: the one that makes it and the one that goes with it, an empty id for none. */
+    public record Effect(Particle main, Particle secondary)
     {}
 
     /**

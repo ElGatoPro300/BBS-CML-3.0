@@ -16,7 +16,10 @@ public class FishingLineModifierType extends RopeModifierType
     private static final List<String> EXTRA_PARAMS = List.of(
         "bobber_origin", "bobber_destination", "bobber_size", "bobber_x", "bobber_y", "bobber_z", FishingLineModifier.BOBBER_TEXTURE,
         "bobber_dip", "particle_state", "splash_chance", "splash_near", "splash_far",
-        "wake_random", "wake_direction", "wake_distance", "wake_wiggle", "bite_sound"
+        "wake_random", "wake_direction", "wake_distance", "wake_wiggle", "bite_sound",
+        "waiting_particle", "waiting_arguments", "waiting_secondary", "waiting_secondary_arguments",
+        "approaching_particle", "approaching_arguments", "approaching_secondary", "approaching_secondary_arguments",
+        "bite_particle", "bite_arguments", "bite_secondary", "bite_secondary_arguments"
     );
 
     @Override
@@ -69,6 +72,12 @@ public class FishingLineModifierType extends RopeModifierType
         List<DopeParamGroup> groups = new ArrayList<>(super.getDopeParamGroups());
 
         groups.add(new DopeParamGroup("bobber_offset", List.of("bobber_x", "bobber_y", "bobber_z")));
+
+        for (String state : new String[] {"waiting", "approaching", "bite"})
+        {
+            groups.add(new DopeParamGroup(state + "_particles",
+                List.of(state + "_particle", state + "_arguments", state + "_secondary", state + "_secondary_arguments")));
+        }
 
         return groups;
     }
