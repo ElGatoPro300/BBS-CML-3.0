@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 
 /** Where the game tells the capture that the player touched an entity. */
 public final class MobCaptureHooks
@@ -52,6 +53,34 @@ public final class MobCaptureHooks
         {
             take.capture().onConversion(take.film(), oldEntityId, newEntityId);
         }
+    }
+
+    public static void onParticlePacket(ParticleS2CPacket packet)
+    {
+        Take take = take();
+
+        if (take != null)
+        {
+            take.capture().readParticles(packet);
+        }
+    }
+
+    public static void onParticlePacketDone()
+    {
+        Take take = take();
+
+        if (take != null)
+        {
+            take.capture().doneParticles();
+        }
+    }
+
+    /** Whether the particle being spawned is of a fish that a rope of the take shows, so nothing else records it. */
+    public static boolean isRopeParticle()
+    {
+        Take take = take();
+
+        return take != null && take.capture().takesParticle();
     }
 
     /** The take that is running right now: its film, its tick and the capture that belongs to it. */

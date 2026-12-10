@@ -14,7 +14,7 @@ public class ValueMobCaptureConditions extends ValueGroup
     public final ValueBoolean playerNametags = new ValueBoolean("player_nametags", false);
     public final ValueBoolean playerModelForms = new ValueBoolean("player_model_forms", false);
     public final ValueBoolean recordSounds = new ValueBoolean("record_sounds", false);
-    public final ValueBoolean recordLeashes = new ValueBoolean("record_leashes", true);
+    public final ValueBoolean recordRopes = new ValueBoolean("record_ropes", true);
     public final ValueDouble areaSize = new ValueDouble("area_size", 32D, 16D, 256D);
     public final ValueBoolean usePlayerOrigin = new ValueBoolean("use_player_origin", true);
     public final ValueBoolean includeHeight = new ValueBoolean("include_height", false);
@@ -30,7 +30,7 @@ public class ValueMobCaptureConditions extends ValueGroup
         this.add(this.playerNametags);
         this.add(this.playerModelForms);
         this.add(this.recordSounds);
-        this.add(this.recordLeashes);
+        this.add(this.recordRopes);
         this.add(this.areaSize);
         this.add(this.usePlayerOrigin);
         this.add(this.includeHeight);

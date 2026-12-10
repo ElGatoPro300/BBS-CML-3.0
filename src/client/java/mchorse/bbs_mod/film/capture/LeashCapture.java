@@ -195,7 +195,7 @@ final class LeashCapture
     }
 
     /** The form that takes the modifiers of a replay; one without a form gets one that draws nothing. */
-    private static Form formOf(Replay replay)
+    static Form formOf(Replay replay)
     {
         if (replay.form.get() == null)
         {

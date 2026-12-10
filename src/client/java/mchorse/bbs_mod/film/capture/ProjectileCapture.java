@@ -14,6 +14,7 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.FireworkRocketEntity;
+import net.minecraft.entity.projectile.FishingBobberEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.util.math.BlockPos;
 
@@ -93,6 +94,12 @@ public final class ProjectileCapture
 
         for (Entity projectile : world.getOtherEntities(player, player.getBoundingBox().expand(SCAN_RADIUS), this::isFresh))
         {
+            /* A bobber of a take with ropes is its fishing line, not a summon */
+            if (projectile instanceof FishingBobberEntity && mobs != null && mobs.recordsRopes())
+            {
+                continue;
+            }
+
             int owner = this.ownerReplay(film, projectile, player, mobs, actors);
 
             if (owner >= 0)

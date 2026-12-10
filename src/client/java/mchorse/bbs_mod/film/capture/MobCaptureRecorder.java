@@ -29,6 +29,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.Box;
 
@@ -71,8 +72,11 @@ public final class MobCaptureRecorder
     /** Whether the take records the sounds of the captured entities (set by the overlay, off by default). */
     private boolean recordSounds;
     /** Whether the take records the leads; {@code null} until the overlay says, which leaves the saved choice. */
-    private Boolean recordLeashes;
+    private Boolean recordRopes;
     private final LeashCapture leashes = new LeashCapture();
+    private final FishingCapture fishing = new FishingCapture();
+    /** Whether the particle packet being read is of a fish of the take. */
+    private boolean takingParticle;
     /** Whether the links to the recording player were cleared from where this take starts. */
     private boolean playerMountCleared;
     /** Every replay this take captured, also the ones whose mob is gone, to thin them when the take ends. */
@@ -295,7 +299,7 @@ public final class MobCaptureRecorder
         this.playerNametags = setup.playerNametags;
         this.playerModelForms = setup.playerModelForms;
         this.recordSounds = setup.recordSounds;
-        this.recordLeashes = setup.recordLeashes;
+        this.recordRopes = setup.recordRopes;
 
         if (this.recordSounds)
         {
@@ -577,18 +581,47 @@ public final class MobCaptureRecorder
     }
 
     /**
-     * Records who holds the leads at the tick, see {@link LeashCapture}.
+     * Records the ropes at the tick: who holds the leads ({@link LeashCapture}) and the casts of the players
+     * ({@link FishingCapture}), which are recorded also when mobs are not.
      *
      * @param playerReplayIndex the replay the player is recorded in
      */
-    public void recordLeashes(Film film, int tick, int playerReplayIndex)
+    public void recordRopes(Film film, int tick, int playerReplayIndex)
     {
-        boolean wanted = this.recordLeashes != null ? this.recordLeashes : BBSSettings.recordingMobCaptureConditions.recordLeashes.get();
+        if (!this.recordsRopes())
+        {
+            return;
+        }
 
-        if (wanted && isEnabled())
+        if (isEnabled())
         {
             this.leashes.record(this, film, tick, playerReplayIndex);
         }
+
+        this.fishing.record(this, film, tick, playerReplayIndex);
+    }
+
+    /** Whether the take records its ropes: what the overlay chose, else the saved choice. */
+    public boolean recordsRopes()
+    {
+        return this.recordRopes != null ? this.recordRopes : BBSSettings.recordingMobCaptureConditions.recordRopes.get();
+    }
+
+    /** A particle packet arrived: it can be of the fish of a bobber of the take. */
+    void readParticles(ParticleS2CPacket packet)
+    {
+        this.takingParticle = this.recordsRopes() && this.fishing.particles(packet);
+    }
+
+    void doneParticles()
+    {
+        this.takingParticle = false;
+    }
+
+    /** Whether what the packet being read gives off is shown by a rope of the take. */
+    boolean takesParticle()
+    {
+        return this.takingParticle;
     }
 
     /** The sound becomes a clip on the replay of its entity, with the seed that keeps its variant. */
@@ -689,6 +722,8 @@ public final class MobCaptureRecorder
     {
         if (film != null)
         {
+            this.fishing.finish();
+
             for (CaptureSession session : this.sessions.list())
             {
                 if (session.replayIndex >= 0 && session.replayIndex < film.replays.getList().size() && session.timeline.phase() == DeathTimeline.Phase.DYING)
@@ -745,8 +780,10 @@ public final class MobCaptureRecorder
         this.playerNametags = false;
         this.playerModelForms = false;
         this.recordSounds = false;
-        this.recordLeashes = null;
+        this.recordRopes = null;
         this.leashes.clear();
+        this.fishing.clear();
+        this.takingParticle = false;
         this.playerMountCleared = false;
         this.soundDetector.stop();
         this.soundDedup.clear();

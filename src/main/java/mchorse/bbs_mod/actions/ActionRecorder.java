@@ -47,6 +47,8 @@ public class ActionRecorder
     private final InventoryRecorder inventory = new InventoryRecorder();
     private int lastAttackTick = -1;
     private boolean itemActionAtTick;
+    /** Whether the film shows the casts of this take with its fishing lines. */
+    private boolean bobbersAsRopes;
 
     public ActionRecorder(Film film, ServerPlayerEntity entity, int tick, int countdown)
     {
@@ -83,6 +85,12 @@ public class ActionRecorder
         return this.initialTick;
     }
 
+    /** The real bobbers of this take are not cast again: their clips are kept, switched off. */
+    public void showBobbersAsRopes()
+    {
+        this.bobbersAsRopes = true;
+    }
+
     public Clips composeClips()
     {
         if (this.countdown == 0)
@@ -97,6 +105,17 @@ public class ActionRecorder
         {
             this.worldItems.sample(this.entity).forEach(this::append);
         }
+        if (this.bobbersAsRopes)
+        {
+            for (Clip clip : this.clips.get())
+            {
+                if (clip instanceof ProjectileActionClip shot && shot.isFishingBobber())
+                {
+                    shot.enabled.set(false);
+                }
+            }
+        }
+
         Clips clips = this.clips;
 
         RecordedClipLayers layers = new RecordedClipLayers();

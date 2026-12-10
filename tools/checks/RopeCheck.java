@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.rope.FishingHabitat;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -150,6 +151,26 @@ public final class RopeCheck
         RopeCaptureWriter.turn(maps, made, 0F, false);
         RopeCaptureWriter.turn(maps, made, 20F, true);
         RopeCaptureWriter.turn(maps, made, 40F, false);
+
+        FishingLineModifier line = RopeCaptureWriter.addLine(form, true);
+
+        expect("the line of a take is found again", RopeCaptureWriter.findLine(form) == line && line.biteSound.get().isEmpty());
+
+        AnchorForm other = new AnchorForm();
+
+        other.modifiers.addModifier(new FishingLineModifier());
+        expect("one made by hand is not taken for it", RopeCaptureWriter.findLine(other) == null);
+
+        for (int tick = 0; tick <= 4; tick++)
+        {
+            RopeCaptureWriter.key(maps, line, "particle_state", tick, tick < 3 ? 1F : 3F);
+        }
+
+        RopeCaptureWriter.thin(maps, line);
+
+        KeyframeChannel<?> states = maps.get(ModifierKeyframePaths.path(line.instanceId.get(), "particle_state"));
+
+        expect("thinned to the keys that tell something", states.getKeyframes().size() < 5);
 
         expect("off before the lead", !on(maps, made, 10F));
         expect("on while it holds", on(maps, made, 20F) && on(maps, made, 39F));

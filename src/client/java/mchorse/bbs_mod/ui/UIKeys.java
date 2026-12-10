@@ -925,8 +925,8 @@ public class UIKeys
     public static final IKey FILM_MOB_CAPTURE_ORIGIN_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.origin-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_sounds-tooltip");
     public static final IKey FILM_MOB_CAPTURE_RECORD_SOUNDS = L10n.lang("bbs.ui.film.mob_capture.record_sounds");
-    public static final IKey FILM_MOB_CAPTURE_RECORD_LEASHES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_leashes-tooltip");
-    public static final IKey FILM_MOB_CAPTURE_RECORD_LEASHES = L10n.lang("bbs.ui.film.mob_capture.record_leashes");
+    public static final IKey FILM_MOB_CAPTURE_RECORD_ROPES_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.record_ropes-tooltip");
+    public static final IKey FILM_MOB_CAPTURE_RECORD_ROPES = L10n.lang("bbs.ui.film.mob_capture.record_ropes");
     public static final IKey FILM_MOB_CAPTURE_PLAYERS = L10n.lang("bbs.ui.film.mob_capture.players");
     public static final IKey FILM_MOB_CAPTURE_PLAYERS_TOOLTIP = L10n.lang("bbs.ui.film.mob_capture.players-tooltip");
     public static final IKey FILM_MOB_CAPTURE_PLAYER_NAMETAGS = L10n.lang("bbs.ui.film.mob_capture.player_nametags");

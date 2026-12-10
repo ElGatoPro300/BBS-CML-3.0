@@ -4,12 +4,15 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
 import mchorse.bbs_mod.modifiers.rope.RopeDestination;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+
+import java.util.List;
 
 /**
  * The ropes a take captures, as modifiers: one per destination on the form that holds it, found
@@ -20,6 +23,11 @@ public final class RopeCaptureWriter
 {
     /** Two points closer than this are the same knot. */
     private static final double SAME_POINT = 0.01D;
+    /** The tracks a take writes of a fishing line. */
+    private static final List<String> LINE_TRACKS = List.of(
+        "enabled", "hand", "destination_mode", "destination_replay", "point_x", "point_y", "point_z", "particle_state",
+        "wake_direction", "wake_distance"
+    );
 
     private RopeCaptureWriter()
     {}
@@ -83,6 +91,84 @@ public final class RopeCaptureWriter
         leash.originZ.set(originZ);
 
         return add(form, leash);
+    }
+
+    /**
+     * The fishing line of the form that a take recorded, or {@code null}: the ones made by hand come with a random side
+     * or a wake that winds, and are left alone.
+     */
+    public static FishingLineModifier findLine(Form form)
+    {
+        for (Modifier modifier : form.modifiers.getList())
+        {
+            if (modifier instanceof FishingLineModifier line && RopeAnchor.at(line.originAnchor.get()) == RopeAnchor.VANILLA
+                && RopeAnchor.at(line.destinationAnchor.get()) == RopeAnchor.VANILLA && !line.wakeRandom.get() && line.wakeWiggle.get() == 0F)
+            {
+                return line;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Adds to the form the line of a take: the points of the game on both ends, and a wake that only follows its keys.
+     *
+     * @param silent whether the bite makes no sound of its own
+     */
+    public static FishingLineModifier addLine(Form form, boolean silent)
+    {
+        FishingLineModifier line = new FishingLineModifier();
+
+        line.originAnchor.set((float) RopeAnchor.VANILLA.ordinal());
+        line.destinationAnchor.set((float) RopeAnchor.VANILLA.ordinal());
+        line.destinationMode.set((float) RopeDestination.POINT.ordinal());
+        line.wakeRandom.set(false);
+        line.wakeWiggle.set(0F);
+
+        if (silent)
+        {
+            line.biteSound.set("");
+        }
+
+        line.configureForForm(form);
+        form.modifiers.addModifier(line);
+
+        return line;
+    }
+
+    /** Keys a number of a modifier at a tick; the caller opens the edit of the maps. */
+    @SuppressWarnings("unchecked")
+    public static void key(ModifierKeyframeMaps maps, Modifier modifier, String param, float tick, float value)
+    {
+        KeyframeChannel<Float> channel = (KeyframeChannel<Float>) maps.getOrCreate(
+            ModifierKeyframePaths.path(modifier.instanceId.get(), param), KeyframeFactories.FLOAT);
+
+        channel.insert(tick, value);
+    }
+
+    /** Keys a text of a modifier at a tick; the caller opens the edit of the maps. */
+    @SuppressWarnings("unchecked")
+    public static void keyText(ModifierKeyframeMaps maps, Modifier modifier, String param, float tick, String value)
+    {
+        KeyframeChannel<String> channel = (KeyframeChannel<String>) maps.getOrCreate(
+            ModifierKeyframePaths.path(modifier.instanceId.get(), param), KeyframeFactories.STRING);
+
+        channel.insert(tick, value);
+    }
+
+    /** Drops the keys of a line that say nothing, after a take keyed its tracks every tick. */
+    public static void thin(ModifierKeyframeMaps maps, Modifier modifier)
+    {
+        for (String param : LINE_TRACKS)
+        {
+            KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.path(modifier.instanceId.get(), param));
+
+            if (channel != null)
+            {
+                channel.simplify();
+            }
+        }
     }
 
     /** Keys the modifier on or off from the tick. */
