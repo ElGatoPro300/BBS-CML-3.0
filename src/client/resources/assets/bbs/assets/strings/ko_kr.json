@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "지역 반경(블록)",
     "bbs.ui.film.mob_capture.record_ropes": "줄 녹화",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "영상에 줄 수정자를 추가합니다. 당신과 캡처한 몹이 잡은 끈은 끈으로, 녹화한 플레이어의 낚시는 낚싯줄로 남으며 실제 찌는 다시 던지지 않습니다.",
+    "bbs.ui.film.mob_capture.record_orbs": "경험치 구슬 녹화",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "나타나는 경험치 구슬마다 이동 경로를 따라가는 리플레이를 추가합니다. 아무도 끌어당기지 않는 곳에 다시 생성하지 않습니다.",
     "bbs.ui.film.mob_capture.record_sounds": "몹 소리 녹음",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "포착한 몹이 내는 소리(발걸음 제외)를 소리 클립으로 해당 리플레이에 추가합니다.",
     "bbs.ui.film.mob_capture.refresh": "엔터티 목록 새로 고침",

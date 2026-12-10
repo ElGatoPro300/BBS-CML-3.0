@@ -231,10 +231,12 @@ public class Films
 
         if (ClientNetwork.isIsBBSModOnServer())
         {
-            /* A take of a room only sends the tracks of the player: its casts stay as they are */
-            boolean ropes = this.recorder.getMobCapture().recordsRopes() && !CoopSessionClient.isCoopTakeActive();
+            /* A take of a room only sends the tracks of the player: its casts and orbs stay as they are */
+            boolean alone = !CoopSessionClient.isCoopTakeActive();
+            boolean ropes = alone && this.recorder.getMobCapture().recordsRopes();
+            boolean orbs = alone && this.recorder.getMobCapture().recordsOrbs();
 
-            ClientNetwork.sendActionRecording(film.getId(), replayId, this.recorder.getTick(), this.recorder.countdown, true, ropes);
+            ClientNetwork.sendActionRecording(film.getId(), replayId, this.recorder.getTick(), this.recorder.countdown, true, ropes, orbs);
         }
 
         if (replay != null)
@@ -265,7 +267,7 @@ public class Films
 
             if (ClientNetwork.isIsBBSModOnServer())
             {
-                ClientNetwork.sendActionRecording(recorder.film.getId(), recorder.exception, recorder.initialTick, 0, false, false);
+                ClientNetwork.sendActionRecording(recorder.film.getId(), recorder.exception, recorder.initialTick, 0, false, false, false);
             }
 
             recorder.getMobCapture().finish(recorder.film);

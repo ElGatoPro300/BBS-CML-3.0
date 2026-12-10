@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "区域半径（块）",
     "bbs.ui.film.mob_capture.record_ropes": "录制绳索",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "向影片添加绳索修改器：你和已捕获生物手中的拴绳用拴绳，录制玩家的抛竿用钓线，且不再抛出真实浮标。",
+    "bbs.ui.film.mob_capture.record_orbs": "录制经验球",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "为每个出现的经验球添加一个跟随其轨迹的回放，而不是在无人吸引它的地方重新生成。",
     "bbs.ui.film.mob_capture.record_sounds": "录制生物音效",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "将被捕获生物发出的声音（不含脚步声）以音频片段的形式添加到它们的回放中。",
     "bbs.ui.film.mob_capture.refresh": "刷新实体列表",

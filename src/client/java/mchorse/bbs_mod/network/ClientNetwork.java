@@ -596,7 +596,7 @@ public class ClientNetwork
         });
     }
 
-    public static void sendActionRecording(String filmId, int replayId, int tick, int countdown, boolean state, boolean ropes)
+    public static void sendActionRecording(String filmId, int replayId, int tick, int countdown, boolean state, boolean ropes, boolean orbs)
     {
         if (!isBBSModOnServer)
         {
@@ -611,6 +611,7 @@ public class ClientNetwork
         buf.writeInt(countdown);
         buf.writeBoolean(state);
         buf.writeBoolean(ropes);
+        buf.writeBoolean(orbs);
 
         sendIfConnected(ServerNetwork.SERVER_ACTION_RECORDING, buf);
     }

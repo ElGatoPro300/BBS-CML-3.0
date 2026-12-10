@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "รัศมีพื้นที่ (บล็อก)",
     "bbs.ui.film.mob_capture.record_ropes": "บันทึกเชือก",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "เพิ่มตัวปรับแต่งเชือกลงในฟิล์ม: เชือกจูงสำหรับเชือกที่คุณและม็อบที่จับภาพถืออยู่ และสายเบ็ดสำหรับการเหวี่ยงของผู้เล่นที่บันทึก โดยไม่เหวี่ยงทุ่นจริงอีก",
+    "bbs.ui.film.mob_capture.record_orbs": "บันทึกลูกแก้วประสบการณ์",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "เพิ่มรีเพลย์ให้ลูกแก้วประสบการณ์แต่ละลูกที่ปรากฏ โดยตามเส้นทางของมัน แทนการสร้างใหม่ในที่ที่ไม่มีใครดูดมัน",
     "bbs.ui.film.mob_capture.record_sounds": "บันทึกเสียงของมอนสเตอร์",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "เพิ่มเสียงที่ม็อบที่จับมาส่งออกมา (ไม่รวมเสียงฝีเท้า) ลงในรีเพลย์ของพวกมันเป็นคลิปเสียง",
     "bbs.ui.film.mob_capture.refresh": "รีเฟรชรายการเอนทิตี",

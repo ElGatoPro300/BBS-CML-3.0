@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "Terület sugara (tömbök)",
     "bbs.ui.film.mob_capture.record_ropes": "Kötelek rögzítése",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Kötél módosítókat ad a filmhez: Pórázt az általad és a rögzített mobok által tartott pórázokhoz, Horgászzsinórt a rögzített játékosok dobásaihoz, a valódi úszót nem dobja be újra.",
+    "bbs.ui.film.mob_capture.record_orbs": "Tapasztalatgömbök rögzítése",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "Minden megjelenő tapasztalatgömbhöz visszajátszást ad, amely követi az útját, ahelyett hogy ott hozná létre újra, ahol senki nem vonzza.",
     "bbs.ui.film.mob_capture.record_sounds": "Mobok hangjainak rögzítése",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Hozzáadja a rögzített mobok hangjait (a lépések soha) hangklipként a replayeikhez.",
     "bbs.ui.film.mob_capture.refresh": "Entitáslista frissítése",

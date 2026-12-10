@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "Promień powierzchni (bloki)",
     "bbs.ui.film.mob_capture.record_ropes": "Nagrywaj liny",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Dodaje do filmu modyfikatory lin: smycz dla smyczy trzymanych przez ciebie i przechwycone moby oraz żyłkę dla zarzutów nagranych graczy, których prawdziwy spławik nie jest zarzucany ponownie.",
+    "bbs.ui.film.mob_capture.record_orbs": "Nagrywaj kule doświadczenia",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "Dodaje powtórkę dla każdej pojawiającej się kuli doświadczenia, która śledzi jej drogę, zamiast tworzyć ją od nowa tam, gdzie nikt jej nie przyciąga.",
     "bbs.ui.film.mob_capture.record_sounds": "Nagrywaj dźwięki mobów",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Dodaje do replayów przechwyconych mobów dźwięki, które wydają (nigdy kroki), jako klipy dźwiękowe.",
     "bbs.ui.film.mob_capture.refresh": "Odśwież listę podmiotów",

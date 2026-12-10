@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "اندازه محدوده (بلاک)",
     "bbs.ui.film.mob_capture.record_ropes": "ضبط طناب‌ها",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "اصلاح‌گرهای طناب را به فیلم می‌افزاید: افسار برای افسارهای دست شما و ماب‌های ضبط‌شده، و نخ ماهیگیری برای پرتاب‌های بازیکنان ضبط‌شده که شناور واقعی‌شان دوباره پرتاب نمی‌شود.",
+    "bbs.ui.film.mob_capture.record_orbs": "ضبط گوی‌های تجربه",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "برای هر گوی تجربه‌ای که ظاهر می‌شود بازپخشی می‌افزاید که مسیر آن را دنبال می‌کند، به‌جای اینکه دوباره آن را جایی بسازد که کسی جذبش نمی‌کند.",
     "bbs.ui.film.mob_capture.record_sounds": "ضبط صدای موجودات",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "صداهای تولیدشده توسط موب‌های ضبط‌شده (به‌جز صدای قدم‌ها) را به‌صورت کلیپ صوتی به ری‌پلی آن‌ها اضافه می‌کند.",
     "bbs.ui.film.mob_capture.refresh": "فهرست موجودیت را بازخوانی کنید",

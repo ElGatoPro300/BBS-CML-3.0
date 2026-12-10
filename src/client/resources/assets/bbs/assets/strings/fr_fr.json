@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "Rayon de la zone (blocs)",
     "bbs.ui.film.mob_capture.record_ropes": "Enregistrer les cordes",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Ajoute au film des modificateurs de corde : Laisse pour les laisses que vous et les mobs capturés tenez, Ligne de pêche pour les lancers des joueurs enregistrés, dont le vrai bouchon n'est pas relancé.",
+    "bbs.ui.film.mob_capture.record_orbs": "Enregistrer les orbes d'expérience",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "Ajoute un replay pour chaque orbe d'expérience qui apparaît, suivant son trajet, au lieu de la faire réapparaître là où personne ne l'attire.",
     "bbs.ui.film.mob_capture.record_sounds": "Enregistrer les sons des mobs",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Ajoute aux replays des mobs capturés leurs sons (jamais les pas) sous forme de clips sonores.",
     "bbs.ui.film.mob_capture.refresh": "Actualiser la liste des entités",

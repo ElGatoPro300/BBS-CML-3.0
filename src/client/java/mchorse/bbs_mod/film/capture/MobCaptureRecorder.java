@@ -75,6 +75,8 @@ public final class MobCaptureRecorder
     private Boolean recordRopes;
     private final LeashCapture leashes = new LeashCapture();
     private final FishingCapture fishing = new FishingCapture();
+    private final OrbCapture orbs = new OrbCapture();
+    private Boolean recordOrbs;
     /** Whether the particle packet being read is of a fish of the take. */
     private boolean takingParticle;
     /** Whether the links to the recording player were cleared from where this take starts. */
@@ -300,6 +302,7 @@ public final class MobCaptureRecorder
         this.playerModelForms = setup.playerModelForms;
         this.recordSounds = setup.recordSounds;
         this.recordRopes = setup.recordRopes;
+        this.recordOrbs = setup.recordOrbs;
 
         if (this.recordSounds)
         {
@@ -353,6 +356,12 @@ public final class MobCaptureRecorder
         if (film == null || world == null || tick < 0)
         {
             return;
+        }
+
+        /* Orbs are recorded also when mobs are not */
+        if (this.recordsOrbs())
+        {
+            this.orbs.record(this, film, tick);
         }
 
         this.collectSounds(film, tick, world);
@@ -500,7 +509,8 @@ public final class MobCaptureRecorder
 
         for (MobSoundDetector.Heard sound : heard)
         {
-            if (this.recordsRopes() && this.fishing.playsSound(sound.soundId(), sound.x(), sound.y(), sound.z()))
+            if (this.recordsRopes() && this.fishing.playsSound(sound.soundId(), sound.x(), sound.y(), sound.z())
+                || this.recordsOrbs() && this.orbs.playsSound(sound.soundId()))
             {
                 continue;
             }
@@ -610,6 +620,12 @@ public final class MobCaptureRecorder
     public boolean recordsRopes()
     {
         return this.recordRopes != null ? this.recordRopes : BBSSettings.recordingMobCaptureConditions.recordRopes.get();
+    }
+
+    /** Whether the take records its experience orbs: what the overlay chose, else the saved choice. */
+    public boolean recordsOrbs()
+    {
+        return this.recordOrbs != null ? this.recordOrbs : BBSSettings.recordingMobCaptureConditions.recordOrbs.get();
     }
 
     /** A particle packet arrived: it can be of the fish of a bobber of the take. */
@@ -786,8 +802,10 @@ public final class MobCaptureRecorder
         this.playerModelForms = false;
         this.recordSounds = false;
         this.recordRopes = null;
+        this.recordOrbs = null;
         this.leashes.clear();
         this.fishing.clear();
+        this.orbs.clear();
         this.takingParticle = false;
         this.playerMountCleared = false;
         this.soundDetector.stop();

@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "نصف قطر المنطقة (كتل)",
     "bbs.ui.film.mob_capture.record_ropes": "تسجيل الحبال",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "يضيف إلى الفيلم معدِّلات الحبال: المقود للمقاود التي تمسكها أنت والكائنات الملتقطة، وخيط الصيد لرميات اللاعبين المسجلين، دون رمي العوامة الحقيقية مجددًا.",
+    "bbs.ui.film.mob_capture.record_orbs": "تسجيل كرات الخبرة",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "يضيف إعادة تشغيل لكل كرة خبرة تظهر تتبع مسارها، بدلًا من توليدها مجددًا حيث لا يجذبها أحد.",
     "bbs.ui.film.mob_capture.record_sounds": "تسجيل أصوات الكائنات",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "يضيف الأصوات التي تصدرها الكائنات الملتقطة (دون خطوات الأقدام) إلى إعادات تشغيلها كمقاطع صوتية.",
     "bbs.ui.film.mob_capture.refresh": "تحديث قائمة الكيانات",

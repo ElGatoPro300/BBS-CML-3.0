@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "Raio da área (blocos)",
     "bbs.ui.film.mob_capture.record_ropes": "Gravar cordas",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Adiciona ao filme modificadores de corda: Trela para as trelas que você e os mobs capturados seguram, e Linha de pesca para os lançamentos dos jogadores gravados, cuja boia real não volta a ser lançada.",
+    "bbs.ui.film.mob_capture.record_orbs": "Gravar orbes de experiência",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "Adiciona um replay para cada orbe de experiência que aparece, seguindo o seu percurso, em vez de o gerar de novo onde ninguém o atrai.",
     "bbs.ui.film.mob_capture.record_sounds": "Gravar sons dos mobs",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Adiciona aos replays dos mobs capturados os sons que eles fazem (nunca os passos) como clipes de som.",
     "bbs.ui.film.mob_capture.refresh": "Atualizar lista de entidades",

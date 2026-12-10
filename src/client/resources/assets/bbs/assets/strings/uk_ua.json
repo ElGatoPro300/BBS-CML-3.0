@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "Радіус площі (блоки)",
     "bbs.ui.film.mob_capture.record_ropes": "Записувати мотузки",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Додає до фільму модифікатори мотузок: повідець для повідців, які тримаєте ви та захоплені моби, і волосінь для закидань записаних гравців — справжній поплавок удруге не закидається.",
+    "bbs.ui.film.mob_capture.record_orbs": "Записувати сфери досвіду",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "Додає реплей для кожної сфери досвіду, що з'являється, який повторює її шлях, замість того щоб створювати її знову там, де ніхто її не притягує.",
     "bbs.ui.film.mob_capture.record_sounds": "Записувати звуки мобів",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Додає до повторів захоплених мобів звуки, які вони видають (крім кроків), у вигляді звукових кліпів.",
     "bbs.ui.film.mob_capture.refresh": "Оновити список об’єктів",

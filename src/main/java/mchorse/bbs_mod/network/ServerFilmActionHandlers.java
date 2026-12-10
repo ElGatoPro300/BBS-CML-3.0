@@ -52,6 +52,7 @@ final class ServerFilmActionHandlers
         int countdown = buf.readInt();
         boolean recording = buf.readBoolean();
         boolean ropes = buf.readBoolean();
+        boolean orbs = buf.readBoolean();
 
         server.execute(() ->
         {
@@ -76,6 +77,11 @@ final class ServerFilmActionHandlers
                     if (ropes && started != null)
                     {
                         started.showBobbersAsRopes();
+                    }
+
+                    if (orbs && started != null)
+                    {
+                        started.showOrbsAsReplays();
                     }
                 }
             }

@@ -1819,6 +1819,8 @@
     "bbs.ui.film.mob_capture.radius": "Radio del área (bloques)",
     "bbs.ui.film.mob_capture.record_ropes": "Grabar cuerdas",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Añade a la película modificadores de cuerda: Rienda para las riendas que sujetáis tú y los mobs capturados, y Sedal para las cañas de los jugadores grabados, cuyo anzuelo real no se vuelve a lanzar.",
+    "bbs.ui.film.mob_capture.record_orbs": "Grabar orbes de experiencia",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "Añade un replay por cada orbe de experiencia que aparece, siguiendo su recorrido, en lugar de volver a generarlo donde nadie lo atrae.",
     "bbs.ui.film.mob_capture.record_sounds": "Grabar sonidos de mobs",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Añade a sus replays, como clips de sonido, los sonidos que hacen las criaturas capturadas (nunca los pasos).",
     "bbs.ui.film.mob_capture.refresh": "Actualizar lista de entidades",

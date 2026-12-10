@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "Flächenradius (Blöcke)",
     "bbs.ui.film.mob_capture.record_ropes": "Seile aufnehmen",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "Fügt dem Film Seil-Modifikatoren hinzu: Leine für die Leinen, die du und die erfassten Mobs halten, Angelschnur für die Würfe der aufgenommenen Spieler, deren echter Schwimmer nicht erneut ausgeworfen wird.",
+    "bbs.ui.film.mob_capture.record_orbs": "Erfahrungskugeln aufnehmen",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "Fügt für jede erscheinende Erfahrungskugel ein Replay hinzu, das ihrem Weg folgt, statt sie dort neu zu erzeugen, wo niemand sie anzieht.",
     "bbs.ui.film.mob_capture.record_sounds": "Mob-Geräusche aufnehmen",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Fügt die Geräusche der erfassten Mobs (nie Schritte) als Sound-Clips zu ihren Replays hinzu.",
     "bbs.ui.film.mob_capture.refresh": "Entitätsliste aktualisieren",

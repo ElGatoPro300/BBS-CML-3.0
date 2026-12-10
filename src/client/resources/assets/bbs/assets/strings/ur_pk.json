@@ -1815,6 +1815,8 @@
     "bbs.ui.film.mob_capture.radius": "رقبہ کا رداس (بلاک)",
     "bbs.ui.film.mob_capture.record_ropes": "رسیاں ریکارڈ کریں",
     "bbs.ui.film.mob_capture.record_ropes-tooltip": "فلم میں رسی کے موڈیفائر شامل کرتا ہے: آپ اور محفوظ موبز کی لگاموں کے لیے لگام، اور ریکارڈ کھلاڑیوں کی پھینک کے لیے مچھلی کی ڈوری، اصل فلوٹ دوبارہ نہیں پھینکا جاتا۔",
+    "bbs.ui.film.mob_capture.record_orbs": "تجربہ کے گولے ریکارڈ کریں",
+    "bbs.ui.film.mob_capture.record_orbs-tooltip": "ہر ظاہر ہونے والے تجربہ کے گولے کے لیے ایک ری پلے شامل کرتا ہے جو اس کے راستے پر چلتا ہے، بجائے اسے دوبارہ وہاں بنانے کے جہاں کوئی اسے نہیں کھینچتا۔",
     "bbs.ui.film.mob_capture.record_sounds": "مخلوقات کی آوازیں ریکارڈ کریں",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "گرفتہ شدہ موبز کی آوازیں (قدموں کی آواز کے بغیر) ان کے ری پلے میں صوتی کلپس کے طور پر شامل کرتا ہے۔",
     "bbs.ui.film.mob_capture.refresh": "ہستی کی فہرست کو تازہ کریں۔",
