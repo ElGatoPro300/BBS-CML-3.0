@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "مقدار آویزان شدن اضافی وسط، بر حسب بلوک.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "منحنی با چند تکه رسم شود. 0 تابع شکل است.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "نوار تخت دو رنگ، یا خطی باریک.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "پهنای نوار بر حسب بلوک.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "پهنای نوار بر حسب بلوک. خط در 0.025 به پهنای خط بازی است و به همان نسبت پهن‌تر می‌شود.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "تعداد تیک برای جابه‌جایی سر هنگام تغییر بین بازپخش و نقطه.",
     "bbs.ui.forms.editors.modifiers.rules.active": "فعال",
     "bbs.ui.forms.editors.modifiers.rules.add": "افزودن قانون",

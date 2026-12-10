@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Phần giữa võng thêm bao nhiêu, tính bằng khối.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Đường cong được vẽ bằng bao nhiêu đoạn. 0 theo hình dạng.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Một dải dẹt hai màu, hoặc một đường mảnh.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Độ rộng của dải, tính bằng khối.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Độ rộng của dải, tính bằng khối. Đường mảnh rộng như trong game ở 0,025 và tăng theo tỷ lệ.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Số tick để đầu dây di chuyển khi đổi giữa replay và điểm.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Hoạt động",
     "bbs.ui.forms.editors.modifiers.rules.add": "Thêm quy tắc",

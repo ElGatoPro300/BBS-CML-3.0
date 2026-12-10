@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "모양에 더해 가운데가 처지는 정도(블록)입니다.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "곡선을 몇 조각으로 그릴지 정합니다. 0은 모양을 따릅니다.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "두 색의 납작한 리본 또는 가는 선입니다.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "리본의 너비(블록)입니다.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "리본의 너비(블록)입니다. 선은 0.025일 때 게임과 같은 굵기이며 비례해서 굵어집니다.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "리플레이와 지점 사이를 바꿀 때 끝이 이동하는 틱 수입니다.",
     "bbs.ui.forms.editors.modifiers.rules.active": "활성",
     "bbs.ui.forms.editors.modifiers.rules.add": "규칙 추가",

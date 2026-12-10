@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "مقدار تدلي الوسط إضافةً إلى الشكل، بالمكعبات.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "عدد القطع التي يُرسم بها المنحنى. 0 يتبع الشكل.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "شريط مسطح بلونين، أو خط رفيع.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "عرض الشريط بالمكعبات.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "عرض الشريط بالمكعبات. يكون الخط بعرض خط اللعبة عند 0.025 ويزداد بالتناسب.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "عدد التكات لانتقال الطرف عند التبديل بين الإعادة والنقطة.",
     "bbs.ui.forms.editors.modifiers.rules.active": "نشطة",
     "bbs.ui.forms.editors.modifiers.rules.add": "إضافة قاعدة",

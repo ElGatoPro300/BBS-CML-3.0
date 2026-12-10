@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Наскільки середина провисає додатково, у блоках.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Зі скількох відрізків малюється крива. 0 — за формою.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Пласка двоколірна стрічка або тонка лінія.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Ширина стрічки в блоках.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Ширина стрічки в блоках. Лінія має ігрову товщину при 0,025 і зростає пропорційно.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Тіки, за які кінець переходить між повтором і точкою.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Активне",
     "bbs.ui.forms.editors.modifiers.rules.add": "Додати правило",

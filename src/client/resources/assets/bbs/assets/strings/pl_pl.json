@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "O ile środek zwisa dodatkowo, w blokach.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Z ilu odcinków rysowana jest krzywa. 0 zależy od kształtu.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Płaska dwukolorowa wstęga albo cienka linia.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Szerokość wstęgi w blokach.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Szerokość wstęgi w blokach. Linia ma szerokość z gry przy 0,025 i rośnie proporcjonalnie.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Ticki, w których koniec przechodzi między powtórką a punktem.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Aktywna",
     "bbs.ui.forms.editors.modifiers.rules.add": "Dodaj regułę",

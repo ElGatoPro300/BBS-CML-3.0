@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Насколько середина провисает дополнительно, в блоках.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Из скольких отрезков рисуется кривая. 0 — по форме.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Плоская двухцветная лента или тонкая линия.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Ширина ленты в блоках.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Ширина ленты в блоках. Линия имеет игровую толщину при 0,025 и растёт пропорционально.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Тики, за которые конец переходит между повтором и точкой.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Активно",
     "bbs.ui.forms.editors.modifiers.rules.add": "Добавить правило",

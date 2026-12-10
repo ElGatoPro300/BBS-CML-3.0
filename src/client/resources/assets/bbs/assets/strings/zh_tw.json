@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "中段在形狀之外額外下垂的量（方塊）。",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "曲線由多少段繪製。0 表示隨形狀決定。",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "雙色扁平繩帶，或一條細線。",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "繩帶寬度（方塊）。",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "繩帶寬度（方塊）。細線在 0.025 時與遊戲中一樣粗，並按比例加粗。",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "目標在重播與點之間切換時，繩端移動所需的刻數。",
     "bbs.ui.forms.editors.modifiers.rules.active": "啟用",
     "bbs.ui.forms.editors.modifiers.rules.add": "新增規則",

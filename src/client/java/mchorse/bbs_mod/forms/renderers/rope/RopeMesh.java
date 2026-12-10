@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.rope;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
+import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
 
@@ -26,7 +27,8 @@ import org.lwjgl.opengl.GL11;
 /**
  * Builds and draws one rope between two points that are already resolved. The ribbon is the one of
  * the game's lead (two crossed passes of a strip, its colors alternating by segment); the thread is
- * a strip turned to the camera and kept as wide on screen as the line of the game's fishing rod.
+ * a strip turned to the camera, as wide on screen as the line of the game's fishing rod at the default
+ * thickness and growing with it.
  */
 final class RopeMesh
 {
@@ -187,7 +189,9 @@ final class RopeMesh
     {
         int segments = points.length / 3 - 1;
         int color = tinted(settings.color(), settings.opacity(), space.tint);
-        float pixel = space.fov > 0F ? threadSpread(space.fov) : 0F;
+        /* A thread has no width in blocks: the thickness scales the width it has by default */
+        float scale = settings.thickness() / RopeModifier.DEFAULT_THICKNESS;
+        float pixel = space.fov > 0F ? threadSpread(space.fov) * scale : 0F;
         Vector3f point = new Vector3f();
         Vector3f along = new Vector3f();
         Vector3f view = new Vector3f();
@@ -214,7 +218,7 @@ final class RopeMesh
                 view.set(0F, 0F, 1F);
             }
 
-            float width = pixel > 0F ? point.length() * pixel : PREVIEW_THREAD;
+            float width = space.fov > 0F ? point.length() * pixel : PREVIEW_THREAD * scale;
             Vector3f side = along.cross(view, new Vector3f());
 
             if (side.lengthSquared() < 1.0E-12F)

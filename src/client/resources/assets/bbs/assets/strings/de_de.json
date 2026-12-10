@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Wie weit die Mitte zusätzlich durchhängt, in Blöcken.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Aus wie vielen Stücken die Kurve besteht. 0 folgt der Form.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Ein flaches zweifarbiges Band oder eine dünne Linie.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Breite des Bandes in Blöcken.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Breite des Bandes in Blöcken. Die Linie hat bei 0,025 die Breite des Spiels und wächst proportional.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Ticks, die das Ende beim Wechsel zwischen Replay und Punkt braucht.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Aktiv",
     "bbs.ui.forms.editors.modifiers.rules.add": "Regel hinzufügen",

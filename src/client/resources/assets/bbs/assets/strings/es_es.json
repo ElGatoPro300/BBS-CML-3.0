@@ -2793,7 +2793,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Cuánto cuelga el centro además de la forma, en bloques.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Con cuántos tramos se dibuja la curva. 0 sigue a la forma elegida.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Una cinta plana con dos colores, o una línea fina.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Anchura de la cinta, en bloques.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Anchura de la cinta, en bloques. La línea tiene el ancho del juego con 0,025 y crece en proporción.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Ticks que tarda el extremo en moverse al cambiar entre replay y punto.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Activa",
     "bbs.ui.forms.editors.modifiers.rules.add": "Añadir regla",

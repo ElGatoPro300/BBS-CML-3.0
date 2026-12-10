@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Affaissement ajouté au milieu, en blocs.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "En combien de tronçons la courbe est dessinée. 0 suit la forme.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Un ruban plat à deux couleurs, ou une ligne fine.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Largeur du ruban, en blocs.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Largeur du ruban, en blocs. La ligne a la largeur du jeu à 0,025 et grandit en proportion.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Ticks que met l'extrémité à passer du replay au point.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Active",
     "bbs.ui.forms.editors.modifiers.rules.add": "Ajouter une règle",

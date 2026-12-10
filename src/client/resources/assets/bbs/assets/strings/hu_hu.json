@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Mennyivel lóg be még a közepe, blokkban.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Hány darabból rajzolódik a görbe. 0 az alakot követi.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Lapos, kétszínű szalag vagy vékony vonal.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "A szalag szélessége blokkban.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "A szalag szélessége blokkban. A vonal 0,025-nél a játékbeli vastagságú, és arányosan nő.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Ennyi tick alatt vált a vég visszajátszás és pont között.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Aktív",
     "bbs.ui.forms.editors.modifiers.rules.add": "Szabály hozzáadása",

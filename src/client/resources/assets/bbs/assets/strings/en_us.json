@@ -2793,7 +2793,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "How far the middle hangs on top of the shape, in blocks.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "How many pieces the curve is drawn with. 0 follows the shape.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "A flat ribbon with two colors, or a thin line.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "How wide the ribbon is, in blocks.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "How wide the ribbon is, in blocks. A line has the game's width at 0.025 and grows in proportion.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Ticks the end takes to move when the destination changes between replay and point.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Active",
     "bbs.ui.forms.editors.modifiers.rules.add": "Add rule",

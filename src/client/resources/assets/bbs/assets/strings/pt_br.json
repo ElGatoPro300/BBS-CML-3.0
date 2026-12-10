@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Quanto o meio pende além do formato, em blocos.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Em quantos trechos a curva é desenhada. 0 segue o formato.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Uma fita plana com duas cores, ou uma linha fina.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Largura da fita, em blocos.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Largura da fita, em blocos. A linha tem a largura do jogo em 0,025 e cresce na mesma proporção.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Ticks que a ponta leva para mudar entre replay e ponto.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Ativa",
     "bbs.ui.forms.editors.modifiers.rules.add": "Adicionar regra",

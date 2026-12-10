@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "כמה האמצע שוקע בנוסף לצורה, בבלוקים.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "מכמה חלקים מצוירת העקומה. 0 לפי הצורה.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "סרט שטוח בשני צבעים, או קו דק.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "רוחב הסרט, בבלוקים.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "רוחב הסרט בבלוקים. לקו יש את רוחב המשחק ב-0.025 והוא גדל באופן יחסי.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "טיקים שלוקח לקצה לעבור בין שידור חוזר לנקודה.",
     "bbs.ui.forms.editors.modifiers.rules.active": "פעיל",
     "bbs.ui.forms.editors.modifiers.rules.add": "הוספת כלל",

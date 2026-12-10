@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Ortanın əlavə nə qədər sallandığı, bloklarla.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Əyrinin neçə hissə ilə çəkildiyi. 0 formaya uyğundur.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "İki rəngli yastı lent və ya nazik xətt.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Lentin eni, bloklarla.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Lentin blokla eni. Xətt 0,025 dəyərində oyundakı qalınlıqdadır və mütənasib böyüyür.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Təkrar və nöqtə arasında keçiddə ucun tələb etdiyi tiklər.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Aktiv",
     "bbs.ui.forms.editors.modifiers.rules.add": "Qayda əlavə et",

@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "درمیان کتنا مزید لٹکے، بلاکس میں۔",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "خم کتنے ٹکڑوں میں بنے۔ 0 شکل کے مطابق ہے۔",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "دو رنگوں والا چپٹا ربن، یا ایک باریک لکیر۔",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "ربن کی چوڑائی، بلاکس میں۔",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "ربن کی چوڑائی بلاکس میں۔ لکیر 0.025 پر کھیل جتنی موٹی ہوتی ہے اور اسی تناسب سے بڑھتی ہے۔",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "ری پلے اور نقطے کے درمیان بدلتے وقت سرے کے ٹکس۔",
     "bbs.ui.forms.editors.modifiers.rules.active": "فعال",
     "bbs.ui.forms.editors.modifiers.rules.add": "قاعدہ شامل کریں",

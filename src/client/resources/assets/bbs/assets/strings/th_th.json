@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "ช่วงกลางหย่อนเพิ่มเท่าใด หน่วยเป็นบล็อก",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "จำนวนช่วงที่ใช้วาดเส้นโค้ง 0 จะตามรูปทรง",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "ริบบิ้นแบนสองสี หรือเส้นบาง",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "ความกว้างของริบบิ้น หน่วยเป็นบล็อก",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "ความกว้างของริบบิ้นเป็นบล็อก เส้นมีความหนาเท่าในเกมที่ 0.025 และหนาขึ้นตามสัดส่วน",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "จำนวนติ๊กที่ปลายใช้เลื่อนเมื่อสลับระหว่างรีเพลย์กับจุด",
     "bbs.ui.forms.editors.modifiers.rules.active": "ทำงาน",
     "bbs.ui.forms.editors.modifiers.rules.add": "เพิ่มกฎ",

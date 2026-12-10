@@ -2789,7 +2789,7 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.sag": "Seberapa jauh bagian tengah menggantung tambahan, dalam blok.",
     "bbs.ui.forms.editors.modifiers.rope.tip.segments": "Berapa potongan untuk menggambar kurva. 0 mengikuti bentuk.",
     "bbs.ui.forms.editors.modifiers.rope.tip.style": "Pita pipih dua warna, atau garis tipis.",
-    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Lebar pita dalam blok.",
+    "bbs.ui.forms.editors.modifiers.rope.tip.thickness": "Lebar pita dalam blok. Garis selebar di game pada 0,025 dan membesar secara sebanding.",
     "bbs.ui.forms.editors.modifiers.rope.tip.transition": "Tick yang dibutuhkan ujung saat berganti antara replay dan titik.",
     "bbs.ui.forms.editors.modifiers.rules.active": "Aktif",
     "bbs.ui.forms.editors.modifiers.rules.add": "Tambah aturan",
