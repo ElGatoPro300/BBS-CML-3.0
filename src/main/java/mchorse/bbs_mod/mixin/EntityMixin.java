@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin;
 
 import mchorse.bbs_mod.entity.IEntityFormProvider;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.morphing.IMorphProvider;
 import mchorse.bbs_mod.morphing.Morph;
@@ -14,6 +15,7 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.World;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -25,6 +27,16 @@ import java.util.List;
 @Mixin(Entity.class)
 public class EntityMixin
 {
+    /**
+     * A custom hitbox makes its entity solid, except on a mob form: there it only gives the size, and the
+     * entity is walked through and pushed like any mob.
+     */
+    @Unique
+    private static boolean bbs$isSolid(Form form)
+    {
+        return form != null && form.hitbox.get() && !(form instanceof MobForm);
+    }
+
     @Inject(method = "getEyeHeight", at = @At("HEAD"), cancellable = true)
     public void getEyeHeight(EntityPose pose, CallbackInfoReturnable<Float> info)
     {
@@ -66,7 +78,7 @@ public class EntityMixin
         {
             Form form = provider.getMorph().getForm();
 
-            if (form != null && form.hitbox.get())
+            if (bbs$isSolid(form))
             {
                 info.setReturnValue(true);
             }
@@ -75,7 +87,7 @@ public class EntityMixin
         {
             Form form = provider.getForm();
 
-            if (form != null && form.hitbox.get())
+            if (bbs$isSolid(form))
             {
                 info.setReturnValue(true);
             }
@@ -89,7 +101,7 @@ public class EntityMixin
         {
             Form form = provider.getMorph().getForm();
 
-            if (form != null && form.hitbox.get())
+            if (bbs$isSolid(form))
             {
                 info.setReturnValue(false);
             }
@@ -98,7 +110,7 @@ public class EntityMixin
         {
             Form form = provider.getForm();
 
-            if (form != null && form.hitbox.get())
+            if (bbs$isSolid(form))
             {
                 info.setReturnValue(false);
             }
