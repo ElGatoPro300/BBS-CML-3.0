@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
+import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
@@ -19,11 +20,8 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.player.PlayerEntity;
 
 public class UIGeneralFormPanel extends UIFormPanel
 {
@@ -243,13 +241,7 @@ public class UIGeneralFormPanel extends UIFormPanel
             else if (entity instanceof ZombieEntity zombie) zombie.setBaby(mobForm.mobBaby.get());
         }
 
-        EntityDimensions dimensions = entity.getDimensions(EntityPose.STANDING);
-        float sneak = entity instanceof PlayerEntity ? entity.getDimensions(EntityPose.CROUCHING).height() / dimensions.height() : 1F;
-
-        this.form.hitboxWidth.set(dimensions.width());
-        this.form.hitboxHeight.set(dimensions.height());
-        this.form.hitboxSneakMultiplier.set(sneak);
-        this.form.hitboxEyeHeight.set(dimensions.eyeHeight() / dimensions.height());
+        MobSizes.fitHitbox(mobForm, entity);
 
         this.hitboxWidth.setValue(this.form.hitboxWidth.get());
         this.hitboxHeight.setValue(this.form.hitboxHeight.get());

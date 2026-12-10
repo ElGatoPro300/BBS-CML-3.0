@@ -136,7 +136,8 @@
         "ShulkerBoxBlockEntityAccessor",
         "LivingEntityLeaningAccessor",
         "WolfCollarInvoker",
-        "CatCollarInvoker"
+        "CatCollarInvoker",
+        "EntityShadowInvoker"
     ],
     "injectors": {
         "defaultRequire": 1

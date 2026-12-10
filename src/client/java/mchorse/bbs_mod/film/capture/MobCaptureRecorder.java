@@ -12,6 +12,7 @@ import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobSizes;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -194,6 +195,14 @@ public final class MobCaptureRecorder
         BaseValue.edit(film.replays, (replays) ->
         {
             Replay replay = replays.addReplay();
+
+            /* A captured mob takes the hitbox and the shadow it had in the world */
+            if (form instanceof MobForm mobForm)
+            {
+                MobSizes.fitHitbox(mobForm, target);
+                mobForm.hitbox.set(true);
+                replay.shadowSize.set(MobSizes.shadowRadius(target));
+            }
 
             replay.form.set(form);
             replay.label.set(label(target));
