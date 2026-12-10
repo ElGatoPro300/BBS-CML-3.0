@@ -126,6 +126,7 @@ public class UIKeys
     public static final IKey ACTIONS_FORM_TRIGGER_PICK = L10n.lang("bbs.ui.actions.form_trigger.pick");
     public static final IKey ACTIONS_FREQUENCY = L10n.lang("bbs.ui.actions.frequency");
     public static final IKey ACTIONS_CAPTURED_SPAWNS = L10n.lang("bbs.ui.actions.captured_spawns");
+    public static final IKey ACTIONS_CAPTURED_SPAWNS_TOOLTIP = L10n.lang("bbs.ui.actions.captured_spawns-tooltip");
     public static final IKey ACTIONS_CAPTURED_SOUNDS = L10n.lang("bbs.ui.actions.captured_sounds");
     public static final IKey ACTIONS_CAPTURED_SOUNDS_TOOLTIP = L10n.lang("bbs.ui.actions.captured_sounds-tooltip");
     public static final IKey ACTIONS_MUTE_DAMAGE_SOUND = L10n.lang("bbs.ui.actions.mute_damage_sound");

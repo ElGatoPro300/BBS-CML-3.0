@@ -65,6 +65,7 @@ public abstract class UIActionClip <T extends ActionClip> extends UIClip<T>
 
         this.capturedSpawns = new UIToggle(UIKeys.ACTIONS_CAPTURED_SPAWNS, value -> this.editor.editMultiple(this.clip.capturedSpawns, field -> field.set(value.getValue())));
         this.capturedSounds = new UIToggle(this.hurts() ? UIKeys.ACTIONS_MUTE_DAMAGE_SOUND : UIKeys.ACTIONS_CAPTURED_SOUNDS, value -> this.editor.editMultiple(this.clip.capturedSounds, field -> field.set(value.getValue())));
+        this.capturedSpawns.tooltip(UIKeys.ACTIONS_CAPTURED_SPAWNS_TOOLTIP);
         /* The clips that hurt set their own */
         this.capturedSounds.tooltip(UIKeys.ACTIONS_CAPTURED_SOUNDS_TOOLTIP);
         this.consumed = new UIElement();
