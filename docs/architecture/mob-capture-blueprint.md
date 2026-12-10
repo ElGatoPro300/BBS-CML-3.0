@@ -302,6 +302,9 @@ so the user chooses on each take whether the captured entities are recorded with
 
 ## 11. Leash modifier (phases LS0–LS5), reworked
 
+> **Superseded** by [rope-modifiers-blueprint.md](rope-modifiers-blueprint.md) (LS0 written, two
+> modifiers: Leash and Fishing line). The text below is the earlier design.
+
 Requested by the developer for after the capture. A *leash* here is the lead of the game. The
 architecture notes already list a future Leash
 ([bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md), *Component

@@ -1,0 +1,220 @@
+# Rope modifiers blueprint: Leash and Fishing line (LS0)
+
+> **Status:** LS0 written, no code yet. Decisions signed off in conversation (2026-12-10). One open
+> question in section 12. Follows [how-to-modifier.md](how-to-modifier.md). Replaces section 11 of
+> [mob-capture-blueprint.md](mob-capture-blueprint.md).
+
+## 1. What is built
+
+Two modifiers that draw ropes from a form to a destination, over **one shared implementation**
+(curve, style, anchors, destination, drawing):
+
+| | **Leash** | **Fishing line** |
+|---|---|---|
+| Default curve | Leash | Fishing |
+| Default style | Ribbon | Thread |
+| Bobbers at the ends | no | yes |
+| Fishing particles | no | yes |
+
+The modifier lives on the form of whoever **holds** the rope (the leash holder, the one who
+fishes). 3.0 only; 2.2 has no such feature.
+
+## 2. What the game does (read from the 1.21.1 jar)
+
+### 2.1 Leash
+
+- Drawn by `EntityRenderer.renderLeash`: a ribbon of **24 segments**, width **0.025**, two browns
+  alternating, light blended between the two ends.
+- Curve, with `f` from 0 to 1 and `d` the vector from one end to the other: `x = d.x * f`,
+  `z = d.z * f`, `y = d.y > 0 ? d.y * f * f : d.y - d.y * (1 - f) * (1 - f)`. **With both ends at the
+  same height it is a straight line.**
+- Both ends are entity position plus an offset turned with the body, never a bone:
+  - holder: `Entity.getLeashPos` (default 70% of the eye height; merchants and the wandering
+    trader: height - 1, 0.2 forward; the leash knot has its own);
+  - leashed: `Entity.getLeashOffset` (default eye height and `0.4 * width` forward; golems, wolf,
+    pig, llama, bee, boat, camel and others override it).
+- Player as holder, from the feet, turned with the body yaw:
+
+| Posture | Side (main arm) | Height | Forward |
+|---|---|---|---|
+| Standing | 0.22 | hitbox height - 1 | 0.07 |
+| Sneaking | 0.22 | hitbox height - 1 | -0.2 |
+| Swimming or gliding | 0.22 | turned with yaw and pitch (gliding and riptide also with the roll) | |
+
+- The local player in first person uses a point computed from the camera.
+- Players cannot be leashed in vanilla.
+
+### 2.2 Fishing line
+
+- `FishingBobberEntityRenderer`: a **1 px black line strip** of **16 segments**; the bobber is a
+  camera-facing textured quad scaled by 0.5.
+- Curve: `x = d.x * f`, `z = d.z * f`, `y = d.y * (f * f + f) * 0.5 + 0.25`, starting at the bobber.
+- Holder end in third person (the rod tip): `0.35` to the side, `0.8` forward, `0.45` below the
+  eyes, `-0.1875` more while sneaking; the swing of the arm only moves it in first person.
+- Particles come from the server logic of the bobber (`bubble` and `fishing` while a fish
+  approaches, `splash` and `bubble` on the bite). The `bubble` particle dies outside water.
+
+## 3. Shared model
+
+### 3.1 Curve and style
+
+Two independent options, each modifier only changes the defaults:
+
+- **Curve:** Leash, Fishing, Straight. **Extra sag** (0 by default) adds a parabola on top of any of
+  them, so a level rope can hang.
+- **Style:** Ribbon (thickness, two alternating colors) or Thread (1 px line, one color). Segment
+  count is a parameter with the vanilla value as default. Optional texture.
+
+No physics: the shape depends only on the two ends and the parameters.
+
+### 3.2 Origins
+
+A bone tree of the base form, **limb scope**, multiple selection: one rope per selected bone, none
+selected means one rope from the base. **One start transform** is shared by all ropes.
+
+**Anchor** of the origin:
+
+| Anchor | Point | Default for |
+|---|---|---|
+| **Vanilla** | Base transform plus the game offset (`getLeashPos`, or the rod tip) | mob forms |
+| **Hand** | The item bone the model declares (`items_main`), follows the animation | model forms that declare it |
+| **Bones** | The selected bones | when bones are selected |
+
+A model without a declared hand falls back to Vanilla.
+
+### 3.3 Destination
+
+One destination for all the ropes of the modifier:
+
+- **Entity:** a replay chosen like the Array "object" field (replay uid, `UIReplayPicker`), with an
+  optional bone and transform. Anchor Vanilla (`getLeashOffset` for a mob form) or bone. A player
+  has no vanilla leashed point: the default is the **base of the neck**.
+- **Point** (called "Block" in the earlier design): x, y, z, with an animatable **Relative** toggle.
+  Off: a fixed world position. On: an offset from the base transform of the holder.
+
+A destination that is hidden or deleted hides the rope. The rope never breaks by distance; the
+author turns the modifier off.
+
+### 3.4 Vanilla offsets and postures
+
+The mob form already draws a real entity. The offsets are **asked to that entity while its posture
+is applied** (inside `MobAnimationRenderScope`, so sneaking, swimming and baby count), not copied
+into a table, so modded mobs work. The game derives them from the hitbox of the current posture.
+Known limits: the camel also uses the timers of its sitting animation; a sitting wolf or cat does
+not change its hitbox, as in vanilla. Model forms have no entity: the player formula over the base
+transform, scaled with the model.
+
+## 4. Fishing line extras
+
+- **Bobbers:** one toggle for the **origin** end and one for the **destination** end, each applied
+  to all the ropes (a shared destination draws one bobber). Texture (vanilla by default), size and
+  offset. With an Entity destination the bobber sits on its anchor.
+- **Particles:** a track with three states, **none**, **approaching**, **bite**. The particle of each
+  state is a `ParticleSettings` (id plus arguments, the same value the vanilla particle form uses),
+  so block, item and dust particles with their own ids work. Emitted at the destination bobber,
+  only while the film plays (same rule as the sound clips: a parked playhead does not repeat), once
+  per tick. Not reproducible exactly when scrubbing.
+
+## 5. Authoring contract
+
+- **Ids:** `bbs:leash`, `bbs:fishing_line`. **UI category:** Generate.
+- **Capability:** a new `IRopeModifier` that collects into a per-form rope table (like the outline
+  table); no `instanceof` in walks or renderers.
+- **Scopes:** FORM (base) and LIMB (origin bones). No REPLAY or CLIP.
+  `supportsClipModifiers()` is false.
+- **Compatible forms:** all.
+- **Generators:** each copy of an Array or a Trail draws its own rope (to be confirmed in LS2: the
+  destination must be resolved per copy, and the time of a Trail copy).
+- **Keyframed:** enabled (package row, hold), curve, style, anchor modes, destination mode, point
+  x/y/z and Relative, sag, thickness, colors; in Fishing line also bobber toggles and particle
+  state. The destination replay and the bones are structural (not keyed).
+- **Variables:** the numeric parameters (sag, thickness, point, offsets) and colors; no instance
+  variables. Every animatable id needs its variable or a declared exemption
+  (`ModifierTypeContractCheck`).
+- **Envelope:** honoured for the opacity of the rope.
+- **Compatibility:** a film without these modifiers does not change.
+- **Panel rules:** a tip on every option, foldable sections, one action one undo step, strings in
+  the 22 languages.
+
+### Panel sections
+
+| Section | Controls |
+|---|---|
+| Destination | Mode (Entity / Point), replay, bone, offset, x/y/z, Relative, "Use the block I look at" |
+| Origins | Bone tree, anchor, start transform |
+| Rope | Curve, style, extra sag, thickness, segments |
+| Look | Colors, texture, knot at the end (Leash) |
+| Bobbers (Fishing line) | Origin and destination toggles, texture, size, offset |
+| Particles (Fishing line) | State, particle and arguments per state |
+
+## 6. Drawing
+
+- Pure geometry (curve points) in `src/main`, no game imports, with a plain-Java check.
+- Client renderer: the rope is built after the form is drawn, from the rope table of the frame.
+  The two ends are resolved in the space of the film (the destination is another entity), then
+  brought into the space of the form. Parameters come from a context object, no static state.
+- Must be checked with and without a shader pack, in the shadow pass, in the form editor preview
+  (no film: an Entity destination draws nothing and a Point is taken as relative) and in video
+  export.
+
+## 7. Render layers
+
+The ropes and bobbers are **elements produced by the modifier**: they belong to its included render
+layers (D-RL6 of [render-layers-blueprint.md](render-layers-blueprint.md)), so glint and color
+modifiers of the same layer can reach them. Both types get the section. Teaching glint and color to
+paint these elements is its own phase (RP6).
+
+## 8. Capture
+
+Captured modifiers use the **Vanilla** anchor on both ends, also on model forms, so the film looks
+like the game did.
+
+- **Leash (mob capture):** option **Record leashes** in the Conditions tab, **on** by default. Each
+  tick the holder of every captured entity is read and only attach and detach changes are written:
+  a Leash modifier on the holder's replay, destination the leashed replay. A leash tied to a fence
+  (the holder is not a replay) goes on the **mob**'s form with a **Point** destination at the knot.
+- **Fishing line:** recorded whenever a player is recorded (also outside the mob capture): a
+  Fishing line on the player's replay, destination a Point following the bobber (x/y/z keyframes),
+  disabled when the rod is reeled in; the bite state of the bobber drives the particle track. The
+  approaching particles are sent by the server, so detecting that state is to be checked in the
+  phase.
+
+## 9. Phases
+
+| Phase | Scope | Difficulty and reasoning |
+|---|---|---|
+| **LS0** | This blueprint | ✅ |
+| **RP1** | Shared domain: curve geometry, rope data and table, `IRopeModifier`, the Leash type registered, plain-Java check | **Medium-high** · reasoning high. Pure maths and registration. |
+| **RP2** | Drawing: ribbon and thread on all form types, anchors (vanilla, hand, bones), destinations, with and without shaders | **Very high** · reasoning high to max. The riskiest phase. |
+| **RP3** | Leash inspector, tracks and strings | **Medium** · reasoning medium. |
+| **RP4** | Leash capture ("Record leashes") | **High** · reasoning high. |
+| **RP5a** | Fishing line type and bobbers | **Medium** · reasoning medium. Reuses RP1 to RP3. |
+| **RP5b** | Fishing particles | **Medium-high** · reasoning high. |
+| **RP5c** | Fishing line capture | **High** · reasoning high. |
+| **RP6** | Render layers for ropes and bobbers (glint, color) | **High** · reasoning high. |
+| **RP7** | Polish found in use | **Medium** · reasoning medium. |
+
+The Leash is usable after RP4.
+
+## 10. Reuse
+
+- Destination field: `ArrayModifier.objectReplay` / `objectMode` / `objectMember`,
+  `UIReplayPicker`, `FilmObjectOffsets` (limb resolving).
+- Particle value: `ParticleSettings`; emission: `VanillaParticleFormRenderer`.
+- Per-form table pattern: `OutlineTable` / `IOutlineModifier`.
+- Entity of a mob form: `MobFormRenderer.getRenderEntity()`.
+- Parked playhead rule: `SoundActionClip.noteClientFilmTick`.
+
+## 11. Risks
+
+- Soft transparency and shader packs for the new geometry.
+- World positions inside a form render (film transforms, groups, anchors, mounts).
+- Replays are referenced by uid, so reordering keeps the destination.
+- The first person view uses third person points.
+
+## 12. Open question
+
+An actor replay that fishes already gets a `ProjectileActionClip` that casts a **real bobber** on
+playback, and the game draws its own line. With the captured Fishing line both would show.
+Recommendation: keep the action clip (it has the gameplay result) and add the captured modifier
+**disabled** on actor replays, enabled on the others. To be decided before RP5c.
