@@ -1813,6 +1813,8 @@
     "bbs.ui.film.mob_capture.players": "Захоплення гравців",
     "bbs.ui.film.mob_capture.players-tooltip": "Включіть інших гравців у автозахоплення мобу. Програвач і актори фільму все ще ігноруються.",
     "bbs.ui.film.mob_capture.radius": "Радіус площі (блоки)",
+    "bbs.ui.film.mob_capture.record_leashes": "Записувати повідці",
+    "bbs.ui.film.mob_capture.record_leashes-tooltip": "Додає до фільму модифікатори повідця для повідців, які тримаєте ви та захоплені моби, і захоплює мобів на іншому кінці.",
     "bbs.ui.film.mob_capture.record_sounds": "Записувати звуки мобів",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Додає до повторів захоплених мобів звуки, які вони видають (крім кроків), у вигляді звукових кліпів.",
     "bbs.ui.film.mob_capture.refresh": "Оновити список об’єктів",

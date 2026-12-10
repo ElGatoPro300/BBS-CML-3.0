@@ -1813,6 +1813,8 @@
     "bbs.ui.film.mob_capture.players": "کھلاڑیوں کو پکڑو",
     "bbs.ui.film.mob_capture.players-tooltip": "دوسرے کھلاڑیوں کو موب آٹو کیپچر میں شامل کریں۔ ریکارڈنگ پلیئر اور فلمی اداکاروں کو ابھی تک نظر انداز کیا جاتا ہے۔",
     "bbs.ui.film.mob_capture.radius": "رقبہ کا رداس (بلاک)",
+    "bbs.ui.film.mob_capture.record_leashes": "لگامیں ریکارڈ کریں",
+    "bbs.ui.film.mob_capture.record_leashes-tooltip": "آپ اور محفوظ کیے گئے موبز کی تھامی ہوئی لگاموں کے لیے فلم میں لگام کے موڈیفائر شامل کرتا ہے، اور دوسرے سرے کے موبز بھی محفوظ کرتا ہے۔",
     "bbs.ui.film.mob_capture.record_sounds": "مخلوقات کی آوازیں ریکارڈ کریں",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "گرفتہ شدہ موبز کی آوازیں (قدموں کی آواز کے بغیر) ان کے ری پلے میں صوتی کلپس کے طور پر شامل کرتا ہے۔",
     "bbs.ui.film.mob_capture.refresh": "ہستی کی فہرست کو تازہ کریں۔",

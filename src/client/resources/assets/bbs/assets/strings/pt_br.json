@@ -1813,6 +1813,8 @@
     "bbs.ui.film.mob_capture.players": "Capturar jogadores",
     "bbs.ui.film.mob_capture.players-tooltip": "Incluir outros jogadores na captura automática de mob. O toca-discos e os atores de cinema ainda são ignorados.",
     "bbs.ui.film.mob_capture.radius": "Raio da área (blocos)",
+    "bbs.ui.film.mob_capture.record_leashes": "Gravar guias",
+    "bbs.ui.film.mob_capture.record_leashes-tooltip": "Adiciona ao filme modificadores Guia para as guias que você e os mobs capturados seguram, e captura os mobs da outra ponta.",
     "bbs.ui.film.mob_capture.record_sounds": "Gravar sons dos mobs",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Adiciona aos replays dos mobs capturados os sons que eles fazem (nunca os passos) como clipes de som.",
     "bbs.ui.film.mob_capture.refresh": "Atualizar lista de entidades",

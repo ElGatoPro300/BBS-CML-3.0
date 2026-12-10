@@ -5,6 +5,7 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -132,7 +133,7 @@ final class RopeAnchors
 
         if (points.isEmpty())
         {
-            points.add(anchor == RopeAnchor.BONES ? new Vector3f() : holderPoint(form, entity, settings.hand(), transition));
+            points.add(anchor == RopeAnchor.BONES ? new Vector3f() : holderPoint(form, entity, settings.hand(), anchor == RopeAnchor.VANILLA, transition));
         }
 
         points.forEach((point) -> point.add(settings.originX(), settings.originY(), settings.originZ()));
@@ -205,8 +206,11 @@ final class RopeAnchors
         return stack.peek().getPositionMatrix().getTranslation(new Vector3f());
     }
 
-    /** The point of the game for the one who holds a lead, from the base of the form. */
-    private static Vector3f holderPoint(Form form, IEntity entity, RopeHand hand, float transition)
+    /**
+     * The point of the game for the one who holds a lead, from the base of the form. With the Vanilla anchor an anchor
+     * form is a player too: it is what a recorded player without a form gets to hold its leads.
+     */
+    private static Vector3f holderPoint(Form form, IEntity entity, RopeHand hand, boolean vanilla, float transition)
     {
         if (form instanceof MobForm mobForm && FormUtilsClient.getRenderer(mobForm) instanceof MobFormRenderer renderer)
         {
@@ -230,7 +234,7 @@ final class RopeAnchors
             }
         }
 
-        if (!(form instanceof ModelForm) || entity == null)
+        if (entity == null || !(form instanceof ModelForm || vanilla && form instanceof AnchorForm))
         {
             return new Vector3f();
         }

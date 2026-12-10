@@ -1817,6 +1817,8 @@
     "bbs.ui.film.mob_capture.players": "Capturar jugadores",
     "bbs.ui.film.mob_capture.players-tooltip": "Incluye otros jugadores en la autocaptura de mobs. El jugador que graba y los actores del film se siguen ignorando.",
     "bbs.ui.film.mob_capture.radius": "Radio del área (bloques)",
+    "bbs.ui.film.mob_capture.record_leashes": "Grabar riendas",
+    "bbs.ui.film.mob_capture.record_leashes-tooltip": "Añade a la película modificadores Rienda para las riendas que sujetáis tú y los mobs capturados, y captura los mobs del otro extremo.",
     "bbs.ui.film.mob_capture.record_sounds": "Grabar sonidos de mobs",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Añade a sus replays, como clips de sonido, los sonidos que hacen las criaturas capturadas (nunca los pasos).",
     "bbs.ui.film.mob_capture.refresh": "Actualizar lista de entidades",

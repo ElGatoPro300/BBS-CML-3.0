@@ -1,10 +1,18 @@
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
+import mchorse.bbs_mod.forms.forms.AnchorForm;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
+import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
 import mchorse.bbs_mod.modifiers.rope.RopeBlend;
 import mchorse.bbs_mod.modifiers.rope.RopeCurve;
 import mchorse.bbs_mod.modifiers.rope.RopeDestination;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
 import java.util.function.Function;
 
@@ -70,12 +78,49 @@ public final class RopeCheck
         expect("until it is done", RopeBlend.progress(mode, 20F, 4F) == 1F);
         expect("no blend when it takes no time", RopeBlend.progress(mode, 10F, 0F) == 1F);
 
+        capture();
+
         if (failures > 0)
         {
             throw new IllegalStateException(failures + " check(s) failed");
         }
 
         System.out.println("RopeCheck passed");
+    }
+
+    /** What a take writes for a lead: the modifier, found again, and the track that switches it. */
+    private static void capture()
+    {
+        /* A form reads this setting, which no game has registered here */
+        BBSSettings.recordingTransformOverlays = new ValueInt("recording_transform_overlays", 0);
+
+        AnchorForm form = new AnchorForm();
+        LeashModifier made = RopeCaptureWriter.addToReplay(form, "mob");
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+
+        expect("a captured leash is found again", RopeCaptureWriter.findToReplay(form, "mob") == made);
+        expect("and not for another replay", RopeCaptureWriter.findToReplay(form, "other") == null);
+        expect("it uses the points of the game",
+            RopeAnchor.at(made.originAnchor.get()) == RopeAnchor.VANILLA && RopeAnchor.at(made.destinationAnchor.get()) == RopeAnchor.VANILLA);
+
+        LeashModifier knot = RopeCaptureWriter.addToPoint(form, 10.5D, 64D, -3.5D, 0F, 0.25F, 0.5F);
+
+        expect("a knot is found by its point", RopeCaptureWriter.findToPoint(form, 10.5D, 64D, -3.5D) == knot);
+        expect("another knot is another leash", RopeCaptureWriter.findToPoint(form, 12.5D, 64D, -3.5D) == null);
+        expect("both leashes are on the form", form.modifiers.size() == 2);
+
+        RopeCaptureWriter.turn(maps, made, 0F, false);
+        RopeCaptureWriter.turn(maps, made, 20F, true);
+        RopeCaptureWriter.turn(maps, made, 40F, false);
+
+        expect("off before the lead", !on(maps, made, 10F));
+        expect("on while it holds", on(maps, made, 20F) && on(maps, made, 39F));
+        expect("off once it lets go", !on(maps, made, 41F));
+    }
+
+    private static boolean on(ModifierKeyframeMaps maps, LeashModifier leash, float tick)
+    {
+        return ModifierParamResolver.resolveBooleanHost(ModifierKeyframeContext.FILM_REPLAY, maps, leash.instanceId.get(), "enabled", tick, true);
     }
 
     private static boolean near(double a, double b)

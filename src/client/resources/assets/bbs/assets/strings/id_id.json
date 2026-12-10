@@ -1813,6 +1813,8 @@
     "bbs.ui.film.mob_capture.players": "Tangkap pemain",
     "bbs.ui.film.mob_capture.players-tooltip": "Sertakan pemain lain dalam penangkapan otomatis massa. Pemain rekaman dan pelaku film masih diabaikan.",
     "bbs.ui.film.mob_capture.radius": "Radius area (blok)",
+    "bbs.ui.film.mob_capture.record_leashes": "Rekam tali kekang",
+    "bbs.ui.film.mob_capture.record_leashes-tooltip": "Menambahkan pengubah Tali kekang ke film untuk tali yang dipegang Anda dan mob yang ditangkap, serta menangkap mob di ujung lainnya.",
     "bbs.ui.film.mob_capture.record_sounds": "Rekam suara mob",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Menambahkan suara yang dibuat mob yang ditangkap (tidak pernah langkah kaki) ke replay mereka sebagai klip suara.",
     "bbs.ui.film.mob_capture.refresh": "Segarkan daftar entitas",

@@ -70,6 +70,9 @@ public final class MobCaptureRecorder
     private boolean playerModelForms;
     /** Whether the take records the sounds of the captured entities (set by the overlay, off by default). */
     private boolean recordSounds;
+    /** Whether the take records the leads; {@code null} until the overlay says, which leaves the saved choice. */
+    private Boolean recordLeashes;
+    private final LeashCapture leashes = new LeashCapture();
     /** Whether the links to the recording player were cleared from where this take starts. */
     private boolean playerMountCleared;
     /** Every replay this take captured, also the ones whose mob is gone, to thin them when the take ends. */
@@ -292,6 +295,7 @@ public final class MobCaptureRecorder
         this.playerNametags = setup.playerNametags;
         this.playerModelForms = setup.playerModelForms;
         this.recordSounds = setup.recordSounds;
+        this.recordLeashes = setup.recordLeashes;
 
         if (this.recordSounds)
         {
@@ -572,6 +576,21 @@ public final class MobCaptureRecorder
         MountCapture.writeMount(replays.get(playerReplayIndex), this.sessions.replayIndexFor(vehicle.getId()), tick);
     }
 
+    /**
+     * Records who holds the leads at the tick, see {@link LeashCapture}.
+     *
+     * @param playerReplayIndex the replay the player is recorded in
+     */
+    public void recordLeashes(Film film, int tick, int playerReplayIndex)
+    {
+        boolean wanted = this.recordLeashes != null ? this.recordLeashes : BBSSettings.recordingMobCaptureConditions.recordLeashes.get();
+
+        if (wanted && isEnabled())
+        {
+            this.leashes.record(this, film, tick, playerReplayIndex);
+        }
+    }
+
     /** The sound becomes a clip on the replay of its entity, with the seed that keeps its variant. */
     private void addSoundClip(Film film, RecordedSound sound)
     {
@@ -726,6 +745,8 @@ public final class MobCaptureRecorder
         this.playerNametags = false;
         this.playerModelForms = false;
         this.recordSounds = false;
+        this.recordLeashes = null;
+        this.leashes.clear();
         this.playerMountCleared = false;
         this.soundDetector.stop();
         this.soundDedup.clear();

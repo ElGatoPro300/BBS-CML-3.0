@@ -20,6 +20,7 @@ public class MobCaptureSetup
     public boolean playerNametags = false;
     public boolean playerModelForms = false;
     public boolean recordSounds = false;
+    public boolean recordLeashes = true;
     public double areaSize = 32D;
     public boolean usePlayerOrigin = true;
     public boolean includeHeight = false;
@@ -57,6 +58,7 @@ public class MobCaptureSetup
         this.playerNametags = prefs.playerNametags.get();
         this.playerModelForms = prefs.playerModelForms.get();
         this.recordSounds = prefs.recordSounds.get();
+        this.recordLeashes = prefs.recordLeashes.get();
         this.areaSize = prefs.areaSize.get();
         this.usePlayerOrigin = prefs.usePlayerOrigin.get();
         this.includeHeight = prefs.includeHeight.get();
@@ -78,6 +80,7 @@ public class MobCaptureSetup
         prefs.playerNametags.set(this.playerNametags);
         prefs.playerModelForms.set(this.playerModelForms);
         prefs.recordSounds.set(this.recordSounds);
+        prefs.recordLeashes.set(this.recordLeashes);
         prefs.areaSize.set(this.areaSize);
         prefs.usePlayerOrigin.set(this.usePlayerOrigin);
         prefs.includeHeight.set(this.includeHeight);

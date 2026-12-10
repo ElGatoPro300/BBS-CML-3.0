@@ -1813,6 +1813,8 @@
     "bbs.ui.film.mob_capture.players": "القبض على اللاعبين",
     "bbs.ui.film.mob_capture.players-tooltip": "قم بتضمين لاعبين آخرين في الالتقاط التلقائي للغوغاء. لا يزال يتم تجاهل مشغل التسجيل وممثلي الأفلام.",
     "bbs.ui.film.mob_capture.radius": "نصف قطر المنطقة (كتل)",
+    "bbs.ui.film.mob_capture.record_leashes": "تسجيل المقاود",
+    "bbs.ui.film.mob_capture.record_leashes-tooltip": "يضيف إلى الفيلم معدِّلات المقود للمقاود التي تمسكها أنت والكائنات الملتقطة، ويلتقط الكائنات في الطرف الآخر.",
     "bbs.ui.film.mob_capture.record_sounds": "تسجيل أصوات الكائنات",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "يضيف الأصوات التي تصدرها الكائنات الملتقطة (دون خطوات الأقدام) إلى إعادات تشغيلها كمقاطع صوتية.",
     "bbs.ui.film.mob_capture.refresh": "تحديث قائمة الكيانات",

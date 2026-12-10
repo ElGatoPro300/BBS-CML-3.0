@@ -1813,6 +1813,8 @@
     "bbs.ui.film.mob_capture.players": "จับผู้เล่น",
     "bbs.ui.film.mob_capture.players-tooltip": "รวมผู้เล่นอื่นในการจับภาพอัตโนมัติของม็อบ เครื่องเล่นแผ่นเสียงและนักแสดงภาพยนตร์ยังคงถูกละเลย",
     "bbs.ui.film.mob_capture.radius": "รัศมีพื้นที่ (บล็อก)",
+    "bbs.ui.film.mob_capture.record_leashes": "บันทึกเชือกจูง",
+    "bbs.ui.film.mob_capture.record_leashes-tooltip": "เพิ่มตัวปรับแต่งเชือกจูงลงในฟิล์มสำหรับเชือกที่คุณและม็อบที่จับภาพถืออยู่ และจับภาพม็อบที่ปลายอีกด้าน",
     "bbs.ui.film.mob_capture.record_sounds": "บันทึกเสียงของมอนสเตอร์",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "เพิ่มเสียงที่ม็อบที่จับมาส่งออกมา (ไม่รวมเสียงฝีเท้า) ลงในรีเพลย์ของพวกมันเป็นคลิปเสียง",
     "bbs.ui.film.mob_capture.refresh": "รีเฟรชรายการเอนทิตี",

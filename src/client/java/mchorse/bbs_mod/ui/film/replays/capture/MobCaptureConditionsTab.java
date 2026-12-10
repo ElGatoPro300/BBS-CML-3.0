@@ -102,6 +102,11 @@ final class MobCaptureConditionsTab extends UIElement
             {
                 this.setup.recordSounds = value;
                 this.settingChanged.run();
+            }),
+            toggle(UIKeys.FILM_MOB_CAPTURE_RECORD_LEASHES, setup.recordLeashes, UIKeys.FILM_MOB_CAPTURE_RECORD_LEASHES_TOOLTIP, (value) ->
+            {
+                this.setup.recordLeashes = value;
+                this.settingChanged.run();
             })
         );
 

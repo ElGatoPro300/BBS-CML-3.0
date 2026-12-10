@@ -1813,6 +1813,8 @@
     "bbs.ui.film.mob_capture.players": "플레이어 캡처",
     "bbs.ui.film.mob_capture.players-tooltip": "몹 자동 캡처에 다른 플레이어를 포함합니다. 녹음 플레이어와 영화 배우는 여전히 무시됩니다.",
     "bbs.ui.film.mob_capture.radius": "지역 반경(블록)",
+    "bbs.ui.film.mob_capture.record_leashes": "끈 녹화",
+    "bbs.ui.film.mob_capture.record_leashes-tooltip": "당신과 캡처한 몹이 잡고 있는 끈을 영상에 끈 수정자로 추가하고, 반대쪽 끝의 몹도 캡처합니다.",
     "bbs.ui.film.mob_capture.record_sounds": "몹 소리 녹음",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "포착한 몹이 내는 소리(발걸음 제외)를 소리 클립으로 해당 리플레이에 추가합니다.",
     "bbs.ui.film.mob_capture.refresh": "엔터티 목록 새로 고침",

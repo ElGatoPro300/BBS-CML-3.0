@@ -1813,6 +1813,8 @@
     "bbs.ui.film.mob_capture.players": "Oyuncuları yakalayın",
     "bbs.ui.film.mob_capture.players-tooltip": "Diğer oyuncuları mafya otomatik yakalamasına dahil edin. Kayıt oynatıcısı ve film oyuncuları hâlâ göz ardı ediliyor.",
     "bbs.ui.film.mob_capture.radius": "Alan yarıçapı (bloklar)",
+    "bbs.ui.film.mob_capture.record_leashes": "Yularları kaydet",
+    "bbs.ui.film.mob_capture.record_leashes-tooltip": "Senin ve yakalanan mobların tuttuğu yularlar için filme Yular değiştiricileri ekler ve diğer uçtaki mobları yakalar.",
     "bbs.ui.film.mob_capture.record_sounds": "Mob seslerini kaydet",
     "bbs.ui.film.mob_capture.record_sounds-tooltip": "Yakalanan mobların çıkardığı sesleri (adım sesleri hariç) ses klipleri olarak replaylerine ekler.",
     "bbs.ui.film.mob_capture.refresh": "Varlık listesini yenile",

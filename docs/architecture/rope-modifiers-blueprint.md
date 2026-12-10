@@ -193,7 +193,9 @@ like the game did.
   tick the holder of every captured entity is read and only attach and detach changes are written:
   a Leash modifier on the holder's replay, destination the leashed replay. A leash tied to a fence
   (the holder is not a replay) goes on the **mob**'s form with a **Point** destination at the knot.
-- A leashed mob that was not picked in the capture is **captured too** when *Record leashes* is on.
+- A leashed mob that was not picked in the capture is **captured too** when *Record leashes* is on:
+  one led by the recording player or by a captured entity. One tied to a fence that was not picked
+  stays out. An entity that leads a captured mob and was not picked is captured as well.
 - One modifier per destination, reused and switched with its track.
 - A replay **without a form** gets an `AnchorForm` (draws nothing) to hold the modifier; the entity
   position is its base, so the vanilla offsets apply on it.
@@ -215,7 +217,7 @@ like the game did.
 | **RP2b** ✅ | Anchors (`RopeAnchors`): holder from the selected bones (one rope each), the held item bone of a model, or the point of the game (`getLeashPos` of the entity of a mob form in its posture; the player numbers for a model), and destination from a bone, the hand, `getLeashOffset` of a mob, the base of the neck of a player, or the base. `RopeBlend` for the brief change between point and replay. Actor replays now draw inside the view of their film (`FilmReplayPlaces.ofActor`), so they reach other replays (color masks that follow a replay now work on them too). Not yet checked in game. Left out: the turn of the point of a swimming or gliding player model, the rod tip (RP5a), and the transforms of groups, anchors or relative mode on a destination | **High** · reasoning high. |
 | **RP2c** ✅ | Ropes in the shadow pass of a shader pack (a rope under half opacity casts none), see-through ropes in the sorted soft queue (`SoftFlatDraw`), the color and fade of Trail copies, camera-relative replays measured in the space of the form (a point is relative and no replay is reached), thread width from the viewport so exported video keeps 1 px, GL state put back. Render layers need no hook: the table entries already carry them (RP6). **Not checked in game**, with or without a shader pack: under Iris the leash program is the one of the pack | **High** · reasoning high. |
 | **RP3** ✅ | `LeashModifierType` registered (category Generate), `RopeModifierType` and `RopeVariables` shared by both types, `UIRopeModifierPanel` and its client descriptor (`modifiers/types/rope`), tracks and groups, 40 new texts in the 22 languages (the rest reuse existing ones). First phase that can be tried in game. Not done in the panel: the "Use the block I look at" button, rows that follow the mode, the texture option and the knot | **Medium** · reasoning medium. |
-| **RP4** | Leash capture ("Record leashes") | **High** · reasoning high. |
+| **RP4** ✅ | Leash capture: option **Record leashes** (Conditions tab, on by default), `LeashCapture` reads the holders each tick and `RopeCaptureWriter` (pure) writes the modifiers and their `enabled` keys. Who leads a captured mob is captured too, as what a captured entity rides is. A mob tied to a fence gets its start moved to the point it is led by (origin offset), and a player replay without a form gets an `AnchorForm` that the Vanilla anchor treats as a player. Not recorded: takes of a co-op room, which only send the player tracks, as for the mob capture. Not checked in game | **High** · reasoning high. |
 | **RP4b** | First person: the holder end computed from the camera as in the game, also when the holder form is not drawn (section 12) | **Medium-high** · reasoning high. |
 | **RP5a** | Fishing line type and bobbers | **Medium** · reasoning medium. Reuses RP1 to RP3. |
 | **RP5b** | Fishing particles | **Medium-high** · reasoning high. |
