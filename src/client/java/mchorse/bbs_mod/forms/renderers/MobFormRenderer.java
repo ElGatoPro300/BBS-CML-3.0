@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.item.CastRod;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
@@ -437,14 +438,17 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     @Override
     protected void render3D(FormRenderingContext context)
     {
-        if (context.modelRenderer)
+        CastRod.during(CastRod.hasLine(this.form, null), () ->
         {
-            this.withoutHitbox(() -> this.render3DMob(context));
-        }
-        else
-        {
-            this.render3DMob(context);
-        }
+            if (context.modelRenderer)
+            {
+                this.withoutHitbox(() -> this.render3DMob(context));
+            }
+            else
+            {
+                this.render3DMob(context);
+            }
+        });
     }
 
     private void render3DMob(FormRenderingContext context)

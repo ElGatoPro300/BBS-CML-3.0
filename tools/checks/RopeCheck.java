@@ -172,6 +172,18 @@ public final class RopeCheck
 
         expect("thinned to the keys that tell something", states.getKeyframes().size() < 5);
 
+        int splashes = 0;
+
+        for (int tick = 0; tick < 400; tick++)
+        {
+            if (new java.util.Random(FishingMotion.scramble(123456789L ^ tick)).nextFloat() < 0.15F)
+            {
+                splashes += 1;
+            }
+        }
+
+        expect("the splashes of a wait are spread over its ticks", splashes > 35 && splashes < 90);
+
         expect("off before the lead", !on(maps, made, 10F));
         expect("on while it holds", on(maps, made, 20F) && on(maps, made, 39F));
         expect("off once it lets go", !on(maps, made, 41F));

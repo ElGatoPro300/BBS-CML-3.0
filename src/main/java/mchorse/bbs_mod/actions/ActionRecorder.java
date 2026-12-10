@@ -49,6 +49,8 @@ public class ActionRecorder
     private boolean itemActionAtTick;
     /** Whether the film shows the casts of this take with its fishing lines. */
     private boolean bobbersAsRopes;
+    /** The sounds of casting and reeling in, which the fishing lines play. */
+    private static final String ROD_SOUNDS = "minecraft:entity.fishing_bobber.";
 
     public ActionRecorder(Film film, ServerPlayerEntity entity, int tick, int countdown)
     {
@@ -85,7 +87,7 @@ public class ActionRecorder
         return this.initialTick;
     }
 
-    /** The real bobbers of this take are not cast again: their clips are kept, switched off. */
+    /** The real bobbers of this take are not cast again, nor the rod heard apart: their clips are kept, switched off. */
     public void showBobbersAsRopes()
     {
         this.bobbersAsRopes = true;
@@ -112,6 +114,10 @@ public class ActionRecorder
                 if (clip instanceof ProjectileActionClip shot && shot.isFishingBobber())
                 {
                     shot.enabled.set(false);
+                }
+                else if (clip instanceof SoundActionClip heard && heard.sound.get().startsWith(ROD_SOUNDS))
+                {
+                    heard.enabled.set(false);
                 }
             }
         }

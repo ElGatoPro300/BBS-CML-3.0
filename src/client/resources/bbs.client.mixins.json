@@ -126,6 +126,7 @@
         "IsolatedParticleMathMixin",
         "LineBubbleMixin",
         "FishingParticlePacketMixin",
+        "CastRodPredicateMixin",
         "SecondaryCameraAccessor",
         "ShaderProgramWindowAccessor",
         "iris.IrisPipelineManagerAccessor",
