@@ -107,8 +107,10 @@ transform, scaled with the model.
 ## 4. Fishing line extras
 
 - **Bobbers:** one toggle for the **origin** end and one for the **destination** end, each applied
-  to all the ropes (a shared destination draws one bobber). Texture (vanilla by default), size and
-  offset. With an Entity destination the bobber sits on its anchor.
+  to all the ropes (a shared destination draws one bobber). Size and offset, and a **texture
+  track** of the modifier (one for both ends). With no texture set it is the game's
+  `textures/entity/fishing_hook.png`, bound through the game's texture manager so the active
+  resource packs apply and a reload updates it. With an Entity destination the bobber sits on its anchor.
 - **Particles:** a track with three states, **none**, **approaching**, **bite**. The particle of each
   state is a `ParticleSettings` (id plus arguments, the same value the vanilla particle form uses),
   so block, item and dust particles with their own ids work. Emitted at the destination bobber,
@@ -164,6 +166,16 @@ layers (D-RL6 of [render-layers-blueprint.md](render-layers-blueprint.md)), so g
 modifiers of the same layer can reach them. Both types get the section. Teaching glint and color to
 paint these elements is its own phase (RP6).
 
+- **Default layer 1** for both types, not 0, so a color modifier made for the holder does not tint
+  the ropes by default. This needs a default per type in `ValueRenderLayers`, which today only
+  knows the base layer.
+- **Bobber layers** (Fishing line): a choice *Same as the rope* (default) or *Own*, with its own
+  list of any number of layers.
+- **Glint on ropes:** the ropes have no texture, so their UVs are built along the rope (length and
+  width). The Thread style is drawn as a thin camera-facing strip kept about 1 px wide on screen,
+  not as a game line, so glint and color have a surface to paint. The blend the author chose is kept;
+  a thread uses *Screen* only when the glint has the default blend (decided).
+
 ## 8. Capture
 
 Captured modifiers use the **Vanilla** anchor on both ends, also on model forms, so the film looks
@@ -192,7 +204,8 @@ like the game did.
 | **RP5b** | Fishing particles | **Medium-high** · reasoning high. |
 | **RP5c** | Fishing line capture | **High** · reasoning high. |
 | **RP6** | Render layers for ropes and bobbers (glint, color) | **High** · reasoning high. |
-| **RP7** | Polish found in use | **Medium** · reasoning medium. |
+| **RP7** | Dropped items (fishing loot and other item drop clips) shown on replays that are not actors: a visual item on the client, never on actors | **Medium-high** · reasoning high. |
+| **RP8** | Polish found in use | **Medium** · reasoning medium. |
 
 The Leash is usable after RP4.
 
