@@ -4283,7 +4283,7 @@
     "bbs.ui.pov.right_hand_visible": "Right hand visible",
     "bbs.ui.pov.right_swing": "Right arm swing",
     "bbs.ui.pov.ropes": "First person ropes",
-    "bbs.ui.pov.ropes_tooltip": "Draws the ropes of the source from its eyes, as the game draws its lead in first person.",
+    "bbs.ui.pov.ropes_tooltip": "Draws the ropes of the replay from its eyes, as the game draws its lead in first person.",
     "bbs.ui.pov.score": "Score",
     "bbs.ui.pov.selection": "Selection end",
     "bbs.ui.pov.show_use_particles": "Item use particles",

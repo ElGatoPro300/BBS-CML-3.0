@@ -299,7 +299,7 @@ public class FilmEditorController extends BaseFilmController
         {
             PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getTickDelta(false));
 
-            if (pov == null || pov.ropes())
+            if (pov == null ? replay.pov.ropes.get() : pov.ropes())
             {
                 this.renderFirstPersonRopes(context, replay, entity);
             }

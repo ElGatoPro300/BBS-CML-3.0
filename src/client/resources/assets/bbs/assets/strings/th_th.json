@@ -4279,7 +4279,7 @@
     "bbs.ui.pov.right_hand_visible": "แสดงมือขวา",
     "bbs.ui.pov.right_swing": "การแกว่งแขนขวา",
     "bbs.ui.pov.ropes": "เชือกมุมมองบุคคลที่หนึ่ง",
-    "bbs.ui.pov.ropes_tooltip": "วาดเชือกของต้นทางจากดวงตาของมัน เหมือนที่เกมวาดเชือกจูงในมุมมองบุคคลที่หนึ่ง",
+    "bbs.ui.pov.ropes_tooltip": "วาดเชือกของรีเพลย์จากดวงตาของมัน เหมือนที่เกมวาดเชือกจูงในมุมมองบุคคลที่หนึ่ง",
     "bbs.ui.pov.score": "คะแนน",
     "bbs.ui.pov.selection": "จุดสิ้นสุดการเลือก",
     "bbs.ui.pov.show_use_particles": "อนุภาคการใช้ไอเทม",

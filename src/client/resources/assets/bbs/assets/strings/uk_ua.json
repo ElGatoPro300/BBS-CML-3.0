@@ -4279,7 +4279,7 @@
     "bbs.ui.pov.right_hand_visible": "Права рука видима",
     "bbs.ui.pov.right_swing": "Змах правої руки",
     "bbs.ui.pov.ropes": "Мотузки від першої особи",
-    "bbs.ui.pov.ropes_tooltip": "Малює мотузки джерела з його очей, як гра малює повідець від першої особи.",
+    "bbs.ui.pov.ropes_tooltip": "Малює мотузки повтору з його очей, як гра малює повідець від першої особи.",
     "bbs.ui.pov.score": "Рахунок",
     "bbs.ui.pov.selection": "Кінець виділення",
     "bbs.ui.pov.show_use_particles": "Частинки використання предмета",

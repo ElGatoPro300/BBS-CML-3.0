@@ -4279,7 +4279,7 @@
     "bbs.ui.pov.right_hand_visible": "نمایش دست راست",
     "bbs.ui.pov.right_swing": "حرکت نوسانی بازوی راست",
     "bbs.ui.pov.ropes": "طناب‌های اول‌شخص",
-    "bbs.ui.pov.ropes_tooltip": "طناب‌های منبع را از چشم خودش رسم می‌کند، همان‌طور که بازی افسار را در اول‌شخص رسم می‌کند.",
+    "bbs.ui.pov.ropes_tooltip": "طناب‌های بازپخش را از چشم خودش رسم می‌کند، همان‌طور که بازی افسار را در اول‌شخص رسم می‌کند.",
     "bbs.ui.pov.score": "امتیاز",
     "bbs.ui.pov.selection": "پایان انتخاب",
     "bbs.ui.pov.show_use_particles": "ذرات استفاده از آیتم",

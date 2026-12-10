@@ -4283,7 +4283,7 @@
     "bbs.ui.pov.right_hand_visible": "Mano derecha visible",
     "bbs.ui.pov.right_swing": "Balanceo del brazo derecho",
     "bbs.ui.pov.ropes": "Cuerdas en primera persona",
-    "bbs.ui.pov.ropes_tooltip": "Dibuja las cuerdas del origen desde sus ojos, como el juego dibuja su rienda en primera persona.",
+    "bbs.ui.pov.ropes_tooltip": "Dibuja las cuerdas del replay desde sus ojos, como el juego dibuja su rienda en primera persona.",
     "bbs.ui.pov.score": "Puntuación",
     "bbs.ui.pov.selection": "Fin de selección",
     "bbs.ui.pov.show_use_particles": "Partículas de uso del objeto",

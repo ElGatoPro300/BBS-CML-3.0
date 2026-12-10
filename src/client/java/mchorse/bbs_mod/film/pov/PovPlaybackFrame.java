@@ -90,7 +90,7 @@ public record PovPlaybackFrame(Film film, Replay replay, IEntity entity, float t
     /** Whether the ropes of the replay that is looked through are drawn from its eyes. */
     public boolean ropes()
     {
-        return this.firstPerson() && (this.clip == null || this.clip.ropes.get());
+        return this.firstPerson() && this.replay.pov.ropes.get() && (this.clip == null || this.clip.ropes.get());
     }
 
     public boolean hud()

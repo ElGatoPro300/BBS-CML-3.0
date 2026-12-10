@@ -4279,7 +4279,7 @@
     "bbs.ui.pov.right_hand_visible": "Jobb kéz látható",
     "bbs.ui.pov.right_swing": "Jobb kar lendítése",
     "bbs.ui.pov.ropes": "Kötelek belső nézetben",
-    "bbs.ui.pov.ropes_tooltip": "A forrás köteleit a saját szeméből rajzolja, ahogy a játék a pórázt belső nézetben.",
+    "bbs.ui.pov.ropes_tooltip": "A visszajátszás köteleit a saját szeméből rajzolja, ahogy a játék a pórázt belső nézetben.",
     "bbs.ui.pov.score": "Pontszám",
     "bbs.ui.pov.selection": "Kijelölés vége",
     "bbs.ui.pov.show_use_particles": "Tárgyhasználat részecskéi",

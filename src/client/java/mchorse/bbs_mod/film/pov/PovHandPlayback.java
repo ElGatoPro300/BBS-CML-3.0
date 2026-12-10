@@ -2,11 +2,14 @@ package mchorse.bbs_mod.film.pov;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HotbarClientItems;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.film.pov.compat.PovIrisHandPass;
 import mchorse.bbs_mod.film.replays.pov.PovHandTracks;
 import mchorse.bbs_mod.mixin.client.PovHeldItemAccessor;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -93,7 +96,7 @@ public final class PovHandPlayback
         {
             return;
         }
-        float swing = (right ? tracks.rightSwingProgress : tracks.leftSwingProgress).interpolate(tick, 0F);
+        float swing = swing(right ? tracks.rightSwingProgress : tracks.leftSwingProgress, tick);
         float equip = (main ? tracks.mainEquipProgress : tracks.offEquipProgress).interpolate(tick, 0F);
         Pose pose = tracks.itemPose.interpolate(tick);
         PoseTransform transform = pose == null ? null : pose.transforms.get(main ? "main" : "off");
@@ -122,6 +125,22 @@ public final class PovHandPlayback
         {
             matrices.pop();
         }
+    }
+
+    /**
+     * A swing ends by going back to 0 from one tick to the next: between those two it goes on forward to its end, as the
+     * game draws it, and does not run backwards. Keys further apart are authored ones and are followed as they are.
+     */
+    private static float swing(KeyframeChannel<Float> channel, float tick)
+    {
+        KeyframeSegment<Float> segment = channel.find(tick);
+
+        if (segment != null && segment.b.getTick() - segment.a.getTick() <= 1F && segment.b.getValue() < segment.a.getValue())
+        {
+            return PlayerAnimationState.interpolateSwing(segment.a.getValue(), segment.b.getValue(), segment.x);
+        }
+
+        return channel.interpolate(tick, 0F);
     }
 
     public static ItemStack sampleItem(PovPlaybackFrame frame, Hand hand)

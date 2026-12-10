@@ -4279,7 +4279,7 @@
     "bbs.ui.pov.right_hand_visible": "顯示右手",
     "bbs.ui.pov.right_swing": "右臂揮動",
     "bbs.ui.pov.ropes": "第一人稱繩索",
-    "bbs.ui.pov.ropes_tooltip": "從來源的眼睛繪製其繩索，如同遊戲在第一人稱下繪製拴繩。",
+    "bbs.ui.pov.ropes_tooltip": "從重播的眼睛繪製其繩索，如同遊戲在第一人稱下繪製拴繩。",
     "bbs.ui.pov.score": "分數",
     "bbs.ui.pov.selection": "選取範圍結尾",
     "bbs.ui.pov.show_use_particles": "物品使用粒子",

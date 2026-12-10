@@ -21,7 +21,7 @@ public class FirstPersonFilmController extends WorldFilmController
         if (replay.fp.get())
         {
             /* The player is this replay: from the outside the game shows the player, from its eyes the ropes are drawn here */
-            if (MinecraftClient.getInstance().options.getPerspective().isFirstPerson() && !BBSRendering.isIrisShadowPass())
+            if (replay.pov.ropes.get() && MinecraftClient.getInstance().options.getPerspective().isFirstPerson() && !BBSRendering.isIrisShadowPass())
             {
                 this.renderFirstPersonRopes(context, replay, entity);
             }
