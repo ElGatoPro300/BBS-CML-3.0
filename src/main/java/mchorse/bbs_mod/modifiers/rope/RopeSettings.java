@@ -1,0 +1,41 @@
+package mchorse.bbs_mod.modifiers.rope;
+
+/**
+ * One rope modifier as it is at a tick, with every keyed parameter resolved. The renderer reads
+ * only this: it never reads the modifier.
+ *
+ * @param color        packed ARGB of the rope, its first alternating color for a ribbon
+ * @param color2       the second alternating color of a ribbon
+ * @param opacity      the envelope of the modifier
+ * @param replay       the uid of the destination replay ({@code ""} when none)
+ * @param member       the bone of the destination ({@code ""} for the replay itself)
+ * @param blendTicks   how long a change between the two destination modes takes
+ */
+public record RopeSettings(
+    RopeCurve curve,
+    RopeStyle style,
+    int segments,
+    float thickness,
+    float extraSag,
+    int color,
+    int color2,
+    float opacity,
+    RopeHand hand,
+    RopeAnchor originAnchor,
+    float originX,
+    float originY,
+    float originZ,
+    RopeDestination destination,
+    RopeAnchor destinationAnchor,
+    String replay,
+    String member,
+    float offsetX,
+    float offsetY,
+    float offsetZ,
+    double pointX,
+    double pointY,
+    double pointZ,
+    boolean relative,
+    float blendTicks
+)
+{}

@@ -210,9 +210,9 @@ like the game did.
 | Phase | Scope | Difficulty and reasoning |
 |---|---|---|
 | **LS0** | This blueprint | ✅ |
-| **RP1** | Shared domain: curve geometry, rope data and table, `IRopeModifier`, the Leash type registered, plain-Java check | **Medium-high** · reasoning high. Pure maths and registration. |
+| **RP1** ✅ | Shared domain (package `modifiers/rope`, check in `tools/check_ropes.py`): `RopeGeometry` with the curves of the game measured from the destination to the holder, `RopeSettings`, `RopeTable`, `IRopeModifier` collected by `ModifierCapabilityCollect`, `RopeModifier` (all the shared values) and `LeashModifier`, default layer 1. The Leash type is **not registered yet**: without panel, strings and drawing it would be an inert entry in the picker, so registration moved to RP3 | **Medium-high** · reasoning high. Pure maths and registration. |
 | **RP2** | Drawing: ribbon and thread on all form types, anchors (vanilla, hand, bones), destinations, with and without shaders | **Very high** · reasoning high to max. The riskiest phase. |
-| **RP3** | Leash inspector, tracks and strings | **Medium** · reasoning medium. |
+| **RP3** | Leash type registered, its variables, inspector, tracks and strings | **Medium** · reasoning medium. |
 | **RP4** | Leash capture ("Record leashes") | **High** · reasoning high. |
 | **RP4b** | First person: the holder end computed from the camera as in the game, also when the holder form is not drawn (section 12) | **Medium-high** · reasoning high. |
 | **RP5a** | Fishing line type and bobbers | **Medium** · reasoning medium. Reuses RP1 to RP3. |
