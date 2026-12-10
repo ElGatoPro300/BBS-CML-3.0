@@ -28,8 +28,9 @@ import java.util.Set;
 /**
  * Records who holds the leads during a take. A lead becomes a Leash modifier on the replay of the
  * one who holds it, going to the replay of the mob; one tied to a fence goes on the mob, to the
- * point of the knot. Only the changes are written. What a captured entity or the recording player
- * leads is captured with it, and so is who leads a captured mob.
+ * point of the knot, and the knot is captured with it so the film shows it. Only the changes are
+ * written. What a captured entity or the recording player leads is captured with it, and so is who
+ * leads a captured mob.
  */
 final class LeashCapture
 {
@@ -130,6 +131,11 @@ final class LeashCapture
             return false;
         }
 
+        if (knot)
+        {
+            this.captureKnot(recorder, film, tick, holder);
+        }
+
         Form form = formOf(owner);
         String uid = knot ? "" : led.ensureUid();
         Vec3d point = knot ? holder.getLeashPos(1F) : null;
@@ -169,6 +175,18 @@ final class LeashCapture
         this.links.put(mob.getId(), link);
 
         return true;
+    }
+
+    /** One replay for the knot, however many mobs are tied to it; the take hides it once it is gone. */
+    private void captureKnot(MobCaptureRecorder recorder, Film film, int tick, Entity knot)
+    {
+        if (recorder.replayIndexFor(knot.getId()) >= 0 || !recorder.tryCapture(film, tick, knot) || tick <= this.startTick)
+        {
+            return;
+        }
+
+        /* Tied in the middle of the take: there was no knot before */
+        BaseValue.edit(film.replays, (replays) -> MobDeathCapture.appear(replays.getList().get(recorder.replayIndexFor(knot.getId())), tick));
     }
 
     private void turn(Link link, int tick, boolean on)
