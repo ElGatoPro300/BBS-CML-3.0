@@ -113,10 +113,8 @@ public final class RopeCaptureWriter
 
     /**
      * Adds to the form the line of a take: the points of the game on both ends, and a wake that only follows its keys.
-     *
-     * @param silent whether the bite makes no sound of its own
      */
-    public static FishingLineModifier addLine(Form form, boolean silent)
+    public static FishingLineModifier addLine(Form form)
     {
         FishingLineModifier line = new FishingLineModifier();
 
@@ -125,11 +123,6 @@ public final class RopeCaptureWriter
         line.destinationMode.set((float) RopeDestination.POINT.ordinal());
         line.wakeRandom.set(false);
         line.wakeWiggle.set(0F);
-
-        if (silent)
-        {
-            line.biteSound.set("");
-        }
 
         line.configureForForm(form);
         form.modifiers.addModifier(line);

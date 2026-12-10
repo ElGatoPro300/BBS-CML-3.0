@@ -500,6 +500,11 @@ public final class MobCaptureRecorder
 
         for (MobSoundDetector.Heard sound : heard)
         {
+            if (this.recordsRopes() && this.fishing.playsSound(sound.soundId(), sound.x(), sound.y(), sound.z()))
+            {
+                continue;
+            }
+
             boolean playerSound = sound.category().equals("PLAYERS");
             int owner = this.sessions.isCaptured(sound.followedEntityId()) ? sound.followedEntityId() : SoundOwners.nearest(sound.x(), sound.y(), sound.z(), playerSound ? players : mobs, null);
 

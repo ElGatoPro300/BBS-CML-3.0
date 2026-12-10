@@ -152,9 +152,9 @@ public final class RopeCheck
         RopeCaptureWriter.turn(maps, made, 20F, true);
         RopeCaptureWriter.turn(maps, made, 40F, false);
 
-        FishingLineModifier line = RopeCaptureWriter.addLine(form, true);
+        FishingLineModifier line = RopeCaptureWriter.addLine(form);
 
-        expect("the line of a take is found again", RopeCaptureWriter.findLine(form) == line && line.biteSound.get().isEmpty());
+        expect("the line of a take is found again", RopeCaptureWriter.findLine(form) == line);
 
         AnchorForm other = new AnchorForm();
 

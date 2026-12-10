@@ -17,6 +17,7 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -79,20 +80,13 @@ final class RopeBobber
         Vector3f right = new Vector3f(1F, 0F, 0F);
         Vector3f up = new Vector3f(0F, 1F, 0F);
 
-        /* In the world the points are measured from the camera: the picture faces it */
-        if (space.matrix() == null && center.lengthSquared() > 1.0E-8F)
+        /* In the world, as the game: turned as the camera is, flat to the screen, and not towards the place of the camera */
+        if (space.matrix() == null)
         {
-            Vector3f forward = new Vector3f(center).normalize();
+            Quaternionf turn = MinecraftClient.getInstance().gameRenderer.getCamera().getRotation();
 
-            forward.cross(up, right);
-
-            if (right.lengthSquared() < 1.0E-8F)
-            {
-                right.set(1F, 0F, 0F);
-            }
-
-            right.normalize();
-            right.cross(forward, up);
+            turn.transform(right);
+            turn.transform(up);
         }
 
         right.mul(half);

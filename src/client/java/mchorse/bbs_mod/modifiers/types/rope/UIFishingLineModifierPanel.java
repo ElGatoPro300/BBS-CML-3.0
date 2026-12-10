@@ -71,8 +71,12 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     private final UIElement lifeRows = UI.column();
     private final UIButton addPlace;
     private final ParticleField popParticle;
-    private final UITextbox biteSound;
-    private final UIButton pickBiteSound;
+    private final SoundField biteSound;
+    private final ParticleField entryParticle;
+    private final ParticleField entrySecondary;
+    private final SoundField entrySound;
+    private final SoundField castSound;
+    private final SoundField reelSound;
 
     public UIFishingLineModifierPanel()
     {
@@ -129,10 +133,15 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
             (line) -> line.biteParticle, (line) -> line.biteArguments);
         this.biteSecondary = this.particle("bite_secondary", "bite_secondary_arguments", "secondary_particle",
             (line) -> line.biteSecondary, (line) -> line.biteSecondaryArguments);
-        this.biteSound = new UITextbox(200, this::setBiteSound);
-        this.biteSound.tooltip(RopeLabels.tip("bite_sound"));
-        this.keyedParams(this.biteSound, "bite_sound");
-        this.pickBiteSound = new UIButton(RopeLabels.own("pick_sound"), (b) -> this.openSounds());
+        this.biteSound = this.sound("bite_sound", (line) -> line.biteSound);
+
+        this.castSound = this.sound("cast_sound", (line) -> line.castSound);
+        this.reelSound = this.sound("reel_sound", (line) -> line.reelSound);
+        this.entryParticle = this.particle("entry_particle", "entry_arguments", "entry_particle",
+            (line) -> line.entryParticle, (line) -> line.entryArguments);
+        this.entrySecondary = this.particle("entry_secondary", "entry_secondary_arguments", "secondary_particle",
+            (line) -> line.entrySecondary, (line) -> line.entrySecondaryArguments);
+        this.entrySound = this.sound("entry_sound", (line) -> line.entrySound);
 
         this.lifeMode = this.strip("life_mode", (rope) -> ((FishingLineModifier) rope).lifeMode);
         this.lifeMode.option(Icons.CHECKMARK, RopeLabels.own("mode_only"));
@@ -166,6 +175,14 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
             UI.labelRow(RopeLabels.own("particle_seed"), this.particleSeed)
         ));
         this.addTypeControl(UIModifierSections.section(
+            "rope.entry", RopeLabels.own("section_entry"), false,
+            this.castSound.rows(),
+            this.reelSound.rows(),
+            this.entryParticle.rows(),
+            this.entrySecondary.rows(),
+            this.entrySound.rows()
+        ));
+        this.addTypeControl(UIModifierSections.section(
             "rope.habitat", RopeLabels.own("section_habitat"), false,
             UI.labelRow(RopeLabels.own("life_mode"), this.lifeMode),
             UI.label(RopeLabels.own("life_blocks")),
@@ -194,9 +211,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
             "rope.bite", RopeLabels.own("state_bite"), false,
             this.biteParticle.rows(),
             this.biteSecondary.rows(),
-            UI.label(RopeLabels.own("bite_sound")),
-            this.biteSound,
-            this.pickBiteSound
+            this.biteSound.rows()
         ));
     }
 
@@ -232,7 +247,12 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.wakeWiggle.setValue(this.read("wake_wiggle", line.wakeWiggle));
         this.fillParticle(this.biteParticle, line);
         this.fillParticle(this.biteSecondary, line);
-        this.biteSound.setText(this.readText("bite_sound", line.biteSound));
+        this.fillSound(this.biteSound, line);
+        this.fillSound(this.castSound, line);
+        this.fillSound(this.reelSound, line);
+        this.fillParticle(this.entryParticle, line);
+        this.fillParticle(this.entrySecondary, line);
+        this.fillSound(this.entrySound, line);
         this.lifeMode.setValue(FishingHabitat.of(this.read("life_mode", line.lifeMode), "").only() ? 0 : 1);
         this.fillParticle(this.popParticle, line);
         this.rebuildPlaces(line);
@@ -281,14 +301,14 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
             protected void setParticle(Identifier picked)
             {
                 super.setParticle(picked);
-                UIFishingLineModifierPanel.this.writeParticle(idParam, picked.toString(), id);
+                UIFishingLineModifierPanel.this.writeLine(idParam, picked.toString(), id);
             }
 
             @Override
             protected void setArguments(String typed)
             {
                 super.setArguments(typed);
-                UIFishingLineModifierPanel.this.writeParticle(argumentsParam, typed, args);
+                UIFishingLineModifierPanel.this.writeLine(argumentsParam, typed, args);
             }
         };
 
@@ -299,7 +319,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         UILabel title = UI.label(RopeLabels.own(label), HEADER).labelAnchor(0F, 0.5F);
         UIIcon none = new UIIcon(Icons.CLOSE, (b) ->
         {
-            this.writeParticle(idParam, "", id);
+            this.writeLine(idParam, "", id);
             widget.setSettings(settings("", ""));
         });
 
@@ -311,7 +331,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         return new ParticleField(UI.column(header, widget), widget, idParam, argumentsParam, id, args);
     }
 
-    private void writeParticle(String param, String text, Function<FishingLineModifier, ValueString> value)
+    private void writeLine(String param, String text, Function<FishingLineModifier, ValueString> value)
     {
         if (this.rope instanceof FishingLineModifier line)
         {
@@ -395,26 +415,38 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
             (id) -> this.changePlaces(id, true)));
     }
 
-    private void setBiteSound(String id)
+    /** A sound of the line on the panel: its title, the id and the button that picks one. */
+    private record SoundField(UIElement rows, UITextbox textbox, String param, Function<FishingLineModifier, ValueString> value)
+    {}
+
+    private SoundField sound(String param, Function<FishingLineModifier, ValueString> value)
     {
-        if (this.rope instanceof FishingLineModifier line)
-        {
-            this.writeText("bite_sound", id, line.biteSound);
-        }
+        UITextbox textbox = new UITextbox(200, (id) -> this.writeLine(param, id, value));
+        UIButton pick = new UIButton(RopeLabels.own("pick_sound"), (b) -> this.openSounds(textbox, param, value));
+
+        textbox.tooltip(RopeLabels.tip(param));
+        this.keyedParams(textbox, param);
+
+        return new SoundField(UI.column(UI.label(RopeLabels.own(param)), textbox, pick), textbox, param, value);
     }
 
-    private void openSounds()
+    private void openSounds(UITextbox textbox, String param, Function<FishingLineModifier, ValueString> value)
     {
         if (!(this.rope instanceof FishingLineModifier line))
         {
             return;
         }
 
-        UISoundEventOverlayPanel.open(this.getContext(), this.readText("bite_sound", line.biteSound), 1F, (id) ->
+        UISoundEventOverlayPanel.open(this.getContext(), this.readText(param, value.apply(line)), 1F, (id) ->
         {
-            this.setBiteSound(id);
-            this.biteSound.setText(id);
+            this.writeLine(param, id, value);
+            textbox.setText(id);
         });
+    }
+
+    private void fillSound(SoundField field, FishingLineModifier line)
+    {
+        field.textbox().setText(this.readText(field.param(), field.value().apply(line)));
     }
 
     private void pickBobberTexture()

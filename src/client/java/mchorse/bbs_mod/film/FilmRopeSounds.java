@@ -25,25 +25,35 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The sound of the bite of the fishing lines of a film, at their bobber. It happens on the film
- * tick, so a parked playhead does not repeat it.
+ * The sounds of the fishing lines of a film: casting them, their bobber going into the water, the
+ * bite and reeling them in, with the volumes of the game. They happen on the film tick, so a parked
+ * playhead does not repeat them.
  */
 final class FilmRopeSounds
 {
     private static final float BITE_VOLUME = 0.25F;
-    private static final float BITE_PITCH_SPREAD = 0.4F;
+    private static final float CAST_VOLUME = 0.5F;
+    private static final float REEL_VOLUME = 1F;
+    private static final float PITCH_SPREAD = 0.4F;
     /** The sound is of the moment of the bite: a playhead that lands later in it stays silent. */
     private static final float SOUND_TICKS = 2F;
 
-    /** The last tick each line was looked at, by replay and modifier. */
-    private final Map<String, Integer> lastTicks = new HashMap<>();
-    /** The lines that are in a bite, so its sound plays once. */
-    private final Set<String> biting = new HashSet<>();
+    /** What was seen of a line the last time it was there. */
+    private static final class Line
+    {
+        private int tick = Integer.MIN_VALUE;
+        private boolean biting;
+        private Vector3d bobber;
+        private Vector3d holder;
+        private FishingParticles particles;
+    }
+
+    /** By replay and modifier. */
+    private final Map<String, Line> lines = new HashMap<>();
 
     void clear()
     {
-        this.lastTicks.clear();
-        this.biting.clear();
+        this.lines.clear();
     }
 
     void play(Replay replay, int ticks, IEntity entity, IntObjectMap<IEntity> entities, List<Replay> replays, boolean paused)
@@ -56,38 +66,99 @@ final class FilmRopeSounds
         }
 
         FilmReplayPlaces places = new FilmReplayPlaces(replays, entities, 1F);
+        String prefix = replay.getId() + "/";
+        Set<String> shown = new HashSet<>();
 
         FishingLines.forEach(entity.getForm(), entity, (form, holder, entry) ->
         {
+            String key = prefix + entry.instanceId();
+            Line line = this.lines.computeIfAbsent(key, (id) -> new Line());
+
+            shown.add(key);
+
+            if (line.tick == ticks)
+            {
+                return;
+            }
+
+            boolean next = line.tick == ticks - 1;
             FishingParticles particles = entry.settings().particles();
-            String key = replay.getId() + "/" + entry.instanceId();
-            Integer last = this.lastTicks.put(key, ticks);
+            Vector3d bobber = RopeRenderer.bobberPlace(form, holder, entry.settings(), places, 1F);
+            Vector3d before = next ? line.bobber : null;
 
-            if (particles.phase().state() != FishState.BITE)
+            line.holder = new Vector3d(holder.getX(), holder.getY(), holder.getZ());
+
+            /* Switched on in this tick: it is cast */
+            if (!next && entry.tick() >= 1F && entry.at().apply(entry.tick() - 1F) == null)
             {
-                this.biting.remove(key);
-
-                return;
+                sound(world, particles.sounds().cast(), line.holder, CAST_VOLUME, rodPitch(random(particles, entry.instanceId(), ticks)));
             }
 
-            if ((last != null && last == ticks) || !this.biting.add(key) || particles.phase().elapsed() >= SOUND_TICKS)
+            if (bobber != null && FishingEmission.entered(world, before, bobber))
             {
-                return;
+                Vector3d moved = new Vector3d(bobber).sub(before);
+                /* The faster it goes in, the louder, as in the game */
+                float volume = (float) Math.min(1D, Math.sqrt(moved.x * moved.x * 0.2D + moved.y * moved.y + moved.z * moved.z * 0.2D) * 0.2D);
+
+                sound(world, particles.sounds().entry(), bobber, volume, splashPitch(random(particles, entry.instanceId(), ticks)));
             }
 
-            Identifier sound = particles.biteSound().isEmpty() ? null : Identifier.tryParse(particles.biteSound());
-            Vector3d bobber = sound == null ? null : RopeRenderer.bobberPlace(form, holder, entry.settings(), places, 1F);
+            boolean biting = particles.phase().state() == FishState.BITE;
 
-            if (bobber == null)
+            if (biting && !line.biting && particles.phase().elapsed() < SOUND_TICKS && bobber != null)
             {
-                return;
+                /* The same bite sounds the same */
+                sound(world, particles.sounds().bite(), bobber, BITE_VOLUME,
+                    splashPitch(random(particles, entry.instanceId(), particles.phase().start())));
             }
 
-            /* The same bite sounds the same */
-            Random random = Random.create(Objects.hash(particles.seed(), entry.instanceId(), particles.phase().start()));
-            float pitch = 1F + (random.nextFloat() - random.nextFloat()) * BITE_PITCH_SPREAD;
-
-            world.playSound(bobber.x, bobber.y, bobber.z, SoundEvent.of(sound), SoundCategory.NEUTRAL, BITE_VOLUME, pitch, false);
+            line.tick = ticks;
+            line.biting = biting;
+            line.bobber = bobber;
+            line.particles = particles;
         });
+
+        this.lines.entrySet().removeIf((entry) ->
+        {
+            if (!entry.getKey().startsWith(prefix) || shown.contains(entry.getKey()))
+            {
+                return false;
+            }
+
+            Line line = entry.getValue();
+
+            /* Switched off in this tick: it is reeled in */
+            if (line.tick == ticks - 1)
+            {
+                sound(world, line.particles.sounds().reel(), line.holder, REEL_VOLUME, rodPitch(random(line.particles, entry.getKey(), ticks)));
+            }
+
+            return true;
+        });
+    }
+
+    private static Random random(FishingParticles particles, String line, float tick)
+    {
+        return Random.create(Objects.hash(particles.seed(), line, tick));
+    }
+
+    private static float splashPitch(Random random)
+    {
+        return 1F + (random.nextFloat() - random.nextFloat()) * PITCH_SPREAD;
+    }
+
+    private static float rodPitch(Random random)
+    {
+        return 0.4F / (random.nextFloat() * 0.4F + 0.8F);
+    }
+
+    private static void sound(ClientWorld world, String id, Vector3d place, float volume, float pitch)
+    {
+        Identifier sound = id.isEmpty() ? null : Identifier.tryParse(id);
+
+        if (sound != null)
+        {
+            world.playSound(place.x, place.y, place.z, SoundEvent.of(sound), SoundCategory.NEUTRAL, volume, pitch, false);
+        }
     }
 }

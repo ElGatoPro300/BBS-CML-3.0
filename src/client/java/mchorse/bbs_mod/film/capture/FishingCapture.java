@@ -42,6 +42,10 @@ final class FishingCapture
     private static final double REACH_HEIGHT = 2D;
     /** The ticks a wake goes on without a new particle of it. */
     private static final int WAKE_TICKS = 2;
+    /** The sounds of the rod and of the bobber, which the line plays. */
+    private static final String ROD_SOUNDS = "minecraft:entity.fishing_bobber.";
+    private static final String WATER_SOUND = "minecraft:entity.generic.splash";
+    private static final double SOUND_REACH = 1D;
 
     /** The last of the wake seen of a bobber. */
     private static final class Wake
@@ -158,6 +162,18 @@ final class FishingCapture
         this.bobbers.putAll(out);
     }
 
+    /** @return whether the lines of the take play the sound themselves, so it is not recorded apart */
+    boolean playsSound(String id, double x, double y, double z)
+    {
+        if (id.startsWith(ROD_SOUNDS))
+        {
+            return true;
+        }
+
+        return id.equals(WATER_SOUND)
+            && this.bobbers.keySet().stream().anyMatch((bobber) -> bobber.squaredDistanceTo(x, y, z) <= SOUND_REACH * SOUND_REACH);
+    }
+
     /** @return whether the particles are the ones of the fish of a bobber of the take */
     boolean particles(ParticleS2CPacket packet)
     {
@@ -222,8 +238,7 @@ final class FishingCapture
         FishingLineModifier[] added = new FishingLineModifier[1];
 
         LeashCapture.formOf(replay);
-        /* With the sounds of the take recorded the splash is among them already */
-        BaseValue.edit(replay.form, (value) -> added[0] = RopeCaptureWriter.addLine(value.get(), recorder.recordsSounds()));
+        BaseValue.edit(replay.form, (value) -> added[0] = RopeCaptureWriter.addLine(value.get()));
         MobCaptureRecorder.refreshFilmUi(film);
 
         return new Line(replay, added[0]);

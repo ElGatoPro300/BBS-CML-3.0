@@ -13,8 +13,10 @@ import net.minecraft.block.BlockState;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.fluid.FlowableFluid;
 import net.minecraft.fluid.Fluid;
+import net.minecraft.fluid.FluidState;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.random.Random;
@@ -45,6 +47,14 @@ final class FishingEmission
     private static final int BITE_COUNT = 6;
     private static final double BITE_SPREAD = 0.25D;
     private static final double BITE_SPEED = 0.2D;
+    /** What the game gives off when a bobber goes into the water. */
+    private static final int ENTRY_COUNT = 6;
+    private static final double ENTRY_SPREAD = 0.25D;
+    private static final double ENTRY_DRIFT = 0.2D;
+    /** Slower than this in a tick, a bobber that floats up and down makes no splash. */
+    private static final double ENTRY_SPEED = 0.08D;
+    /** How far up the surface is looked for from a bobber under it. */
+    private static final int SURFACE_SEARCH = 8;
 
     private FishingEmission()
     {}
@@ -65,10 +75,55 @@ final class FishingEmission
         {
             approach(out, world, bobber, particles, way, random);
         }
-        else if (state == FishState.BITE)
+        /* Once, as in the game: the bite lasts, its burst does not */
+        else if (state == FishState.BITE && particles.phase().elapsed() < 1F)
         {
             burst(out, bobber, resolve(particles.bite().main()), false, random);
             burst(out, bobber, resolve(particles.bite().secondary()), true, random);
+        }
+    }
+
+    /** Whether a bobber at the place is in the water, as the game tells it: its bottom under the surface. */
+    static boolean wet(ClientWorld world, Vector3d place)
+    {
+        BlockPos pos = BlockPos.ofFloored(place.x, place.y, place.z);
+        FluidState fluid = world.getFluidState(pos);
+
+        return fluid.isIn(FluidTags.WATER) && place.y + 0.001D < pos.getY() + fluid.getHeight(world, pos);
+    }
+
+    /**
+     * Whether the bobber went into the water between the places of two ticks, fast enough to splash.
+     *
+     * @param before the place of the tick before, {@code null} when the line was not there
+     */
+    static boolean entered(ClientWorld world, Vector3d before, Vector3d now)
+    {
+        return before != null && before.distanceSquared(now) > ENTRY_SPEED * ENTRY_SPEED && !wet(world, before) && wet(world, now);
+    }
+
+    /** @param velocity how far the bobber went in the tick that took it into the water */
+    static void enter(Spawner out, Vector3d bobber, Vector3d velocity, FishingParticles particles, Random random)
+    {
+        splashIn(out, bobber, velocity, resolve(particles.entry().secondary()), true, ENTRY_DRIFT, random);
+        splashIn(out, bobber, velocity, resolve(particles.entry().main()), false, 0D, random);
+    }
+
+    private static void splashIn(Spawner out, Vector3d bobber, Vector3d velocity, ParticleEffect effect, boolean bubble, double drift, Random random)
+    {
+        if (effect == null)
+        {
+            return;
+        }
+
+        double y = Math.floor(bobber.y) + 1D;
+
+        for (int i = 0; i < ENTRY_COUNT; i++)
+        {
+            double x = bobber.x + (random.nextDouble() * 2D - 1D) * ENTRY_SPREAD;
+            double z = bobber.z + (random.nextDouble() * 2D - 1D) * ENTRY_SPREAD;
+
+            out.spawn(bubble, effect, x, y, z, velocity.x, velocity.y - random.nextDouble() * drift, velocity.z);
         }
     }
 
@@ -98,12 +153,22 @@ final class FishingEmission
         return VanillaParticleEffects.resolve(settings);
     }
 
-    /** Where the particles of the game show: over the water the bobber floats in, else just over the bobber. */
+    /** Where the particles of the game show: over the water the bobber is in, else just over the bobber. */
     private static double surface(ClientWorld world, Vector3d bobber)
     {
-        boolean wet = !world.getFluidState(BlockPos.ofFloored(bobber.x, bobber.y, bobber.z)).isEmpty();
+        BlockPos.Mutable pos = BlockPos.ofFloored(bobber.x, bobber.y, bobber.z).mutableCopy();
 
-        return wet ? Math.floor(bobber.y) + 1D : bobber.y + 0.1D;
+        if (world.getFluidState(pos).isEmpty())
+        {
+            return bobber.y + 0.1D;
+        }
+
+        for (int i = 0; i < SURFACE_SEARCH && !world.getFluidState(pos.up()).isEmpty(); i++)
+        {
+            pos.move(0, 1, 0);
+        }
+
+        return pos.getY() + 1D;
     }
 
     /** A particle that is not pushed, when there is one. */

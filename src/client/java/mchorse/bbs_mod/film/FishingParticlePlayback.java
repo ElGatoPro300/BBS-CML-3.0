@@ -9,7 +9,6 @@ import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 import mchorse.bbs_mod.forms.particles.VanillaParticleFactory;
 import mchorse.bbs_mod.forms.particles.VanillaParticleScope;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
-import mchorse.bbs_mod.modifiers.rope.FishState;
 import mchorse.bbs_mod.modifiers.rope.FishingParticles;
 import mchorse.bbs_mod.modifiers.rope.RopeDestination;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
@@ -61,6 +60,8 @@ final class FishingParticlePlayback
         /** The ones that only live where the line lets its bubbles. */
         private final Set<Particle> bubbles = Collections.newSetFromMap(new IdentityHashMap<>());
         private int tick = Integer.MIN_VALUE;
+        /** Where the bobber was in the last tick made, {@code null} when the line was not there. */
+        private Vector3d bobber;
 
         private void clear()
         {
@@ -69,6 +70,7 @@ final class FishingParticlePlayback
             this.seeds.clear();
             this.bubbles.clear();
             this.tick = Integer.MIN_VALUE;
+            this.bobber = null;
         }
     }
 
@@ -148,7 +150,8 @@ final class FishingParticlePlayback
 
         if (!drawn.isEmpty())
         {
-            ((IsolatedParticleHost) MinecraftClient.getInstance().particleManager).bbs$renderIsolated(drawn, lightmap, camera, transition[0], true);
+            /* Drawn as the game draws its own, writing depth: shaders draw these before the water, which hides what writes none */
+            ((IsolatedParticleHost) MinecraftClient.getInstance().particleManager).bbs$renderIsolated(drawn, lightmap, camera, transition[0], false);
         }
     }
 
@@ -200,6 +203,8 @@ final class FishingParticlePlayback
 
         if (particles == null)
         {
+            line.bobber = null;
+
             return;
         }
 
@@ -215,12 +220,10 @@ final class FishingParticlePlayback
             }
         }
 
-        if (particles.phase().state() == FishState.NONE)
-        {
-            return;
-        }
-
+        Vector3d before = line.bobber;
         Vector3d bobber = RopeRenderer.bobberPlace(form, holder, settings, places, 1F);
+
+        line.bobber = bobber;
 
         if (bobber == null)
         {
@@ -230,9 +233,14 @@ final class FishingParticlePlayback
         bobber.add(moved(controller, replays, replay, settings, tick - (int) Math.floor(entry.tick())));
 
         int way = Objects.hash(particles.seed(), entry.instanceId(), particles.phase().start());
+        FishingEmission.Spawner spawner = (bubble, effect, x, y, z, vx, vy, vz) -> this.create(line, random, bubble, effect, x, y, z, vx, vy, vz);
 
-        FishingEmission.emit((bubble, effect, x, y, z, vx, vy, vz) -> this.create(line, random, bubble, effect, x, y, z, vx, vy, vz),
-            world, bobber, particles, way, random);
+        if (FishingEmission.entered(world, before, bobber))
+        {
+            FishingEmission.enter(spawner, bobber, new Vector3d(bobber).sub(before), particles, random);
+        }
+
+        FishingEmission.emit(spawner, world, bobber, particles, way, random);
     }
 
     /**
