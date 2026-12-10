@@ -125,6 +125,28 @@ transform, scaled with the model.
   only while the film plays (same rule as the sound clips: a parked playhead does not repeat), once
   per tick. Not reproducible exactly when scrubbing.
 
+### 4.1 Fishing effects, second design (signed off 2026-12-10, phases RP5b2 and RP5b3)
+
+Everything below is animatable (particle ids and arguments, block list and sound id as held text
+tracks), and its defaults imitate the game.
+
+- **States:** none, **waiting** (new), approaching, bite.
+- **Waiting:** loose splashes around the bobber, between a near and a far radius (2.5 to 6 blocks),
+  with a chance per tick (0.15, rising as the state ends).
+- **Approaching:** the wake winds as in the game (a random walk of about 9 degrees per tick, the
+  wiggle). **Random direction** is on by default; off, the **direction** parameter is used.
+  **Distance** 0 is automatic: 0.1 block per tick left, at most 8.
+- **Bite:** the burst, a **sound** (id, the game's splash by default, empty for none) and a **dip**
+  of the bobber that is a manual extra, 0 by default: a captured take already moves the bobber.
+- **Particles:** per state a main and a **secondary** one (`bubble` where the game has it, empty for
+  none), and an optional **pop** particle where a secondary one dies (empty by default).
+- **Where they live:** a list of block or fluid ids with a mode, **Only live in** (default,
+  `minecraft:water`, waterlogged blocks included) or **Die in**. An empty list lets them live
+  anywhere. It rules the bubbles and also where the wake and the splashes appear. A bubble of the
+  line follows this list instead of the water rule of its own class.
+- **Seed:** the particles of the line are emitted by its own seeded and isolated emitter, so a take
+  looks the same every time, when scrubbing and in export; a parked playhead shows them frozen.
+
 ## 5. Authoring contract
 
 - **Ids:** `bbs:leash`, `bbs:fishing_line`. **UI category:** Generate.
@@ -221,7 +243,11 @@ like the game did.
 | **RP4b** ✅ | First person: `RopeRenderer.renderFirstPerson` draws the ropes of the replay that is looked through (and of its body parts) from the point of the game, one per modifier whatever its anchor or origin offset. Used by the POV camera clip (option **First person ropes**, on by default), the first person view of the film editor and a film played with the player as a replay. Camera roll is not undone. Each replay has the same option in its POV section, which also rules the first person view of the editor. With it came: restoring a world after a take takes the leads off and lets the saved ones tie again (the clients were never told, and a lead out of reach is not restored instead of dropping), a knot removed by that restore drops no leads, and a replayed lead is no longer tied to the unseen stand-in. Not checked in game. The fishing rod tip in first person goes with RP5a | **Medium-high** · reasoning high. |
 | **RP5a** ✅ | `FishingLineModifier` (`bbs:fishing_line`: fishing curve, black thread) with its type, bobbers (`BobberSettings`, `RopeBobber`: at either end, size, offset, a keyed image that defaults to the game's), the rod tip as the point of the game in third and first person (`RopeGrip.ROD`; Automatic takes it instead of the item bone of a model), the body of what is hooked as the point of a destination, and the Bobbers section of the shared panel. Own render layers of the bobbers go with RP6. Not checked in game | **Medium** · reasoning medium. Reuses RP1 to RP3. |
 | **RP5b** ✅ | Fishing particles: keyed state (`particle_state`, holds from key to key) with one particle per state, shaped as the game does (a wake that reaches the bobber when the state ends, a burst on the bite; the game's `fishing` particle brings its bubbles). Emitted by the film once per tick (`FilmRopeParticles`), not by the draw, so a parked playhead does not repeat and form editor previews show none. No sound: the splash is a sound clip. Not checked in game | **Medium-high** · reasoning high. |
-| **RP5c** | Fishing line capture | **High** · reasoning high. |
+| **RP5b2a** | Section 4.1: waiting state with its splashes, winding wake (wiggle, random direction, direction, distance), bite sound and manual dip | **Medium-high** · reasoning high. |
+| **RP5b2b** | Section 4.1: main and secondary particle per state, ids and arguments as keyed text tracks | **Medium** · reasoning high. |
+| **RP5b3a** | Section 4.1: the seeded, isolated emitter of the line, with the seed | **High** · reasoning high. |
+| **RP5b3b** | Section 4.1: block list and mode, bubbles that follow it, pop particle | **High** · reasoning high. |
+| **RP5c** | Fishing line capture: the bite from the bobber, waiting and approach from the particle packets as state, direction and distance keys (wiggle 0, dip 0), the sound left empty when sounds are recorded, and no double particles with the POV capture. Only reaches a bobber within 32 blocks | **High** · reasoning high. |
 | **RP6** | Render layers for ropes and bobbers (glint, color) | **High** · reasoning high. |
 | **RP7** | Dropped items (fishing loot and other item drop clips) shown on replays that are not actors: a visual item on the client, never on actors | **Medium-high** · reasoning high. |
 | **RP8** | Polish found in use | **Medium** · reasoning medium. |
@@ -269,9 +295,12 @@ whatever hand used the lead, and a player has one bobber at a time.
 The destination has a keyed **Destination hand** of its own (`destination_hand`), used when its
 anchor is Hand; **Hand** only chooses the side the rope leaves from.
 
-## 14. Open question (before RP5c)
+## 14. Casts of a take (decided, RP5c)
 
-**Actor that fishes.** An actor replay that fishes already gets a `ProjectileActionClip` that casts
-a **real bobber** on playback, and the game draws its own line. With the captured Fishing line both
-would show. Recommendation: keep the action clip (it has the gameplay result) and add the captured
-modifier **disabled** on actor replays, enabled on the others.
+With the capture option for ropes on (**Record ropes**, renamed from Record leashes as it covers
+both), a recorded cast is shown by the Fishing line and not cast again: the projectile action clip
+of the bobber is left in the replay but **disabled**, so one click brings the real bobber back. It
+applies to every replay with recorded actions, actors or not, since both replay them. The clips of
+the use of the rod stay: they only put it in the hand. What the catch drops has its own clips. With
+the option off nothing changes. The option also rules the fishing line of a take without mob
+capture.
