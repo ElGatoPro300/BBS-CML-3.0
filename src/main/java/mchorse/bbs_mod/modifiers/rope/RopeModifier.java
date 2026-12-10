@@ -164,7 +164,7 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
             this.keyedFloat(env, "point_y", this.pointY.get()),
             this.keyedFloat(env, "point_z", this.pointZ.get()),
             this.keyedFlag(env, "relative", this.relative.get()),
-            this.blendTicks.get()
+            RopeBlend.progress((tick) -> RopeDestination.at(this.keyedFloat(env.keyContext(), env.maps(), "destination_mode", tick, this.destinationMode.get())), env.tick(), this.blendTicks.get())
         );
     }
 }

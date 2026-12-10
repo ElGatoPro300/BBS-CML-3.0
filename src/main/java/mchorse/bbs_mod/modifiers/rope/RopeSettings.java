@@ -9,7 +9,8 @@ package mchorse.bbs_mod.modifiers.rope;
  * @param opacity      the envelope of the modifier
  * @param replay       the uid of the destination replay ({@code ""} when none)
  * @param member       the bone of the destination ({@code ""} for the replay itself)
- * @param blendTicks   how long a change between the two destination modes takes
+ * @param blend        how far the change to the destination mode of now has gone: below 1 the end is on its way from the
+ *                     other mode
  */
 public record RopeSettings(
     RopeCurve curve,
@@ -36,6 +37,6 @@ public record RopeSettings(
     double pointY,
     double pointZ,
     boolean relative,
-    float blendTicks
+    float blend
 )
 {}

@@ -1,0 +1,273 @@
+package mchorse.bbs_mod.forms.renderers.rope;
+
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.cubic.model.ArmorSlot;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderer;
+import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
+import mchorse.bbs_mod.modifiers.rope.RopeHand;
+import mchorse.bbs_mod.modifiers.rope.RopeSettings;
+import mchorse.bbs_mod.modifiers.rope.RopeTable;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Arm;
+import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Where the ends of a rope are on a form, in the space of the entity that shows it: the position
+ * of its feet, turned with its body, and the transform of the form on top. The points of the game
+ * are asked to the entity a mob form draws, in the posture it is drawn in, so modded mobs work; a
+ * model has no such entity and takes the numbers the game uses for a player.
+ */
+final class RopeAnchors
+{
+    /** Where the game puts the lead of a player: to the side of the main arm, from the feet. */
+    private static final float PLAYER_SIDE = 0.22F;
+    private static final float PLAYER_HEIGHT = 0.8F;
+    private static final float PLAYER_SNEAKING_HEIGHT = 0.5F;
+    private static final float PLAYER_FORWARD = 0.07F;
+    private static final float PLAYER_SNEAKING_FORWARD = -0.2F;
+    /** The game never leashes a player, so a rope tied to one goes to the base of the neck. */
+    private static final float NECK_HEIGHT = 1.4F;
+    private static final float SNEAKING_NECK_HEIGHT = 1.1F;
+
+    /** The bones of a form, read once for the ropes that need them. */
+    private static final class Bones
+    {
+        private final Form form;
+        private final IEntity entity;
+        private final float transition;
+        private MatrixCache matrices;
+
+        private Bones(Form form, IEntity entity, float transition)
+        {
+            this.form = form;
+            this.entity = entity;
+            this.transition = transition;
+        }
+
+        /** The matrix of a bone in the space of the entity (the transform of the form included), or {@code null}. */
+        private Matrix4f get(String bone)
+        {
+            FormRenderer<?> renderer = FormUtilsClient.getRenderer(this.form);
+
+            if (this.entity == null || renderer == null)
+            {
+                return null;
+            }
+
+            if (this.matrices == null)
+            {
+                this.matrices = renderer.collectMatrices(this.entity, this.transition);
+            }
+
+            return this.matrices.has(bone) ? this.matrices.get(bone).matrix() : null;
+        }
+
+        /** The matrix of a bone measured from the base of the form. */
+        private Matrix4f fromBase(String bone)
+        {
+            Matrix4f matrix = this.get(bone);
+            Matrix4f base = matrix == null ? null : this.get("");
+
+            return base == null || Math.abs(base.determinant()) < 1.0E-12F ? null : new Matrix4f(base).invert().mul(matrix);
+        }
+    }
+
+    private RopeAnchors()
+    {}
+
+    /** Where the ropes of an entry leave the holder, in the space of the form: one point, or one per selected bone. */
+    static List<Vector3f> origins(Form form, IEntity entity, RopeTable.Entry entry, float transition)
+    {
+        RopeSettings settings = entry.settings();
+        RopeAnchor anchor = settings.originAnchor();
+        Bones bones = new Bones(form, entity, transition);
+        List<Vector3f> points = new ArrayList<>();
+
+        if (anchor == RopeAnchor.AUTO || anchor == RopeAnchor.BONES)
+        {
+            for (String id : entry.bones())
+            {
+                LimbTarget target = LimbTarget.parse(id);
+                Matrix4f matrix = target == null ? null : bones.fromBase(target.getBone());
+
+                if (matrix != null)
+                {
+                    points.add(matrix.getTranslation(new Vector3f()));
+                }
+            }
+        }
+
+        if (points.isEmpty() && (anchor == RopeAnchor.AUTO || anchor == RopeAnchor.HAND))
+        {
+            Vector3f hand = hand(bones, entity, settings.hand(), true);
+
+            if (hand != null)
+            {
+                points.add(hand);
+            }
+        }
+
+        if (points.isEmpty())
+        {
+            points.add(anchor == RopeAnchor.BONES ? new Vector3f() : holderPoint(form, entity, settings.hand(), transition));
+        }
+
+        points.forEach((point) -> point.add(settings.originX(), settings.originY(), settings.originZ()));
+
+        return points;
+    }
+
+    /** Where a rope is tied to the entity of a destination replay, in the space of that entity. */
+    static Vector3f destination(IEntity entity, RopeSettings settings, float transition)
+    {
+        Form form = entity.getForm();
+        Bones bones = new Bones(form, entity, transition);
+        Vector3f point = null;
+
+        if (form != null && !settings.member().isEmpty())
+        {
+            Matrix4f matrix = bones.get(settings.member());
+
+            point = matrix == null ? null : matrix.getTranslation(new Vector3f());
+        }
+
+        if (point == null && form != null && settings.destinationAnchor() == RopeAnchor.HAND)
+        {
+            Vector3f hand = hand(bones, entity, settings.hand(), false);
+
+            point = hand;
+        }
+
+        if (point == null)
+        {
+            point = tiedPoint(form, entity, transition);
+        }
+
+        return point.add(settings.offsetX(), settings.offsetY(), settings.offsetZ());
+    }
+
+    /** The place of the held item of a model that declares one, as the item is placed on it; {@code null} for the other forms. */
+    private static Vector3f hand(Bones bones, IEntity entity, RopeHand hand, boolean fromBase)
+    {
+        if (entity == null || !(bones.form instanceof ModelForm) || !(FormUtilsClient.getRenderer(bones.form) instanceof ModelFormRenderer renderer))
+        {
+            return null;
+        }
+
+        ModelInstance model = renderer.getModel();
+
+        if (model == null)
+        {
+            return null;
+        }
+
+        boolean left = entity.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
+        List<ArmorSlot> slots = (hand == RopeHand.MAIN) != left ? model.itemsMain : model.itemsOff;
+        Matrix4f matrix = slots.isEmpty() ? null : fromBase ? bones.fromBase(slots.get(0).group) : bones.get(slots.get(0).group);
+
+        if (matrix == null)
+        {
+            return null;
+        }
+
+        /* The same steps the held item is placed with */
+        MatrixStack stack = new MatrixStack();
+
+        MatrixStackUtils.multiply(stack, matrix);
+        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90F));
+        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+        stack.translate(0F, 0.125F, 0F);
+        MatrixStackUtils.applyTransform(stack, slots.get(0).transform);
+
+        return stack.peek().getPositionMatrix().getTranslation(new Vector3f());
+    }
+
+    /** The point of the game for the one who holds a lead, from the base of the form. */
+    private static Vector3f holderPoint(Form form, IEntity entity, RopeHand hand, float transition)
+    {
+        if (form instanceof MobForm mobForm && FormUtilsClient.getRenderer(mobForm) instanceof MobFormRenderer renderer)
+        {
+            Entity mob = renderer.getRenderEntity();
+
+            if (mob != null)
+            {
+                try (MobAnimationRenderScope posture = new MobAnimationRenderScope(mob, mobForm, transition))
+                {
+                    Vec3d offset = mob.getLeashPos(1F).subtract(mob.getLerpedPos(1F));
+                    Vector3f point = new Vector3f((float) offset.x, (float) offset.y, (float) offset.z);
+
+                    /* Only a player has a side to hold with */
+                    if (hand == RopeHand.OFF && mob instanceof PlayerEntity)
+                    {
+                        point.x = -point.x;
+                    }
+
+                    return point;
+                }
+            }
+        }
+
+        if (!(form instanceof ModelForm) || entity == null)
+        {
+            return new Vector3f();
+        }
+
+        boolean left = entity.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
+        float side = (left != (hand == RopeHand.OFF) ? Arm.LEFT : Arm.RIGHT) == Arm.RIGHT ? -PLAYER_SIDE : PLAYER_SIDE;
+        boolean sneaking = entity.isSneaking();
+
+        return new Vector3f(side, sneaking ? PLAYER_SNEAKING_HEIGHT : PLAYER_HEIGHT, sneaking ? PLAYER_SNEAKING_FORWARD : PLAYER_FORWARD);
+    }
+
+    /** The point of the game where a lead is tied to a mob; the neck of a player; the base of anything else. */
+    private static Vector3f tiedPoint(Form form, IEntity entity, float transition)
+    {
+        Vector3f point = new Vector3f();
+
+        if (form == null)
+        {
+            return point;
+        }
+
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+        if (form instanceof MobForm mobForm && renderer instanceof MobFormRenderer mobRenderer && mobRenderer.getRenderEntity() instanceof LivingEntity mob && !(mob instanceof PlayerEntity))
+        {
+            try (MobAnimationRenderScope posture = new MobAnimationRenderScope(mob, mobForm, transition))
+            {
+                Vec3d offset = mob.getLeashOffset(transition);
+
+                point.set((float) offset.x, (float) offset.y, (float) offset.z);
+            }
+        }
+        else if (form instanceof ModelForm || form instanceof MobForm)
+        {
+            point.y = entity.isSneaking() ? SNEAKING_NECK_HEIGHT : NECK_HEIGHT;
+        }
+
+        return renderer == null ? point : renderer.formMatrix(transition).transformPosition(point);
+    }
+}

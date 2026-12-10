@@ -2,6 +2,11 @@ package mchorse.bbs_mod.forms.renderers.rope;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.ColorReplayView;
+import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.FilmReplayPlaces;
+import mchorse.bbs_mod.film.GroupApplication;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
@@ -16,21 +21,20 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.LightType;
 
-import org.joml.Matrix4d;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import java.util.List;
+
 /**
- * Draws the ropes of a form after the form: finds where each one starts and ends and hands them to
- * {@link RopeMesh}.
+ * Draws the ropes of a form after the form: finds where each one starts and ends ({@link RopeAnchors})
+ * and hands them to {@link RopeMesh}.
  *
  * <p>In the world the two ends are measured from the camera, with the axes of the world, so the
  * rope hangs down however the form is turned. In an editor preview there is no world: the rope is
- * measured in the space of the form and a point is always taken as relative to it.</p>
- *
- * <p>For now a rope starts at the base of the form, and a destination replay is reached at its
- * position: the anchors (the offsets of the game, the hand and the bones) are not applied yet.</p>
+ * measured in the space of the form, a point is always taken as relative to it and no replay can
+ * be reached.</p>
  */
 public final class RopeRenderer
 {
@@ -57,67 +61,117 @@ public final class RopeRenderer
 
         for (RopeTable.Entry entry : table.entries())
         {
+            List<Vector3f> origins = RopeAnchors.origins(form, context.entity, entry, context.transition);
+
             if (inWorld)
             {
-                drawInWorld(entry.settings(), local, context);
+                drawInWorld(entry.settings(), origins, local, context);
             }
             else
             {
-                drawInPreview(entry.settings(), local);
+                drawInPreview(entry.settings(), origins, local);
             }
         }
     }
 
-    private static void drawInWorld(RopeSettings settings, Matrix4f local, FormRenderingContext context)
+    private static void drawInWorld(RopeSettings settings, List<Vector3f> origins, Matrix4f local, FormRenderingContext context)
     {
         ClientWorld world = MinecraftClient.getInstance().world;
         Vector3d camera = context.camera.position;
-        Vector3f holder = local.transformPosition(new Vector3f(settings.originX(), settings.originY(), settings.originZ()));
-        Vector3f destination;
 
         if (world == null)
         {
             return;
         }
 
-        if (settings.destination() == RopeDestination.ENTITY)
-        {
-            Matrix4d replay = ColorReplayView.replayToWorld("", settings.replay(), 1F, true);
+        Vector3f destination = end(settings.destination(), settings, local, context);
 
-            if (replay == null)
-            {
-                return;
-            }
-
-            Vector3d place = replay.transformPosition(new Vector3d(settings.offsetX(), settings.offsetY(), settings.offsetZ()));
-
-            destination = new Vector3f((float) (place.x - camera.x), (float) (place.y - camera.y), (float) (place.z - camera.z));
-        }
-        else if (settings.relative())
+        /* A change between the point and a replay is on its way for a few ticks */
+        if (settings.blend() < 1F)
         {
-            destination = local.transformPosition(new Vector3f((float) settings.pointX(), (float) settings.pointY(), (float) settings.pointZ()));
-        }
-        else
-        {
-            destination = new Vector3f((float) (settings.pointX() - camera.x), (float) (settings.pointY() - camera.y), (float) (settings.pointZ() - camera.z));
+            RopeDestination other = settings.destination() == RopeDestination.ENTITY ? RopeDestination.POINT : RopeDestination.ENTITY;
+            Vector3f from = end(other, settings, local, context);
+
+            destination = destination == null ? from : from == null ? destination : from.lerp(destination, settings.blend());
         }
 
-        RopeMesh.draw(settings, destination, holder, new RopeMesh.Space(null, context.camera.fov, light(world, holder, camera), light(world, destination, camera)));
+        if (destination == null)
+        {
+            return;
+        }
+
+        int endLight = light(world, destination, camera);
+
+        for (Vector3f origin : origins)
+        {
+            Vector3f holder = local.transformPosition(origin, new Vector3f());
+
+            RopeMesh.draw(settings, destination, holder, new RopeMesh.Space(null, context.camera.fov, light(world, holder, camera), endLight));
+        }
+    }
+
+    /** Where one kind of destination is, measured from the camera; {@code null} when it cannot be reached. */
+    private static Vector3f end(RopeDestination mode, RopeSettings settings, Matrix4f local, FormRenderingContext context)
+    {
+        Vector3d camera = context.camera.position;
+
+        if (mode == RopeDestination.ENTITY)
+        {
+            return replayEnd(settings, context);
+        }
+
+        if (settings.relative())
+        {
+            return local.transformPosition(new Vector3f((float) settings.pointX(), (float) settings.pointY(), (float) settings.pointZ()));
+        }
+
+        return new Vector3f((float) (settings.pointX() - camera.x), (float) (settings.pointY() - camera.y), (float) (settings.pointZ() - camera.z));
+    }
+
+    /** The place on the destination replay, measured from the camera; {@code null} outside a film, or when the replay is not shown. */
+    private static Vector3f replayEnd(RopeSettings settings, FormRenderingContext context)
+    {
+        if (!(ColorReplayView.current() instanceof FilmReplayPlaces places))
+        {
+            return null;
+        }
+
+        int index = places.indexOf(settings.replay());
+        IEntity entity = places.entity(index);
+        Replay replay = places.replay(index);
+
+        if (entity == null || replay == null || !isShown(replay, entity))
+        {
+            return null;
+        }
+
+        Vector3d camera = context.camera.position;
+        Matrix4f world = BaseFilmController.getMatrixForRenderWithRotation(entity, camera.x, camera.y, camera.z, context.transition);
+
+        return world.transformPosition(RopeAnchors.destination(entity, settings, context.transition));
+    }
+
+    private static boolean isShown(Replay replay, IEntity entity)
+    {
+        return replay.enabled.get() && entity.getForm() != null && entity.getForm().visible.get()
+            && GroupApplication.ancestors(replay).stream().allMatch((group) -> group.enabled.get());
     }
 
     /** No world and no other replays: only a point can be reached, and it is measured from the form. */
-    private static void drawInPreview(RopeSettings settings, Matrix4f local)
+    private static void drawInPreview(RopeSettings settings, List<Vector3f> origins, Matrix4f local)
     {
         if (settings.destination() == RopeDestination.ENTITY)
         {
             return;
         }
 
-        Vector3f holder = new Vector3f(settings.originX(), settings.originY(), settings.originZ());
         Vector3f destination = new Vector3f((float) settings.pointX(), (float) settings.pointY(), (float) settings.pointZ());
         int bright = LightmapTextureManager.MAX_LIGHT_COORDINATE;
 
-        RopeMesh.draw(settings, destination, holder, new RopeMesh.Space(local, 0F, bright, bright));
+        for (Vector3f origin : origins)
+        {
+            RopeMesh.draw(settings, destination, origin, new RopeMesh.Space(local, 0F, bright, bright));
+        }
     }
 
     private static int light(ClientWorld world, Vector3f fromCamera, Vector3d camera)

@@ -1,8 +1,12 @@
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
+import mchorse.bbs_mod.modifiers.rope.RopeBlend;
 import mchorse.bbs_mod.modifiers.rope.RopeCurve;
+import mchorse.bbs_mod.modifiers.rope.RopeDestination;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
+
+import java.util.function.Function;
 
 /** Checks the curves of the ropes against the formulas of the game, and the data of a new leash. */
 public final class RopeCheck
@@ -57,6 +61,14 @@ public final class RopeCheck
         copy.fromData(leash.toData());
 
         expect("the data comes back", copy.destinationReplay.get().equals("abc") && copy.renderLayers.included.get().equals(RopeModifier.DEFAULT_LAYERS));
+
+        Function<Float, RopeDestination> mode = (tick) -> tick >= 10F ? RopeDestination.POINT : RopeDestination.ENTITY;
+
+        expect("no blend without a change", RopeBlend.progress(mode, 8F, 4F) == 1F);
+        expect("the blend starts at the change", RopeBlend.progress(mode, 10F, 4F) == 0F);
+        expect("and goes with the ticks", near(RopeBlend.progress(mode, 12F, 4F), 0.5D));
+        expect("until it is done", RopeBlend.progress(mode, 20F, 4F) == 1F);
+        expect("no blend when it takes no time", RopeBlend.progress(mode, 10F, 0F) == 1F);
 
         if (failures > 0)
         {

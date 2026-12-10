@@ -492,6 +492,16 @@ public abstract class FormRenderer <T extends Form>
         }
     }
 
+    /** The transform of the form alone, without its bones: the matrix its entity-space points are put through. */
+    public Matrix4f formMatrix(float transition)
+    {
+        MatrixStack stack = new MatrixStack();
+
+        this.applyTransforms(stack, false, transition);
+
+        return stack.peek().getPositionMatrix();
+    }
+
     public MatrixCache collectMatrices(IEntity entity, float transition)
     {
         MatrixCache map = new MatrixCache();
