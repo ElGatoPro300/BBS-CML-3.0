@@ -309,6 +309,7 @@ public final class CopyFilmRenderer
             .camera(context.camera)
             .animationTick(whole);
 
+        formContext.cameraRelative = relative;
         CopyRenderer.configure(formContext, context.color, form, state, CopyAdapters.bakedAt(form, poseT + poseShift, weights, instance.livePose()), weights);
         formContext.mobStates = CopyAdapters.mobStatesAt(form, poseT + poseShift, instance.livePose());
         formContext.stepGroups(copyGroups(form, replay, now, poseT, poseShift));

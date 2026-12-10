@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeStyle;
@@ -19,6 +21,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 /**
  * Builds and draws one rope between two points that are already resolved. The ribbon is the one of
  * the game's lead (two crossed passes of a strip, its colors alternating by segment); the thread is
@@ -28,6 +32,8 @@ final class RopeMesh
 {
     /** How wide a thread is where there is no camera to measure a pixel with (the editor previews). */
     private static final float PREVIEW_THREAD = 0.005F;
+    /** Below this a rope is too faint to cast a shadow. */
+    private static final float SHADOW_ALPHA = 0.5F;
 
     /**
      * Where the rope is drawn.
@@ -36,15 +42,61 @@ final class RopeMesh
      * @param fov         the field of view of the camera in radians, 0 when there is no camera
      * @param holderLight the packed light at the holder end
      * @param endLight    the packed light at the destination end
+     * @param tint        the packed color of the draw, which fades the copies of a Trail
+     * @param ui          whether the form is drawn into an interface, where nothing is put off to be sorted
      */
-    record Space(Matrix4f matrix, float fov, int holderLight, int endLight)
+    record Space(Matrix4f matrix, float fov, int holderLight, int endLight, int tint, boolean ui)
     {}
 
     private RopeMesh()
     {}
 
-    /** Draws the rope from the destination to the holder, both in the space the {@link Space} describes. */
+    /**
+     * Draws the rope from the destination to the holder, both in the space the {@link Space} describes. A see-through rope
+     * waits for the sorted pass of the see-through forms, and in the shadow pass of a shader pack a faint one casts none.
+     */
     static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space)
+    {
+        float alpha = Math.max(settings.color() >>> 24, settings.color2() >>> 24) / 255F * settings.opacity() * (space.tint >>> 24) / 255F;
+
+        if (alpha <= 0F)
+        {
+            return;
+        }
+
+        Runnable draw = () -> emit(settings, destination, holder, space);
+
+        if (BBSRendering.isIrisShadowPass())
+        {
+            if (alpha >= SHADOW_ALPHA)
+            {
+                draw.run();
+            }
+
+            return;
+        }
+
+        if (!SoftFlatDraw.tryDefer(alpha, space.ui, false, false, () -> distanceSq(destination, holder, space), draw))
+        {
+            draw.run();
+        }
+    }
+
+    /** The squared distance from the eye to the middle of the rope, to sort it among the see-through draws. */
+    private static double distanceSq(Vector3f destination, Vector3f holder, Space space)
+    {
+        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
+
+        if (space.matrix != null)
+        {
+            view.mul(space.matrix);
+        }
+
+        return view.transformPosition(new Vector3f(destination).lerp(holder, 0.5F)).lengthSquared();
+    }
+
+    /** Builds the strip and draws it now. */
+    private static void emit(RopeSettings settings, Vector3f destination, Vector3f holder, Space space)
     {
         double[] points = RopeGeometry.points(settings.curve(), holder.x - destination.x, holder.y - destination.y, holder.z - destination.z, settings.segments(), settings.extraSag());
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR_LIGHT);
@@ -67,6 +119,10 @@ final class RopeMesh
 
         LightmapTextureManager lightmap = MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager();
 
+        /* The ropes of a part are drawn in the middle of the draw of its owner: the state it runs with is put back */
+        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
         RenderSystem.setShader(GameRenderer::getRenderTypeLeashProgram);
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         RenderSystem.enableDepthTest();
@@ -78,8 +134,16 @@ final class RopeMesh
         BufferRenderer.drawWithGlobalProgram(built);
 
         lightmap.disable();
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
+
+        if (cull)
+        {
+            RenderSystem.enableCull();
+        }
+
+        if (!blend)
+        {
+            RenderSystem.disableBlend();
+        }
     }
 
     private static void ribbon(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space)
@@ -107,7 +171,7 @@ final class RopeMesh
         float x = from.x + (float) points[i * 3];
         float y = from.y + (float) points[i * 3 + 1];
         float z = from.z + (float) points[i * 3 + 2];
-        int color = alpha(i % 2 == 0 ? settings.color2() : settings.color(), settings.opacity());
+        int color = tinted(i % 2 == 0 ? settings.color2() : settings.color(), settings.opacity(), space.tint);
         int light = light(space, i / (float) segments);
 
         vertex(builder, space, x - acrossX, y + rise, z + acrossZ, color, light);
@@ -117,8 +181,8 @@ final class RopeMesh
     private static void thread(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space)
     {
         int segments = points.length / 3 - 1;
-        int color = alpha(settings.color(), settings.opacity());
-        float pixel = space.fov > 0F ? (float) (2D * Math.tan(space.fov / 2F) / Math.max(1, MinecraftClient.getInstance().getWindow().getFramebufferHeight())) : 0F;
+        int color = tinted(settings.color(), settings.opacity(), space.tint);
+        float pixel = space.fov > 0F ? (float) (2D * Math.tan(space.fov / 2F) / viewportHeight()) : 0F;
         Vector3f point = new Vector3f();
         Vector3f along = new Vector3f();
         Vector3f view = new Vector3f();
@@ -174,9 +238,24 @@ final class RopeMesh
         }
     }
 
-    private static int alpha(int argb, float opacity)
+    /** The height of what is being drawn into, which is not the one of the window while a video is exported. */
+    private static int viewportHeight()
     {
-        return Math.round((argb >>> 24) * opacity) << 24 | argb & 0xFFFFFF;
+        int[] viewport = new int[4];
+
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+
+        return Math.max(1, viewport[3]);
+    }
+
+    private static int tinted(int argb, float opacity, int tint)
+    {
+        int a = Math.round((argb >>> 24) * opacity * (tint >>> 24) / 255F);
+        int r = (argb >> 16 & 0xFF) * (tint >> 16 & 0xFF) / 255;
+        int g = (argb >> 8 & 0xFF) * (tint >> 8 & 0xFF) / 255;
+        int b = (argb & 0xFF) * (tint & 0xFF) / 255;
+
+        return a << 24 | r << 16 | g << 8 | b;
     }
 
     /** The light a fraction of the way from the destination to the holder, as the game blends it along a lead. */

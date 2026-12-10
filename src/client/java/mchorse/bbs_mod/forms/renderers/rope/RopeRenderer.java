@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.FilmReplayPlaces;
@@ -31,10 +30,14 @@ import java.util.List;
  * Draws the ropes of a form after the form: finds where each one starts and ends ({@link RopeAnchors})
  * and hands them to {@link RopeMesh}.
  *
+ * <p>In the shadow pass of a shader pack the ropes are drawn too, so they cast shadows like the lead
+ * of the game.</p>
+ *
  * <p>In the world the two ends are measured from the camera, with the axes of the world, so the
  * rope hangs down however the form is turned. In an editor preview there is no world: the rope is
  * measured in the space of the form, a point is always taken as relative to it and no replay can
- * be reached.</p>
+ * be reached. A replay that is drawn relative to the camera is measured the same way, as the world
+ * does not reach it.</p>
  */
 public final class RopeRenderer
 {
@@ -44,7 +47,7 @@ public final class RopeRenderer
     /** The stack of the context holds the transform of the form. */
     public static void render(Form form, FormRenderingContext context)
     {
-        if (context.stencilMap != null || context.maskPass || BBSRendering.isIrisShadowPass())
+        if (context.stencilMap != null || context.maskPass)
         {
             return;
         }
@@ -57,7 +60,7 @@ public final class RopeRenderer
         }
 
         Matrix4f local = context.stack.peek().getPositionMatrix();
-        boolean inWorld = !context.ui && (context.type == FormRenderType.ENTITY || context.type == FormRenderType.MODEL_BLOCK);
+        boolean inWorld = !context.ui && !context.cameraRelative && (context.type == FormRenderType.ENTITY || context.type == FormRenderType.MODEL_BLOCK);
 
         for (RopeTable.Entry entry : table.entries())
         {
@@ -69,7 +72,7 @@ public final class RopeRenderer
             }
             else
             {
-                drawInPreview(entry.settings(), origins, local);
+                drawInPreview(entry.settings(), origins, local, context);
             }
         }
     }
@@ -106,7 +109,7 @@ public final class RopeRenderer
         {
             Vector3f holder = local.transformPosition(origin, new Vector3f());
 
-            RopeMesh.draw(settings, destination, holder, new RopeMesh.Space(null, context.camera.fov, light(world, holder, camera), endLight));
+            RopeMesh.draw(settings, destination, holder, new RopeMesh.Space(null, context.camera.fov, light(world, holder, camera), endLight, context.color, false));
         }
     }
 
@@ -158,7 +161,7 @@ public final class RopeRenderer
     }
 
     /** No world and no other replays: only a point can be reached, and it is measured from the form. */
-    private static void drawInPreview(RopeSettings settings, List<Vector3f> origins, Matrix4f local)
+    private static void drawInPreview(RopeSettings settings, List<Vector3f> origins, Matrix4f local, FormRenderingContext context)
     {
         if (settings.destination() == RopeDestination.ENTITY)
         {
@@ -166,11 +169,13 @@ public final class RopeRenderer
         }
 
         Vector3f destination = new Vector3f((float) settings.pointX(), (float) settings.pointY(), (float) settings.pointZ());
-        int bright = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+        int light = context.cameraRelative ? context.light : LightmapTextureManager.MAX_LIGHT_COORDINATE;
+        /* A copy: a rope that is see-through is drawn after the stack has moved on */
+        RopeMesh.Space space = new RopeMesh.Space(new Matrix4f(local), 0F, light, light, context.color, context.ui);
 
         for (Vector3f origin : origins)
         {
-            RopeMesh.draw(settings, destination, origin, new RopeMesh.Space(local, 0F, bright, bright));
+            RopeMesh.draw(settings, destination, origin, space);
         }
     }
 

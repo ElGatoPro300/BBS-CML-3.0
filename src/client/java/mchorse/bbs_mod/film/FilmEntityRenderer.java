@@ -157,6 +157,7 @@ final class FilmEntityRenderer
             .color(context.color);
 
         formContext.stepGroups = context.stepGroups;
+        formContext.cameraRelative = relative;
 
         FilmReplayPlaces places = context.replay != null && context.replay.getParent() instanceof Replays replays
             ? new FilmReplayPlaces(replays.getList(), entities, transition)

@@ -191,22 +191,28 @@ public abstract class FormRenderer <T extends Form>
 
         boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
 
-        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
-            OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
+        try
         {
-            if (!isPicking && !shadowCaster)
+            try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
+                OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
             {
-                OutlineGroupShells.note(this.form);
+                if (!isPicking && !shadowCaster)
+                {
+                    OutlineGroupShells.note(this.form);
+                }
+
+                this.render3D(context);
+
+                if (isPicking)
+                {
+                    this.updateStencilMap(context);
+                }
+
+                this.renderBodyParts(context);
             }
 
-            this.render3D(context);
-
-            if (isPicking)
-            {
-                this.updateStencilMap(context);
-            }
-
-            this.renderBodyParts(context);
+            /* The ropes of the modifiers leave from this form: after it, with its transform still on the stack, and outside its outlines */
+            RopeRenderer.render(this.form, context);
         }
         finally
         {
@@ -215,9 +221,6 @@ public abstract class FormRenderer <T extends Form>
                 shadowCasters.exit();
             }
         }
-
-        /* The ropes of the modifiers leave from this form: after it, with its transform still on the stack */
-        RopeRenderer.render(this.form, context);
 
         context.stack.pop();
         context.world.pop();
