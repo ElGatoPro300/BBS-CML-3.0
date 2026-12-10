@@ -14,7 +14,9 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
+import mchorse.bbs_mod.modifiers.rope.BobberSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeDestination;
+import mchorse.bbs_mod.modifiers.rope.RopeGrip;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
@@ -62,6 +64,10 @@ public final class RopeRenderer
     private static final double FIRST_PERSON_SIDE = 0.39D;
     private static final double FIRST_PERSON_DOWN = -0.6D;
     private static final double FIRST_PERSON_FORWARD = 0.3D;
+    /** The tip of the rod in first person: a place of the screen, and how far into it. */
+    private static final float FIRST_PERSON_ROD_X = 0.525F;
+    private static final float FIRST_PERSON_ROD_Y = -0.1F;
+    private static final double FIRST_PERSON_ROD_REACH = 960D;
 
     private RopeRenderer()
     {}
@@ -142,7 +148,7 @@ public final class RopeRenderer
         {
             for (RopeTable.Entry entry : table.entries())
             {
-                drawInWorld(entry.settings(), List.of(firstPersonHolder(entity, entry.settings().hand(), camera)), local, context);
+                drawInWorld(entry.settings(), List.of(firstPersonHolder(entity, entry.settings(), camera, context)), local, context);
             }
         }
 
@@ -155,16 +161,46 @@ public final class RopeRenderer
         }
     }
 
-    /** The start of a lead in first person, from the camera, as the game computes it for the player. */
-    private static Vector3f firstPersonHolder(IEntity entity, RopeHand hand, Camera camera)
+    /** The start of a rope in first person, from the camera, as the game computes it for the player. */
+    private static Vector3f firstPersonHolder(IEntity entity, RopeSettings settings, Camera camera, FormRenderingContext context)
     {
         boolean left = entity.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
-        double side = left != (hand == RopeHand.OFF) ? 1D : -1D;
-        Vec3d point = new Vec3d(FIRST_PERSON_SIDE * side, FIRST_PERSON_DOWN, FIRST_PERSON_FORWARD)
+        double side = left != (settings.hand() == RopeHand.OFF) ? -1D : 1D;
+
+        if (settings.grip() == RopeGrip.ROD)
+        {
+            return firstPersonRodTip(entity, side, camera, context);
+        }
+
+        /* The right of the player is -X, so the side of the lead goes the other way round */
+        Vec3d point = new Vec3d(FIRST_PERSON_SIDE * -side, FIRST_PERSON_DOWN, FIRST_PERSON_FORWARD)
             .rotateX(-MathUtils.toRad(camera.getPitch()))
             .rotateY(-MathUtils.toRad(camera.getYaw()));
 
         return new Vector3f((float) point.x, (float) point.y, (float) point.z);
+    }
+
+    /**
+     * The tip of the rod on the screen, moved by the swing of the arm, as the game finds it from the field of view of its
+     * options. The film may look with another one: the tip is spread by it, so it stays at the same place of the screen.
+     *
+     * @param side 1 for the right of the screen, -1 for the left
+     */
+    private static Vector3f firstPersonRodTip(IEntity entity, double side, Camera camera, FormRenderingContext context)
+    {
+        int fov = MinecraftClient.getInstance().options.getFov().getValue();
+        float swing = (float) Math.sin(Math.sqrt(entity.getHandSwingProgress(context.transition)) * Math.PI);
+        Vec3d tip = camera.getProjection().getPosition((float) side * FIRST_PERSON_ROD_X, FIRST_PERSON_ROD_Y)
+            .multiply(FIRST_PERSON_ROD_REACH / fov)
+            .rotateY(swing * 0.5F)
+            .rotateX(-swing * 0.7F);
+        Vector3f point = new Vector3f((float) tip.x, (float) tip.y, (float) tip.z);
+        Vector3f forward = camera.getHorizontalPlane().get(new Vector3f());
+        float ahead = point.dot(forward);
+        float spread = (float) (Math.tan(context.camera.fov / 2F) / Math.tan(MathUtils.toRad(fov) / 2F));
+
+        return point.sub(forward.x * ahead, forward.y * ahead, forward.z * ahead).mul(spread)
+            .add(forward.x * ahead, forward.y * ahead, forward.z * ahead);
     }
 
     /** @param holders where the ropes leave from, measured from the camera */
@@ -200,9 +236,25 @@ public final class RopeRenderer
         boolean entityHolder = context.type == FormRenderType.ENTITY && context.entity != null;
         int entityLight = entityHolder ? eyeLight(world, context.entity, context.transition) : 0;
 
+        BobberSettings bobbers = settings.bobbers();
+        Vector3f lineEnd = destination;
+
+        /* One bobber at the destination, however many ropes reach it */
+        if (bobbers != null && bobbers.destination())
+        {
+            lineEnd = RopeBobber.draw(bobbers, destination, settings.opacity(), endLight,
+                new RopeMesh.Space(null, context.camera.fov, endLight, endLight, context.color, false));
+        }
+
         for (Vector3f holder : holders)
         {
-            RopeMesh.draw(settings, destination, holder, new RopeMesh.Space(null, context.camera.fov, entityHolder ? entityLight : light(world, holder, camera), endLight, context.color, false));
+            int holderLight = entityHolder ? entityLight : light(world, holder, camera);
+            RopeMesh.Space space = new RopeMesh.Space(null, context.camera.fov, holderLight, endLight, context.color, false);
+            Vector3f lineStart = bobbers != null && bobbers.origin()
+                ? RopeBobber.draw(bobbers, holder, settings.opacity(), holderLight, space)
+                : holder;
+
+            RopeMesh.draw(settings, lineEnd, lineStart, space);
         }
     }
 
@@ -289,9 +341,21 @@ public final class RopeRenderer
         /* A copy: a rope that is see-through is drawn after the stack has moved on */
         RopeMesh.Space space = new RopeMesh.Space(new Matrix4f(local), 0F, light, light, context.color, context.ui);
 
+        BobberSettings bobbers = settings.bobbers();
+        Vector3f lineEnd = destination;
+
+        if (bobbers != null && bobbers.destination())
+        {
+            lineEnd = RopeBobber.draw(bobbers, destination, settings.opacity(), light, space);
+        }
+
         for (Vector3f origin : origins)
         {
-            RopeMesh.draw(settings, destination, origin, space);
+            Vector3f lineStart = bobbers != null && bobbers.origin()
+                ? RopeBobber.draw(bobbers, origin, settings.opacity(), light, space)
+                : origin;
+
+            RopeMesh.draw(settings, lineEnd, lineStart, space);
         }
     }
 

@@ -4,6 +4,7 @@ package mchorse.bbs_mod.modifiers.rope;
  * One rope modifier as it is at a tick, with every keyed parameter resolved. The renderer reads
  * only this: it never reads the modifier.
  *
+ * @param bobbers      {@code null} for the ropes that have none
  * @param color        packed ARGB of the rope, its first alternating color for a ribbon
  * @param color2       the second alternating color of a ribbon
  * @param opacity      the envelope of the modifier
@@ -15,6 +16,8 @@ package mchorse.bbs_mod.modifiers.rope;
  *                     other mode
  */
 public record RopeSettings(
+    RopeGrip grip,
+    BobberSettings bobbers,
     RopeCurve curve,
     RopeStyle style,
     int segments,

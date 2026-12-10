@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
 import mchorse.bbs_mod.modifiers.rope.RopeCurve;
@@ -18,19 +19,24 @@ import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplayPicker;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+
+import java.util.function.Function;
 
 /** The inspector of the rope modifiers: where the rope goes, where it starts, its shape and its colors. */
 public class UIRopeModifierPanel extends UIModifierPanel
@@ -61,11 +67,22 @@ public class UIRopeModifierPanel extends UIModifierPanel
     private final UIReplayPicker replayPicker = new UIReplayPicker(this::setReplay, this::relayoutInspector);
     private final UIMemberSelector memberSelector = new UIMemberSelector(UIKeys.FORMS_EDITOR_BONE, this::setMember);
 
+    /* Only a fishing line has them: null on the panel of the other ropes */
+    private UIToggle bobberOrigin;
+    private UIToggle bobberDestination;
+    private UITrackpad bobberSize;
+    private UITrackpad bobberX;
+    private UITrackpad bobberY;
+    private UITrackpad bobberZ;
+    private UIButton bobberTexture;
+    private UIElement bobberTextureRow;
+
     private RopeModifier rope;
     private final UIElement replayRows = UI.column();
     private boolean filling;
 
-    public UIRopeModifierPanel()
+    /** @param bobbers whether the panel is of a fishing line */
+    public UIRopeModifierPanel(boolean bobbers)
     {
         this.destinationMode = this.strip("destination_mode", (rope) -> rope.destinationMode);
         this.destinationMode.option(Icons.MORPH, L10n.lang("bbs.ui.film.replay.replay"));
@@ -124,6 +141,11 @@ public class UIRopeModifierPanel extends UIModifierPanel
         this.color = this.picker("color_", "color", false);
         this.color2 = this.picker("color2_", "color2", true);
 
+        if (bobbers)
+        {
+            this.createBobberControls();
+        }
+
         this.mountLayout();
     }
 
@@ -163,6 +185,108 @@ public class UIRopeModifierPanel extends UIModifierPanel
             UI.labelRow(L10n.lang("bbs.ui.forms.editors.fluid.color"), this.color),
             UI.labelRow(RopeLabels.own("color2"), this.color2)
         ));
+
+        if (this.bobberSize != null)
+        {
+            this.addTypeControl(UIModifierSections.section(
+                "rope.bobbers", RopeLabels.own("section_bobbers"), true,
+                this.bobberDestination,
+                this.bobberOrigin,
+                UI.labelRow(RopeLabels.own("bobber_size"), this.bobberSize),
+                UI.labelRow(RopeLabels.own("bobber_offset"), UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.bobberX, this.bobberY, this.bobberZ)),
+                UI.labelRow(RopeLabels.own("bobber_texture"), this.bobberTextureRow)
+            ));
+        }
+    }
+
+    private void createBobberControls()
+    {
+        this.bobberOrigin = this.keyedToggle(FishingLineModifier.class, RopeLabels.own("bobber_origin"), "bobber_origin", (rope, v) -> rope.bobberOrigin.set(v));
+        this.bobberOrigin.tooltip(RopeLabels.tip("bobber_origin"));
+        this.bobberDestination = this.keyedToggle(FishingLineModifier.class, RopeLabels.own("bobber_destination"), "bobber_destination", (rope, v) -> rope.bobberDestination.set(v));
+        this.bobberDestination.tooltip(RopeLabels.tip("bobber_destination"));
+        this.bobberSize = this.bobberNumber("bobber_size", (rope) -> rope.bobberSize, "bobber_size");
+        this.bobberSize.limit(0D, 16D);
+        this.bobberX = this.bobberNumber("bobber_x", (rope) -> rope.bobberX, "bobber_offset");
+        this.bobberY = this.bobberNumber("bobber_y", (rope) -> rope.bobberY, "bobber_offset");
+        this.bobberZ = this.bobberNumber("bobber_z", (rope) -> rope.bobberZ, "bobber_offset");
+        ModifierAxisFields.tint(this.bobberX, this.bobberY, this.bobberZ);
+
+        this.bobberTexture = new UIButton(UIKeys.FORMS_EDITORS_BILLBOARD_PICK_TEXTURE, (b) -> this.pickBobberTexture());
+        this.bobberTexture.tooltip(RopeLabels.tip("bobber_texture"));
+        this.keyedParams(this.bobberTexture, FishingLineModifier.BOBBER_TEXTURE);
+        this.bobberTextureRow = imageRow(this.bobberTexture, this::clearBobberTexture);
+    }
+
+    private UITrackpad bobberNumber(String param, Function<FishingLineModifier, ValueFloat> value, String tip)
+    {
+        UITrackpad trackpad = this.keyedFloat(FishingLineModifier.class, param, (rope, v) -> value.apply(rope).set(v));
+
+        trackpad.tooltip(RopeLabels.tip(tip));
+
+        return trackpad;
+    }
+
+    private void pickBobberTexture()
+    {
+        if (!(this.rope instanceof FishingLineModifier line))
+        {
+            return;
+        }
+
+        Link current = this.animatableSink != null
+            ? this.animatableSink.readLink(FishingLineModifier.BOBBER_TEXTURE, line.bobberTexture.get())
+            : line.bobberTexture.get();
+
+        UITexturePicker.open(this.getContext(), current, (link) ->
+        {
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeLink(FishingLineModifier.BOBBER_TEXTURE, link);
+            }
+            else
+            {
+                line.bobberTexture.set(link);
+            }
+        });
+    }
+
+    /** Back to the bobber of the game: the stored image is cleared, a keyed one gets a key with no image. */
+    private void clearBobberTexture()
+    {
+        if (!(this.rope instanceof FishingLineModifier line))
+        {
+            return;
+        }
+
+        if (this.animatableSink != null)
+        {
+            this.animatableSink.clearLink(FishingLineModifier.BOBBER_TEXTURE);
+        }
+        else
+        {
+            line.bobberTexture.set(null);
+        }
+    }
+
+    private void fillBobberFields()
+    {
+        if (this.bobberSize == null || !(this.rope instanceof FishingLineModifier line))
+        {
+            return;
+        }
+
+        this.bobberOrigin.setValue(this.readFlag("bobber_origin", line.bobberOrigin.get()));
+        this.bobberDestination.setValue(this.readFlag("bobber_destination", line.bobberDestination.get()));
+        this.bobberSize.setValue(this.read("bobber_size", line.bobberSize));
+        this.bobberX.setValue(this.read("bobber_x", line.bobberX));
+        this.bobberY.setValue(this.read("bobber_y", line.bobberY));
+        this.bobberZ.setValue(this.read("bobber_z", line.bobberZ));
+    }
+
+    private boolean readFlag(String param, boolean stored)
+    {
+        return this.animatableSink != null ? this.animatableSink.readBoolean(param, stored) : stored;
     }
 
     @Override
@@ -204,6 +328,7 @@ public class UIRopeModifierPanel extends UIModifierPanel
             ? this.animatableSink.readBoolean("relative", this.rope.relative.get())
             : this.rope.relative.get());
         this.syncRelative();
+        this.fillBobberFields();
 
         this.filling = true;
 

@@ -59,6 +59,23 @@ public final class RopeVariables
         return List.copyOf(variables);
     }
 
+    /** The variables of a rope and the ones of the bobbers; the picture is an image, which no rule writes. */
+    public static List<ExposedVariable> ofFishingLine(FishingLineModifier defaults)
+    {
+        List<ExposedVariable> variables = new ArrayList<>(of(defaults));
+
+        variables.add(variable("bobber_origin", ValueType.BOOL, 0D, PREFIX + "bobber_origin", "bobber_origin"));
+        variables.add(variable("bobber_destination", ValueType.BOOL, 1D, PREFIX + "bobber_destination", "bobber_destination"));
+        variables.add(variable("bobber_size", ValueType.FLOAT, FishingLineModifier.DEFAULT_BOBBER_SIZE, PREFIX + "bobber_size", "bobber_size"));
+
+        for (String axis : new String[] {"x", "y", "z"})
+        {
+            variables.add(variable("bobber_" + axis, ValueType.FLOAT, 0D, PREFIX + "bobber_" + axis, "bobber_offset"));
+        }
+
+        return List.copyOf(variables);
+    }
+
     private static ExposedVariable variable(String id, ValueType type, double value, String name, String tip)
     {
         return ExposedVariable.instance(id, type, value, name, TIP + tip);

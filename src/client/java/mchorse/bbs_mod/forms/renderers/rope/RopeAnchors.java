@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
+import mchorse.bbs_mod.modifiers.rope.RopeGrip;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
@@ -52,6 +53,17 @@ final class RopeAnchors
     /** The game never leashes a player, so a rope tied to one goes to the base of the neck. */
     private static final float NECK_HEIGHT = 1.4F;
     private static final float SNEAKING_NECK_HEIGHT = 1.1F;
+    /** Where the game puts the tip of a fishing rod: to the side of the main arm, ahead and under the eyes. */
+    private static final float ROD_SIDE = 0.35F;
+    private static final float ROD_FORWARD = 0.8F;
+    private static final float ROD_UNDER_EYES = 0.45F;
+    private static final float ROD_SNEAKING_DROP = 0.1875F;
+    private static final float PLAYER_EYES = 1.62F;
+    private static final float SNEAKING_PLAYER_EYES = 1.27F;
+    /** How far up the body of what it hooks a bobber sits. */
+    private static final float HOOKED_HEIGHT = 0.8F;
+    private static final float PLAYER_BODY = 1.8F;
+    private static final float SNEAKING_PLAYER_BODY = 1.5F;
 
     /** The bones of a form, read once for the ropes that need them. */
     private static final class Bones
@@ -121,7 +133,10 @@ final class RopeAnchors
             }
         }
 
-        if (points.isEmpty() && (anchor == RopeAnchor.AUTO || anchor == RopeAnchor.HAND))
+        /* The item bone of a hand is where the rod is held, not its tip: by itself a fishing line takes the point of the game */
+        boolean handByItself = anchor == RopeAnchor.AUTO && settings.grip() == RopeGrip.LEAD;
+
+        if (points.isEmpty() && (handByItself || anchor == RopeAnchor.HAND))
         {
             Vector3f hand = hand(bones, entity, settings.hand(), true);
 
@@ -133,7 +148,7 @@ final class RopeAnchors
 
         if (points.isEmpty())
         {
-            points.add(anchor == RopeAnchor.BONES ? new Vector3f() : holderPoint(form, entity, settings.hand(), anchor == RopeAnchor.VANILLA, transition));
+            points.add(anchor == RopeAnchor.BONES ? new Vector3f() : holderPoint(form, entity, settings, anchor == RopeAnchor.VANILLA, transition));
         }
 
         points.forEach((point) -> point.add(settings.originX(), settings.originY(), settings.originZ()));
@@ -164,7 +179,7 @@ final class RopeAnchors
 
         if (point == null)
         {
-            point = tiedPoint(form, entity, transition);
+            point = settings.grip() == RopeGrip.ROD ? hookedPoint(form, entity, transition) : tiedPoint(form, entity, transition);
         }
 
         return point.add(settings.offsetX(), settings.offsetY(), settings.offsetZ());
@@ -210,8 +225,11 @@ final class RopeAnchors
      * The point of the game for the one who holds a lead, from the base of the form. With the Vanilla anchor an anchor
      * form is a player too: it is what a recorded player without a form gets to hold its leads.
      */
-    private static Vector3f holderPoint(Form form, IEntity entity, RopeHand hand, boolean vanilla, float transition)
+    private static Vector3f holderPoint(Form form, IEntity entity, RopeSettings settings, boolean vanilla, float transition)
     {
+        RopeHand hand = settings.hand();
+        boolean rod = settings.grip() == RopeGrip.ROD;
+
         if (form instanceof MobForm mobForm && FormUtilsClient.getRenderer(mobForm) instanceof MobFormRenderer renderer)
         {
             Entity mob = renderer.getRenderEntity();
@@ -220,6 +238,11 @@ final class RopeAnchors
             {
                 try (MobAnimationRenderScope posture = new MobAnimationRenderScope(mob, mobForm, transition))
                 {
+                    if (rod)
+                    {
+                        return rodTip(hand == RopeHand.OFF, mob.getEyeHeight(mob.getPose()), mob.isInSneakingPose());
+                    }
+
                     Vec3d offset = mob.getLeashPos(1F).subtract(mob.getLerpedPos(1F));
                     Vector3f point = new Vector3f((float) offset.x, (float) offset.y, (float) offset.z);
 
@@ -243,7 +266,48 @@ final class RopeAnchors
         float side = (left != (hand == RopeHand.OFF) ? Arm.LEFT : Arm.RIGHT) == Arm.RIGHT ? -PLAYER_SIDE : PLAYER_SIDE;
         boolean sneaking = entity.isSneaking();
 
+        if (rod)
+        {
+            return rodTip(left != (hand == RopeHand.OFF), sneaking ? SNEAKING_PLAYER_EYES : PLAYER_EYES, sneaking);
+        }
+
         return new Vector3f(side, sneaking ? PLAYER_SNEAKING_HEIGHT : PLAYER_HEIGHT, sneaking ? PLAYER_SNEAKING_FORWARD : PLAYER_FORWARD);
+    }
+
+    private static Vector3f rodTip(boolean left, float eyes, boolean sneaking)
+    {
+        float drop = ROD_UNDER_EYES + (sneaking ? ROD_SNEAKING_DROP : 0F);
+
+        return new Vector3f(left ? ROD_SIDE : -ROD_SIDE, eyes - drop, ROD_FORWARD);
+    }
+
+    /** The point of the game where a bobber sits on what it hooks: up its body, the base of what has none. */
+    private static Vector3f hookedPoint(Form form, IEntity entity, float transition)
+    {
+        Vector3f point = new Vector3f();
+
+        if (form == null)
+        {
+            return point;
+        }
+
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+        if (form instanceof MobForm mobForm && renderer instanceof MobFormRenderer mobRenderer && mobRenderer.getRenderEntity() != null)
+        {
+            Entity mob = mobRenderer.getRenderEntity();
+
+            try (MobAnimationRenderScope posture = new MobAnimationRenderScope(mob, mobForm, transition))
+            {
+                point.y = mob.getHeight() * HOOKED_HEIGHT;
+            }
+        }
+        else if (form instanceof ModelForm)
+        {
+            point.y = (entity.isSneaking() ? SNEAKING_PLAYER_BODY : PLAYER_BODY) * HOOKED_HEIGHT;
+        }
+
+        return renderer == null ? point : renderer.formMatrix(transition).transformPosition(point);
     }
 
     /** The point of the game where a lead is tied to a mob; the neck of a player; the base of anything else. */

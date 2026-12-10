@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.types.rope;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
+import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
@@ -73,6 +74,6 @@ public class RopeModifierClientDescriptor implements IModifierClientDescriptor
     @Override
     public UIModifierPanel createEditorPanel(Modifier modifier)
     {
-        return modifier instanceof RopeModifier ? new UIRopeModifierPanel() : null;
+        return modifier instanceof RopeModifier ? new UIRopeModifierPanel(modifier instanceof FishingLineModifier) : null;
     }
 }

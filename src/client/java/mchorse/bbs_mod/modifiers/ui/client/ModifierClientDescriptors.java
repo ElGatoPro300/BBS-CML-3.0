@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.color.ColorTintModifier;
 import mchorse.bbs_mod.modifiers.color.ColorTintModifierType;
 import mchorse.bbs_mod.modifiers.formula.MathModifierType;
 import mchorse.bbs_mod.modifiers.formula.ReplaceModifierType;
+import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
 import mchorse.bbs_mod.modifiers.types.array.ArrayModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.color.ColorModifierClientDescriptor;
@@ -59,6 +60,7 @@ public final class ModifierClientDescriptors
     {
         INSTANCE.register(new ShakeModifierClientDescriptor());
         INSTANCE.register(new RopeModifierClientDescriptor(LeashModifier.ID, Icons.LINK, 0x8a6a45));
+        INSTANCE.register(new RopeModifierClientDescriptor(FishingLineModifier.ID, Icons.CURVES, 0x4a7f95));
         INSTANCE.register(new FormulaModifierClientDescriptor(MathModifierType.ID, Icons.GRAPH, 0x6820ad));
         INSTANCE.register(new FormulaModifierClientDescriptor(ReplaceModifierType.ID, Icons.REFRESH, 0xc13f9b));
         INSTANCE.register(new VariablesModifierClientDescriptor());
