@@ -211,7 +211,9 @@ like the game did.
 |---|---|---|
 | **LS0** | This blueprint | ✅ |
 | **RP1** ✅ | Shared domain (package `modifiers/rope`, check in `tools/check_ropes.py`): `RopeGeometry` with the curves of the game measured from the destination to the holder, `RopeSettings`, `RopeTable`, `IRopeModifier` collected by `ModifierCapabilityCollect`, `RopeModifier` (all the shared values) and `LeashModifier`, default layer 1. The Leash type is **not registered yet**: without panel, strings and drawing it would be an inert entry in the picker, so registration moved to RP3 | **Medium-high** · reasoning high. Pure maths and registration. |
-| **RP2** | Drawing: ribbon and thread on all form types, anchors (vanilla, hand, bones), destinations, with and without shaders | **Very high** · reasoning high to max. The riskiest phase. |
+| **RP2a** ✅ | Drawing core (`forms/renderers/rope`): `RopeRenderer` hooked after every form in `FormRenderer.render`, `RopeMesh` with the ribbon of the lead and a camera-turned thread of about 1 px, light blended between the ends, opacity from the envelope. Destination: a point (absolute or relative) or a replay at its position (`ColorReplayView`). Editor previews draw a point as relative. Not yet checked in game | **Very high** · reasoning high to max. |
+| **RP2b** | Anchors: the game offsets of both ends, the hand and the bones, one rope per bone, destination bone, destination replays seen from actor replays, the blend between point and entity | **High** · reasoning high. |
+| **RP2c** | Shader packs and the shadow pass, translucency order, camera-relative replays, video export, render layers hook points | **High** · reasoning high. |
 | **RP3** | Leash type registered, its variables, inspector, tracks and strings | **Medium** · reasoning medium. |
 | **RP4** | Leash capture ("Record leashes") | **High** · reasoning high. |
 | **RP4b** | First person: the holder end computed from the camera as in the game, also when the holder form is not drawn (section 12) | **Medium-high** · reasoning high. |

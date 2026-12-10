@@ -1,0 +1,190 @@
+package mchorse.bbs_mod.forms.renderers.rope;
+
+import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
+import mchorse.bbs_mod.modifiers.rope.RopeSettings;
+import mchorse.bbs_mod.modifiers.rope.RopeStyle;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+/**
+ * Builds and draws one rope between two points that are already resolved. The ribbon is the one of
+ * the game's lead (two crossed passes of a strip, its colors alternating by segment); the thread is
+ * a strip turned to the camera and kept about a pixel wide.
+ */
+final class RopeMesh
+{
+    /** How wide a thread is where there is no camera to measure a pixel with (the editor previews). */
+    private static final float PREVIEW_THREAD = 0.005F;
+
+    /**
+     * Where the rope is drawn.
+     *
+     * @param matrix      what the points are multiplied by ({@code null} when they are already in the space of the camera)
+     * @param fov         the field of view of the camera in radians, 0 when there is no camera
+     * @param holderLight the packed light at the holder end
+     * @param endLight    the packed light at the destination end
+     */
+    record Space(Matrix4f matrix, float fov, int holderLight, int endLight)
+    {}
+
+    private RopeMesh()
+    {}
+
+    /** Draws the rope from the destination to the holder, both in the space the {@link Space} describes. */
+    static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space)
+    {
+        double[] points = RopeGeometry.points(settings.curve(), holder.x - destination.x, holder.y - destination.y, holder.z - destination.z, settings.segments(), settings.extraSag());
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR_LIGHT);
+
+        if (settings.style() == RopeStyle.THREAD)
+        {
+            thread(builder, settings, destination, points, space);
+        }
+        else
+        {
+            ribbon(builder, settings, destination, points, space);
+        }
+
+        BuiltBuffer built = builder.endNullable();
+
+        if (built == null)
+        {
+            return;
+        }
+
+        LightmapTextureManager lightmap = MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager();
+
+        RenderSystem.setShader(GameRenderer::getRenderTypeLeashProgram);
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        lightmap.enable();
+
+        BufferRenderer.drawWithGlobalProgram(built);
+
+        lightmap.disable();
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+    }
+
+    private static void ribbon(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space)
+    {
+        int segments = points.length / 3 - 1;
+        float width = settings.thickness();
+        double length = Math.sqrt(points[segments * 3] * points[segments * 3] + points[segments * 3 + 2] * points[segments * 3 + 2]);
+        /* The strip is widened across the rope, flat; a rope that hangs straight down has no "across" and takes X */
+        float acrossX = length < 1.0E-4D ? width / 2F : (float) (points[segments * 3 + 2] / length) * width / 2F;
+        float acrossZ = length < 1.0E-4D ? 0F : (float) (points[segments * 3] / length) * width / 2F;
+
+        for (int i = 0; i <= segments; i++)
+        {
+            ribbonPair(builder, settings, from, points, space, i, segments, acrossX, acrossZ, width);
+        }
+
+        for (int i = segments; i >= 0; i--)
+        {
+            ribbonPair(builder, settings, from, points, space, i, segments, acrossX, acrossZ, 0F);
+        }
+    }
+
+    private static void ribbonPair(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space, int i, int segments, float acrossX, float acrossZ, float rise)
+    {
+        float x = from.x + (float) points[i * 3];
+        float y = from.y + (float) points[i * 3 + 1];
+        float z = from.z + (float) points[i * 3 + 2];
+        int color = alpha(i % 2 == 0 ? settings.color2() : settings.color(), settings.opacity());
+        int light = light(space, i / (float) segments);
+
+        vertex(builder, space, x - acrossX, y + rise, z + acrossZ, color, light);
+        vertex(builder, space, x + acrossX, y + settings.thickness() - rise, z - acrossZ, color, light);
+    }
+
+    private static void thread(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space)
+    {
+        int segments = points.length / 3 - 1;
+        int color = alpha(settings.color(), settings.opacity());
+        float pixel = space.fov > 0F ? (float) (2D * Math.tan(space.fov / 2F) / Math.max(1, MinecraftClient.getInstance().getWindow().getFramebufferHeight())) : 0F;
+        Vector3f point = new Vector3f();
+        Vector3f along = new Vector3f();
+        Vector3f view = new Vector3f();
+
+        for (int i = 0; i <= segments; i++)
+        {
+            int before = Math.max(0, i - 1);
+            int after = Math.min(segments, i + 1);
+
+            point.set(from.x + (float) points[i * 3], from.y + (float) points[i * 3 + 1], from.z + (float) points[i * 3 + 2]);
+            along.set(
+                (float) (points[after * 3] - points[before * 3]),
+                (float) (points[after * 3 + 1] - points[before * 3 + 1]),
+                (float) (points[after * 3 + 2] - points[before * 3 + 2])
+            );
+
+            /* With a camera the points are measured from it; without one the viewer is along Z */
+            if (space.matrix == null)
+            {
+                view.set(point);
+            }
+            else
+            {
+                view.set(0F, 0F, 1F);
+            }
+
+            float width = pixel > 0F ? point.length() * pixel : PREVIEW_THREAD;
+            Vector3f side = along.cross(view, new Vector3f());
+
+            if (side.lengthSquared() < 1.0E-12F)
+            {
+                side.set(1F, 0F, 0F);
+            }
+
+            side.normalize(width / 2F);
+
+            int light = light(space, i / (float) segments);
+
+            vertex(builder, space, point.x + side.x, point.y + side.y, point.z + side.z, color, light);
+            vertex(builder, space, point.x - side.x, point.y - side.y, point.z - side.z, color, light);
+        }
+    }
+
+    private static void vertex(BufferBuilder builder, Space space, float x, float y, float z, int color, int light)
+    {
+        if (space.matrix == null)
+        {
+            builder.vertex(x, y, z).color(color).light(light);
+        }
+        else
+        {
+            builder.vertex(space.matrix, x, y, z).color(color).light(light);
+        }
+    }
+
+    private static int alpha(int argb, float opacity)
+    {
+        return Math.round((argb >>> 24) * opacity) << 24 | argb & 0xFFFFFF;
+    }
+
+    /** The light a fraction of the way from the destination to the holder, as the game blends it along a lead. */
+    private static int light(Space space, float f)
+    {
+        int block = Math.round(LightmapTextureManager.getBlockLightCoordinates(space.endLight) * (1F - f) + LightmapTextureManager.getBlockLightCoordinates(space.holderLight) * f);
+        int sky = Math.round(LightmapTextureManager.getSkyLightCoordinates(space.endLight) * (1F - f) + LightmapTextureManager.getSkyLightCoordinates(space.holderLight) * f);
+
+        return LightmapTextureManager.pack(block, sky);
+    }
+}

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
+import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -214,6 +215,9 @@ public abstract class FormRenderer <T extends Form>
                 shadowCasters.exit();
             }
         }
+
+        /* The ropes of the modifiers leave from this form: after it, with its transform still on the stack */
+        RopeRenderer.render(this.form, context);
 
         context.stack.pop();
         context.world.pop();
