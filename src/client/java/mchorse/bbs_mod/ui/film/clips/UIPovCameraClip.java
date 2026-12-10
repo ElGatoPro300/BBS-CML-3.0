@@ -22,6 +22,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     private UIToggle crosshair;
     private UIToggle headLook;
     private UIToggle cameraShake;
+    private UIToggle ropes;
     private UIToggle hardcoreLook;
     private UITrackpad fov;
     private UIButton perspective;
@@ -56,6 +57,8 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
             }
         });
         this.hands = new UIToggle(UIKeys.POV_HANDS, button -> this.editor.editMultiple(this.clip.hands, value -> value.set(button.getValue())));
+        this.ropes = new UIToggle(UIKeys.POV.get("ropes"), button -> this.editor.editMultiple(this.clip.ropes, value -> value.set(button.getValue())));
+        this.ropes.tooltip(UIKeys.POV.get("ropes_tooltip"));
         this.hud = new UIToggle(UIKeys.HOTBAR.get("recorded_hud"), button -> this.editor.editMultiple(this.clip.hud, value -> value.set(button.getValue())));
         this.actions = new UIToggle(UIKeys.FORMS_EDITORS_ACTIONS_TITLE, button -> this.editor.editMultiple(this.clip.actions, value -> value.set(button.getValue())));
         this.crosshair = new UIToggle(UIKeys.POV_CROSSHAIR, button -> this.editor.editMultiple(this.clip.crosshair, value -> value.set(button.getValue())));
@@ -77,7 +80,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     {
         super.registerPanels();
         this.panels.add(new UISection(UIKeys.POV.get("title"), this.source, this.record, this.perspective, this.headLook,
-            this.hardcoreLook, this.cameraShake, this.hands, this.hud, this.actions, this.crosshair, this.fov), this.offset);
+            this.hardcoreLook, this.cameraShake, this.hands, this.ropes, this.hud, this.actions, this.crosshair, this.fov), this.offset);
     }
 
     @Override
@@ -85,6 +88,7 @@ public final class UIPovCameraClip extends UIClip<PovCameraClip>
     {
         super.fillData();
         this.hands.setValue(this.clip.hands.get());
+        this.ropes.setValue(this.clip.ropes.get());
         this.hud.setValue(this.clip.hud.get());
         this.actions.setValue(this.clip.actions.get());
         this.crosshair.setValue(this.clip.crosshair.get());

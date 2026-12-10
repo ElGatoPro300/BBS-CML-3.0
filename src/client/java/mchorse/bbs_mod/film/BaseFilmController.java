@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
@@ -642,6 +643,11 @@ public abstract class BaseFilmController
         if (pov != null && pov.film() == this.film && pov.hides(replay)
             && !BBSRendering.isIrisShadowPass())
         {
+            if (pov.ropes())
+            {
+                this.renderFirstPersonRopes(context, replay, entity);
+            }
+
             return;
         }
 
@@ -653,6 +659,15 @@ public abstract class BaseFilmController
 
             renderEntity(filmContext);
         }
+    }
+
+    /** The replay whose eyes the film is seen with is not drawn, its ropes are. */
+    protected void renderFirstPersonRopes(WorldRenderContext context, Replay replay, IEntity entity)
+    {
+        float transition = getTransition(entity, context.tickCounter().getTickDelta(false));
+
+        RopeRenderer.renderFirstPerson(this.film.replays.getList(), this.entities, replay, entity,
+            replay.getTick(this.getTick()) + transition, context.camera(), transition);
     }
 
     protected FilmControllerContext getFilmControllerContext(WorldRenderContext context, Replay replay, IEntity entity)

@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmControllerContext;
 import mchorse.bbs_mod.film.FilmModifierPlayback;
+import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -290,6 +292,18 @@ public class FilmEditorController extends BaseFilmController
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
     {
         boolean current = this.isCurrent(entity);
+
+        /* While the replay is being controlled the player is it, and the leads of the world are the ones to see */
+        if (this.controller.getPovMode() == UIFilmController.CAMERA_MODE_FIRST_PERSON && current
+            && !this.controller.isControlling() && !BBSRendering.isIrisShadowPass())
+        {
+            PovPlaybackFrame pov = PovPlaybackFrame.current(context.tickCounter().getTickDelta(false));
+
+            if (pov == null || pov.ropes())
+            {
+                this.renderFirstPersonRopes(context, replay, entity);
+            }
+        }
 
         if (!(this.controller.getPovMode() == UIFilmController.CAMERA_MODE_FIRST_PERSON && current))
         {

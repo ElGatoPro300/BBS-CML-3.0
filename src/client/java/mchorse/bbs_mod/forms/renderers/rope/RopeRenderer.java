@@ -1,29 +1,41 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.FilmReplayPlaces;
 import mchorse.bbs_mod.film.GroupApplication;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
+import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.rope.RopeDestination;
+import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.LightType;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
+
+import io.netty.util.collection.IntObjectMap;
 
 import java.util.List;
 
@@ -39,9 +51,18 @@ import java.util.List;
  * measured in the space of the form, a point is always taken as relative to it and no replay can
  * be reached. A replay that is drawn relative to the camera is measured the same way, as the world
  * does not reach it.</p>
+ *
+ * <p>In first person the form of the one who is looked through is not drawn: its ropes are drawn on
+ * their own ({@link #renderFirstPerson}), leaving from where the game puts the lead of the player who
+ * sees it, measured from the camera.</p>
  */
 public final class RopeRenderer
 {
+    /** Where the game starts a lead in first person: to the side of the main arm, down and ahead of the eyes. */
+    private static final double FIRST_PERSON_SIDE = 0.39D;
+    private static final double FIRST_PERSON_DOWN = -0.6D;
+    private static final double FIRST_PERSON_FORWARD = 0.3D;
+
     private RopeRenderer()
     {}
 
@@ -68,7 +89,9 @@ public final class RopeRenderer
 
             if (inWorld)
             {
-                drawInWorld(entry.settings(), origins, local, context);
+                List<Vector3f> holders = origins.stream().map((origin) -> local.transformPosition(origin, new Vector3f())).toList();
+
+                drawInWorld(entry.settings(), holders, local, context);
             }
             else
             {
@@ -77,7 +100,75 @@ public final class RopeRenderer
         }
     }
 
-    private static void drawInWorld(RopeSettings settings, List<Vector3f> origins, Matrix4f local, FormRenderingContext context)
+    /**
+     * Draws the ropes of a replay that is seen from its own eyes, and so is not drawn: one rope per modifier, whatever
+     * its anchor, as there is no body to leave from. The ropes of the body parts go too.
+     *
+     * @param groupTick the time the groups of the replay are read at
+     */
+    public static void renderFirstPerson(List<Replay> replays, IntObjectMap<IEntity> entities, Replay replay, IEntity entity,
+        float groupTick, Camera camera, float transition)
+    {
+        Form form = entity.getForm();
+
+        if (form == null || !GroupApplication.isVisible(replay, groupTick))
+        {
+            return;
+        }
+
+        FormRenderingContext context = new FormRenderingContext()
+            .set(FormRenderType.ENTITY, entity, new MatrixStack(), 0, OverlayTexture.DEFAULT_UV, transition)
+            .camera(camera);
+        Vec3d eyes = camera.getPos();
+        /* What a point that is relative to the holder is measured from */
+        Matrix4f local = BaseFilmController.getMatrixForRenderWithRotation(entity, eyes.x, eyes.y, eyes.z, transition);
+
+        ColorReplayView.during(new FilmReplayPlaces(replays, entities, transition), () -> firstPerson(form, entity, local, camera, context));
+    }
+
+    private static void firstPerson(Form form, IEntity entity, Matrix4f parent, Camera camera, FormRenderingContext context)
+    {
+        FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+        if (renderer == null || !form.visible.get())
+        {
+            return;
+        }
+
+        Matrix4f local = new Matrix4f(parent).mul(renderer.formMatrix(context.transition));
+        RopeTable table = ModifierFrameTables.of(form).rope();
+
+        if (table != null)
+        {
+            for (RopeTable.Entry entry : table.entries())
+            {
+                drawInWorld(entry.settings(), List.of(firstPersonHolder(entity, entry.settings().hand(), camera)), local, context);
+            }
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                firstPerson(part.getForm(), part.useTarget.get() ? entity : part.getEntity(), local, camera, context);
+            }
+        }
+    }
+
+    /** The start of a lead in first person, from the camera, as the game computes it for the player. */
+    private static Vector3f firstPersonHolder(IEntity entity, RopeHand hand, Camera camera)
+    {
+        boolean left = entity.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
+        double side = left != (hand == RopeHand.OFF) ? 1D : -1D;
+        Vec3d point = new Vec3d(FIRST_PERSON_SIDE * side, FIRST_PERSON_DOWN, FIRST_PERSON_FORWARD)
+            .rotateX(-MathUtils.toRad(camera.getPitch()))
+            .rotateY(-MathUtils.toRad(camera.getYaw()));
+
+        return new Vector3f((float) point.x, (float) point.y, (float) point.z);
+    }
+
+    /** @param holders where the ropes leave from, measured from the camera */
+    private static void drawInWorld(RopeSettings settings, List<Vector3f> holders, Matrix4f local, FormRenderingContext context)
     {
         ClientWorld world = MinecraftClient.getInstance().world;
         Vector3d camera = context.camera.position;
@@ -109,10 +200,8 @@ public final class RopeRenderer
         boolean entityHolder = context.type == FormRenderType.ENTITY && context.entity != null;
         int entityLight = entityHolder ? eyeLight(world, context.entity, context.transition) : 0;
 
-        for (Vector3f origin : origins)
+        for (Vector3f holder : holders)
         {
-            Vector3f holder = local.transformPosition(origin, new Vector3f());
-
             RopeMesh.draw(settings, destination, holder, new RopeMesh.Space(null, context.camera.fov, entityHolder ? entityLight : light(world, holder, camera), endLight, context.color, false));
         }
     }
