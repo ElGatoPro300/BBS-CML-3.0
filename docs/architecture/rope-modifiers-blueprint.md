@@ -1,13 +1,14 @@
 # Rope modifiers blueprint: Leash and Fishing line (LS0)
 
 > **Status:** LS0 written, no code yet. Decisions signed off in conversation (2026-12-10). One open
-> question in section 12. Follows [how-to-modifier.md](how-to-modifier.md). Replaces section 11 of
+> question in section 14. Follows [how-to-modifier.md](how-to-modifier.md). Replaces section 11 of
 > [mob-capture-blueprint.md](mob-capture-blueprint.md).
 
 ## 1. What is built
 
 Two modifiers that draw ropes from a form to a destination, over **one shared implementation**
-(curve, style, anchors, destination, drawing):
+(curve, style, anchors, destination, first person, hands, drawing, inspector sections, capture
+helpers). Whatever both do is written once; a type only adds its defaults and its extras:
 
 | | **Leash** | **Fishing line** |
 |---|---|---|
@@ -63,7 +64,9 @@ Two independent options, each modifier only changes the defaults:
 - **Curve:** Leash, Fishing, Straight. **Extra sag** (0 by default) adds a parabola on top of any of
   them, so a level rope can hang.
 - **Style:** Ribbon (thickness, two alternating colors) or Thread (1 px line, one color). Segment
-  count is a parameter with the vanilla value as default. Optional texture.
+  count is a **Segments** parameter that adds smoothness, 24 by default with the Leash curve and 16
+  with Fishing. A straight rope without extra sag needs none, except a ribbon that keeps them for
+  its two alternating colors. Optional texture, repeated every block of length.
 
 No physics: the shape depends only on the two ends and the parameters.
 
@@ -91,6 +94,11 @@ One destination for all the ropes of the modifier:
   has no vanilla leashed point: the default is the **base of the neck**.
 - **Point** (called "Block" in the earlier design): x, y, z, with an animatable **Relative** toggle.
   Off: a fixed world position. On: an offset from the base transform of the holder.
+
+Switching between Point and Entity (a bobber that hooks something) is a **brief blend**, like the
+snap of the vanilla bobber; its length in ticks is a parameter (3 by default).
+
+The destination may be the holder replay itself; groups are not listed.
 
 A destination that is hidden or deleted hides the rope. The rope never breaks by distance; the
 author turns the modifier off.
@@ -185,6 +193,12 @@ like the game did.
   tick the holder of every captured entity is read and only attach and detach changes are written:
   a Leash modifier on the holder's replay, destination the leashed replay. A leash tied to a fence
   (the holder is not a replay) goes on the **mob**'s form with a **Point** destination at the knot.
+- A leashed mob that was not picked in the capture is **captured too** when *Record leashes* is on.
+- One modifier per destination, reused and switched with its track.
+- A replay **without a form** gets an `AnchorForm` (draws nothing) to hold the modifier; the entity
+  position is its base, so the vanilla offsets apply on it.
+- A bobber that hooks a captured entity makes the destination that **Entity**; hooking an entity
+  that is not captured keeps a **Point** that follows the bobber.
 - **Fishing line:** recorded whenever a player is recorded (also outside the mob capture): a
   Fishing line on the player's replay, destination a Point following the bobber (x/y/z keyframes),
   disabled when the rod is reeled in; the bite state of the bobber drives the particle track. The
@@ -200,6 +214,7 @@ like the game did.
 | **RP2** | Drawing: ribbon and thread on all form types, anchors (vanilla, hand, bones), destinations, with and without shaders | **Very high** · reasoning high to max. The riskiest phase. |
 | **RP3** | Leash inspector, tracks and strings | **Medium** · reasoning medium. |
 | **RP4** | Leash capture ("Record leashes") | **High** · reasoning high. |
+| **RP4b** | First person: the holder end computed from the camera as in the game, also when the holder form is not drawn (section 12) | **Medium-high** · reasoning high. |
 | **RP5a** | Fishing line type and bobbers | **Medium** · reasoning medium. Reuses RP1 to RP3. |
 | **RP5b** | Fishing particles | **Medium-high** · reasoning high. |
 | **RP5c** | Fishing line capture | **High** · reasoning high. |
@@ -225,9 +240,31 @@ The Leash is usable after RP4.
 - Replays are referenced by uid, so reordering keeps the destination.
 - The first person view uses third person points.
 
-## 12. Open question
+## 12. First person (RP4b)
 
-An actor replay that fishes already gets a `ProjectileActionClip` that casts a **real bobber** on
-playback, and the game draws its own line. With the captured Fishing line both would show.
-Recommendation: keep the action clip (it has the gameplay result) and add the captured modifier
-**disabled** on actor replays, enabled on the others. To be decided before RP5c.
+Vanilla has no screen-space rope: in first person the same world geometry is drawn, only the holder
+end is computed from the camera.
+
+- Leash: `0.39` to the main arm side, `-0.6` down, `0.3` forward of the eyes, turned with yaw and
+  pitch read at half the partial tick (a slight lag).
+- Fishing line: from the camera projection, scaled by `960 / fov`, moved by the arm swing.
+- **Walking bob:** neither formula includes it. The game bobs the whole view, rope included, so the
+  rope follows without extra code. 3.0 already bobs the view of a POV
+  (`FirstPersonHandBobbing`, `bobStrength` track, the game's View Bobbing option), so there is **no
+  rope parameter** for it.
+- The **POV camera clip** gets the option to draw ropes as in first person (on by default). The
+  view is decided when drawing: the modifiers and the capture need no first-person mode, and both
+  modifiers share it. The rope is drawn even though the holder form is not.
+
+## 13. Hands (decided)
+
+A keyed **Hand** parameter (main / off, relative to the main arm of the player) in both modifiers.
+The capture does not split modifiers by hand: in the game a leash leaves from the main arm side
+whatever hand used the lead, and a player has one bobber at a time.
+
+## 14. Open question (before RP5c)
+
+**Actor that fishes.** An actor replay that fishes already gets a `ProjectileActionClip` that casts
+a **real bobber** on playback, and the game draws its own line. With the captured Fishing line both
+would show. Recommendation: keep the action clip (it has the gameplay result) and add the captured
+modifier **disabled** on actor replays, enabled on the others.
