@@ -3,13 +3,16 @@ package mchorse.bbs_mod.modifiers.rope;
 import mchorse.bbs_mod.modifiers.effects.IRopeModifier;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.RopeTarget;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.modifiers.runtime.LimbReach;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -130,8 +133,29 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
 
         if (settings.opacity() > 0F)
         {
-            target.table().contribute(settings, reach.whole() ? List.of() : reach.limbs(), this.renderLayers.reach(), this.instanceId.get());
+            target.table().contribute(settings, this.starts(reach), this.renderLayers.reach(), this.instanceId.get());
         }
+    }
+
+    /**
+     * What the ropes leave from: none when the whole form is reached, so the anchor chooses. With the Limb scope the base
+     * transform is one more marked place, with a rope of its own beside the ones of the bones.
+     */
+    private List<String> starts(LimbReach reach)
+    {
+        if (this.targetFilter.getScope() != ModifierScope.LIMB)
+        {
+            return List.of();
+        }
+
+        List<String> starts = new ArrayList<>(reach.limbs());
+
+        if (reach.whole())
+        {
+            starts.add(LimbTarget.SELF_SEGMENT);
+        }
+
+        return starts;
     }
 
     /** Every parameter at the tick of the evaluation: the keyed value, or the stored one. */

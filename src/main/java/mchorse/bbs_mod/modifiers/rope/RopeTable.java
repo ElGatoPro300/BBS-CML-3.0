@@ -14,7 +14,7 @@ public final class RopeTable
 {
     /**
      * @param settings   the modifier at the tick of the frame
-     * @param bones      the limbs the ropes leave from ({@code limb/<bone>}); empty for one rope from the base
+     * @param bones      the places the ropes leave from ({@code limb/<bone>}, {@code self} for the base transform); empty to let the anchor choose
      * @param layers     the render layers the ropes belong to
      * @param instanceId the modifier that asked
      */
