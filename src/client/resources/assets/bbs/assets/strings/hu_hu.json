@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "Eredménytárgy",
     "bbs.ui.actions.item.stack": "Tárgy csomag",
     "bbs.ui.actions.item.velocity": "Tárgy sebessége",
+    "bbs.ui.actions.mute_damage_sound": "Sebzés hangjának némítása",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "A film lejátszásakor az ütés keltette hangok, például a sérülés és a halál hangja, nem szólalnak meg. Kapcsold be, ha egy hangklip már tartalmazza őket.",
     "bbs.ui.actions.sound.pitch": "Hangmagasság",
     "bbs.ui.actions.use.captured_drops": "Külön eldobott tárgyak",
     "bbs.ui.actions.use.captured_projectiles": "Külön lövedékek",

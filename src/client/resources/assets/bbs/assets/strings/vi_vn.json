@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "Vật phẩm kết quả",
     "bbs.ui.actions.item.stack": "Chồng vật phẩm",
     "bbs.ui.actions.item.velocity": "Tốc độ vật phẩm",
+    "bbs.ui.actions.mute_damage_sound": "Tắt âm thanh sát thương",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "Các âm thanh do đòn đánh tạo ra khi phát phim, như tiếng bị thương và tiếng chết, sẽ không phát. Bật khi đã có clip âm thanh chứa chúng.",
     "bbs.ui.actions.sound.pitch": "Cao độ âm thanh",
     "bbs.ui.actions.use.captured_drops": "Vật phẩm thả riêng",
     "bbs.ui.actions.use.captured_projectiles": "Đạn tách riêng",

@@ -60,6 +60,8 @@ final class MobActionCapture
                     clip.damage.set(amount);
                     /* The victim is the replay of the film, not the entity that was hit: the clip must never reach a real one */
                     clip.target.replay.set(replayAt(film, victimIndex).getId());
+                    /* The sound the victim made is a clip of its own: the hit of the film must not make another */
+                    clip.capturedSounds.set(capture.recordsSounds());
                     addClip(attacker, tick, clip);
                 }
             }
@@ -80,6 +82,7 @@ final class MobActionCapture
             DamageActionClip clip = new DamageActionClip();
 
             clip.damage.set(amount);
+            clip.capturedSounds.set(capture.recordsSounds());
             addClip(target, tick, clip);
         }
     }

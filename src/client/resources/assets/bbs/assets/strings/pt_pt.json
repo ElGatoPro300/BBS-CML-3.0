@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "Item resultante",
     "bbs.ui.actions.item.stack": "Aba de itens",
     "bbs.ui.actions.item.velocity": "Velocidade do Item",
+    "bbs.ui.actions.mute_damage_sound": "Silenciar som do dano",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "Os sons que o golpe produz ao reproduzir o filme, como os de dano e morte, não são tocados. Ative quando um clipe de som já os incluir.",
     "bbs.ui.actions.sound.pitch": "Tom do som",
     "bbs.ui.actions.use.captured_drops": "Itens largados separados",
     "bbs.ui.actions.use.captured_projectiles": "Projéteis separados",

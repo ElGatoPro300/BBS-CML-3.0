@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "结果物品",
     "bbs.ui.actions.item.stack": "物品组",
     "bbs.ui.actions.item.velocity": "物品速度",
+    "bbs.ui.actions.mute_damage_sound": "静音受伤声音",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "播放影片时，攻击产生的声音（如受伤和死亡声）不会播放。当声音片段已包含这些声音时请开启。",
     "bbs.ui.actions.sound.pitch": "音调",
     "bbs.ui.actions.use.captured_drops": "独立掉落物",
     "bbs.ui.actions.use.captured_projectiles": "独立弹射物",

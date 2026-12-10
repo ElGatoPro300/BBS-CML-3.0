@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "Objet résultant",
     "bbs.ui.actions.item.stack": "Stack d'objets",
     "bbs.ui.actions.item.velocity": "Vélocitée de l'objet",
+    "bbs.ui.actions.mute_damage_sound": "Couper le son des dégâts",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "Les sons que le coup produit pendant la lecture du film, comme ceux de douleur et de mort, ne sont pas joués. À activer quand un clip sonore les contient déjà.",
     "bbs.ui.actions.sound.pitch": "Hauteur du son",
     "bbs.ui.actions.use.captured_drops": "Objets lâchés séparés",
     "bbs.ui.actions.use.captured_projectiles": "Projectiles séparés",

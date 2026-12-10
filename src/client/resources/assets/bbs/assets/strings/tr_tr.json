@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "Sonuç eşyası",
     "bbs.ui.actions.item.stack": "Eşya yığını",
     "bbs.ui.actions.item.velocity": "Eşya hızı",
+    "bbs.ui.actions.mute_damage_sound": "Hasar sesini kapat",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "Film oynatılırken vuruşun çıkardığı hasar ve ölüm gibi sesler çalınmaz. Bunlar zaten bir ses klibinde varsa açın.",
     "bbs.ui.actions.sound.pitch": "Ses perdesi",
     "bbs.ui.actions.use.captured_drops": "Ayrı düşürülen eşyalar",
     "bbs.ui.actions.use.captured_projectiles": "Ayrı mermiler",

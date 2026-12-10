@@ -137,6 +137,12 @@ public final class MobCaptureRecorder
         return this.sessions.replayIndexFor(entityId);
     }
 
+    /** Whether the sounds of the captured entities are recorded in this take. */
+    boolean recordsSounds()
+    {
+        return this.recordSounds;
+    }
+
     /** Makes a replay of the entity at the tick and starts following it; false when it cannot be captured. */
     public boolean tryCapture(Film film, int tick, Entity target)
     {

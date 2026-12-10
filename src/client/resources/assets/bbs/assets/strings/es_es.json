@@ -913,6 +913,8 @@
     "bbs.ui.actions.item.result": "Objeto resultante",
     "bbs.ui.actions.item.stack": "Stack de item",
     "bbs.ui.actions.item.velocity": "Velocidad del item",
+    "bbs.ui.actions.mute_damage_sound": "Silenciar sonido del daño",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "Los sonidos que produce el golpe al reproducir la película, como los de daño y muerte, no suenan. Actívalo cuando un clip de sonido ya los lleve.",
     "bbs.ui.actions.sound.pitch": "Tono del sonido",
     "bbs.ui.actions.use.captured_drops": "Dropeos separados",
     "bbs.ui.actions.use.captured_projectiles": "Proyectiles separados",

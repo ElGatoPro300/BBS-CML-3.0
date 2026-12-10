@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "Полученный предмет",
     "bbs.ui.actions.item.stack": "Стек предмета",
     "bbs.ui.actions.item.velocity": "Скорость предмета",
+    "bbs.ui.actions.mute_damage_sound": "Отключить звук урона",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "Звуки, которые удар издаёт при воспроизведении фильма, например звуки урона и смерти, не проигрываются. Включите, если они уже есть в звуковом клипе.",
     "bbs.ui.actions.sound.pitch": "Высота звука",
     "bbs.ui.actions.use.captured_drops": "Отдельные выброшенные предметы",
     "bbs.ui.actions.use.captured_projectiles": "Отдельные снаряды",

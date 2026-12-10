@@ -35,7 +35,7 @@ public abstract class UIActionClip <T extends ActionClip> extends UIClip<T>
 {
     public UITrackpad frequency;
     private UIToggle capturedSpawns;
-    private UIToggle capturedSounds;
+    protected UIToggle capturedSounds;
     private UIElement consumed;
     public UISection frequencySection;
 
@@ -49,13 +49,22 @@ public abstract class UIActionClip <T extends ActionClip> extends UIClip<T>
         return true;
     }
 
+    /**
+     * Whether the clip hurts somebody. Those show the toggle of its sounds next to the damage, as
+     * a mute of the sound of the hurt, instead of among the settings of the use.
+     */
+    protected boolean hurts()
+    {
+        return false;
+    }
+
     @Override
     protected void registerUI()
     {
         super.registerUI();
 
         this.capturedSpawns = new UIToggle(UIKeys.ACTIONS_CAPTURED_SPAWNS, value -> this.editor.editMultiple(this.clip.capturedSpawns, field -> field.set(value.getValue())));
-        this.capturedSounds = new UIToggle(UIKeys.ACTIONS_CAPTURED_SOUNDS, value -> this.editor.editMultiple(this.clip.capturedSounds, field -> field.set(value.getValue())));
+        this.capturedSounds = new UIToggle(this.hurts() ? UIKeys.ACTIONS_MUTE_DAMAGE_SOUND : UIKeys.ACTIONS_CAPTURED_SOUNDS, value -> this.editor.editMultiple(this.clip.capturedSounds, field -> field.set(value.getValue())));
         this.consumed = new UIElement();
         this.consumed.column(5).vertical().stretch().height(20);
         this.frequency = new UITrackpad((v) -> this.editor.editMultiple(this.clip.frequency, (frequency) -> frequency.set(v.intValue())));
@@ -85,7 +94,9 @@ public abstract class UIActionClip <T extends ActionClip> extends UIClip<T>
             this.fillConsumed();
         });
         this.panels.add(new UISection(UIKeys.ACTIONS_ITEM_CONSUMED, this.consumed, add),
-            new UISection(UIKeys.ACTIONS_USE_PHASE, this.capturedSpawns, this.capturedSounds));
+            this.hurts()
+                ? new UISection(UIKeys.ACTIONS_USE_PHASE, this.capturedSpawns)
+                : new UISection(UIKeys.ACTIONS_USE_PHASE, this.capturedSpawns, this.capturedSounds));
     }
 
     @Override

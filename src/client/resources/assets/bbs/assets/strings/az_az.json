@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "Nəticə əşyası",
     "bbs.ui.actions.item.stack": "Əşya yığını",
     "bbs.ui.actions.item.velocity": "Əşya sürəti",
+    "bbs.ui.actions.mute_damage_sound": "Zədə səsini bağla",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "Film oxudulanda zərbənin yaratdığı zədə və ölüm kimi səslər səsləndirilmir. Onlar artıq səs klipində varsa, aktiv edin.",
     "bbs.ui.actions.sound.pitch": "Səs yüksəkliyi",
     "bbs.ui.actions.use.captured_drops": "Ayrı atılan əşyalar",
     "bbs.ui.actions.use.captured_projectiles": "Ayrı mərmilər",

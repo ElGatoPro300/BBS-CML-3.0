@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "Przedmiot wynikowy",
     "bbs.ui.actions.item.stack": "Stak przedmiotu",
     "bbs.ui.actions.item.velocity": "Prędkość przedmiotu",
+    "bbs.ui.actions.mute_damage_sound": "Wycisz dźwięk obrażeń",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "Dźwięki wydawane przez uderzenie podczas odtwarzania filmu, np. obrażeń i śmierci, nie są odtwarzane. Włącz, gdy zawiera je już klip dźwiękowy.",
     "bbs.ui.actions.sound.pitch": "Wysokość dźwięku",
     "bbs.ui.actions.use.captured_drops": "Oddzielne upuszczone przedmioty",
     "bbs.ui.actions.use.captured_projectiles": "Oddzielne pociski",

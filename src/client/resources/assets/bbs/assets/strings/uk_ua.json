@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "Отриманий предмет",
     "bbs.ui.actions.item.stack": "Предмет",
     "bbs.ui.actions.item.velocity": "Напрямок предмету",
+    "bbs.ui.actions.mute_damage_sound": "Вимкнути звук шкоди",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "Звуки, які удар видає під час відтворення фільму, як-от звуки шкоди та смерті, не відтворюються. Увімкніть, якщо вони вже є у звуковому кліпі.",
     "bbs.ui.actions.sound.pitch": "Висота звуку",
     "bbs.ui.actions.use.captured_drops": "Окремі викинуті предмети",
     "bbs.ui.actions.use.captured_projectiles": "Окремі снаряди",

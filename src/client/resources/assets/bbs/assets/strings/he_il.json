@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "פריט תוצאה",
     "bbs.ui.actions.item.stack": "ערימת פריטים",
     "bbs.ui.actions.item.velocity": "מהירות פריט",
+    "bbs.ui.actions.mute_damage_sound": "השתקת צליל הנזק",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "הצלילים שהמכה משמיעה בזמן ניגון הסרט, כמו צלילי פגיעה ומוות, לא מושמעים. יש להפעיל כשקליפ צליל כבר מכיל אותם.",
     "bbs.ui.actions.sound.pitch": "גובה הצליל",
     "bbs.ui.actions.use.captured_drops": "פריטים שנזרקו בנפרד",
     "bbs.ui.actions.use.captured_projectiles": "קליעים נפרדים",

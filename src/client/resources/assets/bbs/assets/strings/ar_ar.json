@@ -909,6 +909,8 @@
     "bbs.ui.actions.item.result": "العنصر الناتج",
     "bbs.ui.actions.item.stack": "كمية العنصر",
     "bbs.ui.actions.item.velocity": "سرعة العنصر",
+    "bbs.ui.actions.mute_damage_sound": "كتم صوت الضرر",
+    "bbs.ui.actions.mute_damage_sound-tooltip": "لا تُشغَّل الأصوات التي تُحدثها الضربة أثناء تشغيل الفيلم، مثل صوتي الإصابة والموت. فعّله عندما يحتوي مقطع صوتي عليها بالفعل.",
     "bbs.ui.actions.sound.pitch": "حدة الصوت",
     "bbs.ui.actions.use.captured_drops": "عناصر ملقاة منفصلة",
     "bbs.ui.actions.use.captured_projectiles": "مقذوفات منفصلة",
