@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Zweiter Partikel",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Kein Partikel",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Ein zweiter Partikel, der den ersten begleitet, im Spiel Blasen. Eine Blase lebt nur im Wasser.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Partikel-Seed",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Mit demselben Seed sehen die Partikel der Schnur jedes Mal gleich aus. Ändere ihn für ein anderes Aussehen.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Warten",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Platscher-Partikel",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Platscher-Chance",

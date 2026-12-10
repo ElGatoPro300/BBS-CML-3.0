@@ -119,7 +119,7 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
     @Override
     public void contributeRope(RopeTarget target, ModifierEnv env)
     {
-        if (this.isMuted() || !this.keyedFlag(env, "enabled", this.enabled.get()))
+        if (this.isMuted() || !this.isOn(env))
         {
             return;
         }
@@ -135,8 +135,14 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
 
         if (settings.opacity() > 0F)
         {
-            target.table().contribute(settings, this.starts(reach), this.renderLayers.reach(), this.instanceId.get());
+            target.table().contribute(settings, this.starts(reach), this.renderLayers.reach(), this.instanceId.get(), env.tick(),
+                (tick) -> this.isOn(env.withTick(tick)) ? this.settings(env.withTick(tick)) : null);
         }
+    }
+
+    private boolean isOn(ModifierEnv env)
+    {
+        return this.keyedFlag(env, "enabled", this.enabled.get());
     }
 
     /**

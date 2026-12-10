@@ -2775,6 +2775,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Partícula secundaria",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Sin partícula",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Una segunda partícula que acompaña a la primera, burbujas en el juego. Una burbuja solo vive en el agua.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Semilla de partículas",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Con la misma semilla las partículas del sedal se ven igual cada vez. Cámbiala para otro aspecto.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Esperando",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Partícula del chapoteo",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Probabilidad de chapoteo",

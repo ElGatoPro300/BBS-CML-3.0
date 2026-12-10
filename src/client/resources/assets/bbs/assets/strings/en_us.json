@@ -2775,6 +2775,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Secondary particle",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "No particle",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "A second particle that goes with the first, bubbles in the game. A bubble only lives in water.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Particle seed",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "The particles of the line look the same with the same seed, every time. Change it for another look.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Waiting",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Splash particle",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Splash chance",

@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Друга частинка",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Без частинки",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Друга частинка на додачу до першої, у грі — бульбашки. Бульбашка живе лише у воді.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Зерно частинок",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "З тим самим зерном частинки волосіні щоразу однакові. Змініть його для іншого вигляду.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Очікування",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Частинка сплеску",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Шанс сплеску",

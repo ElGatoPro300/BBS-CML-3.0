@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "次要粒子",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "無粒子",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "伴隨第一種粒子的第二種粒子，遊戲中為氣泡。氣泡只能在水中存在。",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "粒子種子",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "相同種子下釣線粒子每次都一樣。更改可得到另一種效果。",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "等待中",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "水花粒子",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "水花機率",

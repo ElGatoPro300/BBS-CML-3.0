@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.rope;
 /**
  * The particles and sounds of a fishing line at a tick.
  *
+ * @param seed        what the random of the particles starts from
  * @param wake        how the wake of the fish that comes goes
  * @param splashes    the loose splashes while nothing bites
  * @param waiting     the particles of those splashes
@@ -10,7 +11,7 @@ package mchorse.bbs_mod.modifiers.rope;
  * @param bite        the particles of the bite
  * @param biteSound   the id of the sound of the bite, empty for none
  */
-public record FishingParticles(FishPhase phase, Wake wake, Splashes splashes, Effect waiting, Effect approaching, Effect bite,
+public record FishingParticles(FishPhase phase, int seed, Wake wake, Splashes splashes, Effect waiting, Effect approaching, Effect bite,
     String biteSound)
 {
     /** A particle of the game as it is stored: its id and what it takes, both as text. */

@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Partikel kedua",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Tanpa partikel",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Partikel kedua yang menyertai yang pertama, gelembung di game. Gelembung hanya hidup di air.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Benih partikel",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Dengan benih yang sama, partikel senar selalu terlihat sama. Ubah untuk tampilan lain.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Menunggu",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Partikel cipratan",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Peluang cipratan",

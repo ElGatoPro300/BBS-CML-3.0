@@ -44,6 +44,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     private final UIElement bobberTextureRow;
 
     private final UIModifierChoiceStrip particleState;
+    private final UITrackpad particleSeed;
     private final ParticleField waitingParticle;
     private final ParticleField waitingSecondary;
     private final UITrackpad splashChance;
@@ -85,6 +86,9 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.particleState.option(Icons.TIME, RopeLabels.own("state_waiting"));
         this.particleState.option(Icons.CURVES, RopeLabels.own("state_approaching"));
         this.particleState.option(Icons.EXCLAMATION, RopeLabels.own("state_bite"));
+
+        this.particleSeed = this.lineNumber("particle_seed", (line) -> line.particleSeed, "particle_seed");
+        this.particleSeed.limit(0D, 1000000D).integer();
 
         this.waitingParticle = this.particle("waiting_particle", "waiting_arguments", "waiting_particle",
             (line) -> line.waitingParticle, (line) -> line.waitingArguments);
@@ -136,7 +140,8 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         ));
         this.addTypeControl(UIModifierSections.section(
             "rope.particles", RopeLabels.own("section_particles"), true,
-            UI.labelRow(RopeLabels.own("particle_state"), this.particleState)
+            UI.labelRow(RopeLabels.own("particle_state"), this.particleState),
+            UI.labelRow(RopeLabels.own("particle_seed"), this.particleSeed)
         ));
         this.addTypeControl(UIModifierSections.section(
             "rope.waiting", RopeLabels.own("state_waiting"), false,
@@ -183,6 +188,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.bobberZ.setValue(this.read("bobber_z", line.bobberZ));
         this.bobberDip.setValue(this.read("bobber_dip", line.bobberDip));
         this.particleState.setValue(FishState.at(this.read("particle_state", line.particleState)).ordinal());
+        this.particleSeed.setValue(this.read("particle_seed", line.particleSeed));
         this.fillParticle(this.waitingParticle, line);
         this.fillParticle(this.waitingSecondary, line);
         this.splashChance.setValue(this.read("splash_chance", line.splashChance));

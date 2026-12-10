@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Particule secondaire",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Aucune particule",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Une seconde particule qui accompagne la première, des bulles dans le jeu. Une bulle ne vit que dans l'eau.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Graine des particules",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Avec la même graine, les particules de la ligne sont identiques à chaque fois. Changez-la pour un autre rendu.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Attente",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Particule de clapotis",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Chance de clapotis",

@@ -54,6 +54,8 @@ public class FishingLineModifier extends RopeModifier
     public final ValueFloat wakeDirection = new ValueFloat("wake_direction", 0F);
     public final ValueFloat wakeDistance = new ValueFloat("wake_distance", 0F, 0F, 64F);
     public final ValueFloat wakeWiggle = new ValueFloat("wake_wiggle", FishingMotion.WIGGLE, 0F, 180F);
+    /** The particles of the line start their random from it: another one, another look. */
+    public final ValueFloat particleSeed = new ValueFloat("particle_seed", 0F, 0F, 1000000F);
     /** Empty: the bite is silent. */
     public final ValueString biteSound = new ValueString("bite_sound", GAME_BITE_SOUND);
     /** A manual extra: how deep the bite pulls the bobber. A captured line moves its point instead. */
@@ -92,6 +94,7 @@ public class FishingLineModifier extends RopeModifier
         this.add(this.approachingSecondaryArguments);
         this.add(this.biteSecondary);
         this.add(this.biteSecondaryArguments);
+        this.add(this.particleSeed);
     }
 
     @Override
@@ -136,7 +139,7 @@ public class FishingLineModifier extends RopeModifier
             this.keyedFloat(env, "splash_far", this.splashFar.get())
         );
 
-        return new FishingParticles(this.phase(env), wake, splashes,
+        return new FishingParticles(this.phase(env), Math.round(this.keyedFloat(env, "particle_seed", this.particleSeed.get())), wake, splashes,
             this.effect(env, this.waitingParticle, this.waitingArguments, this.waitingSecondary, this.waitingSecondaryArguments),
             this.effect(env, this.approachingParticle, this.approachingArguments, this.approachingSecondary, this.approachingSecondaryArguments),
             this.effect(env, this.biteParticle, this.biteArguments, this.biteSecondary, this.biteSecondaryArguments),

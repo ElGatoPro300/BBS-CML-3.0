@@ -56,7 +56,8 @@ public abstract class BaseFilmController
     public int exception = -1;
 
     private final FilmReplayMotionFx motionFx = new FilmReplayMotionFx();
-    private final FilmRopeParticles ropeParticles = new FilmRopeParticles();
+    private final FilmRopeSounds ropeSounds = new FilmRopeSounds();
+    private final FishingParticlePlayback fishingParticles = new FishingParticlePlayback();
     private final PovParticlePlayback povParticles = new PovParticlePlayback();
 
     /* Rendering helpers */
@@ -102,7 +103,8 @@ public abstract class BaseFilmController
     {
         this.entities.clear();
         this.motionFx.clear();
-        this.ropeParticles.clear();
+        this.ropeSounds.clear();
+        this.fishingParticles.clear();
 
         if (this.film == null)
         {
@@ -246,13 +248,13 @@ public abstract class BaseFilmController
 
         /* Every replay is applied: the riders can follow the place their mounts are at now */
         MorphMountSync.syncMountedState(this.entities, this.film.replays.getList(), ticks);
-        this.emitRopeParticles(ticks);
+        this.playRopeSounds(ticks);
 
         FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
     }
 
     /** After every replay is in place: the end of a line can be on any of them. */
-    private void emitRopeParticles(int ticks)
+    private void playRopeSounds(int ticks)
     {
         List<Replay> replays = this.film.replays.getList();
 
@@ -263,7 +265,7 @@ public abstract class BaseFilmController
             if (replay != null && this.canUpdate(entry.getKey(), replay, entry.getValue(), UpdateMode.UPDATE)
                 && this.shouldEmitReplayMotionFx(entry.getValue()))
             {
-                this.ropeParticles.emit(replay, replay.getTick(ticks), entry.getValue(), this.entities, replays, this.paused);
+                this.ropeSounds.play(replay, replay.getTick(ticks), entry.getValue(), this.entities, replays, this.paused);
             }
         }
     }
@@ -703,12 +705,14 @@ public abstract class BaseFilmController
     public void shutdown()
     {
         this.povParticles.clear();
+        this.fishingParticles.clear();
         FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
     }
 
     public void renderPovParticles(LightmapTextureManager lightmap, Camera camera, float transition)
     {
         this.povParticles.render(this, lightmap, camera, transition);
+        this.fishingParticles.render(this, lightmap, camera, transition);
     }
 
     public static enum UpdateMode

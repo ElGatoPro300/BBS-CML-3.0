@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "보조 파티클",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "파티클 없음",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "첫 번째와 함께 나오는 두 번째 파티클로, 게임에서는 거품입니다. 거품은 물속에서만 유지됩니다.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "파티클 시드",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "같은 시드면 낚싯줄 파티클이 매번 똑같이 보입니다. 다른 모습을 원하면 바꾸세요.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "대기",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "물장구 파티클",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "물장구 확률",

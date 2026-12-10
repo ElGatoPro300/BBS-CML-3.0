@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "อนุภาครอง",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "ไม่มีอนุภาค",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "อนุภาคที่สองที่มาคู่กับอันแรก ในเกมคือฟองอากาศ ฟองอากาศอยู่ได้เฉพาะในน้ำ",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "ซีดของอนุภาค",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "ซีดเดียวกันทำให้อนุภาคของสายเบ็ดเหมือนเดิมทุกครั้ง เปลี่ยนเพื่อให้ดูต่างออกไป",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "กำลังรอ",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "อนุภาคน้ำกระเซ็น",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "โอกาสน้ำกระเซ็น",

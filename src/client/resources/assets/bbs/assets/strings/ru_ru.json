@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Вторая частица",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Без частицы",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Вторая частица в дополнение к первой, в игре — пузырьки. Пузырёк живёт только в воде.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Зерно частиц",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "С одним зерном частицы лески каждый раз выглядят одинаково. Измените его для другого вида.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Ожидание",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Частица всплеска",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Шанс всплеска",

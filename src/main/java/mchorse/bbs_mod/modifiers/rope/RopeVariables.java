@@ -74,6 +74,7 @@ public final class RopeVariables
         }
 
         variables.add(variable("particle_state", ValueType.FLOAT, 0D, PREFIX + "particle_state", "particle_state"));
+        variables.add(variable("particle_seed", ValueType.FLOAT, 0D, PREFIX + "particle_seed", "particle_seed"));
         variables.add(variable("bobber_dip", ValueType.FLOAT, 0D, PREFIX + "bobber_dip", "bobber_dip"));
         variables.add(variable("splash_chance", ValueType.FLOAT, defaults.splashChance.get(), PREFIX + "splash_chance", "splash_chance"));
         variables.add(variable("splash_near", ValueType.FLOAT, defaults.splashNear.get(), PREFIX + "splash_near", "splash_radius"));

@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Másodlagos részecske",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Nincs részecske",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Az elsőt kísérő második részecske, a játékban buborék. A buborék csak vízben él.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Részecske-seed",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Ugyanazzal a seeddel a zsinór részecskéi mindig ugyanúgy néznek ki. Más kinézethez változtasd meg.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Várakozás",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Csobbanás részecskéje",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Csobbanás esélye",

@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "ذره دوم",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "بدون ذره",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "ذره دومی همراه ذره اول؛ در بازی حباب است. حباب فقط در آب می‌ماند.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "بذر ذرات",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "با بذر یکسان، ذرات نخ هر بار یک شکل‌اند. برای ظاهر دیگر آن را تغییر دهید.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "انتظار",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "ذره پاشش",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "احتمال پاشش",

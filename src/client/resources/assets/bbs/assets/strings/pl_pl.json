@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Druga cząsteczka",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Bez cząsteczki",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Druga cząsteczka towarzysząca pierwszej, w grze bąbelki. Bąbelek żyje tylko w wodzie.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Ziarno cząsteczek",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Z tym samym ziarnem cząsteczki żyłki wyglądają za każdym razem tak samo. Zmień je, by uzyskać inny wygląd.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Czekanie",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Cząsteczka plusku",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Szansa plusku",

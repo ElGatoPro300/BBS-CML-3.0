@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Partícula secundária",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Sem partícula",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Uma segunda partícula que acompanha a primeira, bolhas no jogo. Uma bolha só vive na água.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Semente das partículas",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Com a mesma semente as partículas da linha ficam iguais toda vez. Mude para outro visual.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Esperando",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Partícula do respingo",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Chance de respingo",

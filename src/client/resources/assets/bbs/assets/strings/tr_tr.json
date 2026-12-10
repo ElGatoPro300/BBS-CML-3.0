@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "İkincil parçacık",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Parçacık yok",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Birinciye eşlik eden ikinci parçacık; oyunda kabarcık. Kabarcık yalnızca suda yaşar.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Parçacık tohumu",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Aynı tohumla misinanın parçacıkları her seferinde aynı görünür. Başka bir görünüm için değiştirin.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Bekleme",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Sıçrama parçacığı",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Sıçrama olasılığı",

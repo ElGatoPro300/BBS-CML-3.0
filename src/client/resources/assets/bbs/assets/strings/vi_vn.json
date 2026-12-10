@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "Hạt phụ",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Không có hạt",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Hạt thứ hai đi kèm hạt đầu, trong game là bong bóng. Bong bóng chỉ sống trong nước.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Hạt giống của hạt",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Cùng hạt giống thì hạt của dây câu lần nào cũng giống nhau. Đổi để có vẻ khác.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Đang chờ",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Hạt bắn nước",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Tỉ lệ bắn nước",

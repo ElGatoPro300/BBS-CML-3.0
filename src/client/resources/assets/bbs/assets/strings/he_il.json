@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "חלקיק משני",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "ללא חלקיק",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "חלקיק שני שמלווה את הראשון, במשחק בועות. בועה חיה רק במים.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "זרע החלקיקים",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "עם אותו זרע חלקיקי החוט נראים זהים בכל פעם. שנו אותו למראה אחר.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "המתנה",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "חלקיק ההתזה",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "סיכוי להתזה",

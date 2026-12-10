@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "الجسيم الثانوي",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "بلا جسيم",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "جسيم ثانٍ يرافق الأول، وهو الفقاعات في اللعبة. لا تعيش الفقاعة إلا في الماء.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "بذرة الجسيمات",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "بالبذرة نفسها تظهر جسيمات الخيط بالشكل ذاته كل مرة. غيّرها لشكل آخر.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "انتظار",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "جسيم الرذاذ",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "احتمال الرذاذ",

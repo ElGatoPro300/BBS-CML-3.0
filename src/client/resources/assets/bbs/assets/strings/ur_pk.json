@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "ثانوی ذرہ",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "کوئی ذرہ نہیں",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "پہلے کے ساتھ آنے والا دوسرا ذرہ، گیم میں بلبلے۔ بلبلہ صرف پانی میں رہتا ہے۔",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "ذرات کا سیڈ",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "ایک ہی سیڈ سے ڈوری کے ذرات ہر بار ایک جیسے دکھتے ہیں۔ مختلف شکل کے لیے اسے بدلیں۔",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "انتظار",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "چھینٹے کا ذرہ",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "چھینٹے کا امکان",

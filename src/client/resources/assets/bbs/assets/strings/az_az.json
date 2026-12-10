@@ -2771,6 +2771,8 @@
     "bbs.ui.forms.editors.modifiers.rope.secondary_particle": "İkinci hissəcik",
     "bbs.ui.forms.editors.modifiers.rope.no_particle": "Hissəcik yoxdur",
     "bbs.ui.forms.editors.modifiers.rope.tip.secondary_particle": "Birincini müşayiət edən ikinci hissəcik, oyunda qabarcıq. Qabarcıq yalnız suda yaşayır.",
+    "bbs.ui.forms.editors.modifiers.rope.particle_seed": "Hissəcik toxumu",
+    "bbs.ui.forms.editors.modifiers.rope.tip.particle_seed": "Eyni toxumla ipin hissəcikləri hər dəfə eyni görünür. Başqa görünüş üçün dəyişin.",
     "bbs.ui.forms.editors.modifiers.rope.state_waiting": "Gözləmə",
     "bbs.ui.forms.editors.modifiers.rope.waiting_particle": "Sıçrama hissəciyi",
     "bbs.ui.forms.editors.modifiers.rope.splash_chance": "Sıçrama ehtimalı",

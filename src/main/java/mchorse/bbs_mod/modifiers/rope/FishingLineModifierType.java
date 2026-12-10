@@ -15,7 +15,7 @@ public class FishingLineModifierType extends RopeModifierType
     private static final List<ExposedVariable> VARIABLES = RopeVariables.ofFishingLine(new FishingLineModifier());
     private static final List<String> EXTRA_PARAMS = List.of(
         "bobber_origin", "bobber_destination", "bobber_size", "bobber_x", "bobber_y", "bobber_z", FishingLineModifier.BOBBER_TEXTURE,
-        "bobber_dip", "particle_state", "splash_chance", "splash_near", "splash_far",
+        "bobber_dip", "particle_state", "particle_seed", "splash_chance", "splash_near", "splash_far",
         "wake_random", "wake_direction", "wake_distance", "wake_wiggle", "bite_sound",
         "waiting_particle", "waiting_arguments", "waiting_secondary", "waiting_secondary_arguments",
         "approaching_particle", "approaching_arguments", "approaching_secondary", "approaching_secondary_arguments",
