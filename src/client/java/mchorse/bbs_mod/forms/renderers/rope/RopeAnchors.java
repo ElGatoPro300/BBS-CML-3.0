@@ -58,11 +58,15 @@ final class RopeAnchors
     /** The game never leashes a player, so a rope tied to one goes to the base of the neck. */
     private static final float NECK_HEIGHT = 1.4F;
     private static final float SNEAKING_NECK_HEIGHT = 1.1F;
-    /** Where the game puts the tip of a fishing rod: to the side of the main arm, ahead and under the eyes. */
+    /*
+     * The tip of a fishing rod that a standing or sneaking player holds still: to the side of the main arm, ahead and
+     * under the eyes. The game uses numbers close to these, which leave the line a little behind the drawn rod.
+     */
     private static final float ROD_SIDE = 0.35F;
-    private static final float ROD_FORWARD = 0.8F;
-    private static final float ROD_UNDER_EYES = 0.45F;
-    private static final float ROD_SNEAKING_DROP = 0.1875F;
+    private static final float ROD_FORWARD = 0.86F;
+    private static final float ROD_SNEAKING_FORWARD = 0.75F;
+    private static final float ROD_UNDER_EYES = 0.43F;
+    private static final float ROD_SNEAKING_DROP = 0.27F;
     private static final float PLAYER_EYES = 1.62F;
     private static final float SNEAKING_PLAYER_EYES = 1.27F;
     /** The tip of the cast rod of the game on its picture, measured as the model of an item is: from its bottom left. */
@@ -146,22 +150,17 @@ final class RopeAnchors
 
         if (points.isEmpty() && (handByItself || anchor == RopeAnchor.HAND))
         {
-            Vector3f hand = hand(bones, entity, settings.hand(), true);
+            /* Tied to the hand, a rod ends at its tip and follows the arm; the other anchors stay still, as in the game */
+            Vector3f hand = settings.grip() == RopeGrip.ROD ? heldRodTip(bones, entity, settings.hand()) : null;
+
+            if (hand == null)
+            {
+                hand = hand(bones, entity, settings.hand(), true);
+            }
 
             if (hand != null)
             {
                 points.add(hand);
-            }
-        }
-
-        /* A rod that is drawn ends where it is drawn, however the arm holds it */
-        if (points.isEmpty() && settings.grip() == RopeGrip.ROD && (anchor == RopeAnchor.AUTO || anchor == RopeAnchor.VANILLA))
-        {
-            Vector3f tip = heldRodTip(bones, entity, settings.hand());
-
-            if (tip != null)
-            {
-                points.add(tip);
             }
         }
 
@@ -361,7 +360,7 @@ final class RopeAnchors
     {
         float drop = ROD_UNDER_EYES + (sneaking ? ROD_SNEAKING_DROP : 0F);
 
-        return new Vector3f(left ? ROD_SIDE : -ROD_SIDE, eyes - drop, ROD_FORWARD);
+        return new Vector3f(left ? ROD_SIDE : -ROD_SIDE, eyes - drop, sneaking ? ROD_SNEAKING_FORWARD : ROD_FORWARD);
     }
 
     /** The point of the game where a bobber sits on what it hooks: up its body, the base of what has none. */
