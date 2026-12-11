@@ -48,6 +48,7 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.model.ModelLoader;
 import net.minecraft.client.util.BufferAllocator;
+import net.minecraft.client.util.math.MatrixStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -194,6 +195,28 @@ public class FormUtilsClient
         FormRenderer renderer = getRenderer(form);
 
         return renderer == null ? new MatrixCache() : renderer.collectMatrices(entity, transition);
+    }
+
+    /** Collects the matrices of a body part form into the shared cache; a form without a renderer adds none */
+    public static void collectMatrices(Form form, IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
+    {
+        FormRenderer renderer = getRenderer(form);
+
+        if (renderer != null)
+        {
+            renderer.collectMatrices(entity, stack, matrices, prefix, transition);
+        }
+    }
+
+    /** Applies the group pose of the modifiers below a Trail; a form without a renderer has none */
+    public static void applyGroupPose(Form form, MatrixStack stack)
+    {
+        FormRenderer renderer = getRenderer(form);
+
+        if (renderer != null)
+        {
+            renderer.applyGroupPose(stack);
+        }
     }
 
     private static void reportMissingRenderer(Form form)

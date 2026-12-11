@@ -92,7 +92,7 @@ final class FilmGizmoDrag
         {
             /* Sampling temporarily changes the edited keyframe, so restore the rendered runtime pose too. */
             this.replay.properties.applyProperties(this.form, this.tick);
-            FormUtilsClient.getRenderer(this.form).collectMatrices(this.entity, this.transition);
+            FormUtilsClient.collectMatrices(this.form, this.entity, this.transition);
         }
     }
 
@@ -175,7 +175,7 @@ final class FilmGizmoDrag
         this.replay.properties.applyProperties(this.form, this.tick);
         this.host.panel().replayEditor.keyframeEditor.view.posePending.applyPreview(this.replay.properties, this.form);
 
-        return FormUtilsClient.getRenderer(this.form).collectMatrices(this.entity, this.transition).get(this.bone.a);
+        return FormUtilsClient.collectMatrices(this.form, this.entity, this.transition).get(this.bone.a);
     }
 
     private Matrix4f sampleMatrix(boolean local)
