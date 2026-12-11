@@ -127,6 +127,7 @@
         "LineBubbleMixin",
         "FishingParticlePacketMixin",
         "CastRodPredicateMixin",
+        "AltGrControlMixin",
         "SecondaryCameraAccessor",
         "ShaderProgramWindowAccessor",
         "iris.IrisPipelineManagerAccessor",
