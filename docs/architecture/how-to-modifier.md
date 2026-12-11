@@ -352,6 +352,12 @@ When wiring tracks, respect the architecture doc:
   folded is decided in one place, `ModifierKeyframeSheetBuilder.foldedByDefault`
   (unfolded for types with pose, texture or action tracks): the rows and the
   side panel both read it, so never test the fold state with another default.
+  When the full panel is up, the row of each control whose track holds the
+  selected key is washed in the primary color, and a lighter wash follows the
+  track under the mouse (`ModifierKeyMarkers`, through `isSelected` /
+  `isHovered` of the sink). It works from the parameters a control registers
+  (`wireAnimatableTrackpad`, `keyedParams`), so register every control that
+  writes a track.
 
 UI-only work does not change domain `evaluate()` semantics.
 

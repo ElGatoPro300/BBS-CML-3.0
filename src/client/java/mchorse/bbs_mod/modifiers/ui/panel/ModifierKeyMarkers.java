@@ -191,13 +191,22 @@ public final class ModifierKeyMarkers
             return;
         }
 
-        int wash = Colors.setA(BBSSettings.primaryColor.get(), 0.28F);
+        int selectedWash = Colors.setA(BBSSettings.primaryColor.get(), 0.28F);
+        int hoverWash = Colors.setA(BBSSettings.primaryColor.get(), 0.14F);
 
         for (Map.Entry<UIElement, Supplier<List<String>>> entry : this.controls.entrySet())
         {
             UIElement control = entry.getKey();
 
-            if (!control.isVisible() || control.area.w <= 0 || sectionOf(control, panel) != section || !isSelected(this.sink, entry.getValue().get()))
+            if (!control.isVisible() || control.area.w <= 0 || sectionOf(control, panel) != section)
+            {
+                continue;
+            }
+
+            /* The key picked in the timeline is marked stronger than the track the mouse is over */
+            boolean selected = isSelected(this.sink, entry.getValue().get());
+
+            if (!selected && !isHovered(this.sink, entry.getValue().get()))
             {
                 continue;
             }
@@ -206,8 +215,26 @@ public final class ModifierKeyMarkers
             UIElement row = control.getParent();
             Area area = row != null && !(row instanceof UISection) && row.area.h <= control.area.h + 8 ? row.area : control.area;
 
-            context.batcher.box(area.x - 2, control.area.y - 2, area.ex() + 2, control.area.ey() + 2, wash);
+            context.batcher.box(area.x - 2, control.area.y - 2, area.ex() + 2, control.area.ey() + 2, selected ? selectedWash : hoverWash);
         }
+    }
+
+    private static boolean isHovered(ModifierAnimatableSink sink, List<String> params)
+    {
+        if (params == null)
+        {
+            return false;
+        }
+
+        for (String param : params)
+        {
+            if (param != null && !param.isEmpty() && sink.isHovered(param))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static boolean isSelected(ModifierAnimatableSink sink, List<String> params)

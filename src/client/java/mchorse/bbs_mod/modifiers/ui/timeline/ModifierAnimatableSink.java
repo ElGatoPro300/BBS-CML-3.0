@@ -56,6 +56,12 @@ public interface ModifierAnimatableSink
     {
     }
 
+    /** Whether the mouse is over the track of a parameter in the timeline; {@code false} when not timeline-backed. */
+    default boolean isHovered(String paramId)
+    {
+        return false;
+    }
+
     /** Whether the key selected in the timeline is one of the track of a parameter; {@code false} when not timeline-backed. */
     default boolean isSelected(String paramId)
     {

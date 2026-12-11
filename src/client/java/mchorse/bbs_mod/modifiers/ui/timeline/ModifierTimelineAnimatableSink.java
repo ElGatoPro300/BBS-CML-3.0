@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -312,6 +313,26 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             this.activeTick(),
             formDefault
         );
+    }
+
+    @Override
+    public boolean isHovered(String paramId)
+    {
+        if (this.keyframes == null || this.keyframes.getGraph() == null || this.keyframes.getContext() == null || paramId == null || paramId.isEmpty())
+        {
+            return false;
+        }
+
+        UIContext context = this.keyframes.getContext();
+
+        if (!this.keyframes.area.isInside(context.mouseX, context.mouseY))
+        {
+            return false;
+        }
+
+        UIKeyframeSheet sheet = this.keyframes.getGraph().getSheet(context.mouseY);
+
+        return sheet != null && sheet.id.equals(this.resolveWritePath(paramId));
     }
 
     @Override
