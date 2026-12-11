@@ -69,6 +69,7 @@ public class BBSSettings {
     public static ValueStringKeys favoriteBiomes;
     public static ValueStringKeys favoriteModelForms;
     public static ValueStringKeys favoritePoses;
+    public static ValueStringKeys poseCategories;
     public static ValueStringKeys favoritePresets;
     public static ValueStringKeys favoriteItems;
     public static ValueStringKeys favoriteBlocks;
@@ -672,6 +673,9 @@ public class BBSSettings {
         favoritePoses = new ValueStringKeys("favorite_poses");
         favoritePoses.invisible();
         builder.register(favoritePoses);
+        poseCategories = new ValueStringKeys("pose_categories");
+        poseCategories.invisible();
+        builder.register(poseCategories);
         favoritePresets = new ValueStringKeys("favorite_presets");
         favoritePresets.invisible();
         builder.register(favoritePresets);
