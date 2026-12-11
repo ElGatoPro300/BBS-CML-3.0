@@ -74,6 +74,7 @@ public class BBSSettings {
     public static ValueStringKeys favoriteItems;
     public static ValueStringKeys favoriteBlocks;
     public static ValueStringKeys favoriteParticles;
+    public static ValueStringKeys favoriteInterpolations;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
     public static TextureBrowserPreferences textureBrowser;
@@ -691,6 +692,9 @@ public class BBSSettings {
         favoriteParticles = new ValueStringKeys("favorite_particles");
         favoriteParticles.invisible();
         builder.register(favoriteParticles);
+        favoriteInterpolations = new ValueStringKeys("favorite_interpolations");
+        favoriteInterpolations.invisible();
+        builder.register(favoriteInterpolations);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override
