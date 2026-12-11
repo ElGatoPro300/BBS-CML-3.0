@@ -125,7 +125,7 @@ public class TransitionWindowCheck
 
     private static TextureTweenStyle style(int mode, boolean reverse)
     {
-        return new TextureTweenStyle(mode, reverse, 1, false, 0xFFFFFF, false, 1F, 1F, 1F, false, 0.5F, 0.5F, 0.5F, 0F);
+        return new TextureTweenStyle(mode, reverse, 1, false, 0xFFFFFF, false, 1F, 1F, 1F, false, 0.5F, 0.5F, 0.5F, 0F, 0F, 1F, null, null);
     }
 
     private static boolean near(float a, float b)
