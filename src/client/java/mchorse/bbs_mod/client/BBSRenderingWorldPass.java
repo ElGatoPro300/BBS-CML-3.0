@@ -340,6 +340,8 @@ final class BBSRenderingWorldPass
         }
 
         InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().getRotation()));
+        /* The shadow pass of a shader pack looks from elsewhere */
+        InverseView.setView(worldRenderContext.positionMatrix());
 
         if (SecondarySceneRenderer.get().isRendering())
         {

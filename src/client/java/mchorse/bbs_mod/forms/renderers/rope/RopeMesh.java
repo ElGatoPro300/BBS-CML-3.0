@@ -43,15 +43,22 @@ final class RopeMesh
     /**
      * Where the rope is drawn.
      *
-     * @param matrix      what the points are multiplied by ({@code null} when they are already in the space of the camera)
+     * @param matrix      what the points are multiplied by ({@code null} when they are measured from the camera of the world)
+     * @param place       for points of the world, what takes them to the space of the model view, else {@code null}
      * @param fov         the field of view of the camera in radians, 0 when there is no camera
      * @param holderLight the packed light at the holder end
      * @param endLight    the packed light at the destination end
      * @param tint        the packed color of the draw, which fades the copies of a Trail
      * @param ui          whether the form is drawn into an interface, where nothing is put off to be sorted
      */
-    record Space(Matrix4f matrix, float fov, int holderLight, int endLight, int tint, boolean ui)
-    {}
+    record Space(Matrix4f matrix, Matrix4f place, float fov, int holderLight, int endLight, int tint, boolean ui)
+    {
+        /** What the vertices are multiplied by, {@code null} for none. */
+        Matrix4f vertices()
+        {
+            return this.matrix == null ? this.place : this.matrix;
+        }
+    }
 
     private RopeMesh()
     {}
@@ -92,9 +99,9 @@ final class RopeMesh
     {
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
 
-        if (space.matrix != null)
+        if (space.vertices() != null)
         {
-            view.mul(space.matrix);
+            view.mul(space.vertices());
         }
 
         return view.transformPosition(new Vector3f(destination).lerp(holder, 0.5F)).lengthSquared();
@@ -237,13 +244,13 @@ final class RopeMesh
 
     private static void vertex(BufferBuilder builder, Space space, float x, float y, float z, int color, int light)
     {
-        if (space.matrix == null)
+        if (space.vertices() == null)
         {
             builder.vertex(x, y, z).color(color).light(light);
         }
         else
         {
-            builder.vertex(space.matrix, x, y, z).color(color).light(light);
+            builder.vertex(space.vertices(), x, y, z).color(color).light(light);
         }
     }
 

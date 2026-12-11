@@ -67,9 +67,9 @@ final class RopeBobber
     {
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
 
-        if (space.matrix() != null)
+        if (space.vertices() != null)
         {
-            view.mul(space.matrix());
+            view.mul(space.vertices());
         }
 
         return view.transformPosition(new Vector3f(center)).lengthSquared();
@@ -148,13 +148,13 @@ final class RopeBobber
         float py = center.y + right.y * x + up.y * y;
         float pz = center.z + right.z * x + up.z * y;
 
-        if (space.matrix() == null)
+        if (space.vertices() == null)
         {
             builder.vertex(px, py, pz);
         }
         else
         {
-            builder.vertex(space.matrix(), px, py, pz);
+            builder.vertex(space.vertices(), px, py, pz);
         }
 
         builder.color(color).texture((x + 1F) / 2F, (1F - y) / 2F).overlay(OverlayTexture.DEFAULT_UV)

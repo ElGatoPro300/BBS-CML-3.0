@@ -13,6 +13,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeDestination;
@@ -97,9 +98,11 @@ public final class RopeRenderer
 
             if (inWorld)
             {
-                List<Vector3f> holders = origins.stream().map((origin) -> local.transformPosition(origin, new Vector3f())).toList();
+                /* The stack has the view of the camera in it with a shader pack and not without one: it is taken out */
+                Matrix4f fromCamera = new Matrix4f(InverseView.getView()).invert().mul(RenderSystem.getModelViewMatrix()).mul(local);
+                List<Vector3f> holders = origins.stream().map((origin) -> fromCamera.transformPosition(origin, new Vector3f())).toList();
 
-                drawInWorld(entry.settings(), holders, local, context);
+                drawInWorld(entry.settings(), holders, fromCamera, context);
             }
             else
             {
@@ -232,18 +235,20 @@ public final class RopeRenderer
 
         BobberSettings bobbers = settings.bobbers();
         Vector3f lineEnd = destination;
+        /* The points are measured from the camera: this takes them to where the model view of now expects them */
+        Matrix4f place = new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(InverseView.getView());
 
         /* One bobber at the destination, however many ropes reach it */
         if (bobbers != null && bobbers.destination())
         {
             lineEnd = RopeBobber.draw(bobbers, destination, bobbers.dip(), settings.opacity(), endLight,
-                new RopeMesh.Space(null, context.camera.fov, endLight, endLight, context.color, false));
+                new RopeMesh.Space(null, place, context.camera.fov, endLight, endLight, context.color, false));
         }
 
         for (Vector3f holder : holders)
         {
             int holderLight = entityHolder ? entityLight : light(world, holder, camera);
-            RopeMesh.Space space = new RopeMesh.Space(null, context.camera.fov, holderLight, endLight, context.color, false);
+            RopeMesh.Space space = new RopeMesh.Space(null, place, context.camera.fov, holderLight, endLight, context.color, false);
             Vector3f lineStart = bobbers != null && bobbers.origin()
                 ? RopeBobber.draw(bobbers, holder, 0F, settings.opacity(), holderLight, space)
                 : holder;
@@ -387,7 +392,7 @@ public final class RopeRenderer
         Vector3f destination = new Vector3f((float) settings.pointX(), (float) settings.pointY(), (float) settings.pointZ());
         int light = context.cameraRelative ? context.light : LightmapTextureManager.MAX_LIGHT_COORDINATE;
         /* A copy: a rope that is see-through is drawn after the stack has moved on */
-        RopeMesh.Space space = new RopeMesh.Space(new Matrix4f(local), 0F, light, light, context.color, context.ui);
+        RopeMesh.Space space = new RopeMesh.Space(new Matrix4f(local), null, 0F, light, light, context.color, context.ui);
 
         BobberSettings bobbers = settings.bobbers();
         Vector3f lineEnd = destination;

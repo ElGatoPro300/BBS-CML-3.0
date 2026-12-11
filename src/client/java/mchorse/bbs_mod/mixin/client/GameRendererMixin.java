@@ -13,6 +13,7 @@ import mchorse.bbs_mod.film.pov.PovPlaybackFrame;
 import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.film.replays.pov.PovHurtSample;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.tween.TextureTweenManager;
 import mchorse.bbs_mod.items.GunZoom;
 import mchorse.bbs_mod.modifiers.runtime.ModifierFrameClock;
@@ -138,6 +139,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         Operation<Void> original)
     {
         this.bbs$secondaryViews.renderRequested();
+        InverseView.setView(view);
         /* The secondary pass replaces WorldRenderer's frustum after GameRenderer prepared the primary one. */
         world.setupFrustum(camera.getPos(), view, projection);
         RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_DISTANCE);
