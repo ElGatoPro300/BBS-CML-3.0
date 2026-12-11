@@ -111,6 +111,18 @@ final class RopeMesh
     private static void emit(RopeSettings settings, Vector3f destination, Vector3f holder, Space space)
     {
         double[] points = RopeGeometry.points(settings.curve(), holder.x - destination.x, holder.y - destination.y, holder.z - destination.z, settings.segments(), settings.extraSag());
+
+        /*
+         * The shadow of a thread is cast by a line of the game: a strip as thin as it is on screen is under a texel of a
+         * shadow map, and one made wider does not look as the line of a rod of the game does beside it.
+         */
+        if (settings.style() == RopeStyle.THREAD && space.matrix == null && BBSRendering.isIrisShadowPass())
+        {
+            line(settings, destination, points, space);
+
+            return;
+        }
+
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR_LIGHT);
 
         if (settings.style() == RopeStyle.THREAD)
@@ -155,6 +167,63 @@ final class RopeMesh
         if (!blend)
         {
             RenderSystem.disableBlend();
+        }
+    }
+
+    /** The thread drawn as the game draws the line of a rod, the thickness scaling its width. */
+    private static void line(RopeSettings settings, Vector3f from, double[] points, Space space)
+    {
+        int segments = points.length / 3 - 1;
+        int color = tinted(settings.color(), settings.opacity(), space.tint);
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.LINE_STRIP, VertexFormats.LINES);
+        Vector3f point = new Vector3f();
+        Vector3f along = new Vector3f();
+
+        for (int i = 0; i <= segments; i++)
+        {
+            int start = Math.min(i, segments - 1) * 3;
+
+            point.set(from.x + (float) points[i * 3], from.y + (float) points[i * 3 + 1], from.z + (float) points[i * 3 + 2]);
+            along.set((float) (points[start + 3] - points[start]), (float) (points[start + 4] - points[start + 1]), (float) (points[start + 5] - points[start + 2]));
+
+            if (space.place != null)
+            {
+                space.place.transformPosition(point);
+                space.place.transformDirection(along);
+            }
+
+            if (along.lengthSquared() > 0F)
+            {
+                along.normalize();
+            }
+
+            builder.vertex(point.x, point.y, point.z).color(color).normal(along.x, along.y, along.z);
+        }
+
+        BuiltBuffer built = builder.endNullable();
+
+        if (built == null)
+        {
+            return;
+        }
+
+        float pixels = Math.max(THREAD_PIXELS, MinecraftClient.getInstance().getWindow().getFramebufferWidth() / THREAD_SCREEN * THREAD_PIXELS);
+        float width = RenderSystem.getShaderLineWidth();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        RenderSystem.setShader(GameRenderer::getRenderTypeLinesProgram);
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        RenderSystem.lineWidth(pixels * settings.thickness() / RopeModifier.DEFAULT_THICKNESS);
+        RenderSystem.enableDepthTest();
+        RenderSystem.disableCull();
+
+        BufferRenderer.drawWithGlobalProgram(built);
+
+        RenderSystem.lineWidth(width);
+
+        if (cull)
+        {
+            RenderSystem.enableCull();
         }
     }
 
