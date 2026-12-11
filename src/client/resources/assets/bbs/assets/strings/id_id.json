@@ -1882,6 +1882,7 @@
     "bbs.ui.film.replace_inventory": "Replace inventory",
     "bbs.ui.film.replay.actor": "Aktor",
     "bbs.ui.film.replay.actor-tooltip": "When enabled, this replay will be displayed as an entity (meaning you can hit it, it can pick up items, trigger pressure plates, etc.)",
+    "bbs.ui.film.replay.age_offset": "Offset usia",
     "bbs.ui.film.replay.animation_to_pose.empty": "Tidak ada animasi di model ini",
     "bbs.ui.film.replay.animation_to_pose.generate": "Generate",
     "bbs.ui.film.replay.animation_to_pose.length": "Length of the animation",

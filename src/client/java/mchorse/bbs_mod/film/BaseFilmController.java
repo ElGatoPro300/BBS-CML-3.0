@@ -182,7 +182,7 @@ public abstract class BaseFilmController
                 int localTick = replay.getTick(ticks);
 
                 this.feedRealMotion(replay, localTick, entity);
-                this.updateEntityAndForm(entity, localTick);
+                this.updateEntityAndForm(replay, entity, localTick);
                 this.applyReplay(replay, localTick, entity);
 
                 Map<String, Integer> actors = this.getActors();
@@ -399,10 +399,10 @@ public abstract class BaseFilmController
         entity.setPrevZ(replay.keyframes.z.interpolate(tick - 2));
     }
 
-    protected void updateEntityAndForm(IEntity entity, int tick)
+    protected void updateEntityAndForm(Replay replay, IEntity entity, int tick)
     {
         /* The age is the clock of the procedural animations: it follows the timeline, so it is never held */
-        entity.setAge(tick);
+        entity.setAge(replay.keyframes.getAge(tick));
         entity.update();
 
         if (entity.getForm() != null)

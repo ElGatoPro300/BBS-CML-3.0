@@ -1882,6 +1882,7 @@
     "bbs.ui.film.replace_inventory": "Remplacer l'inventaire",
     "bbs.ui.film.replay.actor": "Acteur",
     "bbs.ui.film.replay.actor-tooltip": "Lorsqu'il est activé, ce replay sera affiché en tant qu'entité (cela signifie que vous pouvez le frapper, il peut ramasser des objets, activer des plaques de pression, etc.).",
+    "bbs.ui.film.replay.age_offset": "Décalage d'âge",
     "bbs.ui.film.replay.animation_to_pose.empty": "Aucune animation trouvée dans ce modèle",
     "bbs.ui.film.replay.animation_to_pose.generate": "Générer",
     "bbs.ui.film.replay.animation_to_pose.length": "Durée de l'animation",

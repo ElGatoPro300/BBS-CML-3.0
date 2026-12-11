@@ -1882,6 +1882,7 @@
     "bbs.ui.film.replace_inventory": "Envanteri değiştir",
     "bbs.ui.film.replay.actor": "Aktör",
     "bbs.ui.film.replay.actor-tooltip": "Etkinleştirildiğinde, bu kayıt bir entity olarak gösterilecektir (yani aktöre vurabilirsiniz, ona yerden eşyalar aldırtabilirsiniz veya basınç plakalarına bastırtabilirsiniz vb.)",
+    "bbs.ui.film.replay.age_offset": "Yaş kaydırması",
     "bbs.ui.film.replay.animation_to_pose.empty": "Bu modelde animasyon bulunamadı",
     "bbs.ui.film.replay.animation_to_pose.generate": "Oluştur",
     "bbs.ui.film.replay.animation_to_pose.length": "Animasyon uzunluğu",

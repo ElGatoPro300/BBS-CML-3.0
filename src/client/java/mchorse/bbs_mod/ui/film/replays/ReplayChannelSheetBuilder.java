@@ -101,6 +101,14 @@ public final class ReplayChannelSheetBuilder
                 BaseValue value = replay.keyframes.get(key);
                 KeyframeChannel channel = (KeyframeChannel) value;
 
+                if (key.equals(ReplayKeyframes.AGE_OFFSET))
+                {
+                    sheets.add(new UIKeyframeSheet(key, UIKeys.FILM_REPLAY_AGE_OFFSET, UIReplaysEditor.getColor(key), false, channel, null)
+                        .icon(Icons.TIME));
+
+                    continue;
+                }
+
                 sheets.add(
                     new UIKeyframeSheet(ReplayKeyframes.ACTION_CHANNELS.contains(key)
                         ? ReplayActionTrackLayout.getColor(key) : UIReplaysEditor.getColor(key), false, channel, null)

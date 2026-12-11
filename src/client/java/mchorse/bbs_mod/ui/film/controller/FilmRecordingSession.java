@@ -71,6 +71,8 @@ public class FilmRecordingSession
     private BaseType recordingOld;
     private boolean keyframesPrepared;
     private PovCapture povCapture;
+    /** The age offset of the player when the take started. */
+    private int playerAgeOffset;
 
     public FilmRecordingSession(Host host)
     {
@@ -254,6 +256,7 @@ public class FilmRecordingSession
 
         this.recordingOld = this.host.getReplay().keyframes.toData();
         this.povCapture = new PovCapture(replay);
+        this.playerAgeOffset = MinecraftClient.getInstance().player == null ? 0 : MinecraftClient.getInstance().player.age - this.recordingTick;
         this.keyframesPrepared = false;
 
         FilmActorControl actorControl = this.host.actorControl();
@@ -370,6 +373,11 @@ public class FilmRecordingSession
             BaseValue.edit(replay, target ->
             {
                 replay.keyframes.fromData(newData);
+
+                if (replay.keyframes.ageOffset.isEmpty())
+                {
+                    replay.keyframes.ageOffset.insert(this.recordingTick, this.playerAgeOffset);
+                }
 
                 if (this.povCapture != null)
                 {

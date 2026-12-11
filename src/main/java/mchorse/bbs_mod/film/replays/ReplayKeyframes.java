@@ -3,8 +3,10 @@ package mchorse.bbs_mod.film.replays;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueOpaque;
@@ -34,8 +36,11 @@ public class ReplayKeyframes extends ValueGroup
     public static final String GROUP_EXTRA1 = "extra1";
     public static final String GROUP_EXTRA2 = "extra2";
     public static final String GROUP_ACTIONS = "actions";
+    public static final String AGE_OFFSET = "age_offset";
+    /** The track older films wrote on every tick with the age of the player. */
+    private static final String RECORDED_AGE = "player_age";
 
-    public static final List<String> CURATED_CHANNELS = Arrays.asList("x", "y", "z", "pitch", "yaw", "headYaw", "bodyYaw", "sneaking", "sprinting", "item_main_hand", "item_off_hand", "item_head", "item_chest", "item_legs", "item_feet", "selected_slot", "stick_lx", "stick_ly", "stick_rx", "stick_ry", "trigger_l", "trigger_r", "extra1_x", "extra1_y", "extra2_x", "extra2_y", "grounded", "damage", "vX", "vY", "vZ");
+    public static final List<String> CURATED_CHANNELS = Arrays.asList("x", "y", "z", "pitch", "yaw", "headYaw", "bodyYaw", "sneaking", "sprinting", "item_main_hand", "item_off_hand", "item_head", "item_chest", "item_legs", "item_feet", "selected_slot", AGE_OFFSET, "stick_lx", "stick_ly", "stick_rx", "stick_ry", "trigger_l", "trigger_r", "extra1_x", "extra1_y", "extra2_x", "extra2_y", "grounded", "damage", "vX", "vY", "vZ");
     public static final List<String> ACTION_CHANNELS = actionChannelIds();
 
 
@@ -80,6 +85,8 @@ public class ReplayKeyframes extends ValueGroup
     public final KeyframeChannel<Integer> selectedSlot = new KeyframeChannel<>("selected_slot", KeyframeFactories.INTEGER);
     public final KeyframeChannel<Float> shadowSize = new KeyframeChannel<>("shadow_size", KeyframeFactories.FLOAT);
     public final KeyframeChannel<Float> shadowOpacity = new KeyframeChannel<>("shadow_opacity", KeyframeFactories.FLOAT);
+    /** What is added to the tick to get the age of the entity, the clock of its procedural animations. */
+    public final KeyframeChannel<Integer> ageOffset = new KeyframeChannel<>(AGE_OFFSET, KeyframeFactories.INTEGER);
     private final PlayerAnimationChannels playerAnimation = new PlayerAnimationChannels();
 
     private static List<String> actionChannelIds()
@@ -135,6 +142,7 @@ public class ReplayKeyframes extends ValueGroup
         this.add(this.selectedSlot);
         this.add(this.shadowSize);
         this.add(this.shadowOpacity);
+        this.add(this.ageOffset);
 
         BBSMod.getReplayTracks().attach(this);
 
@@ -173,6 +181,37 @@ public class ReplayKeyframes extends ValueGroup
         }
 
         super.fromData(data);
+
+        if (data.isMap())
+        {
+            this.migrateRecordedAge(data.asMap());
+        }
+    }
+
+    /** One keyframe at the start keeps the phase that the recorded age of an older film gave to the animations. */
+    private void migrateRecordedAge(MapType data)
+    {
+        if (data.has(AGE_OFFSET) || !data.has(RECORDED_AGE))
+        {
+            return;
+        }
+
+        KeyframeChannel<Integer> recorded = new KeyframeChannel<>(RECORDED_AGE, KeyframeFactories.INTEGER);
+
+        recorded.fromData(data.get(RECORDED_AGE));
+
+        if (!recorded.isEmpty())
+        {
+            Keyframe<Integer> first = recorded.getKeyframes().get(0);
+
+            this.ageOffset.insert(0F, first.getValue() - (int) first.getTick());
+        }
+    }
+
+    /** @return the age of the entity at a tick of the replay */
+    public int getAge(int tick)
+    {
+        return tick + this.ageOffset.interpolate(tick, 0);
     }
 
     public List<KeyframeChannel<?>> getChannels()
@@ -207,6 +246,12 @@ public class ReplayKeyframes extends ValueGroup
         {
             BaseValue keyframe = keyframes.get(channel.getId());
 
+            /* A take does not move the phase of the animations of a replay that already has one */
+            if (channel == this.ageOffset && !channel.isEmpty())
+            {
+                continue;
+            }
+
             if (keyframe instanceof KeyframeChannel<?> keyframeChannel)
             {
                 channel.copyOver(keyframeChannel, tick);
@@ -233,6 +278,13 @@ public class ReplayKeyframes extends ValueGroup
     private void record(int tick, IEntity entity, List<String> groups, boolean changedOnly)
     {
         BBSMod.getReplayTracks().record(this, tick, entity, groups);
+
+        /* The start of a take keeps the phase of the real entity; a stand-in has none of its own */
+        if (entity instanceof MCEntity && this.ageOffset.isEmpty())
+        {
+            this.ageOffset.insert(tick, entity.getAge() - tick);
+        }
+
         boolean empty = groups == null || groups.isEmpty();
         boolean position = empty || groups.contains(GROUP_POSITION);
         boolean rotation = empty || groups.contains(GROUP_ROTATION);

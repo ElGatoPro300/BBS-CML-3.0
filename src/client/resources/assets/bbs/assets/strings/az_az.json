@@ -1882,6 +1882,7 @@
     "bbs.ui.film.replace_inventory": "İnventarı dəyişdir",
     "bbs.ui.film.replay.actor": "Aktyor",
     "bbs.ui.film.replay.actor-tooltip": "Aktiv edildikdə, bu qeyd bir entity olaraq göstəriləcəkdir (yəni aktyora vura bilərsiniz, ona yerdən əşyalar götürdə bilərsiniz və ya təzyiq plitələrinə basdıra bilərsiniz və s.)",
+    "bbs.ui.film.replay.age_offset": "Yaş sürüşməsi",
     "bbs.ui.film.replay.animation_to_pose.empty": "Bu modeldə animasiya tapılmadı",
     "bbs.ui.film.replay.animation_to_pose.generate": "Yarat",
     "bbs.ui.film.replay.animation_to_pose.length": "Animasiya uzunluğu",

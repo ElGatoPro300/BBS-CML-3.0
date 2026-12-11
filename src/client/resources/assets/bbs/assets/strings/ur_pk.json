@@ -1882,6 +1882,7 @@
     "bbs.ui.film.replace_inventory": "انونٹری تبدیل کریں",
     "bbs.ui.film.replay.actor": "اداکار",
     "bbs.ui.film.replay.actor-tooltip": "فعال ہونے پر یہ ری پلے ایک اینٹیٹی کے طور پر دکھے گا (آپ اسے مار سکتے ہیں، یہ آئٹمز اٹھا سکتا ہے، پریشر پلیٹس ٹرگر کر سکتا ہے، وغیرہ)",
+    "bbs.ui.film.replay.age_offset": "عمر کا فرق",
     "bbs.ui.film.replay.animation_to_pose.empty": "اس ماڈل میں کوئی اینیمیشن نہیں ملی",
     "bbs.ui.film.replay.animation_to_pose.generate": "جنریٹ کریں",
     "bbs.ui.film.replay.animation_to_pose.length": "اینیمی شن کی لمبائی",

@@ -1882,6 +1882,7 @@
     "bbs.ui.film.replace_inventory": "Replace inventory",
     "bbs.ui.film.replay.actor": "الممثل",
     "bbs.ui.film.replay.actor-tooltip": "عند التمكين، سيتم عرض إعادة التشغيل هذه ككيان (مما يعني أنه يمكنك ضربه، ويمكنه التقاط العناصر، وتفعيل ألواح الضغط، إلخ.)",
+    "bbs.ui.film.replay.age_offset": "إزاحة العمر",
     "bbs.ui.film.replay.animation_to_pose.empty": "لا توجد حركات في هذا النموذج",
     "bbs.ui.film.replay.animation_to_pose.generate": "توليد",
     "bbs.ui.film.replay.animation_to_pose.length": "طول الرسم المتحرك",

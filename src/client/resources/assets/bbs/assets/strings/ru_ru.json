@@ -1882,6 +1882,7 @@
     "bbs.ui.film.replace_inventory": "Заменить инвенторий",
     "bbs.ui.film.replay.actor": "Актёр",
     "bbs.ui.film.replay.actor-tooltip": "Когда включено, эта запись будет отображаться как сущность (в итоге её можно бить, она может подбирать предметы, задействовать нажимные плиты, и т.д.)",
+    "bbs.ui.film.replay.age_offset": "Смещение возраста",
     "bbs.ui.film.replay.animation_to_pose.empty": "В этой модели не найдено анимаций",
     "bbs.ui.film.replay.animation_to_pose.generate": "Сгенерировать",
     "bbs.ui.film.replay.animation_to_pose.length": "Длина анимации",
