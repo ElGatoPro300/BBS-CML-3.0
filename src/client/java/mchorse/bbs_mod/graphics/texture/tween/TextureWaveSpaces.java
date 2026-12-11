@@ -51,7 +51,7 @@ final class TextureWaveSpaces
     private static final int MIN_DIVISIONS = 4;
     private static final int MAX_DIVISIONS = 64;
 
-    private record Placed(SurfaceTarget target, String model, ModelBindingGeometry.ExtractedGeometry geometry, Matrix4f toOwner, FlatShape flat)
+    private record Placed(SurfaceTarget target, String model, ModelBindingGeometry.ExtractedGeometry geometry, Matrix4f toOwner, FlatShape flat, Map<String, Matrix4f> bones)
     {
     }
 
@@ -63,6 +63,32 @@ final class TextureWaveSpaces
     private record ReachKey(List<Face> faces, float x, float y, float z, TextureTweenStyle style, float widthRatio, float depthRatio)
     {
     }
+
+    /* The geometry of a model and the bones a pose snapshot moved, by identity */
+    private record PosedKey(ModelBindingGeometry.ExtractedGeometry geometry, Map<String, Matrix4f> bones)
+    {
+        @Override
+        public boolean equals(Object other)
+        {
+            return other instanceof PosedKey key && key.geometry == this.geometry && key.bones == this.bones;
+        }
+
+        @Override
+        public int hashCode()
+        {
+            return 31 * System.identityHashCode(this.geometry) + System.identityHashCode(this.bones);
+        }
+    }
+
+    /* Kept so that a posed geometry is the same object from pass to pass, as the key of a reach asks */
+    private final Map<PosedKey, ModelBindingGeometry.ExtractedGeometry> posed = new LinkedHashMap<>(KEPT, 0.75F, true)
+    {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<PosedKey, ModelBindingGeometry.ExtractedGeometry> eldest)
+        {
+            return this.size() > KEPT;
+        }
+    };
 
     private final Map<ReachKey, Float> reaches = new LinkedHashMap<>(KEPT, 0.75F, true)
     {
@@ -97,6 +123,7 @@ final class TextureWaveSpaces
         this.poses.clear();
         this.reaches.clear();
         this.quads.clear();
+        this.posed.clear();
     }
 
     /** @return the surface of each target whose form is a model or flat; the others cross the plane of their image */
@@ -104,12 +131,17 @@ final class TextureWaveSpaces
     {
         Map<String, Matrix4f> layout = layoutOf(root);
 
+        Map<String, Map<String, Matrix4f>> moves = Map.of();
+
         if (snapshot != null && root != null)
         {
-            layout.putAll(this.poses.layout(root, snapshot));
+            TexturePoseSnapshots.Pose pose = this.poses.layout(root, snapshot);
+
+            layout.putAll(pose.spaces());
+            moves = pose.bones();
         }
 
-        List<Placed> placed = this.placed(root, targets, layout);
+        List<Placed> placed = this.placed(root, targets, layout, moves);
 
         if (placed.isEmpty())
         {
@@ -141,14 +173,14 @@ final class TextureWaveSpaces
         {
             Placed surface = placed.get(i);
 
-            surfaces.put(surface.target().id(), new TextureSurface(surface.model(), surface.target().material(), faces.get(i).toSpace(), reach, surface.flat(), widthRatio, depthRatio));
+            surfaces.put(surface.target().id(), new TextureSurface(surface.model(), surface.target().material(), faces.get(i).toSpace(), reach, surface.flat(), widthRatio, depthRatio, surface.bones()));
         }
 
         return surfaces;
     }
 
     /** The targets that have a surface to cross, each where the layout has its form. */
-    private List<Placed> placed(Form root, List<SurfaceTarget> targets, Map<String, Matrix4f> layout)
+    private List<Placed> placed(Form root, List<SurfaceTarget> targets, Map<String, Matrix4f> layout, Map<String, Map<String, Matrix4f>> moves)
     {
         List<Placed> placed = new ArrayList<>();
 
@@ -163,7 +195,14 @@ final class TextureWaveSpaces
 
                 if (geometry != null)
                 {
-                    placed.add(new Placed(target, model.model.get(), geometry, toOwner, null));
+                    Map<String, Matrix4f> bones = moves.get(target.chain());
+
+                    if (bones != null)
+                    {
+                        geometry = this.posed.computeIfAbsent(new PosedKey(geometry, bones), (k) -> ModelBindingGeometry.posed(k.geometry(), k.bones()));
+                    }
+
+                    placed.add(new Placed(target, model.model.get(), geometry, toOwner, null, bones));
                 }
             }
             else if (form instanceof MobForm mob && toOwner != null && target.material().isEmpty())
@@ -172,7 +211,7 @@ final class TextureWaveSpaces
 
                 if (geometry != null)
                 {
-                    placed.add(new Placed(target, MobGeometries.idOf(mob), geometry, toOwner, null));
+                    placed.add(new Placed(target, MobGeometries.idOf(mob), geometry, toOwner, null, null));
                 }
             }
             else if (toOwner != null && target.material().isEmpty())
@@ -181,7 +220,7 @@ final class TextureWaveSpaces
 
                 if (shape != null)
                 {
-                    placed.add(new Placed(target, null, this.quads.computeIfAbsent(shape, TextureWaveSpaces::quadOf), toOwner, shape));
+                    placed.add(new Placed(target, null, this.quads.computeIfAbsent(shape, TextureWaveSpaces::quadOf), toOwner, shape, null));
                 }
             }
         }
@@ -197,7 +236,7 @@ final class TextureWaveSpaces
      */
     Vector3f originInBox(Form root, List<SurfaceTarget> targets, Vector3f inReplay)
     {
-        List<Placed> placed = root == null ? List.of() : this.placed(root, targets, layoutOf(root));
+        List<Placed> placed = root == null ? List.of() : this.placed(root, targets, layoutOf(root), Map.of());
 
         if (placed.isEmpty())
         {

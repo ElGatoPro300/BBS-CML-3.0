@@ -2,7 +2,11 @@ package mchorse.bbs_mod.graphics.texture.tween;
 
 import mchorse.bbs_mod.utils.keyframes.texture.TextureCoordinates;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** UV-to-3D coordinate rasterizer for 3D dissipation: the position on the model of each texel of a set of its faces.
  * Adapted from BBSPPP, Copyright (c) 2026 Gbeic, MIT; see licenses/BBSPPP.md. */
@@ -14,9 +18,14 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
     private final float[] v;
     private final float[] z;
     private final boolean[] mapped;
+    /* The bone each texel belongs to, as an index of the names; -1 where it has none */
+    private final int[] boneOf;
+    private final List<String> bones;
 
-    private ModelTextureCoordinateMap(int width, int height, float[] u, float[] v, float[] z, boolean[] mapped)
+    private ModelTextureCoordinateMap(int width, int height, float[] u, float[] v, float[] z, boolean[] mapped, int[] boneOf, List<String> bones)
     {
+        this.boneOf = boneOf;
+        this.bones = bones;
         this.width = width;
         this.height = height;
         this.u = u;
@@ -38,9 +47,21 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
         float[] sumV = new float[totalPixels];
         float[] sumZ = new float[totalPixels];
         int[] counts = new int[totalPixels];
+        int[] boneOf = new int[totalPixels];
+        List<String> bones = new ArrayList<>();
+        Map<String, Integer> boneIndices = new HashMap<>();
+
+        Arrays.fill(boneOf, -1);
 
         for (ModelBindingGeometry.SurfaceTriangle triangle : faces)
         {
+            int bone = triangle.bone().isEmpty() ? -1 : boneIndices.computeIfAbsent(triangle.bone(), (name) ->
+            {
+                bones.add(name);
+
+                return bones.size() - 1;
+            });
+
             rasterizeTriangle(
                 triangle.u0() * textureWidth,
                 triangle.v0() * textureHeight,
@@ -62,7 +83,9 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                 sumU,
                 sumV,
                 sumZ,
-                counts
+                counts,
+                bone,
+                boneOf
             );
         }
 
@@ -91,9 +114,9 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
             return null;
         }
 
-        dilateNeighbors(textureWidth, textureHeight, outU, outV, outZ, mapped, 2);
+        dilateNeighbors(textureWidth, textureHeight, outU, outV, outZ, mapped, boneOf, 2);
 
-        return new ModelTextureCoordinateMap(textureWidth, textureHeight, outU, outV, outZ, mapped);
+        return new ModelTextureCoordinateMap(textureWidth, textureHeight, outU, outV, outZ, mapped, boneOf, List.copyOf(bones));
     }
 
     private static void rasterizeTriangle(
@@ -101,7 +124,7 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
         float x1, float y1, float u1, float v1, float z1,
         float x2, float y2, float u2, float v2, float z2,
         int width, int height,
-        float[] sumU, float[] sumV, float[] sumZ, int[] counts
+        float[] sumU, float[] sumV, float[] sumZ, int[] counts, int bone, int[] boneOf
     )
     {
         int minX = Math.max(0, (int) Math.floor(Math.min(x0, Math.min(x1, x2))));
@@ -121,6 +144,7 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
             sumV[idx] += (v0 + v1 + v2) / 3F;
             sumZ[idx] += (z0 + z1 + z2) / 3F;
             counts[idx]++;
+            boneOf[idx] = bone;
             return;
         }
 
@@ -145,12 +169,13 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                     sumV[idx] += w0 * v0 + w1 * v1 + w2 * v2;
                     sumZ[idx] += w0 * z0 + w1 * z1 + w2 * z2;
                     counts[idx]++;
+                    boneOf[idx] = bone;
                 }
             }
         }
     }
 
-    private static void dilateNeighbors(int width, int height, float[] u, float[] v, float[] z, boolean[] mapped, int passes)
+    private static void dilateNeighbors(int width, int height, float[] u, float[] v, float[] z, boolean[] mapped, int[] boneOf, int passes)
     {
         for (int pass = 0; pass < passes; pass++)
         {
@@ -171,6 +196,7 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                     float accV = 0F;
                     float accZ = 0F;
                     int count = 0;
+                    int neighborBone = -1;
 
                     for (int dy = -1; dy <= 1; dy++)
                     {
@@ -198,6 +224,7 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                                 accV += v[nIdx];
                                 accZ += z[nIdx];
                                 count++;
+                                neighborBone = neighborBone == -1 ? boneOf[nIdx] : neighborBone;
                             }
                         }
                     }
@@ -209,6 +236,7 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                         u[idx] = accU * inv;
                         v[idx] = accV * inv;
                         z[idx] = accZ * inv;
+                        boneOf[idx] = neighborBone;
                         nextMapped[idx] = true;
                     }
                 }
@@ -257,6 +285,18 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
         }
 
         return this.mapped[pixelY * this.width + pixelX];
+    }
+
+    /** @return the names of the bones the texels belong to, by the index {@link #boneAt} gives */
+    public List<String> bones()
+    {
+        return this.bones;
+    }
+
+    /** @return the index in {@link #bones} of the bone of a texel, or -1 when it has none */
+    public int boneAt(int pixelX, int pixelY)
+    {
+        return this.boneOf[this.index(pixelX, pixelY)];
     }
 
     private int index(int pixelX, int pixelY)

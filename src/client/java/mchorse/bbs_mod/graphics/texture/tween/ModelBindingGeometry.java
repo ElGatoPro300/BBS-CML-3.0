@@ -37,9 +37,46 @@ public final class ModelBindingGeometry
         float x0, float y0, float z0, float u0, float v0,
         float x1, float y1, float z1, float u1, float v1,
         float x2, float y2, float z2, float u2, float v2,
-        String material
+        String material,
+        String bone
     )
-    {}
+    {
+        /** A face that belongs to no bone of its own: the faces of flat quads, meshes of scenes and mobs. */
+        public SurfaceTriangle(
+            float x0, float y0, float z0, float u0, float v0,
+            float x1, float y1, float z1, float u1, float v1,
+            float x2, float y2, float z2, float u2, float v2,
+            String material
+        )
+        {
+            this(x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, material, "");
+        }
+
+        public SurfaceTriangle withBone(String bone)
+        {
+            return new SurfaceTriangle(
+                this.x0, this.y0, this.z0, this.u0, this.v0,
+                this.x1, this.y1, this.z1, this.u1, this.v1,
+                this.x2, this.y2, this.z2, this.u2, this.v2,
+                this.material, bone
+            );
+        }
+
+        /** The face with each corner taken through a matrix. */
+        public SurfaceTriangle transformed(Matrix4f matrix)
+        {
+            Vector3f a = matrix.transformPosition(this.x0, this.y0, this.z0, new Vector3f());
+            Vector3f b = matrix.transformPosition(this.x1, this.y1, this.z1, new Vector3f());
+            Vector3f c = matrix.transformPosition(this.x2, this.y2, this.z2, new Vector3f());
+
+            return new SurfaceTriangle(
+                a.x, a.y, a.z, this.u0, this.v0,
+                b.x, b.y, b.z, this.u1, this.v1,
+                c.x, c.y, c.z, this.u2, this.v2,
+                this.material, this.bone
+            );
+        }
+    }
 
     public record Bounds(
         float minX, float minY, float minZ,
@@ -225,6 +262,25 @@ public final class ModelBindingGeometry
         return faces.isEmpty() && material.isEmpty() ? geometry.triangles() : faces;
     }
 
+    /**
+     * The geometry with the faces of each bone moved by what its pose changes from rest.
+     *
+     * @param moves by bone, what takes a position of the model at rest to where the pose puts it; a bone with none stays
+     */
+    public static ExtractedGeometry posed(ExtractedGeometry geometry, Map<String, Matrix4f> moves)
+    {
+        List<SurfaceTriangle> faces = new ArrayList<>(geometry.triangles().size());
+
+        for (SurfaceTriangle face : geometry.triangles())
+        {
+            Matrix4f move = face.bone().isEmpty() ? null : moves.get(face.bone());
+
+            faces.add(move == null ? face : face.transformed(move));
+        }
+
+        return of(faces);
+    }
+
     /** The frames body parts hang from, by bone, as the draw of a model at rest leaves them. The matrices are not to be changed. */
     public static synchronized Map<String, Matrix4f> restBones(ModelInstance modelInstance)
     {
@@ -313,6 +369,7 @@ public final class ModelBindingGeometry
                 continue;
             }
 
+            int firstOfGroup = triangles.size();
             Matrix4f groupTransform = restGroupMatrix(group, parentByGroup);
             /* The meshes of a material of a model of cubes are in a group of their own */
             String material = materialNames.getOrDefault(group.id, "");
@@ -381,6 +438,12 @@ public final class ModelBindingGeometry
                         material
                     ));
                 }
+            }
+
+            /* What the pose of a bone moves: the faces of the cubes and meshes of the group */
+            for (int i = firstOfGroup; i < triangles.size(); i++)
+            {
+                triangles.set(i, triangles.get(i).withBone(group.id));
             }
         }
     }
