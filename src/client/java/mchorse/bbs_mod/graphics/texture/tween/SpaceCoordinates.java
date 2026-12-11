@@ -14,9 +14,10 @@ final class SpaceCoordinates implements TextureCoordinates
     private final TextureCoordinates model;
     private final Matrix4f toSpace;
     private final ModelTextureCoordinateMap posed;
-    /* By bone of the map, the move of its pose taken to the space; the texels of no bone use the plain one */
+    /* By bone of the map, the move of its pose taken to the space; a bone with none goes with the plain one */
     private final Matrix4f[] ofBone;
     private final Vector3f position = new Vector3f();
+    private final Vector3f blended = new Vector3f();
 
     SpaceCoordinates(TextureCoordinates model, Matrix4f toSpace)
     {
@@ -88,9 +89,47 @@ final class SpaceCoordinates implements TextureCoordinates
 
     private Vector3f place(int pixelX, int pixelY)
     {
-        int bone = this.posed == null ? -1 : this.posed.boneAt(pixelX, pixelY);
-        Matrix4f matrix = bone < 0 ? this.toSpace : this.ofBone[bone];
+        float x = this.model.u(pixelX, pixelY);
+        float y = this.model.v(pixelX, pixelY);
+        float z = this.model.z(pixelX, pixelY);
 
-        return matrix.transformPosition(this.model.u(pixelX, pixelY), this.model.v(pixelX, pixelY), this.model.z(pixelX, pixelY), this.position);
+        if (this.posed == null)
+        {
+            return this.toSpace.transformPosition(x, y, z, this.position);
+        }
+
+        /* Each bone that moves the texel takes it where its pose has it, and they are mixed by what each takes of it */
+        float used = 0F;
+        float rx = 0F;
+        float ry = 0F;
+        float rz = 0F;
+
+        for (int slot = 0; slot < this.posed.slots(); slot++)
+        {
+            int bone = this.posed.boneAt(pixelX, pixelY, slot);
+
+            if (bone < 0)
+            {
+                continue;
+            }
+
+            float weight = this.posed.weightAt(pixelX, pixelY, slot);
+
+            this.ofBone[bone].transformPosition(x, y, z, this.blended);
+            rx += this.blended.x * weight;
+            ry += this.blended.y * weight;
+            rz += this.blended.z * weight;
+            used += weight;
+        }
+
+        if (used < 0.9999F)
+        {
+            this.toSpace.transformPosition(x, y, z, this.blended);
+            rx += this.blended.x * (1F - used);
+            ry += this.blended.y * (1F - used);
+            rz += this.blended.z * (1F - used);
+        }
+
+        return this.position.set(rx, ry, rz);
     }
 }

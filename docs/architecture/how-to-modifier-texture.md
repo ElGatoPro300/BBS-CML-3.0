@@ -42,7 +42,7 @@ The form and its body parts share **one origin and one reach**, so the wave cros
 
 - **Origin from: Numbers.** X, Y, Z from 0 to 1 across the box of the owner's model at rest, Y up; -2 to 3 start outside it. The **Scatter Origin** button opens the 3D picker.
 - **Origin from: Replay.** The wave starts at the feet of another replay of the film, read from its movement keys. Between two keys of **Origin replay** it goes from one to the other. Without a film or that replay the numbers are used.
-- **Layout of the body parts.** Rest pose by default. **Capture pose here** keys a *Pose snapshot*: the body parts are placed as the film has them at that tick, and so are the bones of the models of cubes (a raised arm is crossed where it is raised), until the next key. **Back to rest pose** keys the return.
+- **Layout of the body parts.** Rest pose by default. **Capture pose here** keys a *Pose snapshot*: the body parts are placed as the film has them at that tick, and so are the bones of the models of cubes and BOBJ (a raised arm is crossed where it is raised), until the next key. **Back to rest pose** keys the return.
 
 Model, mob, billboard and extruded forms take part. Other forms dissolve over their own image.
 
@@ -61,7 +61,7 @@ Two Transitions: the lower one a Color blend between a red and a blue skin, the 
 | Hosts | Replay and animation state only; the form editor and live forms have no keys to read. |
 | Old tweens | Films that had tween settings on the texture track load without them. |
 | Pose snapshot, origin from a replay | Films only; animation states use the rest layout and the origin numbers. |
-| Pose snapshot | Poses the bones of models of cubes only: the faces of a bone follow its pose at the key. Models of BOBJ or scenes, and mobs, are moved as a whole form. The pivot of a bone is taken as at rest. An edit that does not notify the film is not looked at again. |
+| Pose snapshot | Poses the bones of models of cubes and of BOBJ (each texel is moved by the bones that skin it, as the mesh is). Models of scenes (glTF, FBX) and mobs are moved as a whole form. The pivot of a bone is taken as at rest, and the bone offset of a BOBJ is not counted. An edit that does not notify the film is not looked at again. |
 | Mobs | Only the main skin texture changes; the other layers (wool, clothing, eyes) stay as the data of the mob says, drawn over it. A mob with a texture of its own (set on the form or its texture track) hides them, as it always did. The wave uses the pose of a new entity and needs a world. Body parts on a mob bone sit at its origin in the rest layout. |
 | Billboard, extruded | The flat quad at rest (no camera facing, curve or thickness); its shape comes from the first image of the track. |
 | Video, label and other forms | Dissolve over their own image. Framebuffer contents do not take part. |

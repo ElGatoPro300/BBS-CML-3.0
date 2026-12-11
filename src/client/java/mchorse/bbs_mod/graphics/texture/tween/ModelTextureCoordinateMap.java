@@ -18,13 +18,17 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
     private final float[] v;
     private final float[] z;
     private final boolean[] mapped;
-    /* The bone each texel belongs to, as an index of the names; -1 where it has none */
-    private final int[] boneOf;
+    /* The bones that move each texel, a few a texel, as indices of the names with what they take of it; -1 where there are fewer */
+    private final int slots;
+    private final int[] boneSlots;
+    private final float[] weightSlots;
     private final List<String> bones;
 
-    private ModelTextureCoordinateMap(int width, int height, float[] u, float[] v, float[] z, boolean[] mapped, int[] boneOf, List<String> bones)
+    private ModelTextureCoordinateMap(int width, int height, float[] u, float[] v, float[] z, boolean[] mapped, int slots, int[] boneSlots, float[] weightSlots, List<String> bones)
     {
-        this.boneOf = boneOf;
+        this.slots = slots;
+        this.boneSlots = boneSlots;
+        this.weightSlots = weightSlots;
         this.bones = bones;
         this.width = width;
         this.height = height;
@@ -47,20 +51,30 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
         float[] sumV = new float[totalPixels];
         float[] sumZ = new float[totalPixels];
         int[] counts = new int[totalPixels];
-        int[] boneOf = new int[totalPixels];
-        List<String> bones = new ArrayList<>();
-        Map<String, Integer> boneIndices = new HashMap<>();
-
-        Arrays.fill(boneOf, -1);
+        int slots = 1;
 
         for (ModelBindingGeometry.SurfaceTriangle triangle : faces)
         {
-            int bone = triangle.bone().isEmpty() ? -1 : boneIndices.computeIfAbsent(triangle.bone(), (name) ->
+            if (triangle.skin() != null)
             {
-                bones.add(name);
+                slots = ModelBindingGeometry.Skin.SLOTS;
 
-                return bones.size() - 1;
-            });
+                break;
+            }
+        }
+
+        int[] boneSlots = new int[totalPixels * slots];
+        float[] weightSlots = new float[totalPixels * slots];
+        List<String> bones = new ArrayList<>();
+        Map<String, Integer> boneIndices = new HashMap<>();
+        int[] ids = new int[12];
+        float[] weights = new float[12];
+
+        Arrays.fill(boneSlots, -1);
+
+        for (ModelBindingGeometry.SurfaceTriangle triangle : faces)
+        {
+            influences(triangle, boneIndices, bones, ids, weights);
 
             rasterizeTriangle(
                 triangle.u0() * textureWidth,
@@ -84,8 +98,11 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                 sumV,
                 sumZ,
                 counts,
-                bone,
-                boneOf
+                ids,
+                weights,
+                slots,
+                boneSlots,
+                weightSlots
             );
         }
 
@@ -114,9 +131,9 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
             return null;
         }
 
-        dilateNeighbors(textureWidth, textureHeight, outU, outV, outZ, mapped, boneOf, 2);
+        dilateNeighbors(textureWidth, textureHeight, outU, outV, outZ, mapped, slots, boneSlots, weightSlots, 2);
 
-        return new ModelTextureCoordinateMap(textureWidth, textureHeight, outU, outV, outZ, mapped, boneOf, List.copyOf(bones));
+        return new ModelTextureCoordinateMap(textureWidth, textureHeight, outU, outV, outZ, mapped, slots, boneSlots, weightSlots, List.copyOf(bones));
     }
 
     private static void rasterizeTriangle(
@@ -124,7 +141,7 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
         float x1, float y1, float u1, float v1, float z1,
         float x2, float y2, float u2, float v2, float z2,
         int width, int height,
-        float[] sumU, float[] sumV, float[] sumZ, int[] counts, int bone, int[] boneOf
+        float[] sumU, float[] sumV, float[] sumZ, int[] counts, int[] ids, float[] corners, int slots, int[] boneSlots, float[] weightSlots
     )
     {
         int minX = Math.max(0, (int) Math.floor(Math.min(x0, Math.min(x1, x2))));
@@ -144,7 +161,7 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
             sumV[idx] += (v0 + v1 + v2) / 3F;
             sumZ[idx] += (z0 + z1 + z2) / 3F;
             counts[idx]++;
-            boneOf[idx] = bone;
+            store(idx, 1F / 3F, 1F / 3F, 1F / 3F, ids, corners, slots, boneSlots, weightSlots);
             return;
         }
 
@@ -169,13 +186,13 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                     sumV[idx] += w0 * v0 + w1 * v1 + w2 * v2;
                     sumZ[idx] += w0 * z0 + w1 * z1 + w2 * z2;
                     counts[idx]++;
-                    boneOf[idx] = bone;
+                    store(idx, w0, w1, w2, ids, corners, slots, boneSlots, weightSlots);
                 }
             }
         }
     }
 
-    private static void dilateNeighbors(int width, int height, float[] u, float[] v, float[] z, boolean[] mapped, int[] boneOf, int passes)
+    private static void dilateNeighbors(int width, int height, float[] u, float[] v, float[] z, boolean[] mapped, int slots, int[] boneSlots, float[] weightSlots, int passes)
     {
         for (int pass = 0; pass < passes; pass++)
         {
@@ -196,7 +213,7 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                     float accV = 0F;
                     float accZ = 0F;
                     int count = 0;
-                    int neighborBone = -1;
+                    int neighbor = -1;
 
                     for (int dy = -1; dy <= 1; dy++)
                     {
@@ -224,7 +241,7 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                                 accV += v[nIdx];
                                 accZ += z[nIdx];
                                 count++;
-                                neighborBone = neighborBone == -1 ? boneOf[nIdx] : neighborBone;
+                                neighbor = neighbor == -1 ? nIdx : neighbor;
                             }
                         }
                     }
@@ -236,7 +253,8 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
                         u[idx] = accU * inv;
                         v[idx] = accV * inv;
                         z[idx] = accZ * inv;
-                        boneOf[idx] = neighborBone;
+                        System.arraycopy(boneSlots, neighbor * slots, boneSlots, idx * slots, slots);
+                        System.arraycopy(weightSlots, neighbor * slots, weightSlots, idx * slots, slots);
                         nextMapped[idx] = true;
                     }
                 }
@@ -293,10 +311,122 @@ public final class ModelTextureCoordinateMap implements TextureCoordinates
         return this.bones;
     }
 
-    /** @return the index in {@link #bones} of the bone of a texel, or -1 when it has none */
-    public int boneAt(int pixelX, int pixelY)
+    /** @return how many bones at most move a texel */
+    public int slots()
     {
-        return this.boneOf[this.index(pixelX, pixelY)];
+        return this.slots;
+    }
+
+    /** @return the index in {@link #bones} of the bone of a slot of a texel, or -1 when it has none */
+    public int boneAt(int pixelX, int pixelY, int slot)
+    {
+        return this.boneSlots[this.index(pixelX, pixelY) * this.slots + slot];
+    }
+
+    /** @return what the bone of a slot of a texel takes of it */
+    public float weightAt(int pixelX, int pixelY, int slot)
+    {
+        return this.weightSlots[this.index(pixelX, pixelY) * this.slots + slot];
+    }
+
+    /** The bones that move the corners of a face, by index of the names and with their weights, four a corner. */
+    private static void influences(ModelBindingGeometry.SurfaceTriangle triangle, Map<String, Integer> indices, List<String> names, int[] ids, float[] weights)
+    {
+        Arrays.fill(ids, -1);
+        Arrays.fill(weights, 0F);
+
+        ModelBindingGeometry.Skin skin = triangle.skin();
+
+        if (skin != null)
+        {
+            for (int i = 0; i < ids.length; i++)
+            {
+                if (skin.bones()[i] != null)
+                {
+                    ids[i] = indexOf(skin.bones()[i], indices, names);
+                    weights[i] = skin.weights()[i];
+                }
+            }
+        }
+        else if (!triangle.bone().isEmpty())
+        {
+            int bone = indexOf(triangle.bone(), indices, names);
+
+            for (int corner = 0; corner < 3; corner++)
+            {
+                ids[corner * ModelBindingGeometry.Skin.SLOTS] = bone;
+                weights[corner * ModelBindingGeometry.Skin.SLOTS] = 1F;
+            }
+        }
+    }
+
+    private static int indexOf(String name, Map<String, Integer> indices, List<String> names)
+    {
+        return indices.computeIfAbsent(name, (key) ->
+        {
+            names.add(key);
+
+            return names.size() - 1;
+        });
+    }
+
+    /** Writes the bones that move a texel: what the three corners of its face give, the strongest ones. */
+    private static void store(int texel, float w0, float w1, float w2, int[] ids, float[] corners, int slots, int[] boneSlots, float[] weightSlots)
+    {
+        int[] found = new int[12];
+        float[] total = new float[12];
+        int count = 0;
+        float[] mix = {w0, w1, w2};
+
+        for (int corner = 0; corner < 3; corner++)
+        {
+            for (int slot = 0; slot < ModelBindingGeometry.Skin.SLOTS; slot++)
+            {
+                int bone = ids[corner * ModelBindingGeometry.Skin.SLOTS + slot];
+
+                if (bone < 0)
+                {
+                    continue;
+                }
+
+                float weight = corners[corner * ModelBindingGeometry.Skin.SLOTS + slot] * mix[corner];
+                int at = 0;
+
+                while (at < count && found[at] != bone)
+                {
+                    at++;
+                }
+
+                if (at == count)
+                {
+                    found[count] = bone;
+                    count++;
+                }
+
+                total[at] += weight;
+            }
+        }
+
+        for (int slot = 0; slot < slots; slot++)
+        {
+            int best = -1;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (found[i] >= 0 && (best == -1 || total[i] > total[best]))
+                {
+                    best = i;
+                }
+            }
+
+            boneSlots[texel * slots + slot] = best == -1 ? -1 : found[best];
+            weightSlots[texel * slots + slot] = best == -1 ? 0F : total[best];
+
+            if (best != -1)
+            {
+                found[best] = -1;
+            }
+        }
     }
 
     private int index(int pixelX, int pixelY)

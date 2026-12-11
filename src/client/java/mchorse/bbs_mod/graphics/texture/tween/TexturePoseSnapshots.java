@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.graphics.texture.tween;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmAnchorSampler;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -24,8 +26,10 @@ import net.minecraft.client.MinecraftClient;
 
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -263,14 +267,29 @@ final class TexturePoseSnapshots
     }
 
     /**
-     * What each bone of a model of cubes has moved from its rest frame by the pose the matrices were taken with, in the model
-     * space of the form: the bone as it is posed, taken back through the space of the form, over the bone at rest.
+     * What each bone of a model of cubes or of a BOBJ has moved from its rest frame by the pose the matrices were taken with, in
+     * the model space of the form: the bone as it is posed, taken back through the space of the form, over the bone at rest.
      */
     private static Map<String, Matrix4f> moves(MatrixCache matrices, ModelForm form, String path, Matrix4f space)
     {
         ModelInstance instance = BBSModClient.getModels().getModel(form.model.get());
+        List<String> names = new ArrayList<>();
 
-        if (instance == null || !(instance.model instanceof Model cubic))
+        if (instance != null && instance.model instanceof Model cubic)
+        {
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                names.add(group.id);
+            }
+        }
+        else if (instance != null && instance.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone bone : bobj.getArmature().orderedBones)
+            {
+                names.add(bone.name);
+            }
+        }
+        else
         {
             return Map.of();
         }
@@ -279,17 +298,17 @@ final class TexturePoseSnapshots
         Matrix4f back = new Matrix4f(space).invert();
         Map<String, Matrix4f> moves = new HashMap<>();
 
-        for (ModelGroup group : cubic.getAllGroups())
+        for (String name : names)
         {
-            String key = StringUtils.combinePaths(path, group.id);
-            Matrix4f frame = rest.get(group.id);
+            String key = StringUtils.combinePaths(path, name);
+            Matrix4f frame = rest.get(name);
 
             if (frame == null || !matrices.has(key) || matrices.get(key).matrix() == null)
             {
                 continue;
             }
 
-            moves.put(group.id, new Matrix4f(back).mul(matrices.get(key).matrix()).mul(new Matrix4f(frame).invert()));
+            moves.put(name, new Matrix4f(back).mul(matrices.get(key).matrix()).mul(new Matrix4f(frame).invert()));
         }
 
         return moves;
