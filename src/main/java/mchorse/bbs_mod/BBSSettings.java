@@ -268,6 +268,8 @@ public class BBSSettings {
 	public static ValueBoolean editorClipTypeLabels;
 	public static ValueBoolean editorShowBlueCamera;
 	public static ValueString editorCml2Migration;
+	public static ValueBoolean modelDiskCache;
+	public static ValueBoolean preloadModels;
 
 	public static ValueFloat recordingCountdown;
 	public static ValueBoolean recordingSwipeDamage;
@@ -889,6 +891,8 @@ public class BBSSettings {
 		editorShowBlueCamera = builder.getBoolean("show_blue_camera", false);
 		editorShowBlueCamera.invisible();
 		editorCml2Migration = builder.getString("cml2_migration", "");
+		modelDiskCache = builder.getBoolean("model_disk_cache", true);
+		preloadModels = builder.getBoolean("preload_models", true);
 
 		builder.category("recording");
 		recordingCountdown = builder.getFloat("countdown", 1.5F, 0F, 30F);

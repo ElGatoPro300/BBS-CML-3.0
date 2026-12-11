@@ -578,6 +578,7 @@ public class BBSModClient implements ClientModInitializer
             BBSMod.setRegistryManager(handler.getRegistryManager());
             BBSMod.setClientRegistryManager(handler.getRegistryManager());
             ClientSessionApi.notifySessionChanged();
+            models.preloadAllAsync();
         });
 
         ModelBlockPickCallback.EVENT.register((world, pos) -> !ModelBlockPickGuard.isDenied(world, pos));
@@ -758,6 +759,8 @@ public class BBSModClient implements ClientModInitializer
             Window window = MinecraftClient.getInstance().getWindow();
 
             originalFramebufferScale = window.getFramebufferWidth() / window.getWidth();
+
+            models.preloadAllAsync();
         });
     }
 

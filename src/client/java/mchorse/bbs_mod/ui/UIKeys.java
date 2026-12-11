@@ -2776,6 +2776,9 @@ public class UIKeys
     public static final IKey UTILITY_RELOAD_LABEL = L10n.lang("studio.ui.utility.reload");
     public static final IKey UTILITY_RELOAD_LANG = L10n.lang("studio.ui.utility.reload_lang");
     public static final IKey UTILITY_RELOAD_MODELS = L10n.lang("studio.ui.utility.reload_models");
+    public static final IKey UTILITY_CLEAR_MODEL_CACHE = L10n.lang("studio.ui.utility.clear_model_cache");
+    public static final IKey UTILITY_CLEAR_MODEL_CACHE_TOOLTIP = L10n.lang("studio.ui.utility.clear_model_cache-tooltip");
+    public static final IKey UTILITY_CLEAR_MODEL_CACHE_DONE = L10n.lang("studio.ui.utility.clear_model_cache_done");
     public static final IKey UTILITY_RELOAD_SOUNDS = L10n.lang("studio.ui.utility.reload_sounds");
     public static final IKey UTILITY_RELOAD_TERRAIN = L10n.lang("studio.ui.utility.reload_terrain");
     public static final IKey UTILITY_RELOAD_TEXTURES = L10n.lang("studio.ui.utility.reload_textures");

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.model;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.MolangHelper;
 import mchorse.bbs_mod.cubic.model.loaders.BOBJModelLoader;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.cubic.model.loaders.VoxModelLoader;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.FormFavorites;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.ModelConfigInheritance;
 import mchorse.bbs_mod.models.ModelFormats;
@@ -31,12 +33,13 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 public class ModelManager implements IWatchDogListener
@@ -45,10 +48,13 @@ public class ModelManager implements IWatchDogListener
 
     public static final String MODELS_PREFIX = "models/";
 
-    public final Map<String, ModelInstance> models = new HashMap<>();
+    public final Map<String, ModelInstance> models = new ConcurrentHashMap<>();
     public final List<IModelLoader> loaders = new ArrayList<>();
     public final AssetProvider provider;
     public final MolangParser parser;
+
+    private final Set<String> failedModels = ConcurrentHashMap.newKeySet();
+    private final AtomicInteger reloadEpoch = new AtomicInteger();
 
     private ModelLoader loader = new ModelLoader(this);
     private final Map<Link, Set<String>> dependencies = new ConcurrentHashMap<>();
@@ -131,17 +137,108 @@ public class ModelManager implements IWatchDogListener
         return new ArrayList<>(keys);
     }
 
+    /**
+     * Creates an isolated {@link MolangParser} with standard model variables registered so
+     * parallel worker threads and the render thread never mutate a shared parser concurrently.
+     */
+    public MolangParser createParser()
+    {
+        MolangParser local = new MolangParser();
+
+        MolangHelper.registerVars(local);
+
+        return local;
+    }
+
+    public boolean isLoadedOrFailed(String id)
+    {
+        return id != null && (this.models.containsKey(id) || this.failedModels.contains(id));
+    }
+
     public ModelInstance getModel(String id)
     {
-        if (this.models.containsKey(id))
+        if (id == null || id.isEmpty())
         {
-            return this.models.get(id);
+            return null;
         }
 
-        this.models.put(id, null);
-        this.loader.add(id);
+        ModelInstance existing = this.models.get(id);
+
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        if (this.failedModels.contains(id))
+        {
+            return null;
+        }
+
+        this.loader.requestHighPriority(id);
 
         return null;
+    }
+
+    /**
+     * Discovers all available models off the render thread and queues unloaded ones for
+     * low-priority background preloading (favorited models first).
+     */
+    public void preloadAllAsync()
+    {
+        if (BBSSettings.preloadModels != null && !BBSSettings.preloadModels.get())
+        {
+            return;
+        }
+
+        int epoch = this.reloadEpoch.get();
+        Thread discovery = new Thread(() ->
+        {
+            try
+            {
+                List<String> keys = this.getAvailableKeys();
+
+                if (epoch != this.reloadEpoch.get())
+                {
+                    return;
+                }
+
+                Set<String> favorites = FormFavorites.get();
+
+                keys.sort((a, b) ->
+                {
+                    boolean favA = favorites.contains(a.toLowerCase(Locale.ROOT));
+                    boolean favB = favorites.contains(b.toLowerCase(Locale.ROOT));
+
+                    if (favA != favB)
+                    {
+                        return favA ? -1 : 1;
+                    }
+
+                    return a.compareToIgnoreCase(b);
+                });
+
+                for (String key : keys)
+                {
+                    if (epoch != this.reloadEpoch.get())
+                    {
+                        return;
+                    }
+
+                    if (!this.isLoadedOrFailed(key))
+                    {
+                        this.loader.requestBackground(key);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+            }
+        }, "BBS model preloader");
+
+        discovery.setDaemon(true);
+        discovery.setPriority(Thread.MIN_PRIORITY);
+        discovery.start();
     }
 
     public ModelInstance loadModel(String id)
@@ -187,6 +284,7 @@ public class ModelManager implements IWatchDogListener
 
     private ModelInstance loadModel(String id, Link modelLink)
     {
+        int epoch = this.reloadEpoch.get();
         ModelInstance model = null;
         Collection<Link> links = this.provider.getLinksFromPath(modelLink, true);
         MapType config = this.loadConfig(modelLink);
@@ -201,9 +299,20 @@ public class ModelManager implements IWatchDogListener
             }
         }
 
+        if (epoch != this.reloadEpoch.get())
+        {
+            if (model != null)
+            {
+                model.delete();
+            }
+
+            return null;
+        }
+
         if (model == null)
         {
             System.err.println("Model \"" + id + "\" wasn't loaded properly, or was loaded with no top level groups!");
+            this.failedModels.add(id);
         }
         else
         {
@@ -211,9 +320,9 @@ public class ModelManager implements IWatchDogListener
             System.out.println("Model \"" + id + "\" was loaded!");
 
             model.setup();
+            this.failedModels.remove(id);
+            this.models.put(id, model);
         }
-
-        this.models.put(id, model);
 
         return model;
     }
@@ -295,6 +404,9 @@ public class ModelManager implements IWatchDogListener
 
     public void reload()
     {
+        this.reloadEpoch.incrementAndGet();
+        this.loader.clearPending();
+
         for (ModelInstance model : this.models.values())
         {
             if (model != null)
@@ -304,11 +416,13 @@ public class ModelManager implements IWatchDogListener
         }
 
         this.models.clear();
+        this.failedModels.clear();
         this.dependencies.clear();
         this.mixamo.clear();
         PoseManager.INSTANCE.clear();
         ShapeKeysManager.INSTANCE.clear();
         this.setupLoaders();
+        this.preloadAllAsync();
     }
 
     public boolean isModel(Link link)
@@ -368,6 +482,7 @@ public class ModelManager implements IWatchDogListener
             for (String key : affected)
             {
                 ModelInstance model = this.models.remove(key);
+                this.failedModels.remove(key);
                 if (model != null) model.delete();
                 for (Set<String> dependents : this.dependencies.values()) dependents.remove(key);
             }
