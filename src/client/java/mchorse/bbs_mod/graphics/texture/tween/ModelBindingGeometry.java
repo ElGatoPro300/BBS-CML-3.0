@@ -663,10 +663,12 @@ public final class ModelBindingGeometry
     {
         ModelScene scene = model.getScene();
         Matrix4f[] nodes = new Matrix4f[scene.nodes().size()];
+        String[] nodeBones = new String[nodes.length];
 
         for (int i = 0; i < nodes.length; i++)
         {
             nodeMatrix(scene, nodes, i);
+            nodeBones[i] = model.getNodeBoneName(i);
         }
 
         for (ModelScene.Primitive primitive : scene.primitives())
@@ -687,9 +689,51 @@ public final class ModelBindingGeometry
                     restVertex(primitive, nodes, joints, b), new Vector2f(uv[b * 2], uv[b * 2 + 1]),
                     restVertex(primitive, nodes, joints, c), new Vector2f(uv[c * 2], uv[c * 2 + 1]),
                     material
-                ));
+                ).withSkin(sceneSkin(scene, primitive, nodeBones, a, b, c)));
             }
         }
+    }
+
+    /**
+     * What moves the three corners of a face of a scene: the bones of the joints that skin them, or the bone of the node that
+     * carries the mesh when nothing does. The weights add up to one, as the rest vertex takes them.
+     */
+    private static Skin sceneSkin(ModelScene scene, ModelScene.Primitive primitive, String[] nodeBones, int... vertices)
+    {
+        String[] bones = new String[3 * Skin.SLOTS];
+        float[] weights = new float[3 * Skin.SLOTS];
+        int[] skinJoints = primitive.skin() < 0 ? null : scene.skins().get(primitive.skin()).joints();
+
+        for (int corner = 0; corner < 3; corner++)
+        {
+            float total = 0F;
+
+            for (int slot = 0; skinJoints != null && slot < Skin.SLOTS; slot++)
+            {
+                total += Math.max(0F, primitive.weights()[vertices[corner] * 4 + slot]);
+            }
+
+            if (total <= 0F)
+            {
+                bones[corner * Skin.SLOTS] = nodeBones[primitive.node()];
+                weights[corner * Skin.SLOTS] = 1F;
+
+                continue;
+            }
+
+            for (int slot = 0; slot < Skin.SLOTS; slot++)
+            {
+                float weight = primitive.weights()[vertices[corner] * 4 + slot];
+
+                if (weight > 0F)
+                {
+                    bones[corner * Skin.SLOTS + slot] = nodeBones[skinJoints[primitive.joints()[vertices[corner] * 4 + slot]]];
+                    weights[corner * Skin.SLOTS + slot] = weight / total;
+                }
+            }
+        }
+
+        return new Skin(bones, weights);
     }
 
     private static Matrix4f nodeMatrix(ModelScene scene, Matrix4f[] nodes, int node)
