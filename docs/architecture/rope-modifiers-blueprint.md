@@ -262,6 +262,7 @@ like the game did.
 | **RP8-fix** ✅ | A film played with the player as a replay showed their rod uncast: the hand is the one of the game. The rod of that player is cast while the replay has a line on. Tested in game | **Low** · reasoning low. |
 | **RP8** ✅ | Polish found in use (the RP5c-fix rows) and a closing review. From the review: takes of a co-op room make no ropes or orbs at all, as RP4 and RP5c said (only the server side was gated, so the recording player got a line over the real bobber), and the water entry tracks are grouped in the timeline. Texts complete in the 22 languages. Left as they are: masks measured against the box of the rope and not of the form (RP6), and a see-through rope may lose its glint | Done. |
 | **RP9** ✅ | Cast rod as an option: keyed **Cast rod** on the Fishing line (`cast_rod`, off by default, on in captured lines). Only a line with it on casts the rod; replaces what RP5c-fix2 and RP8-fix say of any line. Rods are told by class or by the tags `c:tools/fishing_rod` and `minecraft:enchantable/fishing` (`FishingRods`). A mob casts only the rod of the hand of its line; an item form has no hands. Not tested in game | **Low** · reasoning medium. |
+| **RP10** ✅ | Timeline tracks of both ropes in one group per panel section (groups do not nest, so the offsets are inside them); loose: thickness, envelope and, on the line, the particle state and seed. Not tested in game | **Low** · reasoning low. |
 
 The Leash is usable after RP4.
 

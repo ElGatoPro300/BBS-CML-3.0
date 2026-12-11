@@ -74,13 +74,17 @@ public class FishingLineModifierType extends RopeModifierType
     {
         List<DopeParamGroup> groups = new ArrayList<>(super.getDopeParamGroups());
 
-        groups.add(new DopeParamGroup("bobber_offset", List.of("bobber_x", "bobber_y", "bobber_z")));
-
-        for (String state : new String[] {"entry", "waiting", "approaching", "bite"})
-        {
-            groups.add(new DopeParamGroup(state + "_particles",
-                List.of(state + "_particle", state + "_arguments", state + "_secondary", state + "_secondary_arguments")));
-        }
+        groups.add(new DopeParamGroup("bobbers",
+            List.of("cast_rod", "bobber_destination", "bobber_origin", "bobber_size", "bobber_x", "bobber_y", "bobber_z", "bobber_dip", FishingLineModifier.BOBBER_TEXTURE)));
+        groups.add(new DopeParamGroup("entry_particles",
+            List.of("cast_sound", "reel_sound", "entry_particle", "entry_arguments", "entry_secondary", "entry_secondary_arguments", "entry_sound")));
+        groups.add(new DopeParamGroup("habitat", List.of("life_mode", "life_blocks", "pop_particle", "pop_arguments")));
+        groups.add(new DopeParamGroup("waiting_particles",
+            List.of("waiting_particle", "waiting_arguments", "waiting_secondary", "waiting_secondary_arguments", "splash_chance", "splash_near", "splash_far")));
+        groups.add(new DopeParamGroup("approaching_particles", List.of("approaching_particle", "approaching_arguments", "approaching_secondary",
+            "approaching_secondary_arguments", "wake_random", "wake_direction", "wake_distance", "wake_wiggle")));
+        groups.add(new DopeParamGroup("bite_particles",
+            List.of("bite_particle", "bite_arguments", "bite_secondary", "bite_secondary_arguments", "bite_sound")));
 
         return groups;
     }

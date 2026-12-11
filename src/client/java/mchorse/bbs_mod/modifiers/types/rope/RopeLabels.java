@@ -56,9 +56,11 @@ final class RopeLabels
         {
             case "color" -> L10n.lang("bbs.ui.forms.editors.fluid.color");
             case "color2" -> own("color2");
-            case "origin_offset" -> own("origin_anchor");
-            case "offset" -> own("destination_anchor");
-            case "bobber_offset" -> own("bobber_offset");
+            case "origin" -> own("origin_anchor");
+            case "destination" -> own("destination_mode");
+            case "shape" -> own("section_rope");
+            case "bobbers" -> own("section_bobbers");
+            case "habitat" -> own("section_habitat");
             case "entry_particles" -> own("section_entry");
             case "waiting_particles" -> own("state_waiting");
             case "approaching_particles" -> own("state_approaching");
