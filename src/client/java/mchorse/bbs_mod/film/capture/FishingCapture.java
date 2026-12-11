@@ -144,6 +144,14 @@ final class FishingCapture
                 }
             }
 
+            if (line.modifier().isMuted())
+            {
+                FishingLineModifier hidden = line.modifier();
+
+                BaseValue.edit(replay.form, (value) -> RopeCaptureWriter.show(hidden));
+                MobCaptureRecorder.refreshFilmUi(film);
+            }
+
             int caught = this.caughtBy(recorder, bobber, self, playerReplayIndex);
 
             this.write(line, player, bobber, wake, CollectionUtils.getSafe(film.replays.getList(), caught), world, tick);

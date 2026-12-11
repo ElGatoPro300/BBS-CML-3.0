@@ -156,6 +156,14 @@ final class LeashCapture
 
         boolean created = modifier == null;
 
+        if (!created && modifier.isMuted())
+        {
+            LeashModifier hidden = modifier;
+
+            BaseValue.edit(owner.form, (value) -> RopeCaptureWriter.show(hidden));
+            MobCaptureRecorder.refreshFilmUi(film);
+        }
+
         if (created)
         {
             modifier = add(owner, mob, uid, point);

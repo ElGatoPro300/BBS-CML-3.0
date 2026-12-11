@@ -164,6 +164,20 @@ public final class RopeCaptureWriter
         }
     }
 
+    /**
+     * Shows a rope that a take writes again: one that was hidden by its eye, or by the one of its folder, would keep
+     * hiding what was just recorded.
+     */
+    public static void show(Modifier modifier)
+    {
+        modifier.muted.set(false);
+
+        if (modifier.isMuted())
+        {
+            modifier.group.set("");
+        }
+    }
+
     /** Keys the modifier on or off from the tick. */
     @SuppressWarnings("unchecked")
     public static void turn(ModifierKeyframeMaps maps, Modifier modifier, float tick, boolean on)
