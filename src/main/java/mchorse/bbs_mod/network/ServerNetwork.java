@@ -37,6 +37,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.Map;
 import java.util.function.Consumer;
@@ -66,6 +67,7 @@ public class ServerNetwork
     public static final Identifier CLIENT_REFRESH_MODEL_BLOCKS = Identifier.of(BBSMod.MOD_ID, "c17");
     public static final Identifier CLIENT_MOB_COMBAT_ACTION = Identifier.of(BBSMod.MOD_ID, "c18");
     public static final Identifier CLIENT_MOB_CONVERSION = Identifier.of(BBSMod.MOD_ID, "c19");
+    public static final Identifier CLIENT_ITEM_COLLECTED = Identifier.of(BBSMod.MOD_ID, "c20");
 
     public static final byte MOB_COMBAT_KIND_MELEE = 0;
     public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
@@ -181,6 +183,7 @@ public class ServerNetwork
         registerS2C(CLIENT_REFRESH_MODEL_BLOCKS);
         registerS2C(CLIENT_MOB_COMBAT_ACTION);
         registerS2C(CLIENT_MOB_CONVERSION);
+        registerS2C(CLIENT_ITEM_COLLECTED);
 
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
@@ -393,6 +396,19 @@ public class ServerNetwork
         buf.writeBoolean(cheats);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_CHEATS_PERMISSION)));
+    }
+
+    /** An item picked up by someone the client does not know, and where it flies to. */
+    public static void sendItemCollected(ServerPlayerEntity player, int itemId, Vec3d into)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeInt(itemId);
+        buf.writeDouble(into.x);
+        buf.writeDouble(into.y);
+        buf.writeDouble(into.z);
+
+        ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ITEM_COLLECTED)));
     }
 
     public static void sendSharedForm(ServerPlayerEntity player, MapType data)
