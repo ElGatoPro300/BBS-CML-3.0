@@ -98,16 +98,56 @@ public final class GroupApplication
         {
             float time = GroupCombine.groupTime(group.looping.get(), tick);
 
-            for (String key : new String[] {"transform", "transform_overlay"})
+            for (BaseValue value : group.properties.getAll())
             {
-                KeyframeChannel<?> channel = channel(group, key);
+                if (!(value instanceof KeyframeChannel<?> channel) || channel.isEmpty() || !GroupCombine.isParentTransform(channel.getId()))
+                {
+                    continue;
+                }
 
-                if (channel != null && channel.interpolate(time) instanceof Transform transform && !transform.isDefault())
+                if (channel.interpolate(time) instanceof Transform transform && !transform.isDefault())
                 {
                     MatrixStackUtils.applyTransform(stack, transform);
                 }
             }
         }
+    }
+
+    /** Combines ancestor group {@code shadow_size} keyframes onto a member's shadow radius. */
+    public static float shadowRadius(Replay replay, float tick, float baseRadius)
+    {
+        float radius = baseRadius;
+
+        for (Replay group : ancestors(replay))
+        {
+            if (!group.keyframes.shadowSize.isEmpty())
+            {
+                float time = GroupCombine.groupTime(group.looping.get(), tick);
+
+                radius = Math.max(0F, group.keyframes.shadowSize.interpolate(time));
+            }
+        }
+
+        return radius;
+    }
+
+    /** Combines ancestor group {@code shadow_opacity} keyframes onto a member's shadow opacity. */
+    public static float shadowOpacity(Replay replay, float tick, float baseOpacity)
+    {
+        float opacity = baseOpacity;
+
+        for (Replay group : ancestors(replay))
+        {
+            if (!group.keyframes.shadowOpacity.isEmpty())
+            {
+                float time = GroupCombine.groupTime(group.looping.get(), tick);
+                float value = Math.max(0F, Math.min(1F, group.keyframes.shadowOpacity.interpolate(time)));
+
+                opacity *= value;
+            }
+        }
+
+        return opacity;
     }
 
     /** Puts the other tracks of the groups on the form: a color is multiplied, anything else replaces the value. */

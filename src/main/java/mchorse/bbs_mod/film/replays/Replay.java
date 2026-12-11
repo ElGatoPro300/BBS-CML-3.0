@@ -37,6 +37,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueTrackColors;
 import mchorse.bbs_mod.settings.values.ui.ValueTrackTitles;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.entity.LivingEntity;
 
@@ -76,6 +77,8 @@ public class Replay extends ValueGroup
     public final ValueString category = new ValueString("category", "");
     /** Whether this replay is a group: a folder with a timeline of its own that acts on its members; it has no form. */
     public final ValueBoolean isGroup = new ValueBoolean("is_group", false);
+    /** Custom ARGB color for a group header (0 = automatic color derived from the group name). */
+    public final ValueInt groupColor = new ValueInt("group_color", 0);
     /** Whether the vanilla animations of the mob are written as pose keyframes while it is recorded (see the mob capture). */
     public final ValueBoolean vanillaMobPlayback = new ValueBoolean("vanilla_mob_playback", false);
     /** The groups this replay is in: their ids ({@link #uid}), outermost first, joined by {@code /}; empty at the root. */
@@ -123,7 +126,8 @@ public class Replay extends ValueGroup
     protected boolean canPersist(BaseValue value)
     {
         /* Only a film that uses groups carries their fields */
-        if ((value == this.isGroup || value == this.group || value == this.vanillaMobPlayback) && ((BaseValueBasic<?>) value).isDefault())
+        if ((value == this.isGroup || value == this.group || value == this.groupColor || value == this.category || value == this.vanillaMobPlayback)
+            && ((BaseValueBasic<?>) value).isDefault())
         {
             return false;
         }
@@ -160,6 +164,7 @@ public class Replay extends ValueGroup
         this.add(this.enabled);
         this.add(this.category);
         this.add(this.isGroup);
+        this.add(this.groupColor);
         this.add(this.vanillaMobPlayback);
         this.add(this.group);
         this.add(this.label);
@@ -193,6 +198,30 @@ public class Replay extends ValueGroup
         }
 
         return this.uid.get();
+    }
+
+    /** Whether this group replay carries any animated keyframes on its property or shadow tracks. */
+    public boolean hasGroupKeyframes()
+    {
+        if (!this.isGroup.get())
+        {
+            return false;
+        }
+
+        if (!this.keyframes.shadowSize.isEmpty() || !this.keyframes.shadowOpacity.isEmpty())
+        {
+            return true;
+        }
+
+        for (BaseValue value : this.properties.getAll())
+        {
+            if (value instanceof KeyframeChannel<?> channel && !channel.isEmpty())
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public long getActionRevision()

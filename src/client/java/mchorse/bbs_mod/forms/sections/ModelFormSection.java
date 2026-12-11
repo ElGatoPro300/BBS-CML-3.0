@@ -118,10 +118,18 @@ public class ModelFormSection extends SubFormSection
         File file = path.toFile();
         Link link = BBSMod.getProvider().getLink(file);
 
+        if (link == null)
+        {
+            return;
+        }
+
         if (file.isDirectory())
         {
-            this.initiate();
-            this.parent.markDirty();
+            if (event != WatchDogEvent.MODIFIED && link.path.startsWith(ModelManager.MODELS_PREFIX))
+            {
+                this.initiate();
+                this.parent.markDirty();
+            }
         }
         else if (link.path.startsWith(ModelManager.MODELS_PREFIX))
         {

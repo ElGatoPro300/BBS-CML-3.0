@@ -26,13 +26,11 @@ final class ReplayListContextAndKeys
 
     private final UIReplayList list;
     private final ReplayListActions actions;
-    private final ReplayCategoryController categories;
 
-    ReplayListContextAndKeys(UIReplayList list, ReplayListActions actions, ReplayCategoryController categories)
+    ReplayListContextAndKeys(UIReplayList list, ReplayListActions actions)
     {
         this.list = list;
         this.actions = actions;
-        this.categories = categories;
     }
 
     void register()
@@ -98,25 +96,6 @@ final class ReplayListContextAndKeys
 
         if (film != null)
         {
-            menu.action(Icons.FOLDER, UIKeys.SCENE_REPLAYS_CONTEXT_ADD_CATEGORY, this.categories::openAddCategoryOverlay);
-        }
-
-        if (film != null && this.list.contextFolderCategoryName != null)
-        {
-            String cat = this.list.contextFolderCategoryName;
-
-            menu.action(Icons.COLOR, UIKeys.SCENE_REPLAYS_CONTEXT_CATEGORY_COLOR, () -> this.categories.openColorOverlay(cat));
-
-            if (this.categories.hasCustomColor(film, cat))
-            {
-                menu.action(Icons.REFRESH, UIKeys.SCENE_REPLAYS_CONTEXT_RESET_CATEGORY_COLOR, () -> this.categories.resetColor(cat));
-            }
-
-            menu.action(Icons.TRASH, UIKeys.SCENE_REPLAYS_CONTEXT_REMOVE_CATEGORY, () -> this.categories.removeCategory(cat));
-        }
-
-        if (film != null)
-        {
             menu.action(Icons.FOLDER, UIKeys.SCENE_REPLAYS_CONTEXT_ADD_GROUP, this.list::addGroup);
         }
 
@@ -125,6 +104,14 @@ final class ReplayListContextAndKeys
             Replay group = this.list.contextGroup;
 
             menu.action(Icons.EDIT, UIKeys.SCENE_REPLAYS_CONTEXT_RENAME_GROUP, () -> this.list.renameGroup(group));
+            menu.action(Icons.COLOR, UIKeys.SCENE_REPLAYS_CONTEXT_GROUP_COLOR, () -> this.list.openGroupColor(group));
+
+            if (ReplayGroupController.hasCustomColor(group))
+            {
+                menu.action(Icons.REFRESH, UIKeys.SCENE_REPLAYS_CONTEXT_RESET_GROUP_COLOR, () -> this.list.resetGroupColor(group));
+            }
+
+            menu.action(Icons.LIST, UIKeys.SCENE_REPLAYS_CONTEXT_SELECT_GROUP_MEMBERS, () -> this.list.selectGroupMembers(group));
             menu.action(Icons.COPY, UIKeys.SCENE_REPLAYS_CONTEXT_COPY_GROUP, () -> this.list.copyGroup(group));
             menu.action(Icons.DUPE, UIKeys.SCENE_REPLAYS_CONTEXT_DUPE_GROUP, () -> this.list.duplicateGroup(group));
             menu.action(Icons.CLOSE, UIKeys.SCENE_REPLAYS_CONTEXT_UNGROUP, () -> this.list.ungroup(group));
@@ -176,9 +163,9 @@ final class ReplayListContextAndKeys
 
             divide[0] = separated;
 
-            if (film != null && this.categories.hasCategoryNames())
+            if (film != null && this.list.hasGroups())
             {
-                this.entry(menu, divide, Icons.SHIFT_TO, UIKeys.SCENE_REPLAYS_CONTEXT_MOVE_TO_CATEGORY, this.categories::openMoveToCategoryContextMenu);
+                this.entry(menu, divide, Icons.SHIFT_TO, UIKeys.SCENE_REPLAYS_CONTEXT_MOVE_TO_GROUP, this.list::openMoveToGroupContextMenu);
             }
 
             if (compacted)

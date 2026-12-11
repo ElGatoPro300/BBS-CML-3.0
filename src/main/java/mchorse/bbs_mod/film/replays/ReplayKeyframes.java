@@ -78,6 +78,8 @@ public class ReplayKeyframes extends ValueGroup
     public final KeyframeChannel<ItemStack> armorLegs = new KeyframeChannel<>("item_legs", KeyframeFactories.ITEM_STACK);
     public final KeyframeChannel<ItemStack> armorFeet = new KeyframeChannel<>("item_feet", KeyframeFactories.ITEM_STACK);
     public final KeyframeChannel<Integer> selectedSlot = new KeyframeChannel<>("selected_slot", KeyframeFactories.INTEGER);
+    public final KeyframeChannel<Float> shadowSize = new KeyframeChannel<>("shadow_size", KeyframeFactories.FLOAT);
+    public final KeyframeChannel<Float> shadowOpacity = new KeyframeChannel<>("shadow_opacity", KeyframeFactories.FLOAT);
     private final PlayerAnimationChannels playerAnimation = new PlayerAnimationChannels();
 
     private static List<String> actionChannelIds()
@@ -131,6 +133,8 @@ public class ReplayKeyframes extends ValueGroup
         this.add(this.armorLegs);
         this.add(this.armorFeet);
         this.add(this.selectedSlot);
+        this.add(this.shadowSize);
+        this.add(this.shadowOpacity);
 
         BBSMod.getReplayTracks().attach(this);
 

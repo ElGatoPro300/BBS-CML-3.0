@@ -197,6 +197,24 @@ public class FormUtilsClient
         AssetLockUi.renderFormCellOverlay(form, context, x1, y1, x2, y2);
     }
 
+    /**
+     * Renders a saved user-category form card using the GPU + persistent PNG preview cache when
+     * idle, and switches to live 3D rendering while hovered so poses/rotations stay interactive.
+     */
+    public static void renderUICached(Form form, UIContext context, int x1, int y1, int x2, int y2, boolean hovered)
+    {
+        if (!hovered && (BBSSettings.formPreviewCache == null || BBSSettings.formPreviewCache.get()))
+        {
+            BBSModClient.getTextures().getModelPreviews().render(form, context, x1, y1, x2, y2);
+            OversizedRowPainter.paintFormCell(form, context, x1, y1, x2, y2);
+            AssetLockUi.renderFormCellOverlay(form, context, x1, y1, x2, y2);
+
+            return;
+        }
+
+        renderUI(form, context, x1, y1, x2, y2);
+    }
+
     /** The preview of a form with no cards of its name or its hotkey on top. */
     public static void renderUIPlain(Form form, UIContext context, int x1, int y1, int x2, int y2)
     {

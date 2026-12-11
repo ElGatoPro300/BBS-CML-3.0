@@ -69,6 +69,7 @@ public class BBSSettings {
     public static ValueStringKeys favoriteBiomes;
     public static ValueStringKeys favoriteModelForms;
     public static ValueStringKeys favoritePoses;
+    public static ValueStringKeys poseCategories;
     public static ValueStringKeys favoritePresets;
     public static ValueStringKeys favoriteItems;
     public static ValueStringKeys favoriteBlocks;
@@ -267,6 +268,9 @@ public class BBSSettings {
 	public static ValueBoolean editorClipTypeLabels;
 	public static ValueBoolean editorShowBlueCamera;
 	public static ValueString editorCml2Migration;
+	public static ValueBoolean modelDiskCache;
+	public static ValueBoolean preloadModels;
+	public static ValueBoolean formPreviewCache;
 
 	public static ValueFloat recordingCountdown;
 	public static ValueBoolean recordingSwipeDamage;
@@ -672,6 +676,9 @@ public class BBSSettings {
         favoritePoses = new ValueStringKeys("favorite_poses");
         favoritePoses.invisible();
         builder.register(favoritePoses);
+        poseCategories = new ValueStringKeys("pose_categories");
+        poseCategories.invisible();
+        builder.register(poseCategories);
         favoritePresets = new ValueStringKeys("favorite_presets");
         favoritePresets.invisible();
         builder.register(favoritePresets);
@@ -885,6 +892,9 @@ public class BBSSettings {
 		editorShowBlueCamera = builder.getBoolean("show_blue_camera", false);
 		editorShowBlueCamera.invisible();
 		editorCml2Migration = builder.getString("cml2_migration", "");
+		modelDiskCache = builder.getBoolean("model_disk_cache", true);
+		preloadModels = builder.getBoolean("preload_models", true);
+		formPreviewCache = builder.getBoolean("form_preview_cache", true);
 
 		builder.category("recording");
 		recordingCountdown = builder.getFloat("countdown", 1.5F, 0F, 30F);
