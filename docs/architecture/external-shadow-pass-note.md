@@ -6,7 +6,9 @@
 
 **3.0 side.** `BBSRendering.beginExternalShadowPass()` / `endExternalShadowPass()` / `isExternalShadowPass()` (nested counter). An addon that draws forms outside the Iris shadow pass brackets that work with the first two, in a `try` / `finally`. A renderer that keeps state or draws something deferred checks `isExternalShadowPass()` next to `isIrisShadowPass()`.
 
-**Addon side (done).** `ExternalShadowPass` in `bbs-irlights-addon-cml-port` opens the bracket around each caster draw (`CasterGeometry.emit`). It looks the two methods up by name, so an older CML without them keeps working.
+**Addon side (done).** `ExternalShadowPass` opens the bracket around each caster draw (`CasterGeometry.emit`). It looks the two methods up by name, so an older CML without them keeps working.
+
+**Repository move.** The addon was written in the standalone `bbs-irlights-addon-cml-port` repository, which no longer exists. Its code was merged into [IRL-CAL](https://github.com/ElGatoPro300/IRL-CAL) (package `elgatopro300.irlcal`), and this class is now `core/light/shadow/ExternalShadowPass.java` there, still opened from `CasterGeometry.emit` in the same package. IRL-CAL targets CML 3.0-beta-12.
 
 **Renderers covered**
 
