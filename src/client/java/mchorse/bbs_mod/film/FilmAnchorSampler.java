@@ -40,7 +40,8 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
 
     /**
      * The matrices of the forms of a replay as they are posed at a tick, its modifiers included, on private copies of the forms.
-     * It leaves the pose of the shared models as that tick has it, so it is not to be asked for in the middle of a draw.
+     * It leaves the pose of the shared models as that tick has it, so it is not to be asked for in the middle of a draw. What is inside
+     * a framebuffer form is given in the space of the buffer, so the forms there keep their layout among themselves.
      */
     public static MatrixCache posedMatrices(Replay replay, float tick, World world)
     {
@@ -53,7 +54,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
 
         try
         {
-            return FormUtilsClient.collectMatrices(form, sample.entity(), sample.transition());
+            return FormUtilsClient.collectMatrices(form, sample.entity(), sample.transition(), true);
         }
         finally
         {

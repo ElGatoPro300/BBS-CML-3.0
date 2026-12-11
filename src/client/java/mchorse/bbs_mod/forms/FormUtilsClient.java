@@ -192,9 +192,15 @@ public class FormUtilsClient
      */
     public static MatrixCache collectMatrices(Form form, IEntity entity, float transition)
     {
+        return collectMatrices(form, entity, transition, false);
+    }
+
+    /** @param framebufferContentRaw see {@link MatrixCache#framebufferContentRaw} */
+    public static MatrixCache collectMatrices(Form form, IEntity entity, float transition, boolean framebufferContentRaw)
+    {
         FormRenderer renderer = getRenderer(form);
 
-        return renderer == null ? new MatrixCache() : renderer.collectMatrices(entity, transition);
+        return renderer == null ? new MatrixCache().framebufferContentRaw(framebufferContentRaw) : renderer.collectMatrices(entity, transition, framebufferContentRaw);
     }
 
     /** Collects the matrices of a body part form into the shared cache; a form without a renderer adds none */
