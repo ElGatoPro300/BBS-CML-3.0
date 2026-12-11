@@ -393,7 +393,7 @@ public class UIModifiersTimelineView extends UIElement
         return model != null && !model.getEffectiveDisabledBones().isEmpty();
     }
 
-    /** Folded modifier group → compact package UI (default true). */
+    /** Folded modifier group → compact package UI (folded by default, unfolded for the modifiers of poses, textures and actions). */
     boolean isTrackGroupCollapsed(String instanceId)
     {
         if (instanceId == null || instanceId.isEmpty())
@@ -406,8 +406,11 @@ public class UIModifiersTimelineView extends UIElement
             return true;
         }
 
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+        IModifierType type = modifier == null ? null : ModifierRegistry.INSTANCE.get(modifier.getType());
+
         return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
-            ModifiersConstants.modifierTrackFoldKey(instanceId), true
+            ModifiersConstants.modifierTrackFoldKey(instanceId), ModifierKeyframeSheetBuilder.foldedByDefault(type)
         );
     }
 
