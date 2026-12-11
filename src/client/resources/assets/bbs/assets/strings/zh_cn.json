@@ -1882,6 +1882,8 @@
     "bbs.ui.film.replace_inventory": "替换背包",
     "bbs.ui.film.replay.actor": "角色 (Actor)",
     "bbs.ui.film.replay.actor-tooltip": "启用时，该回放会以实体的形式显示（即你可以攻击演员，它能够捡起物品，触发压力板等）。",
+    "bbs.ui.film.replay.age_offset": "年龄偏移",
+    "bbs.ui.film.replay.animation_speed": "动画速度",
     "bbs.ui.film.replay.animation_to_pose.empty": "此模型中未找到动画",
     "bbs.ui.film.replay.animation_to_pose.generate": "生成",
     "bbs.ui.film.replay.animation_to_pose.length": "动画长度",

@@ -1882,6 +1882,8 @@
     "bbs.ui.film.replace_inventory": "Zamień ekwipunek",
     "bbs.ui.film.replay.actor": "Aktor",
     "bbs.ui.film.replay.actor-tooltip": "Gdy włączony, ta powtórka będzie wyświetlana jako istota (co oznacza, że można ją uderzyć, może ona podnosić przedmioty, naciskać płytki naciskowe itp.)",
+    "bbs.ui.film.replay.age_offset": "Przesunięcie wieku",
+    "bbs.ui.film.replay.animation_speed": "Szybkość animacji",
     "bbs.ui.film.replay.animation_to_pose.empty": "Nie znaleziono animacji w tym modelu",
     "bbs.ui.film.replay.animation_to_pose.generate": "Generuj",
     "bbs.ui.film.replay.animation_to_pose.length": "Długość animacji",

@@ -53,7 +53,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
 
         try
         {
-            return FormUtilsClient.getRenderer(form).collectMatrices(sample.entity(), sample.transition());
+            return FormUtilsClient.collectMatrices(form, sample.entity(), sample.transition());
         }
         finally
         {
@@ -76,8 +76,7 @@ public final class FilmAnchorSampler implements AnchorResolver.Source
         {
             return null;
         }
-        return this.attachments.computeIfAbsent(replay, index -> FormUtilsClient.getRenderer(sample.entity().getForm())
-            .collectMatrices(sample.entity(), sample.transition())).get(path).matrix();
+        return this.attachments.computeIfAbsent(replay, index -> FormUtilsClient.collectMatrices(sample.entity().getForm(), sample.entity(), sample.transition())).get(path).matrix();
     }
 
     private Sample sample(int index)

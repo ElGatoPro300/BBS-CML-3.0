@@ -1882,6 +1882,8 @@
     "bbs.ui.film.replace_inventory": "Substituir Inventário",
     "bbs.ui.film.replay.actor": "Ator",
     "bbs.ui.film.replay.actor-tooltip": "Quando ativado, este replay vai ser visualizado como uma entidade (que significa que conseguirás o bater, ele consegue pegar itens, acionar placas de pressão, etc.)",
+    "bbs.ui.film.replay.age_offset": "Deslocamento de idade",
+    "bbs.ui.film.replay.animation_speed": "Velocidade da animação",
     "bbs.ui.film.replay.animation_to_pose.empty": "Nenhuma animação encontrada neste modelo",
     "bbs.ui.film.replay.animation_to_pose.generate": "Gerar",
     "bbs.ui.film.replay.animation_to_pose.length": "Duração da animação",

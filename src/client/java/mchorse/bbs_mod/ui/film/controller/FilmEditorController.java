@@ -25,6 +25,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -37,6 +38,9 @@ public class FilmEditorController extends BaseFilmController
     /** Ticks the playhead moved this update while paused, in either direction; 0 when it did not move. */
     private int pausedAnimationSteps;
     private boolean wasRunnerRunning;
+
+    /** The age offset an actor that animates while parked already has: its age counts on its own. */
+    private final Map<IEntity, Integer> liveAgeOffsets = new IdentityHashMap<>();
 
     public FilmEditorController(Film film, UIFilmController controller)
     {
@@ -97,14 +101,15 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
-    protected void updateEntityAndForm(IEntity entity, int tick)
+    protected void updateEntityAndForm(Replay replay, IEntity entity, int tick)
     {
         boolean isPlaying = this.controller.isPlaying();
         boolean isActor = !(entity instanceof MCEntity);
 
         if (isPlaying && isActor)
         {
-            super.updateEntityAndForm(entity, tick);
+            super.updateEntityAndForm(replay, entity, tick);
+            this.liveAgeOffsets.put(entity, replay.keyframes.getAge(tick) - tick);
         }
     }
 
@@ -142,7 +147,7 @@ public class FilmEditorController extends BaseFilmController
         {
             /* With "Pause actor animations with timeline" off, actor replays keep
              * animating in real time while the timeline is parked: one step per tick */
-            boolean live = replay.actor.get() && !BBSSettings.replayActorPauseAnimations.get();
+            boolean live = this.animatesParked(replay);
             boolean scrubbing = !live && this.pausedAnimationSteps > 0;
 
             entity.setPrevX(scrubbing ? scrubFromX : entity.getX());
@@ -211,6 +216,11 @@ public class FilmEditorController extends BaseFilmController
             Replay replay = CollectionUtils.getSafe(replays, i);
 
             /* An undo can take replays out of the film before the entities are made again */
+            if (replay != null && !(entity instanceof MCEntity) && entity != this.controller.getControlled())
+            {
+                this.syncPausedAge(replay, entity, replay.getTick(this.getTick()));
+            }
+
             if (replay == null || !this.canUpdate(i, replay, entity, UpdateMode.PROPERTIES) || !this.replayDrivesEntity(entity) || entity instanceof MCEntity)
             {
                 continue;
@@ -222,6 +232,36 @@ public class FilmEditorController extends BaseFilmController
             this.applyPausedEntityTransform(replay, localTick, entity, time);
             FilmModifierPlayback.applyEntityChannels(entity, replay, localTick);
         }
+    }
+
+    /** Shows an edit of the age offset at once, without playing the film. */
+    private void syncPausedAge(Replay replay, IEntity entity, int tick)
+    {
+        int age = replay.keyframes.getAge(tick);
+
+        if (this.animatesParked(replay))
+        {
+            Integer before = this.liveAgeOffsets.put(entity, age - tick);
+
+            entity.setAge(entity.getAge() + age - tick - (before == null ? 0 : before));
+
+            if (entity instanceof StubEntity stub)
+            {
+                stub.setAnimationSpeed(replay.keyframes.getAnimationSpeed(tick));
+            }
+        }
+        else
+        {
+            /* One past the tick, as the update of the entity leaves it */
+            entity.setAge(age + 1);
+            replay.keyframes.applyAnimationClock(tick, entity);
+        }
+    }
+
+    /** Whether the actor of the replay keeps animating while the timeline is parked. */
+    private boolean animatesParked(Replay replay)
+    {
+        return replay.actor.get() && !BBSSettings.replayActorPauseAnimations.get();
     }
 
     private void applyPausedEntityTransform(Replay replay, int tick, IEntity entity, ReplayKeyframes.ChannelTime time)

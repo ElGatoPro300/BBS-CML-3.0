@@ -1882,6 +1882,8 @@
     "bbs.ui.film.replace_inventory": "Replace inventory",
     "bbs.ui.film.replay.actor": "액터",
     "bbs.ui.film.replay.actor-tooltip": "활성화하면 이 리플레이가 엔티티로 표시됩니다 (즉, 공격하거나, 아이템을 줍거나, 압력판을 작동시키는 등)",
+    "bbs.ui.film.replay.age_offset": "나이 오프셋",
+    "bbs.ui.film.replay.animation_speed": "애니메이션 속도",
     "bbs.ui.film.replay.animation_to_pose.empty": "이 모델에서 애니메이션을 찾을 수 없습니다",
     "bbs.ui.film.replay.animation_to_pose.generate": "생성",
     "bbs.ui.film.replay.animation_to_pose.length": "애니메이션 길이",

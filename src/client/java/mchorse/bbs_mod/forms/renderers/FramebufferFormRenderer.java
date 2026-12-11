@@ -137,7 +137,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
                 MatrixStackUtils.applyTransform(fboStack, part.transform.get());
 
-                FormUtilsClient.getRenderer(form).collectMatrices(entity, fboStack, childMatrices, "", transition);
+                FormUtilsClient.collectMatrices(form, entity, fboStack, childMatrices, "", transition);
 
                 fboStack.pop();
 

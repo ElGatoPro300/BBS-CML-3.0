@@ -29,14 +29,13 @@ public final class PlayerAnimationChannels
     private final KeyframeChannel<Float> lean = new KeyframeChannel<>("player_lean", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> swing = new KeyframeChannel<>("player_swing", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> sleepYaw = new KeyframeChannel<>("player_sleep_yaw", KeyframeFactories.FLOAT);
-    private final KeyframeChannel<Integer> age = new KeyframeChannel<>("player_age", KeyframeFactories.INTEGER);
     private final KeyframeChannel<Float> walkDistance = new KeyframeChannel<>("player_walk_distance", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> strideDistance = new KeyframeChannel<>("player_stride_distance", KeyframeFactories.FLOAT);
     private final PlayerActionChannels actions = new PlayerActionChannels();
 
     public List<KeyframeChannel<?>> getChannels()
     {
-        List<KeyframeChannel<?>> channels = new ArrayList<>(List.of(this.pose, this.flags, this.useTicks, this.flightTicks, this.deathTicks, this.lean, this.swing, this.sleepYaw, this.age, this.walkDistance, this.strideDistance));
+        List<KeyframeChannel<?>> channels = new ArrayList<>(List.of(this.pose, this.flags, this.useTicks, this.flightTicks, this.deathTicks, this.lean, this.swing, this.sleepYaw, this.walkDistance, this.strideDistance));
 
         channels.addAll(this.actions.getChannels());
 
@@ -64,7 +63,6 @@ public final class PlayerAnimationChannels
         this.insert(this.lean, tick, state.leaningPitch(), changedOnly);
         this.insert(this.swing, tick, state.swingProgress(), changedOnly);
         this.insert(this.sleepYaw, tick, state.sleepYaw(), changedOnly);
-        this.insert(this.age, tick, entity.getAge(), changedOnly);
 
         if (entity instanceof MCEntity adapter && adapter.getMcEntity() instanceof PlayerEntity player)
         {
@@ -99,7 +97,6 @@ public final class PlayerAnimationChannels
         /* Sample the preceding frame explicitly so seeking has the same result as playback. */
         entity.setPlayerAnimationState(this.actions.apply(tick - 1, this.sample(tick - 1), entity.isSneaking()));
         entity.setPlayerAnimationState(this.actions.apply(tick, this.sample(tick), entity.isSneaking()));
-        entity.setAge(this.age.interpolate(tick, tick));
     }
 
     public HandBobbingTimeline.Frame getHandBobbing(int tick)

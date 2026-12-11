@@ -1886,6 +1886,8 @@
     "bbs.ui.film.replace_inventory": "Reemplazar inventario",
     "bbs.ui.film.replay.actor": "Actor",
     "bbs.ui.film.replay.actor-tooltip": "Cuando esté habilitada, esta reproducción se mostrará como una entidad (lo que significa que puedes golpearla, puede recoger elementos, activar placas de presión, etc.)",
+    "bbs.ui.film.replay.age_offset": "Desfase de edad",
+    "bbs.ui.film.replay.animation_speed": "Velocidad de animación",
     "bbs.ui.film.replay.animation_to_pose.empty": "Este modelo no tiene animaciones",
     "bbs.ui.film.replay.animation_to_pose.generate": "Generar",
     "bbs.ui.film.replay.animation_to_pose.length": "Duración de la animación",

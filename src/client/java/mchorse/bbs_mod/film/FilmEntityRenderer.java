@@ -236,7 +236,14 @@ final class FilmEntityRenderer
         PerLimbService.PoseBonePath poseBone = PerLimbService.parsePoseBonePath(bone);
         String mapKey = poseBone == null ? bone : poseBone.formPath().isEmpty() ? poseBone.bone() : poseBone.formPath() + "/" + poseBone.bone();
         Form root = FormUtils.getRoot(form);
-        MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(entity, transition);
+
+        /* A form without a renderer has no bones to attach the gizmo to; FormUtilsClient has already reported it */
+        if (FormUtilsClient.getRenderer(root) == null)
+        {
+            return;
+        }
+
+        MatrixCache map = FormUtilsClient.collectMatrices(root, entity, transition);
         MatrixCacheEntry entry = map.get(mapKey);
         Matrix4f matrix = entry == null ? null : MobBoneFrame.gizmo(root, mapKey, local ? entry.matrix() : entry.origin());
 

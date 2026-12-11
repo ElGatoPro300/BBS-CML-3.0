@@ -1882,6 +1882,8 @@
     "bbs.ui.film.replace_inventory": "Thay thế túi đồ",
     "bbs.ui.film.replay.actor": "Diễn viên",
     "bbs.ui.film.replay.actor-tooltip": "Khi bật, replay này sẽ được hoá thành sinh vật (nghĩa là bạn có thể đánh nó, nó có thể nhặt vật phẩm, ...)",
+    "bbs.ui.film.replay.age_offset": "Độ lệch tuổi",
+    "bbs.ui.film.replay.animation_speed": "Tốc độ hoạt ảnh",
     "bbs.ui.film.replay.animation_to_pose.empty": "Không tìm thấy hoạt ảnh trong mô hình này",
     "bbs.ui.film.replay.animation_to_pose.generate": "Tạo",
     "bbs.ui.film.replay.animation_to_pose.length": "Độ dài animation",

@@ -92,8 +92,10 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         float pitch = MathHelper.lerp(transition, target.getPrevPitch(), target.getPitch());
         boolean sleeping = state.isSleeping();
 
+        this.entity.setTransition(transition);
         this.biped.setAngles(this.entity, sleeping ? 0F : target.getLimbPos(transition), sleeping ? 0F : target.getLimbSpeed(transition),
-            target.getAge() + transition, sleeping ? 0F : headYaw - bodyYaw, sleeping ? 0F : pitch);
+            target.getAnimationAge(transition), sleeping ? 0F : headYaw - bodyYaw, sleeping ? 0F : pitch);
+        this.entity.setTransition(Float.NaN);
     }
 
     private void applyPart(IModel model, String name, ModelPart part, boolean legNudge)
@@ -170,7 +172,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         else if (state.has(PlayerAnimationState.RIPTIDE))
         {
             transform.rotate.x += (-90F - pitch) * degrees;
-            transform.rotate.y += (target.getAge() + transition) * -75F * degrees;
+            transform.rotate.y += target.getAnimationAge(transition) * -75F * degrees;
         }
         else if (state.isFlying())
         {

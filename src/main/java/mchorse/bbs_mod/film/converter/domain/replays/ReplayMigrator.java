@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.forms.AnchorMigrator;
+import mchorse.bbs_mod.film.converter.domain.forms.BlockRepeatMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.FormMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.PoseTransformMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.SurfaceTrackMigrator;
@@ -37,6 +38,7 @@ public final class ReplayMigrator
             MapType properties = PoseToLimbsMigrator.migrateFormProperties(propertiesMap, context);
             SurfaceTrackMigrator.migrate(properties, replay.getMap("form"), context);
             VideoTrackMigrator.migrate(properties, replay.getMap("form"), context);
+            BlockRepeatMigrator.tracks(properties, context);
             AnchorMigrator.tracks(properties, context);
             for (String key : properties.keys())
             {

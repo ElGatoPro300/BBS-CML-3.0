@@ -118,6 +118,12 @@ public final class GroupApplication
     {
         float radius = baseRadius;
 
+        /* The own track of the replay only sizes a shadow that is on; the ones of its groups go over it */
+        if (baseRadius > 0F && !replay.keyframes.shadowSize.isEmpty())
+        {
+            radius = Math.max(0F, replay.keyframes.shadowSize.interpolate(tick));
+        }
+
         for (Replay group : ancestors(replay))
         {
             if (!group.keyframes.shadowSize.isEmpty())
@@ -135,6 +141,11 @@ public final class GroupApplication
     public static float shadowOpacity(Replay replay, float tick, float baseOpacity)
     {
         float opacity = baseOpacity;
+
+        if (!replay.keyframes.shadowOpacity.isEmpty())
+        {
+            opacity *= Math.max(0F, Math.min(1F, replay.keyframes.shadowOpacity.interpolate(tick)));
+        }
 
         for (Replay group : ancestors(replay))
         {

@@ -1882,6 +1882,8 @@
     "bbs.ui.film.replace_inventory": "החלף מלאי",
     "bbs.ui.film.replay.actor": "שחקן",
     "bbs.ui.film.replay.actor-tooltip": "כאשר מופעל, השידור החוזר הזה יוצג כישות (כלומר שאתה יכול לפגוע בו, הוא יכול לאסוף פריטים, להפעיל לוחות לחץ וכו')",
+    "bbs.ui.film.replay.age_offset": "היסט גיל",
+    "bbs.ui.film.replay.animation_speed": "מהירות אנימציה",
     "bbs.ui.film.replay.animation_to_pose.empty": "לא נמצאו אנימציות במודל זה",
     "bbs.ui.film.replay.animation_to_pose.generate": "צור",
     "bbs.ui.film.replay.animation_to_pose.length": "אורך האנימציה",
