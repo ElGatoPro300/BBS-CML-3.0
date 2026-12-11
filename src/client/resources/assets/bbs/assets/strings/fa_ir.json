@@ -1883,6 +1883,7 @@
     "bbs.ui.film.replay.actor": "بازیگر",
     "bbs.ui.film.replay.actor-tooltip": "وقتی فعال باشد، این عنصر به عنوان یک موجودیت نمایش داده می‌شود (یعنی می‌توانید به آن ضربه بزنید، می‌تواند آیتم‌ها را بردارد، صفحات فشار را فعال کند و غیره)",
     "bbs.ui.film.replay.age_offset": "جابه‌جایی سن",
+    "bbs.ui.film.replay.animation_speed": "سرعت پویانمایی",
     "bbs.ui.film.replay.animation_to_pose.empty": "هیچ انیمیشنی در این مدل یافت نشد",
     "bbs.ui.film.replay.animation_to_pose.generate": "تولید",
     "bbs.ui.film.replay.animation_to_pose.length": "طول انیمیشن",

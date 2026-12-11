@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
 import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
@@ -100,6 +101,15 @@ public final class ReplayChannelSheetBuilder
 
                 BaseValue value = replay.keyframes.get(key);
                 KeyframeChannel channel = (KeyframeChannel) value;
+
+                if (key.equals(ReplayKeyframes.ANIMATION_SPEED))
+                {
+                    /* The value a first keyframe starts with: an empty track plays at normal speed */
+                    sheets.add(new UIKeyframeSheet(key, UIKeys.FILM_REPLAY_ANIMATION_SPEED, UIReplaysEditor.getColor(key), false, channel, new ValueFloat(key, 1F))
+                        .icon(Icons.STOPWATCH));
+
+                    continue;
+                }
 
                 if (key.equals(ReplayKeyframes.AGE_OFFSET))
                 {

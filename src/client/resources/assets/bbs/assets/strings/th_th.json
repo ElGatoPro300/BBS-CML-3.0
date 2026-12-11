@@ -1883,6 +1883,7 @@
     "bbs.ui.film.replay.actor": "นักแสดง",
     "bbs.ui.film.replay.actor-tooltip": "เมื่อเปิดใช้งาน การเล่นซ้ำนี้จะถูกแสดงเป็นเอนทิตี (หมายความว่าคุณสามารถโจมตีมันได้, มันสามารถเก็บไอเท็ม, เปิดใช้งานแผ่นแรงดัน, เป็นต้น)",
     "bbs.ui.film.replay.age_offset": "ค่าชดเชยอายุ",
+    "bbs.ui.film.replay.animation_speed": "ความเร็วแอนิเมชัน",
     "bbs.ui.film.replay.animation_to_pose.empty": "ไม่พบแอนิเมชันในโมเดลนี้",
     "bbs.ui.film.replay.animation_to_pose.generate": "สร้าง (Generate)",
     "bbs.ui.film.replay.animation_to_pose.length": "ความยาวของแอนิเมชัน",

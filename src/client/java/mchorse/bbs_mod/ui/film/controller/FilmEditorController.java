@@ -244,11 +244,17 @@ public class FilmEditorController extends BaseFilmController
             Integer before = this.liveAgeOffsets.put(entity, age - tick);
 
             entity.setAge(entity.getAge() + age - tick - (before == null ? 0 : before));
+
+            if (entity instanceof StubEntity stub)
+            {
+                stub.setAnimationSpeed(replay.keyframes.getAnimationSpeed(tick));
+            }
         }
         else
         {
             /* One past the tick, as the update of the entity leaves it */
             entity.setAge(age + 1);
+            replay.keyframes.applyAnimationClock(tick, entity);
         }
     }
 

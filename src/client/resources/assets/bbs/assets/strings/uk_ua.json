@@ -1883,6 +1883,7 @@
     "bbs.ui.film.replay.actor": "Актор",
     "bbs.ui.film.replay.actor-tooltip": "Якщо увімкнено, цей запис відображатиметься як сутність (тобто ви можете вдарити його, він може піднімати предмети, натискати на кнопки тощо).",
     "bbs.ui.film.replay.age_offset": "Зсув віку",
+    "bbs.ui.film.replay.animation_speed": "Швидкість анімації",
     "bbs.ui.film.replay.animation_to_pose.empty": "У цій моделі не знайдено анімацій",
     "bbs.ui.film.replay.animation_to_pose.generate": "Згенерувати",
     "bbs.ui.film.replay.animation_to_pose.length": "Довжина анімації",

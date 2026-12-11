@@ -26,6 +26,9 @@ public class StubEntity implements IEntity
     private PlayerAnimationState previousAnimation;
     private Vec3d previousVelocity = Vec3d.ZERO;
     private int age;
+    /** How far the clock of the animations is from the age, and how fast it runs. */
+    private float animationShift;
+    private float animationSpeed = 1F;
 
     private Form form;
     private boolean sneaking;
@@ -278,6 +281,33 @@ public class StubEntity implements IEntity
     public void setAge(int ticks)
     {
         this.age = ticks;
+    }
+
+    @Override
+    public float getAnimationAge(float transition)
+    {
+        return this.age + this.animationShift + transition * this.animationSpeed;
+    }
+
+    public void setAnimationClock(float shift, float speed)
+    {
+        this.animationShift = shift;
+        this.animationSpeed = speed;
+    }
+
+    public void setAnimationSpeed(float speed)
+    {
+        this.animationSpeed = speed;
+    }
+
+    public float getAnimationShift()
+    {
+        return this.animationShift;
+    }
+
+    public float getAnimationSpeed()
+    {
+        return this.animationSpeed;
     }
 
     @Override
@@ -551,6 +581,7 @@ public class StubEntity implements IEntity
 
         this.tickHandSwing();
         this.age += 1;
+        this.animationShift += this.animationSpeed - 1F;
 
         this.prevX = this.x;
         this.prevY = this.y;

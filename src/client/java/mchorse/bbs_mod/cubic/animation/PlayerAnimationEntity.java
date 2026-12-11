@@ -22,6 +22,8 @@ public final class PlayerAnimationEntity extends OtherClientPlayerEntity
 {
     private IEntity target;
     private PlayerAnimationState state = PlayerAnimationState.DEFAULT;
+    /** The one of the frame: the animation progress runs on a clock of its own, which does not give it. */
+    private float transition;
 
     public PlayerAnimationEntity(IEntity target)
     {
@@ -48,11 +50,16 @@ public final class PlayerAnimationEntity extends OtherClientPlayerEntity
         }
     }
 
-    public void applyItemPose(BipedEntityModel<?> model, float animationProgress)
+    public void setTransition(float transition)
+    {
+        this.transition = transition;
+    }
+
+    public void applyItemPose(BipedEntityModel<?> model)
     {
         if (this.target != null)
         {
-            PlayerItemPose.applyConsumption(model, this.target, animationProgress - this.target.getAge());
+            PlayerItemPose.applyConsumption(model, this.target, this.transition);
         }
     }
 

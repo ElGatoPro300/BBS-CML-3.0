@@ -1883,6 +1883,7 @@
     "bbs.ui.film.replay.actor": "Schauspieler",
     "bbs.ui.film.replay.actor-tooltip": "Wenn aktiviert wird diese Aufnahme als Entität angezeigt (das heißt du kannst es schlagen und es kann Gegenstände aufheben, Druckplatten aktivieren, usw.)",
     "bbs.ui.film.replay.age_offset": "Altersversatz",
+    "bbs.ui.film.replay.animation_speed": "Animationstempo",
     "bbs.ui.film.replay.animation_to_pose.empty": "Keine Animationen in diesem Modell gefunden",
     "bbs.ui.film.replay.animation_to_pose.generate": "Generieren",
     "bbs.ui.film.replay.animation_to_pose.length": "Länge der Animation",

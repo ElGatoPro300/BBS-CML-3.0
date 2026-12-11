@@ -404,6 +404,7 @@ public abstract class BaseFilmController
         /* The age is the clock of the procedural animations: it follows the timeline, so it is never held */
         entity.setAge(replay.keyframes.getAge(tick));
         entity.update();
+        replay.keyframes.applyAnimationClock(tick, entity);
 
         if (entity.getForm() != null)
         {

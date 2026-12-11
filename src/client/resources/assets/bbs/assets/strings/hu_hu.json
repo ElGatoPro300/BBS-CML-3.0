@@ -1883,6 +1883,7 @@
     "bbs.ui.film.replay.actor": "Színész",
     "bbs.ui.film.replay.actor-tooltip": "Ha engedélyezve van, ez a visszajátszás entitásként lesz megjelenítve (vagyis megütheted, felvehet tárgyakat, aktiválhat nyomólapokat stb.).",
     "bbs.ui.film.replay.age_offset": "Életkor-eltolás",
+    "bbs.ui.film.replay.animation_speed": "Animáció sebessége",
     "bbs.ui.film.replay.animation_to_pose.empty": "Nem található animáció ebben a modellben",
     "bbs.ui.film.replay.animation_to_pose.generate": "Generálás",
     "bbs.ui.film.replay.animation_to_pose.length": "Animáció hossza",
