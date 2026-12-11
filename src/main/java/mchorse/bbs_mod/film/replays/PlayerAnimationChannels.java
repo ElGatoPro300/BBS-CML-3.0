@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.entity.EquipmentSlot;
@@ -99,7 +100,18 @@ public final class PlayerAnimationChannels
         /* Sample the preceding frame explicitly so seeking has the same result as playback. */
         entity.setPlayerAnimationState(this.actions.apply(tick - 1, this.sample(tick - 1), entity.isSneaking()));
         entity.setPlayerAnimationState(this.actions.apply(tick, this.sample(tick), entity.isSneaking()));
-        entity.setAge(this.age.interpolate(tick, tick));
+        this.applyAge(tick, entity);
+    }
+
+    /**
+     * The age is the clock of the procedural animations, so it keeps counting from the last recorded one: holding it,
+     * as the other states are held, would freeze them past the end of a take.
+     */
+    private void applyAge(int tick, IEntity entity)
+    {
+        KeyframeSegment<Integer> segment = this.age.findSegment(tick);
+
+        entity.setAge(segment == null ? tick : segment.a.getValue() + tick - (int) segment.a.getTick());
     }
 
     public HandBobbingTimeline.Frame getHandBobbing(int tick)
