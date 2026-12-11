@@ -25,6 +25,9 @@ import java.util.Map;
 public final class CastRod
 {
     private static boolean active;
+    /* The hands that cast of the mob being drawn, which holds a rod of its own in each */
+    private static boolean mainHand;
+    private static boolean offHand;
 
     private CastRod()
     {}
@@ -41,7 +44,7 @@ public final class CastRod
      *
      * @param holder who the game draws the item for
      */
-    public static boolean ofPlayedReplay(LivingEntity holder, ItemStack stack)
+    private static boolean ofPlayedReplay(LivingEntity holder, ItemStack stack)
     {
         if (holder == null || holder != MinecraftClient.getInstance().player)
         {
@@ -136,8 +139,39 @@ public final class CastRod
         }
     }
 
-    public static boolean isActive()
+    /**
+     * Draws an entity that holds the items itself, each of its rods cast only by a line of its own hand.
+     */
+    public static void duringHands(Form form, Runnable draw)
     {
-        return active;
+        boolean beforeMain = mainHand;
+        boolean beforeOff = offHand;
+
+        mainHand = hasCastLine(form, RopeHand.MAIN);
+        offHand = hasCastLine(form, RopeHand.OFF);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            mainHand = beforeMain;
+            offHand = beforeOff;
+        }
+    }
+
+    /**
+     * @param holder who the game draws the item for, {@code null} for nobody
+     * @return whether the rod being drawn is shown cast
+     */
+    public static boolean isCast(LivingEntity holder, ItemStack stack)
+    {
+        return active || ofHands(holder, stack) || ofPlayedReplay(holder, stack);
+    }
+
+    private static boolean ofHands(LivingEntity holder, ItemStack stack)
+    {
+        return holder != null && (mainHand && stack == holder.getMainHandStack() || offHand && stack == holder.getOffHandStack());
     }
 }

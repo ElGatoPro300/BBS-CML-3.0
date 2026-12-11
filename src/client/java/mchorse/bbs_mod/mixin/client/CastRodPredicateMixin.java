@@ -25,7 +25,7 @@ public class CastRodPredicateMixin
             return original;
         }
 
-        return (item, world, entity, seed) -> CastRod.isActive() || CastRod.ofPlayedReplay(entity, item)
+        return (item, world, entity, seed) -> CastRod.isCast(entity, item)
             ? 1F : original.call(item, world, entity, seed);
     }
 }
