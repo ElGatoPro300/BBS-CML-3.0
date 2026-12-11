@@ -6,6 +6,7 @@ import mchorse.bbs_mod.api.client.events.FormRenderEvents;
 import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.collab.sync.OversizedRowPainter;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -39,6 +40,7 @@ import mchorse.bbs_mod.forms.renderers.StructureFormRenderer;
 import mchorse.bbs_mod.forms.renderers.TrailFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VanillaParticleFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VideoFormRenderer;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
@@ -51,6 +53,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
 import java.util.Collections;
@@ -58,10 +63,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
+import java.util.Set;
 import java.util.Stack;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class FormUtilsClient
 {
+    private static final Logger LOGGER = LoggerFactory.getLogger(FormUtilsClient.class);
+
+    /* Form classes already reported as having no renderer, so the log gets one line per class, not one per frame */
+    private static final Set<Class<?>> MISSING_RENDERER_REPORTED = ConcurrentHashMap.newKeySet();
+
     private static Map<Class, IFormRendererFactory> map = new HashMap<>();
     private static CustomVertexConsumerProvider customVertexConsumerProvider;
     private static Stack<Form> currentForm = new Stack<>();
@@ -168,7 +180,28 @@ public class FormUtilsClient
             return formRenderer;
         }
 
+        reportMissingRenderer(form);
+
         return null;
+    }
+
+    /**
+     * Collects the matrices of a form, or an empty cache when the form has no renderer.
+     * A form without a renderer usually belongs to an addon that failed to load or to register it.
+     */
+    public static MatrixCache collectMatrices(Form form, IEntity entity, float transition)
+    {
+        FormRenderer renderer = getRenderer(form);
+
+        return renderer == null ? new MatrixCache() : renderer.collectMatrices(entity, transition);
+    }
+
+    private static void reportMissingRenderer(Form form)
+    {
+        if (MISSING_RENDERER_REPORTED.add(form.getClass()))
+        {
+            LOGGER.warn("No form renderer is registered for {} (form id '{}'). It will not be drawn and its editors may be unavailable. The addon that provides it probably failed to load or to register its renderer; check the log for \"Failed to initialize BBS addon\".", form.getClass().getName(), form.getFormId());
+        }
     }
 
     public static void renderUI(Form form, UIContext context, int x1, int y1, int x2, int y2)
