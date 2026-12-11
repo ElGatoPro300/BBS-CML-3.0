@@ -433,6 +433,8 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         super.render(context);
+
+        this.keyMarkers.reveal(this.scrollOwner());
     }
 
     protected final Form selectedLimbForm()

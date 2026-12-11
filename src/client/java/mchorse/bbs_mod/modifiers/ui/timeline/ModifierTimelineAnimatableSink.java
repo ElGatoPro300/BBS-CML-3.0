@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -311,6 +312,28 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             this.activeTick(),
             formDefault
         );
+    }
+
+    @Override
+    public boolean isSelected(String paramId)
+    {
+        if (this.keyframes == null || this.keyframes.getGraph() == null || paramId == null || paramId.isEmpty())
+        {
+            return false;
+        }
+
+        String path = this.resolveWritePath(paramId);
+
+        /* Not just the first selected key: the key of a child track is selected together with its parent's of the same tick */
+        for (UIKeyframeSheet sheet : this.keyframes.getGraph().getSheets())
+        {
+            if (sheet.id.equals(path) && sheet.selection.getFirst() != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     @Override

@@ -56,6 +56,12 @@ public interface ModifierAnimatableSink
     {
     }
 
+    /** Whether the key selected in the timeline is one of the track of a parameter; {@code false} when not timeline-backed. */
+    default boolean isSelected(String paramId)
+    {
+        return false;
+    }
+
     /** Keys an image (a link) at the playhead. */
     default void writeLink(String paramId, Link value)
     {
