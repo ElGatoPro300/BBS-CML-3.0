@@ -95,6 +95,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         this.entity.setTransition(transition);
         this.biped.setAngles(this.entity, sleeping ? 0F : target.getLimbPos(transition), sleeping ? 0F : target.getLimbSpeed(transition),
             target.getAnimationAge(transition), sleeping ? 0F : headYaw - bodyYaw, sleeping ? 0F : pitch);
+        this.entity.setTransition(Float.NaN);
     }
 
     private void applyPart(IModel model, String name, ModelPart part, boolean legNudge)

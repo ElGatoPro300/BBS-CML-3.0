@@ -28,7 +28,7 @@ public class BipedEntityModelMixin
     {
         if (entity instanceof PlayerAnimationEntity player)
         {
-            player.applyItemPose((BipedEntityModel<?>) (Object) this);
+            player.applyItemPose((BipedEntityModel<?>) (Object) this, age);
         }
     }
 }

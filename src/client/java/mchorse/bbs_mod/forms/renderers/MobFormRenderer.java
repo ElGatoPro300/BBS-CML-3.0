@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
+import mchorse.bbs_mod.forms.renderers.mob.MobAnimationClock;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
 import mchorse.bbs_mod.forms.renderers.mob.MobDefaultTextureResolver;
@@ -224,6 +225,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         this.applyTransforms(stack, false, transition);
         MobPoseRenderContext.enter(skeleton, this.form.pose.get(), this.form.poseOverlay.get(), matrices, prefix);
 
+        /* The bones are read where the mob is drawn with them */
+        Runnable clock = MobAnimationClock.enter(living, entity, 0, transition);
+
         try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, transition))
         {
             renderer.render(living, 0F, transition, stack, (layer) -> DiscardingVertexConsumer.INSTANCE, LightmapTextureManager.MAX_LIGHT_COORDINATE);
@@ -232,6 +236,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             MobPoseRenderContext.exit();
             stack.pop();
+
+            if (clock != null)
+            {
+                clock.run();
+            }
         }
     }
 
@@ -493,7 +502,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (mob != null && baked == null && this.stateBake.isArmed())
         {
-            this.stateBake.record(MobAnimationCapture.capture(mob, delta, offsets));
+            MobAnimationState state = MobAnimationCapture.capture(mob, delta, offsets);
+            float clock = MobAnimationClock.of(context.entity, 0, delta);
+
+            this.stateBake.record(Float.isNaN(clock) ? state : state.withAge(clock));
         }
 
         if (baked != null)

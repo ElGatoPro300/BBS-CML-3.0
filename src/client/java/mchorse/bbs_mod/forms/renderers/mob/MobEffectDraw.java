@@ -481,6 +481,7 @@ public final class MobEffectDraw
         LivingEntity mob = entity instanceof LivingEntity living ? living : null;
         FormRenderingContext picking = draw.picking();
         Runnable restoreState = null;
+        Runnable restoreClock = null;
 
         draw.stack().push();
 
@@ -507,6 +508,12 @@ public final class MobEffectDraw
                 };
             }
 
+            /* A copy replays the clock its state was baked with; a live mob takes the one of its replay now */
+            if (mob != null && draw.baked() == null && draw.target() != null)
+            {
+                restoreClock = MobAnimationClock.enter(mob, draw.target(), mob.age - draw.target().getAge(), draw.delta());
+            }
+
             if (draw.dragon())
             {
                 draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
@@ -531,6 +538,8 @@ public final class MobEffectDraw
             if (entity instanceof PlayerAnimationEntity player)
             {
                 player.prepare(draw.target());
+                /* The progress of the draw may run on the clock of a replay or of a copy, which does not give the partial tick */
+                player.setTransition(draw.delta());
             }
 
             try (MobAnimationRenderScope animation = new MobAnimationRenderScope(entity, draw.values(), draw.delta()))
@@ -550,6 +559,11 @@ public final class MobEffectDraw
         finally
         {
             draw.stack().pop();
+
+            if (restoreClock != null)
+            {
+                restoreClock.run();
+            }
 
             if (restoreState != null)
             {
