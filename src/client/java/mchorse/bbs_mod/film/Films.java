@@ -9,7 +9,6 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
-import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
@@ -232,10 +231,8 @@ public class Films
 
         if (ClientNetwork.isIsBBSModOnServer())
         {
-            /* A take of a room only sends the tracks of the player: its casts and orbs stay as they are */
-            boolean alone = !CoopSessionClient.isCoopTakeActive();
-            boolean ropes = alone && this.recorder.getMobCapture().recordsRopes();
-            boolean orbs = alone && this.recorder.getMobCapture().recordsOrbs();
+            boolean ropes = this.recorder.getMobCapture().recordsRopes();
+            boolean orbs = this.recorder.getMobCapture().recordsOrbs();
 
             ClientNetwork.sendActionRecording(film.getId(), replayId, this.recorder.getTick(), this.recorder.countdown, true, ropes, orbs);
         }

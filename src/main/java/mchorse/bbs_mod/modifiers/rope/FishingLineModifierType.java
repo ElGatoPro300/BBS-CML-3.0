@@ -76,7 +76,7 @@ public class FishingLineModifierType extends RopeModifierType
 
         groups.add(new DopeParamGroup("bobber_offset", List.of("bobber_x", "bobber_y", "bobber_z")));
 
-        for (String state : new String[] {"waiting", "approaching", "bite"})
+        for (String state : new String[] {"entry", "waiting", "approaching", "bite"})
         {
             groups.add(new DopeParamGroup(state + "_particles",
                 List.of(state + "_particle", state + "_arguments", state + "_secondary", state + "_secondary_arguments")));

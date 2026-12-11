@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.camera.data.Point;
+import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.MountTracks;
@@ -616,15 +617,28 @@ public final class MobCaptureRecorder
         this.fishing.record(this, film, tick, playerReplayIndex);
     }
 
-    /** Whether the take records its ropes: what the overlay chose, else the saved choice. */
+    /**
+     * Whether the take records its ropes: what the overlay chose, else the saved choice. A take of a co-op room only
+     * sends the tracks of the player, so nothing is made of its casts and leads.
+     */
     public boolean recordsRopes()
     {
+        if (CoopSessionClient.isCoopTakeActive())
+        {
+            return false;
+        }
+
         return this.recordRopes != null ? this.recordRopes : BBSSettings.recordingMobCaptureConditions.recordRopes.get();
     }
 
-    /** Whether the take records its experience orbs: what the overlay chose, else the saved choice. */
+    /** Whether the take records its experience orbs, as {@link #recordsRopes}. */
     public boolean recordsOrbs()
     {
+        if (CoopSessionClient.isCoopTakeActive())
+        {
+            return false;
+        }
+
         return this.recordOrbs != null ? this.recordOrbs : BBSSettings.recordingMobCaptureConditions.recordOrbs.get();
     }
 

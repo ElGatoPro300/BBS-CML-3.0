@@ -59,6 +59,7 @@ final class RopeLabels
             case "origin_offset" -> own("origin_anchor");
             case "offset" -> own("destination_anchor");
             case "bobber_offset" -> own("bobber_offset");
+            case "entry_particles" -> own("section_entry");
             case "waiting_particles" -> own("state_waiting");
             case "approaching_particles" -> own("state_approaching");
             case "bite_particles" -> own("state_bite");
