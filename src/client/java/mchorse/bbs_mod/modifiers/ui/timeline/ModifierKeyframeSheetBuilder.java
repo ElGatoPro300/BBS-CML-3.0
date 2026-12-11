@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -678,6 +679,12 @@ public final class ModifierKeyframeSheetBuilder
         if (ownershipIcon != null)
         {
             sheet.icon(ownershipIcon);
+        }
+
+        /* A key of the pose snapshot is a capture, so one put in by hand is too, not a copy of the key before it */
+        if (modInstance instanceof TransitionTextureModifier transition && paramId.equals(transition.poseSnapshot.getId()))
+        {
+            sheet.insertValue = Boolean.TRUE;
         }
 
         return sheet;
