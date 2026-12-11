@@ -20,11 +20,12 @@ public class CastRodPredicateMixin
     @ModifyReturnValue(method = "get", at = @At("RETURN"))
     private static ModelPredicateProvider bbs$castRod(ModelPredicateProvider original, ItemStack stack, Identifier id)
     {
-        if (CastRod.isActive() && stack.getItem() instanceof FishingRodItem && id.getPath().equals("cast"))
+        if (original == null || !(stack.getItem() instanceof FishingRodItem) || !id.getPath().equals("cast"))
         {
-            return (item, world, entity, seed) -> 1F;
+            return original;
         }
 
-        return original;
+        return (item, world, entity, seed) -> CastRod.isActive() || CastRod.ofPlayedReplay(entity, item)
+            ? 1F : original.call(item, world, entity, seed);
     }
 }

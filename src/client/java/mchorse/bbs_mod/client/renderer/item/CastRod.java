@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.client.renderer.item;
 
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
@@ -7,8 +11,13 @@ import mchorse.bbs_mod.modifiers.rope.RopeGrip;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.FishingRodItem;
 import net.minecraft.item.ItemStack;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * Whether the rod being drawn has its line out. The game asks the player that holds it for its
@@ -26,6 +35,55 @@ public final class CastRod
     public static boolean of(Form form, ItemStack stack, RopeHand hand)
     {
         return stack.getItem() instanceof FishingRodItem && hasLine(form, hand);
+    }
+
+    /**
+     * Whether a rod of the player who watches is cast by the line of the replay they play: the game draws their hand,
+     * and asks them for a bobber that the take left off.
+     *
+     * @param holder who the game draws the item for
+     */
+    public static boolean ofPlayedReplay(LivingEntity holder, ItemStack stack)
+    {
+        if (holder == null || holder != MinecraftClient.getInstance().player)
+        {
+            return false;
+        }
+
+        /* As the game: the rod of the off hand is the cast one only without a rod in the main one */
+        boolean mainRod = holder.getMainHandStack().getItem() instanceof FishingRodItem;
+
+        if (mainRod && stack == holder.getOffHandStack())
+        {
+            return false;
+        }
+
+        for (BaseFilmController controller : BBSModClient.getFilms().getControllers())
+        {
+            Map<String, Integer> actors = controller.getActors();
+
+            if (actors == null)
+            {
+                continue;
+            }
+
+            List<Replay> replays = controller.film.replays.getList();
+
+            for (int i = 0; i < replays.size(); i++)
+            {
+                Replay replay = replays.get(i);
+                Integer id = actors.get(replay.getId());
+                IEntity entity = controller.getEntities().get(i);
+
+                if (replay.enabled.get() && replay.fp.get() && id != null && id == holder.getId() && entity != null
+                    && hasLine(entity.getForm(), mainRod ? RopeHand.MAIN : RopeHand.OFF))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
