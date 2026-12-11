@@ -11,7 +11,7 @@
 
 **Related:** [`bbs-3.0-bootstrap-plan.md`](../architecture/bbs-3.0-bootstrap-plan.md), [`code-organization.md`](../architecture/code-organization.md), [`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md), [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md), [`model-color-effects-plan.md`](../architecture/model-color-effects-plan.md).
 
-**Audit snapshot:** 2026-11-24 (Blocks J, B, D, H, K, L and O re-checked against the code; earlier: 2026-11-05; rows re-checked against the code and commits since 2026-10-06; the 2026-10-06 reconstruction is kept in §10 and later progress is in §11; modifiers-first decisions preserved). Completed capabilities below do not imply full parity for an entire legacy subsystem. Re-audit when claiming a block.
+**Audit snapshot:** 2026-12-11 (Block M re-checked against the code; 2026-11-24: Blocks J, B, D, H, K, L and O re-checked against the code; earlier: 2026-11-05; rows re-checked against the code and commits since 2026-10-06; the 2026-10-06 reconstruction is kept in §10 and later progress is in §11; modifiers-first decisions preserved). Completed capabilities below do not imply full parity for an entire legacy subsystem. Re-audit when claiming a block.
 
 ### Port decisions (product)
 
@@ -368,7 +368,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | 🟨 | Particles editor (sections, preview, undo, dock) | `UIParticleSchemePanel` | Present as a **hidden** panel (reached through the unified workspace home, like models and audio); discoverability gap remains |
 | 🔳 | Particle status icons | `UIParticleStatusIcons` | Missing |
 | ✅ | UI Creator (3.0-only / evolved) | — / `ui/creator` | Track separately; not a 2.2 port |
-| 🟨 | Form palette / categories / recent / user cats | `UIFormPalette`, categories | Present; favorite-category overlays missing (Block M) |
+| 🟨 | Form palette / categories / recent / user cats | `UIFormPalette`, categories | Present; reordering user categories missing (Block M) |
 | 🔳 | Last-view mosaic preference | `lastViewMosaic` | Missing |
 
 ### 🔳 Block M — Form editor UX (widgets & overlays)
@@ -389,18 +389,20 @@ Form-editor chrome that is easy to forget when only listing form *types*. Many o
 | ✅ | Pose editor + actions config | `UIPoseEditor`, `UIActionsConfigEditor` | Present |
 | ✅ | Model pose editor | `UIModelPoseEditor` | Present |
 | ✅ | Form-editor gizmo toolbar strip + overlay | `FormEditorGizmoToolbar`, `UIFormEditorGizmoToolbarOverlayPanel`, `FormEditorGizmoToolbarButtons`, `UIIconToolbarOrderEditor` | Done (G1–G5) — [`form-gizmo-toolbar-port-plan.md`](form-gizmo-toolbar-port-plan.md); film twin still Block K / G7 |
-| 🔳 | Favorite category overlays (add / remove) | `UIFavoriteCategoryOverlayPanel`, `UIRemoveFavoriteCategoryOverlayPanel` | Missing |
-| 🔳 | Order categories overlay | `UIOrderCategoriesOverlayPanel` | Confirm vs 3.0 category drawers |
-| 🔳 | Creative item selector panel | `UICreativeItemSelectorPanel` | Missing |
-| 🔳 | Player inventory panel (form/item pick) | `UIPlayerInventoryPanel` | Missing |
-| 🔳 | General section overlay | `UIGeneralSectionOverlayPanel` | Missing |
-| 🔳 | Form property track sheets | `UIFormPropertyTrackSheets` | Missing |
-| 🔳 | Block-repeat keyframe utils | `UIBlockRepeatKeyframeUtils` | Missing |
-| 🔳 | Form section expand helper | `UIFormSectionExpand` | 3.0 has `UIFormSection` — verify behaviour |
-| 🔳 | Bone categories manager | `BoneCategoriesManager` | Missing |
-| 🔳 | Presets grid overlay | `UIPresetsGridOverlayPanel` | Missing (`UIPresetsOverlayPanel` exists) |
-| 🟨 | Preset / copy-paste / data context menus | `UIPresetContextMenu`, `UICopyPasteController`, `UIDataContextMenu` | Present; parity audit |
-| 🟨 | Form list / palette discoverability | `UIFormList`, `UIFormPalette` | Present; favorites / order UX incomplete |
+| ❌ | Favorite category overlays (add / remove) | `UIFavoriteCategoryOverlayPanel`, `UIRemoveFavoriteCategoryOverlayPanel` | Not ported on purpose, as already decided in the favorite model forms row of Block **O**: the user categories of 3.0 cover 2.2's custom favorite categories (name / icon / colour); the star favorites are ported (`FormFavorites`) |
+| 🔳 | Order categories overlay | `UIOrderCategoriesOverlayPanel` | The 2.2 overlay class is unused there, so it is not ported. What 2.2 does have, and 3.0 lacks, is reordering the user categories in the form list: a padlock button (`userCategoryOrderUnlocked` in `UIFormList`) and drag and drop. 3.0 only drags forms (`FormLibraryDragController`) |
+| ✅ | Creative item selector panel | `UICreativeItemSelectorPanel` | Covered by `UIUnifiedPickOverlayPanel` (search, mod / namespace filter, All / Favorites tabs) |
+| ✅ | Player inventory panel (form/item pick) | `UIPlayerInventoryPanel` | Covered by `UIPlayerInventoryGrid` inside the unified picker, for items and blocks (`229012e5e`) |
+| ❌ | General section overlay | `UIGeneralSectionOverlayPanel` | Not ported: nothing uses the class in 2.2 |
+| ✅ | Form property track sheets | `UIFormPropertyTrackSheets` | Not a user-facing feature of its own: 3.0 builds the same tracks in `ReplayChannelSheetBuilder` (replays) and `UIAnimationStateEditor` (states), bone tracks included. Colour, outline and illusion groupings belong to the modifiers (Blocks **B** / **J**); the block repeat grouping is the next row |
+| 🟨 | Block-repeat keyframe utils | `UIBlockRepeatKeyframeUtils` | The `repeat_x` / `repeat_y` / `repeat_z` tracks exist but are listed flat: 2.2 groups them in a collapsible "Repeat" folder with per-axis titles and icons. 2.2's hidden center tracks do not apply (3.0 has `repeat_symmetric_*`, not animatable) |
+| ✅ | Form section expand helper | `UIFormSectionExpand` | Covered by the persistent expansion of every `UISection` (`5f4b5f6`) |
+| 🔳 | Bone categories manager | `BoneCategoriesManager` | Missing: per pose group bone categories in the pose editor (add / rename / remove, add or remove bones, apply fix to a category), saved in `bone_categories.json`. In 2.2 it only shows with `modelBlockCategoriesPanelEnabled` (off by default; same setting as the categories panel row of Block **F**). 3.0's bone marks and per-model *pose* categories (`PoseCategoryBar`) are different features |
+| 🔳 | Presets grid overlay | `UIPresetsGridOverlayPanel` | Missing: grid of preset previews with folders, pages, cell size and track indicators, behind `presets_grid_panel` (off by default in 2.2). `UIPresetsOverlayPanel` of 3.0 already has folders, favorites, search and a 3D / track visualizer for one preset |
+| ✅ | Preset / copy-paste / data context menus | `UIPresetContextMenu`, `UICopyPasteController`, `UIDataContextMenu` | `UIPresetContextMenu`, `UICopyPasteController`, `UIDataContextMenu` and the presets overlay have all the 2.2 actions and more (`1d8c4ae49`, `d206cf6c6`); the only 2.2-only branch is the grid overlay (row above) |
+| 🟨 | Form list / palette discoverability | `UIFormList`, `UIFormPalette` | Search, nested categories, drag and drop of forms and favorites are in (`04ad35378`, `5347db901`); only reordering user categories is missing (order categories row) |
+| 🔳 | Centered block repeat in converted 2.2 films | `repeat_center_x/y/z` on `BlockForm` | `Film2To3Converter` does not map them to `repeat_symmetric_x/y/z`, so those blocks should load uncentered (found reading the code, not tested). With even counts 2.2 and 3.0 also differ by half a block |
+| 🔳 | Model editor inside the form editor | `UIFormModelEditor` (button in `UIFormEditor`) | Missing: 2.2 opens the model settings without leaving the form editor. Depends on the model suite sections of Block **I** |
 
 ### ✅ Block N — Replay recording & replay UX
 
