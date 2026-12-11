@@ -28,6 +28,7 @@ public final class FormMigrator
         SurfaceEffectsMigrator.migrate(migrated, context);
         PoseTransformMigrator.form(migrated, context);
         VideoFormMigrator.migrate(migrated, context);
+        BlockRepeatMigrator.form(migrated, context);
         if (migrated.get("anchor") instanceof MapType anchor)
         {
             String path = context.getPath();
