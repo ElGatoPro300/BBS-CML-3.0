@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -8,6 +10,7 @@ import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.rope.LeashModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeAnchor;
 import mchorse.bbs_mod.modifiers.rope.RopeDestination;
+import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -175,6 +178,42 @@ public final class RopeCaptureWriter
         if (modifier.isMuted())
         {
             modifier.group.set("");
+        }
+    }
+
+    /**
+     * The form a player wears to record a replay: a copy with the ropes whose end is keyed hidden. The keys of the
+     * replay are not applied to the player, so such a rope would go to the point it is stored with.
+     */
+    public static Form withoutKeyedRopes(Form form, ModifierKeyframeMaps maps)
+    {
+        Form copy = FormUtils.copy(form);
+
+        if (copy != null)
+        {
+            hideKeyedRopes(copy, maps);
+        }
+
+        return copy;
+    }
+
+    private static void hideKeyedRopes(Form form, ModifierKeyframeMaps maps)
+    {
+        for (Modifier modifier : form.modifiers.getList())
+        {
+            if (modifier instanceof RopeModifier && (maps.get(ModifierKeyframePaths.path(modifier.instanceId.get(), "point_x")) != null
+                || maps.get(ModifierKeyframePaths.path(modifier.instanceId.get(), "destination_replay")) != null))
+            {
+                modifier.muted.set(true);
+            }
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                hideKeyedRopes(part.getForm(), maps);
+            }
         }
     }
 

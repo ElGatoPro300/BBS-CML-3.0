@@ -14,6 +14,7 @@ import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
 import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.capture.ProjectileCapture;
+import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -241,7 +242,7 @@ public class Films
 
         if (replay != null)
         {
-            ClientNetwork.sendPlayerForm(replay.form.get());
+            ClientNetwork.sendPlayerForm(RopeCaptureWriter.withoutKeyedRopes(replay.form.get(), replay.modifierKeyframes));
         }
 
         return true;
