@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.groups.ReplayCategoryMigration;
 import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
@@ -109,6 +110,8 @@ public class Film extends ValueGroup
         this.globalVariables.clearIfAbsent(data);
 
         super.fromData(data);
+
+        ReplayCategoryMigration.migrate(this);
     }
 
     @Override

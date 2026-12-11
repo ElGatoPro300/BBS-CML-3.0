@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.film.groups.GroupCombine;
 import mchorse.bbs_mod.film.groups.GroupTrackSet;
 import mchorse.bbs_mod.film.groups.GroupTree;
 import mchorse.bbs_mod.film.groups.ReplayGroups;
@@ -11,8 +12,12 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
@@ -59,6 +64,23 @@ final class GroupSheets
             {
                 sheets.add(new UIKeyframeSheet(UIReplaysEditor.getColor(property.path()), false, channel, formProperty)
                     .icon(UIReplaysEditor.getIcon(property.path())));
+            }
+        }
+
+        for (String shadowKey : GroupCombine.SHADOW_CHANNELS)
+        {
+            BaseValue value = group.keyframes.get(shadowKey);
+
+            if (value instanceof KeyframeChannel<?> channel)
+            {
+                sheets.add(new UIKeyframeSheet(
+                    shadowKey,
+                    shadowKey.equals("shadow_size") ? UIKeys.FILM_REPLAY_SHADOW_SIZE : UIKeys.FILM_REPLAY_SHADOW_OPACITY,
+                    Colors.GRAY,
+                    false,
+                    channel,
+                    null
+                ).icon(Icons.CIRCLE));
             }
         }
 

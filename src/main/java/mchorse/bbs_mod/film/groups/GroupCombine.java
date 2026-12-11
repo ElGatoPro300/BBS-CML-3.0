@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.groups;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -11,8 +12,8 @@ public final class GroupCombine
     /** The tracks of a group that gate its members: both must be on for a member to be shown. */
     private static final Set<String> GATES = Set.of("visible", "render");
 
-    /** The tracks of a group that act as a parent transform of its members. */
-    private static final Set<String> PARENT_TRANSFORMS = Set.of("transform", "transform_overlay");
+    /** Shadow channels exposed on group timelines and merged onto member shadows. */
+    public static final List<String> SHADOW_CHANNELS = List.of("shadow_size", "shadow_opacity");
 
     private GroupCombine()
     {}
@@ -23,16 +24,22 @@ public final class GroupCombine
         return GATES.contains(key);
     }
 
-    /** Whether a track of a group is a transform the members inherit. */
+    /** Whether a track of a group is a transform the members inherit ({@code transform}, {@code transform_overlay}, {@code transform_overlay0..N}). */
     public static boolean isParentTransform(String key)
     {
-        return PARENT_TRANSFORMS.contains(key);
+        return key != null && (key.equals("transform") || key.startsWith("transform_overlay"));
     }
 
-    /** Whether a track of a group is neither of those: it is put on the members' own value (a color is multiplied). */
+    /** Whether a track of a group is a shadow channel applied to member shadows. */
+    public static boolean isShadowChannel(String key)
+    {
+        return key != null && SHADOW_CHANNELS.contains(key);
+    }
+
+    /** Whether a track of a group is neither a gate nor a parent transform: it is put on the members' own value (a color is multiplied). */
     public static boolean isOverride(String key)
     {
-        return !key.isEmpty() && !key.contains("/") && !isGate(key) && !isParentTransform(key);
+        return key != null && !key.isEmpty() && !key.contains("/") && !isGate(key) && !isParentTransform(key) && !isShadowChannel(key);
     }
 
     /** The time of a group for a time of its member: the group loops on its own length. */

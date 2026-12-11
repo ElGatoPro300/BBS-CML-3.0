@@ -209,11 +209,14 @@ final class FilmEntityRenderer
         stack.pop();
 
         /* The shadow belongs to a form that is drawn: one that is not visible yet (a mob that has not appeared) or is not rendered casts none, as in 2.2 */
-        if (!relative && context.map == null && opacity > 0F && context.shadowRadius > 0F && form.visible.get())
+        float shadowRadius = context.replay == null ? context.shadowRadius : GroupApplication.shadowRadius(context.replay, groupTick, context.shadowRadius);
+        float shadowOpacity = context.replay == null ? opacity : GroupApplication.shadowOpacity(context.replay, groupTick, opacity);
+
+        if (!relative && context.map == null && shadowOpacity > 0F && shadowRadius > 0F && form.visible.get())
         {
             stack.push();
             stack.translate(position.x - cx, position.y - cy, position.z - cz);
-            ModelBlockEntityRenderer.renderShadow(context.consumers, stack, transition, position.x, position.y, position.z, 0F, 0F, 0F, context.shadowRadius, opacity);
+            ModelBlockEntityRenderer.renderShadow(context.consumers, stack, transition, position.x, position.y, position.z, 0F, 0F, 0F, shadowRadius, shadowOpacity);
             stack.pop();
         }
 

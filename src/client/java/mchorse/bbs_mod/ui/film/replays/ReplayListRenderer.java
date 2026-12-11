@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.film.replays;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.presence.CollabTimelineCursorRenderer;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -15,20 +14,18 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.List;
 
 /**
- * Animated folder layout, hit-testing, and row rendering for {@link UIReplayList}.
+ * Animated group accordion layout, hit-testing, tree guides, and row rendering for {@link UIReplayList}.
  */
 final class ReplayListRenderer
 {
     private final UIReplayList list;
-    private final ReplayCategoryController categories;
-    private final ReplayCategoryAnimator categoryAnimator;
+    private final ReplayCategoryAnimator groupAnimator;
     private int activeClipBottom = Integer.MAX_VALUE;
 
-    ReplayListRenderer(UIReplayList list, ReplayCategoryController categories, ReplayCategoryAnimator categoryAnimator)
+    ReplayListRenderer(UIReplayList list, ReplayCategoryAnimator groupAnimator)
     {
         this.list = list;
-        this.categories = categories;
-        this.categoryAnimator = categoryAnimator;
+        this.groupAnimator = groupAnimator;
     }
 
     int computeAnimatedScrollSize()
@@ -41,19 +38,21 @@ final class ReplayListRenderer
         {
             ReplayListEntry entry = entries.get(i);
 
-            if (entry.isFolder())
+            if (entry.isGroup())
             {
                 total += s;
 
-                int childrenCount = this.countFolderChildren(entries, i);
+                int childrenCount = this.countGroupChildren(entries, i);
 
                 if (childrenCount > 0)
                 {
-                    String cat = Replay.normalizeCategory(entry.folderName);
-                    float progress = this.categoryAnimator.getValue(cat, this.list.collapsedCategories.contains(cat));
+                    float progress = this.groupAnimator.getValue(entry.groupPath, this.list.collapsedGroups.contains(entry.groupPath));
 
-                    total += Math.round(childrenCount * s * progress);
-                    i += childrenCount;
+                    if (progress < 1F)
+                    {
+                        total += Math.round(childrenCount * s * progress);
+                        i += childrenCount;
+                    }
                 }
             }
             else
@@ -67,7 +66,7 @@ final class ReplayListRenderer
 
     int getReplayEntryIndexAt(int mouseX, int mouseY, boolean allowEmptyTail)
     {
-        if (this.list.isFilteringEntries() || !this.categoryAnimator.isAnimating())
+        if (this.list.isFilteringEntries() || !this.groupAnimator.isAnimating())
         {
             return this.list.scroll.getIndex(mouseX, mouseY);
         }
@@ -85,7 +84,7 @@ final class ReplayListRenderer
         {
             ReplayListEntry entry = entries.get(i);
 
-            if (entry.isFolder())
+            if (entry.isGroup())
             {
                 if (mouseY >= y && mouseY < y + s)
                 {
@@ -94,23 +93,26 @@ final class ReplayListRenderer
 
                 y += s;
 
-                int childrenCount = this.countFolderChildren(entries, i);
+                int childrenCount = this.countGroupChildren(entries, i);
 
                 if (childrenCount > 0)
                 {
-                    String cat = Replay.normalizeCategory(entry.folderName);
-                    float progress = this.categoryAnimator.getValue(cat, this.list.collapsedCategories.contains(cat));
-                    int visibleH = Math.round(childrenCount * s * progress);
+                    float progress = this.groupAnimator.getValue(entry.groupPath, this.list.collapsedGroups.contains(entry.groupPath));
 
-                    if (mouseY >= y && mouseY < y + visibleH)
+                    if (progress < 1F)
                     {
-                        int offset = Math.min(childrenCount - 1, (mouseY - y) / s);
+                        int visibleH = Math.round(childrenCount * s * progress);
 
-                        return i + 1 + offset;
+                        if (mouseY >= y && mouseY < y + visibleH)
+                        {
+                            int offset = Math.min(childrenCount - 1, (mouseY - y) / s);
+
+                            return i + 1 + offset;
+                        }
+
+                        y += visibleH;
+                        i += childrenCount;
                     }
-
-                    y += visibleH;
-                    i += childrenCount;
                 }
             }
             else
@@ -139,7 +141,7 @@ final class ReplayListRenderer
         {
             ReplayListEntry entry = entries.get(i);
 
-            if (entry.isFolder())
+            if (entry.isGroup())
             {
                 if (y + s >= this.list.area.y && y < this.list.area.ey())
                 {
@@ -150,12 +152,17 @@ final class ReplayListRenderer
 
                 y += s;
 
-                int childrenCount = this.countFolderChildren(entries, i);
+                int childrenCount = this.countGroupChildren(entries, i);
 
                 if (childrenCount > 0)
                 {
-                    y += this.renderAnimatedFolderChildren(context, entries, entry, i, y, childrenCount, s, isDragging, dragging);
-                    i += childrenCount;
+                    float progress = this.groupAnimator.getValue(entry.groupPath, this.list.collapsedGroups.contains(entry.groupPath));
+
+                    if (progress < 1F)
+                    {
+                        y += this.renderAnimatedGroupChildren(context, entries, i, y, childrenCount, progress, s, isDragging, dragging);
+                        i += childrenCount;
+                    }
                 }
             }
             else
@@ -174,12 +181,7 @@ final class ReplayListRenderer
 
     void renderElementPart(UIContext context, ReplayListEntry element, int i, int x, int y, boolean hover, boolean selected)
     {
-        if (element.isFolder())
-        {
-            this.renderFolderRow(context, element, x, y, hover);
-
-            return;
-        }
+        this.renderTreeGuides(context, element, x, y);
 
         if (element.isGroup())
         {
@@ -188,18 +190,12 @@ final class ReplayListRenderer
             return;
         }
 
-        if (element.indent > 0 && !element.categoryName.isEmpty())
-        {
-            int guideColor = Colors.setA(this.categories.getColor(this.list.panel.getData(), element.categoryName), 0.35F);
-
-            context.batcher.box(x + 5, y, x + 6, y + this.list.scroll.scrollItemSize, guideColor);
-        }
-
         x += element.indent;
 
         Replay replay = element.replay;
+        boolean effectiveEnabled = replay.enabled.get() && !element.parentDisabled;
 
-        if (replay.enabled.get())
+        if (effectiveEnabled)
         {
             this.list.renderSuperElementPart(context, element, i, x, y, hover, selected);
         }
@@ -248,21 +244,31 @@ final class ReplayListRenderer
         }
     }
 
-    private int renderAnimatedFolderChildren(
+    private void renderTreeGuides(UIContext context, ReplayListEntry element, int x, int y)
+    {
+        int h = this.list.scroll.scrollItemSize;
+
+        for (int level = 0; level < element.guideColors.length; level++)
+        {
+            int guideX = x + level * 12 + 5;
+            int guideColor = Colors.setA(element.guideColors[level], element.parentDisabled ? 0.16F : 0.35F);
+
+            context.batcher.box(guideX, y, guideX + 1, y + h, guideColor);
+        }
+    }
+
+    private int renderAnimatedGroupChildren(
         UIContext context,
         List<ReplayListEntry> entries,
-        ReplayListEntry folder,
-        int folderIndex,
+        int groupIndex,
         int topY,
         int childrenCount,
+        float progress,
         int s,
         boolean isDragging,
         int dragging
     )
     {
-        String cat = Replay.normalizeCategory(folder.folderName);
-        boolean collapsed = this.list.collapsedCategories.contains(cat);
-        float progress = this.categoryAnimator.getValue(cat, collapsed);
         int visibleH = Math.round(childrenCount * s * progress);
         int blockTop = Math.max(this.list.area.y, topY);
         int blockBottom = Math.min(this.list.area.ey(), topY + visibleH);
@@ -276,7 +282,7 @@ final class ReplayListRenderer
             {
                 for (int k = 1; k <= childrenCount; k++)
                 {
-                    int childIndex = folderIndex + k;
+                    int childIndex = groupIndex + k;
                     int childY = topY + (k - 1) * s;
 
                     if (childY + s <= blockTop || childY >= blockBottom || (isDragging && dragging == childIndex))
@@ -299,94 +305,86 @@ final class ReplayListRenderer
         return visibleH;
     }
 
-    private void renderFolderRow(UIContext context, ReplayListEntry element, int x, int y, boolean hover)
-    {
-        Film film = this.list.panel.getData();
-        String normalized = Replay.normalizeCategory(element.folderName);
-        boolean collapsed = this.list.collapsedCategories.contains(normalized);
-        int accent = this.categories.getColor(film, normalized);
-        int scrollbarW = this.list.scroll.hasScrollbar() ? this.list.scroll.getScrollbarWidth() : 0;
-        int w = this.list.area.w - scrollbarW;
-        int h = this.list.scroll.scrollItemSize;
-        int dragging = this.list.getDraggingIndex();
-        boolean dropTarget = hover && this.list.isDraggingEntry() && this.list.exists(dragging) && this.list.getEntries().get(dragging).isReplay();
-        boolean highlight = hover || dropTarget;
-
-        context.batcher.box(x, y, x + w, y + h, highlight ? 0x36000000 : 0x24000000);
-        context.batcher.gradientHBox(x, y, x + w, y + h,
-            Colors.setA(accent, highlight ? 0.34F : 0.16F),
-            Colors.setA(accent, highlight ? 0.10F : 0.03F));
-        context.batcher.box(x, y + h - 1, x + w, y + h, 0x18FFFFFF);
-        context.batcher.box(x, y, x + 2, y + h, accent | Colors.A100);
-
-        if (dropTarget)
-        {
-            context.batcher.outline(x, y, x + w, y + h, accent | Colors.A100);
-        }
-
-        Icon chevron = this.categoryAnimator.getRawProgress(normalized, collapsed) > 0.5F
-            ? Icons.VERTICAL_ARROW
-            : Icons.HORIZONTAL_ARROW;
-        int chevronX = x + w - chevron.w;
-        int chevronY = y + (h - chevron.h) / 2;
-
-        context.batcher.icon(chevron, highlight ? Colors.WHITE : 0xFFD0D0D0, chevronX, chevronY);
-
-        FontRenderer font = context.batcher.getFont();
-        String countText = String.valueOf(element.count);
-        int countW = font.getWidth(countText);
-        int countX = chevronX - countW - 2;
-        int textY = y + (h - font.getHeight()) / 2;
-
-        context.batcher.textShadow(countText, countX, textY, Colors.setA(Colors.WHITE, highlight ? 0.85F : 0.50F));
-
-        int labelX = x + 7;
-        String label = font.limitToWidth(element.folderName, Math.max(8, countX - labelX - 6));
-
-        context.batcher.textShadow(label, labelX, textY, highlight ? Colors.WHITE : 0xFFE6E6E6);
-    }
-
-    /** A group header: tinted with the accent color, a folder icon, the name, the count and the chevron. */
+    /** Unified group header: custom/auto color accent bar, gradient, folder icon, keyframe badge, count, eye toggle, and chevron. */
     private void renderGroupRow(UIContext context, ReplayListEntry element, int x, int y, boolean hover)
     {
+        Replay group = element.replay;
         boolean collapsed = this.list.collapsedGroups.contains(element.groupPath);
-        int accent = BBSSettings.primaryColor(Colors.A100);
+        boolean groupEnabled = group.enabled.get();
+        boolean effectiveEnabled = groupEnabled && !element.parentDisabled;
+        int accent = ReplayGroupController.getColor(group);
         int scrollbarW = this.list.scroll.hasScrollbar() ? this.list.scroll.getScrollbarWidth() : 0;
         int left = x + element.indent;
         int w = this.list.area.w - scrollbarW - element.indent;
         int h = this.list.scroll.scrollItemSize;
+        int rightEdge = left + w;
         int dragging = this.list.getDraggingIndex();
         boolean dropTarget = hover && this.list.isDraggingEntry() && this.list.exists(dragging) && this.list.getEntries().get(dragging).isReplay();
-        boolean open = this.list.panel.replayEditor.getReplay() == element.replay;
+        boolean open = this.list.panel.replayEditor.getReplay() == group;
         boolean highlight = hover || dropTarget || open;
+        float bgAlphaStart = effectiveEnabled ? (highlight ? 0.34F : 0.16F) : (highlight ? 0.16F : 0.07F);
+        float bgAlphaEnd = effectiveEnabled ? (highlight ? 0.10F : 0.03F) : 0.02F;
 
-        context.batcher.box(left, y, left + w, y + h, highlight ? 0x36000000 : 0x24000000);
-        context.batcher.gradientHBox(left, y, left + w, y + h,
-            Colors.setA(accent, highlight ? 0.26F : 0.12F),
-            Colors.setA(accent, highlight ? 0.08F : 0.02F));
-        context.batcher.box(left, y + h - 1, left + w, y + h, 0x18FFFFFF);
+        context.batcher.box(left, y, rightEdge, y + h, highlight ? 0x36000000 : 0x24000000);
+        context.batcher.gradientHBox(left, y, rightEdge, y + h, Colors.setA(accent, bgAlphaStart), Colors.setA(accent, bgAlphaEnd));
+        context.batcher.box(left, y + h - 1, rightEdge, y + h, 0x18FFFFFF);
+        context.batcher.box(left, y, left + 2, y + h, effectiveEnabled ? (accent | Colors.A100) : Colors.setA(accent, 0.35F));
 
         if (dropTarget || open)
         {
-            context.batcher.outline(left, y, left + w, y + h, accent | Colors.A100);
+            context.batcher.outline(left, y, rightEdge, y + h, accent | Colors.A100);
         }
 
-        Icon chevron = collapsed ? Icons.HORIZONTAL_ARROW : Icons.VERTICAL_ARROW;
-        int chevronX = left + w - chevron.w;
+        /* Chevron (collapse/expand) */
+        Icon chevron = this.groupAnimator.getRawProgress(element.groupPath, collapsed) > 0.5F
+            ? Icons.VERTICAL_ARROW
+            : Icons.HORIZONTAL_ARROW;
+        int chevronZoneLeft = rightEdge - UIReplayList.GROUP_CHEVRON_ZONE;
+        int chevronX = chevronZoneLeft + (UIReplayList.GROUP_CHEVRON_ZONE - chevron.w) / 2;
+        boolean chevronHover = hover && context.mouseX >= chevronZoneLeft && context.mouseX < rightEdge;
 
-        context.batcher.icon(chevron, highlight ? Colors.WHITE : 0xFFD0D0D0, chevronX, y + (h - chevron.h) / 2);
+        context.batcher.icon(chevron, chevronHover || highlight ? Colors.WHITE : 0xFFD0D0D0, chevronX, y + (h - chevron.h) / 2);
 
+        /* Eye visibility toggle */
+        int eyeZoneLeft = chevronZoneLeft - UIReplayList.GROUP_EYE_ZONE;
+        Icon eyeIcon = groupEnabled ? Icons.VISIBLE : Icons.INVISIBLE;
+        int eyeX = eyeZoneLeft + (UIReplayList.GROUP_EYE_ZONE - eyeIcon.w) / 2;
+        boolean eyeHover = hover && context.mouseX >= eyeZoneLeft && context.mouseX < chevronZoneLeft;
+        int eyeColor = eyeHover
+            ? Colors.WHITE
+            : (groupEnabled ? Colors.setA(Colors.WHITE, highlight ? 0.85F : 0.55F) : Colors.setA(Colors.LIGHTEST_GRAY, 0.38F));
+
+        context.batcher.icon(eyeIcon, eyeColor, eyeX, y + (h - eyeIcon.h) / 2);
+
+        /* Member count */
         FontRenderer font = context.batcher.getFont();
         String countText = String.valueOf(element.count);
-        int countX = chevronX - font.getWidth(countText) - 2;
+        int countW = font.getWidth(countText);
+        int countX = eyeZoneLeft - countW - 3;
         int textY = y + (h - font.getHeight()) / 2;
 
-        context.batcher.textShadow(countText, countX, textY, Colors.setA(Colors.WHITE, highlight ? 0.85F : 0.50F));
-        context.batcher.icon(Icons.FOLDER, accent | Colors.A100, left + 3, y + (h - Icons.FOLDER.h) / 2);
+        context.batcher.textShadow(countText, countX, textY, Colors.setA(Colors.WHITE, effectiveEnabled ? (highlight ? 0.85F : 0.50F) : 0.32F));
 
-        int labelX = left + 3 + Icons.FOLDER.w + 4;
+        /* Folder icon + optional keyframe badge + group name */
+        int folderColor = effectiveEnabled ? (accent | Colors.A100) : Colors.setA(accent, 0.45F);
+        int folderX = left + 5;
 
-        context.batcher.textShadow(font.limitToWidth(UIReplayList.groupName(element.replay), Math.max(8, countX - labelX - 6)), labelX, textY, highlight ? Colors.WHITE : 0xFFE6E6E6);
+        context.batcher.icon(Icons.FOLDER, folderColor, folderX, y + (h - Icons.FOLDER.h) / 2);
+
+        int labelX = folderX + Icons.FOLDER.w + 3;
+
+        if (group.hasGroupKeyframes())
+        {
+            int dotY = y + h / 2 - 2;
+
+            context.batcher.box(labelX, dotY, labelX + 4, dotY + 4, accent | Colors.A100);
+            labelX += 7;
+        }
+
+        int labelColor = effectiveEnabled ? (highlight ? Colors.WHITE : 0xFFE6E6E6) : Colors.GRAY;
+        String label = font.limitToWidth(UIReplayList.groupName(group), Math.max(8, countX - labelX - 4));
+
+        context.batcher.textShadow(label, labelX, textY, labelColor);
     }
 
     private boolean isRowHovered(UIContext context, int top, int bottom)
@@ -395,20 +393,19 @@ final class ReplayListRenderer
             && context.mouseY >= top && context.mouseY < bottom;
     }
 
-    private int countFolderChildren(List<ReplayListEntry> entries, int folderIndex)
+    private int countGroupChildren(List<ReplayListEntry> entries, int groupIndex)
     {
+        int baseIndent = entries.get(groupIndex).indent;
         int count = 0;
 
-        for (int j = folderIndex + 1; j < entries.size(); j++)
+        for (int j = groupIndex + 1; j < entries.size(); j++)
         {
-            ReplayListEntry candidate = entries.get(j);
-
-            if (candidate.isFolder() || candidate.indent <= 0)
+            if (entries.get(j).indent <= baseIndent)
             {
                 break;
             }
 
-            count++;
+            count += 1;
         }
 
         return count;

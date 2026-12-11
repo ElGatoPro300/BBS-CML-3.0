@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -12,10 +13,14 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,6 +43,44 @@ public class ReplayGroupController
     public static final String CLIPBOARD_KEY = "_CopyGroup";
 
     private final ReplayListActionsHost host;
+
+    /** Deterministic default accent color from a group name (matching the former category style). */
+    public static int defaultColor(String label)
+    {
+        String normalized = label == null ? "" : label.trim();
+
+        if (normalized.isEmpty())
+        {
+            return BBSSettings.primaryColor(Colors.A100);
+        }
+
+        float hue = Math.abs(normalized.hashCode() % 360) / 360F;
+
+        return Colors.HSVtoRGB(hue, 0.62F, 0.92F).getARGBColor() | Colors.A100;
+    }
+
+    /** Effective ARGB accent color of a group: custom {@link Replay#groupColor} if set, otherwise automatic by name. */
+    public static int getColor(Replay group)
+    {
+        if (group == null)
+        {
+            return BBSSettings.primaryColor(Colors.A100);
+        }
+
+        int custom = group.groupColor.get();
+
+        if (custom != 0)
+        {
+            return (custom & 0x00FFFFFF) | Colors.A100;
+        }
+
+        return defaultColor(group.label.get());
+    }
+
+    public static boolean hasCustomColor(Replay group)
+    {
+        return group != null && group.groupColor.get() != 0;
+    }
 
     public ReplayGroupController(ReplayListActionsHost host)
     {
@@ -67,11 +110,6 @@ public class ReplayGroupController
             group.ensureUid();
             group.label.set(UIKeys.SCENE_REPLAYS_GROUP_DEFAULT_NAME.get());
             group.group.set(parent);
-
-            if (first != null)
-            {
-                group.category.set(first.category.get());
-            }
 
             this.relocate(film, selected, (replay) -> GroupPaths.child(parent, group.uid.get()));
 
@@ -433,6 +471,188 @@ public class ReplayGroupController
 
         this.afterChange(created);
         this.host.syncStructureSnapshot();
+    }
+
+    public boolean hasGroups()
+    {
+        Film film = this.host.getFilm();
+
+        if (film == null)
+        {
+            return false;
+        }
+
+        for (Replay replay : film.replays.getList())
+        {
+            if (replay.isGroup.get())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public void toggleEnabled(Replay group)
+    {
+        if (group == null || !group.isGroup.get())
+        {
+            return;
+        }
+
+        group.enabled.set(!group.enabled.get());
+        this.host.updateFilmEditor();
+        this.host.syncStructureSnapshot();
+    }
+
+    public void selectMembers(Replay group)
+    {
+        Film film = this.host.getFilm();
+
+        if (film == null || group == null || !group.isGroup.get())
+        {
+            return;
+        }
+
+        List<Replay> all = film.replays.getList();
+        int index = all.indexOf(group);
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        GroupTree tree = ReplayGroups.tree(all);
+        String groupPath = tree.fullPath(index);
+        List<Replay> members = new ArrayList<>();
+
+        this.host.collapsedGroups().remove(groupPath);
+
+        for (int below : tree.descendantsOf(index))
+        {
+            Replay candidate = all.get(below);
+
+            if (candidate.isGroup.get())
+            {
+                this.host.collapsedGroups().remove(tree.fullPath(below));
+            }
+            else
+            {
+                members.add(candidate);
+            }
+        }
+
+        this.host.refreshReplayList();
+        this.host.restoreReplaySelection(members);
+    }
+
+    public void openColorOverlay(Replay group)
+    {
+        if (group == null || !group.isGroup.get() || this.host.getContext() == null)
+        {
+            return;
+        }
+
+        int initial = getColor(group);
+        int[] chosen = { initial };
+        UIColor colorField = new UIColor((c) -> chosen[0] = c);
+
+        colorField.setColor(initial);
+
+        UIConfirmOverlayPanel panel = new UIConfirmOverlayPanel(
+            UIKeys.SCENE_REPLAYS_GROUP_COLOR_TITLE,
+            UIKeys.SCENE_REPLAYS_GROUP_COLOR_DESCRIPTION,
+            (ok) ->
+            {
+                if (colorField.picker.hasParent())
+                {
+                    colorField.picker.removeFromParent();
+                }
+
+                if (ok)
+                {
+                    group.groupColor.set((chosen[0] & 0x00FFFFFF) | Colors.A100);
+                    this.afterChange(this.host.getSelectedReplays());
+                }
+            }
+        );
+
+        colorField.relative(panel.confirm).y(-1F, -5).w(1F).h(20);
+        panel.confirm.w(1F, -10);
+        panel.content.add(colorField);
+
+        UIOverlay.addOverlay(this.host.getContext(), panel);
+    }
+
+    public void resetColor(Replay group)
+    {
+        if (group == null || !group.isGroup.get())
+        {
+            return;
+        }
+
+        group.groupColor.set(0);
+        this.afterChange(this.host.getSelectedReplays());
+    }
+
+    public void openMoveToGroupContextMenu()
+    {
+        Film film = this.host.getFilm();
+        UIContext context = this.host.getContext();
+
+        if (film == null || context == null)
+        {
+            return;
+        }
+
+        List<Replay> selected = new ArrayList<>(this.host.getSelectedReplays());
+
+        if (selected.isEmpty())
+        {
+            return;
+        }
+
+        List<Replay> all = film.replays.getList();
+        GroupTree tree = ReplayGroups.tree(all);
+        List<Integer> orderedGroups = new ArrayList<>();
+
+        for (int i = 0; i < all.size(); i++)
+        {
+            if (tree.parentOf(i) == -1)
+            {
+                this.collectGroupsDfs(tree, all, i, orderedGroups);
+            }
+        }
+
+        context.replaceContextMenu((sub) ->
+        {
+            sub.action(Icons.ARROW_DOWN, UIKeys.SCENE_REPLAYS_GROUP_ROOT, () -> this.leave(selected));
+
+            for (int idx : orderedGroups)
+            {
+                Replay candidate = all.get(idx);
+                int depth = GroupPaths.depth(candidate.group.get());
+                String prefix = depth > 0 ? "  ".repeat(depth) : "";
+                String name = prefix + UIReplayList.groupName(candidate);
+
+                sub.action(Icons.FOLDER, IKey.raw(name), () -> this.dropInto(candidate, selected));
+            }
+        });
+    }
+
+    private void collectGroupsDfs(GroupTree tree, List<Replay> all, int index, List<Integer> out)
+    {
+        if (!all.get(index).isGroup.get())
+        {
+            return;
+        }
+
+        out.add(index);
+
+        for (int child : tree.childrenOf(index))
+        {
+            this.collectGroupsDfs(tree, all, child, out);
+        }
     }
 
     private void edit(Film film, Runnable change)

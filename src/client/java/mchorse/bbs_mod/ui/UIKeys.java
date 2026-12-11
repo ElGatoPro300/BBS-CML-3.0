@@ -877,6 +877,7 @@ public class UIKeys
     public static final IKey FILM_REPLAY_REPLAY = L10n.lang("bbs.ui.film.replay.replay");
     public static final IKey FILM_REPLAY_SHADOW = L10n.lang("bbs.ui.film.replay.shadow");
     public static final IKey FILM_REPLAY_SHADOW_SIZE = L10n.lang("bbs.ui.film.replay.shadow_size");
+    public static final IKey FILM_REPLAY_SHADOW_OPACITY = L10n.lang("bbs.ui.film.replay.shadow_opacity");
     public static final IKey FILM_REPLAY_TAB_1 = L10n.lang("bbs.ui.film.replay.tab.1");
     public static final IKey FILM_REPLAY_TAB_2 = L10n.lang("bbs.ui.film.replay.tab.2");
     public static final IKey FILM_REPLAYS_PICKER_NONE = L10n.lang("bbs.ui.film.replays.picker.none");
@@ -2433,7 +2434,14 @@ public class UIKeys
     public static final IKey SCENE_REPLAYS_CONTEXT_UNGROUP = L10n.lang("bbs.ui.scene.replays.context.ungroup");
     public static final IKey SCENE_REPLAYS_CONTEXT_DELETE_GROUP = L10n.lang("bbs.ui.scene.replays.context.delete_group");
     public static final IKey SCENE_REPLAYS_CONTEXT_LEAVE_GROUP = L10n.lang("bbs.ui.scene.replays.context.leave_group");
+    public static final IKey SCENE_REPLAYS_CONTEXT_GROUP_COLOR = L10n.lang("bbs.ui.scene.replays.context.group_color");
+    public static final IKey SCENE_REPLAYS_CONTEXT_RESET_GROUP_COLOR = L10n.lang("bbs.ui.scene.replays.context.reset_group_color");
+    public static final IKey SCENE_REPLAYS_CONTEXT_SELECT_GROUP_MEMBERS = L10n.lang("bbs.ui.scene.replays.context.select_group_members");
+    public static final IKey SCENE_REPLAYS_CONTEXT_MOVE_TO_GROUP = L10n.lang("bbs.ui.scene.replays.context.move_to_group");
     public static final IKey SCENE_REPLAYS_GROUP_DEFAULT_NAME = L10n.lang("bbs.ui.scene.replays.group.default_name");
+    public static final IKey SCENE_REPLAYS_GROUP_COLOR_TITLE = L10n.lang("bbs.ui.scene.replays.group.color_title");
+    public static final IKey SCENE_REPLAYS_GROUP_COLOR_DESCRIPTION = L10n.lang("bbs.ui.scene.replays.group.color_description");
+    public static final IKey SCENE_REPLAYS_GROUP_ROOT = L10n.lang("bbs.ui.scene.replays.group.root");
     public static final IKey SCENE_REPLAYS_CONTEXT_CATEGORY_COLOR = L10n.lang("bbs.ui.scene.replays.context.category_color");
     public static final IKey SCENE_REPLAYS_CONTEXT_RESET_CATEGORY_COLOR = L10n.lang("bbs.ui.scene.replays.context.reset_category_color");
     public static final IKey SCENE_REPLAYS_CONTEXT_REMOVE_CATEGORY = L10n.lang("bbs.ui.scene.replays.context.remove_category");
