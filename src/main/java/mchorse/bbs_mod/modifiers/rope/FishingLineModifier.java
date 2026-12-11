@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierLinks;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.renderlayers.ValueRenderLayerSet;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -38,6 +39,9 @@ public class FishingLineModifier extends RopeModifier
     public final ValueFloat bobberZ = new ValueFloat("bobber_z", 0F);
     /** Empty: the bobber of the game, with the resource packs that are on. */
     public final ValueLink bobberTexture = new ValueLink(BOBBER_TEXTURE, null);
+    /** Whether the bobbers have render layers of their own, which {@link #bobberLayers} holds, and not the ones of the rope. */
+    public final ValueBoolean bobberOwnLayers = new ValueBoolean("bobber_own_layers", false);
+    public final ValueRenderLayerSet bobberLayers = new ValueRenderLayerSet("bobber_layers", DEFAULT_LAYERS);
     /** Keyed: what the fish does at the destination, a {@link FishState}. */
     public final ValueFloat particleState = new ValueFloat("particle_state", 0F, 0F, 3F);
     public final ValueString waitingParticle = new ValueString("waiting_particle", GAME_SPLASH);
@@ -91,6 +95,8 @@ public class FishingLineModifier extends RopeModifier
         this.add(this.bobberY);
         this.add(this.bobberZ);
         this.add(this.bobberTexture);
+        this.add(this.bobberOwnLayers);
+        this.add(this.bobberLayers);
         this.add(this.particleState);
         this.add(this.approachingParticle);
         this.add(this.approachingArguments);
@@ -150,7 +156,8 @@ public class FishingLineModifier extends RopeModifier
             this.keyedFloat(env, "bobber_y", this.bobberY.get()),
             this.keyedFloat(env, "bobber_z", this.bobberZ.get()),
             FishingMotion.dip(this.keyedFloat(env, "bobber_dip", this.bobberDip.get()), this.phase(env)),
-            ModifierLinks.normalize(this.keyedLink(env, BOBBER_TEXTURE, this.bobberTexture.get()))
+            ModifierLinks.normalize(this.keyedLink(env, BOBBER_TEXTURE, this.bobberTexture.get())),
+            this.bobberOwnLayers.get() ? this.bobberLayers.get() : null
         );
     }
 

@@ -2834,6 +2834,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Id of the sound of the bite. Empty is silent.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Draws a bobber where the line goes.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "How far the bite pulls the bobber under, in blocks.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Own render layers",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "The bobbers are in layers of their own, so an effect can reach them and not the line, or the other way round.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Moves the bobbers from the ends of the line, in blocks.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Draws a bobber where the line leaves the form.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Width of the bobber, in blocks. The game's is 0.5.",

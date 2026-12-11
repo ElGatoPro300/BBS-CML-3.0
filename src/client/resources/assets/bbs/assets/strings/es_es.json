@@ -2834,6 +2834,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Id del sonido de la picada. Vacío no suena.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Dibuja un anzuelo donde llega el sedal.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Cuánto tira la picada del anzuelo hacia abajo, en bloques.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Capas de renderizado propias",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Los anzuelos están en capas propias, para que un efecto pueda alcanzarlos a ellos y no al hilo, o al revés.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Mueve los anzuelos respecto a los extremos del sedal, en bloques.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Dibuja un anzuelo donde el sedal sale de la forma.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Anchura del anzuelo, en bloques. El del juego mide 0,5.",

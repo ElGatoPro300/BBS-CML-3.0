@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "معرّف صوت الالتقاط. الفارغ صامت.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "يرسم عوامة حيث يتجه الخيط.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "مقدار سحب الالتقاط للعوامة إلى الأسفل، بالمكعبات.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "طبقات عرض خاصة",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "العوامات في طبقات خاصة بها، لذا يمكن لتأثير أن يصل إليها دون الخيط، أو العكس.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "يحرك العوامات عن طرفي الخيط، بالمكعبات.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "يرسم عوامة حيث يخرج الخيط من الشكل.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "عرض العوامة بالمكعبات. عوامة اللعبة 0.5.",

@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Id звука поклёвки. Пусто — без звука.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Рисует поплавок там, куда идёт леска.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Насколько поклёвка утягивает поплавок вниз, в блоках.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Свои слои отрисовки",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Поплавки находятся в своих слоях, поэтому эффект может действовать на них, но не на леску, и наоборот.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Сдвигает поплавки от концов лески, в блоках.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Рисует поплавок там, где леска выходит из формы.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Ширина поплавка в блоках. В игре 0,5.",

@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "ไอดีของเสียงตอนกินเบ็ด เว้นว่างคือเงียบ",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "วาดทุ่นตรงที่สายไปถึง",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "การกินเบ็ดดึงทุ่นจมลงเท่าใด (บล็อก)",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "เลเยอร์เรนเดอร์แยก",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "ทุ่นอยู่ในเลเยอร์ของตัวเอง เอฟเฟกต์จึงเข้าถึงทุ่นโดยไม่โดนสายเบ็ด หรือกลับกันได้",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "เลื่อนทุ่นจากปลายสายเป็นบล็อก",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "วาดทุ่นตรงที่สายออกจากฟอร์ม",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "ความกว้างของทุ่นเป็นบล็อก ของเกมคือ 0.5",

@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Id suara gigitan. Kosong berarti senyap.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Menggambar pelampung di tujuan senar.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Seberapa jauh gigitan menarik pelampung ke bawah, dalam blok.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Lapisan render sendiri",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Pelampung berada di lapisannya sendiri, sehingga efek dapat mengenainya tanpa mengenai senar, atau sebaliknya.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Menggeser pelampung dari ujung senar, dalam blok.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Menggambar pelampung di tempat senar keluar dari form.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Lebar pelampung dalam blok. Milik game 0,5.",

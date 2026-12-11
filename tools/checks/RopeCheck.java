@@ -1,4 +1,8 @@
 import mchorse.bbs_mod.BBSSettings;
+import java.util.List;
+import mchorse.bbs_mod.modifiers.glint.GlintBlend;
+import mchorse.bbs_mod.modifiers.glint.GlintStyle;
+import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.rope.FishingHabitat;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -183,6 +187,13 @@ public final class RopeCheck
         }
 
         expect("the splashes of a wait are spread over its ticks", splashes > 35 && splashes < 90);
+
+        GlintTable glints = new GlintTable();
+
+        glints.contribute(GlintStyle.DEFAULT, List.of(), true, false);
+        glints.contribute(GlintStyle.DEFAULT, List.of("limb/head"), false, false);
+        expect("a rope takes the glints of the whole form", glints.onRope(false).size() == 1);
+        expect("a thread takes a default glint as light added", glints.onRope(true).layers().get(0).style().blend() == GlintBlend.SCREEN);
 
         expect("off before the lead", !on(maps, made, 10F));
         expect("on while it holds", on(maps, made, 20F) && on(maps, made, 39F));

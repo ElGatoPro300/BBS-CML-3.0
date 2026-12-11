@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "咬鉤聲音的 ID。留空則無聲。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "在釣線到達處繪製浮標。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "咬鉤將浮標向下拉多深（方塊）。",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "獨立的算繪圖層",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "浮標位於自己的圖層中，因此效果可以只作用於浮標而不作用於釣線，反之亦然。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "將浮標從釣線兩端移開（方塊）。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "在釣線離開形態處繪製浮標。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "浮標寬度（方塊）。遊戲中為 0.5。",

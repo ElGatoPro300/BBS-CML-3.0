@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Id звуку клювання. Порожньо — без звуку.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Малює поплавок там, куди йде волосінь.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Наскільки клювання затягує поплавок вниз, у блоках.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Власні шари відображення",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Поплавки мають власні шари, тож ефект може діяти на них, але не на волосінь, і навпаки.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Зсуває поплавки від кінців волосіні, у блоках.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Малює поплавок там, де волосінь виходить із форми.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Ширина поплавка в блоках. У грі 0,5.",

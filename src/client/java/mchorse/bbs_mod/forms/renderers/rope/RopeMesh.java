@@ -16,6 +16,7 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
+import net.minecraft.util.Identifier;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -37,6 +38,10 @@ final class RopeMesh
     /** The width of the game's lines in pixels, and the screen width from which it grows. */
     private static final float THREAD_PIXELS = 2.5F;
     private static final float THREAD_SCREEN = 1920F;
+    /** What a rope without a picture takes of one, for the glints that are laid on it. */
+    private static final Identifier WHITE = Identifier.ofVanilla("textures/misc/white.png");
+    /** The length of the picture a block of rope takes, as the flat forms do. */
+    private static final float UV_PER_BLOCK = 2F;
     /** Below this a rope is too faint to cast a shadow. */
     private static final float SHADOW_ALPHA = 0.5F;
 
@@ -67,16 +72,17 @@ final class RopeMesh
      * Draws the rope from the destination to the holder, both in the space the {@link Space} describes. A see-through rope
      * waits for the sorted pass of the see-through forms, and in the shadow pass of a shader pack a faint one casts none.
      */
-    static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space)
+    static void draw(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, RopePaint paint)
     {
-        float alpha = Math.max(settings.color() >>> 24, settings.color2() >>> 24) / 255F * settings.opacity() * (space.tint >>> 24) / 255F;
+        float opacity = paint.alpha(settings.opacity());
+        float alpha = Math.max(settings.color() >>> 24, settings.color2() >>> 24) / 255F * opacity * (space.tint >>> 24) / 255F;
 
         if (alpha <= 0F)
         {
             return;
         }
 
-        Runnable draw = () -> emit(settings, destination, holder, space);
+        Runnable draw = () -> emit(settings, destination, holder, space, paint, opacity);
 
         if (BBSRendering.isIrisShadowPass())
         {
@@ -108,7 +114,7 @@ final class RopeMesh
     }
 
     /** Builds the strip and draws it now. */
-    private static void emit(RopeSettings settings, Vector3f destination, Vector3f holder, Space space)
+    private static void emit(RopeSettings settings, Vector3f destination, Vector3f holder, Space space, RopePaint paint, float opacity)
     {
         double[] points = RopeGeometry.points(settings.curve(), holder.x - destination.x, holder.y - destination.y, holder.z - destination.z, settings.segments(), settings.extraSag());
 
@@ -118,20 +124,36 @@ final class RopeMesh
          */
         if (settings.style() == RopeStyle.THREAD && space.matrix == null && BBSRendering.isIrisShadowPass())
         {
-            line(settings, destination, points, space);
+            line(settings, destination, points, space, opacity);
+
+            return;
+        }
+
+        RopeStrip strip = new RopeStrip();
+
+        if (settings.style() == RopeStyle.THREAD)
+        {
+            thread(strip, settings, destination, points, space, opacity);
+        }
+        else
+        {
+            ribbon(strip, settings, destination, points, space, opacity);
+        }
+
+        if (paint.paints())
+        {
+            int white = MinecraftClient.getInstance().getTextureManager().getTexture(WHITE).getGlId();
+
+            paint.draw(strip, white, space.vertices(), space.endLight, opacity);
 
             return;
         }
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR_LIGHT);
 
-        if (settings.style() == RopeStyle.THREAD)
+        for (int i = 0; i < strip.size(); i++)
         {
-            thread(builder, settings, destination, points, space);
-        }
-        else
-        {
-            ribbon(builder, settings, destination, points, space);
+            vertex(builder, space, strip.x(i), strip.y(i), strip.z(i), strip.color(i), strip.light(i));
         }
 
         BuiltBuffer built = builder.endNullable();
@@ -171,10 +193,10 @@ final class RopeMesh
     }
 
     /** The thread drawn as the game draws the line of a rod, the thickness scaling its width. */
-    private static void line(RopeSettings settings, Vector3f from, double[] points, Space space)
+    private static void line(RopeSettings settings, Vector3f from, double[] points, Space space, float opacity)
     {
         int segments = points.length / 3 - 1;
-        int color = tinted(settings.color(), settings.opacity(), space.tint);
+        int color = tinted(settings.color(), opacity, space.tint);
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.LINE_STRIP, VertexFormats.LINES);
         Vector3f point = new Vector3f();
         Vector3f along = new Vector3f();
@@ -227,7 +249,7 @@ final class RopeMesh
         }
     }
 
-    private static void ribbon(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space)
+    private static void ribbon(RopeStrip strip, RopeSettings settings, Vector3f from, double[] points, Space space, float opacity)
     {
         int segments = points.length / 3 - 1;
         float width = settings.thickness();
@@ -238,33 +260,35 @@ final class RopeMesh
 
         for (int i = 0; i <= segments; i++)
         {
-            ribbonPair(builder, settings, from, points, space, i, segments, acrossX, acrossZ, width, 0);
+            ribbonPair(strip, settings, from, points, space, i, segments, acrossX, acrossZ, width, 0, opacity);
         }
 
         for (int i = segments; i >= 0; i--)
         {
-            ribbonPair(builder, settings, from, points, space, i, segments, acrossX, acrossZ, 0F, 1);
+            ribbonPair(strip, settings, from, points, space, i, segments, acrossX, acrossZ, 0F, 1, opacity);
         }
     }
 
-    private static void ribbonPair(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space, int i, int segments, float acrossX, float acrossZ, float rise, int dark)
+    private static void ribbonPair(RopeStrip strip, RopeSettings settings, Vector3f from, double[] points, Space space, int i, int segments, float acrossX, float acrossZ, float rise, int dark, float opacity)
     {
         float x = from.x + (float) points[i * 3];
         float y = from.y + (float) points[i * 3 + 1];
         float z = from.z + (float) points[i * 3 + 2];
         /* A piece takes the color of the vertex that closes it, which the way back reaches from the other side: the
          * colors of the second pass are shifted by one so both passes paint the same pieces, as in the game */
-        int color = tinted(i % 2 == dark ? settings.color2() : settings.color(), settings.opacity(), space.tint);
+        int color = tinted(i % 2 == dark ? settings.color2() : settings.color(), opacity, space.tint);
         int light = light(space, i / (float) segments);
+        float u = along(points, i);
+        float v = settings.thickness() * UV_PER_BLOCK;
 
-        vertex(builder, space, x - acrossX, y + rise, z + acrossZ, color, light);
-        vertex(builder, space, x + acrossX, y + settings.thickness() - rise, z - acrossZ, color, light);
+        strip.add(x - acrossX, y + rise, z + acrossZ, u, 0F, color, light);
+        strip.add(x + acrossX, y + settings.thickness() - rise, z - acrossZ, u, v, color, light);
     }
 
-    private static void thread(BufferBuilder builder, RopeSettings settings, Vector3f from, double[] points, Space space)
+    private static void thread(RopeStrip strip, RopeSettings settings, Vector3f from, double[] points, Space space, float opacity)
     {
         int segments = points.length / 3 - 1;
-        int color = tinted(settings.color(), settings.opacity(), space.tint);
+        int color = tinted(settings.color(), opacity, space.tint);
         /* A thread has no width in blocks: the thickness scales the width it has by default */
         float scale = settings.thickness() / RopeModifier.DEFAULT_THICKNESS;
         float pixel = space.fov > 0F ? threadSpread(space.fov) * scale : 0F;
@@ -306,9 +330,21 @@ final class RopeMesh
 
             int light = light(space, i / (float) segments);
 
-            vertex(builder, space, point.x + side.x, point.y + side.y, point.z + side.z, color, light);
-            vertex(builder, space, point.x - side.x, point.y - side.y, point.z - side.z, color, light);
+            float u = along(points, i);
+
+            strip.add(point.x + side.x, point.y + side.y, point.z + side.z, u, 0F, color, light);
+            strip.add(point.x - side.x, point.y - side.y, point.z - side.z, u, width * UV_PER_BLOCK, color, light);
         }
+    }
+
+    /** The place of a point on the picture of the rope: its distance from the start, straight from it. */
+    private static float along(double[] points, int i)
+    {
+        double x = points[i * 3];
+        double y = points[i * 3 + 1];
+        double z = points[i * 3 + 2];
+
+        return (float) Math.sqrt(x * x + y * y + z * z) * UV_PER_BLOCK;
     }
 
     private static void vertex(BufferBuilder builder, Space space, float x, float y, float z, int color, int light)

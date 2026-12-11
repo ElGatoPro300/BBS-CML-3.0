@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.rope.FishingHabitat;
 import mchorse.bbs_mod.modifiers.rope.FishingLineModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.ModifierAxisFields;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierChoiceStrip;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierRenderLayersSection;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -42,6 +43,10 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     private static final int HEADER = 18;
 
     private final UIToggle bobberOrigin;
+    private final UIToggle bobberOwnLayers;
+    /** The layers of the bobbers, mounted only when they have their own. */
+    private final UIModifierRenderLayersSection bobberLayers = new UIModifierRenderLayersSection(this::relayoutInspector);
+    private final UIElement bobberLayersSlot = UI.column();
     private final UIToggle bobberDestination;
     private final UITrackpad bobberSize;
     private final UITrackpad bobberX;
@@ -90,6 +95,9 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.bobberY = this.lineNumber("bobber_y", (line) -> line.bobberY, "bobber_offset");
         this.bobberZ = this.lineNumber("bobber_z", (line) -> line.bobberZ, "bobber_offset");
         ModifierAxisFields.tint(this.bobberX, this.bobberY, this.bobberZ);
+        this.bobberOwnLayers = new UIToggle(RopeLabels.own("bobber_own_layers"), (b) -> this.setOwnLayers(b.getValue()));
+        this.bobberOwnLayers.tooltip(RopeLabels.tip("bobber_own_layers"));
+
         this.bobberDip = this.lineNumber("bobber_dip", (line) -> line.bobberDip, "bobber_dip");
         this.bobberDip.limit(0D, 8D);
 
@@ -167,7 +175,9 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
             UI.labelRow(RopeLabels.own("bobber_size"), this.bobberSize),
             UI.labelRow(RopeLabels.own("bobber_offset"), UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.bobberX, this.bobberY, this.bobberZ)),
             UI.labelRow(RopeLabels.own("bobber_dip"), this.bobberDip),
-            UI.labelRow(RopeLabels.own("bobber_texture"), this.bobberTextureRow)
+            UI.labelRow(RopeLabels.own("bobber_texture"), this.bobberTextureRow),
+            this.bobberOwnLayers,
+            this.bobberLayersSlot
         ));
         this.addTypeControl(UIModifierSections.section(
             "rope.particles", RopeLabels.own("section_particles"), true,
@@ -248,6 +258,8 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.fillParticle(this.biteParticle, line);
         this.fillParticle(this.biteSecondary, line);
         this.fillSound(this.biteSound, line);
+        this.bobberOwnLayers.setValue(line.bobberOwnLayers.get());
+        this.showOwnLayers(line);
         this.fillSound(this.castSound, line);
         this.fillSound(this.reelSound, line);
         this.fillParticle(this.entryParticle, line);
@@ -256,6 +268,28 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
         this.lifeMode.setValue(FishingHabitat.of(this.read("life_mode", line.lifeMode), "").only() ? 0 : 1);
         this.fillParticle(this.popParticle, line);
         this.rebuildPlaces(line);
+    }
+
+    private void setOwnLayers(boolean own)
+    {
+        if (this.rope instanceof FishingLineModifier line)
+        {
+            line.bobberOwnLayers.set(own);
+            this.showOwnLayers(line);
+        }
+    }
+
+    private void showOwnLayers(FishingLineModifier line)
+    {
+        this.bobberLayersSlot.removeAll();
+
+        if (line.bobberOwnLayers.get())
+        {
+            this.bobberLayers.bindElement(line, line.bobberLayers, () -> List.of(line));
+            this.bobberLayersSlot.add(this.bobberLayers);
+        }
+
+        this.relayoutInspector();
     }
 
     private boolean readFlag(String param, boolean stored)

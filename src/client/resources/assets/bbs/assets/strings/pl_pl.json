@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Id dźwięku brania. Puste jest ciche.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Rysuje spławik tam, dokąd idzie żyłka.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Jak głęboko branie wciąga spławik, w blokach.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Własne warstwy renderowania",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Spławiki są we własnych warstwach, więc efekt może obejmować je, a nie żyłkę, lub odwrotnie.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Przesuwa spławiki względem końców żyłki, w blokach.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Rysuje spławik tam, gdzie żyłka wychodzi z formy.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Szerokość spławika w blokach. W grze 0,5.",

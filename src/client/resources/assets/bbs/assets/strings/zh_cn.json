@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "咬钩声音的 ID。留空则无声。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "在钓线到达处绘制浮标。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "咬钩将浮标向下拉多深（方块）。",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "独立的渲染层",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "浮标位于自己的层中，因此效果可以只作用于浮标而不作用于钓线，反之亦然。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "将浮标从钓线两端移开（方块）。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "在钓线离开形态处绘制浮标。",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "浮标宽度（方块）。游戏中为 0.5。",

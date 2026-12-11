@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Tutma səsinin ID-si. Boş olsa səssizdir.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "İpin getdiyi yerdə qaravul çəkir.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Tutmanın qaravulu nə qədər aşağı çəkdiyi (blok).",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Ayrı render qatları",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Qaravullar öz qatlarındadır, buna görə effekt ipə deyil onlara, yaxud əksinə təsir edə bilər.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Qaravulları ipin uclarından bloklarla sürüşdürür.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "İpin formadan çıxdığı yerdə qaravul çəkir.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Qaravulun bloklarla eni. Oyundakı 0,5-dir.",

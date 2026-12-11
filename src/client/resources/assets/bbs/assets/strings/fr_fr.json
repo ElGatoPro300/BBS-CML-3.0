@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Id du son de la touche. Vide : silence.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Dessine un bouchon là où va la ligne.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "De combien la touche tire le bouchon sous l'eau, en blocs.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Calques de rendu propres",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Les bouchons ont leurs propres calques, pour qu'un effet puisse les atteindre eux et pas le fil, ou l'inverse.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Déplace les bouchons par rapport aux bouts de la ligne, en blocs.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Dessine un bouchon là où la ligne quitte la forme.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Largeur du bouchon, en blocs. Celui du jeu fait 0,5.",

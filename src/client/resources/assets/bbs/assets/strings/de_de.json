@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Id des Bissgeräuschs. Leer bleibt still.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Zeichnet einen Schwimmer, wohin die Schnur führt.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Wie weit der Biss den Schwimmer untertaucht, in Blöcken.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Eigene Renderebenen",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Die Schwimmer liegen in eigenen Ebenen, sodass ein Effekt sie erreichen kann und die Schnur nicht, oder umgekehrt.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Verschiebt die Schwimmer von den Enden der Schnur, in Blöcken.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Zeichnet einen Schwimmer, wo die Schnur die Form verlässt.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Breite des Schwimmers in Blöcken. Der des Spiels ist 0,5.",

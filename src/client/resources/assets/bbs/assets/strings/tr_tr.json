@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Vurma sesinin kimliği. Boşsa sessiz.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Misinanın gittiği yere şamandıra çizer.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Vurmanın şamandırayı ne kadar aşağı çektiği (blok).",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Ayrı işleme katmanları",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Şamandıralar kendi katmanlarındadır; böylece bir efekt misinaya değil onlara, ya da tersine ulaşabilir.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Şamandıraları misinanın uçlarından blok olarak kaydırır.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Misinanın formdan çıktığı yere şamandıra çizer.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Şamandıranın blok cinsinden genişliği. Oyundaki 0,5'tir.",

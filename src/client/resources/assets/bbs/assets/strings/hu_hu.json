@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "A kapás hangjának azonosítója. Üresen néma.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Úszót rajzol oda, ahová a zsinór vezet.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Mennyire húzza le a kapás az úszót, blokkban.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Saját renderrétegek",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "Az úszók saját rétegekben vannak, így egy hatás elérheti őket a zsinór nélkül, vagy fordítva.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Eltolja az úszókat a zsinór végeitől, blokkban.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Úszót rajzol oda, ahol a zsinór elhagyja a formát.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Az úszó szélessége blokkban. A játéké 0,5.",

@@ -44,15 +44,16 @@ final class RopeBobber
      * @param dip   how far down the bite has it, in blocks
      * @return where the line is tied to the bobber
      */
-    static Vector3f draw(BobberSettings bobbers, Vector3f end, float dip, float opacity, int light, RopeMesh.Space space)
+    static Vector3f draw(BobberSettings bobbers, Vector3f end, float dip, float opacity, int light, RopeMesh.Space space, RopePaint paint)
     {
+        float faded = paint.alpha(opacity);
         Vector3f center = new Vector3f(end).add(bobbers.x(), bobbers.y() - dip, bobbers.z());
         float half = bobbers.size() / 2F;
-        float alpha = opacity * (space.tint() >>> 24) / 255F;
+        float alpha = faded * (space.tint() >>> 24) / 255F;
 
         if (half > 0F && alpha > 0F)
         {
-            Runnable draw = () -> emit(bobbers, center, half, alpha, light, space);
+            Runnable draw = () -> emit(bobbers, center, half, alpha, light, space, paint);
 
             if (BBSRendering.isIrisShadowPass() || !SoftFlatDraw.tryDefer(alpha, space.ui(), false, false, () -> distanceSq(center, space), draw))
             {
@@ -75,7 +76,7 @@ final class RopeBobber
         return view.transformPosition(new Vector3f(center)).lengthSquared();
     }
 
-    private static void emit(BobberSettings bobbers, Vector3f center, float half, float alpha, int light, RopeMesh.Space space)
+    private static void emit(BobberSettings bobbers, Vector3f center, float half, float alpha, int light, RopeMesh.Space space, RopePaint paint)
     {
         Vector3f right = new Vector3f(1F, 0F, 0F);
         Vector3f up = new Vector3f(0F, 1F, 0F);
@@ -94,6 +95,24 @@ final class RopeBobber
 
         int tint = space.tint();
         int color = Math.round(alpha * 255F) << 24 | tint & 0xFFFFFF;
+
+        if (paint.paints())
+        {
+            RopeStrip strip = new RopeStrip();
+
+            corner(strip, center, right, up, -1F, -1F, color, light);
+            corner(strip, center, right, up, 1F, -1F, color, light);
+            corner(strip, center, right, up, -1F, 1F, color, light);
+            corner(strip, center, right, up, 1F, 1F, color, light);
+
+            int texture = bobbers.texture() == null ? MinecraftClient.getInstance().getTextureManager().getTexture(GAME_TEXTURE).getGlId()
+                : BBSModClient.getTextures().getTexture(bobbers.texture()).id;
+
+            paint.draw(strip, texture, space.vertices(), light, alpha);
+
+            return;
+        }
+
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
 
         corner(builder, space, center, right, up, -1F, -1F, color, light);
@@ -138,6 +157,12 @@ final class RopeBobber
         {
             RenderSystem.disableBlend();
         }
+    }
+
+    private static void corner(RopeStrip strip, Vector3f center, Vector3f right, Vector3f up, float x, float y, int color, int light)
+    {
+        strip.add(center.x + right.x * x + up.x * y, center.y + right.y * x + up.y * y, center.z + right.z * x + up.z * y,
+            (x + 1F) / 2F, (1F - y) / 2F, color, light == 0 ? LightmapTextureManager.pack(0, 0) : light);
     }
 
     /** @param x -1 for the left edge, 1 for the right one; {@code y} the same for the bottom and the top */

@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "מזהה צליל הנשיכה. ריק הוא שקט.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "מצייר מצוף במקום שאליו החוט מגיע.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "כמה הנשיכה מושכת את המצוף למטה, בבלוקים.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "שכבות רינדור נפרדות",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "המצופים נמצאים בשכבות משלהם, כך שאפקט יכול להגיע אליהם ולא לחוט, או להפך.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "מזיז את המצופים מקצות החוט, בבלוקים.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "מצייר מצוף במקום שבו החוט יוצא מהצורה.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "רוחב המצוף בבלוקים. של המשחק הוא 0.5.",

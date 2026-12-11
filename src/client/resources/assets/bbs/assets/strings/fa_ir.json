@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "شناسه صدای نوک زدن. خالی بی‌صداست.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "جایی که نخ می‌رود شناور رسم می‌کند.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "نوک زدن شناور را چقدر پایین می‌کشد، بر حسب بلوک.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "لایه‌های رندر جداگانه",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "شناورها در لایه‌های خودشان هستند، پس یک جلوه می‌تواند فقط به آن‌ها برسد و نه به نخ، یا برعکس.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "شناورها را از دو سر نخ جابه‌جا می‌کند، بر حسب بلوک.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "جایی که نخ از فرم خارج می‌شود شناور رسم می‌کند.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "پهنای شناور بر حسب بلوک. مال بازی 0.5 است.",

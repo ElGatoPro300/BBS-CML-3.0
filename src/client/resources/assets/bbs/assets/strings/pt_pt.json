@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "Id do som da mordida. Vazio fica em silêncio.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "Desenha uma boia onde a linha chega.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "Quanto a mordida puxa a boia para baixo, em blocos.",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "Camadas de renderização próprias",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "As boias ficam em camadas próprias, para que um efeito possa alcançá-las e não a linha, ou o contrário.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "Move as boias em relação às pontas da linha, em blocos.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "Desenha uma boia onde a linha sai da forma.",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "Largura da boia, em blocos. A do jogo mede 0,5.",

@@ -2830,6 +2830,8 @@
     "bbs.ui.forms.editors.modifiers.rope.tip.bite_sound": "کانٹا پکڑنے کی آواز کی آئی ڈی۔ خالی ہو تو خاموش۔",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_destination": "جہاں ڈوری جاتی ہے وہاں فلوٹ بناتا ہے۔",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_dip": "پکڑنے سے فلوٹ کتنا نیچے کھنچتا ہے، بلاکس میں۔",
+    "bbs.ui.forms.editors.modifiers.rope.bobber_own_layers": "الگ رینڈر پرتیں",
+    "bbs.ui.forms.editors.modifiers.rope.tip.bobber_own_layers": "فلوٹ اپنی الگ پرتوں میں ہیں، اس لیے کوئی اثر ڈوری کو چھوڑ کر صرف ان تک پہنچ سکتا ہے، یا اس کے برعکس۔",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_offset": "فلوٹ کو ڈوری کے سروں سے بلاکس میں ہٹاتا ہے۔",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_origin": "جہاں ڈوری فارم سے نکلتی ہے وہاں فلوٹ بناتا ہے۔",
     "bbs.ui.forms.editors.modifiers.rope.tip.bobber_size": "فلوٹ کی چوڑائی بلاکس میں۔ گیم والا 0.5 ہے۔",

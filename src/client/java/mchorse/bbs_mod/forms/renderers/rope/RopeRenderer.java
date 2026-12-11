@@ -20,6 +20,7 @@ import mchorse.bbs_mod.modifiers.rope.RopeDestination;
 import mchorse.bbs_mod.modifiers.rope.RopeGrip;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
+import mchorse.bbs_mod.modifiers.rope.RopeStyle;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -102,11 +103,11 @@ public final class RopeRenderer
                 Matrix4f fromCamera = new Matrix4f(InverseView.getView()).invert().mul(RenderSystem.getModelViewMatrix()).mul(local);
                 List<Vector3f> holders = origins.stream().map((origin) -> fromCamera.transformPosition(origin, new Vector3f())).toList();
 
-                drawInWorld(entry.settings(), holders, fromCamera, context);
+                drawInWorld(form, entry, holders, fromCamera, context);
             }
             else
             {
-                drawInPreview(entry.settings(), origins, local, context);
+                drawInPreview(form, entry, origins, local, context);
             }
         }
     }
@@ -153,7 +154,7 @@ public final class RopeRenderer
         {
             for (RopeTable.Entry entry : table.entries())
             {
-                drawInWorld(entry.settings(), List.of(firstPersonHolder(entity, entry.settings(), camera, context)), local, context);
+                drawInWorld(form, entry, List.of(firstPersonHolder(entity, entry.settings(), camera, context)), local, context);
             }
         }
 
@@ -210,8 +211,9 @@ public final class RopeRenderer
     }
 
     /** @param holders where the ropes leave from, measured from the camera */
-    private static void drawInWorld(RopeSettings settings, List<Vector3f> holders, Matrix4f local, FormRenderingContext context)
+    private static void drawInWorld(Form form, RopeTable.Entry entry, List<Vector3f> holders, Matrix4f local, FormRenderingContext context)
     {
+        RopeSettings settings = entry.settings();
         ClientWorld world = MinecraftClient.getInstance().world;
         Vector3d camera = context.camera.position;
 
@@ -235,6 +237,8 @@ public final class RopeRenderer
 
         BobberSettings bobbers = settings.bobbers();
         Vector3f lineEnd = destination;
+        RopePaint paint = ropePaint(form, entry);
+        RopePaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
         /* The points are measured from the camera: this takes them to where the model view of now expects them */
         Matrix4f place = new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(InverseView.getView());
 
@@ -242,7 +246,7 @@ public final class RopeRenderer
         if (bobbers != null && bobbers.destination())
         {
             lineEnd = RopeBobber.draw(bobbers, destination, bobbers.dip(), settings.opacity(), endLight,
-                new RopeMesh.Space(null, place, context.camera.fov, endLight, endLight, context.color, false));
+                new RopeMesh.Space(null, place, context.camera.fov, endLight, endLight, context.color, false), bobberPaint);
         }
 
         for (Vector3f holder : holders)
@@ -250,11 +254,22 @@ public final class RopeRenderer
             int holderLight = entityHolder ? entityLight : light(world, holder, camera);
             RopeMesh.Space space = new RopeMesh.Space(null, place, context.camera.fov, holderLight, endLight, context.color, false);
             Vector3f lineStart = bobbers != null && bobbers.origin()
-                ? RopeBobber.draw(bobbers, holder, 0F, settings.opacity(), holderLight, space)
+                ? RopeBobber.draw(bobbers, holder, 0F, settings.opacity(), holderLight, space, bobberPaint)
                 : holder;
 
-            RopeMesh.draw(settings, lineEnd, lineStart, space);
+            RopeMesh.draw(settings, lineEnd, lineStart, space, paint);
         }
+    }
+
+    /** What the effects of the render layers of a rope paint it with. */
+    private static RopePaint ropePaint(Form form, RopeTable.Entry entry)
+    {
+        return RopePaint.of(form, entry.layers().included(), entry.settings().style() == RopeStyle.THREAD);
+    }
+
+    private static RopePaint bobberPaint(Form form, RopeTable.Entry entry, BobberSettings bobbers)
+    {
+        return RopePaint.of(form, bobbers.layers() == null ? entry.layers().included() : bobbers.layers(), false);
     }
 
     /** Where the rope goes, measured from the camera; {@code null} when it cannot be reached. */
@@ -382,8 +397,10 @@ public final class RopeRenderer
     }
 
     /** No world and no other replays: only a point can be reached, and it is measured from the form. */
-    private static void drawInPreview(RopeSettings settings, List<Vector3f> origins, Matrix4f local, FormRenderingContext context)
+    private static void drawInPreview(Form form, RopeTable.Entry entry, List<Vector3f> origins, Matrix4f local, FormRenderingContext context)
     {
+        RopeSettings settings = entry.settings();
+
         if (settings.destination() == RopeDestination.ENTITY)
         {
             return;
@@ -396,19 +413,21 @@ public final class RopeRenderer
 
         BobberSettings bobbers = settings.bobbers();
         Vector3f lineEnd = destination;
+        RopePaint paint = ropePaint(form, entry);
+        RopePaint bobberPaint = bobbers == null ? null : bobberPaint(form, entry, bobbers);
 
         if (bobbers != null && bobbers.destination())
         {
-            lineEnd = RopeBobber.draw(bobbers, destination, bobbers.dip(), settings.opacity(), light, space);
+            lineEnd = RopeBobber.draw(bobbers, destination, bobbers.dip(), settings.opacity(), light, space, bobberPaint);
         }
 
         for (Vector3f origin : origins)
         {
             Vector3f lineStart = bobbers != null && bobbers.origin()
-                ? RopeBobber.draw(bobbers, origin, 0F, settings.opacity(), light, space)
+                ? RopeBobber.draw(bobbers, origin, 0F, settings.opacity(), light, space, bobberPaint)
                 : origin;
 
-            RopeMesh.draw(settings, lineEnd, lineStart, space);
+            RopeMesh.draw(settings, lineEnd, lineStart, space, paint);
         }
     }
 
