@@ -206,6 +206,8 @@ public class UIScreen extends Screen implements IFileDropListener
 
         super.render(context, mouseX, mouseY, delta);
 
+        BBSModClient.getTextures().getModelPreviews().beginFrame();
+
         this.menu.context.setTransition(this.client.getRenderTickCounter().getTickDelta(false));
         this.menu.renderMenu(this.context, mouseX, mouseY);
         this.menu.context.render.executeRunnables();

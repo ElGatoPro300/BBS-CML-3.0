@@ -123,11 +123,10 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
         UIButton defaultCommands = new UIButton(UIKeys.UTILITY_EXECUTE_DEFAULT_COMMANDS, (b) -> this.executeDefaultCommands());
         UIButton clearModelCache = new UIButton(UIKeys.UTILITY_CLEAR_MODEL_CACHE, (b) ->
         {
-            int deleted = ModelDiskCache.clearAll();
+            int deleted = ModelDiskCache.clearAll() + BBSModClient.getTextures().getModelPreviews().clearDisk();
 
-            this.print("Cleared model disk cache (" + deleted + " files)");
+            this.print("Cleared model & form preview disk cache (" + deleted + " files)");
             BBSModClient.getModels().reload();
-            BBSModClient.getModels().preloadAllAsync();
             this.getContext().notifyInfo(UIKeys.UTILITY_CLEAR_MODEL_CACHE_DONE.format(deleted));
             this.close();
         });

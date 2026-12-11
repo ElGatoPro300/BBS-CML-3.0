@@ -270,6 +270,7 @@ public class BBSSettings {
 	public static ValueString editorCml2Migration;
 	public static ValueBoolean modelDiskCache;
 	public static ValueBoolean preloadModels;
+	public static ValueBoolean formPreviewCache;
 
 	public static ValueFloat recordingCountdown;
 	public static ValueBoolean recordingSwipeDamage;
@@ -893,6 +894,7 @@ public class BBSSettings {
 		editorCml2Migration = builder.getString("cml2_migration", "");
 		modelDiskCache = builder.getBoolean("model_disk_cache", true);
 		preloadModels = builder.getBoolean("preload_models", true);
+		formPreviewCache = builder.getBoolean("form_preview_cache", true);
 
 		builder.category("recording");
 		recordingCountdown = builder.getFloat("countdown", 1.5F, 0F, 30F);

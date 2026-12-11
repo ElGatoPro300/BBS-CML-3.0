@@ -393,7 +393,15 @@ public class UIFormCategory extends UIElement
                     Form form = forms.get(i);
 
                     context.batcher.clip(cx + 1, cy + 1, cellW - 2, cellH - 2, context);
-                    FormUtilsClient.renderUI(form, context, cx, cy, cx + cellW, cy + cellH);
+
+                    if (this.category instanceof UserFormCategory)
+                    {
+                        FormUtilsClient.renderUICached(form, context, cx, cy, cx + cellW, cy + cellH, false);
+                    }
+                    else
+                    {
+                        FormUtilsClient.renderUI(form, context, cx, cy, cx + cellW, cy + cellH);
+                    }
 
                     /* Overlay +N in 4th slot if overflow. Form UI (especially mobs) fills
                      * the depth buffer; clear it so badge box/text are not depth-rejected.
