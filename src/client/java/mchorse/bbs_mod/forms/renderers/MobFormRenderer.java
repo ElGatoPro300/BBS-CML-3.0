@@ -438,7 +438,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     @Override
     protected void render3D(FormRenderingContext context)
     {
-        CastRod.during(CastRod.hasLine(this.form, null), () ->
+        CastRod.during(CastRod.hasCastLine(this.form, null), () ->
         {
             if (context.modelRenderer)
             {

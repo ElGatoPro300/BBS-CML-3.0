@@ -7,13 +7,11 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifierFrameTables;
-import mchorse.bbs_mod.modifiers.rope.RopeGrip;
 import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.FishingRodItem;
 import net.minecraft.item.ItemStack;
 
 import java.util.List;
@@ -21,8 +19,8 @@ import java.util.Map;
 
 /**
  * Whether the rod being drawn has its line out. The game asks the player that holds it for its
- * bobber, which the ones of a film do not have: there it is the Fishing line of the form that says
- * so, and it is handed over here for the draw of the item. Render thread only.
+ * bobber, which the ones of a film do not have: there it is a Fishing line of the form with its
+ * cast rod on that says so, and it is handed over here for the draw of the item. Render thread only.
  */
 public final class CastRod
 {
@@ -34,7 +32,7 @@ public final class CastRod
     /** @return whether the item is a rod whose line is out of that hand */
     public static boolean of(Form form, ItemStack stack, RopeHand hand)
     {
-        return stack.getItem() instanceof FishingRodItem && hasLine(form, hand);
+        return FishingRods.is(stack) && hasCastLine(form, hand);
     }
 
     /**
@@ -51,7 +49,7 @@ public final class CastRod
         }
 
         /* As the game: the rod of the off hand is the cast one only without a rod in the main one */
-        boolean mainRod = holder.getMainHandStack().getItem() instanceof FishingRodItem;
+        boolean mainRod = FishingRods.is(holder.getMainHandStack());
 
         if (mainRod && stack == holder.getOffHandStack())
         {
@@ -76,7 +74,7 @@ public final class CastRod
                 IEntity entity = controller.getEntities().get(i);
 
                 if (replay.enabled.get() && replay.fp.get() && id != null && id == holder.getId() && entity != null
-                    && hasLine(entity.getForm(), mainRod ? RopeHand.MAIN : RopeHand.OFF))
+                    && hasCastLine(entity.getForm(), mainRod ? RopeHand.MAIN : RopeHand.OFF))
                 {
                     return true;
                 }
@@ -88,9 +86,9 @@ public final class CastRod
 
     /**
      * @param hand the hand the line has to be of, {@code null} for any
-     * @return whether the form, or a part of it, has a fishing line on
+     * @return whether the form, or a part of it, has a fishing line on that casts its rod
      */
-    public static boolean hasLine(Form form, RopeHand hand)
+    public static boolean hasCastLine(Form form, RopeHand hand)
     {
         if (form == null || !form.visible.get())
         {
@@ -103,7 +101,7 @@ public final class CastRod
         {
             for (RopeTable.Entry entry : table.entries())
             {
-                if (entry.settings().grip() == RopeGrip.ROD && (hand == null || entry.settings().hand() == hand))
+                if (entry.settings().castRod() && (hand == null || entry.settings().hand() == hand))
                 {
                     return true;
                 }
@@ -112,7 +110,7 @@ public final class CastRod
 
         for (BodyPart part : form.parts.getAllTyped())
         {
-            if (hasLine(part.getForm(), hand))
+            if (hasCastLine(part.getForm(), hand))
             {
                 return true;
             }

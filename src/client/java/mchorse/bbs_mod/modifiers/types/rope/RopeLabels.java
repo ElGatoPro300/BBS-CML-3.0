@@ -37,7 +37,7 @@ final class RopeLabels
             case "point_x", "point_y", "point_z" -> L10n.lang(POSITION + id.substring(id.length() - 1));
             case "style", "segments", "sag", "hand", "origin_anchor", "destination_mode", "destination_replay", "destination_member", "destination_anchor", "destination_hand",
                 "origin_x", "origin_y", "origin_z", "offset_x", "offset_y", "offset_z",
-                "bobber_origin", "bobber_destination", "bobber_size", "bobber_x", "bobber_y", "bobber_z", "bobber_texture", "bobber_dip", "particle_state", "particle_seed", "splash_chance", "splash_near",
+                "cast_rod", "bobber_origin", "bobber_destination", "bobber_size", "bobber_x", "bobber_y", "bobber_z", "bobber_texture", "bobber_dip", "particle_state", "particle_seed", "splash_chance", "splash_near",
                 "splash_far", "wake_random", "wake_direction", "wake_distance", "wake_wiggle", "bite_sound",
                 "waiting_particle", "waiting_arguments", "waiting_secondary", "waiting_secondary_arguments",
                 "approaching_particle", "approaching_arguments", "approaching_secondary", "approaching_secondary_arguments",

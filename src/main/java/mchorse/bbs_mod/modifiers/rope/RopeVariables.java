@@ -64,6 +64,7 @@ public final class RopeVariables
     {
         List<ExposedVariable> variables = new ArrayList<>(of(defaults));
 
+        variables.add(variable("cast_rod", ValueType.BOOL, 0D, PREFIX + "cast_rod", "cast_rod"));
         variables.add(variable("bobber_origin", ValueType.BOOL, 0D, PREFIX + "bobber_origin", "bobber_origin"));
         variables.add(variable("bobber_destination", ValueType.BOOL, 1D, PREFIX + "bobber_destination", "bobber_destination"));
         variables.add(variable("bobber_size", ValueType.FLOAT, FishingLineModifier.DEFAULT_BOBBER_SIZE, PREFIX + "bobber_size", "bobber_size"));

@@ -42,6 +42,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
 {
     private static final int HEADER = 18;
 
+    private final UIToggle castRod;
     private final UIToggle bobberOrigin;
     private final UIToggle bobberOwnLayers;
     /** The layers of the bobbers, mounted only when they have their own. */
@@ -87,6 +88,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
     {
         super(false);
 
+        this.castRod = this.flag("cast_rod", (line, v) -> line.castRod.set(v));
         this.bobberOrigin = this.flag("bobber_origin", (line, v) -> line.bobberOrigin.set(v));
         this.bobberDestination = this.flag("bobber_destination", (line, v) -> line.bobberDestination.set(v));
         this.bobberSize = this.lineNumber("bobber_size", (line) -> line.bobberSize, "bobber_size");
@@ -170,6 +172,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
 
         this.addTypeControl(UIModifierSections.section(
             "rope.bobbers", RopeLabels.own("section_bobbers"), true,
+            this.castRod,
             this.bobberDestination,
             this.bobberOrigin,
             UI.labelRow(RopeLabels.own("bobber_size"), this.bobberSize),
@@ -235,6 +238,7 @@ public class UIFishingLineModifierPanel extends UIRopeModifierPanel
             return;
         }
 
+        this.castRod.setValue(this.readFlag("cast_rod", line.castRod.get()));
         this.bobberOrigin.setValue(this.readFlag("bobber_origin", line.bobberOrigin.get()));
         this.bobberDestination.setValue(this.readFlag("bobber_destination", line.bobberDestination.get()));
         this.bobberSize.setValue(this.read("bobber_size", line.bobberSize));

@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.renderer.item.CastRod;
+import mchorse.bbs_mod.client.renderer.item.FishingRods;
 
 import net.minecraft.client.item.ModelPredicateProvider;
 import net.minecraft.client.item.ModelPredicateProviderRegistry;
-import net.minecraft.item.FishingRodItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 
@@ -20,7 +20,7 @@ public class CastRodPredicateMixin
     @ModifyReturnValue(method = "get", at = @At("RETURN"))
     private static ModelPredicateProvider bbs$castRod(ModelPredicateProvider original, ItemStack stack, Identifier id)
     {
-        if (original == null || !(stack.getItem() instanceof FishingRodItem) || !id.getPath().equals("cast"))
+        if (original == null || !FishingRods.is(stack) || !id.getPath().equals("cast"))
         {
             return original;
         }

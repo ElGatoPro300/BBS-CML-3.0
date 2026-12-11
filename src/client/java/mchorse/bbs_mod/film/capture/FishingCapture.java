@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.capture;
 
+import mchorse.bbs_mod.client.renderer.item.FishingRods;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -17,7 +18,6 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.projectile.FishingBobberEntity;
-import net.minecraft.item.Items;
 import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
 import net.minecraft.particle.ParticleType;
 import net.minecraft.particle.ParticleTypes;
@@ -254,7 +254,7 @@ final class FishingCapture
 
     private void write(Line line, PlayerEntity player, FishingBobberEntity bobber, Wake wake, Replay caught, ClientWorld world, int tick)
     {
-        boolean main = player.getMainHandStack().isOf(Items.FISHING_ROD);
+        boolean main = FishingRods.is(player.getMainHandStack());
         RopeDestination destination = caught == null ? RopeDestination.POINT : RopeDestination.ENTITY;
         String uid = caught == null ? "" : caught.ensureUid();
         FishState state;

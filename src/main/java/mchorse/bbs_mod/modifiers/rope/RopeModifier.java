@@ -172,6 +172,12 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
         return RopeGrip.LEAD;
     }
 
+    /** Whether a rod of that hand is drawn cast at the tick of the evaluation. */
+    protected boolean castsRod(ModifierEnv env)
+    {
+        return false;
+    }
+
     /** The bobbers at the tick of the evaluation; {@code null} for a type that has none. */
     protected BobberSettings bobbers(ModifierEnv env)
     {
@@ -197,6 +203,7 @@ public abstract class RopeModifier extends Modifier implements IRopeModifier
 
         return new RopeSettings(
             this.grip(),
+            this.castsRod(env),
             this.bobbers(env),
             this.particles(env),
             curve,

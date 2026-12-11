@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
+import mchorse.bbs_mod.client.renderer.item.FishingRods;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
@@ -29,7 +30,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.FishingRodItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.RotationAxis;
@@ -260,7 +260,7 @@ final class RopeAnchors
 
         ItemStack rod = entity.getEquipmentStack(hand == RopeHand.MAIN ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
 
-        if (!(rod.getItem() instanceof FishingRodItem))
+        if (!FishingRods.is(rod))
         {
             return null;
         }

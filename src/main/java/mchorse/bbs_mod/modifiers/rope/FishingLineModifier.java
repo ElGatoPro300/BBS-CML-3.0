@@ -31,6 +31,8 @@ public class FishingLineModifier extends RopeModifier
     private static final String GAME_CAST_SOUND = "minecraft:entity.fishing_bobber.throw";
     private static final String GAME_REEL_SOUND = "minecraft:entity.fishing_bobber.retrieve";
 
+    /** Keyed: whether the rod of the hand of the line takes its cast model. */
+    public final ValueBoolean castRod = new ValueBoolean("cast_rod", false);
     public final ValueBoolean bobberOrigin = new ValueBoolean("bobber_origin", false);
     public final ValueBoolean bobberDestination = new ValueBoolean("bobber_destination", true);
     public final ValueFloat bobberSize = new ValueFloat("bobber_size", DEFAULT_BOBBER_SIZE, 0F, 16F);
@@ -88,6 +90,7 @@ public class FishingLineModifier extends RopeModifier
     {
         super(RopeCurve.FISHING, RopeStyle.THREAD, new float[] {0F, 0F, 0F}, new float[] {0F, 0F, 0F});
 
+        this.add(this.castRod);
         this.add(this.bobberOrigin);
         this.add(this.bobberDestination);
         this.add(this.bobberSize);
@@ -143,6 +146,12 @@ public class FishingLineModifier extends RopeModifier
     protected RopeGrip grip()
     {
         return RopeGrip.ROD;
+    }
+
+    @Override
+    protected boolean castsRod(ModifierEnv env)
+    {
+        return this.keyedFlag(env, "cast_rod", this.castRod.get());
     }
 
     @Override

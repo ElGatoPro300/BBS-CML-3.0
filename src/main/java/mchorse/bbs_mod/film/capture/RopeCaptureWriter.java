@@ -126,6 +126,7 @@ public final class RopeCaptureWriter
         line.destinationMode.set((float) RopeDestination.POINT.ordinal());
         line.wakeRandom.set(false);
         line.wakeWiggle.set(0F);
+        line.castRod.set(true);
 
         line.configureForForm(form);
         form.modifiers.addModifier(line);

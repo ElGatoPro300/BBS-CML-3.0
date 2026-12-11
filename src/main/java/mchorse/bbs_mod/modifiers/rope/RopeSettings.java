@@ -4,6 +4,7 @@ package mchorse.bbs_mod.modifiers.rope;
  * One rope modifier as it is at a tick, with every keyed parameter resolved. The renderer reads
  * only this: it never reads the modifier.
  *
+ * @param castRod      whether the rod the rope comes out of is drawn with its line out
  * @param bobbers      {@code null} for the ropes that have none
  * @param particles    {@code null} for the ropes that have none
  * @param color        packed ARGB of the rope, its first alternating color for a ribbon
@@ -18,6 +19,7 @@ package mchorse.bbs_mod.modifiers.rope;
  */
 public record RopeSettings(
     RopeGrip grip,
+    boolean castRod,
     BobberSettings bobbers,
     FishingParticles particles,
     RopeCurve curve,
