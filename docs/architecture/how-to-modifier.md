@@ -340,6 +340,18 @@ When wiring tracks, respect the architecture doc:
   * Editing a value from the inspector with the group folded writes the child
     key at the playhead (created on demand; Ctrl+click seeds the interpolated
     value at that tick). Nothing is written just by folding or unfolding.
+* **What the side panel shows for a selected key.** With the group unfolded, a
+  key of a child track (a member of `getDopeTrackParams()`) shows **only the
+  editor of that key**; the full panel of the modifier is for the `enabled` key
+  and for a folded group. The setting `modifiers.parent_inspector_on_tracks`
+  (off by default) adds the full panel under the key editor for every child
+  track of every modifier, so a new type needs nothing for it, but its panel
+  has to hold a control for each of its `getDopeTrackParams()`. Tracks that
+  are not parameters (masks, scopes, targets, replay, pose, texture and block
+  tracks) are always editor-only, whatever the setting. Whether a group starts
+  folded is decided in one place, `ModifierKeyframeSheetBuilder.foldedByDefault`
+  (unfolded for types with pose, texture or action tracks): the rows and the
+  side panel both read it, so never test the fold state with another default.
 
 UI-only work does not change domain `evaluate()` semantics.
 
@@ -788,6 +800,7 @@ A type whose sheet needs something the generic loop cannot give (the Action Over
 | 2026-10-22 | Checklist: dope track params must exclude the package row "enabled" |
 | 2026-10-22 | `ModifierTypeContractCheck` (`tools/check_modifier_type_contract.py`) walks every built-in type (`BuiltInModifierTypes`); contract item 8 and the `getDopeTrackParams` javadoc warn about the package row |
 | 2026-10-22 | Envelope: a type honours it or hides the control (plan E0 / E1) |
+| 2026-12-11 | Side panel of a selected child key: editor only by default, `modifiers.parent_inspector_on_tracks` adds the full panel; one default fold for rows and panel (`foldedByDefault`) |
 | 2026-10-22 | Rule value field adapted to the type of the target; enum options need labels |
 | 2026-10-22 | Plan R0 / R1: Variables rules per copy on the Replay entity channels (audit of the Replay-scope paths in the Trail blueprint) |
 | 2026-10-22 | Values that reach a copy by two routes (draw and bake) and the table of the Replay targets |
