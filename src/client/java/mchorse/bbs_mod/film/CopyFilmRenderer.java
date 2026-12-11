@@ -229,6 +229,8 @@ public final class CopyFilmRenderer
 
         /* The items the copy holds, and how they animate (use, swing), are the ones of its own time, not of the form that is drawn now */
         replay.keyframes.applyHeld(whole, entity);
+        /* And its age is the one the entity had then: the update of a film leaves it one past the tick */
+        entity.setAge(whole + 1);
 
         Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
 

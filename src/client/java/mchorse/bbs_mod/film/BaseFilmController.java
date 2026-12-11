@@ -401,6 +401,8 @@ public abstract class BaseFilmController
 
     protected void updateEntityAndForm(IEntity entity, int tick)
     {
+        /* The age is the clock of the procedural animations: it follows the timeline, so it is never held */
+        entity.setAge(tick);
         entity.update();
 
         if (entity.getForm() != null)
