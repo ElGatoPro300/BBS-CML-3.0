@@ -223,6 +223,11 @@ public final class ReplayChannelSheetBuilder
             flushForm(sheets, formSheets, lastForm, category, replay, poseTabs, poseTabMetas);
         }
 
+        if (all || category == UIReplaysEditor.ReplayCategory.MODEL)
+        {
+            sheets.addAll(GroupSheets.shadowSheets(replay));
+        }
+
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
         return new Result(sheets, poseTabs, poseTabMetas);

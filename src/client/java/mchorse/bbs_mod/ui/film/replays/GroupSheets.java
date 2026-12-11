@@ -67,9 +67,19 @@ final class GroupSheets
             }
         }
 
+        sheets.addAll(shadowSheets(group));
+
+        return sheets;
+    }
+
+    /** The shadow tracks, which a group and a replay with a form share. */
+    static List<UIKeyframeSheet> shadowSheets(Replay replay)
+    {
+        List<UIKeyframeSheet> sheets = new ArrayList<>();
+
         for (String shadowKey : GroupCombine.SHADOW_CHANNELS)
         {
-            BaseValue value = group.keyframes.get(shadowKey);
+            BaseValue value = replay.keyframes.get(shadowKey);
 
             if (value instanceof KeyframeChannel<?> channel)
             {
