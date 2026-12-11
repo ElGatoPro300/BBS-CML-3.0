@@ -13,6 +13,7 @@ import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -90,7 +91,7 @@ final class TexturePoseSnapshots
      * body parts, and how the bones of its models are posed; empty when it cannot be told, which is the case of the passes the
      * sampling itself makes
      */
-    Pose layout(Form root, PoseSnapshot snapshot)
+    Pose layout(Form root, PoseSnapshot snapshot, MobGeometries mobs)
     {
         if (this.sampling)
         {
@@ -106,7 +107,7 @@ final class TexturePoseSnapshots
 
         if (layout == null)
         {
-            layout = this.sample(root, replay, snapshot.tick());
+            layout = this.sample(root, replay, snapshot.tick(), mobs);
             this.layouts.put(key, layout);
         }
 
@@ -136,7 +137,7 @@ final class TexturePoseSnapshots
         }
     }
 
-    private Pose sample(Form root, Replay replay, float tick)
+    private Pose sample(Form root, Replay replay, float tick, MobGeometries mobs)
     {
         Form top = root;
 
@@ -167,7 +168,7 @@ final class TexturePoseSnapshots
 
             if (owner != null)
             {
-                place(layout, bones, matrices, root, "", own[1], owner.invert());
+                place(layout, bones, matrices, root, "", own[1], owner.invert(), mobs);
             }
 
             return new Pose(layout, bones);
@@ -227,7 +228,7 @@ final class TexturePoseSnapshots
         return form instanceof ModelForm ? space.rotateY((float) Math.PI) : space;
     }
 
-    private static void place(Map<String, Matrix4f> layout, Map<String, Map<String, Matrix4f>> bones, MatrixCache matrices, Form form, String chain, String path, Matrix4f toOwner)
+    private static void place(Map<String, Matrix4f> layout, Map<String, Map<String, Matrix4f>> bones, MatrixCache matrices, Form form, String chain, String path, Matrix4f toOwner, MobGeometries mobs)
     {
         Matrix4f space = space(matrices, form, path);
 
@@ -238,9 +239,9 @@ final class TexturePoseSnapshots
 
         layout.put(chain, new Matrix4f(toOwner).mul(space));
 
-        if (form instanceof ModelForm model)
+        if (form instanceof ModelForm || form instanceof MobForm)
         {
-            Map<String, Matrix4f> moves = moves(matrices, model, path, space);
+            Map<String, Matrix4f> moves = moves(matrices, form, path, space, mobs);
 
             if (!moves.isEmpty())
             {
@@ -259,7 +260,7 @@ final class TexturePoseSnapshots
         {
             if (part.getForm() != null)
             {
-                place(layout, bones, matrices, part.getForm(), LimbTarget.childPrefix(chain, part.getUid()), StringUtils.combinePaths(path, String.valueOf(i)), toOwner);
+                place(layout, bones, matrices, part.getForm(), LimbTarget.childPrefix(chain, part.getUid()), StringUtils.combinePaths(path, String.valueOf(i)), toOwner, mobs);
             }
 
             i += 1;
@@ -270,12 +271,20 @@ final class TexturePoseSnapshots
      * What each bone of a model of cubes or of a BOBJ has moved from its rest frame by the pose the matrices were taken with, in
      * the model space of the form: the bone as it is posed, taken back through the space of the form, over the bone at rest.
      */
-    private static Map<String, Matrix4f> moves(MatrixCache matrices, ModelForm form, String path, Matrix4f space)
+    private static Map<String, Matrix4f> moves(MatrixCache matrices, Form form, String path, Matrix4f space, MobGeometries mobs)
     {
-        ModelInstance instance = BBSModClient.getModels().getModel(form.model.get());
+        ModelInstance instance = form instanceof ModelForm modelForm ? BBSModClient.getModels().getModel(modelForm.model.get()) : null;
         List<String> names = new ArrayList<>();
+        Map<String, Matrix4f> rest = Map.of();
 
-        if (instance != null && instance.model instanceof Model cubic)
+        if (form instanceof MobForm mob)
+        {
+            /* The parts of a mob: where each stood when its faces were taken, and the ones the pose of the form moves */
+            mobs.of(mob);
+            rest = mobs.frames(mob);
+            names.addAll(rest.keySet());
+        }
+        else if (instance != null && instance.model instanceof Model cubic)
         {
             for (ModelGroup group : cubic.getAllGroups())
             {
@@ -294,7 +303,11 @@ final class TexturePoseSnapshots
             return Map.of();
         }
 
-        Map<String, Matrix4f> rest = ModelBindingGeometry.restBones(instance);
+        if (instance != null)
+        {
+            rest = ModelBindingGeometry.restBones(instance);
+        }
+
         Matrix4f back = new Matrix4f(space).invert();
         Map<String, Matrix4f> moves = new HashMap<>();
 

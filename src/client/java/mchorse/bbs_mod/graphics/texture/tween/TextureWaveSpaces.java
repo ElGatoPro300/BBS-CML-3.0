@@ -135,7 +135,7 @@ final class TextureWaveSpaces
 
         if (snapshot != null && root != null)
         {
-            TexturePoseSnapshots.Pose pose = this.poses.layout(root, snapshot);
+            TexturePoseSnapshots.Pose pose = this.poses.layout(root, snapshot, this.mobs);
 
             layout.putAll(pose.spaces());
             moves = pose.bones();
@@ -211,7 +211,14 @@ final class TextureWaveSpaces
 
                 if (geometry != null)
                 {
-                    placed.add(new Placed(target, MobGeometries.idOf(mob), geometry, toOwner, null, null));
+                    Map<String, Matrix4f> bones = moves.get(target.chain());
+
+                    if (bones != null)
+                    {
+                        geometry = this.posed.computeIfAbsent(new PosedKey(geometry, bones), (k) -> ModelBindingGeometry.posed(k.geometry(), k.bones()));
+                    }
+
+                    placed.add(new Placed(target, MobGeometries.idOf(mob), geometry, toOwner, null, bones));
                 }
             }
             else if (toOwner != null && target.material().isEmpty())
