@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "ویرایش",
     "bbs.ui.forms.list.search": "جستجو...",
     "bbs.ui.forms.list.tab.favorites": "مورد علاقه",
+    "bbs.ui.forms.list.toggle_category_order_lock": "قفل/باز کردن ترتیب دسته‌ها",
     "bbs.ui.general.browse_folder": "انتخاب پوشه",
     "bbs.ui.generic_keyframes.anchor.follow_track": "دنبال کردن مسیر موقعیت",
     "bbs.ui.generic_keyframes.anchor.grab": "گرفتن",

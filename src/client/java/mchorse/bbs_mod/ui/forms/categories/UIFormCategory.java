@@ -27,6 +27,7 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.UIFormList;
+import mchorse.bbs_mod.ui.forms.library.FormCategoryDragController;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
@@ -267,6 +268,14 @@ public class UIFormCategory extends UIElement
                 }
             }
 
+            if (context.mouseButton == 0 && this.list.isCategoryOrderUnlocked() && FormCategoryDragController.isMovable(this))
+            {
+                /* Unlocked order: the gesture decides between a click and a drag on release */
+                this.list.categoryDrag.arm(context, this);
+
+                return true;
+            }
+
             if (context.mouseButton == 0)
             {
                 if (this.section != null)
@@ -420,6 +429,15 @@ public class UIFormCategory extends UIElement
                     context.batcher.unclip(context);
                 }
             }
+        }
+
+        int insertion = this.list.categoryDrag.getInsertion(this);
+
+        if (insertion != 0)
+        {
+            int lineX = insertion < 0 ? this.area.x - 2 : this.area.ex() + 1;
+
+            context.batcher.box(lineX, this.area.y, lineX + 2, this.area.ey(), BBSSettings.primaryColor(Colors.A100));
         }
 
         if (this.list.drag.isTarget(this))

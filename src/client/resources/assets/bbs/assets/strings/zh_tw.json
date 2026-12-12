@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "編輯",
     "bbs.ui.forms.list.search": "搜索...",
     "bbs.ui.forms.list.tab.favorites": "收藏夾",
+    "bbs.ui.forms.list.toggle_category_order_lock": "鎖定/解鎖類別訂單",
     "bbs.ui.general.browse_folder": "選擇資料夾",
     "bbs.ui.generic_keyframes.anchor.follow_track": "跟隨位置軌道",
     "bbs.ui.generic_keyframes.anchor.grab": "抓取",

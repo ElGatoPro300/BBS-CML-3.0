@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "Editar",
     "bbs.ui.forms.list.search": "Pesquisar...",
     "bbs.ui.forms.list.tab.favorites": "Favoritos",
+    "bbs.ui.forms.list.toggle_category_order_lock": "Bloquear/desbloquear ordem de categoria",
     "bbs.ui.general.browse_folder": "Escolher pasta",
     "bbs.ui.generic_keyframes.anchor.follow_track": "Seguir trilha de posição",
     "bbs.ui.generic_keyframes.anchor.grab": "Segurar",

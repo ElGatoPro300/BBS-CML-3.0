@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "ערוך",
     "bbs.ui.forms.list.search": "חפש...",
     "bbs.ui.forms.list.tab.favorites": "מועדפים",
+    "bbs.ui.forms.list.toggle_category_order_lock": "נעילה/ביטול נעילה של סדר הקטגוריות",
     "bbs.ui.general.browse_folder": "בחירת תיקייה",
     "bbs.ui.generic_keyframes.anchor.follow_track": "מעקב אחר רצועת המיקום",
     "bbs.ui.generic_keyframes.anchor.grab": "אחיזה",

@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "Редагувати",
     "bbs.ui.forms.list.search": "Шукати...",
     "bbs.ui.forms.list.tab.favorites": "Вибране",
+    "bbs.ui.forms.list.toggle_category_order_lock": "Блокування/розблокування порядку категорій",
     "bbs.ui.general.browse_folder": "Вибрати теку",
     "bbs.ui.generic_keyframes.anchor.follow_track": "Слідувати доріжці позиції",
     "bbs.ui.generic_keyframes.anchor.grab": "Взяти",

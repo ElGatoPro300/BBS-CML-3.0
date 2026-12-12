@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "Редактировать",
     "bbs.ui.forms.list.search": "Поиск...",
     "bbs.ui.forms.list.tab.favorites": "Избранное",
+    "bbs.ui.forms.list.toggle_category_order_lock": "Заблокировать/разблокировать порядок категорий",
     "bbs.ui.general.browse_folder": "Выбрать папку",
     "bbs.ui.generic_keyframes.anchor.follow_track": "Следовать дорожке позиции",
     "bbs.ui.generic_keyframes.anchor.grab": "Взять",

@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "ترمیم کریں",
     "bbs.ui.forms.list.search": "تلاش...",
     "bbs.ui.forms.list.tab.favorites": "پسندیدہ",
+    "bbs.ui.forms.list.toggle_category_order_lock": "لاک/انلاک زمرہ آرڈر",
     "bbs.ui.general.browse_folder": "فولڈر منتخب کریں",
     "bbs.ui.generic_keyframes.anchor.follow_track": "مقام کے ٹریک کی پیروی کریں",
     "bbs.ui.generic_keyframes.anchor.grab": "پکڑیں",

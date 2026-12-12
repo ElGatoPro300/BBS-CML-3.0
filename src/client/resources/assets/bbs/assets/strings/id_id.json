@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "Edit",
     "bbs.ui.forms.list.search": "Cari...",
     "bbs.ui.forms.list.tab.favorites": "Favorit",
+    "bbs.ui.forms.list.toggle_category_order_lock": "Kunci/buka kunci pesanan kategori",
     "bbs.ui.general.browse_folder": "Pilih folder",
     "bbs.ui.generic_keyframes.anchor.follow_track": "Ikuti trek posisi",
     "bbs.ui.generic_keyframes.anchor.grab": "Pegang",

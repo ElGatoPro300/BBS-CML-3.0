@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "تحرير",
     "bbs.ui.forms.list.search": "بحث...",
     "bbs.ui.forms.list.tab.favorites": "المفضلة",
+    "bbs.ui.forms.list.toggle_category_order_lock": "قفل/فتح ترتيب الفئة",
     "bbs.ui.general.browse_folder": "اختيار مجلد",
     "bbs.ui.generic_keyframes.anchor.follow_track": "اتباع مسار الموضع",
     "bbs.ui.generic_keyframes.anchor.grab": "إمساك",

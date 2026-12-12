@@ -1849,6 +1849,7 @@ public class UIKeys
     public static final IKey FORMS_LIST_CONTEXT_FOCUS = L10n.lang("bbs.ui.forms.list.context.focus");
     public static final IKey FORMS_LIST_EDIT = L10n.lang("bbs.ui.forms.list.edit");
     public static final IKey FORMS_LIST_SEARCH = L10n.lang("bbs.ui.forms.list.search");
+    public static final IKey FORMS_LIST_TOGGLE_CATEGORY_ORDER_LOCK = L10n.lang("bbs.ui.forms.list.toggle_category_order_lock");
     public static final IKey FORMS_SHARED_NOTIFICATION = L10n.lang("bbs.ui.forms.categories.shared-notification");
     public static final IKey GENERAL_ADD = L10n.lang("bbs.ui.add");
     public static final IKey GENERAL_CLOSE = L10n.lang("bbs.ui.close");

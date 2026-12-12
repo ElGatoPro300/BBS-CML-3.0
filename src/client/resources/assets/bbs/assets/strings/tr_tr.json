@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "Düzenle",
     "bbs.ui.forms.list.search": "Ara...",
     "bbs.ui.forms.list.tab.favorites": "Favoriler",
+    "bbs.ui.forms.list.toggle_category_order_lock": "Kategori sırasını kilitleme/kilit açma",
     "bbs.ui.general.browse_folder": "Klasör seç",
     "bbs.ui.generic_keyframes.anchor.follow_track": "Konum izini takip et",
     "bbs.ui.generic_keyframes.anchor.grab": "Tut",

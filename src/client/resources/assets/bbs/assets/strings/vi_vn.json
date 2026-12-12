@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "Chỉnh sửa",
     "bbs.ui.forms.list.search": "Tìm kiếm...",
     "bbs.ui.forms.list.tab.favorites": "Yêu thích",
+    "bbs.ui.forms.list.toggle_category_order_lock": "Thứ tự danh mục khóa/mở khóa",
     "bbs.ui.general.browse_folder": "Chọn thư mục",
     "bbs.ui.generic_keyframes.anchor.follow_track": "Theo rãnh vị trí",
     "bbs.ui.generic_keyframes.anchor.grab": "Cầm",

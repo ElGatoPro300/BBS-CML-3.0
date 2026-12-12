@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "编辑",
     "bbs.ui.forms.list.search": "搜索...",
     "bbs.ui.forms.list.tab.favorites": "收藏",
+    "bbs.ui.forms.list.toggle_category_order_lock": "锁定/解锁类别顺序",
     "bbs.ui.general.browse_folder": "选择文件夹",
     "bbs.ui.generic_keyframes.anchor.follow_track": "跟随位置轨道",
     "bbs.ui.generic_keyframes.anchor.grab": "抓取",

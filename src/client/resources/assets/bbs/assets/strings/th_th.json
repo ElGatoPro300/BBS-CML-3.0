@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "แก้ไข",
     "bbs.ui.forms.list.search": "ค้นหา...",
     "bbs.ui.forms.list.tab.favorites": "รายการโปรด",
+    "bbs.ui.forms.list.toggle_category_order_lock": "ล็อค/ปลดล็อคลำดับหมวดหมู่",
     "bbs.ui.general.browse_folder": "เลือกโฟลเดอร์",
     "bbs.ui.generic_keyframes.anchor.follow_track": "ติดตามแทร็กตำแหน่ง",
     "bbs.ui.generic_keyframes.anchor.grab": "จับ",

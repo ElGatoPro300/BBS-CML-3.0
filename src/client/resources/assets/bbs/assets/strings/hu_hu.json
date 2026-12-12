@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "Szerkeszt",
     "bbs.ui.forms.list.search": "Keresés...",
     "bbs.ui.forms.list.tab.favorites": "Kedvencek",
+    "bbs.ui.forms.list.toggle_category_order_lock": "Kategória sorrend zárolása/feloldása",
     "bbs.ui.general.browse_folder": "Mappa kiválasztása",
     "bbs.ui.generic_keyframes.anchor.follow_track": "Pozíciósáv követése",
     "bbs.ui.generic_keyframes.anchor.grab": "Megfogás",

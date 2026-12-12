@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "편집",
     "bbs.ui.forms.list.search": "검색...",
     "bbs.ui.forms.list.tab.favorites": "즐겨찾기",
+    "bbs.ui.forms.list.toggle_category_order_lock": "잠금/잠금 해제 카테고리 순서",
     "bbs.ui.general.browse_folder": "폴더 선택",
     "bbs.ui.generic_keyframes.anchor.follow_track": "위치 트랙 따르기",
     "bbs.ui.generic_keyframes.anchor.grab": "잡기",

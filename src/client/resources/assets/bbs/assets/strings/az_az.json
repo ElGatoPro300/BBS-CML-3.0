@@ -3778,6 +3778,7 @@
     "bbs.ui.forms.list.edit": "Düzəliş et",
     "bbs.ui.forms.list.search": "Axtar...",
     "bbs.ui.forms.list.tab.favorites": "Sevimlilər",
+    "bbs.ui.forms.list.toggle_category_order_lock": "Kateqoriya sırasını kilidlə/kilidi aç",
     "bbs.ui.general.browse_folder": "Qovluq seç",
     "bbs.ui.generic_keyframes.anchor.follow_track": "Mövqe trekini izlə",
     "bbs.ui.generic_keyframes.anchor.grab": "Tut",
