@@ -134,6 +134,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public FormEditorGizmoController gizmo;
     public FormEditorGizmoToolbar gizmoToolbar;
     public FormEditorStatesController states;
+    public FormEditorModelSettingsController modelSettings;
     private UIFormUndoHandler undoHandler;
 
     static
@@ -191,6 +192,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.gizmo = new FormEditorGizmoController(this);
         this.sidebars = new UIFormEditorSidebars(this);
         this.states = new FormEditorStatesController(this);
+        this.modelSettings = new FormEditorModelSettingsController(this);
         this.sidebars.loadSplits();
 
         this.formModeBtn = new UIIcon(Icons.PROPERTIES, (b) -> this.setInspectorMode(InspectorMode.FORM));
@@ -249,6 +251,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.formEditor.relative(this.rightSidebar).w(1F).h(1F);
 
         this.states.mount();
+        this.modelSettings.mount();
 
         this.renderer = new UIPickableFormRenderer(this);
         this.renderer.updatable();
@@ -293,9 +296,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             }
         };
         this.icons.column(0).vertical().stretch().height(20);
-        this.icons.add(this.openStateEditor, this.toggleSidebar, this.finish);
+        this.icons.add(this.modelSettings.getIcon(), this.openStateEditor, this.toggleSidebar, this.finish);
         /* Gutter just to the right of the left outliner. */
-        this.icons.relative(this.forms).x(1F, 8).y(1F, -8).w(20).h(3 * 20).anchorY(1F);
+        this.icons.relative(this.forms).x(1F, 8).y(1F, -8).w(20).h(4 * 20).anchorY(1F);
 
         UIRenderable sidebarsBackground = this.sidebars.createBackground();
 
@@ -306,7 +309,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         this.forms.add(this.treeResizer);
         this.rightSidebar.add(this.formEditor, this.keyframeEditorContainer, this.inspectorResizer);
-        this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.gizmoToolbar.getRoot(), this.icons);
+        this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.gizmoToolbar.getRoot(), this.modelSettings.createBackground(), this.modelSettings.getView(), this.icons);
         this.add(new UIFormEditorUndoKeys(this).full(this));
 
         this.sidebars.applyInitialVisibility();
@@ -607,6 +610,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.editor.full(this.formEditor).resize();
         this.gizmo.syncTargetToEditor();
         this.refillState();
+        this.modelSettings.refresh();
 
         return true;
     }
@@ -620,6 +624,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     {
         Form form = this.form;
 
+        this.modelSettings.close();
         this.form.setId("");
         this.form.resetCallbacks();
         this.form.states.cleanUp();
