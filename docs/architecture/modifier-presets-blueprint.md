@@ -18,6 +18,7 @@ Keyframes, clips, poses, body parts, animation states and others have presets; m
 | D-5 | A preset can hold **a modifier or a group of them** (folders). Marking a folder marks what is in it, and any of them can be unmarked after. |
 | D-6 | Saving uses an **interaction mode with checkboxes** next to the rows of the timeline, like the modes of the timeline toolbar. |
 | D-7 | The **film layout preset** also saves which tracks and groups are **folded**; nothing saved for a track means it is unfolded. The user's reason: it saves closing the same tracks again in every film. |
+| D-8 | **Precedence of the folds of a layout preset (MP7):** the preset wins when it is applied over the fold a track already has, and a fold the user makes afterwards wins over the preset. |
 
 ## 3. What the code gives us
 
@@ -51,15 +52,17 @@ The old ids are kept in the file so every rename is one map `old id → new id`,
 
 ## 5. Phases
 
-| Phase | What | Check |
-|---|---|---|
-| **MP1** | **Domain**, zero-UI: capture a set of modifiers (with folders, channels, expressions, folds) into the format; apply it into a `ModifierStack` with the renames of D-4, the folder merge (a name that exists is reused), the filter of D-3, and a report of what was skipped. | Plain-Java check: capture, apply twice into one stack, no id repeated, every path renamed, a type that does not fit is reported, one undo step. |
-| **MP2** | **Storage**: `PresetManager.MODIFIERS`, list / save / load / delete / rename through the existing presets overlay. | A preset saved is listed, renamed and deleted like the others. |
-| **MP3** | **Apply UI**: an "Add preset" entry in the add menu of the modifiers timeline: picks a preset and puts it at the end of the stack (or below the selected modifier), lists what was skipped. | One undo step; the padlock and the film lock refuse; the red marks show what is missing. |
-| **MP4** | **Save UI**: a mode with checkboxes beside each modifier and folder row; marking a folder marks its modifiers, each can be unmarked; confirm and name. | Escape leaves the mode; a folder with one modifier unmarked saves the rest. |
-| **MP5** | **Warnings and promotion**: tell the user, when applying, which dependencies do not exist where it lands (list the gaps of the red marks); and, if it pays off, promote or demote form ↔ replay with `ModifierOwnershipTransfer`. | A preset from the form applied in a replay either promotes or lists why not. |
-| **MP6** | **Texts and docs**: strings in the 22 languages, a paragraph in `how-to-modifier.md` (a type with a reference to another modifier by id has to be renamed on apply), index of this blueprint. | `tools/organize_lang.py --parity` clean for the new keys. |
-| **MP7** | **Folded tracks in the film layout preset** (D-7): see section 6, "Folds in the layout preset". Record the folded ones when a layout preset is saved and bring them back when it is applied. | Save with some groups folded, apply in another film: those are folded and the rest are not; a preset saved with none folded unfolds nothing it was not asked to. |
+One phase per request; each compiles, its checks pass, and it is checked in game before the next. Level: **L** low / **M** medium / **H** high / **VH** very high. The reasoning is why that level.
+
+| Phase | Level | Claude effort | Reasoning | Content | Done when |
+|---|---|---|---|---|---|
+| **MP1** | **H** | high | The only phase with real design risk: it has to rename every path, key and reference of a modifier consistently (D-4), and any one it misses leaves a copy that shares keys with the original or points at nothing. No UI, so it can be checked as plain Java. | **Domain**, zero-UI: capture a set of modifiers (with folders, channels, expressions, folds) into the format; apply it into a `ModifierStack` with the renames of D-4, the folder merge (a name that exists is reused), the filter of D-3, and a report of what was skipped. | Plain-Java check: capture, apply twice into one stack, no id repeated, every path renamed, a type that does not fit is reported, one undo step. |
+| **MP2** | **L** | medium | Reuses the presets overlay and `PresetManager` as the other types do; the cost is wiring one more type through the list, rename and delete paths. | **Storage**: `PresetManager.MODIFIERS`, list / save / load / delete / rename through the existing presets overlay. | A preset saved is listed, renamed and deleted like the others. |
+| **MP3** | **M** | high | Small UI, but it writes into live stacks: one undo step, the padlock, the film lock, and the report of what was skipped have to be right. | **Apply UI**: an "Add preset" entry in the add menu of the modifiers timeline: picks a preset and puts it at the end of the stack (or below the selected modifier), lists what was skipped. | One undo step; the padlock and the film lock refuse; the red marks show what is missing. |
+| **MP4** | **H** | high | A new interaction mode with its own marks over the rows, a folder-selects-children rule that can be undone per child, and it must not break the other modes or the drag of the timeline. | **Save UI**: a mode with checkboxes beside each modifier and folder row; marking a folder marks its modifiers, each can be unmarked; confirm and name. | Escape leaves the mode; a folder with one modifier unmarked saves the rest. |
+| **MP5** | **M** | high | The warnings need a list of which dependencies each type has and which already show red; the promotion between the form and the film reuses `ModifierOwnershipTransfer` but has its own edge cases. | **Warnings and promotion**: tell the user, when applying, which dependencies do not exist where it lands (list the gaps of the red marks); and, if it pays off, promote or demote form ↔ replay with `ModifierOwnershipTransfer`. | A preset from the form applied in a replay either promotes or lists why not. |
+| **MP6** | **L** | medium | Mechanical: strings in the 22 languages and a paragraph of docs. The cost is checking the translations. | **Texts and docs**: strings in the 22 languages, a paragraph in `how-to-modifier.md` (a type with a reference to another modifier by id has to be renamed on apply), index of this blueprint. | `tools/organize_lang.py --parity` clean for the new keys. |
+| **MP7** | **H** | high | The folds live in several places with different keys (section 6), and a standing default has to be told apart from a fold the user made afterwards (D-8). The read-only pass first is what keeps it from guessing. | **Folded tracks in the film layout preset** (D-7): see section 6. A read-only pass listing where each fold lives, then record the folded roles when a layout preset is saved and bring them back when it is applied. | Save with some groups folded, apply in another film: those are folded and the rest are not; a preset saved with none folded unfolds nothing it was not asked to. |
 
 ## 6. Folds in the layout preset (MP7)
 
@@ -74,7 +77,7 @@ What is folded lives in more than one place, and **most of the keys are tied to 
 | Region of a body part | same map, key `region/<chain>` | Only by chain of body parts; save it if the chain exists. |
 | Groups of tracks of a replay (categories, pose and action groups) | collapse maps in the replay editor (`ReplayActionTrackLayout`, `ReplayCategoryAnimator`) | By id of the group (category, family): yes. |
 
-So a layout preset stores a **sparse list of folded roles** (a type + suffix, a folder name, a category id), never raw instance ids. Applying it sets those as the fold the user would have had by default: a modifier of that type that appears later in any film starts folded too, and the ones already there are folded now. Which wins when a track already has a fold of its own (the preset or the user)? Decide in MP7; the proposal is that the preset wins when it is applied, and a fold the user makes afterwards wins over it.
+So a layout preset stores a **sparse list of folded roles** (a type + suffix, a folder name, a category id), never raw instance ids. Applying it sets those as the fold the user would have had by default: a modifier of that type that appears later in any film starts folded too, and the ones already there are folded now. Which wins when a track already has a fold of its own (the preset or the user)? Decided (D-8): the preset wins when it is applied, and a fold the user makes afterwards wins over it.
 
 The same pieces serve the fold state of the modifier presets (D-1): there it is copied by id and renamed with the modifier (MP1); here it is by role, with no id. Keep both separate.
 
