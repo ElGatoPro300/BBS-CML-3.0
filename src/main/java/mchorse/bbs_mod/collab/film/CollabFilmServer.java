@@ -180,6 +180,41 @@ public final class CollabFilmServer
         CollabFilmBranchBridge.setWorking(filmId, branch, data);
     }
 
+    public static void onAuthoritativeSave(String filmId, String branch, MapType data)
+    {
+        if (filmId == null || filmId.isEmpty() || data == null)
+        {
+            return;
+        }
+
+        cancelPendingSave(filmId, branch);
+
+        String key = branchKey(filmId, branch);
+        MapType snapshot = data.copy().asMap();
+        Film film = new Film();
+
+        film.setId(filmId);
+        film.fromData(snapshot);
+        WORKING_FILMS.put(key, film);
+        LAST_SAVED_SNAPSHOTS.put(key, snapshot);
+        CollabFilmBranchBridge.syncWorkspace(filmId, branch, snapshot);
+    }
+
+    public static void cancelPendingSave(String filmId, String branch)
+    {
+        if (filmId == null || filmId.isEmpty())
+        {
+            return;
+        }
+
+        ScheduledFuture<?> pending = PENDING_SAVES.remove(branchKey(filmId, branch));
+
+        if (pending != null)
+        {
+            pending.cancel(false);
+        }
+    }
+
     public static void scheduleFilmSave(MinecraftServer server, String filmId, String branch)
     {
         if (server == null || filmId == null || filmId.isEmpty())
@@ -263,28 +298,33 @@ public final class CollabFilmServer
             return;
         }
 
+        cancelPendingSave(filmId, branch);
+
         MapType incomingData = parsed.asMap();
+        String key = branchKey(filmId, branch);
         Film stored = getWorkingFilm(filmId, branch);
         Film incoming = new Film();
 
         incoming.setId(filmId);
         incoming.fromData(incomingData);
 
-        if (stored != null)
+        boolean hasOtherEditor = CollabPresenceServer.hasOtherEditor(player.getUuid(), filmId, branch);
+
+        if (stored != null && hasOtherEditor)
         {
             ReplayStructureHelper.mergeFilms(stored, incoming, FormUtils::copy, incomingData.getMap(CollabPovMerge.BASE_KEY));
         }
         else
         {
             stored = incoming;
-            WORKING_FILMS.put(branchKey(filmId, branch), stored);
+            WORKING_FILMS.put(key, stored);
         }
 
         MapType merged = stored.toData().asMap();
 
         CollabFilmBranchBridge.setWorking(filmId, branch, merged);
         CollabFilmBranchBridge.save(filmId, branch, stored);
-        LAST_SAVED_SNAPSHOTS.put(branchKey(filmId, branch), merged);
+        LAST_SAVED_SNAPSHOTS.put(key, merged.copy().asMap());
 
         if (commitOnSave)
         {
@@ -806,7 +846,10 @@ public final class CollabFilmServer
             return;
         }
 
+        cancelPendingSave(filmId, branch);
+
         String key = branchKey(filmId, branch);
+        MapType snapshot = data.copy().asMap();
         Film film = WORKING_FILMS.computeIfAbsent(key, (k) ->
         {
             Film f = new Film();
@@ -816,9 +859,9 @@ public final class CollabFilmServer
             return f;
         });
 
-        film.fromData(data);
+        film.fromData(snapshot);
         CollabFilmBranchBridge.save(filmId, branch, film);
-        LAST_SAVED_SNAPSHOTS.put(key, data);
+        LAST_SAVED_SNAPSHOTS.put(key, snapshot);
     }
 
     private static void clearFilmState(String filmId)

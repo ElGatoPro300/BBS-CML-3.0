@@ -249,6 +249,7 @@ public class BBSSettings {
 	public static ValueBoolean editorRewind;
 	public static ValueBoolean editorHorizontalClipEditor;
 	public static ValueBoolean editorMinutesBackup;
+	public static ValueInt editorMaxBackups;
 	public static ValueBoolean editorMergeReplayProperties;
 	public static ValueBoolean editorTrackLines;
     public static ValueBoolean editorBodyPartsCollapsed;
@@ -887,6 +888,7 @@ public class BBSSettings {
 		editorRewind = builder.getBoolean("rewind", true);
 		editorHorizontalClipEditor = builder.getBoolean("horizontal_clip_editor", true);
 		editorMinutesBackup = builder.getBoolean("minutes_backup", true);
+		editorMaxBackups = builder.getInt("max_backups", 20, 0, 500);
 		editorMergeReplayProperties = builder.getBoolean("merge_replay_properties", false);
 		editorUndoFocusesTab = builder.getBoolean("undo_focuses_tab", true);
 		editorPreviewSizeMode = builder.getInt("preview_size_mode", 0, 0, 2);
