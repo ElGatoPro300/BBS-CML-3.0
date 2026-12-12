@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
+import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -191,7 +192,7 @@ public final class ModifierKeyframeSheetBuilder
 
         /* Default collapsed = compact package UI until the user unfolds. */
         group.collapsed = layout == null
-            || layout.isModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey(instanceId), foldedByDefault(type));
+            || layout.isModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey(instanceId), ModifierFoldRoles.role(modInstance.getType().toString(), ""), foldedByDefault(type));
 
         /* Folded or not, the parent row is the package channel (enabled). */
         UIKeyframeSheet packageSheet = createParamSheet(
@@ -358,7 +359,7 @@ public final class ModifierKeyframeSheetBuilder
             IKey label = descriptor != null ? descriptor.getDopeParamGroupLabel(paramGroup.id()) : IKey.constant(paramGroup.id());
             ModifierCompanionTrackGroup subgroup = ModifierCompanionTrackGroup.perTarget(instanceId, "group." + paramGroup.id(), label, color);
 
-            subgroup.collapsed = layout == null || layout.isModifierTrackFolded(subgroup.foldKey(), true);
+            subgroup.collapsed = layout == null || ModifierFoldRoles.folded(layout, subgroup.foldKey(), instanceId, modInstance.getType().toString(), true);
 
             for (String paramId : paramGroup.params())
             {
@@ -483,7 +484,7 @@ public final class ModifierKeyframeSheetBuilder
 
         /* Open by default so the subgroup is discoverable with companions off. */
         phaseGroup.collapsed = layout != null
-            && layout.isModifierTrackFolded(phaseGroup.foldKey(), false);
+            && ModifierFoldRoles.folded(layout, phaseGroup.foldKey(), instanceId, modInstance.getType().toString(), false);
 
         if (phaseSheet != null)
         {

@@ -514,7 +514,13 @@ public abstract class FormRenderer <T extends Form>
 
     public MatrixCache collectMatrices(IEntity entity, float transition)
     {
-        MatrixCache map = new MatrixCache();
+        return this.collectMatrices(entity, transition, false);
+    }
+
+    /** @param framebufferContentRaw see {@link MatrixCache#framebufferContentRaw} */
+    public MatrixCache collectMatrices(IEntity entity, float transition, boolean framebufferContentRaw)
+    {
+        MatrixCache map = new MatrixCache().framebufferContentRaw(framebufferContentRaw);
         MatrixStack stack = new MatrixStack();
 
         this.collectMatrices(entity, stack, map, "", transition);

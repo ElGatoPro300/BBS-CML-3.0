@@ -88,6 +88,50 @@ public class ModifierStack extends ValueList<Modifier>
         this.postNotify();
     }
 
+    /**
+     * Puts several modifiers in at an index (the end when it is out of range), as one change. The ones that do not belong in this kind
+     * of stack, or are in it already, are left out; one whose instance id is taken gets another.
+     *
+     * @return the modifiers that went in, in order
+     */
+    public List<Modifier> addModifiers(int index, List<Modifier> modifiers)
+    {
+        List<Modifier> accepted = new ArrayList<>();
+
+        for (Modifier modifier : modifiers)
+        {
+            if (modifier != null && !this.list.contains(modifier) && !accepted.contains(modifier) && this.accepts(modifier))
+            {
+                accepted.add(modifier);
+            }
+        }
+
+        if (accepted.isEmpty())
+        {
+            return accepted;
+        }
+
+        int at = index < 0 || index > this.list.size() ? this.list.size() : index;
+
+        this.preNotify();
+
+        for (Modifier modifier : accepted)
+        {
+            if (this.findByInstanceId(modifier.instanceId.get()) != null)
+            {
+                modifier.regenerateInstanceId();
+            }
+
+            this.add(at, modifier);
+            at += 1;
+        }
+
+        this.sync();
+        this.postNotify();
+
+        return accepted;
+    }
+
     public void removeModifier(Modifier modifier)
     {
         if (!this.list.contains(modifier))

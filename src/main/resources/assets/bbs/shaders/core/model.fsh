@@ -73,8 +73,8 @@ void main()
     }
 
     /* The emission of the _s goes to the specular attachment in the channel the pack reads it from (the blue in SEUS, the alpha in LabPBR), so the pack computes the emission of the quad with its own
-       formula and its own intensity, as it does for any texture with an _s. 0 is no emission in both formats */
-    specularColor = vec4(specular.rg, SpecularSeus != 0 ? emission : 0.0, SpecularSeus != 0 ? 0.0 : emission);
+       formula and its own intensity, as it does for any texture with an _s. 0 is no emission in both formats. In SEUS the alpha is 1: the pack 5.8.1 returns early when it is 0 (see shader-pack-patches.md) */
+    specularColor = vec4(specular.rg, SpecularSeus != 0 ? emission : 0.0, SpecularSeus != 0 ? 1.0 : emission);
 
     normalColor = vec4(0.5, 0.5, 1.0, 1.0);
 
