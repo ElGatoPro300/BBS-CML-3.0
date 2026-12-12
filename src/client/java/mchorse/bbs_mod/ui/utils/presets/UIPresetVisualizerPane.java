@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.resources.Link;
@@ -292,10 +293,15 @@ public final class UIPresetVisualizerPane extends UIElement
         }
         else if (!this.inspection.modifiers.isEmpty())
         {
+            this.detailsScroll.add(new DetailLineRow(Icons.FOLDER, BBSSettings.primaryColor.get(), UIKeys.PRESETS_MODIFIER_ORIGIN.format(this.originName(this.inspection.source)).get(), ""));
+
             for (PresetInspection.ModifierSummary modifier : this.inspection.modifiers)
             {
                 IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(Link.create(modifier.type()));
-                String name = descriptor == null ? modifier.type() : descriptor.getDisplayName().get();
+                String type = descriptor == null ? modifier.type() : descriptor.getDisplayName().get();
+                String given = modifier.names().getOrDefault(ModifierLabels.language(), "");
+                /* A name the user gave it goes first and the real type beside it */
+                String name = given.isEmpty() ? type : given + " (" + type + ")";
                 String label = modifier.folder().isEmpty() ? name : name + " · " + modifier.folder();
                 String tracks = modifier.tracks() == 0 ? "" : UIKeys.PRESETS_MODIFIER_TRACKS.format(String.valueOf(modifier.tracks())).get();
                 int accent = descriptor == null ? BBSSettings.primaryColor.get() : descriptor.getMenuAccentColor();
@@ -309,6 +315,18 @@ public final class UIPresetVisualizerPane extends UIElement
             {
                 this.detailsScroll.add(new DetailLineRow(Icons.FILE, BBSSettings.primaryColor.get(), line, ""));
             }
+        }
+    }
+
+    private String originName(String source)
+    {
+        switch (source)
+        {
+            case "replay": return UIKeys.PRESETS_MODIFIER_ORIGIN_REPLAY.get();
+            case "state": return UIKeys.PRESETS_MODIFIER_ORIGIN_STATE.get();
+            case "clip": return UIKeys.PRESETS_MODIFIER_ORIGIN_CLIP.get();
+            case "form": return UIKeys.PRESETS_MODIFIER_ORIGIN_FORM.get();
+            default: return source;
         }
     }
 

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierNames;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
@@ -106,7 +107,7 @@ public class ModifierPresetCheck
         {
             this.first.group.set("Group");
             this.second.group.set("Group");
-            this.first.names.set("First");
+            ModifierNames.set(this.first, "en_us", "First");
             this.second.runsAfter.set("old-1");
             this.second.runsBefore.set("old-3");
             this.third.runsAfter.set("old-2");
@@ -174,6 +175,8 @@ public class ModifierPresetCheck
         check(summary.modifiers.get(0).type().equals("bbs:shake") && summary.modifiers.get(0).folder().equals("Group") && summary.modifiers.get(0).tracks() == 1, "each with its type, folder and tracks with keys");
         check(summary.totalKeyframes == 2 && summary.foldedTracks == 1, "and the tracks with keys and the folded ones are counted (" + summary.totalKeyframes + ", " + summary.foldedTracks + ")");
         check(PresetInspector.inspect("keyframes", preset).kind != PresetInspection.Kind.MODIFIERS, "only the folder of modifiers is read this way");
+        check(summary.source.equals("form"), "the summary says the kind of stack the preset was saved from");
+        check(summary.modifiers.get(0).names().get("en_us") != null && summary.modifiers.get(1).names().isEmpty(), "and the name the user gave a modifier in each language, none when it has none");
 
         MapType again = DataToString.mapFromString(DataToString.toString(preset));
 
@@ -194,7 +197,7 @@ public class ModifierPresetCheck
         Modifier b = target.stack.getAllTyped().get(1);
 
         check(!a.instanceId.get().equals("old-1") && !b.instanceId.get().equals("old-2") && !a.instanceId.get().equals(b.instanceId.get()), "each one has a new id");
-        check(a.names.get().equals("First") && a.group.get().equals("Group"), "the name and the folder are kept");
+        check(ModifierNames.get(a, "en_us").equals("First") && a.group.get().equals("Group"), "the name and the folder are kept");
         check(b.runsAfter.get().equals(a.instanceId.get()), "an anchor that points at a modifier that came along follows its new id");
         check(b.runsBefore.get().isEmpty(), "an anchor that points at one that did not come is let go");
 

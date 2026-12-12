@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.presets;
 
+import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -383,7 +384,8 @@ public final class PresetInspector
                 modifiers.add(new PresetInspection.ModifierSummary(
                     modifier.getString(ModifierRegistry.INSTANCE.getTypeKey()),
                     modifier.getString("group", ""),
-                    tracksOf.getOrDefault(modifier.getString("instance_id"), 0)
+                    tracksOf.getOrDefault(modifier.getString("instance_id"), 0),
+                    namesOf(modifier.getString("names", ""))
                 ));
             }
         }
@@ -400,7 +402,27 @@ public final class PresetInspector
             }
         }
 
-        return new PresetInspection(Kind.MODIFIERS, modifiers, tracks, folded);
+        return new PresetInspection(Kind.MODIFIERS, modifiers, tracks, folded, data.getString("kind", ""));
+    }
+
+    /** The names the user gave a modifier, by language: the text it is stored as, read. */
+    private static Map<String, String> namesOf(String stored)
+    {
+        Map<String, String> names = new HashMap<>();
+        MapType read = stored.isEmpty() ? null : DataToString.mapFromString(stored);
+
+        if (read != null)
+        {
+            for (String language : read.keys())
+            {
+                if (read.get(language).isString() && !read.getString(language).isEmpty())
+                {
+                    names.put(language, read.getString(language));
+                }
+            }
+        }
+
+        return names;
     }
 
     private static PresetInspection inspectGeneric(Kind kind, MapType data)

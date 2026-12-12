@@ -2350,6 +2350,11 @@ public class UIKeys
     public static final IKey PRESETS_KIND_CLIPS = L10n.lang("bbs.ui.presets.kind.clips");
     public static final IKey PRESETS_KIND_MODIFIERS = L10n.lang("bbs.ui.presets.kind.modifiers");
     public static final IKey PRESETS_PREVIEW_MODIFIERS_STATS = L10n.lang("bbs.ui.presets.preview.modifiers_stats");
+    public static final IKey PRESETS_MODIFIER_ORIGIN = L10n.lang("bbs.ui.presets.modifier_origin");
+    public static final IKey PRESETS_MODIFIER_ORIGIN_REPLAY = L10n.lang("bbs.ui.presets.modifier_origin.replay");
+    public static final IKey PRESETS_MODIFIER_ORIGIN_STATE = L10n.lang("bbs.ui.presets.modifier_origin.state");
+    public static final IKey PRESETS_MODIFIER_ORIGIN_CLIP = L10n.lang("bbs.ui.presets.modifier_origin.clip");
+    public static final IKey PRESETS_MODIFIER_ORIGIN_FORM = L10n.lang("bbs.ui.presets.modifier_origin.form");
     public static final IKey PRESETS_MODIFIER_TRACKS = L10n.lang("bbs.ui.presets.modifier_tracks");
     public static final IKey PRESETS_KIND_GENERIC = L10n.lang("bbs.ui.presets.kind.generic");
     public static final IKey PRESETS_KIND_GUN = L10n.lang("bbs.ui.presets.kind.gun");
