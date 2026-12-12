@@ -795,6 +795,8 @@ A preset ([modifier-presets-blueprint.md](modifier-presets-blueprint.md)) saves 
 * **What it points at outside itself is checkable** if it can be: limbs (`targetFilter.targets`), variables (field expressions and the rules of a Variables modifier) and the properties a Replay / Properties binding reads are told after an apply by `ModifierPresetGaps`. A new kind of reference (a replay by uid, a texture, a clip) should be added there, next to its red mark in the panel, so the warning and the mark say the same.
 * **`supportsStack(kind)` is the filter**: a preset applied in a stack that does not take the type skips it and lists it, so declare it truthfully.
 
+* **A new foldable group of tracks asks the layout with its role**: `layout.isModifierTrackFolded(foldKey, ModifierFoldRoles.role(typeId, suffix), default)` (or `ModifierFoldRoles.folded(...)` for a subgroup), not the two-argument form, so the folds a film layout preset carries reach it.
+
 Check it with `tools/check_modifier_preset.py` (`ModifierPresetCheck`): capture, apply twice, renamed paths, folders, folds, the filter and the gaps.
 
 ## Changelog (doc only)

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
 import mchorse.bbs_mod.modifiers.presets.ModifierPreset;
 import mchorse.bbs_mod.modifiers.presets.ModifierPresetGaps;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
@@ -24,6 +25,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -281,6 +283,56 @@ public class ModifierPresetCheck
         check(ModifierPresetGaps.of(List.of(modifier), maps, null, null, null).isEmpty(), "and with nothing to check against");
     }
 
+    private static void checkFoldRoles()
+    {
+        Map<String, String> typeOf = Map.of("a-1", "bbs:shake", "b-1", "bbs:glint", "c-1", "bbs:shake", "d-1", "bbs:glint");
+        ValueEditorLayout source = new ValueEditorLayout("layout");
+
+        source.setModifierTrackFolded("a-1", true);
+        source.setModifierTrackFolded("a-1/masks", true);
+        source.setModifierTrackFolded("b-1", false);
+        source.setModifierTrackFolded("folder//Colour", true);
+        source.setModifierTrackFolded("folder/body/Arm", true);
+        source.setModifierTrackFolded("region/x", true);
+        source.setModifierTrackFolded("gone-1", true);
+
+        Map<String, Boolean> roles = ModifierFoldRoles.capture(source, typeOf);
+
+        check(roles.get("bbs:shake") == Boolean.TRUE && roles.get("bbs:shake/masks") == Boolean.TRUE, "a folded modifier row and its subgroup are kept by their type");
+        check(roles.get("folder/Colour") == Boolean.TRUE && roles.size() == 4, "a folder of the film is kept by its name; a folder of a body part, a region and an instance that is gone are not (" + roles.keySet() + ")");
+        check(roles.get("bbs:glint") == Boolean.FALSE, "what was opened by hand is told too (the preset keeps only the folded ones)");
+
+        /* Two instances of one type that disagree: the folded one wins */
+        source.setModifierTrackFolded("c-1", false);
+
+        check(ModifierFoldRoles.capture(source, typeOf).get("bbs:shake") == Boolean.TRUE, "when two modifiers of a type disagree the folded one wins");
+
+        ValueEditorLayout target = new ValueEditorLayout("layout");
+
+        target.setModifierTrackFolded("c-1", false);
+        target.setModifierTrackFolded("d-1", true);
+        ModifierFoldRoles.apply(target, typeOf, Map.of("bbs:shake", true, "bbs:shake/masks", true, "folder/Colour", true), Map.of("curve", true));
+
+        check(target.isModifierTrackFolded("c-1", "bbs:shake", false), "after an apply a modifier of the type is folded, over what was done by hand");
+        check(target.getModifierTrackFolds().containsKey("d-1"), "a fold by hand on a type the preset does not name stays");
+        check(target.isModifierTrackFolded("new-1", "bbs:shake", false), "a modifier added later starts folded as its role says");
+        check(ModifierFoldRoles.folded(target, "new-1/masks", "new-1", "bbs:shake", false), "and so does its subgroup");
+        check(!ModifierFoldRoles.folded(target, "new-1/limbs", "new-1", "bbs:shake", false), "one the preset does not name keeps the default of the code");
+        check(target.isModifierTrackFolded("folder//Colour", "folder/Colour", false), "and a folder by its name");
+        check(target.getTrackGroupRoles().equals(Map.of("curve", true)), "the groups of tracks of the replay editor are kept as roles too");
+
+        target.setModifierTrackFolded("new-1", false);
+
+        check(!target.isModifierTrackFolded("new-1", "bbs:shake", true), "what is opened by hand afterwards wins over the role");
+
+        ValueEditorLayout reloaded = new ValueEditorLayout("layout");
+
+        reloaded.fromData(target.toData());
+
+        check(reloaded.getFoldRoles().equals(target.getFoldRoles()) && reloaded.getTrackGroupRoles().equals(target.getTrackGroupRoles()), "the roles survive being saved and read");
+        check(!new ValueEditorLayout("layout").toData().asMap().has("fold_roles"), "a layout with no roles writes none");
+    }
+
     private static void checkKindFilter()
     {
         ModifierStack replay = new ModifierStack("replay", ModifierStackKind.REPLAY);
@@ -360,6 +412,7 @@ public class ModifierPresetCheck
         checkOneChange();
         checkMixedOwnership();
         checkGaps();
+        checkFoldRoles();
         checkKindFilter();
         checkValidity();
 

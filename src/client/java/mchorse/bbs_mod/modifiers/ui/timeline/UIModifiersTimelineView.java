@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
@@ -413,7 +414,9 @@ public class UIModifiersTimelineView extends UIElement
         IModifierType type = modifier == null ? null : ModifierRegistry.INSTANCE.get(modifier.getType());
 
         return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
-            ModifiersConstants.modifierTrackFoldKey(instanceId), ModifierKeyframeSheetBuilder.foldedByDefault(type)
+            ModifiersConstants.modifierTrackFoldKey(instanceId),
+            modifier == null ? "" : ModifierFoldRoles.role(modifier.getType().toString(), ""),
+            ModifierKeyframeSheetBuilder.foldedByDefault(type)
         );
     }
 

@@ -1,6 +1,6 @@
 # Modifier presets (and folded tracks in the film layout preset) — blueprint
 
-> **Status:** **Draft for sign-off (2026-12-12). MP1 ✅ (domain and its plain-Java check, `tools/check_modifier_preset.py`), MP2 ✅ (storage type and validation), MP3 ✅ (the "Add preset" action) MP4 ✅ (the marking mode to save) and MP5 ✅ (warnings; promotion decided against); MP6 ✅ (texts and docs); in-game verification of MP3–MP5 pending; MP7 is not implemented.** Phases **MP1–MP7**, one per request (MP7 is independent of the others). Written from a read of the code, nothing run in game.
+> **Status:** **Draft for sign-off (2026-12-12). MP1 ✅ (domain and its plain-Java check, `tools/check_modifier_preset.py`), MP2 ✅ (storage type and validation), MP3 ✅ (the "Add preset" action) MP4 ✅ (the marking mode to save) and MP5 ✅ (warnings; promotion decided against); MP6 ✅ (texts and docs) and MP7 ✅ (folded tracks in the film layout preset); in-game verification of MP3–MP5 and MP7 pending.** Phases **MP1–MP7**, one per request (MP7 is independent of the others). Written from a read of the code, nothing run in game.
 > Related: [how-to-modifier.md](how-to-modifier.md) (authoring contract), [modifiers-core-blueprint.md](modifiers-core-blueprint.md), [modifiers-body-part-add-as-film-blueprint.md](modifiers-body-part-add-as-film-blueprint.md) (ownership between the form and the film), [timeline-toolbars-blueprint.md](timeline-toolbars-blueprint.md) (the interaction modes MP4 reuses).
 
 ## 1. Problem
@@ -63,7 +63,7 @@ One phase per request; each compiles, its checks pass, and it is checked in game
 | **MP4** ✅ | **H** | high | A new interaction mode with its own marks over the rows, a folder-selects-children rule that can be undone per child, and it must not break the other modes or the drag of the timeline. | **Save UI**: a mode with checkboxes beside each modifier and folder row; marking a folder marks its modifiers, each can be unmarked; confirm and name. | Escape leaves the mode; a folder with one modifier unmarked saves the rest. |
 | **MP5** ✅ | **M** | high | The warnings need a list of which dependencies each type has and which already show red; the promotion between the form and the film reuses `ModifierOwnershipTransfer` but has its own edge cases. | **Warnings and promotion**: tell the user, when applying, which dependencies do not exist where it lands (list the gaps of the red marks); and, if it pays off, promote or demote form ↔ replay with `ModifierOwnershipTransfer`. | A preset from the form applied in a replay either promotes or lists why not. |
 | **MP6** ✅ | **L** | medium | Mechanical: strings in the 22 languages and a paragraph of docs. The cost is checking the translations. | **Texts and docs**: strings in the 22 languages, a paragraph in `how-to-modifier.md` (a type with a reference to another modifier by id has to be renamed on apply), index of this blueprint. | `tools/organize_lang.py --parity` clean for the new keys. |
-| **MP7** | **H** | high | The folds live in several places with different keys (section 6), and a standing default has to be told apart from a fold the user made afterwards (D-8). The read-only pass first is what keeps it from guessing. | **Folded tracks in the film layout preset** (D-7): see section 6. A read-only pass listing where each fold lives, then record the folded roles when a layout preset is saved and bring them back when it is applied. | Save with some groups folded, apply in another film: those are folded and the rest are not; a preset saved with none folded unfolds nothing it was not asked to. |
+| **MP7** ✅ | **H** | high | The folds live in several places with different keys (section 6), and a standing default has to be told apart from a fold the user made afterwards (D-8). The read-only pass first is what keeps it from guessing. | **Folded tracks in the film layout preset** (D-7): see section 6. A read-only pass listing where each fold lives, then record the folded roles when a layout preset is saved and bring them back when it is applied. | Save with some groups folded, apply in another film: those are folded and the rest are not; a preset saved with none folded unfolds nothing it was not asked to. |
 
 ## 6. Folds in the layout preset (MP7)
 
@@ -115,6 +115,24 @@ The same pieces serve the fold state of the modifier presets (D-1): there it is 
 
 - Strings: 15 keys in the 22 languages (the setting `parent_inspector_on_tracks` and its comment belong to the side panel work; the rest to MP3–MP5), with the same number of `%s` as English and none left as an English copy. The translations of Arabic, Persian, Hebrew, Urdu, Thai, Azerbaijani, Hungarian and Vietnamese are the ones to have a native speaker read.
 - `how-to-modifier.md`: a section on what a type has to keep so a preset carries it (values, channel and fold keys under the instance id, references by id, checkable dependencies, `supportsStack`).
+
+### What MP7 landed
+
+The read-only pass found these places that keep a fold in the film editor:
+
+| Where | Kept how | Persisted | Done in MP7 |
+|---|---|---|---|
+| Modifier rows, their companion and phase subgroups, the folders of the film side | `ValueEditorLayout#modifierTrackFolds`, key = instance id (+ suffix) or `folder/<prefix>/<name>` | Yes | Yes, by role |
+| Folders and regions of nested body parts (`folder/<chain>/…`, `region/…`) | the same map | Yes | No: the chain is of one film |
+| Pose / texture sub-tracks of a modifier (`part.foldKey()`) | the same map | Yes | No |
+| Groups of tracks of the replay editor (categories, families, curve categories) | `UIReplaysEditor#collapsedTrackGroupsByReplay`, by replay | **No** (a session, cleared on another film) | Yes, by group id, the ones that are not of a body part |
+| Groups of the replay list | `UIReplayList#collapsedGroups`, by replay-group path | No | No: the path is of one film |
+
+- **Format** (`track_folds` in the film layout preset): `{ "modifiers": { "<role>": true }, "groups": { "<group id>": true } }`, only the folded ones, and nothing at all when nothing is folded. A preset with no `track_folds` (the ones that exist, the default ones included) leaves every fold as it is.
+- **Roles** (`ModifierFoldRoles`): the id of a modifier type (`bbs:shake`), with a suffix for a subgroup (`bbs:shake/masks`), or `folder/<name>` for a folder of the film. They are kept in `ValueEditorLayout#foldRoles` and `#trackGroupRoles` (persisted, sparse) and consulted by the timeline after the fold the user made on that track and before the default of the code (`isModifierTrackFolded(key, role, default)`), so a modifier added later in any film starts folded too.
+- **Precedence (D-8):** when a preset is applied the explicit folds of the instances its roles reach are forgotten, and the groups of the replay editor take the preset's value; a fold made by hand afterwards is stored on that track and wins over the role.
+- **Saving:** the roles come from the folds the user has made in the film on screen (instances mapped to their type through the film), on top of the roles the layout already had; when two modifiers of a type disagree the folded one wins.
+- Limits: only what is folded is saved, so a type that is folded by default and was opened by hand comes back folded; the pose and texture sub-tracks of Overlay modifiers and the replay list are not reached; the subgroups of a modifier do not make the timeline rebuild by themselves (the rows do, through their fold in the timeline fingerprint), so a preset that only changes a subgroup shows when the timeline is rebuilt next.
 
 ## 7. Open points
 
