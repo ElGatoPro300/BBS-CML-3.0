@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -17,6 +18,8 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierNames;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.presets.ModifierPreset;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
@@ -31,7 +34,12 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.presets.PresetManager;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Right-click context menu and stack/ownership/rename/add/remove actions
@@ -46,6 +54,8 @@ final class ModifierTimelineContextActions
     private final ModifierTimelineHost host;
     private final ModifierTrackListModel trackModel;
     private final ModifierFolderActions folderActions;
+    /* The presets are only added from here for now: saving them needs the marks of the next phase */
+    private final UICopyPasteController presets;
 
     ModifierTimelineContextActions(
         UIModifiersTimelineView view,
@@ -58,6 +68,9 @@ final class ModifierTimelineContextActions
         this.host = host;
         this.trackModel = trackModel;
         this.folderActions = folderActions;
+        this.presets = new UICopyPasteController(PresetManager.MODIFIERS, "_CopyModifiers")
+            .canCopy(() -> false)
+            .consumer((data, mouseX, mouseY) -> this.addPreset(data));
     }
 
     boolean canAdd()
@@ -95,6 +108,8 @@ final class ModifierTimelineContextActions
 
         /* The ways to add something go above everything, the entries of the keyframes included */
         menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form)).order(ADD_ORDER);
+
+        menu.action(Icons.SAVED, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_PRESET, this::openPresets).order(ADD_ORDER);
 
         if (!clipWorkspace && hasBodyPartForms(form))
         {
@@ -585,6 +600,88 @@ final class ModifierTimelineContextActions
             this::addModifierType,
             null
         ));
+    }
+
+    private void openPresets()
+    {
+        UIContext context = this.view.getContext();
+
+        if (context != null && this.canAdd())
+        {
+            this.presets.openPresets(context, context.mouseX, context.mouseY);
+        }
+    }
+
+    /** Puts the modifiers of a preset at the end of the stack of the host, as one step, and says what did not fit. */
+    private void addPreset(MapType data)
+    {
+        UIContext context = this.view.getContext();
+        Form form = this.host.getForm();
+        ModifierStack contextStack = this.host.getContextModifierStack();
+        boolean clipWorkspace = this.host.isClipModifiersWorkspace();
+
+        if (context == null || contextStack == null || !clipWorkspace && form == null)
+        {
+            return;
+        }
+
+        if (!ModifierPreset.isPreset(data))
+        {
+            context.notifyError(UIKeys.FORMS_EDITORS_MODIFIERS_PRESET_INVALID);
+
+            return;
+        }
+
+        this.trackModel.bind(form == null ? null : form.modifiers, contextStack);
+
+        ModifierPreset.Result[] result = new ModifierPreset.Result[1];
+        boolean fromClip = ModifierPreset.kindOf(data).equals(ModifierStackKind.CLIP.name().toLowerCase());
+
+        this.host.editForm(() ->
+        {
+            result[0] = ModifierPreset.apply(
+                data, contextStack, -1, this.host.getContextFolders(), this.host.getModifierKeyframes(),
+                BBSSettings.editorLayoutSettings, this.host.getTypeFilter()
+            );
+
+            /* In the Clip workspace a modifier acts on the clip, as the ones added from the menu do; one that was a clip one already has its folds */
+            if (clipWorkspace && !fromClip)
+            {
+                for (Modifier modifier : result[0].added())
+                {
+                    modifier.targetFilter.scope.set(ModifierScope.CLIP.id);
+                    ModifierCompanionFoldPolicy.applyForScope(modifier.instanceId.get(), ModifierScope.CLIP);
+                }
+            }
+        });
+
+        this.view.afterStackChange();
+        this.reportPreset(context, result[0]);
+    }
+
+    private void reportPreset(UIContext context, ModifierPreset.Result result)
+    {
+        if (result == null)
+        {
+            return;
+        }
+
+        if (!result.added().isEmpty())
+        {
+            context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_PRESET_ADDED.format(String.valueOf(result.added().size())));
+        }
+
+        if (!result.skipped().isEmpty())
+        {
+            Set<String> types = new LinkedHashSet<>();
+
+            for (ModifierPreset.Skipped skipped : result.skipped())
+            {
+                types.add(skipped.type());
+            }
+
+            context.notify(UIKeys.FORMS_EDITORS_MODIFIERS_PRESET_SKIPPED.format(String.valueOf(result.skipped().size()), String.join(", ", types)), Colors.ORANGE);
+        }
     }
 
     private void addModifierType(Link type)

@@ -1410,6 +1410,10 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_POSE = L10n.lang("bbs.ui.forms.editors.model.pose");
     public static final IKey FORMS_EDITORS_MODEL_TITLE = L10n.lang("bbs.ui.forms.editors.model.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.add");
+    public static final IKey FORMS_EDITORS_MODIFIERS_ADD_PRESET = L10n.lang("bbs.ui.forms.editors.modifiers.add_preset");
+    public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_ADDED = L10n.lang("bbs.ui.forms.editors.modifiers.preset_added");
+    public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_INVALID = L10n.lang("bbs.ui.forms.editors.modifiers.preset_invalid");
+    public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_SKIPPED = L10n.lang("bbs.ui.forms.editors.modifiers.preset_skipped");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD_TO_BODY_PART = L10n.lang("bbs.ui.forms.editors.modifiers.add_to_body_part");
     public static final IKey FORMS_EDITORS_MODIFIERS_PROMOTED_SCOPE_KEYS_DROPPED = L10n.lang("bbs.ui.forms.editors.modifiers.promoted_scope_keys_dropped");
     public static final IKey FORMS_EDITORS_MODIFIERS_REMOVED_KEYS_CLEARED = L10n.lang("bbs.ui.forms.editors.modifiers.removed_keys_cleared");

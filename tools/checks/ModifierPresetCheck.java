@@ -268,6 +268,11 @@ public class ModifierPresetCheck
         check(result.skipped().get(0).reason() == ModifierPreset.Reason.UNSUPPORTED_TYPE && result.skipped().get(0).type().equals(overlay.getType().toString()), "and says which type and why");
         check(form.stack.size() == 1, "the rest goes in");
 
+        Target filtered = new Target();
+        ModifierPreset.Result cut = ModifierPreset.apply(preset, filtered.stack, -1, filtered.folders, filtered.maps, filtered.layout, (type) -> !type.getId().toString().equals("bbs:shake"));
+
+        check(cut.added().isEmpty() && cut.skipped().size() == 2 && filtered.stack.size() == 0, "a type the host does not offer is left out as well");
+
         ModifierPreset.Result empty = form.apply(new MapType(), -1);
 
         check(empty.added().isEmpty() && empty.skipped().isEmpty(), "data that is not a preset adds nothing");

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.UnknownModifier;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * A preset of modifiers: some modifiers of a stack, as they are, with their keys, field expressions, folders and the fold of their
@@ -163,6 +165,17 @@ public final class ModifierPreset
      */
     public static Result apply(MapType preset, ModifierStack stack, int index, ModifierFolders folders, ModifierKeyframeMaps maps, ValueEditorLayout layout)
     {
+        return apply(preset, stack, index, folders, maps, layout, null);
+    }
+
+    /**
+     * The same, taking only the types a filter lets through besides the ones the stack accepts (the Add menu of a host offers fewer
+     * types than its stack takes: the Clip workspace needs clip support).
+     *
+     * @param typeFilter {@code null} for every type the stack accepts
+     */
+    public static Result apply(MapType preset, ModifierStack stack, int index, ModifierFolders folders, ModifierKeyframeMaps maps, ValueEditorLayout layout, Predicate<IModifierType> typeFilter)
+    {
         List<Skipped> skipped = new ArrayList<>();
         List<Modifier> kept = new ArrayList<>();
         List<String> oldIds = new ArrayList<>();
@@ -183,7 +196,9 @@ public final class ModifierPreset
             Modifier modifier = read(element.asMap());
 
             /* A type that is not registered here keeps its data, as a stack keeps one it loads; the stack decides whether it takes it */
-            if (!stack.accepts(modifier))
+            IModifierType type = ModifierRegistry.INSTANCE.getData(modifier);
+
+            if (!stack.accepts(modifier) || typeFilter != null && type != null && !typeFilter.test(type))
             {
                 skipped.add(new Skipped(modifier.getType().toString(), modifier.names.get(), Reason.UNSUPPORTED_TYPE));
 
