@@ -2393,6 +2393,15 @@ public class UIKeys
     public static final IKey PRESETS_TITLE = L10n.lang("bbs.ui.presets.title");
     public static final IKey PRESETS_NAME_MISSING = L10n.lang("bbs.ui.presets.name_missing");
     public static final IKey PRESETS_SAVE_FAILED = L10n.lang("bbs.ui.presets.save_failed");
+    public static final IKey POSE_CATEGORIES_CONTEXT_ADD_SELECTED_BONE = L10n.lang("bbs.ui.pose.categories.context.add_selected_bone");
+    public static final IKey POSE_CATEGORIES_CONTEXT_REMOVE_BONE = L10n.lang("bbs.ui.pose.categories.context.remove_bone");
+    public static final IKey POSE_CATEGORIES_CONTEXT_REMOVE_SELECTED_BONE = L10n.lang("bbs.ui.pose.categories.context.remove_selected_bone");
+    public static final IKey POSE_CATEGORIES_CONTEXT_VIEW_BONES = L10n.lang("bbs.ui.pose.categories.context.view_bones");
+    public static final IKey POSE_CATEGORIES_MANAGE_CATEGORY_NAME = L10n.lang("bbs.ui.pose.categories.manage_category_name");
+    public static final IKey POSE_CATEGORIES_MANAGE_NEW_NAME = L10n.lang("bbs.ui.pose.categories.manage_new_name");
+    public static final IKey POSE_CATEGORIES_MANAGE_TITLE = L10n.lang("bbs.ui.pose.categories.manage_title");
+    public static final IKey POSE_CATEGORIES_VIEW_BONES_DESCRIPTION = L10n.lang("bbs.ui.pose.categories.view_bones_description");
+    public static final IKey POSE_CATEGORIES_VIEW_BONES_TITLE = L10n.lang("bbs.ui.pose.categories.view_bones_title");
     public static final IKey PRESETS_FOLDER_UP = L10n.lang("bbs.ui.presets.folder_up");
     public static final IKey PRESETS_PAGE_PREVIOUS = L10n.lang("bbs.ui.presets.page_previous");
     public static final IKey PRESETS_PAGE_NEXT = L10n.lang("bbs.ui.presets.page_next");

@@ -124,6 +124,7 @@ public class BBSSettings {
 	public static ValueBoolean applyModelBoneFilters;
     public static ValueBoneMarks poseBoneMarks;
     public static ValueBoolean poseBonesFilterMarked;
+    public static ValueBoolean modelBlockCategoriesPanelEnabled;
     public static ValueBoolean presetsGridPanel;
     public static ValueBoolean presetsGridTrackers;
     public static ValueInt presetsGridCellSize;
@@ -982,6 +983,7 @@ public class BBSSettings {
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
 		clickModelBlocks = builder.getBoolean("click", true);
+		modelBlockCategoriesPanelEnabled = builder.getBoolean("categories_panel_enabled", false);
 
 		builder.category("entity_selectors");
 		entitySelectorsPropertyWhitelist = builder.getString("whitelist", "CustomName,Name");
