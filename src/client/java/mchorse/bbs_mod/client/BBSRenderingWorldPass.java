@@ -389,13 +389,19 @@ final class BBSRenderingWorldPass
         {
             BoatMaskQueue.flush();
 
+            /* Under Iris, onRenderChunkLayer bakes camera rotation into MatrixStack while
+             * RenderSystem's ModelView is identity; flush queued replay shadows/layers before
+             * returning to WorldRenderer so they are not double-rotated later. */
+            boolean flushIrisEntities = BBSRendering.isIrisShadersEnabled() && !BBSRendering.isIrisShadowPass();
+
+            if ((captureDepth || flushIrisEntities)
+                && worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate)
+            {
+                immediate.draw();
+            }
+
             if (captureDepth)
             {
-                if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate)
-                {
-                    immediate.draw();
-                }
-
                 depth.captureReplays();
             }
         }
