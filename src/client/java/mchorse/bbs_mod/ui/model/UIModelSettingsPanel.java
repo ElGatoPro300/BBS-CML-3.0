@@ -365,6 +365,12 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     }
 
     @Override
+    protected boolean supportsDirtyTracking()
+    {
+        return true;
+    }
+
+    @Override
     public boolean hasUnsavedChanges()
     {
         if (this.data == null)

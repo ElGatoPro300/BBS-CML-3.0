@@ -70,6 +70,17 @@ public class UIKeys
     public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");
     public static final IKey FILM_PROJECT_EXPORT = L10n.lang("bbs.ui.film.project.export");
     public static final IKey FILM_PROJECT_IMPORT = L10n.lang("bbs.ui.film.project.import");
+    public static final IKey FILM_BACKUPS_MENU = L10n.lang("bbs.ui.film.backups.menu");
+    public static final IKey FILM_BACKUPS_TITLE = L10n.lang("bbs.ui.film.backups.title");
+    public static final IKey FILM_BACKUPS_EMPTY = L10n.lang("bbs.ui.film.backups.empty");
+    public static final IKey FILM_BACKUPS_RESTORE = L10n.lang("bbs.ui.film.backups.restore");
+    public static final IKey FILM_BACKUPS_REFRESH = L10n.lang("bbs.ui.film.backups.refresh");
+    public static final IKey FILM_BACKUPS_CONFIRM_TITLE = L10n.lang("bbs.ui.film.backups.confirm_title");
+    public static final IKey FILM_BACKUPS_CONFIRM_DESCRIPTION = L10n.lang("bbs.ui.film.backups.confirm_description");
+    public static final IKey FILM_BACKUPS_RESTORED = L10n.lang("bbs.ui.film.backups.restored");
+    public static final IKey FILM_BACKUPS_LOAD_FAILED = L10n.lang("bbs.ui.film.backups.load_failed");
+    public static final IKey FILM_BACKUPS_SOURCE_LOCAL = L10n.lang("bbs.ui.film.backups.source_local");
+    public static final IKey FILM_BACKUPS_SOURCE_SERVER = L10n.lang("bbs.ui.film.backups.source_server");
     public static final IKey FILM_WORK_LOG = L10n.lang("bbs.ui.film.work_log");
     public static final IKey STORAGE_HELP = L10n.lang("bbs.ui.storage.help");
     public static final IKey STORAGE_ACTIVE = L10n.lang("bbs.ui.storage.active");

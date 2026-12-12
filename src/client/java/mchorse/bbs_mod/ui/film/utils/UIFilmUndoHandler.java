@@ -93,7 +93,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     {
         /* time_spent_active is a passive counter updated every second; it should not
          * pollute undo history with dozens of entries per minute */
-        if (this.takeBefore != null || RemoteSyncGuard.isApplyingRemoteSync() || this.isWorkMetadata(baseValue))
+        if (this.takeBefore != null || RemoteSyncGuard.isApplyingRemoteSync() || isWorkMetadata(baseValue))
         {
             return;
         }
@@ -110,6 +110,8 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         {
             return;
         }
+
+        panel.markUnsavedChanges();
 
         List<IUndo<ValueGroup>> changes = undo instanceof CompoundUndo<ValueGroup> compound ? compound.getUndos() : List.of(undo);
 
@@ -129,14 +131,14 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
 
                 /* The server that plays the film gets the value that the undo or the redo left, as after an edit. The collaborators do not go
                  * this way: CollabUndoSync sends them the undo itself, and a value queued here would make it send a rollback of its own */
-                if (value != null && !this.isWorkMetadata(value) && this.isReplayActions(value))
+                if (value != null && !isWorkMetadata(value) && this.isReplayActions(value))
                 {
                     /* The path, not the value: another undo before the timer runs can replace the objects, and the clips are known by their index.
                      * What the path holds is looked up again when it is sent */
                     this.undoPaths.add(valueChange.getName().copy());
                     this.actionsTimer.mark();
                 }
-                else if (value instanceof Film && !this.isWorkMetadata(value))
+                else if (value instanceof Film && !isWorkMetadata(value))
                 {
                     /* A change of the whole film (a recording is applied as one: its keyframes and its actions at once) is none of the paths above, so the server kept playing the actions that the
                      * undo took out of the film */
@@ -174,19 +176,25 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         return false;
     }
 
-    private boolean isWorkMetadata(BaseValue value)
+    public static boolean isWorkMetadata(BaseValue value)
     {
-        /* The thumbnail is captured by the editor on its own after a change (a recording, for one), it is not an edit of the user */
-        if (value != null && value.getParent() instanceof Film && value.getId().equals("thumbnail"))
+        /* The thumbnail and creation timestamp are managed by the editor, not user edits */
+        if (value != null && value.getParent() instanceof Film
+            && (value.getId().equals("thumbnail") || value.getId().equals("created_at")))
         {
             return true;
         }
 
         while (value != null)
         {
-            if (value.getId().equals("contributors") || value.getId().equals("time_spent_active")) return true;
+            if (value.getId().equals("contributors") || value.getId().equals("time_spent_active"))
+            {
+                return true;
+            }
+
             value = value.getParent();
         }
+
         return false;
     }
 
