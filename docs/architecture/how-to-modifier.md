@@ -785,6 +785,18 @@ A type whose sheet needs something the generic loop cannot give (the Action Over
 
 **Hosts.** Film replays and animation states (they have keyframe maps). Not the form editor preview or live forms, like every rule.
 
+## Presets of modifiers: what a type has to keep so it travels (found with the modifier presets)
+
+A preset ([modifier-presets-blueprint.md](modifier-presets-blueprint.md)) saves the data of some modifiers, their keys, expressions, folders and the fold of their tracks, and applies them somewhere else with **new instance ids**. A type is preset-safe when:
+
+* **Everything it keeps is a `Value` of the modifier** (it goes through `toData` / `fromData`). A field outside the values is lost.
+* **Its channels live under `instances/<instanceId>/…`** (`ModifierKeyframePaths`) and its fold keys are the instance id or `instanceId/<suffix>` (`ModifiersConstants`): that is what the apply renames. A key or a fold named in another way stays behind.
+* **It does not point at another modifier by id**, except through `runs_before` / `runs_after` (those are followed or let go). A new reference by id needs a rename hook in `ModifierPreset.apply` first (open point 1 of the blueprint).
+* **What it points at outside itself is checkable** if it can be: limbs (`targetFilter.targets`), variables (field expressions and the rules of a Variables modifier) and the properties a Replay / Properties binding reads are told after an apply by `ModifierPresetGaps`. A new kind of reference (a replay by uid, a texture, a clip) should be added there, next to its red mark in the panel, so the warning and the mark say the same.
+* **`supportsStack(kind)` is the filter**: a preset applied in a stack that does not take the type skips it and lists it, so declare it truthfully.
+
+Check it with `tools/check_modifier_preset.py` (`ModifierPresetCheck`): capture, apply twice, renamed paths, folders, folds, the filter and the gaps.
+
 ## Changelog (doc only)
 
 | Date | Change |
@@ -807,6 +819,7 @@ A type whose sheet needs something the generic loop cannot give (the Action Over
 | 2026-10-22 | `ModifierTypeContractCheck` (`tools/check_modifier_type_contract.py`) walks every built-in type (`BuiltInModifierTypes`); contract item 8 and the `getDopeTrackParams` javadoc warn about the package row |
 | 2026-10-22 | Envelope: a type honours it or hides the control (plan E0 / E1) |
 | 2026-12-11 | Side panel of a selected child key: editor only by default, `modifiers.parent_inspector_on_tracks` adds the full panel; one default fold for rows and panel (`foldedByDefault`) |
+| 2026-12-12 | Presets of modifiers: what a type keeps so it travels (values, channel paths and fold keys under the instance id, references by id, checkable dependencies, `supportsStack` as the filter) |
 | 2026-10-22 | Rule value field adapted to the type of the target; enum options need labels |
 | 2026-10-22 | Plan R0 / R1: Variables rules per copy on the Replay entity channels (audit of the Replay-scope paths in the Trail blueprint) |
 | 2026-10-22 | Values that reach a copy by two routes (draw and bake) and the table of the Replay targets |
