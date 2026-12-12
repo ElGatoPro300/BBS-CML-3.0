@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -29,7 +30,9 @@ import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
@@ -39,6 +42,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -54,22 +58,27 @@ final class ModifierTimelineContextActions
     private final ModifierTimelineHost host;
     private final ModifierTrackListModel trackModel;
     private final ModifierFolderActions folderActions;
-    /* The presets are only added from here for now: saving them needs the marks of the next phase */
+    private final ModifierPresetMarks marks;
     private final UICopyPasteController presets;
+    /* What the presets overlay saves while it was opened after marking; nothing when it was opened to add a preset */
+    private MapType pendingPreset;
 
     ModifierTimelineContextActions(
         UIModifiersTimelineView view,
         ModifierTimelineHost host,
         ModifierTrackListModel trackModel,
-        ModifierFolderActions folderActions
+        ModifierFolderActions folderActions,
+        ModifierPresetMarks marks
     )
     {
+        this.marks = marks;
         this.view = view;
         this.host = host;
         this.trackModel = trackModel;
         this.folderActions = folderActions;
         this.presets = new UICopyPasteController(PresetManager.MODIFIERS, "_CopyModifiers")
-            .canCopy(() -> false)
+            .canCopy(() -> this.pendingPreset != null)
+            .supplier(() -> this.pendingPreset)
             .consumer((data, mouseX, mouseY) -> this.addPreset(data));
     }
 
@@ -110,6 +119,13 @@ final class ModifierTimelineContextActions
         menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form)).order(ADD_ORDER);
 
         menu.action(Icons.SAVED, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_PRESET, this::openPresets).order(ADD_ORDER);
+
+        if (!this.trackModel.isEmpty() && context != null)
+        {
+            UIKeyframeElement under = ModifierFolderArranger.elementAt(this.view.keyframeEditor.view.getDopeSheet(), context.mouseY);
+
+            menu.action(Icons.DOWNLOAD, UIKeys.FORMS_EDITORS_MODIFIERS_SAVE_PRESET, () -> this.startMarking(under)).order(ADD_ORDER);
+        }
 
         if (!clipWorkspace && hasBodyPartForms(form))
         {
@@ -608,8 +624,45 @@ final class ModifierTimelineContextActions
 
         if (context != null && this.canAdd())
         {
+            this.pendingPreset = null;
             this.presets.openPresets(context, context.mouseX, context.mouseY);
         }
+    }
+
+    /** Starts the mode that marks the modifiers of a preset; the row the menu was opened on is marked from the start. */
+    private void startMarking(UIKeyframeElement under)
+    {
+        UIKeyframes keyframes = this.view.keyframeEditor.view;
+        ModifierPresetMarkInteraction mode = new ModifierPresetMarkInteraction(this.marks, keyframes::getDopeSheet, this::savePreset);
+
+        this.marks.begin(mode, under == null ? List.of() : this.marks.idsOf(under));
+        keyframes.getInteractions().enter(mode);
+    }
+
+    /** Makes the preset out of what is marked and opens the presets to name it; the mode ends. */
+    private void savePreset()
+    {
+        UIContext context = this.view.getContext();
+        List<Modifier> chosen = this.marks.modifiers();
+        Form form = this.host.getForm();
+
+        this.view.keyframeEditor.view.getInteractions().cancel();
+
+        if (context == null || chosen.isEmpty())
+        {
+            return;
+        }
+
+        /* The folders of both sides of the timeline: the film's first, then the form's */
+        ModifierFolders folders = new ModifierFolders("folders");
+        List<ModifierFolders.Folder> contextSide = this.host.getContextFolders() == null ? List.of() : this.host.getContextFolders().get();
+
+        folders.set(ModifierFolders.merge(contextSide, form == null ? List.of() : form.modifierFolders.get()));
+
+        this.pendingPreset = ModifierPreset.capture(
+            this.host.getStackKind(), chosen, folders, this.host.getModifierKeyframes(), BBSSettings.editorLayoutSettings
+        );
+        this.presets.openPresets(context, context.mouseX, context.mouseY);
     }
 
     /** Puts the modifiers of a preset at the end of the stack of the host, as one step, and says what did not fit. */

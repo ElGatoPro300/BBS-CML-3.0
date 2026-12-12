@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.model.UnknownModifier;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -88,21 +89,35 @@ public final class ModifierPreset
      */
     public static MapType capture(ModifierStack stack, Collection<Modifier> chosen, ModifierFolders folders, ModifierKeyframeMaps maps, ValueEditorLayout layout)
     {
+        Set<Modifier> picked = new HashSet<>(chosen);
+        List<Modifier> ordered = new ArrayList<>();
+
+        for (Modifier modifier : stack.getAllTyped())
+        {
+            if (picked.contains(modifier))
+            {
+                ordered.add(modifier);
+            }
+        }
+
+        return capture(stack.getKind(), ordered, folders, maps, layout);
+    }
+
+    /**
+     * The same for modifiers that are not all in one stack (the form and the film side of a timeline), in the order they are given and
+     * as saved from a stack of {@code kind}.
+     */
+    public static MapType capture(ModifierStackKind kind, List<Modifier> ordered, ModifierFolders folders, ModifierKeyframeMaps maps, ValueEditorLayout layout)
+    {
         MapType preset = new MapType();
         ListType modifiers = new ListType();
         MapType channels = new MapType();
         MapType expressions = new MapType();
         MapType folds = new MapType();
         List<String> groups = new ArrayList<>();
-        Set<Modifier> picked = new HashSet<>(chosen);
 
-        for (Modifier modifier : stack.getAllTyped())
+        for (Modifier modifier : ordered)
         {
-            if (!picked.contains(modifier))
-            {
-                continue;
-            }
-
             modifiers.add(ModifierRegistry.INSTANCE.toData(modifier).copy());
 
             String group = modifier.group.get();
@@ -116,7 +131,7 @@ public final class ModifierPreset
         }
 
         preset.putInt(KEY_VERSION, VERSION);
-        preset.putString(KEY_KIND, stack.getKind().name().toLowerCase());
+        preset.putString(KEY_KIND, kind.name().toLowerCase());
         preset.put(KEY_MODIFIERS, modifiers);
         preset.put(KEY_FOLDERS, foldersData(groups, folders));
 

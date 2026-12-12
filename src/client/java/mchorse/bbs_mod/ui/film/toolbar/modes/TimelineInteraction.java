@@ -17,4 +17,10 @@ public interface TimelineInteraction
 
     /** A left click on the timeline. True when it did the action, which ends the mode. */
     public boolean confirm(UIContext context);
+
+    /** A key while the mode is on (Escape is the controller's: it drops the mode). True when the mode took it. */
+    public default boolean keyPressed(UIContext context)
+    {
+        return false;
+    }
 }

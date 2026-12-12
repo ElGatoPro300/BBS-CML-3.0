@@ -64,6 +64,7 @@ public class UIModifiersTimelineView extends UIElement
 
     private final ModifierTimelineHost host;
     private final ModifierTrackHeaderChrome headerChrome;
+    private final ModifierPresetMarks presetMarks;
 
     private Form lastForm;
     private ModifierKeyframeMaps lastMaps;
@@ -90,6 +91,8 @@ public class UIModifiersTimelineView extends UIElement
             () -> this.trackModel,
             this::afterStackChange
         );
+        this.presetMarks = new ModifierPresetMarks(this.trackModel, this::keyframesView);
+        this.headerChrome.setMarks(this.presetMarks);
         this.headerChrome.setWriteGuard((write) -> this.host.editForm(write));
         this.headerChrome.setFolderEditors((header) -> header.prefix.isEmpty()
             ? ModifierFolderEditors.root(this.host, this.trackModel)
@@ -101,7 +104,7 @@ public class UIModifiersTimelineView extends UIElement
             this::afterStackChange,
             this::removeFolderMember
         );
-        this.contextActions = new ModifierTimelineContextActions(this, host, this.trackModel, this.folderActions);
+        this.contextActions = new ModifierTimelineContextActions(this, host, this.trackModel, this.folderActions, this.presetMarks);
         this.dopeSync = new ModifierTimelineDopeSync(this, host, this.trackModel);
         this.foldSelection = new ModifierTimelineFoldSelection(this, host, this.trackModel);
         this.inspectorSync = new ModifierTimelineInspectorSync(this, host);

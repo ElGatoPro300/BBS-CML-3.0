@@ -233,6 +233,26 @@ public class ModifierPresetCheck
         check(count == 11, "an apply is one change of the stack and one of the keys (" + count + ")");
     }
 
+    private static void checkMixedOwnership()
+    {
+        Source source = new Source();
+        ModifierStack film = new ModifierStack("film", ModifierStackKind.REPLAY);
+        Modifier filmShake = shake("film-1");
+
+        film.addModifier(filmShake);
+
+        /* A timeline shows the form side and the film side together: the preset takes them in the order given and says where it was saved */
+        MapType preset = ModifierPreset.capture(ModifierStackKind.REPLAY, List.of(source.third, filmShake, source.first), source.folders, source.maps, source.layout);
+
+        check(ModifierPreset.kindOf(preset).equals("replay"), "modifiers of two stacks are saved as from the kind that is given");
+        check(preset.getList("modifiers").size() == 3 && preset.getList("modifiers").get(0).asMap().getString("instance_id").equals("old-3"), "in the order that is given");
+        check(preset.getList("folders").size() == 1, "with the folders they name");
+
+        Target target = new Target();
+
+        check(target.apply(preset, -1).added().size() == 3, "and all of them can be added again");
+    }
+
     private static void checkKindFilter()
     {
         ModifierStack replay = new ModifierStack("replay", ModifierStackKind.REPLAY);
@@ -310,6 +330,7 @@ public class ModifierPresetCheck
         checkApply();
         checkTwiceAndIndex();
         checkOneChange();
+        checkMixedOwnership();
         checkKindFilter();
         checkValidity();
 
