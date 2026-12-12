@@ -20,6 +20,8 @@ import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.presets.PresetInspection;
+import mchorse.bbs_mod.utils.presets.PresetInspector;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -165,6 +167,13 @@ public class ModifierPresetCheck
             e.printStackTrace();
             check(false, "the preset is written as the json file the presets use (" + e + ")");
         }
+
+        PresetInspection summary = PresetInspector.inspect("modifiers", preset);
+
+        check(summary.kind == PresetInspection.Kind.MODIFIERS && summary.modifiers.size() == 2, "the window lists the two modifiers, not the parts of the file");
+        check(summary.modifiers.get(0).type().equals("bbs:shake") && summary.modifiers.get(0).folder().equals("Group") && summary.modifiers.get(0).tracks() == 1, "each with its type, folder and tracks with keys");
+        check(summary.totalKeyframes == 2 && summary.foldedTracks == 1, "and the tracks with keys and the folded ones are counted (" + summary.totalKeyframes + ", " + summary.foldedTracks + ")");
+        check(PresetInspector.inspect("keyframes", preset).kind != PresetInspection.Kind.MODIFIERS, "only the folder of modifiers is read this way");
 
         MapType again = DataToString.mapFromString(DataToString.toString(preset));
 

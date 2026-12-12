@@ -3,6 +3,8 @@ package mchorse.bbs_mod.utils.presets;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.PosePresetUtils;
@@ -11,8 +13,10 @@ import mchorse.bbs_mod.utils.presets.PresetInspection.Kind;
 import mchorse.bbs_mod.utils.presets.PresetInspection.TrackSummary;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Pure domain analyzer that inspects any preset {@link MapType} and builds a
@@ -25,6 +29,11 @@ public final class PresetInspector
         if (data == null || data.isEmpty())
         {
             return new PresetInspection(Kind.GENERIC, 0F, 0F, 0, false, List.of(), List.of(), List.of());
+        }
+
+        if ("modifiers".equals(scopeKey) && data.has("modifiers") && data.get("modifiers").isList())
+        {
+            return inspectModifiers(data);
         }
 
         if (data.has("clips") && data.get("clips").isList())
@@ -345,6 +354,53 @@ public final class PresetInspector
         }
 
         return new PresetInspection(Kind.GUN, 0F, 0F, details.size(), hasForm, List.of(), List.of(), details);
+    }
+
+    /** A preset of modifiers: each modifier with its type, folder and how many of its tracks have keys; the folded tracks are counted. */
+    private static PresetInspection inspectModifiers(MapType data)
+    {
+        List<PresetInspection.ModifierSummary> modifiers = new ArrayList<>();
+        Map<String, Integer> tracksOf = new HashMap<>();
+        int tracks = 0;
+
+        if (data.has("channels") && data.get("channels").isMap())
+        {
+            for (String path : data.getMap("channels").keys())
+            {
+                String id = ModifierKeyframePaths.extractInstanceId(path);
+
+                tracksOf.merge(id, 1, Integer::sum);
+                tracks += 1;
+            }
+        }
+
+        for (BaseType element : data.getList("modifiers"))
+        {
+            if (element.isMap())
+            {
+                MapType modifier = element.asMap();
+
+                modifiers.add(new PresetInspection.ModifierSummary(
+                    modifier.getString(ModifierRegistry.INSTANCE.getTypeKey()),
+                    modifier.getString("group", ""),
+                    tracksOf.getOrDefault(modifier.getString("instance_id"), 0)
+                ));
+            }
+        }
+
+        int folded = 0;
+
+        if (data.has("folds") && data.get("folds").isMap())
+        {
+            MapType folds = data.getMap("folds");
+
+            for (String key : folds.keys())
+            {
+                folded += folds.getBool(key) ? 1 : 0;
+            }
+        }
+
+        return new PresetInspection(Kind.MODIFIERS, modifiers, tracks, folded);
     }
 
     private static PresetInspection inspectGeneric(Kind kind, MapType data)

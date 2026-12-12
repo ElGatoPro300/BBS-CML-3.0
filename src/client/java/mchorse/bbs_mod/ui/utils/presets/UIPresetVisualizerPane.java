@@ -4,6 +4,9 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -287,6 +290,19 @@ public final class UIPresetVisualizerPane extends UIElement
                 this.detailsScroll.add(new DetailLineRow(Icons.FILM, this.clipColor(clip.type), label, meta));
             }
         }
+        else if (!this.inspection.modifiers.isEmpty())
+        {
+            for (PresetInspection.ModifierSummary modifier : this.inspection.modifiers)
+            {
+                IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(Link.create(modifier.type()));
+                String name = descriptor == null ? modifier.type() : descriptor.getDisplayName().get();
+                String label = modifier.folder().isEmpty() ? name : name + " · " + modifier.folder();
+                String tracks = modifier.tracks() == 0 ? "" : UIKeys.PRESETS_MODIFIER_TRACKS.format(String.valueOf(modifier.tracks())).get();
+                int accent = descriptor == null ? BBSSettings.primaryColor.get() : descriptor.getMenuAccentColor();
+
+                this.detailsScroll.add(new DetailLineRow(Icons.FILE, accent, label, tracks));
+            }
+        }
         else
         {
             for (String line : this.inspection.details)
@@ -314,6 +330,11 @@ public final class UIPresetVisualizerPane extends UIElement
             return UIKeys.PRESETS_PREVIEW_CLIPS_STATS.format(kindLabel, info.clips.size(), sec);
         }
 
+        if (info.kind == Kind.MODIFIERS)
+        {
+            return UIKeys.PRESETS_PREVIEW_MODIFIERS_STATS.format(kindLabel, info.modifiers.size(), info.totalKeyframes, info.foldedTracks);
+        }
+
         return UIKeys.PRESETS_PREVIEW_GENERIC_STATS.format(kindLabel, info.totalKeyframes);
     }
 
@@ -327,6 +348,7 @@ public final class UIPresetVisualizerPane extends UIElement
             case BODY_PART: return UIKeys.PRESETS_KIND_BODY_PART;
             case LAYOUT: return UIKeys.PRESETS_KIND_LAYOUT;
             case GUN: return UIKeys.PRESETS_KIND_GUN;
+            case MODIFIERS: return UIKeys.PRESETS_KIND_MODIFIERS;
             default: return UIKeys.PRESETS_KIND_GENERIC;
         }
     }
