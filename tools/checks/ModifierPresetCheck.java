@@ -1,14 +1,17 @@
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.presets.ModifierPreset;
+import mchorse.bbs_mod.modifiers.presets.ModifierPresetGaps;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.resources.Link;
@@ -253,6 +256,31 @@ public class ModifierPresetCheck
         check(target.apply(preset, -1).added().size() == 3, "and all of them can be added again");
     }
 
+    private static void checkGaps()
+    {
+        Modifier modifier = shake("gap-1");
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("maps");
+        ModifierReplayBinding binding = new ModifierReplayBinding();
+        LabelForm form = new LabelForm();
+
+        modifier.targetFilter.targets.set(Set.of("self", "limb/missing"));
+        maps.setExpression(ModifierKeyframePaths.path("gap-1", "amount"), "bbs.global.speed + bbs.global.other");
+        binding.targetPath.set("no_such_property");
+        modifier.replayBindings.addBinding(binding);
+
+        ModifierPresetGaps gaps = ModifierPresetGaps.of(List.of(modifier), maps, Set.of("self"), (name) -> name.equals("bbs.global.speed"), form);
+
+        check(gaps.limbs().equals(List.of("limb/missing")), "a limb that does not resolve is reported (" + gaps.limbs() + ")");
+        check(gaps.variables().equals(List.of("bbs.global.other")), "a variable that does not exist is reported, the one that does is not (" + gaps.variables() + ")");
+        check(gaps.properties().equals(List.of("no_such_property")), "a property a binding reads that the form lacks is reported (" + gaps.properties() + ")");
+        check(!gaps.isEmpty(), "so the gaps are not empty");
+
+        ModifierPresetGaps none = ModifierPresetGaps.of(List.of(modifier), maps, Set.of("self", "limb/missing"), (name) -> true, null);
+
+        check(none.isEmpty(), "nothing is reported when everything is there, or when it cannot be told");
+        check(ModifierPresetGaps.of(List.of(modifier), maps, null, null, null).isEmpty(), "and with nothing to check against");
+    }
+
     private static void checkKindFilter()
     {
         ModifierStack replay = new ModifierStack("replay", ModifierStackKind.REPLAY);
@@ -331,6 +359,7 @@ public class ModifierPresetCheck
         checkTwiceAndIndex();
         checkOneChange();
         checkMixedOwnership();
+        checkGaps();
         checkKindFilter();
         checkValidity();
 

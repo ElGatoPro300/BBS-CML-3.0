@@ -1414,6 +1414,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_SAVE_PRESET = L10n.lang("bbs.ui.forms.editors.modifiers.save_preset");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_MARK_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.preset_mark_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_NONE_MARKED = L10n.lang("bbs.ui.forms.editors.modifiers.preset_none_marked");
+    public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_GAP_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.preset_gap_limbs");
+    public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_GAP_VARIABLES = L10n.lang("bbs.ui.forms.editors.modifiers.preset_gap_variables");
+    public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_GAP_PROPERTIES = L10n.lang("bbs.ui.forms.editors.modifiers.preset_gap_properties");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_ADDED = L10n.lang("bbs.ui.forms.editors.modifiers.preset_added");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_INVALID = L10n.lang("bbs.ui.forms.editors.modifiers.preset_invalid");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_SKIPPED = L10n.lang("bbs.ui.forms.editors.modifiers.preset_skipped");

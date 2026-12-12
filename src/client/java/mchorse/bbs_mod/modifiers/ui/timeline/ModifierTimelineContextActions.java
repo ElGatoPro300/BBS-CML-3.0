@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.variables.FilmVariablesLookup;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -21,11 +22,13 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.modifiers.presets.ModifierPreset;
+import mchorse.bbs_mod.modifiers.presets.ModifierPresetGaps;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierLabels;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.limb.UIBodyPartPickerOverlayPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.ModifierLimbTreeFiller;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -710,6 +713,33 @@ final class ModifierTimelineContextActions
 
         this.view.afterStackChange();
         this.reportPreset(context, result[0]);
+        this.reportGaps(context, result[0], form);
+    }
+
+    /** Says what the modifiers that went in point at that is not here (they keep it, and their panels mark it): limbs, variables, properties. */
+    private void reportGaps(UIContext context, ModifierPreset.Result result, Form form)
+    {
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        FilmVariablesLookup lookup = maps == null ? null : maps.variablesAt(this.view.keyframeEditor.view.getTick());
+        ModifierPresetGaps gaps = ModifierPresetGaps.of(
+            result.added(), maps, form == null ? null : ModifierLimbTreeFiller.resolveTree(form), lookup == null ? null : lookup::has, form
+        );
+
+        this.reportGap(context, UIKeys.FORMS_EDITORS_MODIFIERS_PRESET_GAP_LIMBS, gaps.limbs());
+        this.reportGap(context, UIKeys.FORMS_EDITORS_MODIFIERS_PRESET_GAP_VARIABLES, gaps.variables());
+        this.reportGap(context, UIKeys.FORMS_EDITORS_MODIFIERS_PRESET_GAP_PROPERTIES, gaps.properties());
+    }
+
+    private void reportGap(UIContext context, IKey message, List<String> names)
+    {
+        if (names.isEmpty())
+        {
+            return;
+        }
+
+        String shown = String.join(", ", names.subList(0, Math.min(5, names.size()))) + (names.size() > 5 ? ", ..." : "");
+
+        context.notify(message.format(shown), Colors.ORANGE);
     }
 
     private void reportPreset(UIContext context, ModifierPreset.Result result)
