@@ -124,6 +124,9 @@ public class BBSSettings {
 	public static ValueBoolean applyModelBoneFilters;
     public static ValueBoneMarks poseBoneMarks;
     public static ValueBoolean poseBonesFilterMarked;
+    public static ValueBoolean presetsGridPanel;
+    public static ValueBoolean presetsGridTrackers;
+    public static ValueInt presetsGridCellSize;
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
@@ -959,6 +962,11 @@ public class BBSSettings {
 		replayContextOptions = builder.getInt("compacted_options", 0, 0, 2);
 		replayHudPosition = builder.getInt("replay_hud_position", 0, 0, 3);
 		replayHudDisplayName = builder.getBoolean("replay_hud_display_name", true);
+		presetsGridPanel = builder.getBoolean("presets_grid_panel", false);
+		presetsGridTrackers = builder.getBoolean("presets_grid_trackers", true);
+		presetsGridTrackers.invisible();
+		presetsGridCellSize = builder.getInt("presets_grid_cell_size", 1, 0, 3);
+		presetsGridCellSize.invisible();
 		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
 		replayActorPausedSwipeLoop = builder.getBoolean("actor_paused_swipe_loop", false);
 		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);

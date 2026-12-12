@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.utils.presets;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -129,7 +130,14 @@ public class UICopyPasteController
 
     public void openPresets(UIContext context, int mouseX, int mouseY)
     {
-        UIOverlay.addOverlay(context, new UIPresetsOverlayPanel(this, mouseX, mouseY), 0.66F, 0.72F);
+        if (BBSSettings.presetsGridPanel.get())
+        {
+            UIOverlay.addOverlay(context, new UIPresetsGridOverlayPanel(this, mouseX, mouseY), 420, 0.7F);
+        }
+        else
+        {
+            UIOverlay.addOverlay(context, new UIPresetsOverlayPanel(this, mouseX, mouseY), 0.66F, 0.72F);
+        }
     }
 
     public boolean canCopy()

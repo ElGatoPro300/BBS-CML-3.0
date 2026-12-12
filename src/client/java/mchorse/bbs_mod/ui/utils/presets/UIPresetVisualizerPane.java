@@ -332,7 +332,7 @@ public final class UIPresetVisualizerPane extends UIElement
 
     private IKey buildStatsLabel(PresetInspection info)
     {
-        String kindLabel = this.kindLabel(info.kind).get();
+        String kindLabel = UIPresetVisualizerPane.kindLabel(info.kind).get();
 
         if (info.kind == Kind.KEYFRAMES || info.kind == Kind.ANIMATION_STATE)
         {
@@ -356,7 +356,7 @@ public final class UIPresetVisualizerPane extends UIElement
         return UIKeys.PRESETS_PREVIEW_GENERIC_STATS.format(kindLabel, info.totalKeyframes);
     }
 
-    private IKey kindLabel(Kind kind)
+    static IKey kindLabel(Kind kind)
     {
         switch (kind)
         {
