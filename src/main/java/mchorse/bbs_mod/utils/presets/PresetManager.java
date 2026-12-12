@@ -182,13 +182,14 @@ public class PresetManager
         return null;
     }
 
-    public void save(String id, MapType mapType)
+    /** @return whether the preset was written */
+    public boolean save(String id, MapType mapType)
     {
         File file = this.fileForPresetId(id);
 
         if (file == null)
         {
-            return;
+            return false;
         }
 
         File parent = file.getParentFile();
@@ -198,7 +199,7 @@ public class PresetManager
             parent.mkdirs();
         }
 
-        DataToString.writeSilently(file, mapType, true);
+        return DataToString.writeSilently(file, mapType, true);
     }
 
     public List<String> listDirectory(String relativePath)

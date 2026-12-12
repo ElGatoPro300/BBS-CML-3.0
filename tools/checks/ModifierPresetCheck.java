@@ -154,6 +154,18 @@ public class ModifierPresetCheck
         check(preset.getMap("expressions").keys().size() == 1, "the field expression is kept");
         check(preset.getMap("folds").keys().size() == 2, "the folds of the chosen modifiers are kept, not the one of the third");
 
+        try
+        {
+            String json = DataToString.toString(preset, true);
+
+            check(json.length() > 10 && DataToString.mapFromString(json).getList("modifiers").size() == 2, "the preset is written as the json file the presets use and read back");
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            check(false, "the preset is written as the json file the presets use (" + e + ")");
+        }
+
         MapType again = DataToString.mapFromString(DataToString.toString(preset));
 
         check(DataToString.toString(again).equals(DataToString.toString(preset)), "the data survives being written as text");

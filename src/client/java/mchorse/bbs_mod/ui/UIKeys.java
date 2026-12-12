@@ -2371,6 +2371,8 @@ public class UIKeys
     public static final IKey PRESETS_SAVE_TITLE = L10n.lang("bbs.ui.presets.save-title");
     public static final IKey PRESETS_TAB_ALL = L10n.lang("bbs.ui.presets.tab.all");
     public static final IKey PRESETS_TITLE = L10n.lang("bbs.ui.presets.title");
+    public static final IKey PRESETS_NAME_MISSING = L10n.lang("bbs.ui.presets.name_missing");
+    public static final IKey PRESETS_SAVE_FAILED = L10n.lang("bbs.ui.presets.save_failed");
     public static final IKey FILM_REPLAY_FILTER_ALL = L10n.lang("bbs.ui.film.replay.filter.all");
     public static final IKey FILM_REPLAY_FILTER_COUNT = L10n.lang("bbs.ui.film.replay.filter.count");
     public static final IKey FILM_REPLAY_FILTER_EMPTY = L10n.lang("bbs.ui.film.replay.filter.empty");
