@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "Największa liczba bytów blokowych (skrzyń, tabliczek, łóżek...) struktury, które dostają obrys, w kolejności, w jakiej struktura je wymienia; pozostałe są rysowane bez niego (informuje o tym panel modyfikatora). Ich obrys jest tworzony w każdej klatce, bo mogą się poruszać. 0 pomija wszystkie.",
     "bbs.config.modifiers.outline_structure_faces": "Obrys (Geometria): ściany struktury",
     "bbs.config.modifiers.outline_structure_faces-comment": "Największa liczba ścian, jaką może mieć struktura, aby jej bloki dostały obrys. Obrys struktury jest budowany raz, ze ścian na jej powierzchni, a struktura z większą liczbą ścian jest rysowana bez niego (informuje o tym panel modyfikatora). Większe wartości pozwalają na większe struktury, ale budowanie trwa dłużej i zajmuje więcej pamięci. Działa od razu.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "Opcje modyfikatora przy każdej ścieżce",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "Pokazuje pełny panel opcji modyfikatora obok edytora klatki kluczowej wybranej na jednej z jego ścieżek, zamiast samego edytora tej klatki.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Usunięcie grupy usuwa jej modyfikatory",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Po usunięciu grupy modyfikatorów jej modyfikatory są usuwane razem z nią (także zablokowane) po potwierdzeniu. Wyłącz, aby zostawić je na miejscu, poza grupami. Usunięcie grupy można cofnąć.",
     "bbs.config.modifiers.show_companion_tracks": "Pokaż ścieżki companion",

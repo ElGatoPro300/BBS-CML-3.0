@@ -111,6 +111,7 @@ public class BBSSettings {
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueInt modifiersCompactPickerLetters;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
+	public static ValueBoolean modifiersParentInspectorOnTracks;
 	public static ValueBoolean glintFollowPlayerOptions;
 	public static ValueFloat modifiersGeometryMinWeight;
 	public static ValueInt colorEffectLimit;
@@ -932,6 +933,7 @@ public class BBSSettings {
 		modifiersCompactPicker = builder.getBoolean(ModifiersConstants.SETTINGS_COMPACT_PICKER_KEY, true);
 		modifiersCompactPickerLetters = builder.getInt("compact_picker_letters", 2, 0, 16);
 		modifiersInspectorTitleOnTop = builder.getBoolean("inspector_title_on_top", true);
+		modifiersParentInspectorOnTracks = builder.getBoolean("parent_inspector_on_tracks", false);
 		glintFollowPlayerOptions = builder.getBoolean("glint_follow_player_options", true);
 		modifiersGeometryMinWeight = builder.getFloat("geometry_min_weight", 0.05F, 0F, 1F);
 		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);

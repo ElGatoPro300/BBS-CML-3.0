@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "结构中获得轮廓的方块实体（箱子、告示牌、床等）的最大数量，按结构列出的顺序计算；其余的绘制时不带轮廓（修改器面板会提示）。由于它们可能移动，每一帧都会为其生成轮廓。0 表示全部排除。",
     "bbs.config.modifiers.outline_structure_faces": "轮廓（几何）：结构的面数",
     "bbs.config.modifiers.outline_structure_faces-comment": "结构的方块要获得轮廓，该结构所能拥有的最大面数。结构的轮廓根据其表面上的面只生成一次，面数更多的结构将不带轮廓绘制（修改器面板会提示）。数值越高，可支持的结构越大，但生成耗时更长、占用内存更多。立即生效。",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "每条轨道显示修改器选项",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "在其某条轨道上选中关键帧时，除了该关键帧的编辑器外，还显示该修改器的完整选项面板，而不是只显示该关键帧的编辑器。",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "移除组时删除其修饰器",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "移除修饰器组时，经确认后其中的修饰器（包括已锁定的）会一并移除。关闭后，修饰器将保留在原位置，不再属于任何组。移除组可以撤销。",
     "bbs.config.modifiers.show_companion_tracks": "显示 companion 轨道",

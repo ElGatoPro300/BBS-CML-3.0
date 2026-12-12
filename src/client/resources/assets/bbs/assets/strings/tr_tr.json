@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "Bir yapının, yapının listelediği sırayla dış çizgi alan en fazla blok varlığı sayısı (sandıklar, tabelalar, yataklar...); geri kalanlar onsuz çizilir (değiştirici paneli bunu belirtir). Hareket edebildikleri için her karede dış çizgileri oluşturulur. 0 hepsini dışarıda bırakır.",
     "bbs.config.modifiers.outline_structure_faces": "Dış çizgi (Geometri): bir yapının yüzleri",
     "bbs.config.modifiers.outline_structure_faces-comment": "Bir yapının, blokları dış çizgi alabilsin diye sahip olabileceği en fazla yüz sayısı. Bir yapının dış çizgisi, yüzeyindeki yüzlerden bir kez oluşturulur; daha fazla yüzü olan yapı onsuz çizilir (değiştirici paneli bunu belirtir). Daha yüksek değerler daha büyük yapılara izin verir; oluşturma daha uzun sürer ve daha fazla bellek kullanır. Hemen uygulanır.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "Her track'te değiştirici seçenekleri",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "Bir track'inde seçtiğin anahtar karenin düzenleyicisinin yanında, yalnızca o anahtar karenin düzenleyicisi yerine değiştiricinin tüm seçenekler panelini de gösterir.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Bir grubu kaldırmak değiştiricilerini siler",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Bir değiştirici grubunu kaldırdığınızda değiştiricileri de onayın ardından onunla birlikte kaldırılır (kilitli olanlar dahil). Bunun yerine onları bulundukları yerde, hiçbir grubun dışında tutmak için kapatın. Bir grubu kaldırma işlemi geri alınabilir.",
     "bbs.config.modifiers.show_companion_tracks": "Companion track'leri göster",

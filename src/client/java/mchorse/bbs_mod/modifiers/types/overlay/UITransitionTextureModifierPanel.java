@@ -359,6 +359,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         });
 
         button.tooltip(description(id));
+        this.keyedParams(button, "pose_snapshot");
 
         return button;
     }

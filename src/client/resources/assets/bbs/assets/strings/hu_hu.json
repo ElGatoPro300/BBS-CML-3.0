@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "A struktúra legfeljebb ennyi blokkentitása (ládák, táblák, ágyak...) kap körvonalat, a struktúra által felsorolt sorrendben; a többi anélkül kerül kirajzolásra (a módosítópanel jelzi). Minden képkockában kapnak körvonalat, mert mozoghatnak. A 0 mindet kihagyja.",
     "bbs.config.modifiers.outline_structure_faces": "Körvonal (Geometria): egy struktúra lapjai",
     "bbs.config.modifiers.outline_structure_faces-comment": "A legtöbb lap, amellyel egy struktúra rendelkezhet ahhoz, hogy a blokkjai körvonalat kapjanak. A struktúra körvonala egyszer készül el a felszínén lévő lapokból, és a több lappal rendelkező struktúra anélkül kerül kirajzolásra (a módosítópanel jelzi). A magasabb értékek nagyobb struktúrákat engednek, de az építés tovább tart és több memóriát igényel. Azonnal érvényesül.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "Módosító beállításai minden sávon",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "A módosító teljes beállításpaneljét is megmutatja annak a kulcskockának a szerkesztője mellett, amelyet a módosító egyik sávján választasz ki, nem csak a kulcskocka szerkesztőjét.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "A csoport eltávolítása törli a módosítóit",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Egy módosítócsoport eltávolításakor a módosítói is törlődnek (a zároltak is), megerősítés után. Kapcsold ki, hogy a helyükön maradjanak, csoporton kívül. A csoport eltávolítása visszavonható.",
     "bbs.config.modifiers.show_companion_tracks": "Companion sávok megjelenítése",

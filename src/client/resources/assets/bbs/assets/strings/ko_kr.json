@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "구조물이 나열하는 순서대로 외곽선을 받는 구조물의 최대 블록 엔티티(상자, 표지판, 침대 등) 수입니다. 나머지는 외곽선 없이 그려집니다(수정자 패널에 표시됨). 움직일 수 있으므로 매 프레임 외곽선이 만들어집니다. 0이면 모두 제외합니다.",
     "bbs.config.modifiers.outline_structure_faces": "외곽선(지오메트리): 구조물의 면",
     "bbs.config.modifiers.outline_structure_faces-comment": "구조물의 블록이 외곽선을 받기 위해 구조물이 가질 수 있는 최대 면 수입니다. 구조물의 외곽선은 표면의 면으로부터 한 번 만들어지며, 면이 더 많은 구조물은 외곽선 없이 그려집니다(수정자 패널에 표시됨). 값이 높을수록 더 큰 구조물을 허용하지만 만드는 데 더 오래 걸리고 메모리를 더 사용합니다. 즉시 적용됩니다.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "모든 트랙에서 모디파이어 옵션 표시",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "모디파이어의 트랙에서 키프레임을 선택하면 해당 키프레임의 편집기 옆에 모디파이어의 전체 옵션 패널을 함께 표시합니다. 끄면 해당 키프레임의 편집기만 표시합니다.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "그룹을 제거하면 수정자도 삭제",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "수정자 그룹을 제거하면 확인 후 그 안의 수정자도 함께 제거됩니다(잠긴 것 포함). 끄면 수정자를 그룹 밖의 제자리에 그대로 둡니다. 그룹 제거는 실행 취소할 수 있습니다.",
     "bbs.config.modifiers.show_companion_tracks": "Companion 트랙 표시",

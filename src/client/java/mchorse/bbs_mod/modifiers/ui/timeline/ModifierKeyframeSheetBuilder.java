@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.overlay.TransitionTextureModifier;
 import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -190,9 +191,7 @@ public final class ModifierKeyframeSheetBuilder
 
         /* Default collapsed = compact package UI until the user unfolds. */
         group.collapsed = layout == null
-            || layout.isModifierTrackFolded(
-                ModifiersConstants.modifierTrackFoldKey(instanceId), type == null || !(type.hasPoseTracks() || type.hasTextureTracks() || type.hasActionsTrack())
-            );
+            || layout.isModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey(instanceId), foldedByDefault(type));
 
         /* Folded or not, the parent row is the package channel (enabled). */
         UIKeyframeSheet packageSheet = createParamSheet(
@@ -280,6 +279,16 @@ public final class ModifierKeyframeSheetBuilder
         soften(group);
 
         return group.packageSheet != null || !group.children.isEmpty() ? group : null;
+    }
+
+    /**
+     * Whether the tracks of a modifier start folded when the user has not folded or unfolded them: they do, but for the modifiers
+     * whose tracks are the point of them (poses, textures, actions), which start unfolded. The timeline and the side panel both ask
+     * this, so what the panel shows is what the rows show.
+     */
+    public static boolean foldedByDefault(IModifierType type)
+    {
+        return type == null || !(type.hasPoseTracks() || type.hasTextureTracks() || type.hasActionsTrack());
     }
 
     /** The tracks under the row of a modifier (and the subgroups among them) are drawn softer than the row itself. */
@@ -678,6 +687,12 @@ public final class ModifierKeyframeSheetBuilder
         if (ownershipIcon != null)
         {
             sheet.icon(ownershipIcon);
+        }
+
+        /* A key of the pose snapshot is a capture, so one put in by hand is too, not a copy of the key before it */
+        if (modInstance instanceof TransitionTextureModifier transition && paramId.equals(transition.poseSnapshot.getId()))
+        {
+            sheet.insertValue = Boolean.TRUE;
         }
 
         return sheet;

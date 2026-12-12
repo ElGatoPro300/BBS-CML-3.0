@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "Jumlah entitas blok terbanyak (peti, papan tanda, tempat tidur...) dalam struktur yang mendapat garis luar, sesuai urutan struktur mendaftarkannya; sisanya digambar tanpa garis luar (panel pengubah memberi tahu). Garis luarnya dibuat setiap frame karena entitas dapat bergerak. 0 mengecualikan semuanya.",
     "bbs.config.modifiers.outline_structure_faces": "Garis luar (Geometri): sisi sebuah struktur",
     "bbs.config.modifiers.outline_structure_faces-comment": "Jumlah sisi terbanyak yang boleh dimiliki sebuah struktur agar bloknya mendapat garis luar. Garis luar struktur dibuat sekali dari sisi-sisi di permukaannya, dan struktur dengan lebih banyak sisi digambar tanpa garis luar (panel pengubah memberi tahu). Nilai yang lebih tinggi memungkinkan struktur yang lebih besar, tetapi pembuatannya lebih lama dan memakai lebih banyak memori. Berlaku seketika.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "Opsi pengubah di setiap track",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "Menampilkan panel opsi lengkap pengubah di samping editor keyframe yang dipilih pada salah satu track-nya, bukan hanya editor keyframe tersebut.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Menghapus grup juga menghapus modifier-nya",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Saat Anda menghapus grup modifier, modifier di dalamnya ikut terhapus (termasuk yang terkunci) setelah konfirmasi. Nonaktifkan untuk membiarkannya di tempatnya, di luar grup mana pun. Penghapusan grup dapat dibatalkan.",
     "bbs.config.modifiers.show_companion_tracks": "Tampilkan track companion",

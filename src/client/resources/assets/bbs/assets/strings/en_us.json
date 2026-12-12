@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "The most block entities (chests, signs, beds...) of a structure that get an outline, in the order the structure lists them; the rest are drawn without it (the modifier panel says so). They are outlined every frame, since they can move. 0 leaves all of them out.",
     "bbs.config.modifiers.outline_structure_faces": "Outline (Geometry): faces of a structure",
     "bbs.config.modifiers.outline_structure_faces-comment": "The most faces a structure can have for its blocks to get an outline. The outline of a structure is built once, from the faces on its surface, and a structure with more faces is drawn without it (the modifier panel says so). Higher values allow larger structures and take longer to build and more memory. It applies at once.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "Modifier options on every track",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "Shows the full options panel of the modifier next to the editor of the key you pick in one of its tracks, instead of only the editor of that key.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Removing a group deletes its modifiers",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "When you remove a group of modifiers, its modifiers are removed with it (locked ones too), after a confirmation. Turn off to keep them where they are, outside any group. Removing a group can be undone.",
     "bbs.config.modifiers.show_companion_tracks": "Show companion tracks",

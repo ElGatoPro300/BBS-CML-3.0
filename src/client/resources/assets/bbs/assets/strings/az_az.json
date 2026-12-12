@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "Strukturun, struktur onları sadaladığı sıra ilə kontur alan ən çox blok varlığı sayı (sandıqlar, lövhələr, çarpayılar...); qalanları onsuz çəkilir (modifikator paneli bunu bildirir). Hərəkət edə bildikləri üçün onların konturu hər kadrda yaradılır. 0 hamısını kənarda buraxır.",
     "bbs.config.modifiers.outline_structure_faces": "Kontur (Həndəsə): strukturun üzləri",
     "bbs.config.modifiers.outline_structure_faces-comment": "Strukturun blokları kontur ala bilsin deyə malik ola biləcəyi ən çox üz sayı. Strukturun konturu səthindəki üzlərdən bir dəfə yaradılır, daha çox üzü olan struktur isə onsuz çəkilir (modifikator paneli bunu bildirir). Daha yüksək dəyərlər daha böyük strukturlara icazə verir, yaradılması daha çox vaxt və yaddaş tələb edir. Dərhal tətbiq olunur.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "Hər trekdə dəyişdirici seçimləri",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "Dəyişdirici trekinin birində seçdiyin açar kadrın redaktorunun yanında dəyişdiricinin tam seçimlər panelini də göstərir, yalnız həmin kadrın redaktorunu yox.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Qrupu silmək onun modifikatorlarını da silir",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Modifikator qrupunu sildikdə təsdiqdən sonra onun modifikatorları da (kilidli olanlar daxil) silinir. Onları yerində, heç bir qrupdan kənarda saxlamaq üçün söndürün. Qrupun silinməsini geri qaytarmaq olar.",
     "bbs.config.modifiers.show_companion_tracks": "Companion trekləri göstər",

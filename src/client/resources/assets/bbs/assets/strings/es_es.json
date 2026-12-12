@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "El máximo de entidades de bloque (cofres, carteles, camas...) de una estructura que tienen contorno, en el orden en que la estructura las lista; el resto se dibujan sin él (el panel del modificador lo avisa). Se perfilan en cada fotograma, ya que pueden moverse. Con 0 ninguna lo tiene.",
     "bbs.config.modifiers.outline_structure_faces": "Contorno (Geometría): caras de una estructura",
     "bbs.config.modifiers.outline_structure_faces-comment": "El máximo de caras que puede tener una estructura para que sus bloques tengan contorno. El contorno de una estructura se construye una sola vez, a partir de las caras de su superficie, y una estructura con más caras se dibuja sin él (el panel del modificador lo avisa). Un valor más alto permite estructuras más grandes y tarda más en construirse y usa más memoria. Se aplica al momento.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "Opciones del modificador en cada track",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "Muestra el panel completo de opciones del modificador junto al editor de la clave que eliges en uno de sus tracks, en lugar de solo el editor de esa clave.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Quitar un grupo elimina sus modificadores",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Al quitar un grupo de modificadores, sus modificadores se eliminan con él (también los bloqueados), tras una confirmación. Desactívalo para conservarlos donde están, fuera de cualquier grupo. Quitar un grupo se puede deshacer.",
     "bbs.config.modifiers.show_companion_tracks": "Mostrar tracks compañeros",

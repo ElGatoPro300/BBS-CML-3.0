@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "מספר ישויות הבלוק המרבי (תיבות, שלטים, מיטות...) במבנה שמקבלות קו מתאר, לפי הסדר שבו המבנה מפרט אותן; השאר מצוירות בלעדיו (לוח המשנה מודיע על כך). קו המתאר שלהן נבנה בכל פריים, כי הן יכולות לנוע. 0 משמיט את כולן.",
     "bbs.config.modifiers.outline_structure_faces": "קו מתאר (גאומטריה): פאות של מבנה",
     "bbs.config.modifiers.outline_structure_faces-comment": "מספר הפאות המרבי שיכול להיות למבנה כדי שהבלוקים שלו יקבלו קו מתאר. קו המתאר של מבנה נבנה פעם אחת, מהפאות שעל פני השטח שלו, ומבנה עם יותר פאות מצויר בלעדיו (לוח המשנה מודיע על כך). ערכים גבוהים מאפשרים מבנים גדולים יותר, אך הבנייה אורכת יותר וצורכת יותר זיכרון. חל מיד.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "אפשרויות המשנה בכל מסלול",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "מציג את לוח האפשרויות המלא של המשנה לצד עורך הפריים המפתח שנבחר באחד המסלולים שלו, במקום להציג רק את העורך של אותו פריים.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "הסרת קבוצה מוחקת את המשנים שלה",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "כשמסירים קבוצת משנים, המשנים שלה מוסרים איתה (גם הנעולים) לאחר אישור. כבו כדי להשאיר אותם במקומם, מחוץ לכל קבוצה. אפשר לבטל הסרת קבוצה.",
     "bbs.config.modifiers.show_companion_tracks": "הצג מסלולי companion",

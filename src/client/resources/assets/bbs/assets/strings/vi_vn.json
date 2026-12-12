@@ -650,6 +650,8 @@
     "bbs.config.modifiers.outline_structure_block_entities-comment": "Số thực thể khối tối đa (rương, biển, giường...) của một cấu trúc được thêm đường viền, theo thứ tự cấu trúc liệt kê; phần còn lại được vẽ không có đường viền (bảng điều khiển bộ điều chỉnh sẽ báo). Đường viền của chúng được dựng mỗi khung hình vì chúng có thể di chuyển. 0 loại bỏ tất cả.",
     "bbs.config.modifiers.outline_structure_faces": "Đường viền (Hình học): số mặt của một cấu trúc",
     "bbs.config.modifiers.outline_structure_faces-comment": "Số mặt tối đa một cấu trúc có thể có để các khối của nó được thêm đường viền. Đường viền của cấu trúc được dựng một lần từ các mặt trên bề mặt, và cấu trúc có nhiều mặt hơn được vẽ không có đường viền (bảng điều khiển bộ điều chỉnh sẽ báo). Giá trị cao hơn cho phép cấu trúc lớn hơn nhưng dựng lâu hơn và tốn nhiều bộ nhớ hơn. Áp dụng ngay lập tức.",
+    "bbs.config.modifiers.parent_inspector_on_tracks": "Tùy chọn bộ điều chỉnh ở mọi track",
+    "bbs.config.modifiers.parent_inspector_on_tracks-comment": "Hiện bảng tùy chọn đầy đủ của bộ điều chỉnh bên cạnh trình chỉnh sửa keyframe được chọn trên một track của nó, thay vì chỉ hiện trình chỉnh sửa keyframe đó.",
     "bbs.config.modifiers.remove_folder_deletes_modifiers": "Xóa nhóm sẽ xóa các modifier của nó",
     "bbs.config.modifiers.remove_folder_deletes_modifiers-comment": "Khi bạn xóa một nhóm modifier, các modifier trong nhóm cũng bị xóa theo (kể cả modifier bị khóa) sau khi xác nhận. Tắt để giữ chúng tại chỗ, ngoài mọi nhóm. Có thể hoàn tác việc xóa nhóm.",
     "bbs.config.modifiers.show_companion_tracks": "Hiện track companion",
