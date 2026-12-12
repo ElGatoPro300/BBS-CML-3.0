@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.discord;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
@@ -208,7 +209,7 @@ public class DiscordPresenceManager
         return UIKeys.DISCORD_IDLE.get();
     }
 
-    /** What the panel that is open is called, in the language of the game. The name of the film is not sent. */
+    /** What the panel that is open is called, in the language of the game, with the name of the film when the setting for it is on. */
     private String resolveDetails(UIBaseMenu menu)
     {
         if (!(menu instanceof UIDashboard dashboard))
@@ -218,8 +219,15 @@ public class DiscordPresenceManager
 
         UIDashboardPanel panel = dashboard.getPanels().panel;
 
-        if (panel instanceof UIFilmPanel)
+        if (panel instanceof UIFilmPanel filmPanel)
         {
+            Film film = filmPanel.getData();
+
+            if (BBSSettings.discordShowFilmName.get() && film != null && !film.getId().isEmpty())
+            {
+                return UIKeys.DISCORD_FILM_NAMED.format(film.getId()).get();
+            }
+
             return UIKeys.FILM_TITLE.get();
         }
         else if (panel instanceof UIMorphingPanel)

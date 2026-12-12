@@ -127,6 +127,7 @@ public class BBSSettings {
     public static ValueBoolean modelBlockCategoriesPanelEnabled;
     public static ValueBoolean discordPresence;
     public static ValueString discordApplicationId;
+    public static ValueBoolean discordShowFilmName;
     public static ValueBoolean presetsGridPanel;
     public static ValueBoolean presetsGridTrackers;
     public static ValueInt presetsGridCellSize;
@@ -639,6 +640,8 @@ public class BBSSettings {
 		/* Off until the player asks for it: it talks to the Discord app on the computer */
 		discordPresence = builder.getBoolean("discord_presence", false);
 		discordApplicationId = builder.getString("discord_application_id", "");
+		/* Only matters while the presence is on */
+		discordShowFilmName = builder.getBoolean("discord_show_film_name", true);
 		primaryColor = builder.getInt("primary_color", 0xe08820).color();
 		secondaryColor = builder.getInt("secondary_color", 0x7209b7).color();
 		coloredUI = builder.getBoolean("colored_ui", false);
