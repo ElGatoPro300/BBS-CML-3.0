@@ -273,6 +273,28 @@ public class ModifierPresetCheck
         check(empty.added().isEmpty() && empty.skipped().isEmpty(), "data that is not a preset adds nothing");
     }
 
+    /* PresetManager is not used here: its statics ask the game for the settings folder, so the storage is the one of the other presets */
+    private static void checkValidity()
+    {
+        Source source = new Source();
+        MapType both = source.capture(source.first, source.second);
+
+        check(ModifierPreset.isPreset(both), "a captured preset is a preset");
+        check(ModifierPreset.isPreset(DataToString.mapFromString(DataToString.toString(both))), "also after being written and read as text");
+
+        MapType other = new MapType();
+
+        other.putString("kind", "clip");
+
+        check(!ModifierPreset.isPreset(other) && !ModifierPreset.isPreset(null), "data that is not a preset is told apart");
+
+        MapType newer = both.copy().asMap();
+
+        newer.putInt("version", ModifierPreset.VERSION + 1);
+
+        check(!ModifierPreset.isPreset(newer), "so is a preset of a newer version");
+    }
+
     public static void main(String[] args)
     {
         BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "modifier-preset-check.json")));
@@ -284,6 +306,7 @@ public class ModifierPresetCheck
         checkTwiceAndIndex();
         checkOneChange();
         checkKindFilter();
+        checkValidity();
 
         System.out.println(failures == 0 ? "ModifierPresetCheck ok" : "ModifierPresetCheck FAILED (" + failures + ")");
 

@@ -136,6 +136,17 @@ public final class ModifierPreset
         return preset;
     }
 
+    /**
+     * Whether some data is a preset of modifiers this version can read: a file of another preset type, one that is not a preset at all, or
+     * one saved by a newer version is not.
+     */
+    public static boolean isPreset(MapType data)
+    {
+        return data != null
+            && data.has(KEY_MODIFIERS) && data.get(KEY_MODIFIERS).isList()
+            && data.has(KEY_VERSION) && data.getInt(KEY_VERSION) >= 1 && data.getInt(KEY_VERSION) <= VERSION;
+    }
+
     /** @return the name of the kind of stack a preset was saved from ({@code form}, {@code replay}, {@code state}, {@code clip}), or an empty text */
     public static String kindOf(MapType preset)
     {
