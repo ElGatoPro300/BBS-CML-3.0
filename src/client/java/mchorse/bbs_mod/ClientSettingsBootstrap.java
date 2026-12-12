@@ -26,6 +26,7 @@ import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
+import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UIValueMap;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -50,6 +51,8 @@ final class ClientSettingsBootstrap
 
     static void setupSettingsAndRegistries(TrackPresentationRegistry trackPresentations)
     {
+        BBSSettings.discordPresence.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
+        BBSSettings.discordApplicationId.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
         BBSSettings.language.postCallback((v, f) -> BBSModClient.reloadLanguage(BBSModClient.getLanguageKey()));
         BBSSettings.worldGammaOverride.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
         BBSSettings.worldGammaPercent.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());

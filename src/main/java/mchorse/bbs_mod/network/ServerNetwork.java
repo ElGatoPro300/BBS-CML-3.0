@@ -68,6 +68,7 @@ public class ServerNetwork
     public static final Identifier CLIENT_MOB_COMBAT_ACTION = Identifier.of(BBSMod.MOD_ID, "c18");
     public static final Identifier CLIENT_MOB_CONVERSION = Identifier.of(BBSMod.MOD_ID, "c19");
     public static final Identifier CLIENT_ITEM_COLLECTED = Identifier.of(BBSMod.MOD_ID, "c20");
+    public static final Identifier CLIENT_SKIN = Identifier.of(BBSMod.MOD_ID, "c21");
 
     public static final byte MOB_COMBAT_KIND_MELEE = 0;
     public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
@@ -184,6 +185,7 @@ public class ServerNetwork
         registerS2C(CLIENT_MOB_COMBAT_ACTION);
         registerS2C(CLIENT_MOB_CONVERSION);
         registerS2C(CLIENT_ITEM_COLLECTED);
+        registerS2C(CLIENT_SKIN);
 
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
@@ -409,6 +411,20 @@ public class ServerNetwork
         buf.writeDouble(into.z);
 
         ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_ITEM_COLLECTED)));
+    }
+
+    /** A skin saved with the get skin command, for every player to keep with the name it was saved with. */
+    public static void sendSkinToAll(MinecraftServer server, byte[] bytes, String playerName)
+    {
+        for (ServerPlayerEntity player : PlayerLookup.all(server))
+        {
+            PacketByteBuf buf = PacketByteBufs.create();
+
+            buf.writeString(playerName);
+            buf.writeByteArray(bytes);
+
+            ServerPlayNetworking.send(player, BufPayload.from(buf, idFor(CLIENT_SKIN)));
+        }
     }
 
     public static void sendSharedForm(ServerPlayerEntity player, MapType data)

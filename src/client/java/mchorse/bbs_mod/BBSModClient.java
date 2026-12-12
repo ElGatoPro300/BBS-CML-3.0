@@ -32,6 +32,7 @@ import mchorse.bbs_mod.collab.locks.ModelBlockPickGuard;
 import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.cubic.model.ModelManager;
+import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
@@ -627,6 +628,7 @@ public class BBSModClient implements ClientModInitializer
 
             windows.tick();
             liveFluids.tick();
+            DiscordPresenceManager.INSTANCE.tick();
 
             if (BBSMod.getRegistryManager() == null && client.world != null)
             {
@@ -726,6 +728,7 @@ public class BBSModClient implements ClientModInitializer
     {
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
+            DiscordPresenceManager.INSTANCE.shutdown();
             windows.closeAll();
             TextureTweenManager.get().invalidateAll();
             liveFluids.clear();
@@ -761,6 +764,8 @@ public class BBSModClient implements ClientModInitializer
             originalFramebufferScale = window.getFramebufferWidth() / window.getWidth();
 
             models.preloadAllAsync();
+            DiscordPresenceManager.INSTANCE.init();
+            DiscordPresenceManager.INSTANCE.onClientStarted();
         });
     }
 

@@ -2393,6 +2393,7 @@ public class UIKeys
     public static final IKey PRESETS_TITLE = L10n.lang("bbs.ui.presets.title");
     public static final IKey PRESETS_NAME_MISSING = L10n.lang("bbs.ui.presets.name_missing");
     public static final IKey PRESETS_SAVE_FAILED = L10n.lang("bbs.ui.presets.save_failed");
+    public static final IKey DISCORD_IDLE = L10n.lang("bbs.ui.discord.idle");
     public static final IKey POSE_CATEGORIES_CONTEXT_ADD_SELECTED_BONE = L10n.lang("bbs.ui.pose.categories.context.add_selected_bone");
     public static final IKey POSE_CATEGORIES_CONTEXT_REMOVE_BONE = L10n.lang("bbs.ui.pose.categories.context.remove_bone");
     public static final IKey POSE_CATEGORIES_CONTEXT_REMOVE_SELECTED_BONE = L10n.lang("bbs.ui.pose.categories.context.remove_selected_bone");

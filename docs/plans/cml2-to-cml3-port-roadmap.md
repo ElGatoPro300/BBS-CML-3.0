@@ -209,12 +209,12 @@ flowchart TB
 | 🔳 | Model-block animation-state distance | `modelBlockAnimationStateDistance` | Missing |
 | 🔳 | Model-block camera helpers | `ui/model_blocks/camera/*` | Confirm vs 3.0 |
 
-### 🔳 Block G — Integrations & services
+### ✅ Block G — Integrations & services
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
-| 🔳 | Mojang skin download | `MojangApiClient`, `SkinManager` | Missing |
-| 🔳 | Discord Rich Presence | `discord/*` + settings | Missing |
+| ✅ | Mojang skin download | `MojangApiClient`, `SkinManager` | Ported as `/bbs getskin name <player>` and `/bbs getskin url <link> <name>` (`SkinCommands` in `commands`, same permission level as the other BBS commands): the skin is downloaded off the server thread, saved in `models/playerskins/<name>.png` and sent to every player (`ServerNetwork.CLIENT_SKIN`) so their forms can use it. Hardened against 2.2: the player name is checked before the Mojang request, only http(s) addresses, a PNG of at most 256 KiB, and the name is checked as a file name on the server and on the client (a packet cannot write outside the skins folder). 3.0's `PlayerCaptureForms` already fetches the skin of a captured player by itself. The three texts of the command are in the 22 languages (from 2.2). In-game check pending |
+| ✅ | Discord Rich Presence | `discord/*` + settings | Ported (`DiscordIpcClient`, `DiscordPresenceManager`; hooked in `BBSModClient`, `UIScreen` and `ClientSettingsBootstrap`) with settings `discord_presence` and `discord_application_id` in the appearance settings. **Off by default** (it was on in 2.2) and it needs the ID of a Discord application the user sets (no ID is shipped). It shows the panel that is open in the language of the game; unlike 2.2 it does not send the name of the film. Texts in the 22 languages; Azerbaijani and Hebrew written here (to be reviewed). In-game check pending |
 
 ### 🔳 Block H — Productivity / workflow
 
@@ -495,7 +495,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Model-block panel layout / categories / animation distance | `modelBlockPanelLayout`, `modelBlockCategoriesPanelEnabled`, `modelBlockAnimationStateDistance` | Missing (see Block F) |
 | 🔳 | Structure picker reach prefs | `structurePickerReach*` | Missing (see Block A) |
 | 🔳 | Block picker default mode | `blockPickerDefaultMode` | Missing (see Block A) |
-| 🔳 | Discord presence settings | `discordPresence`, `discordApplicationId` | Missing (see Block G) |
+| ✅ | Discord presence settings | `discordPresence`, `discordApplicationId` | See Block **G**: both settings are in, `discord_presence` off by default |
 | ✅ | In-memory clipboard / save-as-compatible | `usingInMemoryClipboard`, `saveAsCompatible` | In-memory clipboard ported (`editor.using_in_memory_clipboard`, off by default, Editor › Layout): with it on, data copied with a verification key (clips, keyframes, forms, …: `Window.setClipboard(MapType, key)`) stays in the session and is never written to the system clipboard, and `Window.getClipboardMap(key)` only reads that copy; with it off the behavior is as before (the system clipboard). Like 2.2, plain lists and text (`getClipboardList`, transform copies) still use the system clipboard; in-game verification pending. Save-as-compatible not ported on purpose: it rewrites films on save so older builds (2.2) can open them (opacity mirrored into the color alpha, legacy paint / glow / light tracks, integer keyframes, form lighting as the old world-influence float, unknown keyframe types dropped); 3.0 is a rewrite with its own formats and the migration only goes from 2.2 to 3.0, so down-converting on save is out of scope (the shared library plan also rules out converting data down for older versions) |
 | ✅ | Texture picker item size / default path | `texturePickerItemSize`, `textureDefaultPath` | Item size is covered by the texture browser of the picker: `TextureBrowserPreferences` saves the cell size, the view mode and the sort per folder, which is more than 2.2's single global size, so no setting was added. Default path ported (`appearance.texture_default_path`, Appearance › Models, empty by default): when the picker opens with no texture it starts in that folder (`UITexturePicker.getDefaultFolder`; if the value is a texture its folder is used, and a folder that no longer exists falls back to the root of the assets). With the setting empty it opens at the root as before; 2.2's "last visited path" fallback was not ported; in-game verification pending |
 | ✅ | Soft transparency backfaces / noshading opaque | `softTransparencyBackfaces`, `noshadingOpaqueForms` | Present (settings group "Iris improvements"; not yet verified in game) — see [soft-transparency-iris-improvements-blueprint.md](../architecture/soft-transparency-iris-improvements-blueprint.md) |
