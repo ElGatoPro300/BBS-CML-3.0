@@ -288,6 +288,38 @@ public class ValueEditorLayout extends BaseValue
         BaseValue.edit(this, (v) -> this.modifierTrackFolds.put(foldKey, folded));
     }
 
+    /** The folds kept for a modifier: its own and the ones of its subgroups ({@code id} and {@code id/...}). */
+    public Map<String, Boolean> getModifierTrackFoldsOf(String instanceId)
+    {
+        Map<String, Boolean> folds = new LinkedHashMap<>();
+
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return folds;
+        }
+
+        for (Map.Entry<String, Boolean> entry : this.modifierTrackFolds.entrySet())
+        {
+            if (entry.getKey().equals(instanceId) || entry.getKey().startsWith(instanceId + "/"))
+            {
+                folds.put(entry.getKey(), entry.getValue());
+            }
+        }
+
+        return folds;
+    }
+
+    /** Sets several folds as one change. */
+    public void setModifierTrackFolds(Map<String, Boolean> folds)
+    {
+        if (folds == null || folds.isEmpty())
+        {
+            return;
+        }
+
+        BaseValue.edit(this, (v) -> this.modifierTrackFolds.putAll(folds));
+    }
+
     /* Editor sizes that are not layout trees, kept here because they ship in the same settings key */
 
     public void setStateEditorSizeH(float stateEditorSizeH)

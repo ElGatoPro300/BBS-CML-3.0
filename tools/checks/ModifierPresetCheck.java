@@ -1,0 +1,295 @@
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.DataToString;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
+import mchorse.bbs_mod.modifiers.presets.ModifierPreset;
+import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.SettingsBuilder;
+import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Presets of modifiers in the domain: what a capture keeps (modifiers in stack order, folders, keys, expressions, folds), what an apply
+ * does (new ids, renamed tracks, folder merge, anchors, filter by kind of stack, one change per value) and that two applies are
+ * independent copies. Nothing here needs the client.
+ */
+@SuppressWarnings("unchecked")
+public class ModifierPresetCheck
+{
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static Modifier shake(String id)
+    {
+        Modifier modifier = ModifierRegistry.INSTANCE.create(Link.create("bbs:shake"));
+
+        modifier.instanceId.set(id);
+
+        return modifier;
+    }
+
+    private static void key(ModifierKeyframeMaps maps, String id, String param, float tick, float value)
+    {
+        KeyframeChannel<Float> channel = (KeyframeChannel<Float>) maps.getOrCreate(ModifierKeyframePaths.path(id, param), KeyframeFactories.FLOAT);
+
+        channel.insert(tick, value);
+    }
+
+    private static int channelsOf(ModifierKeyframeMaps maps, String id)
+    {
+        int[] count = {0};
+
+        maps.forEachPath((path) ->
+        {
+            if (path.startsWith(ModifierKeyframePaths.instancePrefix(id)))
+            {
+                count[0] += 1;
+            }
+        });
+
+        return count[0];
+    }
+
+    private static int notifications(ModifierStack stack, ModifierKeyframeMaps maps, Runnable action)
+    {
+        int[] count = {0, 0};
+
+        stack.postCallback((value, flag) -> count[0] += 1);
+        maps.postCallback((value, flag) -> count[1] += 1);
+        action.run();
+
+        return count[0] * 10 + count[1];
+    }
+
+    /** A source with two modifiers in a folder and a third out of it, with keys, an expression and folds. */
+    private static final class Source
+    {
+        final ModifierStack stack = new ModifierStack("source", ModifierStackKind.FORM);
+        final ModifierFolders folders = new ModifierFolders("folders");
+        final ModifierKeyframeMaps maps = new ModifierKeyframeMaps("maps");
+        final ValueEditorLayout layout = new ValueEditorLayout("layout");
+        final Modifier first = shake("old-1");
+        final Modifier second = shake("old-2");
+        final Modifier third = shake("old-3");
+
+        Source()
+        {
+            this.first.group.set("Group");
+            this.second.group.set("Group");
+            this.first.names.set("First");
+            this.second.runsAfter.set("old-1");
+            this.second.runsBefore.set("old-3");
+            this.third.runsAfter.set("old-2");
+            this.stack.addModifier(this.first);
+            this.stack.addModifier(this.second);
+            this.stack.addModifier(this.third);
+            this.folders.put(new ModifierFolders.Folder("Group", 5, true, false, "old-3", "old-0"));
+            key(this.maps, "old-1", "amount", 0F, 1F);
+            key(this.maps, "old-1", "amount", 10F, 4F);
+            key(this.maps, "old-2", "speed", 5F, 2F);
+            key(this.maps, "old-3", "amount", 1F, 9F);
+            this.maps.setExpression(ModifierKeyframePaths.path("old-1", "speed"), "16 + 2");
+            this.layout.setModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey("old-1"), true);
+            this.layout.setModifierTrackFolded(ModifiersConstants.modifierSubgroupFoldKey("old-1", "masks"), false);
+            this.layout.setModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey("old-3"), true);
+        }
+
+        MapType capture(Modifier... chosen)
+        {
+            return ModifierPreset.capture(this.stack, List.of(chosen), this.folders, this.maps, this.layout);
+        }
+    }
+
+    private static final class Target
+    {
+        final ModifierStack stack = new ModifierStack("target", ModifierStackKind.FORM);
+        final ModifierFolders folders = new ModifierFolders("folders");
+        final ModifierKeyframeMaps maps = new ModifierKeyframeMaps("maps");
+        final ValueEditorLayout layout = new ValueEditorLayout("layout");
+
+        ModifierPreset.Result apply(MapType preset, int index)
+        {
+            return ModifierPreset.apply(preset, this.stack, index, this.folders, this.maps, this.layout);
+        }
+    }
+
+    private static void checkCapture()
+    {
+        Source source = new Source();
+        MapType preset = source.capture(source.second, source.first);
+
+        check(ModifierPreset.kindOf(preset).equals("form"), "the kind of the stack is kept");
+        check(preset.getList("modifiers").size() == 2, "the chosen modifiers are kept, the others are not");
+        check(preset.getList("modifiers").get(0).asMap().getString("instance_id").equals("old-1"), "they are in the order of the stack, whatever the order chosen");
+        check(preset.getList("folders").size() == 1, "only the folder the chosen modifiers name is kept");
+        check(preset.getMap("channels").keys().size() == 2, "the keys of the chosen modifiers are kept, not the ones of the third");
+        check(preset.getMap("expressions").keys().size() == 1, "the field expression is kept");
+        check(preset.getMap("folds").keys().size() == 2, "the folds of the chosen modifiers are kept, not the one of the third");
+
+        MapType again = DataToString.mapFromString(DataToString.toString(preset));
+
+        check(DataToString.toString(again).equals(DataToString.toString(preset)), "the data survives being written as text");
+    }
+
+    private static void checkApply()
+    {
+        Source source = new Source();
+        MapType preset = DataToString.mapFromString(DataToString.toString(source.capture(source.first, source.second)));
+        Target target = new Target();
+        ModifierPreset.Result result = target.apply(preset, -1);
+
+        check(result.added().size() == 2 && result.skipped().isEmpty(), "both modifiers went in");
+        check(target.stack.size() == 2, "the stack holds them");
+
+        Modifier a = target.stack.getAllTyped().get(0);
+        Modifier b = target.stack.getAllTyped().get(1);
+
+        check(!a.instanceId.get().equals("old-1") && !b.instanceId.get().equals("old-2") && !a.instanceId.get().equals(b.instanceId.get()), "each one has a new id");
+        check(a.names.get().equals("First") && a.group.get().equals("Group"), "the name and the folder are kept");
+        check(b.runsAfter.get().equals(a.instanceId.get()), "an anchor that points at a modifier that came along follows its new id");
+        check(b.runsBefore.get().isEmpty(), "an anchor that points at one that did not come is let go");
+
+        ModifierFolders.Folder folder = target.folders.find("Group");
+
+        check(folder != null && folder.color() == 5 && folder.locked() && folder.runsBefore().isEmpty() && folder.runsAfter().isEmpty(), "the folder is made with its look and no anchors");
+        check(channelsOf(target.maps, "old-1") == 0 && channelsOf(target.maps, "old-2") == 0, "no path keeps an old id");
+        check(channelsOf(target.maps, a.instanceId.get()) == 1 && channelsOf(target.maps, b.instanceId.get()) == 1, "the keys are on the new ids");
+
+        KeyframeChannel<?> moved = target.maps.get(ModifierKeyframePaths.path(a.instanceId.get(), "amount"));
+
+        check(moved != null && moved.getKeyframes().size() == 2 && moved.getKeyframes().get(1).getTick() == 10F, "the keys keep their ticks");
+        check(target.maps.getExpression(ModifierKeyframePaths.path(a.instanceId.get(), "speed")).equals("16 + 2"), "the expression is on the new id");
+        check(target.layout.isModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey(a.instanceId.get()), false), "the fold of the track comes back on the new id");
+        check(!target.layout.isModifierTrackFolded(ModifiersConstants.modifierSubgroupFoldKey(a.instanceId.get(), "masks"), true), "a subgroup that was open stays open");
+        check(target.layout.getModifierTrackFoldsOf("old-1").isEmpty(), "no fold is left on an old id");
+    }
+
+    private static void checkTwiceAndIndex()
+    {
+        Source source = new Source();
+        MapType preset = source.capture(source.first, source.second);
+        Target target = new Target();
+        Modifier existing = shake("existing");
+
+        target.stack.addModifier(existing);
+        target.apply(preset, 1);
+        target.apply(preset, 1);
+
+        check(target.stack.size() == 5, "applying twice adds the modifiers twice");
+        check(target.stack.getAllTyped().get(0) == existing, "an index puts them after the first one");
+
+        Set<String> ids = new HashSet<>();
+
+        for (Modifier modifier : target.stack.getAllTyped())
+        {
+            ids.add(modifier.instanceId.get());
+        }
+
+        check(ids.size() == 5, "no id is repeated");
+
+        Modifier firstCopy = target.stack.getAllTyped().get(1);
+        Modifier secondCopy = target.stack.getAllTyped().get(3);
+        KeyframeChannel<Float> one = (KeyframeChannel<Float>) target.maps.get(ModifierKeyframePaths.path(firstCopy.instanceId.get(), "amount"));
+        KeyframeChannel<Float> two = (KeyframeChannel<Float>) target.maps.get(ModifierKeyframePaths.path(secondCopy.instanceId.get(), "amount"));
+
+        check(one != null && two != null && one != two, "each copy has channels of its own");
+
+        one.insert(20F, 7F);
+
+        check(one.getKeyframes().size() == 3 && two.getKeyframes().size() == 2, "an edit of one copy does not move the other");
+        check(target.folders.get().size() == 1, "the folder is reused the second time");
+    }
+
+    private static void checkOneChange()
+    {
+        Source source = new Source();
+        MapType preset = source.capture(source.first, source.second);
+        Target target = new Target();
+        int count = notifications(target.stack, target.maps, () -> target.apply(preset, -1));
+
+        check(count == 11, "an apply is one change of the stack and one of the keys (" + count + ")");
+    }
+
+    private static void checkKindFilter()
+    {
+        ModifierStack replay = new ModifierStack("replay", ModifierStackKind.REPLAY);
+        Modifier overlay = null;
+
+        for (var type : ModifierRegistry.INSTANCE.all())
+        {
+            if (overlay == null && type.supportsStack(ModifierStackKind.REPLAY) && !type.supportsStack(ModifierStackKind.FORM))
+            {
+                overlay = ModifierRegistry.INSTANCE.create(type.getId());
+            }
+        }
+
+        check(overlay != null, "there is a type that lives in a replay and not in a form");
+
+        if (overlay == null)
+        {
+            return;
+        }
+
+        overlay.instanceId.set("overlay-1");
+        replay.addModifier(overlay);
+        replay.addModifier(shake("shake-1"));
+
+        MapType preset = ModifierPreset.capture(replay, new ArrayList<>(replay.getAllTyped()), null, null, null);
+
+        check(ModifierPreset.kindOf(preset).equals("replay"), "a preset says where it was saved");
+
+        Target form = new Target();
+        ModifierPreset.Result result = form.apply(preset, -1);
+
+        check(result.added().size() == 1 && result.skipped().size() == 1, "the type that does not fit a form is skipped and listed");
+        check(result.skipped().get(0).reason() == ModifierPreset.Reason.UNSUPPORTED_TYPE && result.skipped().get(0).type().equals(overlay.getType().toString()), "and says which type and why");
+        check(form.stack.size() == 1, "the rest goes in");
+
+        ModifierPreset.Result empty = form.apply(new MapType(), -1);
+
+        check(empty.added().isEmpty() && empty.skipped().isEmpty(), "data that is not a preset adds nothing");
+    }
+
+    public static void main(String[] args)
+    {
+        BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "modifier-preset-check.json")));
+        BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+        KeyframeFactories.setup();
+
+        checkCapture();
+        checkApply();
+        checkTwiceAndIndex();
+        checkOneChange();
+        checkKindFilter();
+
+        System.out.println(failures == 0 ? "ModifierPresetCheck ok" : "ModifierPresetCheck FAILED (" + failures + ")");
+
+        if (failures != 0)
+        {
+            System.exit(1);
+        }
+    }
+}
