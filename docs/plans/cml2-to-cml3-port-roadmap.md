@@ -192,7 +192,7 @@ flowchart TB
 | 🟨 | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Recorded launches, item state and projectile data expanded in `747fa9b`; full legacy attack parity still requires comparison |
 | ✅ | 3.0-only extras to keep | `SpawnEntity`, `Sound`, `ItemPickup`, `InteractEntity` | Keep |
 
-### 🟨 Block F — Model block editor parity
+### ✅ Block F — Model block editor parity
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
@@ -203,8 +203,8 @@ flowchart TB
 | ✅ | Local lighting + light level | `localLighting`, `lightLevel` | Ported: `local_lighting` (on by default) picks where the form samples world light; `light_level` (0-15) is the `light_level` block state that makes the block emit light, kept in step by a server tick, and a block form that emits light overrides it. In-game verification pending |
 | ✅ | Hardness | `hardness` | Ported: property 0-50 with a panel slider; like 2.2 it is stored only (the block picker copies it from the replaced block) |
 | ✅ | Equipment: main/off hand + armor slots | item stacks on properties | Present (`ModelProperties` equipment, editor "Equipment" section; not yet verified in game) — see [armor-heads-iris-port-blueprint.md](../architecture/armor-heads-iris-port-blueprint.md) |
-| 🟨 | Item transform editor menu (FP / TP / inventory) | `UIModelBlockEditorMenu` | Present; parity pass |
-| 🟨 | G / S / R viewport hotkeys | transform gesture | Wired recently; verify |
+| ✅ | Item transform editor menu (FP / TP / inventory) | `UIModelBlockEditorMenu` | Audited against 2.2: same sections (default, third person, first person, inventory, and the gun sections for gun items), forms, transforms, gun copy/paste, section memory, editor cycling (shift reverses) and transform send on close. 3.0 goes further with a live item preview and a gizmo (`UIItemEditorPreview`, `ItemEditorGizmo`). In-game verification pending |
+| ✅ | G / S / R viewport hotkeys | transform gesture | Audited: 2.2 only had the hotkeys of the panel transform; 3.0 keeps them and adds viewport hotkeys (G / S / R start the gesture whenever the gizmo is usable, with the lock and permission checks), plus the same hotkeys in the item editor transforms. In-game verification pending |
 | ✅ | Model-block panel layout preference | `modelBlockPanelLayout` | Adapted to the 3.0 sidebar: the sidebar width and the outliner/inspector split are saved in the hidden `panel_layout` setting. The floating dock cards of 2.2 do not exist in 3.0 |
 | ✅ | Model-block categories panel toggle | `modelBlockCategoriesPanelEnabled` | The setting is in (`categories_panel_enabled`, model blocks settings, off by default) and it shows the bone categories of the pose editor (see the bone categories manager row of Block **M**) |
 | ✅ | Model-block animation-state distance | `modelBlockAnimationStateDistance` | Ported: setting `model_blocks.distance` (64 blocks by default) used by `/bbs model_block play_state` (3.0 had a fixed 8 blocks) |
