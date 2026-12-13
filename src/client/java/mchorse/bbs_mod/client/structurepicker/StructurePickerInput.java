@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.structurepicker;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.items.StructurePickerRegion;
 import mchorse.bbs_mod.ui.items.UIStructurePickerPanel;
 
@@ -26,19 +27,23 @@ public class StructurePickerInput
 {
     private final StructurePickerSession session;
     private final StructurePickerGizmo gizmo;
+    private final StructurePickerHistory history;
 
     private boolean leftDown;
     private boolean rightDown;
     private boolean deleteDown;
+    private boolean undoDown;
+    private boolean redoDown;
     private boolean selectArmed;
     private BlockPos target;
     private Vec3d origin = Vec3d.ZERO;
     private Vec3d direction = Vec3d.ZERO;
 
-    public StructurePickerInput(StructurePickerSession session, StructurePickerGizmo gizmo)
+    public StructurePickerInput(StructurePickerSession session, StructurePickerGizmo gizmo, StructurePickerHistory history)
     {
         this.session = session;
         this.gizmo = gizmo;
+        this.history = history;
     }
 
     /** The block the crosshair is on, within reach. */
@@ -56,7 +61,8 @@ public class StructurePickerInput
     {
         if (mc.world == null || mc.player == null)
         {
-            this.session.clearAll();
+            this.session.unrecorded(this.session::clearAll);
+            this.history.clear();
             this.gizmo.release();
 
             return;
@@ -74,6 +80,7 @@ public class StructurePickerInput
         this.leftDown = left;
         this.rightDown = right;
         this.deleteDown = delete;
+        this.tickHistoryKeys(mc);
 
         if (!isHolding(mc) || mc.currentScreen != null || UIStructurePickerPanel.isOpened())
         {
@@ -97,6 +104,28 @@ public class StructurePickerInput
 
         this.tickLeft(scalable, index, leftPressed, leftReleased, mc.player.isSneaking());
         this.tickRight(mc, right, rightReleased);
+    }
+
+    /** Ctrl+Z undoes and Ctrl+Y (or Ctrl+Shift+Z) redoes, while the tool is in hand and no screen is open: the panel has its own buttons. */
+    private void tickHistoryKeys(MinecraftClient mc)
+    {
+        boolean active = isHolding(mc) && mc.currentScreen == null && !UIStructurePickerPanel.isOpened() && Window.isCtrlPressed();
+        boolean z = active && Window.isKeyPressed(GLFW.GLFW_KEY_Z);
+        boolean undo = z && !Window.isShiftPressed();
+        boolean redo = active && Window.isKeyPressed(GLFW.GLFW_KEY_Y) || z && Window.isShiftPressed();
+
+        if (undo && !this.undoDown)
+        {
+            this.history.undo();
+        }
+
+        if (redo && !this.redoDown)
+        {
+            this.history.redo();
+        }
+
+        this.undoDown = undo;
+        this.redoDown = redo;
     }
 
     /** Nothing is drawn while the tool is not in hand or a screen is open, but what was selected stays. */
@@ -160,6 +189,11 @@ public class StructurePickerInput
             else if (scalable != null && this.gizmo.press(this.origin, this.direction, scalable))
             {
                 this.selectArmed = false;
+
+                if (this.gizmo.isDragging())
+                {
+                    this.session.beginEdit();
+                }
             }
             else
             {
@@ -178,6 +212,7 @@ public class StructurePickerInput
         }
 
         this.gizmo.release();
+        this.session.endEdit();
 
         if (this.selectArmed)
         {

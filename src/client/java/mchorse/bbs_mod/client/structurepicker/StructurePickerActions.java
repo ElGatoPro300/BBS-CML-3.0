@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.client.structurepicker;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.items.StructurePickerExporter;
+import mchorse.bbs_mod.items.StructurePickerExporter.BlockSnapshot;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 
 import net.minecraft.client.MinecraftClient;
@@ -18,16 +20,18 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * What the buttons of the panel do with the blocks of the selection. They work on the world of the integrated server, so they are for
- * single player: on a server there is no world to read the blocks from.
+ * What the buttons of the panel do with the blocks of the selection, and how each one is undone. They work on the world of the
+ * integrated server, so they are for single player: on a server there is no world to read the blocks from.
  */
 public class StructurePickerActions
 {
     private final StructurePickerSession session;
+    private final StructurePickerHistory history;
 
-    public StructurePickerActions(StructurePickerSession session)
+    public StructurePickerActions(StructurePickerSession session, StructurePickerHistory history)
     {
         this.session = session;
+        this.history = history;
     }
 
     public static boolean isAvailable()
@@ -42,7 +46,7 @@ public class StructurePickerActions
         return panel != null && panel.getData() != null;
     }
 
-    /** The blocks of the selection that are not air, with the position the structure shows at. */
+    /** The blocks of the selection that are not air. */
     private List<BlockPos> getBlocks(World world)
     {
         List<BlockPos> blocks = new ArrayList<>();
@@ -86,11 +90,12 @@ public class StructurePickerActions
 
         runOnServer(mc, (world) ->
         {
+            BlockSnapshot previous = StructurePickerExporter.capture(world, placement);
             String structure = StructurePickerExporter.export(world, blocks);
 
-            if (structure != null)
+            if (structure != null && StructurePickerExporter.placeModelBlock(world, placement, structure))
             {
-                StructurePickerExporter.placeModelBlock(world, placement, structure);
+                mc.execute(() -> this.history.push(new ModelBlockEntry(placement.toImmutable(), previous, structure)));
             }
         });
     }
@@ -113,35 +118,65 @@ public class StructurePickerActions
 
             if (structure != null)
             {
-                mc.execute(() -> addReplay(structure, placement));
+                mc.execute(() ->
+                {
+                    Replay replay = addReplay(structure, placement);
+
+                    if (replay != null)
+                    {
+                        this.history.push(new FilmEntry(structure, placement.toImmutable(), replay));
+                    }
+                });
             }
         });
     }
 
-    private static void addReplay(String structure, BlockPos placement)
+    private static Replay addReplay(String structure, BlockPos placement)
     {
         UIFilmPanel panel = BBSModClient.getDashboard().getPanel(UIFilmPanel.class);
 
         if (panel == null || panel.getData() == null)
         {
-            return;
+            return null;
         }
 
         StructureForm form = new StructureForm();
 
         form.structure.set(structure);
         form.solidHitbox.set(true);
-        panel.replayEditor.replaysList.replays.importForm(form, new Vector3d(placement.getX() + 0.5D, placement.getY(), placement.getZ() + 0.5D));
+
+        return panel.replayEditor.replaysList.replays.importForm(form, new Vector3d(placement.getX() + 0.5D, placement.getY(), placement.getZ() + 0.5D));
     }
 
-    /** Breaks the blocks of the selection and forgets the regions, as there is nothing left to select in them. */
+    private static void removeReplay(Replay replay)
+    {
+        UIFilmPanel panel = BBSModClient.getDashboard().getPanel(UIFilmPanel.class);
+
+        if (replay != null && panel != null && panel.getData() != null)
+        {
+            panel.getData().replays.remove(replay);
+            panel.replayEditor.replaysList.replays.refreshReplayList();
+        }
+    }
+
+    /** Breaks the blocks of the selection and forgets the regions, as there is nothing left to select in them; both are undone together. */
     public void breakSelection()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
         List<BlockPos> blocks = this.getBlocks(mc.world);
+        StructurePickerSession.State before = this.session.capture();
 
-        runOnServer(mc, (world) -> StructurePickerExporter.removeBlocks(world, blocks));
-        this.session.removeTargets();
+        this.session.unrecorded(this.session::removeTargets);
+
+        StructurePickerSession.State after = this.session.capture();
+
+        runOnServer(mc, (world) ->
+        {
+            List<BlockSnapshot> snapshots = StructurePickerExporter.capture(world, blocks);
+
+            StructurePickerExporter.removeBlocks(world, blocks);
+            mc.execute(() -> this.history.push(new BreakEntry(this.session, before, after, snapshots)));
+        });
     }
 
     private static void runOnServer(MinecraftClient mc, Consumer<ServerWorld> task)
@@ -162,5 +197,71 @@ public class StructurePickerActions
                 task.accept(world);
             }
         });
+    }
+
+    private record ModelBlockEntry(BlockPos placement, BlockSnapshot previous, String structure) implements StructurePickerHistory.Entry
+    {
+        @Override
+        public void undo()
+        {
+            runOnServer(MinecraftClient.getInstance(), (world) -> StructurePickerExporter.restore(world, List.of(this.previous)));
+        }
+
+        @Override
+        public void redo()
+        {
+            runOnServer(MinecraftClient.getInstance(), (world) -> StructurePickerExporter.placeModelBlock(world, this.placement, this.structure));
+        }
+    }
+
+    private static final class FilmEntry implements StructurePickerHistory.Entry
+    {
+        private final String structure;
+        private final BlockPos placement;
+        private Replay replay;
+
+        private FilmEntry(String structure, BlockPos placement, Replay replay)
+        {
+            this.structure = structure;
+            this.placement = placement;
+            this.replay = replay;
+        }
+
+        @Override
+        public void undo()
+        {
+            removeReplay(this.replay);
+            this.replay = null;
+        }
+
+        @Override
+        public void redo()
+        {
+            this.replay = addReplay(this.structure, this.placement);
+        }
+    }
+
+    private record BreakEntry(StructurePickerSession session, StructurePickerSession.State before, StructurePickerSession.State after, List<BlockSnapshot> snapshots) implements StructurePickerHistory.Entry
+    {
+        @Override
+        public void undo()
+        {
+            runOnServer(MinecraftClient.getInstance(), (world) -> StructurePickerExporter.restore(world, this.snapshots));
+            this.session.restore(this.before);
+        }
+
+        @Override
+        public void redo()
+        {
+            List<BlockPos> blocks = new ArrayList<>();
+
+            for (BlockSnapshot snapshot : this.snapshots)
+            {
+                blocks.add(snapshot.pos());
+            }
+
+            runOnServer(MinecraftClient.getInstance(), (world) -> StructurePickerExporter.removeBlocks(world, blocks));
+            this.session.restore(this.after);
+        }
     }
 }

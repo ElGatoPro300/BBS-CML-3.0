@@ -22,11 +22,111 @@ public class StructurePickerSession
     private final Set<Integer> selected = new HashSet<>();
     private final Set<BlockPos> stroke = new HashSet<>();
 
+    private final StructurePickerHistory history;
+
     private Tool tool = Tool.BOX;
+    private State editBefore;
+    private boolean recording = true;
     private BlockPos firstCorner;
     private int hovered = -1;
     private boolean subtract;
     private boolean applyToSelectedOnly = true;
+
+    public StructurePickerSession(StructurePickerHistory history)
+    {
+        this.history = history;
+    }
+
+    /** The regions and which of them are marked, to go back to them. */
+    public record State(List<StructurePickerRegion> regions, Set<Integer> selected)
+    {}
+
+    private static final class RegionsEntry implements StructurePickerHistory.Entry
+    {
+        private final StructurePickerSession session;
+        private final State before;
+        private final State after;
+
+        private RegionsEntry(StructurePickerSession session, State before, State after)
+        {
+            this.session = session;
+            this.before = before;
+            this.after = after;
+        }
+
+        @Override
+        public void undo()
+        {
+            this.session.restore(this.before);
+        }
+
+        @Override
+        public void redo()
+        {
+            this.session.restore(this.after);
+        }
+    }
+
+    public State capture()
+    {
+        return new State(new ArrayList<>(this.regions), new HashSet<>(this.selected));
+    }
+
+    public void restore(State state)
+    {
+        this.cancelInProgress();
+        this.regions.clear();
+        this.regions.addAll(state.regions());
+        this.selected.clear();
+        this.selected.addAll(state.selected());
+        this.hovered = -1;
+    }
+
+    /** Runs a change of the regions and keeps it in the history, as one step, when it changed anything. */
+    private void record(Runnable change)
+    {
+        if (!this.recording)
+        {
+            change.run();
+
+            return;
+        }
+
+        State before = this.capture();
+
+        change.run();
+
+        State after = this.capture();
+
+        if (!before.regions().equals(after.regions()))
+        {
+            this.history.push(new RegionsEntry(this, before, after));
+        }
+    }
+
+    /** Starts a change that takes many ticks, a drag of the gizmo, to be kept as one step. */
+    public void beginEdit()
+    {
+        this.editBefore = this.capture();
+    }
+
+    public void endEdit()
+    {
+        if (this.editBefore != null && !this.editBefore.regions().equals(this.regions))
+        {
+            this.history.push(new RegionsEntry(this, this.editBefore, this.capture()));
+        }
+
+        this.editBefore = null;
+    }
+
+    /** Runs a change of the regions that the caller keeps in the history by itself, together with a change of the world. */
+    public void unrecorded(Runnable change)
+    {
+        this.recording = false;
+        change.run();
+        this.recording = true;
+    }
 
     public Tool getTool()
     {
@@ -153,6 +253,11 @@ public class StructurePickerSession
     /** Adds the region as a new one and marks it, or, with subtract on, takes its blocks out of the regions it touches. */
     private void commit(StructurePickerRegion region)
     {
+        this.record(() -> this.doCommit(region));
+    }
+
+    private void doCommit(StructurePickerRegion region)
+    {
         if (!this.subtract)
         {
             this.regions.add(region);
@@ -223,6 +328,11 @@ public class StructurePickerSession
 
     public void deleteSelected()
     {
+        this.record(this::doDeleteSelected);
+    }
+
+    private void doDeleteSelected()
+    {
         List<StructurePickerRegion> next = new ArrayList<>();
 
         for (int i = 0; i < this.regions.size(); i++)
@@ -240,6 +350,11 @@ public class StructurePickerSession
     }
 
     public void clearAll()
+    {
+        this.record(this::doClearAll);
+    }
+
+    private void doClearAll()
     {
         this.cancelInProgress();
         this.regions.clear();

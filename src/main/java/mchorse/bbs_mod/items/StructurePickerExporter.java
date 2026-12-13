@@ -21,9 +21,11 @@ import net.minecraft.util.math.Vec3i;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 
 /** What the structure picker does to the world, on the server: saves blocks as a structure, puts it in a model block, and breaks them. */
@@ -31,8 +33,54 @@ public final class StructurePickerExporter
 {
     private static final String NAMESPACE = "minecraft";
 
+    /** A block of the world as it was, with the data of its block entity, to put it back. */
+    public record BlockSnapshot(BlockPos pos, BlockState state, NbtCompound nbt)
+    {}
+
     private StructurePickerExporter()
     {}
+
+    public static BlockSnapshot capture(ServerWorld world, BlockPos pos)
+    {
+        BlockPos fixed = pos.toImmutable();
+        BlockEntity entity = world.getBlockEntity(fixed);
+
+        return new BlockSnapshot(fixed, world.getBlockState(fixed), entity == null ? null : entity.createNbtWithId(world.getRegistryManager()));
+    }
+
+    /** The blocks as they are, but not the model blocks, which breaking leaves alone. */
+    public static List<BlockSnapshot> capture(ServerWorld world, Collection<BlockPos> blocks)
+    {
+        List<BlockSnapshot> snapshots = new ArrayList<>();
+
+        for (BlockPos pos : blocks)
+        {
+            if (!world.getBlockState(pos).isOf(BBSMod.MODEL_BLOCK))
+            {
+                snapshots.add(capture(world, pos));
+            }
+        }
+
+        return snapshots;
+    }
+
+    public static void restore(ServerWorld world, Collection<BlockSnapshot> snapshots)
+    {
+        for (BlockSnapshot snapshot : snapshots)
+        {
+            world.setBlockState(snapshot.pos(), snapshot.state(), 3);
+
+            if (snapshot.nbt() != null)
+            {
+                BlockEntity entity = BlockEntity.createFromNbt(snapshot.pos(), snapshot.state(), snapshot.nbt(), world.getRegistryManager());
+
+                if (entity != null)
+                {
+                    world.addBlockEntity(entity);
+                }
+            }
+        }
+    }
 
     /** Saves only the blocks given as a structure of the world and returns its id, or null when it could not be saved. */
     public static String export(ServerWorld world, Collection<BlockPos> blocks)
