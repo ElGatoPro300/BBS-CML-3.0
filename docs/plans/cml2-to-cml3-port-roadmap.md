@@ -181,7 +181,7 @@ flowchart TB
 | ✅ | LightForm (+ UI) | `LightForm`, `UILightForm*` | Ported: form `bbs:light` (`enabled`, `level` 0-15), form picker icon, editor panel, and a model block holding it emits that light. Held by an actor, a gun projectile or a morphed player it lights up through the optional LambDynLights integration (current entity light source API with a custom `FormEntityLuminance`, `lambdynlights:initializer` entrypoint, only loaded when that mod is present; the API and SpruceUI are `modCompileOnly`, the mod is `modLocalRuntime`, with the 2.2 settings screen mixin for the missing PrideLib crash). In-game verification pending |
 | ❌ | ShapeForm | `ShapeForm` | Excluded |
 
-### 🔳 Block E — Action clip gaps
+### ✅ Block E — Action clip gaps
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
@@ -189,9 +189,9 @@ flowchart TB
 | ✅ | Place / Interact / Break block | present both | Done |
 | ✅ | Use item / Use block item / Drop item | present both | Done |
 | ✅ | Attack / Damage / Swipe | present both | Done |
-| 🔳 | Close container | `CloseContainerActionClip` | Missing |
+| ✅ | Close container | `CloseContainerActionClip` | Ported (`bbs:close_container`, in the blocks tab of the clip menu, with its panel): closes the chest that an interaction of the replay opened, with the lid and the sound, and optionally puts a block state (for a furnace, which changes while it is open). Recording: the server mixin remembers the chest or furnace a player opens and records the clip when the screen is closed. Playback: a recorded interaction with a chest now opens it with the lid and the sound, as in 2.2, and the film closes it when it stops. In-game verification pending |
 | ✅ | Mob death | `MobDeathActionClip` | Ported (`bbs:mob_death`, in the clip menu of the actions track): a client clip that plays the 20-particle poof of a mob that disappears after dying, at the tick of the clip over the middle of the body; its panel has no fields. Not ported yet: 2.2 also lets only this clip run once the entity is dead (needs a death time on the entity, with the death capture, phase MC4 of [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md)); in-game verification pending |
-| 🟨 | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Recorded launches, item state and projectile data expanded in `747fa9b`; full legacy attack parity still requires comparison |
+| ✅ | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Compared: 2.2's clip is an empty subclass of the attack clip that only tells the mob capture's projectile hits apart. 3.0's mob capture records those hits as plain attack or damage clips (and none when the projectile is in the film, which hurts by itself), so no separate clip is ported, by decision. `ProjectileActionClip` is a different feature (recorded launches) and stays |
 | ✅ | 3.0-only extras to keep | `SpawnEntity`, `Sound`, `ItemPickup`, `InteractEntity` | Keep |
 
 ### ✅ Block F — Model block editor parity

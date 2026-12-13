@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.actions;
 
+import net.minecraft.block.BlockState;
+import net.minecraft.block.ChestBlock;
 import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -11,6 +13,8 @@ import net.minecraft.scoreboard.Team;
 import net.minecraft.screen.NamedScreenHandlerFactory;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stat;
 import net.minecraft.util.math.BlockPos;
 
@@ -33,6 +37,8 @@ public class SuperFakePlayer extends ServerPlayerEntity
     private LivingEntity replayActor;
     private Map<String, LivingEntity> filmActors = Map.of();
     private final RecordedActionSession recordedSession = new RecordedActionSession();
+    /** The chest that an interaction of the replay opened, which stays open until a clip or the end of the film closes it. */
+    private BlockPos replayChest;
 
     public RecordedActionSession getRecordedSession()
     {
@@ -135,6 +141,40 @@ public class SuperFakePlayer extends ServerPlayerEntity
     public boolean startRiding(Entity entity, boolean force)
     {
         return this.replayActor != null && this.replayActor.startRiding(entity, force);
+    }
+
+    /** Opens the chest with its lid and its sound, since the fake player has no screen that would do it. */
+    public void openReplayChest(BlockPos pos)
+    {
+        this.closeReplayChest();
+
+        BlockState state = this.getWorld().getBlockState(pos);
+
+        if (state.getBlock() instanceof ChestBlock)
+        {
+            this.getWorld().addSyncedBlockEvent(pos, state.getBlock(), 1, 1);
+            this.getWorld().playSound(null, pos, SoundEvents.BLOCK_CHEST_OPEN, SoundCategory.BLOCKS, 0.5F, this.getWorld().getRandom().nextFloat() * 0.1F + 0.9F);
+            this.replayChest = pos.toImmutable();
+        }
+    }
+
+    public void closeReplayChest()
+    {
+        if (this.replayChest == null)
+        {
+            return;
+        }
+
+        BlockPos pos = this.replayChest;
+        BlockState state = this.getWorld().getBlockState(pos);
+
+        this.replayChest = null;
+
+        if (state.getBlock() instanceof ChestBlock)
+        {
+            this.getWorld().addSyncedBlockEvent(pos, state.getBlock(), 1, 0);
+            this.getWorld().playSound(null, pos, SoundEvents.BLOCK_CHEST_CLOSE, SoundCategory.BLOCKS, 0.5F, this.getWorld().getRandom().nextFloat() * 0.1F + 0.9F);
+        }
     }
 
     @Override

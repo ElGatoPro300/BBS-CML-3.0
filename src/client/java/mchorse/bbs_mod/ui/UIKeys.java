@@ -139,6 +139,8 @@ public class UIKeys
     public static final IKey ACTIONS_BLOCK_DIRECTION_SOUTH = L10n.lang("bbs.ui.actions.block.direction.south");
     public static final IKey ACTIONS_BLOCK_DIRECTION_UP = L10n.lang("bbs.ui.actions.block.direction.up");
     public static final IKey ACTIONS_BLOCK_DIRECTION_WEST = L10n.lang("bbs.ui.actions.block.direction.west");
+    public static final IKey ACTIONS_BLOCK_APPLY_STATE = L10n.lang("bbs.ui.actions.block.apply_state");
+    public static final IKey ACTIONS_BLOCK_APPLY_STATE_TOOLTIP = L10n.lang("bbs.ui.actions.block.apply_state-tooltip");
     public static final IKey ACTIONS_BLOCK_DROP = L10n.lang("bbs.ui.actions.block.drop");
     public static final IKey ACTIONS_BLOCK_HIT = L10n.lang("bbs.ui.actions.block.hit");
     public static final IKey ACTIONS_BLOCK_INSIDE = L10n.lang("bbs.ui.actions.block.inside");
