@@ -4,6 +4,8 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.client.EntityShadowInvoker;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityPose;
@@ -36,6 +38,7 @@ public final class MobSizes
     }
 
     /** The radius of the shadow the game draws under the entity. */
+    @SuppressWarnings("unchecked")
     public static float shadowRadius(Entity entity)
     {
         /* The slimes (and magma cubes) only size their shadow while they are drawn */
@@ -44,6 +47,9 @@ public final class MobSizes
             return 0.25F * slime.getSize();
         }
 
-        return ((EntityShadowInvoker) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity)).bbs$getShadowRadius(entity);
+        /* The radius is read from the state the renderer fills for the entity, as the game does */
+        EntityRenderer<Entity, EntityRenderState> renderer = (EntityRenderer<Entity, EntityRenderState>) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+
+        return ((EntityShadowInvoker) renderer).bbs$getShadowRadius(renderer.getAndUpdateRenderState(entity, 0F));
     }
 }
