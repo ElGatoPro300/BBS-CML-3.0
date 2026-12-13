@@ -1,10 +1,15 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
+import mchorse.bbs_mod.effects.glint.render.GlintModelPass;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.modifiers.glint.GlintFamily;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
@@ -12,17 +17,18 @@ import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
 
 import org.joml.Matrix4f;
+
+import java.util.function.Supplier;
 
 import com.mojang.blaze3d.vertex.VertexFormat;
 
@@ -80,7 +86,7 @@ final class RopePaint
      * @param light   the light of the element, for what asks for one light for all of it
      * @param opacity the opacity the element is drawn with, which fades the glint
      */
-    void draw(RopeStrip strip, Identifier texture, Matrix4f matrix, int light, float opacity)
+    void draw(RopeStrip strip, int texture, Matrix4f matrix, int light, float opacity)
     {
         MatrixStack root = new MatrixStack();
 
@@ -90,24 +96,36 @@ final class RopePaint
         }
 
         ColorBounds bounds = strip.bounds();
+        Supplier<ShaderProgram> base = BBSRendering::getEntityTranslucentProgram;
 
-        /* The layer of the game for the entities that blend: it keeps its own state, which is put back when it is drawn */
-        VanillaFormColorPass.run(this.plan.forLimb(null).visibleIn(bounds), bounds, root, Color.white(), light, (program, shade, illumination) ->
+        /* The strip goes through the program of the effect, or the one of the entities that blend, over the picture of the element */
+        VanillaFormColorPass.run(this.plan.forLimb(null).visibleIn(bounds), bounds, root, Color.white(), light, base, (program, shade, illumination) ->
         {
-            RenderLayer layer = RenderLayers.entityTranslucent(texture);
-            BufferBuilder builder = Tessellator.getInstance().begin(layer.getDrawMode(), layer.getVertexFormat());
+            ShaderProgram effect = VanillaFormColorPass.shaderOf(program);
+            ShaderProgram shader = effect != null ? effect : base.get();
 
-            emit(builder, strip, layer.getVertexFormat(), matrix, shade, illumination == light ? -1 : illumination);
-            Draw.flush(builder, layer);
+            ShaderDrawScope.setShaderTexture(0, texture);
+            emit(strip, shader, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, matrix, shade, illumination == light ? -1 : illumination, ModelSurfaceColorPass.isRedrawing());
         });
+
+        if (this.glint != null)
+        {
+            GlintModelPass.render(this.glint, opacity, GlintFamily.ENTITY, null, root, texture, light, (program, tint, illumination) ->
+            {
+                ShaderProgram shader = program.get();
+
+                emit(strip, shader, BBSShaders.formatOf(shader), matrix, null, illumination, true);
+            });
+        }
     }
 
     /**
      * @param shade what the colors of the strip are multiplied by, {@code null} for white (the glint takes no color of the element)
      * @param light one light for all the strip, or -1 for the one of each vertex
      */
-    private static void emit(BufferBuilder builder, RopeStrip strip, VertexFormat format, Matrix4f matrix, Color shade, int light)
+    private static void emit(RopeStrip strip, ShaderProgram shader, VertexFormat format, Matrix4f matrix, Color shade, int light, boolean preserveBlend)
     {
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
         Matrix4f place = matrix == null ? new Matrix4f() : matrix;
 
         for (int i = 2; i < strip.size(); i++)
@@ -120,6 +138,12 @@ final class RopePaint
             }
         }
 
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            ImmediateDraw.draw(built, BBSShaders.pipelineOf(shader), shader, preserveBlend);
+        }
     }
 
     private static void vertex(VertexConsumer builder, VertexFormat format, Matrix4f matrix, RopeStrip strip, int i, int color, int light)

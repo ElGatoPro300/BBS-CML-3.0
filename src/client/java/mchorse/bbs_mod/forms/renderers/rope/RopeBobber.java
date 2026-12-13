@@ -2,7 +2,9 @@ package mchorse.bbs_mod.forms.renderers.rope;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.rope.BobberSettings;
 
 import net.minecraft.client.MinecraftClient;
@@ -91,7 +93,8 @@ final class RopeBobber
         int tint = space.tint();
         int color = Math.round(alpha * 255F) << 24 | tint & 0xFFFFFF;
 
-        if (paint.paints())
+        /* A picture of the user is not one the layers of the game can take: that bobber goes through the program that draws a strip over a texture */
+        if (paint.paints() || bobbers.texture() != null)
         {
             RopeStrip strip = new RopeStrip();
 
@@ -100,8 +103,10 @@ final class RopeBobber
             corner(strip, center, right, up, -1F, 1F, color, light);
             corner(strip, center, right, up, 1F, 1F, color, light);
 
-            /* A picture of the bobber of the user is not one the layers of the game can take: it is drawn with the one of the game */
-            paint.draw(strip, GAME_TEXTURE, space.vertices(), light, alpha);
+            int texture = bobbers.texture() == null ? ShaderDrawScope.getTextureGlId(GAME_TEXTURE)
+                : BBSModClient.getTextures().getTexture(bobbers.texture()).id;
+
+            paint.draw(strip, texture, space.vertices(), light, alpha);
 
             return;
         }

@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.forms.renderers.rope;
 
+import mchorse.bbs_mod.mixin.client.ItemRenderStateAccessor;
+import mchorse.bbs_mod.mixin.client.LayerRenderStateAccessor;
+
 import mchorse.bbs_mod.client.renderer.item.FishingRods;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
@@ -23,6 +26,10 @@ import mchorse.bbs_mod.modifiers.rope.RopeSettings;
 import mchorse.bbs_mod.modifiers.rope.RopeTable;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.item.ItemRenderState;
+import net.minecraft.client.render.model.json.Transformation;
+import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
@@ -278,16 +285,46 @@ final class RopeAnchors
             return null;
         }
 
-        /*
-         * The rod is held with the transformation of the handheld rods of the game, which is the same for both hands once the
-         * left one is mirrored. The one of a resource pack that changes it cannot be read in this version of the game.
-         */
-        stack.translate(0F, ROD_HELD_OFFSET_Y, ROD_HELD_OFFSET_Z);
-        stack.multiply(new Quaternionf().rotationXYZ(0F, (float) Math.toRadians(-90D), (float) Math.toRadians(55D)));
-        stack.scale(ROD_HELD_SCALE, ROD_HELD_SCALE, ROD_HELD_SCALE);
+        /* And the one the game draws the item with, those of the resource packs included */
+        applyHeld(rod, left, stack);
         stack.translate(-0.5F, -0.5F, -0.5F);
 
         return stack.peek().getPositionMatrix().transformPosition(new Vector3f(ROD_TIP, ROD_TIP, ROD_TIP_DEPTH));
+    }
+
+    /**
+     * Places the rod in the hand as its model asks (the display transformation of the third person), read from what the
+     * game made of the item; with no model to ask, as the handheld rods of the game are placed.
+     */
+    private static void applyHeld(ItemStack rod, boolean left, MatrixStack stack)
+    {
+        ItemDisplayContext mode = left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        try
+        {
+            ItemRenderState state = new ItemRenderState();
+
+            mc.getItemModelManager().update(state, rod, mode, mc.world, null, 0);
+
+            ItemRenderStateAccessor layers = (ItemRenderStateAccessor) state;
+            Transformation transformation = layers.bbs$getLayerCount() > 0 ? ((LayerRenderStateAccessor) layers.bbs$getLayers()[0]).bbs$getTransform() : null;
+
+            if (transformation != null)
+            {
+                transformation.apply(left, stack.peek());
+
+                return;
+            }
+        }
+        catch (RuntimeException e)
+        {
+            /* A model that needs a holder to answer: it is placed as the handheld rods are */
+        }
+
+        stack.translate(0F, ROD_HELD_OFFSET_Y, ROD_HELD_OFFSET_Z);
+        stack.multiply(new Quaternionf().rotationXYZ(0F, (float) Math.toRadians(-90D), (float) Math.toRadians(55D)));
+        stack.scale(ROD_HELD_SCALE, ROD_HELD_SCALE, ROD_HELD_SCALE);
     }
 
     /** The stack the game places the item of an arm of a mob with, {@code null} for a mob without those arms. */

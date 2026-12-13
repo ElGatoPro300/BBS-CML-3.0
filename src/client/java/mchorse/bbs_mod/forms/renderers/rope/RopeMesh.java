@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.rope;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.modifiers.rope.RopeGeometry;
 import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.modifiers.rope.RopeSettings;
@@ -140,7 +141,7 @@ final class RopeMesh
 
         if (paint.paints())
         {
-            paint.draw(strip, WHITE, space.vertices(), space.endLight, opacity);
+            paint.draw(strip, ShaderDrawScope.getTextureGlId(WHITE), space.vertices(), space.endLight, opacity);
 
             return;
         }
