@@ -28,6 +28,8 @@ import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.settings.values.ui.ValueViewportToolbar;
 import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.background.BackgroundImageFit;
+import mchorse.bbs_mod.utils.background.BackgroundStyle;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
 import mchorse.bbs_mod.utils.interps.IInterp;
@@ -196,9 +198,18 @@ public class BBSSettings {
 	public static ValueInt keystrokeOffset;
 	public static ValueInt keystrokeMode;
 
+	public static ValueInt backgroundStyle;
 	public static ValueLink backgroundImage;
+	public static ValueInt backgroundImageFit;
 	public static ValueLink textureDefaultPath;
 	public static ValueInt backgroundColor;
+	public static ValueInt backgroundSecondaryColor;
+	public static ValueFloat backgroundDim;
+	public static ValueBoolean backgroundParticles;
+	public static ValueBoolean backgroundParallax;
+	public static ValueBoolean backgroundCursorGlow;
+	public static ValueFloat backgroundSpeed;
+	public static ValueFloat backgroundIntensity;
 
 	public static ValueBoolean chromaSkyEnabled;
 	public static ValueInt chromaSkyColor;
@@ -460,6 +471,38 @@ public class BBSSettings {
 
 	public static boolean isSurfaceBlur() {
 		return surfaceBlur != null && surfaceBlur.get();
+	}
+
+	public static BackgroundStyle getBackgroundStyle() {
+		return backgroundStyle == null ? BackgroundStyle.AURORA : BackgroundStyle.fromIndex(backgroundStyle.get());
+	}
+
+	public static BackgroundImageFit getBackgroundImageFit() {
+		return backgroundImageFit == null ? BackgroundImageFit.COVER : BackgroundImageFit.fromIndex(backgroundImageFit.get());
+	}
+
+	public static float getBackgroundDim() {
+		return backgroundDim == null ? 0.35F : backgroundDim.get();
+	}
+
+	public static boolean isBackgroundParticles() {
+		return backgroundParticles == null || backgroundParticles.get();
+	}
+
+	public static boolean isBackgroundParallax() {
+		return backgroundParallax == null || backgroundParallax.get();
+	}
+
+	public static boolean isBackgroundCursorGlow() {
+		return backgroundCursorGlow == null || backgroundCursorGlow.get();
+	}
+
+	public static float getBackgroundSpeed() {
+		return backgroundSpeed == null ? 1F : backgroundSpeed.get();
+	}
+
+	public static float getBackgroundIntensity() {
+		return backgroundIntensity == null ? 1F : backgroundIntensity.get();
 	}
 
 	public static int surfaceAlpha() {
@@ -839,8 +882,17 @@ public class BBSSettings {
 		keystrokeMode = builder.getInt("keystrokes_position", 1);
 
 		builder.category("background");
+		backgroundStyle = builder.getInt("style", 0, 0, 5);
+		backgroundColor = builder.getInt("color", Colors.A100 | 0x0c0d12).colorAlpha();
+		backgroundSecondaryColor = builder.getInt("secondary_color", 0x1b2338).color();
+		backgroundDim = builder.getFloat("dim", 0.35F, 0F, 0.95F);
 		backgroundImage = builder.getRL("image", Link.assets("textures/banners/Home.png"));
-		backgroundColor = builder.getInt("color", Colors.WHITE).colorAlpha();
+		backgroundImageFit = builder.getInt("image_fit", 0, 0, 3);
+		backgroundParticles = builder.getBoolean("particles", true);
+		backgroundParallax = builder.getBoolean("parallax", true);
+		backgroundCursorGlow = builder.getBoolean("cursor_glow", true);
+		backgroundSpeed = builder.getFloat("speed", 1F, 0F, 2F);
+		backgroundIntensity = builder.getFloat("intensity", 1F, 0F, 1.5F);
 
 		builder.category("chroma_sky");
 		chromaSkyEnabled = builder.getBoolean("enabled", false);

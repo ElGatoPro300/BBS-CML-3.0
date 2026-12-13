@@ -78,6 +78,22 @@ final class ClientSettingsBootstrap
             }
         });
 
+        BBSSettings.backgroundStyle.modes(
+            UIKeys.CONFIG_BACKGROUND_STYLE_AURORA,
+            UIKeys.CONFIG_BACKGROUND_STYLE_OCEAN,
+            UIKeys.CONFIG_BACKGROUND_STYLE_GRADIENT,
+            UIKeys.CONFIG_BACKGROUND_STYLE_IMAGE,
+            UIKeys.CONFIG_BACKGROUND_STYLE_SOLID,
+            UIKeys.CONFIG_BACKGROUND_STYLE_WORLD
+        );
+
+        BBSSettings.backgroundImageFit.modes(
+            UIKeys.CONFIG_BACKGROUND_FIT_COVER,
+            UIKeys.CONFIG_BACKGROUND_FIT_CONTAIN,
+            UIKeys.CONFIG_BACKGROUND_FIT_STRETCH,
+            UIKeys.CONFIG_BACKGROUND_FIT_TILE
+        );
+
         BBSSettings.editorDisplayTime.modes(
             UIKeys.CONFIG_EDITOR_DISPLAY_TIME_TICKS,
             UIKeys.CONFIG_EDITOR_DISPLAY_TIME_SECONDS,

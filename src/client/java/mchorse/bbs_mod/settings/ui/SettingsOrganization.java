@@ -63,6 +63,17 @@ public final class SettingsOrganization
                 "disabled_sheets"
             ))
         )),
+        Map.entry("background", List.of(
+            new Subcategory("style", UIKeys.CONFIG_SUB_BACKGROUND_STYLE, List.of(
+                "style", "color", "secondary_color", "dim"
+            )),
+            new Subcategory("image", UIKeys.CONFIG_SUB_BACKGROUND_IMAGE, List.of(
+                "image", "image_fit"
+            )),
+            new Subcategory("effects", UIKeys.CONFIG_SUB_BACKGROUND_EFFECTS, List.of(
+                "particles", "parallax", "cursor_glow", "speed", "intensity"
+            ))
+        )),
         Map.entry("gizmos", List.of(
             new Subcategory("general", UIKeys.CONFIG_SUB_GIZMO_GENERAL, List.of(
                 "gizmos", "gizmos_world_rendering", "gizmo_toolbar", "gizmo_toolbar_horizontal", "form_gizmo_toolbar",
