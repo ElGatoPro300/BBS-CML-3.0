@@ -11,10 +11,12 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.Leashable;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.passive.AbstractHorseEntity;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Items;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 
@@ -57,10 +59,17 @@ public final class InteractEntityActionClip extends ItemActionClip
             return;
         }
 
+        PlayerEntity user = actor instanceof PlayerEntity actual ? actual : player;
+
+        /* A lead tied to the stand-in would hang from nobody and drop on its own later: the ropes of the film show it */
+        if (user == player && this.itemStack.get().isOf(Items.LEAD) && entity instanceof Leashable leashable && leashable.canLeashAttachTo())
+        {
+            return;
+        }
+
         BBSMod.getActions().changedEntity(entity);
         this.applyPositionRotation(player, replay, tick);
         Hand hand = this.hand.get() ? Hand.MAIN_HAND : Hand.OFF_HAND;
-        PlayerEntity user = actor instanceof PlayerEntity actual ? actual : player;
         user.setStackInHand(hand, this.itemStack.get().copy());
 
         if (this.precise.get())

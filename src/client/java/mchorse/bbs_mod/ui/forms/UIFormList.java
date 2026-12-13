@@ -21,6 +21,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.categories.UIFormCategory;
 import mchorse.bbs_mod.ui.forms.categories.UIFormSection;
 import mchorse.bbs_mod.ui.forms.categories.UIRecentFormCategory;
+import mchorse.bbs_mod.ui.forms.library.FormCategoryDragController;
 import mchorse.bbs_mod.ui.forms.library.FormLibraryDragController;
 import mchorse.bbs_mod.ui.forms.library.UIFormLibraryGrid;
 import mchorse.bbs_mod.ui.forms.library.UIFormLibraryGrid.Entry;
@@ -63,13 +64,16 @@ public class UIFormList extends UIElement
     public UIElement actions;
     public UITextbox search;
     public UIIcon addCategory;
+    public UIIcon toggleCategoryOrderLock;
     public UIIcon edit;
     public UIIcon close;
 
     public final List<UIFormSection> sections = new ArrayList<>();
     public final List<UIFormCategory> categories = new ArrayList<>();
     private UIFormCategory recent;
+    private boolean categoryOrderUnlocked;
     public final FormLibraryDragController drag = new FormLibraryDragController(this);
+    public final FormCategoryDragController categoryDrag = new FormCategoryDragController(this);
     public final UIFormLibraryGrid results;
     private final List<Entry> matches = new ArrayList<>();
 
@@ -110,7 +114,10 @@ public class UIFormList extends UIElement
         this.addCategory = new UIIcon(Icons.ADD, (button) -> this.createCategory(null));
         this.addCategory.tooltip(UIKeys.FORMS_CATEGORIES_CONTEXT_ADD_CATEGORY, Direction.BOTTOM);
         this.addCategory.wh(18, 18);
-        this.actions.add(this.addCategory, this.edit, this.close);
+        this.toggleCategoryOrderLock = new UIIcon(() -> this.categoryOrderUnlocked ? Icons.UNLOCKED : Icons.LOCKED, (button) -> this.toggleCategoryOrderLock());
+        this.toggleCategoryOrderLock.tooltip(UIKeys.FORMS_LIST_TOGGLE_CATEGORY_ORDER_LOCK, Direction.BOTTOM);
+        this.toggleCategoryOrderLock.wh(18, 18);
+        this.actions.add(this.addCategory, this.toggleCategoryOrderLock, this.edit, this.close);
 
         this.bar.add(new UIRenderable(this::renderTopBarBackground), this.search, this.actions);
         this.forms.relative(this).x(0).y(TOP_BAR_H + 4).w(1F).h(1F, -(TOP_BAR_H + 4));
@@ -121,6 +128,17 @@ public class UIFormList extends UIElement
 
         this.markContainer();
         this.setupForms(BBSModClient.getFormCategories());
+    }
+
+    public boolean isCategoryOrderUnlocked()
+    {
+        return this.categoryOrderUnlocked;
+    }
+
+    private void toggleCategoryOrderLock()
+    {
+        this.categoryOrderUnlocked = !this.categoryOrderUnlocked;
+        this.categoryDrag.cancel();
     }
 
     private void renderTopBarBackground(UIContext context)
@@ -197,6 +215,7 @@ public class UIFormList extends UIElement
         }
 
         this.drag.cancel();
+        this.categoryDrag.cancel();
         this.sections.clear();
         this.categories.clear();
         this.recent = null;
@@ -492,7 +511,7 @@ public class UIFormList extends UIElement
     @Override
     protected IUIElement childrenMouseReleased(UIContext context)
     {
-        return this.drag.release(context) ? this : super.childrenMouseReleased(context);
+        return this.drag.release(context) || this.categoryDrag.release(context) ? this : super.childrenMouseReleased(context);
     }
 
     @Override
@@ -501,6 +520,7 @@ public class UIFormList extends UIElement
         if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
             this.drag.cancel();
+            this.categoryDrag.cancel();
         }
 
         return super.subKeyPressed(context);
@@ -543,6 +563,7 @@ public class UIFormList extends UIElement
         DiffuseLighting.method_34742();
 
         this.drag.update(context);
+        this.categoryDrag.update(context);
         boolean canEditForms = BbsOpClientState.canUsePanels() && BbsOpClientState.canEdit(BbsOpDomain.MODEL_EDITOR);
         boolean canEditSelected = canEditForms;
         Form selectedForm = this.getSelected();
@@ -562,6 +583,7 @@ public class UIFormList extends UIElement
 
         super.render(context);
         this.drag.render(context);
+        this.categoryDrag.render(context);
 
         DiffuseLighting.disableGuiDepthLighting();
     }

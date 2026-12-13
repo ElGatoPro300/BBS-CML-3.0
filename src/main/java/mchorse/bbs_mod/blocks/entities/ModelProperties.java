@@ -48,6 +48,10 @@ public class ModelProperties implements IMapSerializable
     private boolean shadow;
     private boolean lookAt;
     private boolean chromaSky;
+    private boolean hitbox;
+    private boolean localLighting = true;
+    private int lightLevel;
+    private float hardness;
 
     public Form getForm()
     {
@@ -188,6 +192,50 @@ public class ModelProperties implements IMapSerializable
         this.lookAt = lookAt;
     }
 
+    /** Whether the block collides with entities, using the hitbox of its form. */
+    public boolean isHitbox()
+    {
+        return this.hitbox;
+    }
+
+    public void setHitbox(boolean hitbox)
+    {
+        this.hitbox = hitbox;
+    }
+
+    /** Whether the world light is sampled at the offset of the form instead of at the block. */
+    public boolean isLocalLighting()
+    {
+        return this.localLighting;
+    }
+
+    public void setLocalLighting(boolean localLighting)
+    {
+        this.localLighting = localLighting;
+    }
+
+    /** The light the block emits, from 0 to 15. */
+    public int getLightLevel()
+    {
+        return this.lightLevel;
+    }
+
+    public void setLightLevel(int lightLevel)
+    {
+        this.lightLevel = Math.max(0, Math.min(15, lightLevel));
+    }
+
+    /** The hardness stored on the block, from 0 to 50 (the block picker copies it from the block it replaces). */
+    public float getHardness()
+    {
+        return this.hardness;
+    }
+
+    public void setHardness(float hardness)
+    {
+        this.hardness = Math.max(0F, Math.min(50F, hardness));
+    }
+
     public Form getForm(ModelTransformationMode mode)
     {
         Form form = this.form;
@@ -257,6 +305,10 @@ public class ModelProperties implements IMapSerializable
         this.global = data.getBool("global");
         this.lookAt = data.getBool("look_at");
         this.chromaSky = data.getBool("chroma_sky");
+        this.hitbox = data.getBool("hitbox");
+        this.localLighting = !data.has("local_lighting") || data.getBool("local_lighting");
+        this.setLightLevel(data.getInt("light_level"));
+        this.setHardness(data.getFloat("hardness", 0F));
     }
 
     @Override
@@ -302,6 +354,10 @@ public class ModelProperties implements IMapSerializable
         data.putBool("global", this.global);
         data.putBool("look_at", this.lookAt);
         data.putBool("chroma_sky", this.chromaSky);
+        data.putBool("hitbox", this.hitbox);
+        data.putBool("local_lighting", this.localLighting);
+        data.putInt("light_level", this.lightLevel);
+        data.putFloat("hardness", this.hardness);
     }
 
     public void update(IEntity entity)

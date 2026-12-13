@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.clips.CurveClipTrackCatalog;
 import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -170,6 +171,14 @@ public final class UIKeyframeTrackLayout
                 sheet.title = L10n.lang(custom.labelKey());
             }
 
+            int repeatAxis = BlockRepeatTracks.axis(sheet);
+
+            if (repeatAxis >= 0 && custom == null)
+            {
+                targetGroup = repeatGroup(groups, targetGroup, collapsed);
+                BlockRepeatTracks.style(sheet, repeatAxis);
+            }
+
             sheet.separator = false;
             targetGroup.add(sheet);
         }
@@ -177,6 +186,21 @@ public final class UIKeyframeTrackLayout
         groups.values().forEach(group -> AddonTrackPresentation.order(group.children));
 
         return elements;
+    }
+
+    private static TrackGroup repeatGroup(Map<String, TrackGroup> groups, TrackGroup parent, Map<String, Boolean> collapsed)
+    {
+        String id = parent.id + BlockRepeatTracks.GROUP_SUFFIX;
+        TrackGroup group = groups.get(id);
+
+        if (group == null)
+        {
+            group = new TrackGroup(id, UIKeys.FORMS_EDITORS_BLOCK_REPEAT_SECTION, BlockRepeatTracks.GROUP_COLOR, collapsed.getOrDefault(id, false));
+            groups.put(id, group);
+            parent.children.add(group);
+        }
+
+        return group;
     }
 
     private static void arrangeCurveSheet(

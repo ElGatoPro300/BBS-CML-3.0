@@ -6,7 +6,6 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
@@ -108,8 +107,7 @@ public final class PovHandPreviewScene implements IFormPreviewScene
                 MatrixStack stack = new MatrixStack();
                 MatrixStackUtils.multiply(stack, cameraBase());
                 MatrixStackUtils.applyTransform(stack, part.transform.get());
-                FormRenderer<?> child = FormUtilsClient.getRenderer(part.getForm());
-                child.collectMatrices(part.useTarget.get() ? entity : part.getEntity(), stack, matrices, String.valueOf(index), transition);
+                FormUtilsClient.collectMatrices(part.getForm(), part.useTarget.get() ? entity : part.getEntity(), stack, matrices, String.valueOf(index), transition);
             }
             index++;
         }

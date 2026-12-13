@@ -17,13 +17,13 @@ import java.util.Set;
 final class UIModelAnimations
 {
     final UIScrollView view = UI.scrollView(5, 5);
-    private final UIModelSettingsPanel panel;
+    private final IModelSettingsHost panel;
     private final UIActionsConfigEditor editor;
     private final UIToggle preview;
     private String selected = "idle";
     private ModelInstance loaded;
 
-    UIModelAnimations(UIModelSettingsPanel panel)
+    UIModelAnimations(IModelSettingsHost panel)
     {
         this.panel = panel;
         this.editor = new UIActionsConfigEditor(panel::beginChange, panel::endChange);
@@ -54,6 +54,6 @@ final class UIModelAnimations
 
     private void updatePreview()
     {
-        this.panel.preview.previewAction(this.preview.getValue() ? this.selected : null);
+        this.panel.preview().previewAction(this.preview.getValue() ? this.selected : null);
     }
 }

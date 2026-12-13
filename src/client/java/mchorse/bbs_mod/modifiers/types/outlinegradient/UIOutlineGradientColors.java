@@ -160,6 +160,7 @@ public final class UIOutlineGradientColors
             UIColor color = new UIColor((c) -> this.writeColor(index, c)).withAlpha();
             UITrackpad position = this.panel.trackpad(OutlineGradientStops.paramId(index, 4), (v) -> this.stops.part(index, 4).set(v));
 
+            color.picker.gesture(this::beginPick, this::endPick);
             color.direction(Direction.LEFT);
             color.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("gradient_color"));
             position.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_OUTLINE_GEOMETRY_TIP.get("gradient_position"));
@@ -457,6 +458,23 @@ public final class UIOutlineGradientColors
         }
 
         this.fillFields();
+    }
+
+    /** A drag over the picker of a stop is one step of the history. */
+    private void beginPick()
+    {
+        if (this.panel.sink() != null)
+        {
+            this.panel.sink().beginEdit();
+        }
+    }
+
+    private void endPick()
+    {
+        if (this.panel.sink() != null)
+        {
+            this.panel.sink().endEdit();
+        }
     }
 
     private void writeColor(int stop, int argb)

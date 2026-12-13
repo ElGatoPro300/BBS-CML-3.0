@@ -76,6 +76,7 @@ public class UIOceanBackground
     private float parallaxX;
     private float parallaxY;
     private long lastTime = -1L;
+    private float accumTime;
 
     private final Sunbeam[] rays = new Sunbeam[RAY_COUNT];
     private final Bubble[] bubbles = new Bubble[BUBBLE_COUNT];
@@ -226,52 +227,76 @@ public class UIOceanBackground
      */
     public void render(UIContext context, Area area, float energy, float particleEnergy)
     {
+        this.render(context, area, energy, particleEnergy, 1.0F, 1.0F, true, true);
+    }
+
+    /**
+     * Renders the ocean atmosphere with full control over speed, effect intensity, parallax, and cursor glow.
+     */
+    public void render(UIContext context, Area area, float energy, float particleEnergy, float effectIntensity, float speed, boolean parallaxEnabled, boolean cursorGlowEnabled)
+    {
         if (area.w <= 0 || area.h <= 0 || energy <= 0.001F)
         {
             return;
         }
 
-        this.updateParallax(context, area);
-
-        long now = System.currentTimeMillis();
-        float timeSec = (now % 10000000L) / 1000F;
+        float dt = this.updateMotion(context, area, parallaxEnabled, speed);
+        float timeSec = this.accumTime;
+        float clampedEffect = Math.max(0F, Math.min(1.5F, effectIntensity));
 
         /* 1. Seamless abyssal gradient, sun bloom, and surface caustics (1 draw call) */
-        this.renderAbyssAndSurfaceCaustics(context, area, energy, timeSec);
+        this.renderAbyssAndSurfaceCaustics(context, area, energy, clampedEffect, timeSec);
 
         /* 2. Curved volumetric ocean god rays with gentle current sway & turn-taking (1 draw call) */
-        this.renderCurvedGodRays(context, area, energy, timeSec);
+        if (clampedEffect > 0.01F)
+        {
+            this.renderCurvedGodRays(context, area, energy * clampedEffect, timeSec);
+        }
 
         /* 3. Luminous calm ambient points & interactive water ripple halo (1 draw call) */
-        this.renderParticulatesAndHalo(context, area, particleEnergy, timeSec);
+        this.renderParticulatesAndHalo(context, area, particleEnergy * clampedEffect, cursorGlowEnabled, timeSec);
     }
 
     /**
-     * Updates smooth mouse parallax with exponential inertia damping.
+     * Updates smooth mouse parallax and accumulated animation clock.
      */
-    private void updateParallax(UIContext context, Area area)
+    private float updateMotion(UIContext context, Area area, boolean parallaxEnabled, float speed)
     {
         long now = System.currentTimeMillis();
         float dt = this.lastTime > 0 ? Math.min((now - this.lastTime) / 1000F, 0.1F) : 0.016F;
 
         this.lastTime = now;
+        this.accumTime += dt * Math.max(0F, speed);
 
-        float targetX = (context.mouseX - area.mx()) / (float) Math.max(1, area.w / 2);
-        float targetY = (context.mouseY - area.my()) / (float) Math.max(1, area.h / 2);
+        if (this.accumTime > 100000F)
+        {
+            this.accumTime -= 100000F;
+        }
 
-        targetX = Math.max(-1F, Math.min(1F, targetX));
-        targetY = Math.max(-1F, Math.min(1F, targetY));
+        float targetX = 0F;
+        float targetY = 0F;
+
+        if (parallaxEnabled)
+        {
+            targetX = (context.mouseX - area.mx()) / (float) Math.max(1, area.w / 2);
+            targetY = (context.mouseY - area.my()) / (float) Math.max(1, area.h / 2);
+
+            targetX = Math.max(-1F, Math.min(1F, targetX));
+            targetY = Math.max(-1F, Math.min(1F, targetY));
+        }
 
         float smoothFactor = 1.0F - (float) Math.exp(-dt * 4.0F);
 
         this.parallaxX += (targetX - this.parallaxX) * smoothFactor;
         this.parallaxY += (targetY - this.parallaxY) * smoothFactor;
+
+        return dt;
     }
 
     /**
      * Renders seamless, continuous abyssal depth gradients, sun bloom pool, and wave caustics in 1 draw call.
      */
-    private void renderAbyssAndSurfaceCaustics(UIContext context, Area area, float energy, float timeSec)
+    private void renderAbyssAndSurfaceCaustics(UIContext context, Area area, float energy, float effectIntensity, float timeSec)
     {
         Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
@@ -287,34 +312,37 @@ public class UIOceanBackground
         pushQuadPoints(builder, mat, area.x, area.y, area.ex(), midY, surfaceBlue, surfaceBlue, abyssMid, abyssMid);
         pushQuadPoints(builder, mat, area.x, midY, area.ex(), area.ey(), abyssMid, abyssMid, abyssBottom, abyssBottom);
 
-        /* 2. Top-right surface sun bloom pool (sunlight source guiding the rays) */
-        float shimmer = 0.88F + 0.12F * (float) Math.sin(timeSec * 1.2D);
-        int sunAlpha = (int) (0x55 * energy * shimmer);
-        int sunPeakColor = (sunAlpha << 24) | 0xbbf5ff;
-        int sunMidColor = ((sunAlpha / 2) << 24) | 0x6ce6ff;
-        int sunDimColor = ((sunAlpha / 6) << 24) | 0x40c4ff;
-        float sunH = area.h * 0.60F;
+        if (effectIntensity > 0.01F)
+        {
+            /* 2. Top-right surface sun bloom pool (sunlight source guiding the rays) */
+            float shimmer = 0.88F + 0.12F * (float) Math.sin(timeSec * 1.2D);
+            int sunAlpha = Math.min(255, (int) (0x55 * energy * effectIntensity * shimmer));
+            int sunPeakColor = (sunAlpha << 24) | 0xbbf5ff;
+            int sunMidColor = ((sunAlpha / 2) << 24) | 0x6ce6ff;
+            int sunDimColor = ((sunAlpha / 6) << 24) | 0x40c4ff;
+            float sunH = area.h * 0.60F;
 
-        float midX = area.x + area.w * 0.50F;
+            float midX = area.x + area.w * 0.50F;
 
-        /* Left half ambient surface light */
-        pushQuadSkewed(
-            builder, mat,
-            area.x, area.y, midX, area.y,
-            area.x, area.y + sunH * 0.6F, midX, area.y + sunH * 0.85F,
-            sunDimColor, sunMidColor, 0, 0
-        );
+            /* Left half ambient surface light */
+            pushQuadSkewed(
+                builder, mat,
+                area.x, area.y, midX, area.y,
+                area.x, area.y + sunH * 0.6F, midX, area.y + sunH * 0.85F,
+                sunDimColor, sunMidColor, 0, 0
+            );
 
-        /* Right half sun aperture hotspot */
-        pushQuadSkewed(
-            builder, mat,
-            midX, area.y, area.ex(), area.y,
-            midX, area.y + sunH * 0.85F, area.ex(), area.y + sunH,
-            sunMidColor, sunPeakColor, 0, 0
-        );
+            /* Right half sun aperture hotspot */
+            pushQuadSkewed(
+                builder, mat,
+                midX, area.y, area.ex(), area.y,
+                midX, area.y + sunH * 0.85F, area.ex(), area.y + sunH,
+                sunMidColor, sunPeakColor, 0, 0
+            );
 
-        /* 3. Surface wave caustics ribbons (fade to 0 at bottom) */
-        this.pushSurfaceCausticRibbons(builder, mat, area, energy, timeSec);
+            /* 3. Surface wave caustics ribbons (fade to 0 at bottom) */
+            this.pushSurfaceCausticRibbons(builder, mat, area, energy * effectIntensity, timeSec);
+        }
 
         BuiltBuffer built = builder.endNullable();
 
@@ -340,7 +368,7 @@ public class UIOceanBackground
             float speedMult = waveLayer == 0 ? 0.8F : -0.5F;
             float freqMult = waveLayer == 0 ? 0.012F : 0.018F;
             float phaseOffset = waveLayer * 2.2F;
-            int baseAlpha = (int) ((waveLayer == 0 ? 0x24 : 0x16) * energy);
+            int baseAlpha = Math.min(255, (int) ((waveLayer == 0 ? 0x24 : 0x16) * energy));
 
             if (baseAlpha <= 0)
             {
@@ -407,7 +435,7 @@ public class UIOceanBackground
             /* Micro-shimmer while ray is active */
             float shimmer = 0.88F + 0.12F * (float) Math.sin(timeSec * ray.shimmerSpeed + ray.shimmerPhase);
             float currentAlphaFactor = ray.baseAlpha * presence * shimmer * energy;
-            int alphaInt = (int) (currentAlphaFactor * 255F);
+            int alphaInt = Math.min(255, (int) (currentAlphaFactor * 255F));
 
             if (alphaInt <= 0)
             {
@@ -489,9 +517,9 @@ public class UIOceanBackground
     /**
      * Renders calm luminous floating points and interactive cursor ripple in 1 combined draw call.
      */
-    private void renderParticulatesAndHalo(UIContext context, Area area, float energy, float timeSec)
+    private void renderParticulatesAndHalo(UIContext context, Area area, float energy, boolean cursorGlowEnabled, float timeSec)
     {
-        if (energy <= 0.001F)
+        if (energy <= 0.001F && !cursorGlowEnabled)
         {
             return;
         }
@@ -499,65 +527,69 @@ public class UIOceanBackground
         Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-        float wrapPad = 25F;
-        float minX = area.x - wrapPad;
-        float maxX = area.ex() + wrapPad;
-        float totalW = maxX - minX;
-
-        float minY = area.y - wrapPad;
-        float maxY = area.ey() + wrapPad;
-        float totalH = maxY - minY;
-
-        /* Dynamic displacement matching panel exit movement */
-        float exitDy = (1.0F - energy) * 16.0F;
-
-        /* 1. Large Calm Luminous Points with Soft Halo */
-        for (int i = 0; i < BUBBLE_COUNT; i++)
+        if (energy > 0.001F)
         {
-            Bubble bubble = this.bubbles[i];
+            float clampedEnergy = Math.min(1.5F, energy);
+            float wrapPad = 25F;
+            float minX = area.x - wrapPad;
+            float maxX = area.ex() + wrapPad;
+            float totalW = maxX - minX;
 
-            float wobble = (float) Math.sin(timeSec * bubble.wobbleSpeed + bubble.wobblePhase) * bubble.wobbleAmp;
-            float normX = ((bubble.u + wobble) % 1.0F + 1.0F) % 1.0F;
-            float normY = ((bubble.v + timeSec * bubble.driftY) % 1.0F + 1.0F) % 1.0F;
+            float minY = area.y - wrapPad;
+            float maxY = area.ey() + wrapPad;
+            float totalH = maxY - minY;
 
-            float x = area.x + normX * area.w + this.parallaxX * (bubble.depth * 30F);
-            float y = area.y + normY * area.h + this.parallaxY * (bubble.depth * 22F) + exitDy * (0.6F + 0.4F * bubble.depth);
+            /* Dynamic displacement matching panel exit movement */
+            float exitDy = Math.max(0F, 1.0F - clampedEnergy) * 16.0F;
 
-            while (x < minX) x += totalW;
-            while (x > maxX) x -= totalW;
-
-            while (y < minY) y += totalH;
-            while (y > maxY) y -= totalH;
-
-            /* Ambient twinkle, stabilized during exit transition so points don't flicker/pop */
-            float rawTwinkle = 0.65F + 0.35F * (float) Math.sin(timeSec * 1.5F + bubble.wobblePhase);
-            float twinkle = energy < 1.0F ? (rawTwinkle * energy + 0.85F * (1.0F - energy)) : rawTwinkle;
-
-            float alphaFactor = bubble.baseAlpha * twinkle * (0.6F + 0.4F * bubble.depth) * energy;
-            int alphaInt = (int) (alphaFactor * 255F);
-
-            if (alphaInt <= 0)
+            /* 1. Large Calm Luminous Points with Soft Halo */
+            for (int i = 0; i < BUBBLE_COUNT; i++)
             {
-                continue;
+                Bubble bubble = this.bubbles[i];
+
+                float wobble = (float) Math.sin(timeSec * bubble.wobbleSpeed + bubble.wobblePhase) * bubble.wobbleAmp;
+                float normX = ((bubble.u + wobble) % 1.0F + 1.0F) % 1.0F;
+                float normY = ((bubble.v + timeSec * bubble.driftY) % 1.0F + 1.0F) % 1.0F;
+
+                float x = area.x + normX * area.w + this.parallaxX * (bubble.depth * 30F);
+                float y = area.y + normY * area.h + this.parallaxY * (bubble.depth * 22F) + exitDy * (0.6F + 0.4F * bubble.depth);
+
+                while (x < minX) x += totalW;
+                while (x > maxX) x -= totalW;
+
+                while (y < minY) y += totalH;
+                while (y > maxY) y -= totalH;
+
+                /* Ambient twinkle, stabilized during exit transition so points don't flicker/pop */
+                float rawTwinkle = 0.65F + 0.35F * (float) Math.sin(timeSec * 1.5F + bubble.wobblePhase);
+                float twinkle = clampedEnergy < 1.0F ? (rawTwinkle * clampedEnergy + 0.85F * (1.0F - clampedEnergy)) : rawTwinkle;
+
+                float alphaFactor = bubble.baseAlpha * twinkle * (0.6F + 0.4F * bubble.depth) * clampedEnergy;
+                int alphaInt = Math.min(255, (int) (alphaFactor * 255F));
+
+                if (alphaInt <= 0)
+                {
+                    continue;
+                }
+
+                int bubbleColor = (alphaInt << 24) | (bubble.depth > 0.5F ? Colors.WHITE : 0xa4f2ff);
+                float sz = bubble.size * (0.7F + 0.3F * Math.min(1F, clampedEnergy));
+
+                if (sz > 1.8F)
+                {
+                    int haloColor = ((alphaInt / 3) << 24) | 0x38d4f8;
+                    pushQuad(builder, mat, x - 1.2F, y - 1.2F, sz + 2.4F, sz + 2.4F, haloColor, haloColor, haloColor, haloColor);
+                }
+
+                pushQuad(builder, mat, x, y, sz, sz, bubbleColor, bubbleColor, bubbleColor, bubbleColor);
             }
-
-            int bubbleColor = (alphaInt << 24) | (bubble.depth > 0.5F ? Colors.WHITE : 0xa4f2ff);
-            float sz = bubble.size * (0.7F + 0.3F * energy);
-
-            if (sz > 1.8F)
-            {
-                int haloColor = ((alphaInt / 3) << 24) | 0x38d4f8;
-                pushQuad(builder, mat, x - 1.2F, y - 1.2F, sz + 2.4F, sz + 2.4F, haloColor, haloColor, haloColor, haloColor);
-            }
-
-            pushQuad(builder, mat, x, y, sz, sz, bubbleColor, bubbleColor, bubbleColor, bubbleColor);
         }
 
         /* 2. Interactive Water Ripple Halo under Cursor */
-        if (context.mouseX >= area.x - 100 && context.mouseX <= area.ex() + 100
+        if (cursorGlowEnabled && context.mouseX >= area.x - 100 && context.mouseX <= area.ex() + 100
             && context.mouseY >= area.y - 100 && context.mouseY <= area.ey() + 100)
         {
-            int haloAlpha = (int) (0x1e * energy);
+            int haloAlpha = Math.min(255, (int) (0x1e * Math.max(0.5F, Math.min(1.5F, energy))));
 
             if (haloAlpha > 0)
             {

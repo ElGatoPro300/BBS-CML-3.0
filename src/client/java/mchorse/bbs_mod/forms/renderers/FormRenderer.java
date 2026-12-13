@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
+import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -105,7 +106,11 @@ public abstract class FormRenderer <T extends Form>
     public final void renderUI(UIContext context, int x1, int y1, int x2, int y2)
     {
         this.renderUIPlain(context, x1, y1, x2, y2);
+        this.renderUIBadges(context, x1, y1, x2, y2);
+    }
 
+    public final void renderUIBadges(UIContext context, int x1, int y1, int x2, int y2)
+    {
         FontRenderer font = context.batcher.getFont();
         String name = this.form.name.get();
 
@@ -192,6 +197,9 @@ public abstract class FormRenderer <T extends Form>
         this.applyTransforms(context.stack, false, context.getTransition());
         this.applyTransforms(context.world, false, context.getTransition());
 
+        /* Taken now: the draw of some forms (models) turns the stack and leaves it turned for their parts */
+        Matrix4f formSpace = new Matrix4f(context.stack.peek().getPositionMatrix());
+
         float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
         int u = context.light & '\uffff';
         int v = context.light >> 16 & '\uffff';
@@ -207,22 +215,28 @@ public abstract class FormRenderer <T extends Form>
 
         boolean groupShells = !isPicking && !shadowCaster && !this.form.parts.getAllTyped().isEmpty();
 
-        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
-            OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
+        try
         {
-            if (!isPicking && !shadowCaster)
+            try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F);
+                OutlineGroupShells.Scope shells = OutlineGroupShells.open(groupShells, this.form, preBody))
             {
-                OutlineGroupShells.note(this.form);
+                if (!isPicking && !shadowCaster)
+                {
+                    OutlineGroupShells.note(this.form);
+                }
+
+                this.render3D(context);
+
+                if (isPicking)
+                {
+                    this.updateStencilMap(context);
+                }
+
+                this.renderBodyParts(context);
             }
 
-            this.render3D(context);
-
-            if (isPicking)
-            {
-                this.updateStencilMap(context);
-            }
-
-            this.renderBodyParts(context);
+            /* The ropes of the modifiers leave from this form: after it and outside its outlines */
+            RopeRenderer.render(this.form, context, formSpace);
         }
         finally
         {
@@ -523,9 +537,25 @@ public abstract class FormRenderer <T extends Form>
         }
     }
 
+    /** The transform of the form alone, without its bones: the matrix its entity-space points are put through. */
+    public Matrix4f formMatrix(float transition)
+    {
+        MatrixStack stack = new MatrixStack();
+
+        this.applyTransforms(stack, false, transition);
+
+        return stack.peek().getPositionMatrix();
+    }
+
     public MatrixCache collectMatrices(IEntity entity, float transition)
     {
-        MatrixCache map = new MatrixCache();
+        return this.collectMatrices(entity, transition, false);
+    }
+
+    /** @param framebufferContentRaw see {@link MatrixCache#framebufferContentRaw} */
+    public MatrixCache collectMatrices(IEntity entity, float transition, boolean framebufferContentRaw)
+    {
+        MatrixCache map = new MatrixCache().framebufferContentRaw(framebufferContentRaw);
         MatrixStack stack = new MatrixStack();
 
         this.collectMatrices(entity, stack, map, "", transition);
@@ -560,7 +590,7 @@ public abstract class FormRenderer <T extends Form>
                 stack.push();
                 MatrixStackUtils.applyTransform(stack, this.bodyPartTransform(part));
 
-                FormUtilsClient.getRenderer(form).collectMatrices(entity, stack, matrices, StringUtils.combinePaths(prefix, String.valueOf(i)), transition);
+                FormUtilsClient.collectMatrices(form, entity, stack, matrices, StringUtils.combinePaths(prefix, String.valueOf(i)), transition);
 
                 stack.pop();
             }

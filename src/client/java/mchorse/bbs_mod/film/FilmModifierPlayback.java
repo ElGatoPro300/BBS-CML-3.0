@@ -104,6 +104,9 @@ public final class FilmModifierPlayback
         Form source = replay.form.get() != null ? replay.form.get() : form;
 
         StepProperties.apply(replay.properties, form, source, stepStack(replay, form), ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, tick, 1F);
+
+        /* The groups the replay is in come after its own tracks */
+        GroupApplication.applyOverrides(replay, form, tick);
     }
 
     /** The time each movement channel of the entity of a replay is read at: stepped by the Step modifiers that cover it. */

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.api.client.multiplayer.ClientSessionApi;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BlockPickerClient;
 import mchorse.bbs_mod.collab.behaviors.CollabBehaviorClient;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.locks.AssetLockClient;
@@ -24,8 +25,10 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
 import mchorse.bbs_mod.entity.IEntityFormProvider;
+import mchorse.bbs_mod.film.CollectedItemFlight;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.capture.MobCaptureHooks;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.items.GunProperties;
@@ -41,6 +44,8 @@ import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.repos.RepositoryOperation;
+import mchorse.bbs_mod.utils.skin.SkinDownloader;
+import mchorse.bbs_mod.utils.skin.SkinManager;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
@@ -57,6 +62,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.GameMode;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -146,6 +152,8 @@ public class ClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_HANDSHAKE), (payload, context) -> handleHandshakePacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_RECORDED_ACTIONS), (payload, context) -> handleRecordedActionsPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ANIMATION_STATE_TRIGGER), (payload, context) -> handleFormTriggerPacket(context.client(), payload.asPacketByteBuf()));
+        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ITEM_COLLECTED), (payload, context) -> handleItemCollectedPacket(context.client(), payload.asPacketByteBuf()));
+        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_SKIN), (payload, context) -> handleSkinPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_CHEATS_PERMISSION), (payload, context) -> handleCheatsPermissionPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_SHARED_FORM), (payload, context) -> handleShareFormPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ENTITY_FORM), (payload, context) -> handleEntityFormPacket(context.client(), payload.asPacketByteBuf()));
@@ -155,6 +163,8 @@ public class ClientNetwork
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_SELECTED_SLOT), (payload, context) -> handleSelectedSlotPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER), (payload, context) -> handleAnimationStateModelBlockPacket(context.client(), payload.asPacketByteBuf()));
         ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_REFRESH_MODEL_BLOCKS), (payload, context) -> handleRefreshModelBlocksPacket(context.client(), payload.asPacketByteBuf()));
+        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_COMBAT_ACTION), (payload, context) -> handleMobCombatPacket(context.client(), payload.asPacketByteBuf()));
+        ClientPlayNetworking.registerGlobalReceiver(ServerNetwork.idFor(ServerNetwork.CLIENT_MOB_CONVERSION), (payload, context) -> handleMobConversionPacket(context.client(), payload.asPacketByteBuf()));
         CollabPermissionClientNetwork.registerClient();
         CollabLockClientNetwork.registerClient();
         CollabBehaviorClientNetwork.registerClient();
@@ -265,6 +275,7 @@ public class ClientNetwork
         {
             CollabAssetSyncClient.onServerReady();
             ClientSessionApi.notifySessionChanged();
+            sendBlockPickerMode(BlockPickerClient.getMode().index);
         });
     }
 
@@ -311,6 +322,38 @@ public class ClientNetwork
                 }
             }
         });
+    }
+
+    private static void handleSkinPacket(MinecraftClient client, PacketByteBuf buf)
+    {
+        String playerName = buf.readString(64);
+        byte[] bytes = buf.readByteArray(SkinDownloader.MAX_BYTES);
+
+        client.execute(() ->
+        {
+            try
+            {
+                SkinManager.saveSkin(playerName, bytes);
+            }
+            catch (IOException e)
+            {
+                e.printStackTrace();
+            }
+        });
+    }
+
+    private static void handleItemCollectedPacket(MinecraftClient client, PacketByteBuf buf)
+    {
+        int itemId = buf.readInt();
+        double x = buf.readDouble();
+        double y = buf.readDouble();
+        double z = buf.readDouble();
+
+        /*
+         * Not queued: this runs on the thread of the client already, and queuing it again would put it behind the packet
+         * that removes the item, which the server sends right after.
+         */
+        CollectedItemFlight.fly(client, itemId, x, y, z);
     }
 
     private static void handleCheatsPermissionPacket(MinecraftClient client, PacketByteBuf buf)
@@ -436,6 +479,25 @@ public class ClientNetwork
         {
             client.player.getInventory().selectedSlot = slot;
         });
+    }
+
+    private static void handleMobCombatPacket(MinecraftClient client, PacketByteBuf buf)
+    {
+        int victimId = buf.readInt();
+        int sourceId = buf.readInt();
+        int projectileId = buf.readInt();
+        float amount = buf.readFloat();
+        byte kind = buf.readByte();
+
+        client.execute(() -> MobCaptureHooks.onCombat(victimId, sourceId, projectileId, amount, kind));
+    }
+
+    private static void handleMobConversionPacket(MinecraftClient client, PacketByteBuf buf)
+    {
+        int oldEntityId = buf.readInt();
+        int newEntityId = buf.readInt();
+
+        client.execute(() -> MobCaptureHooks.onConversion(oldEntityId, newEntityId));
     }
 
     private static void handleAnimationStateModelBlockPacket(MinecraftClient client, PacketByteBuf buf)
@@ -574,7 +636,7 @@ public class ClientNetwork
         });
     }
 
-    public static void sendActionRecording(String filmId, int replayId, int tick, int countdown, boolean state)
+    public static void sendActionRecording(String filmId, int replayId, int tick, int countdown, boolean state, boolean ropes, boolean orbs)
     {
         if (!isBBSModOnServer)
         {
@@ -588,6 +650,8 @@ public class ClientNetwork
         buf.writeInt(tick);
         buf.writeInt(countdown);
         buf.writeBoolean(state);
+        buf.writeBoolean(ropes);
+        buf.writeBoolean(orbs);
 
         sendIfConnected(ServerNetwork.SERVER_ACTION_RECORDING, buf);
     }
@@ -703,6 +767,20 @@ public class ClientNetwork
         {
             packetByteBuf.writeUuid(uuid);
         });
+    }
+
+    public static void sendBlockPickerMode(int mode)
+    {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeInt(mode);
+
+        sendIfConnected(ServerNetwork.SERVER_BLOCK_PICKER_MODE, buf);
     }
 
     public static void sendZoom(boolean zoom)

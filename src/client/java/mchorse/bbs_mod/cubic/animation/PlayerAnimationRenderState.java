@@ -18,7 +18,7 @@ public final class PlayerAnimationRenderState extends BipedEntityRenderState
         BipedEntityRenderer.updateBipedRenderState(entity, this, transition, MinecraftClient.getInstance().getItemModelManager());
         this.target = target;
         this.transition = transition;
-        this.age = target.getAge() + transition;
+        this.age = target.getAnimationAge(transition);
         this.pose = target.getEntityPose();
         this.isInSneakingPose = entity.isSneaking();
         this.baby = false;

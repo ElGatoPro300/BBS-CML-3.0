@@ -370,7 +370,7 @@ public final class TextureTweenManager implements TextureTweenBridge.Evaluator
     /** The positions of the model in the space of the origin. */
     private TextureCoordinates place(ModelTextureCoordinateMap map, TextureSurface surface)
     {
-        return new SpaceCoordinates(map, surface.toSpace());
+        return new SpaceCoordinates(map, surface.toSpace(), surface.bones());
     }
 
     @Override

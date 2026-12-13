@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.item.CastRod;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
@@ -177,8 +178,9 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
     )
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        VanillaMeshPass.MeshDraw mesh = (ms, provider, illumination, ov) ->
-            MinecraftClient.getInstance().getItemRenderer().renderItem(user, stack, mode, leftHanded, ms, provider, world, illumination, ov, 0);
+        boolean cast = CastRod.of(this.form, stack, null);
+        VanillaMeshPass.MeshDraw mesh = (ms, provider, illumination, ov) -> CastRod.during(cast, () ->
+            MinecraftClient.getInstance().getItemRenderer().renderItem(user, stack, mode, leftHanded, ms, provider, world, illumination, ov, 0));
         OutlineMobShells.Scope shells = null;
 
         try

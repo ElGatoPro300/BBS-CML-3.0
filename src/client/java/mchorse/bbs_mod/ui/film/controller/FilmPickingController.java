@@ -513,7 +513,8 @@ public class FilmPickingController implements GizmoViewport
             return;
         }
 
-        boolean altPressed = Window.isAltPressed();
+        /* A widget that waits for a replay picks as Alt does: the stencil holds replays, not bones */
+        boolean altPressed = Window.isAltPressed() || this.pickRequest != null;
 
         if (!this.host.panel().isFlying() && UIBaseMenu.shouldRenderAxes())
         {

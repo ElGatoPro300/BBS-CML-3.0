@@ -17,11 +17,15 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
@@ -47,8 +51,16 @@ public class UIReplayPropertiesPanel extends UIElement
     public UITrackpad relativeOffsetZ;
     public UIToggle axesPreview;
     public UIButton pickAxesPreviewBone;
+    public UIColor groupColor;
 
+    private UIElement groupColorRow;
+    private UIElement groupColorLabel;
+    private UISection shadowSection;
+    private UISection actorSection;
+    private UISection relativeSection;
+    private UISection axesPreviewSection;
     private UIReplayList list;
+    private Replay currentReplay;
     private final UIPovReplaySection pov;
 
     public UIReplayPropertiesPanel(UIFilmPanel filmPanel)
@@ -141,6 +153,28 @@ public class UIReplayPropertiesPanel extends UIElement
             }
         });
 
+        this.groupColor = new UIColor((c) -> this.edit((replay) ->
+        {
+            if (replay.isGroup.get())
+            {
+                replay.groupColor.set((c & 0x00FFFFFF) | Colors.A100);
+            }
+        }));
+        UIIcon resetGroupColor = new UIIcon(Icons.REFRESH, (b) ->
+        {
+            this.edit((replay) ->
+            {
+                if (replay.isGroup.get())
+                {
+                    replay.groupColor.set(0);
+                    this.groupColor.setColor(ReplayGroupController.getColor(replay));
+                }
+            });
+        });
+        resetGroupColor.tooltip(UIKeys.SCENE_REPLAYS_CONTEXT_RESET_GROUP_COLOR);
+        this.groupColorLabel = UI.label(UIKeys.SCENE_REPLAYS_CONTEXT_GROUP_COLOR);
+        this.groupColorRow = UI.row(this.groupColor, resetGroupColor);
+
         this.pov = new UIPovReplaySection(
             () ->
             {
@@ -149,15 +183,20 @@ public class UIReplayPropertiesPanel extends UIElement
                 filmPanel.getController().setPov(UIFilmController.CAMERA_MODE_FIRST_PERSON);
             },
             this::edit, this::editPovHandForm);
+        this.shadowSection = new UISection(UIKeys.FILM_REPLAY_SHADOW, this.shadow, this.shadowSize).stateId("shadow");
+        this.actorSection = new UISection(UIKeys.FILM_REPLAY_ACTOR, this.actor, this.fp, this.faithfulInventory, this.faithfulItems).stateId("actor");
+        this.relativeSection = new UISection(UIKeys.CAMERA_PANELS_RELATIVE, this.relative,
+            UI.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ)).stateId("relative");
+        this.axesPreviewSection = new UISection(UIKeys.FILM_REPLAY_AXES_PREVIEW, this.axesPreview, this.pickAxesPreviewBone).stateId("axes_preview");
+
         this.properties = UI.scrollView(5, 6,
             new UISection(UIKeys.FILM_REPLAY_REPLAY, this.pickEdit, this.enabled, this.label, this.nameTag,
-                UI.label(UIKeys.FILM_REPLAY_LOOPING), this.looping).stateId("replay"),
-            new UISection(UIKeys.FILM_REPLAY_SHADOW, this.shadow, this.shadowSize).stateId("shadow"),
-            new UISection(UIKeys.FILM_REPLAY_ACTOR, this.actor, this.fp, this.faithfulInventory, this.faithfulItems).stateId("actor"),
+                this.groupColorLabel, this.groupColorRow, UI.label(UIKeys.FILM_REPLAY_LOOPING), this.looping).stateId("replay"),
+            this.shadowSection,
+            this.actorSection,
             this.pov,
-            new UISection(UIKeys.CAMERA_PANELS_RELATIVE, this.relative,
-                UI.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ)).stateId("relative"),
-            new UISection(UIKeys.FILM_REPLAY_AXES_PREVIEW, this.axesPreview, this.pickAxesPreviewBone).stateId("axes_preview")
+            this.relativeSection,
+            this.axesPreviewSection
         );
         this.refreshEditPanelOffset();
 
@@ -194,7 +233,24 @@ public class UIReplayPropertiesPanel extends UIElement
 
     private void edit(Consumer<Replay> consumer)
     {
-        if (consumer != null && this.list != null)
+        if (consumer == null)
+        {
+            return;
+        }
+
+        if (this.currentReplay != null && this.currentReplay.isGroup.get())
+        {
+            consumer.accept(this.currentReplay);
+
+            if (this.list != null)
+            {
+                this.list.refreshReplayList();
+            }
+
+            return;
+        }
+
+        if (this.list != null)
         {
             for (Replay replay : this.list.getSelectedReplays())
             {
@@ -205,11 +261,29 @@ public class UIReplayPropertiesPanel extends UIElement
 
     public void setReplay(Replay replay)
     {
+        this.currentReplay = replay;
         this.pov.fill(replay);
         this.properties.setVisible(replay != null);
 
         if (replay != null)
         {
+            boolean isGroup = replay.isGroup.get();
+
+            this.pickEdit.setVisible(!isGroup);
+            this.nameTag.setVisible(!isGroup);
+            this.groupColorLabel.setVisible(isGroup);
+            this.groupColorRow.setVisible(isGroup);
+            this.shadowSection.setVisible(!isGroup);
+            this.actorSection.setVisible(!isGroup);
+            this.pov.setVisible(!isGroup);
+            this.relativeSection.setVisible(!isGroup);
+            this.axesPreviewSection.setVisible(!isGroup);
+
+            if (isGroup)
+            {
+                this.groupColor.setColor(ReplayGroupController.getColor(replay));
+            }
+
             this.pickEdit.setForm(replay.form.get());
             this.enabled.setValue(replay.enabled.get());
             this.label.setText(replay.label.get());
@@ -227,6 +301,7 @@ public class UIReplayPropertiesPanel extends UIElement
             this.relativeOffsetZ.setValue(replay.relativeOffset.get().z);
             this.updateRelativeAvailability(replay.actor.get());
             this.axesPreview.setValue(replay.axesPreview.get());
+            this.properties.resize();
         }
     }
 

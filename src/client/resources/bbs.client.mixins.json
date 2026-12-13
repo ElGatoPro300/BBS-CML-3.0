@@ -63,6 +63,8 @@
         "LivingEntityUpdateMixin",
         "LivingEntityItemAccessor",
         "ClientPlayerInteractionManagerMixin",
+        "FireworkRocketEntityAccessor",
+        "EntityTrackingSoundInstanceAccessor",
         "LivingEntityRendererMixin",
         "FeatureRendererMixin",
         "SheepAnimationAccessor",
@@ -126,6 +128,9 @@
         "PovParticleManagerMixin",
         "IsolatedParticleSoundMixin",
         "IsolatedParticleMathMixin",
+        "LineBubbleMixin",
+        "FishingParticlePacketMixin",
+        "CastRodPredicateMixin",
         "SecondaryCameraAccessor",
         "iris.IrisPipelineManagerAccessor",
         "iris.IrisSecondaryPipelineMixin",
@@ -137,7 +142,9 @@
         "ShulkerBoxBlockEntityAccessor",
         "LivingEntityLeaningAccessor",
         "WolfCollarInvoker",
-        "CatCollarInvoker"
+        "CatCollarInvoker",
+        "EntityShadowInvoker",
+        "lambdynlights.LambDynLightsSettingsScreenMixin"
     ],
     "injectors": {
         "defaultRequire": 1

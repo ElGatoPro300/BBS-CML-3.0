@@ -40,6 +40,17 @@ public final class ReplayReferences
         {
             remap(anchor, indices, anchors);
         }
+        if (value instanceof Keyframe<?> frame && frame.getValue() instanceof MountLink link && link.replay >= 0)
+        {
+            link.replay = indices.applyAsInt(link.replay);
+
+            /* The replay it carried is gone: the link ends */
+            if (link.replay < 0)
+            {
+                link.replay = MountLink.NO_REPLAY;
+                link.active = false;
+            }
+        }
         if (value instanceof ValueForm property)
         {
             visit(property.getOriginalValue(), indices, values, anchors);

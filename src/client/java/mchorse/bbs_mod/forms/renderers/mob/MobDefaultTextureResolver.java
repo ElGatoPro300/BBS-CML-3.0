@@ -21,6 +21,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
 
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -63,9 +64,7 @@ public final class MobDefaultTextureResolver
 
         try (MobAnimationRenderScope scope = new MobAnimationRenderScope(entity, form, 0F))
         {
-            MinecraftClient.getInstance().getEntityRenderDispatcher().render(
-                entity, 0D, 0D, 0D, 0F, new MatrixStack(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE
-            );
+            MobDispatch.draw(entity, 0F, new MatrixStack(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE);
         }
         catch (Exception ignored)
         {}
@@ -100,6 +99,20 @@ public final class MobDefaultTextureResolver
         return entitySkinTexture(layer) != null;
     }
 
+    /** Layers already looked at, by identity: a shader pack wraps the layers (iris_wrapped:...), so the water mask is not always the one of the game. */
+    private static final Map<RenderLayer, Boolean> WATER_MASKS = new IdentityHashMap<>();
+
+    /** Whether the layer is the water mask of a boat, wrapped by a shader pack or not. */
+    private static boolean isWaterMask(RenderLayer layer)
+    {
+        if (layer == RenderLayer.getWaterMask())
+        {
+            return true;
+        }
+
+        return WATER_MASKS.computeIfAbsent(layer, (key) -> key.toString().contains("water_mask"));
+    }
+
     /**
      * When a mob has a custom texture (single or {@link MultiLink}), keeps the primary body skin
      * texture pass (all layers sharing that texture) plus equipment/armor/items/auras, while
@@ -111,15 +124,22 @@ public final class MobDefaultTextureResolver
      */
     public static VertexConsumerProvider filterProvider(VertexConsumerProvider base, Link customTexture, Link only)
     {
-        if (customTexture == null || only != null)
-        {
-            return base;
-        }
-
+        /* The water mask of a boat is held until the film has drawn all its forms, see BoatMaskQueue */
+        boolean skins = customTexture != null && only == null;
         Identifier[] primaryTexture = {null};
 
         return (RenderLayer layer) ->
         {
+            if (isWaterMask(layer))
+            {
+                return BoatMaskQueue.consumer(RenderLayer.getWaterMask(), base);
+            }
+
+            if (!skins)
+            {
+                return base.getBuffer(layer);
+            }
+
             Identifier texture = entitySkinTexture(layer);
 
             if (texture != null)

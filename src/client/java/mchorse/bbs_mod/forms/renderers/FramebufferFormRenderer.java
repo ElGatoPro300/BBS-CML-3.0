@@ -118,7 +118,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         matrices.put(prefix, mm, oo);
 
         Matrix4f fboToQuad = this.createFboToQuadLocalMatrix();
-        Matrix4f composer = new Matrix4f(mm).mul(fboToQuad);
+        /* The layout of what is inside is asked in the space of the buffer, which the quad flattens: there is no way back from that */
+        Matrix4f composer = matrices.isFramebufferContentRaw() ? new Matrix4f() : new Matrix4f(mm).mul(fboToQuad);
 
         int i = 0;
 
@@ -128,7 +129,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
             if (form != null)
             {
-                MatrixCache childMatrices = new MatrixCache();
+                MatrixCache childMatrices = new MatrixCache().framebufferContentRaw(matrices.isFramebufferContentRaw());
                 MatrixStack fboStack = new MatrixStack();
 
                 fboStack.push();
@@ -140,7 +141,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
                 MatrixStackUtils.applyTransform(fboStack, part.transform.get());
 
-                FormUtilsClient.getRenderer(form).collectMatrices(entity, fboStack, childMatrices, "", transition);
+                FormUtilsClient.collectMatrices(form, entity, fboStack, childMatrices, "", transition);
 
                 fboStack.pop();
 

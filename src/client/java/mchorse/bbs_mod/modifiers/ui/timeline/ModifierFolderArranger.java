@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderLayout.Row;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolders;
+import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
@@ -140,7 +141,7 @@ final class ModifierFolderArranger
                     folder == null ? -1 : folder.color(),
                     folder != null && folder.locked(),
                     folder != null && folder.muted(),
-                    layout != null && layout.isModifierTrackFolded(ModifiersConstants.modifierFolderFoldKey(prefix, row.folder()), false)
+                    layout != null && layout.isModifierTrackFolded(ModifiersConstants.modifierFolderFoldKey(prefix, row.folder()), prefix.isEmpty() ? ModifierFoldRoles.folderRole(row.folder()) : "", false)
                 );
                 held = pending;
                 pending = 0;

@@ -8,7 +8,6 @@ import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.color.mask.ColorBounds;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -75,27 +74,9 @@ public final class StructureSoftDraw
                 consumers.draw();
             }, (effect, shade, illumination) ->
             {
-                /* The vertex colors of the blocks carry the shade of their faces already: the model program of the effects must not shade them again (the soft structure came out darker) */
-                GlUniform diffuse = effect == null ? null : effect.getUniform("NoDiffuse");
-
-                if (diffuse != null)
-                {
-                    diffuse.set(1F);
-                }
-
-                try
-                {
-                    CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect));
-                    baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
-                    consumers.draw();
-                }
-                finally
-                {
-                    if (diffuse != null)
-                    {
-                        diffuse.set(0F);
-                    }
-                }
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading, effect));
+                baked.renderSoft(stack.peek(), consumers, illumination, shade.getARGBColor(), view, false, color.active(), filter);
+                consumers.draw();
             });
 
             CustomVertexConsumerProvider.clearRunnables();

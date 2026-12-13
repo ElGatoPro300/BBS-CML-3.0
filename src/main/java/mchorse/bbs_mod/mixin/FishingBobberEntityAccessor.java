@@ -8,6 +8,9 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(FishingBobberEntity.class)
 public interface FishingBobberEntityAccessor
 {
+    @Accessor("caughtFish")
+    boolean bbs$isCaughtFish();
+
     @Accessor("luckBonus")
     int bbs$getLuckBonus();
 

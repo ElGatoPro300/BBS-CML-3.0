@@ -13,5 +13,10 @@ public interface ManagedVanillaParticle
 
     void bbs$setCollision(boolean collision);
 
+    /** Whether a bubble leaves out the water rule of its class, as the ones of a fishing line do. */
+    boolean bbs$isFreeOfWater();
+
+    void bbs$freeFromWater();
+
     void bbs$tint(float red, float green, float blue, float alpha);
 }

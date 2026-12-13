@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.ui.utils.renderers;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.line.LineBuilder;
 import mchorse.bbs_mod.graphics.line.SolidColorLineRenderer;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.tooltips.styles.TooltipStyle;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.InterpolationUtils;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -22,30 +24,42 @@ public class InterpolationRenderer
             return;
         }
 
-        int w = 140;
-        int h = 130;
+        int w = 156;
+        int h = 114;
+        int pad = 8;
 
-        TooltipStyle style = TooltipStyle.get();
-
-        y = MathUtils.clamp(y, 0, context.menu.height - h);
-
-        x = MathUtils.clamp(x - (int) (w * anchorX), 0, context.menu.width - w);
-        y = MathUtils.clamp(y - (int) (h * anchorY), 0, context.menu.height - h);
+        x = MathUtils.clamp(x - (int) (w * anchorX), 5, context.menu.width - w - 5);
+        y = MathUtils.clamp(y - (int) (h * anchorY), 5, context.menu.height - h - 5);
 
         Area.SHARED.set(x, y, w, h);
-        style.renderBackground(context, Area.SHARED);
 
-        Color fg = color.set(style.getForegroundColor(), false);
-        int fontColor = style.getTextColor();
+        int bg = BBSSettings.surfaceDark();
 
-        fg.a = 0.2F;
+        context.batcher.dropShadow(x, y + 8, x + w, y + h, 8, Colors.A50, 0);
 
-        String name = InterpolationUtils.getName(interp).get();
-        int fh = context.batcher.getFont().getHeight() + 2;
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, Area.SHARED);
+        }
+        else
+        {
+            Area.SHARED.render(context.batcher, bg);
+        }
 
-        context.batcher.textShadow(name, x + 10, y + 10, fontColor);
+        context.batcher.outline(x, y, x + w, y + h, BBSSettings.outlineFor(bg));
 
-        renderInterpolationGraph(interp, context, fg, fontColor, x + 10, y + 10 + fh, w - 20, h - 20 - fh, duration, 10);
+        int accent = BBSSettings.primaryColor.get();
+        FontRenderer font = context.batcher.getFont();
+        int fh = font.getHeight();
+        String name = font.limitToWidth(InterpolationUtils.getName(interp).get(), w - pad * 2 - 8);
+
+        context.batcher.box(x + pad, y + pad + 1, x + pad + 3, y + pad + fh - 1, Colors.A100 | accent);
+        context.batcher.textShadow(name, x + pad + 7, y + pad, Colors.WHITE);
+
+        int graphY = y + pad + fh + 5;
+        int graphH = h - (graphY - y) - pad;
+
+        renderModernGraph(interp, context, accent, x + pad, graphY, w - pad * 2, graphH, duration, 12);
     }
 
     public static void renderInterpolationGraph(IInterp interp, UIContext context, Color fg, int fontColor, int x, int y, int w, int h, int duration, int padding)
@@ -117,5 +131,113 @@ public class InterpolationRenderer
 
         context.batcher.box(px - 2, py - 2, px + 2, py + 2, Colors.A100 + fg.getRGBColor());
         context.batcher.unclip(context);
+    }
+
+    /**
+     * Modern CML 3.0 interpolation graph with recessed canvas, 4x4 grid, diagonal linear guide,
+     * high-resolution curve, live tracer dot along the curve, and right-side motion bar.
+     */
+    public static void renderModernGraph(IInterp interp, UIContext context, int accentRgb, int x, int y, int w, int h, int duration, int padding)
+    {
+        if (interp == null)
+        {
+            return;
+        }
+
+        int gaugeW = 10;
+        int graphW = Math.max(20, w - gaugeW - 6);
+        int innerH = Math.max(10, h - padding * 2);
+
+        /* Recessed graph container */
+        context.batcher.box(x, y, x + graphW, y + h, 0x88090c12);
+        context.batcher.outline(x, y, x + graphW, y + h, 0x24ffffff);
+
+        /* Subtle 4x4 grid + A/B baseline guides */
+        Color gridColor = new Color().set(0x1affffff, true);
+        LineBuilder grid = new LineBuilder(0.25F);
+
+        for (int i = 1; i < 4; i++)
+        {
+            float gx = x + graphW * (i / 4F);
+            float gy = y + padding + innerH * (i / 4F);
+
+            grid.add(gx, y + 1);
+            grid.add(gx, y + h - 1);
+            grid.push();
+            grid.add(x + 1, gy);
+            grid.add(x + graphW - 1, gy);
+            grid.push();
+        }
+
+        grid.add(x + 1, y + padding);
+        grid.add(x + graphW - 1, y + padding);
+        grid.push();
+        grid.add(x + 1, y + h - padding);
+        grid.add(x + graphW - 1, y + h - padding);
+        grid.render(context.batcher, SolidColorLineRenderer.get(gridColor));
+
+        /* Faint diagonal linear reference */
+        Color refColor = new Color().set(0x28ffffff, true);
+        LineBuilder ref = new LineBuilder(0.35F);
+
+        ref.add(x, y + h - padding);
+        ref.add(x + graphW, y + padding);
+        ref.render(context.batcher, SolidColorLineRenderer.get(refColor));
+
+        /* High-resolution curve */
+        context.batcher.clip(x + 1, y + 1, graphW - 2, h - 2, context);
+
+        final int iterations = 60;
+        Color curveColor = new Color().set(accentRgb, false);
+        curveColor.a = 1F;
+
+        LineBuilder line = new LineBuilder(1.15F);
+
+        for (int i = 0; i <= iterations; i++)
+        {
+            float factor = i / (float) iterations;
+            float value = 1F - (float) interp.interpolate(0D, 1D, factor);
+            float lx = x + factor * graphW;
+            float ly = y + padding + value * innerH;
+
+            line.add(lx, ly);
+        }
+
+        line.render(context.batcher, SolidColorLineRenderer.get(curveColor));
+
+        /* Live tracer dot along the curve */
+        float tick = context.getTickTransition() % (duration + 18);
+        float factor = MathUtils.clamp(tick / (float) duration, 0F, 1F);
+        float interpVal = (float) interp.interpolate(0D, 1D, factor);
+        int dotX = x + Math.round(factor * graphW);
+        int dotY = y + padding + Math.round((1F - interpVal) * innerH);
+        int accentFull = Colors.A100 | (accentRgb & 0x00FFFFFF);
+
+        context.batcher.box(dotX - 3, dotY - 3, dotX + 3, dotY + 3, Colors.setA(accentFull, 0.35F));
+        context.batcher.box(dotX - 2, dotY - 2, dotX + 2, dotY + 2, Colors.WHITE);
+
+        /* Subtle A / B labels clamped inside the graph canvas */
+        int fh = context.batcher.getFont().getHeight();
+        int labelAY = Math.min(y + h - fh - 1, y + h - padding + 2);
+        int labelBY = Math.max(y + 2, y + padding - fh - 1);
+
+        context.batcher.text("A", x + 4, labelAY, Colors.setA(Colors.WHITE, 0.45F));
+        context.batcher.text("B", x + graphW - 9, labelBY, Colors.setA(Colors.WHITE, 0.45F));
+
+        context.batcher.unclip(context);
+
+        /* Right-side vertical motion bar */
+        int barX = x + graphW + 6;
+        int barCx = barX + gaugeW / 2;
+
+        context.batcher.box(barX, y, barX + gaugeW, y + h, 0x88090c12);
+        context.batcher.outline(barX, y, barX + gaugeW, y + h, 0x24ffffff);
+        context.batcher.box(barCx, y + padding, barCx + 1, y + h - padding, 0x28ffffff);
+        context.batcher.box(barX + 2, y + padding, barX + gaugeW - 2, y + padding + 1, 0x44ffffff);
+        context.batcher.box(barX + 2, y + h - padding, barX + gaugeW - 2, y + h - padding + 1, 0x44ffffff);
+
+        int clampedDotY = MathUtils.clamp(dotY, y + 3, y + h - 3);
+
+        context.batcher.box(barX + 2, clampedDotY - 2, barX + gaugeW - 2, clampedDotY + 2, accentFull);
     }
 }

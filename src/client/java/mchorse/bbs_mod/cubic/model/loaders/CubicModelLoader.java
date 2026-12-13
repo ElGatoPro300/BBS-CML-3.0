@@ -10,6 +10,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelData;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.data.model.ModelMesh;
 import mchorse.bbs_mod.cubic.model.ModelManager;
+import mchorse.bbs_mod.cubic.model.cache.ModelDiskCache;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -25,6 +26,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 
 import java.io.FileNotFoundException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -38,7 +40,7 @@ public class CubicModelLoader implements IModelLoader
     public ModelInstance load(String id, ModelManager models, Link model, Collection<Link> links, MapType config)
     {
         Link modelBBS = IModelLoader.getLink(model.combine("model.bbs.json"), links, ".bbs.json");
-        Map<String, MeshesOBJ> compile = this.tryLoadingOBJMeshes(models, model, IModelLoader.getLinks(links, ".obj"));
+        Map<String, MeshesOBJ> compile = this.tryLoadingOBJMeshes(id, models, model, IModelLoader.getLinks(links, ".obj"));
 
         if (modelBBS == null && compile.isEmpty())
         {
@@ -47,7 +49,7 @@ public class CubicModelLoader implements IModelLoader
 
         Link modelTexture = IModelLoader.getLink(model.combine("model.png"), links, ".png");
         ControllerProfile controller = this.loadController(models.provider, model, config);
-        MolangParser animationParser = controller == null ? models.parser : controller.parser;
+        MolangParser animationParser = controller == null ? models.createParser() : controller.parser;
         ModelInstance newModel = new ModelInstance(id, null, new Animations(animationParser), modelTexture);
         newModel.animationController = controller;
         Model theModel = null;
@@ -179,8 +181,34 @@ public class CubicModelLoader implements IModelLoader
         }
     }
 
-    private Map<String, MeshesOBJ> tryLoadingOBJMeshes(ModelManager models, Link model, List<Link> modelsOBJ)
+    private Map<String, MeshesOBJ> tryLoadingOBJMeshes(String id, ModelManager models, Link model, List<Link> modelsOBJ)
     {
+        if (modelsOBJ.isEmpty())
+        {
+            return new HashMap<>();
+        }
+
+        List<Link> cacheDeps = new ArrayList<>(modelsOBJ);
+
+        for (Link link : modelsOBJ)
+        {
+            String path = link.path.substring(model.path.length() + 1);
+
+            if (!path.contains("/"))
+            {
+                cacheDeps.add(new Link(link.source, StringUtils.removeExtension(link.path) + ".mtl"));
+
+                break;
+            }
+        }
+
+        Map<String, MeshesOBJ> cached = ModelDiskCache.readObjMeshes(models.provider, id, cacheDeps);
+
+        if (cached != null)
+        {
+            return cached;
+        }
+
         Map<String, MeshesOBJ> compile = new HashMap<>();
 
         /* Load the base OBJ file */
@@ -261,6 +289,11 @@ public class CubicModelLoader implements IModelLoader
             }
         }
 
+        if (!compile.isEmpty())
+        {
+            ModelDiskCache.writeObjMeshes(models.provider, id, cacheDeps, compile);
+        }
+
         return compile;
     }
 
@@ -304,7 +337,8 @@ public class CubicModelLoader implements IModelLoader
      */
     private Animations tryLoadingExternalAnimations(ModelManager models, MapType config)
     {
-        Animations animations = new Animations(models.parser);
+        MolangParser parser = models.createParser();
+        Animations animations = new Animations(parser);
 
         if (config == null)
         {
@@ -320,7 +354,7 @@ public class CubicModelLoader implements IModelLoader
                 try (InputStream asset = models.provider.getAsset(animationFile))
                 {
                     CubicLoader loader = new CubicLoader();
-                    CubicLoader.LoadingInfo info = loader.load(models.parser, asset, type.asString());
+                    CubicLoader.LoadingInfo info = loader.load(parser, asset, type.asString());
 
                     if (info.animations != null)
                     {

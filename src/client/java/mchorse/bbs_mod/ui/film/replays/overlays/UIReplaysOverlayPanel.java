@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.replays.overlays;
 
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
@@ -45,6 +46,7 @@ public class UIReplaysOverlayPanel extends UIOverlayPanel
     public UITrackpad relativeOffsetZ;
     public UIToggle axesPreview;
     public UIButton pickAxesPreviewBone;
+    public UIToggle vanillaMobPlayback;
 
     private Consumer<Replay> callback;
 
@@ -157,6 +159,9 @@ public class UIReplaysOverlayPanel extends UIOverlayPanel
             UIAnchorKeyframeFactory.displayAttachments(filmPanel, filmPanel.getData().replays.getList().indexOf(replay), replay.axesPreviewBone.get(), (s) -> this.edit((r) -> r.axesPreviewBone.set(s)));
         });
 
+        this.vanillaMobPlayback = new UIToggle(UIKeys.FILM_REPLAY_VANILLA_MOB_PLAYBACK, (b) -> this.edit((replay) -> replay.vanillaMobPlayback.set(b.getValue())));
+        this.vanillaMobPlayback.tooltip(UIKeys.FILM_REPLAY_VANILLA_MOB_PLAYBACK_TOOLTIP);
+
         this.properties = UI.scrollView(5, 6,
             UI.label(UIKeys.FILM_REPLAY_REPLAY),
             this.pickEdit, this.enabled,
@@ -213,6 +218,25 @@ public class UIReplaysOverlayPanel extends UIOverlayPanel
             this.relativeOffsetZ.setValue(replay.relativeOffset.get().z);
             this.updateRelativeAvailability(replay.actor.get());
             this.axesPreview.setValue(replay.axesPreview.get());
+            this.vanillaMobPlayback.setValue(replay.vanillaMobPlayback.get());
+            this.showVanillaMobPlayback(replay.form.get() instanceof MobForm);
+        }
+    }
+
+    /** The toggle only makes sense for a replay that shows a mob. */
+    private void showVanillaMobPlayback(boolean visible)
+    {
+        boolean present = this.properties.getChildren().contains(this.vanillaMobPlayback);
+
+        if (visible && !present)
+        {
+            this.properties.add(this.vanillaMobPlayback);
+            this.properties.resize();
+        }
+        else if (!visible && present)
+        {
+            this.properties.remove(this.vanillaMobPlayback);
+            this.properties.resize();
         }
     }
 

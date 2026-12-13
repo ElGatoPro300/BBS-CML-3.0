@@ -105,6 +105,11 @@ public record GlintStyle(float intensity, float speed, float scale, float angle,
      * The same style for a form that is fading with an opacity (0 to 1): the glint is added light, so the fade scales the
      * intensity with the factor soft armor uses, and it is gone below the cut-off of that rule.
      */
+    public GlintStyle withBlend(GlintBlend blend)
+    {
+        return new GlintStyle(this.intensity, this.speed, this.scale, this.angle, this.phase, this.color, this.hue, this.rainbow, this.rainbowSpeed, this.deterministic, this.tick, this.darkness, blend, this.mapping, this.texture);
+    }
+
     public GlintStyle faded(float opacity)
     {
         float factor = Float.isFinite(opacity) ? SoftArmorPolicy.glintFactor(Math.max(0F, Math.min(1F, opacity))) : 1F;

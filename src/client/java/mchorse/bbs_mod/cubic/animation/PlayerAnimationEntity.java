@@ -21,6 +21,8 @@ public final class PlayerAnimationEntity extends OtherClientPlayerEntity
 {
     private IEntity target;
     private PlayerAnimationState state = PlayerAnimationState.DEFAULT;
+    /** The one of the frame while the animation progress runs on a clock of its own, which does not give it; NaN otherwise. */
+    private float transition = Float.NaN;
 
     public PlayerAnimationEntity(IEntity target)
     {
@@ -37,6 +39,12 @@ public final class PlayerAnimationEntity extends OtherClientPlayerEntity
     {
         this.target = null;
         this.state = PlayerAnimationState.DEFAULT;
+        this.transition = Float.NaN;
+    }
+
+    public void setTransition(float transition)
+    {
+        this.transition = transition;
     }
 
     public void prepare(IEntity target)

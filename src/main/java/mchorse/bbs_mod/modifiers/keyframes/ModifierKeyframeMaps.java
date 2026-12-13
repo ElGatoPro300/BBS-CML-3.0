@@ -80,6 +80,12 @@ public class ModifierKeyframeMaps extends ValueGroup
         return new ArrayList<>(this.expressions.values());
     }
 
+    /** The canonical paths that have a field expression. */
+    public List<String> expressionPaths()
+    {
+        return new ArrayList<>(this.expressions.keySet());
+    }
+
     public boolean hasExpression(String path)
     {
         return path != null && this.expressions.containsKey(path);
@@ -376,6 +382,69 @@ public class ModifierKeyframeMaps extends ValueGroup
             channel.setId(entry.getValue());
             this.channels.put(entry.getValue(), channel);
             this.add(channel);
+        }
+
+        this.postNotify(IValueListener.FLAG_UNMERGEABLE);
+    }
+
+    /**
+     * Puts channels in from their data, and field expressions, as one undoable step. A channel that is on a path already replaces it; one
+     * of a type that is not known is skipped.
+     *
+     * @param channelData  the data of each channel ({@link KeyframeChannel#toData}) by the path it goes on
+     * @param newExpressions the text of each field expression by its canonical path
+     */
+    public void importChannels(Map<String, MapType> channelData, Map<String, String> newExpressions)
+    {
+        if ((channelData == null || channelData.isEmpty()) && (newExpressions == null || newExpressions.isEmpty()))
+        {
+            return;
+        }
+
+        this.preNotify(IValueListener.FLAG_UNMERGEABLE);
+
+        if (channelData != null)
+        {
+            for (Map.Entry<String, MapType> entry : channelData.entrySet())
+            {
+                String path = entry.getKey();
+                MapType map = entry.getValue();
+
+                if (path == null || path.isEmpty() || map == null || !KeyframeFactories.FACTORIES.containsKey(map.getString("type")))
+                {
+                    continue;
+                }
+
+                KeyframeChannel<?> channel = new KeyframeChannel<>(path, null);
+
+                channel.fromData(map.copy());
+
+                if (channel.getFactory() == null)
+                {
+                    continue;
+                }
+
+                KeyframeChannel<?> existing = this.channels.get(path);
+
+                if (existing != null)
+                {
+                    this.remove(existing);
+                }
+
+                this.channels.put(path, channel);
+                this.add(channel);
+            }
+        }
+
+        if (newExpressions != null)
+        {
+            for (Map.Entry<String, String> entry : newExpressions.entrySet())
+            {
+                if (entry.getKey() != null && !entry.getKey().isEmpty() && entry.getValue() != null && !entry.getValue().trim().isEmpty())
+                {
+                    this.expressions.put(entry.getKey(), entry.getValue().trim());
+                }
+            }
         }
 
         this.postNotify(IValueListener.FLAG_UNMERGEABLE);

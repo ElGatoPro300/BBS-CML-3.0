@@ -23,6 +23,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmManager;
 import mchorse.bbs_mod.utils.PermissionUtils;
+import mchorse.bbs_mod.utils.manager.BackupPolicy;
 import mchorse.bbs_mod.utils.repos.RepositoryOperation;
 
 import net.minecraft.network.PacketByteBuf;
@@ -53,7 +54,7 @@ final class ServerFilmRepositoryHandler
             RepositoryOperation op = RepositoryOperation.values()[opOrdinal];
             FilmManager films = BBSMod.getFilms();
 
-            if (op != RepositoryOperation.LOAD && op != RepositoryOperation.KEYS)
+            if (op != RepositoryOperation.LOAD && op != RepositoryOperation.KEYS && op != RepositoryOperation.LIST_BACKUPS)
             {
                 if (!checkWriteAccess(server, player, films, op, data, callbackId))
                 {
@@ -139,6 +140,14 @@ final class ServerFilmRepositoryHandler
                 }
 
                 ServerNetwork.sendManagerData(player, callbackId, op, new ByteType(deleted));
+            }
+            else if (op == RepositoryOperation.LIST_BACKUPS)
+            {
+                handleListBackups(player, films, data, callbackId, op);
+            }
+            else if (op == RepositoryOperation.LOAD_BACKUP)
+            {
+                handleLoadBackup(player, films, data, callbackId, op);
             }
         });
     }
@@ -269,7 +278,7 @@ final class ServerFilmRepositoryHandler
 
             String branch = CollabFilmBranchBridge.branchOf(id, player.getUuid());
 
-            CollabFilmServer.replaceWorkingFilmData(id, branch, filmData);
+            CollabFilmServer.onAuthoritativeSave(id, branch, filmData);
             CollabCommitNetwork.commitAfterSave(server, player, id, branch, filmData);
             CollabFilmServer.broadcastFilmSaved(server, id, branch, filmData, player.getUuid());
             CollabFilmServer.broadcastFilmListChanged(server, player.getUuid());
@@ -278,6 +287,42 @@ final class ServerFilmRepositoryHandler
         if (callbackId >= 0)
         {
             ServerNetwork.sendManagerData(player, callbackId, op, new ByteType(saved));
+        }
+    }
+
+    private static void handleListBackups(ServerPlayerEntity player, FilmManager films, MapType data, int callbackId, RepositoryOperation op)
+    {
+        String id = data.getString("id");
+        ListType list = new ListType();
+
+        for (BackupPolicy.BackupEntry entry : films.listBackups(id))
+        {
+            MapType item = new MapType();
+
+            item.putString("file", entry.fileName());
+            item.putLong("timestamp", entry.timestampMs());
+            item.putLong("size", entry.sizeBytes());
+            list.add(item);
+        }
+
+        if (callbackId >= 0)
+        {
+            ServerNetwork.sendManagerData(player, callbackId, op, list);
+        }
+    }
+
+    private static void handleLoadBackup(ServerPlayerEntity player, FilmManager films, MapType data, int callbackId, RepositoryOperation op)
+    {
+        String id = data.getString("id");
+        String fileName = data.getString("file");
+
+        films.createSafetyBackup(id);
+
+        MapType loaded = films.loadBackup(id, fileName);
+
+        if (callbackId >= 0)
+        {
+            ServerNetwork.sendManagerData(player, callbackId, op, loaded == null ? new IntType(0) : loaded);
         }
     }
 }

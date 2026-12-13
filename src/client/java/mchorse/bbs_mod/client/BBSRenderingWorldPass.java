@@ -12,6 +12,7 @@ import mchorse.bbs_mod.film.pov.depth.PovHandDepth;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.fluid.FluidDrawQueue;
+import mchorse.bbs_mod.forms.renderers.mob.BoatMaskQueue;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderBackend;
@@ -322,6 +323,12 @@ final class BBSRenderingWorldPass
             return LightmapTextureManager.MAX_LIGHT_COORDINATE;
         }
 
+        /* Without local lighting the light is the one of the block, however far the form is moved */
+        if (!entity.getProperties().isLocalLighting())
+        {
+            return WorldRenderer.getLightmapCoordinates(entity.getWorld(), entity.getPos());
+        }
+
         Transform transform = entity.getProperties().getTransform();
         BlockPos pos = entity.getPos().add((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z);
 
@@ -339,6 +346,8 @@ final class BBSRenderingWorldPass
         }
 
         InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().getRotation()));
+        /* The shadow pass of a shader pack looks from elsewhere */
+        InverseView.setView(worldRenderContext.positionMatrix());
 
         if (SecondarySceneRenderer.get().isRendering())
         {
@@ -370,6 +379,9 @@ final class BBSRenderingWorldPass
             depth.captureWorld();
         }
 
+        /* The editor, the playing films and the recording each draw their forms: the water masks of the boats wait for all of them */
+        BoatMaskQueue.begin();
+
         try
         {
             if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
@@ -381,13 +393,21 @@ final class BBSRenderingWorldPass
         }
         finally
         {
+            BoatMaskQueue.flush();
+
+            /* Under Iris, onRenderChunkLayer bakes camera rotation into MatrixStack while
+             * RenderSystem's ModelView is identity; flush queued replay shadows/layers before
+             * returning to WorldRenderer so they are not double-rotated later. */
+            boolean flushIrisEntities = BBSRendering.isIrisShadersEnabled() && !BBSRendering.isIrisShadowPass();
+
+            if ((captureDepth || flushIrisEntities)
+                && worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate)
+            {
+                immediate.draw();
+            }
+
             if (captureDepth)
             {
-                if (worldRenderContext.consumers() instanceof VertexConsumerProvider.Immediate immediate)
-                {
-                    immediate.draw();
-                }
-
                 depth.captureReplays();
             }
         }

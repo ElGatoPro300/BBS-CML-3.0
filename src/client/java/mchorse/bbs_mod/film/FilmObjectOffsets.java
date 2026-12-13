@@ -137,7 +137,7 @@ public final class FilmObjectOffsets
             return null;
         }
 
-        MatrixCache matrices = FormUtilsClient.getRenderer(form).collectMatrices(target, transition);
+        MatrixCache matrices = FormUtilsClient.collectMatrices(form, target, transition);
         MatrixCacheEntry entry = matrices.get(path);
 
         if (!matrices.has(path) || entry.matrix() == null)

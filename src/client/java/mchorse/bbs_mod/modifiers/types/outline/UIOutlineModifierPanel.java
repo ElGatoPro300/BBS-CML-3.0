@@ -63,6 +63,7 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     public UIOutlineModifierPanel()
     {
         this.color = new UIColor((c) -> this.writeColor(c)).withAlpha();
+        this.color.picker.gesture(this::beginGesture, this::endGesture);
         this.color.direction(Direction.LEFT);
 
         this.thickness = this.keyedFloat(OutlineModifier.class, "thickness", (m, v) -> m.thickness.set(v));
@@ -327,10 +328,13 @@ public class UIOutlineModifierPanel extends UIModifierPanel
     /** Writes the four channels of a packed color through the sink, to the params that begin with {@code prefix}. */
     private void writeChannels(String prefix, int argb)
     {
-        this.animatableSink.writeFloat(prefix + "r", (argb >> 16 & 255) / 255F);
-        this.animatableSink.writeFloat(prefix + "g", (argb >> 8 & 255) / 255F);
-        this.animatableSink.writeFloat(prefix + "b", (argb & 255) / 255F);
-        this.animatableSink.writeFloat(prefix + "a", (argb >>> 24 & 255) / 255F);
+        this.oneStep(() ->
+        {
+            this.animatableSink.writeFloat(prefix + "r", (argb >> 16 & 255) / 255F);
+            this.animatableSink.writeFloat(prefix + "g", (argb >> 8 & 255) / 255F);
+            this.animatableSink.writeFloat(prefix + "b", (argb & 255) / 255F);
+            this.animatableSink.writeFloat(prefix + "a", (argb >>> 24 & 255) / 255F);
+        });
     }
 
     private float read(String param, float stored)
@@ -367,10 +371,13 @@ public class UIOutlineModifierPanel extends UIModifierPanel
 
         if (this.animatableSink != null)
         {
-            this.animatableSink.writeFloat("color_r", r);
-            this.animatableSink.writeFloat("color_g", g);
-            this.animatableSink.writeFloat("color_b", b);
-            this.animatableSink.writeFloat("color_a", a);
+            this.oneStep(() ->
+            {
+                this.animatableSink.writeFloat("color_r", r);
+                this.animatableSink.writeFloat("color_g", g);
+                this.animatableSink.writeFloat("color_b", b);
+                this.animatableSink.writeFloat("color_a", a);
+            });
         }
         else
         {

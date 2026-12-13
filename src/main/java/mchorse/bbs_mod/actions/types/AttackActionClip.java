@@ -42,7 +42,7 @@ public class AttackActionClip extends ActionClip
 
         this.applyPositionRotation(player, replay, tick);
 
-        if (!this.target.type.get().isEmpty())
+        if (this.target.isSet())
         {
             Entity victim = this.target.find(player, value -> true);
 

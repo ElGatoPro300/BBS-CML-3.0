@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.mineimator.MineimatorModelReader;
 import mchorse.bbs_mod.models.mineimator.MineimatorObjectState;
 import mchorse.bbs_mod.resources.Link;
@@ -61,8 +62,9 @@ public final class MineimatorModelLoader implements IModelLoader
             }
 
             MineimatorTextureAssets materials = new MineimatorTextureAssets(id, models, source.parent(), links);
-            MineimatorModelReader.Result result = MineimatorModelReader.read(bytes, models.parser, image, states, materials::image);
-            ModelInstance instance = new ModelInstance(id, result.model(), new Animations(models.parser), texture);
+            MolangParser parser = models.createParser();
+            MineimatorModelReader.Result result = MineimatorModelReader.read(bytes, parser, image, states, materials::image);
+            ModelInstance instance = new ModelInstance(id, result.model(), new Animations(parser), texture);
             Map<String, Link> textures = materials.groups(result.textures(), result.texture(), texture);
             Link rootTexture = texture;
             instance.materialTextures = textures.values().stream().allMatch(link -> link.equals(rootTexture)) ? Map.of() : textures;

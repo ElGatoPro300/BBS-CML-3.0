@@ -1,19 +1,25 @@
 package mchorse.bbs_mod.collab.film;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.commits.FilmCommitClient;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.utils.manager.BackupPolicy;
 import mchorse.bbs_mod.utils.manager.storage.CompressedDataStorage;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ServerInfo;
 
 import java.io.File;
+import java.text.SimpleDateFormat;
 import java.util.Collections;
+import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -40,7 +46,6 @@ public final class CollabFilmCache
 
     private static final ConcurrentHashMap<String, String> FILM_BRANCHES = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, String> PENDING_BRANCH_CHECKOUTS = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<String, Integer> BACKUP_SLOTS_BY_FILM = new ConcurrentHashMap<>();
     private static volatile String activeCachedLoadFilmId = "";
 
     public static String getFilmBranch(String filmId)
@@ -269,16 +274,64 @@ public final class CollabFilmCache
         {
             File folder = getBackupFolder(mc, film.getId());
             String baseName = sanitizePathPart(film.getId());
-            int slot = BACKUP_SLOTS_BY_FILM.merge(film.getId(), 1, (prev, one) -> (prev + one) % BACKUP_SLOTS);
-            File target = new File(folder, baseName + "." + slot + ".dat");
+            String stamp = new SimpleDateFormat("yyyy_MM_dd_HH_mm_ss", Locale.ROOT).format(new Date());
+            File target = new File(folder, baseName + "." + stamp + ".dat");
             MapType snapshot = film.toData().asMap();
+            int maxBackups = BBSSettings.editorMaxBackups != null ? BBSSettings.editorMaxBackups.get() : BACKUP_SLOTS;
 
+            putCachedFilmData(film.getId(), getFilmBranch(film.getId()), snapshot);
             folder.mkdirs();
             new CompressedDataStorage().save(target, snapshot);
+            BackupPolicy.pruneOldBackups(folder, baseName, ".dat", maxBackups > 0 ? maxBackups : BACKUP_SLOTS);
         }
         catch (Exception e)
         {
             e.printStackTrace();
+        }
+    }
+
+    public static List<BackupPolicy.BackupEntry> listLocalClientBackups(String filmId)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc == null || filmId == null || filmId.isEmpty())
+        {
+            return Collections.emptyList();
+        }
+
+        File folder = getBackupFolder(mc, filmId);
+        String baseName = sanitizePathPart(filmId);
+
+        return BackupPolicy.listBackups(folder, baseName, ".dat");
+    }
+
+    public static MapType loadLocalClientBackup(String filmId, String fileName)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc == null || filmId == null || filmId.isEmpty() || fileName == null || fileName.isEmpty())
+        {
+            return null;
+        }
+
+        File folder = getBackupFolder(mc, filmId);
+        String baseName = sanitizePathPart(filmId);
+        File target = BackupPolicy.resolveSafeBackupFile(folder, baseName, ".dat", fileName);
+
+        if (target == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return new CompressedDataStorage().load(target);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+
+            return null;
         }
     }
 
@@ -291,7 +344,6 @@ public final class CollabFilmCache
 
         FILM_BRANCHES.clear();
         PENDING_BRANCH_CHECKOUTS.clear();
-        BACKUP_SLOTS_BY_FILM.clear();
         activeCachedLoadFilmId = "";
     }
 
