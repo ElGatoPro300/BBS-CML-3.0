@@ -152,7 +152,7 @@ flowchart TB
 | 🔳 | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor`*, `UIFormOutlineControls` | **Do not port as primary UX**; optional thin adapters only if needed during migration |
 | ✅ | Multiple stacked color-mask modifiers on one target | — | Delivered by the modifiers stack plus Color Mask targeting (C2/C2c) |
 
-### 🔳 Block C — HUD & media timeline clips
+### ✅ Block C — HUD & media timeline clips
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
@@ -165,9 +165,9 @@ flowchart TB
 | ✅ | Hotbar clip (+ renderer) | `HotbarClip`, `UIHotbarRenderer` | Rebuilt as an animated HUD clip: inventory, stats, replay source, vanilla animations, overlay gizmo and compact editor (`4e94f1c`, `ee270b1`) |
 | ✅ | EffectsClip (3.0 consolidated screen FX) | — / `EffectsClip` | 3.0 improvement covering many 2.2 discrete FX |
 | ❌ | ScreenNodeClip | `ScreenNodeClip` | Excluded |
-| 🟨 | Discrete Color / Vignette / Letterbox / Grain / Eye / Cinematic clips | 2.2 screen package | Capability via EffectsClip; separate clip types not re-added |
+| ✅ | Discrete Color / Vignette / Letterbox / Grain / Eye / Cinematic clips | 2.2 screen package | Intentional 3.0 improvement: `EffectsClip` replaces the separate clip types, and `ScreenEffectsConsolidator` converts 2.2 clips into effect channels keeping each range, layer and envelope (overlaps included). Field-by-field check of every 2.2 effect against the channels not done |
 | ✅ | Film audio recorder (OpenAL) | `OpenALRecorder`, `UIAudioRecorder` | Present |
-| 🟨 | Screenplay audio player | `UIAudioPlayer` | Present; confirm full screenplay suite |
+| ✅ | Screenplay audio player | `UIAudioPlayer` | Parity checked (see Block K): 2.2 only has `UIAudioPlayer` there, and 3.0's is the same plus a null guard |
 
 ### 🔳 Block D — Extra forms (non-shape)
 
