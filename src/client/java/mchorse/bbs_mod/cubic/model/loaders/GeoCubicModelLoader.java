@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.geo.GeoAnimationParser;
 import mchorse.bbs_mod.cubic.geo.GeoModelParser;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.IOUtils;
 
@@ -36,7 +37,8 @@ public class GeoCubicModelLoader implements IModelLoader
         try (InputStream geoStream = BBSMod.getProvider().getAsset(modelGeo.get(0)))
         {
             JsonObject modelJson = JsonParser.parseString(IOUtils.readText(geoStream)).getAsJsonObject();
-            Animations modelAnimations = new Animations(models.parser);
+            MolangParser parser = models.createParser();
+            Animations modelAnimations = new Animations(parser);
 
             for (Link link : modelAnimation)
             {
@@ -49,7 +51,7 @@ public class GeoCubicModelLoader implements IModelLoader
                     {
                         JsonObject animation = animationsJson.getAsJsonObject(key);
 
-                        modelAnimations.animations.put(key, GeoAnimationParser.parse(models.parser, key, animation));
+                        modelAnimations.animations.put(key, GeoAnimationParser.parse(parser, key, animation));
                     }
                 }
                 catch (Exception e)
@@ -58,7 +60,7 @@ public class GeoCubicModelLoader implements IModelLoader
                 }
             }
 
-            Model modelModel = GeoModelParser.parse(modelJson, models.parser);
+            Model modelModel = GeoModelParser.parse(modelJson, parser);
             ModelInstance newModel = new ModelInstance(id, modelModel, modelAnimations, modelTexture);
 
             if (modelModel.topGroups.isEmpty())

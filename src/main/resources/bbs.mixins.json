@@ -14,12 +14,14 @@
         "FishingBobberEntityAccessor",
         "WorldChunkMixin",
         "LivingEntityMixin",
+        "MobEntityMixin",
         "ServerPlayerEntityMixin",
         "LimbAnimatorAccessor",
         "LevelPropertiesAccessor",
         "EntityAccessor",
         "LivingEntityAccessor",
-        "EntityMixin"
+        "EntityMixin",
+        "EntityStepSoundMixin"
     ],
     "injectors": {
         "defaultRequire": 1

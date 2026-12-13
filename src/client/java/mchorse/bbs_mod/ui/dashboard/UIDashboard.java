@@ -11,7 +11,6 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.collab.commits.CommitUi;
 import mchorse.bbs_mod.collab.ui.UICollabHubOverlayPanel;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
@@ -21,6 +20,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
@@ -42,6 +42,7 @@ import mchorse.bbs_mod.ui.news.UIAboutOverlayPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIChalkboard;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -83,6 +84,8 @@ public class UIDashboard extends UIBaseMenu
 
     /** The world this dashboard, and so every document it has open, belongs to (see {@link BBSModClient#getWorldSession()}). */
     public final int worldSession = BBSModClient.getWorldSession();
+    private final UIHomeBackground background = new UIHomeBackground();
+    private final Area backgroundArea = new Area();
 
     public UIDashboard()
     {
@@ -622,17 +625,8 @@ public class UIDashboard extends UIBaseMenu
 
     private void background(UIRenderingContext context)
     {
-        Link background = BBSSettings.backgroundImage.get();
-        int color = BBSSettings.backgroundColor.get();
-
-        if (background == null)
-        {
-            context.batcher.box(0, 0, this.width, this.height, color);
-        }
-        else
-        {
-            context.batcher.texturedBox(context.getTextures().getTexture(background), color, 0, 0, this.width, this.height, 0, 0, this.width, this.height, this.width, this.height);
-        }
+        this.backgroundArea.set(0, 0, this.width, this.height);
+        this.background.render(this.context, this.backgroundArea);
     }
 
     @Override

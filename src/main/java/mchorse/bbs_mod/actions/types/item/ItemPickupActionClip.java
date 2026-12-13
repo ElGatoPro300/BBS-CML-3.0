@@ -11,6 +11,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.Vec3d;
 
 public final class ItemPickupActionClip extends ItemActionClip
 {
@@ -49,7 +50,11 @@ public final class ItemPickupActionClip extends ItemActionClip
             return;
         }
 
-        ItemTransfer.pickup(actor == null ? player : actor, item, this.itemStack.get().getCount());
+        /* A replay without an actor takes it where its keyframes have it */
+        Vec3d into = actor != null ? actor.getEntityPos()
+            : new Vec3d(replay.keyframes.x.interpolate(tick), replay.keyframes.y.interpolate(tick), replay.keyframes.z.interpolate(tick));
+
+        ItemTransfer.pickup(actor == null ? player : actor, item, this.itemStack.get().getCount(), into);
     }
 
     @Override

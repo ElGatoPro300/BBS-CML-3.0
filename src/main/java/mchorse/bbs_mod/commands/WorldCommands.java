@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.commands;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
@@ -117,7 +118,7 @@ public final class WorldCommands
         {
             for (ServerPlayerEntity player : ctx.getSource().getWorld().getPlayers())
             {
-                if (player.getBlockPos().getSquaredDistance(pos) <= 64F)
+                if (player.getBlockPos().getSquaredDistance(pos) <= Math.pow(BBSSettings.modelBlockAnimationStateDistance.get(), 2))
                 {
                     ServerNetwork.sendModelBlockState(player, pos, animationState);
                 }

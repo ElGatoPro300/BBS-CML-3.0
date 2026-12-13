@@ -39,6 +39,12 @@ public final class PovBodyPartPlayback
         {
             scope.apply(form, frame.replay().pov.hand, frame.tick());
             FormRenderer<?> renderer = FormUtilsClient.getRenderer(form);
+
+            if (renderer == null)
+            {
+                return;
+            }
+
             GlStateManager._enableDepthTest();
             GlStateManager._depthMask(true);
             GlStateManager._depthFunc(GL11.GL_LEQUAL);

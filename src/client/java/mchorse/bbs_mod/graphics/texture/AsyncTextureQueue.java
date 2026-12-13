@@ -90,6 +90,81 @@ final class AsyncTextureQueue
         return null;
     }
 
+    public void prewarm(Link link, TextureManager manager)
+    {
+        if (link == null)
+        {
+            return;
+        }
+
+        boolean shouldSchedule = false;
+        int requestGen;
+
+        synchronized (this.lock)
+        {
+            if (!this.pending.contains(link) && !this.ready.containsKey(link) && !this.failed.contains(link))
+            {
+                this.pending.add(link);
+                shouldSchedule = true;
+            }
+
+            requestGen = this.generation;
+        }
+
+        if (shouldSchedule)
+        {
+            EXECUTOR.execute(() -> this.decodeOffThread(link, requestGen, manager));
+        }
+    }
+
+    public void uploadOneReady(TextureManager manager)
+    {
+        Link link = null;
+        Pixels pixels = null;
+
+        synchronized (this.lock)
+        {
+            if (this.ready.isEmpty())
+            {
+                return;
+            }
+
+            long now = System.nanoTime();
+
+            if (now - this.lastUploadNanos < MIN_UPLOAD_INTERVAL_NS)
+            {
+                return;
+            }
+
+            Map.Entry<Link, Pixels> first = this.ready.entrySet().iterator().next();
+
+            link = first.getKey();
+            pixels = first.getValue();
+            this.ready.remove(link);
+            this.lastUploadNanos = now;
+        }
+
+        if (link != null && pixels != null)
+        {
+            if (manager.textures.containsKey(link) || manager.animatedTextures.containsKey(link))
+            {
+                pixels.delete();
+            }
+            else
+            {
+                uploadTexture(link, GL11.GL_NEAREST, pixels, manager);
+            }
+        }
+    }
+
+    public boolean isFailed(Link link)
+    {
+        synchronized (this.lock)
+        {
+            return this.failed.contains(link);
+        }
+    }
+
     private void decodeOffThread(Link link, int requestGen, TextureManager manager)
     {
         Pixels pixels = null;

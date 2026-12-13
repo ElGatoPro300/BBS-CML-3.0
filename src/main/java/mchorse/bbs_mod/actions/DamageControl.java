@@ -7,12 +7,22 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.Leashable;
 import net.minecraft.entity.SpawnReason;
+import net.minecraft.entity.decoration.LeashKnotEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtIntArray;
+import net.minecraft.nbt.NbtList;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Uuids;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +30,9 @@ import java.util.UUID;
 
 public class DamageControl
 {
+    /** The distance at which a lead breaks in this version of the game. */
+    private static final double MAX_LEASH_LENGTH = 12D;
+
     private List<BlockCapture> blocks = new ArrayList<>();
     private List<Entity> entities = new ArrayList<>();
     private final Map<UUID, NbtCompound> pickedItems = new HashMap<>();
@@ -105,6 +118,12 @@ public class DamageControl
 
             if (!entity.isRemoved())
             {
+                /* A knot made in the meantime goes without its mobs dropping their leads */
+                if (entity instanceof LeashKnotEntity knot)
+                {
+                    this.untie(knot);
+                }
+
                 entity.remove(Entity.RemovalReason.DISCARDED);
             }
         }
@@ -136,17 +155,28 @@ public class DamageControl
 
     private void restoreChangedEntities()
     {
-        for (Map.Entry<UUID, NbtCompound> entry : this.changedEntities.entrySet())
+        /* Players last: whether a lead can be tied again depends on where its holder is now */
+        List<Map.Entry<UUID, NbtCompound>> entries = new ArrayList<>(this.changedEntities.entrySet());
+
+        entries.sort(Comparator.comparing((entry) -> entry.getValue().getString("id").equals("minecraft:player")));
+
+        for (Map.Entry<UUID, NbtCompound> entry : entries)
         {
             Entity existing = this.world.getEntity(entry.getKey());
 
             if (existing != null && !existing.isRemoved())
             {
-                ActionEntityData.restore(existing, entry.getValue());
+                if (existing instanceof Leashable leashable)
+                {
+                    leashable.detachLeashWithoutDrop();
+                    leashable.setLeashData(null);
+                }
+
+                ActionEntityData.restore(existing, this.withReachableLead(entry.getValue()));
             }
             else if (!entry.getValue().getString("id", "").equals("minecraft:player"))
             {
-                Entity restored = EntityType.loadEntityWithPassengers(entry.getValue(), this.world, SpawnReason.LOAD, entity -> entity);
+                Entity restored = EntityType.loadEntityWithPassengers(this.withReachableLead(entry.getValue()), this.world, SpawnReason.LOAD, entity -> entity);
 
                 if (restored != null)
                 {
@@ -156,6 +186,55 @@ public class DamageControl
         }
 
         this.changedEntities.clear();
+    }
+
+    private void untie(LeashKnotEntity knot)
+    {
+        Box around = knot.getBoundingBox().expand(MAX_LEASH_LENGTH + 2D);
+
+        for (MobEntity mob : this.world.getEntitiesByClass(MobEntity.class, around, (mob) -> mob.getLeashHolder() == knot))
+        {
+            mob.detachLeashWithoutDrop();
+        }
+    }
+
+    /**
+     * The data without its lead when the one who held it is gone or too far to hold it: the game would tie it again
+     * and drop it on the ground. A lead tied to a fence is a place, and stays.
+     */
+    private NbtCompound withReachableLead(NbtCompound data)
+    {
+        NbtElement leash = data.get("leash");
+        UUID id = null;
+
+        if (leash instanceof NbtIntArray array && array.getIntArray().length == 4)
+        {
+            id = Uuids.toUuid(array.getIntArray());
+        }
+        else if (leash instanceof NbtCompound compound)
+        {
+            id = compound.getIntArray("UUID").filter((ints) -> ints.length == 4).map(Uuids::toUuid).orElse(null);
+        }
+
+        /* Tied to a fence, or without a lead */
+        if (id == null)
+        {
+            return data;
+        }
+
+        Entity holder = this.world.getEntity(id);
+        NbtList pos = data.getListOrEmpty("Pos");
+
+        if (holder != null && holder.getEntityPos().distanceTo(new Vec3d(pos.getDouble(0, 0D), pos.getDouble(1, 0D), pos.getDouble(2, 0D))) <= MAX_LEASH_LENGTH)
+        {
+            return data;
+        }
+
+        NbtCompound copy = data.copy();
+
+        copy.remove("leash");
+
+        return copy;
     }
 
     public void pickedUpItem(ItemEntity item)

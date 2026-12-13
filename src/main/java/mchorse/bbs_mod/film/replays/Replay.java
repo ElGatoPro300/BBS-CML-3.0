@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.replays;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.actions.types.ActionClip;
+import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.actions.types.SwipeActionClip;
 import mchorse.bbs_mod.actions.types.item.InventoryActionClip;
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
@@ -24,6 +25,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierStackKind;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -35,6 +37,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueTrackColors;
 import mchorse.bbs_mod.settings.values.ui.ValueTrackTitles;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.entity.LivingEntity;
 
@@ -72,6 +75,14 @@ public class Replay extends ValueGroup
      * Single-level folder name for the replay list (empty = root). No {@code /} — see {@link #normalizeCategory(String)}.
      */
     public final ValueString category = new ValueString("category", "");
+    /** Whether this replay is a group: a folder with a timeline of its own that acts on its members; it has no form. */
+    public final ValueBoolean isGroup = new ValueBoolean("is_group", false);
+    /** Custom ARGB color for a group header (0 = automatic color derived from the group name). */
+    public final ValueInt groupColor = new ValueInt("group_color", 0);
+    /** Whether the vanilla animations of the mob are written as pose keyframes while it is recorded (see the mob capture). */
+    public final ValueBoolean vanillaMobPlayback = new ValueBoolean("vanilla_mob_playback", false);
+    /** The groups this replay is in: their ids ({@link #uid}), outermost first, joined by {@code /}; empty at the root. */
+    public final ValueString group = new ValueString("group", "");
     public final ValueString label = new ValueString("label", "");
     public final ValueString nameTag = new ValueString("name_tag", "");
     public final ValueBoolean shadow = new ValueBoolean("shadow", true);
@@ -114,6 +125,13 @@ public class Replay extends ValueGroup
     @Override
     protected boolean canPersist(BaseValue value)
     {
+        /* Only a film that uses groups carries their fields */
+        if ((value == this.isGroup || value == this.group || value == this.groupColor || value == this.category || value == this.vanillaMobPlayback)
+            && ((BaseValueBasic<?>) value).isDefault())
+        {
+            return false;
+        }
+
         return VariableTracks.persists(value) && ModifierFolders.persists(value) && super.canPersist(value);
     }
 
@@ -145,6 +163,10 @@ public class Replay extends ValueGroup
 
         this.add(this.enabled);
         this.add(this.category);
+        this.add(this.isGroup);
+        this.add(this.groupColor);
+        this.add(this.vanillaMobPlayback);
+        this.add(this.group);
         this.add(this.label);
         this.add(this.nameTag);
         this.add(this.shadow);
@@ -176,6 +198,30 @@ public class Replay extends ValueGroup
         }
 
         return this.uid.get();
+    }
+
+    /** Whether this group replay carries any animated keyframes on its property or shadow tracks. */
+    public boolean hasGroupKeyframes()
+    {
+        if (!this.isGroup.get())
+        {
+            return false;
+        }
+
+        if (!this.keyframes.shadowSize.isEmpty() || !this.keyframes.shadowOpacity.isEmpty())
+        {
+            return true;
+        }
+
+        for (BaseValue value : this.properties.getAll())
+        {
+            if (value instanceof KeyframeChannel<?> channel && !channel.isEmpty())
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public long getActionRevision()
@@ -337,6 +383,7 @@ public class Replay extends ValueGroup
         tick = this.getTick(tick);
 
         SwipeActionClip.noteClientFilmTick(entity, tick);
+        SoundActionClip.noteClientFilmTick(entity, tick);
 
         List<Clip> clips = this.getEventClips(tick);
 

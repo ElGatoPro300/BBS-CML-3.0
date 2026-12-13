@@ -14,11 +14,13 @@ final class FbxMaterialReader
 {
     private final FbxConnections graph;
     private final SceneResources resources;
+    private final double defaultEmissiveFactor;
 
-    FbxMaterialReader(FbxConnections graph, SceneResources resources)
+    FbxMaterialReader(FbxConnections graph, SceneResources resources, double defaultEmissiveFactor)
     {
         this.graph = graph;
         this.resources = resources;
+        this.defaultEmissiveFactor = defaultEmissiveFactor;
     }
 
     ModelScene.Material read(long id) throws IOException
@@ -67,7 +69,8 @@ final class FbxMaterialReader
         float opacity = clamp((float) FbxTransforms.scalar(material, "Opacity", 1D - FbxTransforms.scalar(material, "TransparencyFactor", 0D)));
         float metallic = clamp((float) FbxTransforms.scalar(material, "Metalness", FbxTransforms.scalar(material, "Metallic", 0D)));
         float rough = clamp((float) FbxTransforms.scalar(material, "Roughness", 1D));
-        Vector3f emissive = emission == null ? FbxTransforms.vector(material, "EmissiveColor", 0F) : new Vector3f(1F);
+        float emissiveFactor = Math.max(0F, (float) FbxTransforms.scalar(material, "EmissiveFactor", this.defaultEmissiveFactor));
+        Vector3f emissive = (emission == null ? FbxTransforms.vector(material, "EmissiveColor", 0F) : new Vector3f(1F)).mul(emissiveFactor);
         ModelScene.Surface surface = new ModelScene.Surface(specular, packed, roughness, metalness, emission,
             new float[] {emissive.x, emissive.y, emissive.z}, 1F);
 

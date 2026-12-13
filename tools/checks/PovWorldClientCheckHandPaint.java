@@ -1,8 +1,8 @@
 import mchorse.bbs_mod.data.types.BaseType;
-import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.modifiers.color.ColorGradeModifier;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
@@ -21,7 +21,7 @@ public final class PovWorldClientCheckHandPaint
     private BaseType leftVisible;
     private Form previous;
     private ModelForm painted;
-    private ColorEffects effects;
+    private ColorGradeModifier grade;
 
     public void steps(int tick, Replay replay) throws Exception
     {
@@ -35,8 +35,12 @@ public final class PovWorldClientCheckHandPaint
             this.previous = replay.pov.hand.baseForm.get();
             this.painted = new ModelForm();
             this.painted.model.set(tick == 84 ? "player/steve" : "emoticons/steve");
-            this.effects = new ColorEffects(0.1F, 1.2F, 0F, 0.8F);
-            this.painted.colorEffects.set(this.effects);
+            this.grade = new ColorGradeModifier();
+            this.grade.brightness.set(0.1F);
+            this.grade.contrast.set(1.2F);
+            this.grade.saturation.set(0.8F);
+            this.grade.configureForForm(this.painted);
+            this.painted.modifiers.addModifier(this.grade);
             replay.pov.hand.baseForm.set(this.painted);
             replay.pov.hand.mainItem.removeAll();
             replay.pov.hand.offItem.removeAll();
@@ -53,7 +57,10 @@ public final class PovWorldClientCheckHandPaint
         if (tick == 86 || tick == 154) replay.pov.hand.leftHandVisible.get(0).setValue(false);
         if (tick == 85 || tick == 87 || tick == 151 || tick == 153 || tick == 155)
         {
-            PovWorldClientCheck.require(this.painted.colorEffects.getRuntimeValue() == null && this.painted.colorEffects.get().equals(this.effects),
+            PovWorldClientCheck.require(this.painted.color.getRuntimeValue() == null && this.painted.modifiers.getAllTyped().size() == 1
+                    && this.grade.brightness.getRuntimeValue() == null && this.grade.contrast.getRuntimeValue() == null
+                    && this.grade.saturation.getRuntimeValue() == null && this.grade.brightness.get() == 0.1F
+                    && this.grade.contrast.get() == 1.2F && this.grade.saturation.get() == 0.8F,
                 "POV hand paint leaked its runtime color effects into a shared form");
             PovWorldClientCheck.require(this.painted.noshadingOpacity.getRuntimeValue() == null && !this.painted.noshadingOpacity.get(),
                 "POV color-keyframe no-shading metadata leaked into its shared form");

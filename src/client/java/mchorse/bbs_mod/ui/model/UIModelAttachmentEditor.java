@@ -19,11 +19,11 @@ import java.util.List;
 /** Same bone/transform controls for every armor and held-item attachment. */
 final class UIModelAttachmentEditor extends UIElement
 {
-    UIModelAttachmentEditor(UIModelSettingsPanel panel, IKey title, ModelAttachment attachment, Runnable remove)
+    UIModelAttachmentEditor(IModelSettingsHost panel, IKey title, ModelAttachment attachment, Runnable remove)
     {
         UIButton bone = new UIButton(() -> attachment.group.get().isEmpty() ? UIKeys.GENERAL_NONE.get() : attachment.group.get(), b ->
         {
-            List<String> groups = panel.preview.model() == null ? List.of() : new ArrayList<>(panel.preview.model().model.getAllGroupKeys());
+            List<String> groups = panel.preview().model() == null ? List.of() : new ArrayList<>(panel.preview().model().model.getAllGroupKeys());
             UIListOverlayPanel picker = new UIListOverlayPanel(UIKeys.POSE_CONTEXT_NAME, null);
             picker.callback(values ->
             {

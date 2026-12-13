@@ -4,6 +4,7 @@ import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
+import mchorse.bbs_mod.client.renderer.item.CastRod;
 import mchorse.bbs_mod.client.renderer.item.HeldItemTint;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
@@ -26,6 +27,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
+import mchorse.bbs_mod.modifiers.rope.RopeHand;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -379,7 +381,8 @@ final class ModelFormEquipmentPass
                             placed.pop();
                         }
 
-                        ItemRenderHelper.renderItem(itemStack, mode, placed, light, overlay, target.getWorld(), this.itemEntity, true);
+                        CastRod.during(CastRod.of(this.form, itemStack, slot == EquipmentSlot.OFFHAND ? RopeHand.OFF : RopeHand.MAIN), () ->
+                            ItemRenderHelper.renderItem(itemStack, mode, placed, light, overlay, target.getWorld(), this.itemEntity, true));
                         consumers.draw();
                         consumers.setSubstitute(null);
                     }

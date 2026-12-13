@@ -57,6 +57,16 @@ public final class CollabFilmBranchBridge
         }
     }
 
+    public static void syncWorkspace(String filmId, String branch, MapType data)
+    {
+        Handler h = handler;
+
+        if (h != null)
+        {
+            h.syncWorkspace(filmId, branch, data);
+        }
+    }
+
     public static void save(String filmId, String branch, Film workingFilm)
     {
         Handler h = handler;
@@ -95,6 +105,11 @@ public final class CollabFilmBranchBridge
         Film working(String filmId, String branch);
 
         void setWorking(String filmId, String branch, MapType data);
+
+        default void syncWorkspace(String filmId, String branch, MapType data)
+        {
+            this.setWorking(filmId, branch, data);
+        }
 
         void save(String filmId, String branch, Film workingFilm);
     }

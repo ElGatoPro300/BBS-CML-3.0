@@ -119,6 +119,16 @@ public abstract class DataManager
         return true;
     }
 
+    public void flushData(String group)
+    {
+        if (group == null || group.isEmpty())
+        {
+            return;
+        }
+
+        this.writeData(group, this.getData(group));
+    }
+
     public File getFilePath(String group)
     {
         if (group == null || group.isEmpty())

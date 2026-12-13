@@ -466,6 +466,7 @@ public class ActionPlayer
 
             SuperFakePlayer fakePlayer = this.proxies.computeIfAbsent(replay.getId(), key -> SuperFakePlayer.get(this.world, UUID.randomUUID()));
             this.runningClips = true;
+            fakePlayer.setFilmActors(this.actors);
 
             try
             {

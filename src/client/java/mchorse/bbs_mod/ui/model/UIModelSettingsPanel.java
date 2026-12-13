@@ -36,7 +36,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Configuration editor; widgets, preview rendering and docking have independent collaborators. */
-public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettings> implements DashboardWindowActions
+public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettings> implements DashboardWindowActions, IModelSettingsHost
 {
     final UIModelSettingsPreview preview = new UIModelSettingsPreview();
     private final UIModelAnimations animations = new UIModelAnimations(this);
@@ -78,6 +78,12 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
             case LEFT_BOOT -> UIKeys.MODELS_LEFT_BOOT;
             case RIGHT_BOOT -> UIKeys.MODELS_RIGHT_BOOT;
         };
+    }
+
+    @Override
+    public UIModelSettingsPreview preview()
+    {
+        return this.preview;
     }
 
     public static void openPicker(UIDashboard dashboard)
@@ -281,7 +287,8 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         }
     }
 
-    void refill()
+    @Override
+    public void refill()
     {
         this.generalFields.fill(this.data);
         this.equipmentFields.fill(this.data);
@@ -301,7 +308,8 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         }
     }
 
-    void beginChange()
+    @Override
+    public void beginChange()
     {
         if (this.data != null)
         {
@@ -309,7 +317,8 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         }
     }
 
-    void endChange()
+    @Override
+    public void endChange()
     {
         if (this.data != null)
         {
@@ -319,14 +328,16 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         }
     }
 
-    void change(Runnable change)
+    @Override
+    public void change(Runnable change)
     {
         this.beginChange();
         change.run();
         this.endChange();
     }
 
-    void pickTexture()
+    @Override
+    public void pickTexture()
     {
         if (this.data == null) return;
         ModelSettings settings = this.data;
@@ -359,6 +370,12 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     void markGeometryEdited()
     {
         this.geometryEdited = true;
+    }
+
+    @Override
+    protected boolean supportsDirtyTracking()
+    {
+        return true;
     }
 
     @Override

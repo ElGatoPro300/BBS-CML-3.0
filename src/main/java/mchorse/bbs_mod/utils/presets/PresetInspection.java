@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.presets;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Pure domain inspection summary of any saved preset {@code MapType}.
@@ -16,6 +17,7 @@ public final class PresetInspection
         BODY_PART,
         LAYOUT,
         GUN,
+        MODIFIERS,
         GENERIC
     }
 
@@ -67,6 +69,18 @@ public final class PresetInspection
         }
     }
 
+    /**
+     * A modifier of a preset of modifiers.
+     *
+     * @param type   the id of its type
+     * @param folder the folder it is in, or an empty text
+     * @param tracks how many of its tracks have keys
+     * @param names  the names the user gave it, by language (empty when it has none)
+     */
+    public record ModifierSummary(String type, String folder, int tracks, Map<String, String> names)
+    {
+    }
+
     public final Kind kind;
     public final float minTick;
     public final float maxTick;
@@ -76,6 +90,16 @@ public final class PresetInspection
     public final List<TrackSummary> tracks;
     public final List<ClipSummary> clips;
     public final List<String> details;
+    public final List<ModifierSummary> modifiers;
+    /** For a preset of modifiers: how many of its tracks are folded. */
+    public final int foldedTracks;
+    /** For a preset of modifiers: the kind of stack it was saved from ({@code replay}, {@code state}, {@code clip}, {@code form}), or an empty text. */
+    public final String source;
+
+    public PresetInspection(Kind kind, List<ModifierSummary> modifiers, int tracksWithKeys, int foldedTracks, String source)
+    {
+        this(kind, 0F, 0F, tracksWithKeys, false, List.of(), List.of(), List.of(), modifiers, foldedTracks, source);
+    }
 
     public PresetInspection(
         Kind kind,
@@ -88,6 +112,26 @@ public final class PresetInspection
         List<String> details
     )
     {
+        this(kind, minTick, maxTick, totalKeyframes, supports3DPreview, tracks, clips, details, List.of(), 0, "");
+    }
+
+    private PresetInspection(
+        Kind kind,
+        float minTick,
+        float maxTick,
+        int totalKeyframes,
+        boolean supports3DPreview,
+        List<TrackSummary> tracks,
+        List<ClipSummary> clips,
+        List<String> details,
+        List<ModifierSummary> modifiers,
+        int foldedTracks,
+        String source
+    )
+    {
+        this.source = source;
+        this.modifiers = Collections.unmodifiableList(modifiers);
+        this.foldedTracks = foldedTracks;
         this.kind = kind;
         this.minTick = minTick;
         this.maxTick = maxTick;

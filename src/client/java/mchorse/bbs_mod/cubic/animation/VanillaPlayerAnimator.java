@@ -161,7 +161,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         else if (state.has(PlayerAnimationState.RIPTIDE))
         {
             transform.rotate.x += (-90F - pitch) * degrees;
-            transform.rotate.y += (target.getAge() + transition) * -75F * degrees;
+            transform.rotate.y += target.getAnimationAge(transition) * -75F * degrees;
         }
         else if (state.isFlying())
         {

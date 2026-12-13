@@ -185,7 +185,7 @@ public final class PlayerControllerQueries implements BiFunction<String, List<Ob
             case "is_in_ui" -> this.ui ? 1D : 0D;
             case "is_attached" -> this.attached ? 1D : 0D;
             case "is_persona_or_premium_skin", "is_emoting", "has_cape" -> 0D;
-            case "life_time" -> (entity.getAge() + this.partial) / 20D;
+            case "life_time" -> entity.getAnimationAge(this.partial) / 20D;
             case "delta_time" -> 0.05D;
             case "time_stamp" -> (double) entity.getAge();
             case "frame_alpha" -> (double) this.partial;

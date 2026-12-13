@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
 {
     @Unique private VanillaParticleEmitter bbs$emitter;
+    @Unique private boolean bbs$freeOfWater;
     @Shadow protected boolean collidesWithWorld;
 
     @Override
@@ -30,6 +31,18 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     {
         this.bbs$emitter = emitter;
         this.bbs$saveColor();
+    }
+
+    @Override
+    public boolean bbs$isFreeOfWater()
+    {
+        return this.bbs$freeOfWater;
+    }
+
+    @Override
+    public void bbs$freeFromWater()
+    {
+        this.bbs$freeOfWater = true;
     }
 
     @Override

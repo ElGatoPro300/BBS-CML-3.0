@@ -24,6 +24,8 @@ public final class EntityActionTarget extends ValueGroup
     public final ValueDouble y = new ValueDouble("y", 0D);
     public final ValueDouble z = new ValueDouble("z", 0D);
     public final ValueDouble radius = new ValueDouble("radius", 2D, 0D, 64D);
+    /** The id of a replay of the film: the target is the entity that plays that replay, never an entity of the world. */
+    public final ValueString replay = new ValueString("replay", "");
 
     public EntityActionTarget(String id)
     {
@@ -34,6 +36,7 @@ public final class EntityActionTarget extends ValueGroup
         this.add(this.y);
         this.add(this.z);
         this.add(this.radius);
+        this.add(this.replay);
     }
 
     public void capture(Entity entity)
@@ -50,8 +53,22 @@ public final class EntityActionTarget extends ValueGroup
         return !entity.isRemoved() && EntityType.getId(entity.getType()).toString().equals(this.type.get());
     }
 
+    /** Whether the target says anything: an entity of the world by what it was, or a replay of the film. */
+    public boolean isSet()
+    {
+        return !this.type.get().isEmpty() || !this.replay.get().isEmpty();
+    }
+
     public Entity find(SuperFakePlayer player, Predicate<Entity> filter)
     {
+        /* A replay is found among the entities that the film plays and nowhere else: what a mob did to another mob of the film cannot reach the real ones */
+        if (!this.replay.get().isEmpty())
+        {
+            Entity actor = player.getFilmActors().get(this.replay.get());
+
+            return actor != null && !actor.isRemoved() && filter.test(actor) ? actor : null;
+        }
+
         Entity mapped = player.getRecordedSession().find(this.uuid.get());
         if (mapped != null)
         {

@@ -14,6 +14,7 @@ import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.texture.GlTexture;
 
 import org.joml.Matrix4f;
 
@@ -24,7 +25,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL20;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -126,7 +127,7 @@ public final class RenderBackend
             return 0;
         }
 
-        return ((net.minecraft.client.texture.GlTexture) target.getColorAttachment()).getGlId();
+        return ((GlTexture) target.getColorAttachment()).getGlId();
     }
 
     public static final class ColorState implements AutoCloseable
@@ -142,7 +143,7 @@ public final class RenderBackend
 
     public static final class ProgramState implements AutoCloseable
     {
-        private final int program = GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM);
+        private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
 
         @Override
         public void close()

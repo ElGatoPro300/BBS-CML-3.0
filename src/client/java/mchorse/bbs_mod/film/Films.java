@@ -10,6 +10,10 @@ import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.ItemUseRenderState;
 import mchorse.bbs_mod.collab.film.CollabRecordingSync;
+import mchorse.bbs_mod.film.capture.MobCaptureRecorder;
+import mchorse.bbs_mod.film.capture.MobCaptureSetup;
+import mchorse.bbs_mod.film.capture.ProjectileCapture;
+import mchorse.bbs_mod.film.capture.RopeCaptureWriter;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
@@ -17,6 +21,7 @@ import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -45,6 +50,8 @@ public class Films
     private List<BaseFilmController> controllers = new ArrayList<BaseFilmController>();
     private Recorder recorder;
     private final ReplayRecordingGuard recordingGuard = new ReplayRecordingGuard();
+    private final MobCaptureRecorder editorMobCapture = new MobCaptureRecorder();
+    private final ProjectileCapture editorProjectileCapture = new ProjectileCapture();
 
     /**
      * When set, video recording is stopped automatically when the film with this id finishes playback.
@@ -169,6 +176,17 @@ public class Films
         return Collections.unmodifiableList(this.controllers);
     }
 
+    /** The capture of the mobs of a take made from the film editor. */
+    public MobCaptureRecorder getEditorMobCapture()
+    {
+        return this.editorMobCapture;
+    }
+
+    public ProjectileCapture getEditorProjectileCapture()
+    {
+        return this.editorProjectileCapture;
+    }
+
     public Recorder getRecorder()
     {
         return this.recorder;
@@ -191,16 +209,36 @@ public class Films
         Morph morph = Morph.getMorph(MinecraftClient.getInstance().player);
 
         this.recorder = new Recorder(film, morph == null ? null : morph.getForm(), replayId, tick, returnToEditor);
+
+        /* The whole take is one undo step */
+        UIFilmUndoHandler undo = undoHandlerOf(film);
+
+        if (undo != null)
+        {
+            undo.beginTake(film);
+        }
+
+        /* What the mob capture overlay picked is captured at the start of the take */
+        MobCaptureSetup setup = MobCaptureSetup.pending;
+
+        if (setup != null)
+        {
+            this.recorder.getMobCapture().bulkCapture(film, tick, setup);
+            MobCaptureSetup.pending = null;
+        }
         CollabRecordingSync.beginSession(film);
 
         if (ClientNetwork.isIsBBSModOnServer())
         {
-            ClientNetwork.sendActionRecording(film.getId(), replayId, this.recorder.getTick(), this.recorder.countdown, true);
+            boolean ropes = this.recorder.getMobCapture().recordsRopes();
+            boolean orbs = this.recorder.getMobCapture().recordsOrbs();
+
+            ClientNetwork.sendActionRecording(film.getId(), replayId, this.recorder.getTick(), this.recorder.countdown, true, ropes, orbs);
         }
 
         if (replay != null)
         {
-            ClientNetwork.sendPlayerForm(replay.form.get());
+            ClientNetwork.sendPlayerForm(RopeCaptureWriter.withoutKeyedRopes(replay.form.get(), replay.modifierKeyframes));
         }
 
         return true;
@@ -226,13 +264,32 @@ public class Films
 
             if (ClientNetwork.isIsBBSModOnServer())
             {
-                ClientNetwork.sendActionRecording(recorder.film.getId(), recorder.exception, recorder.initialTick, 0, false);
+                ClientNetwork.sendActionRecording(recorder.film.getId(), recorder.exception, recorder.initialTick, 0, false, false, false);
             }
 
+            recorder.getMobCapture().finish(recorder.film);
+            recorder.getProjectileCapture().clear();
             recorder.shutdown();
+
+            /* The take is merged into its replay right after this returns: the step of the history closes on the next turn of the game, with the merge in it */
+            UIFilmUndoHandler undo = undoHandlerOf(recorder.film);
+
+            if (undo != null)
+            {
+                MinecraftClient.getInstance().send(() -> undo.endTake(recorder.film));
+            }
         }
 
         return recorder;
+    }
+
+    /** The undo history of the film when it is the one that the editor has open, else null. */
+    private static UIFilmUndoHandler undoHandlerOf(Film film)
+    {
+        UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
+        UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
+
+        return panel != null && panel.getData() == film ? panel.getUndoHandler() : null;
     }
 
     public boolean canRecord(Film film, Replay replay)

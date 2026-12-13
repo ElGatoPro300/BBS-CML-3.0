@@ -19,6 +19,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.RenderQueue;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickSession;
@@ -63,6 +64,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.repos.FilmRepository;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
@@ -851,10 +853,62 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         UIOverlay.addOverlay(this.getContext(), new UIRenderQueueOverlayPanel(this), 0.78F, 0.74F);
     }
 
+    public void openBackupsOverlay()
+    {
+        if (this.data == null || this.getContext() == null)
+        {
+            return;
+        }
+
+        UIOverlay.addOverlay(this.getContext(), new UIFilmBackupsOverlayPanel(this), 380, 0.65F);
+    }
+
+    public void restoreBackupFilm(Film restored, String displayLabel)
+    {
+        if (restored == null || this.data == null)
+        {
+            return;
+        }
+
+        String filmId = this.data.getId();
+
+        restored.setId(filmId);
+
+        if (this.getType().getRepository() instanceof FilmRepository repository)
+        {
+            repository.save(filmId, restored.toData().asMap(), (saved) ->
+            {
+                if (!saved)
+                {
+                    if (this.getContext() != null)
+                    {
+                        this.getContext().notifyError(UIKeys.FILM_BACKUPS_LOAD_FAILED);
+                    }
+
+                    return;
+                }
+
+                this.fill(restored);
+                this.documentController.markClean();
+                CollabEditSyncQueue.markCommitted();
+
+                if (this.getContext() != null)
+                {
+                    this.getContext().notifySuccess(UIKeys.FILM_BACKUPS_RESTORED.format(displayLabel));
+                }
+            });
+        }
+    }
+
     @Override
     public void fill(Film data)
     {
         Film previous = this.data;
+
+        if (previous != null && previous != data)
+        {
+            CollabFilmSnapshotClient.onFilmTabClosed(this, previous);
+        }
 
         CollabEditSyncQueue.reset();
         AssetLockClient.setCurrentFilm(data != null ? data.getId() : null);
@@ -880,9 +934,31 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     }
 
     @Override
+    protected boolean supportsDirtyTracking()
+    {
+        return true;
+    }
+
+    @Override
+    public boolean hasUnsavedChanges()
+    {
+        return this.documentController.hasUnsavedChanges();
+    }
+
+    public void markUnsavedChanges()
+    {
+        this.documentController.markDirty();
+    }
+
+    @Override
     public void save()
     {
         if (this.documentController.shouldSkipCloseSave(this.closingPanel))
+        {
+            return;
+        }
+
+        if (!this.hasUnsavedChanges())
         {
             return;
         }
@@ -918,7 +994,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         if (this.data == film && !film.thumbnail.get().equals(encoded))
         {
-            film.thumbnail.set(encoded);
+            this.documentController.runWithoutDirty(() -> film.thumbnail.set(encoded));
             super.forceSave();
         }
     }
@@ -1309,6 +1385,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     protected boolean canSave(UIContext context)
     {
-        return !this.recorder.isRecording();
+        return !this.recorder.isRecording()
+            && !this.recorder.isExporting()
+            && !Window.isMouseButtonPressed(0)
+            && !Window.isMouseButtonPressed(1)
+            && !Window.isMouseButtonPressed(2);
     }
 }

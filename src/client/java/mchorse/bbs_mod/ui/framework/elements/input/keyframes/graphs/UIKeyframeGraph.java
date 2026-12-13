@@ -242,7 +242,8 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
 
         if (sheet != null)
         {
-            this.addKeyframe(sheet, tick, this.valueAt(this.fromGraphY(mouseY), sheet.channel.getFactory().createEmpty()));
+            /* A track that says what its keys take (a capture of the pose) is not given the value under the mouse */
+            this.addKeyframe(sheet, tick, sheet.insertValue != null ? null : this.valueAt(this.fromGraphY(mouseY), sheet.channel.getFactory().createEmpty()));
         }
 
         return sheet != null;

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.api.AddonContext;
 import mchorse.bbs_mod.api.adapter.AddonLoader;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -31,6 +32,7 @@ import mchorse.bbs_mod.collab.locks.ModelBlockPickGuard;
 import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.cubic.model.ModelManager;
+import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
@@ -89,6 +91,7 @@ import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.Window;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.util.Identifier;
 
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -479,6 +482,11 @@ public class BBSModClient implements ClientModInitializer
         TextureTweenManager.initialize();
         framebuffers = new FramebufferManager();
         sounds = new SoundManager(provider);
+
+        /* The game plays a positioned sound with a seed in a client world only for the local player */
+        ClientSoundBridge.setPlayer((world, event, category, x, y, z, volume, pitch, seed) ->
+            world.playSound(MinecraftClient.getInstance().player, x, y, z, RegistryEntry.of(event), category, volume, pitch, seed));
+
         videos = new VideoManager();
         fonts = new BBSFontManager();
         l10n = new L10n();
@@ -582,6 +590,7 @@ public class BBSModClient implements ClientModInitializer
             BBSMod.setRegistryManager(handler.getRegistryManager());
             BBSMod.setClientRegistryManager(handler.getRegistryManager());
             ClientSessionApi.notifySessionChanged();
+            models.preloadAllAsync();
         });
 
         ModelBlockPickCallback.EVENT.register((world, pos) -> !ModelBlockPickGuard.isDenied(world, pos));
@@ -630,6 +639,7 @@ public class BBSModClient implements ClientModInitializer
 
             windows.tick();
             liveFluids.tick();
+            DiscordPresenceManager.INSTANCE.tick();
 
             if (BBSMod.getRegistryManager() == null && client.world != null)
             {
@@ -729,6 +739,7 @@ public class BBSModClient implements ClientModInitializer
     {
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
+            DiscordPresenceManager.INSTANCE.shutdown();
             windows.closeAll();
             TextureTweenManager.get().invalidateAll();
             liveFluids.clear();
@@ -762,6 +773,10 @@ public class BBSModClient implements ClientModInitializer
             Window window = MinecraftClient.getInstance().getWindow();
 
             originalFramebufferScale = window.getFramebufferWidth() / window.getWidth();
+
+            models.preloadAllAsync();
+            DiscordPresenceManager.INSTANCE.init();
+            DiscordPresenceManager.INSTANCE.onClientStarted();
         });
     }
 

@@ -272,7 +272,7 @@ public class OrbitFilmCameraController implements ICameraController
     @Override
     public void setup(Camera camera, float transition)
     {
-        IEntity entity = this.controller.getCurrentEntity();
+        IEntity entity = this.controller.getOrbitEntity();
 
         if (entity != null)
         {
@@ -293,7 +293,7 @@ public class OrbitFilmCameraController implements ICameraController
 
             if (form != null)
             {
-                MatrixCache map = FormUtilsClient.getRenderer(form).collectMatrices(entity, transition);
+                MatrixCache map = FormUtilsClient.collectMatrices(form, entity, transition);
                 String group = "anchor";
 
                 if (form instanceof ModelForm modelForm)

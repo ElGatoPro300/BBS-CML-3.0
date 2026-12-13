@@ -57,7 +57,7 @@ public final class SceneTextureCache
         return textures;
     }
 
-    private static void write(String asset, byte[] bytes) throws IOException
+    private static synchronized void write(String asset, byte[] bytes) throws IOException
     {
         Path path = BBSMod.getAssetsPath(asset).toPath();
 

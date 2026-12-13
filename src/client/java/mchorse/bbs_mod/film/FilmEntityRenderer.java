@@ -89,6 +89,14 @@ final class FilmEntityRenderer
             return;
         }
 
+        /* The time the groups are read at: the one of the replay, with the transition of the frame */
+        float groupTick = (Float.isNaN(context.animationTick) ? Float.isNaN(context.stepTick) ? 0F : context.stepTick : context.animationTick) + context.transition;
+
+        if (context.replay != null && !GroupApplication.isVisible(context.replay, groupTick))
+        {
+            return;
+        }
+
         Vector3d position = Vectors.TEMP_3D.set(
             Lerps.lerp(entity.getPrevX(), entity.getX(), transition),
             Lerps.lerp(entity.getPrevY(), entity.getY(), transition),
@@ -133,9 +141,11 @@ final class FilmEntityRenderer
             target = defaultMatrix;
         }
 
+        /* A rider can sit half a block into the ground (a mob in a boat on the water): the light is the brightest of the places along its body, or it would be drawn in the dark */
         BlockPos pos = BlockPos.ofFloored(position.x, position.y + 0.5D, position.z);
-        int sky = entity.getWorld().getLightLevel(LightType.SKY, pos);
-        int torch = entity.getWorld().getLightLevel(LightType.BLOCK, pos);
+        BlockPos high = BlockPos.ofFloored(position.x, position.y + 1.2D, position.z);
+        int sky = Math.max(entity.getWorld().getLightLevel(LightType.SKY, pos), entity.getWorld().getLightLevel(LightType.SKY, high));
+        int torch = Math.max(entity.getWorld().getLightLevel(LightType.BLOCK, pos), entity.getWorld().getLightLevel(LightType.BLOCK, high));
         int light = LightmapTextureManager.pack(torch, sky);
         int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(context.hurtOverlay && entity.getHurtTimer() > 0));
 
@@ -147,6 +157,7 @@ final class FilmEntityRenderer
             .color(context.color);
 
         formContext.stepGroups = context.stepGroups;
+        formContext.cameraRelative = relative;
 
         FilmReplayPlaces places = context.replay != null && context.replay.getParent() instanceof Replays replays
             ? new FilmReplayPlaces(replays.getList(), entities, transition)
@@ -170,6 +181,7 @@ final class FilmEntityRenderer
         }
 
         MatrixStackUtils.multiply(stack, target);
+        GroupApplication.applyTransforms(stack, context.replay, groupTick);
 
         if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
         {
@@ -196,11 +208,15 @@ final class FilmEntityRenderer
 
         stack.pop();
 
-        if (!relative && context.map == null && opacity > 0F && context.shadowRadius > 0F)
+        /* The shadow belongs to a form that is drawn: one that is not visible yet (a mob that has not appeared) or is not rendered casts none, as in 2.2 */
+        float shadowRadius = context.replay == null ? context.shadowRadius : GroupApplication.shadowRadius(context.replay, groupTick, context.shadowRadius);
+        float shadowOpacity = context.replay == null ? opacity : GroupApplication.shadowOpacity(context.replay, groupTick, opacity);
+
+        if (!relative && context.map == null && shadowOpacity > 0F && shadowRadius > 0F && form.visible.get())
         {
             stack.push();
             stack.translate(position.x - cx, position.y - cy, position.z - cz);
-            ModelBlockEntityRenderer.renderShadow(context.consumers, stack, transition, position.x, position.y, position.z, 0F, 0F, 0F, context.shadowRadius, opacity);
+            ModelBlockEntityRenderer.renderShadow(context.consumers, stack, transition, position.x, position.y, position.z, 0F, 0F, 0F, shadowRadius, shadowOpacity);
             stack.pop();
         }
 
@@ -220,7 +236,14 @@ final class FilmEntityRenderer
         PerLimbService.PoseBonePath poseBone = PerLimbService.parsePoseBonePath(bone);
         String mapKey = poseBone == null ? bone : poseBone.formPath().isEmpty() ? poseBone.bone() : poseBone.formPath() + "/" + poseBone.bone();
         Form root = FormUtils.getRoot(form);
-        MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(entity, transition);
+
+        /* A form without a renderer has no bones to attach the gizmo to; FormUtilsClient has already reported it */
+        if (FormUtilsClient.getRenderer(root) == null)
+        {
+            return;
+        }
+
+        MatrixCache map = FormUtilsClient.collectMatrices(root, entity, transition);
         MatrixCacheEntry entry = map.get(mapKey);
         Matrix4f matrix = entry == null ? null : MobBoneFrame.gizmo(root, mapKey, local ? entry.matrix() : entry.origin());
 

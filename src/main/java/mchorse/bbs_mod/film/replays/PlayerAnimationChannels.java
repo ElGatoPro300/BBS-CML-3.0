@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -26,8 +27,8 @@ public final class PlayerAnimationChannels
     private final KeyframeChannel<Float> lean = new KeyframeChannel<>("player_lean", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> swing = new KeyframeChannel<>("player_swing", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Integer> swingDuration = new KeyframeChannel<>("player_swing_duration", KeyframeFactories.INTEGER);
-    private final KeyframeChannel<Float> sleepYaw = new KeyframeChannel<>("player_sleep_yaw", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Integer> age = new KeyframeChannel<>("player_age", KeyframeFactories.INTEGER);
+    private final KeyframeChannel<Float> sleepYaw = new KeyframeChannel<>("player_sleep_yaw", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> walkDistance = new KeyframeChannel<>("player_walk_distance", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> strideDistance = new KeyframeChannel<>("player_stride_distance", KeyframeFactories.FLOAT);
     private final PlayerActionChannels actions = new PlayerActionChannels();
@@ -43,18 +44,27 @@ public final class PlayerAnimationChannels
 
     public void record(int tick, IEntity entity)
     {
+        this.record(tick, entity, false);
+    }
+
+    /**
+     * @param changedOnly whether a state that is the one the channel already holds is not written again: every keyframe of
+     *     these channels is constant (the state holds until the next one), so nothing is lost
+     */
+    public void record(int tick, IEntity entity, boolean changedOnly)
+    {
         PlayerAnimationState state = entity.getPlayerAnimationState();
 
-        this.insert(this.pose, tick, state.pose());
-        this.insert(this.flags, tick, state.flags());
-        this.insert(this.useTicks, tick, state.useTicks());
-        this.insert(this.flightTicks, tick, state.flightTicks());
-        this.insert(this.deathTicks, tick, state.deathTicks());
-        this.insert(this.lean, tick, state.leaningPitch());
-        this.insert(this.swing, tick, state.swingProgress());
-        this.insert(this.swingDuration, tick, state.swingDuration());
-        this.insert(this.sleepYaw, tick, state.sleepYaw());
-        this.insert(this.age, tick, entity.getAge());
+        this.insert(this.pose, tick, state.pose(), changedOnly);
+        this.insert(this.flags, tick, state.flags(), changedOnly);
+        this.insert(this.useTicks, tick, state.useTicks(), changedOnly);
+        this.insert(this.flightTicks, tick, state.flightTicks(), changedOnly);
+        this.insert(this.deathTicks, tick, state.deathTicks(), changedOnly);
+        this.insert(this.lean, tick, state.leaningPitch(), changedOnly);
+        this.insert(this.swing, tick, state.swingProgress(), changedOnly);
+        this.insert(this.swingDuration, tick, state.swingDuration(), changedOnly);
+        this.insert(this.sleepYaw, tick, state.sleepYaw(), changedOnly);
+        this.insert(this.age, tick, entity.getAge(), changedOnly);
 
         boolean hold = false;
 
@@ -63,13 +73,13 @@ public final class PlayerAnimationChannels
             hold |= entity.getEquipmentStack(slot).isOf(Items.CROSSBOW) && CrossbowItem.isCharged(entity.getEquipmentStack(slot));
         }
 
-        this.actions.record(tick, state, PlayerAnimationAdapter.getUseAction(entity).name(), hold);
+        this.actions.record(tick, state, PlayerAnimationAdapter.getUseAction(entity).name(), hold, changedOnly);
     }
 
     public void recordHandBobbing(int tick, float distance, float stride)
     {
-        this.insert(this.walkDistance, tick, distance);
-        this.insert(this.strideDistance, tick, stride);
+        this.insert(this.walkDistance, tick, distance, false);
+        this.insert(this.strideDistance, tick, stride, false);
     }
 
     public boolean isEmpty()
@@ -90,7 +100,6 @@ public final class PlayerAnimationChannels
         /* Sample the preceding frame explicitly so seeking has the same result as playback. */
         entity.setPlayerAnimationState(this.actions.apply(tick - 1, this.sample(tick - 1), entity.isSneaking()));
         entity.setPlayerAnimationState(this.actions.apply(tick, this.sample(tick), entity.isSneaking()));
-        entity.setAge(this.age.interpolate(tick, tick));
     }
 
     public HandBobbingTimeline.Frame getHandBobbing(int tick)
@@ -108,8 +117,18 @@ public final class PlayerAnimationChannels
             this.swing.interpolate(tick, 0F), this.sleepYaw.interpolate(tick, 0F), "", "", Math.max(1, this.swingDuration.interpolate(tick, 6)));
     }
 
-    private <T> void insert(KeyframeChannel<T> channel, int tick, T value)
+    private <T> void insert(KeyframeChannel<T> channel, int tick, T value, boolean changedOnly)
     {
+        if (changedOnly)
+        {
+            Keyframe<T> previous = channel.findAtOrBefore(tick);
+
+            if (previous != null && previous.getTick() < tick && channel.getFactory().compare(previous.getValue(), value))
+            {
+                return;
+            }
+        }
+
         int index = channel.insert(tick, value);
 
         /* Discrete state must never blend into an unrelated pose or flag bitset. */

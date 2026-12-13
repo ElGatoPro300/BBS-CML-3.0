@@ -22,6 +22,7 @@ public class UIMobExtrasSection extends UIElement
     private final UIToggle onFire;
     private final UITrackpad frozen;
     private final UIToggle hurt;
+    private final UIToggle aggressive;
     private final UIToggle sneaking;
     private final UITrackpad swimming;
     private final UIToggle charged;
@@ -43,6 +44,7 @@ public class UIMobExtrasSection extends UIElement
         this.onFire = new UIToggle(UIKeys.FORMS_EDITORS_MOB_ON_FIRE, (t) -> this.form.mobOnFire.set(t.getValue()));
         this.frozen = new UITrackpad((v) -> this.form.mobFrozen.set(v.floatValue())).limit(0, 1).increment(0.05D);
         this.hurt = new UIToggle(UIKeys.FORMS_EDITORS_MOB_HURT, (t) -> this.form.mobHurt.set(t.getValue()));
+        this.aggressive = new UIToggle(UIKeys.FORMS_EDITORS_MOB_AGGRESSIVE, (t) -> this.form.mobAggressive.set(t.getValue()));
         this.sneaking = new UIToggle(UIKeys.FORMS_EDITORS_MOB_SNEAKING, (t) -> this.form.mobSneaking.set(t.getValue()));
         this.swimming = new UITrackpad((v) -> this.form.mobSwimming.set(v.floatValue())).limit(0, 1).increment(0.05D);
         this.charged = new UIToggle(UIKeys.FORMS_EDITORS_MOB_CHARGED, (t) -> this.form.mobCharged.set(t.getValue()));
@@ -65,6 +67,7 @@ public class UIMobExtrasSection extends UIElement
         this.add(
             this.onFire,
             this.hurt,
+            this.aggressive,
             this.sneaking,
             this.charged,
             UI.label(UIKeys.FORMS_EDITORS_MOB_FROZEN),
@@ -87,6 +90,7 @@ public class UIMobExtrasSection extends UIElement
         this.onFire.setValue(form.mobOnFire.get());
         this.frozen.setValue(form.mobFrozen.get());
         this.hurt.setValue(form.mobHurt.get());
+        this.aggressive.setValue(form.mobAggressive.get());
         this.sneaking.setValue(form.mobSneaking.get());
         this.swimming.setValue(form.mobSwimming.get());
         this.charged.setValue(form.mobCharged.get());

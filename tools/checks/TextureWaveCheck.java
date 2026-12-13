@@ -45,6 +45,8 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.texture.PoseSnapshot;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
 import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.resources.Pixels;
@@ -217,7 +219,13 @@ public class TextureWaveCheck implements BBSAddonMod
         check(halfway > 0, "from a centred origin the wave is still going halfway through its window (" + halfway + ")");
         setup.pass(16F);
         check(count(texture(setup.form), RED) < halfway, "and goes on after it");
-        check(TextureSurface.plane(0.5F, 0.5F).reach() < TextureSurface.plane(0F, 0F).reach(), "the plane of an image reaches its farthest corner");
+        check(TextureSurface.planeReach(wave(0.5F, 0.5F, 0.5F), 1F) < TextureSurface.planeReach(wave(0F, 0F, 0.5F), 1F), "the plane of an image reaches its farthest corner");
+    }
+
+    /** The wave of a dissipation from an origin. */
+    private static TextureTweenStyle wave(float x, float y, float z)
+    {
+        return new TextureTweenStyle(TextureTweenMode.DISSIPATION, false, 1, false, 0, false, 0F, 0F, 0F, false, x, y, z, 0F, 0F, 1F, null, null);
     }
 
     /** Two models of the same shape, one standing well above the other, and the origin at the feet of the lower one. */
@@ -233,7 +241,7 @@ public class TextureWaveCheck implements BBSAddonMod
         setup.track(partId);
         setup.origin(0.5F, 0F, 0.5F);
 
-        Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(partId, "bp/" + part.getUid() + "/", "", red)), 0.5F, 0F, 0.5F, null);
+        Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(partId, "bp/" + part.getUid() + "/", "", red)), wave(0.5F, 0F, 0.5F), null);
         TextureSurface low = surfaces.get("self");
         TextureSurface high = surfaces.get(partId);
 
@@ -265,7 +273,7 @@ public class TextureWaveCheck implements BBSAddonMod
 
         part.bone.set("head");
 
-        TextureSurface surface = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("a", "", "", red), new SurfaceTarget("b", chain, "", red)), 0F, 0F, 0F, null).get("b");
+        TextureSurface surface = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("a", "", "", red), new SurfaceTarget("b", chain, "", red)), wave(0F, 0F, 0F), null).get("b");
         ModelBindingGeometry.Bounds bounds = ModelBindingGeometry.extract(BBSModClient.getModels().getModel("player/steve")).bounds();
         /* Where the part stands, back in blocks of the owner */
         float height = surface == null ? 0F : bounds.denormalizeY(surface.toSpace().transformPosition(new Vector3f()).y);
@@ -326,7 +334,7 @@ public class TextureWaveCheck implements BBSAddonMod
             setup.track(chain + "self");
             setup.origin(0.5F, 0F, 0.5F);
 
-            Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(chain + "self", chain, "", red)), 0.5F, 0F, 0.5F, null);
+            Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner, List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(chain + "self", chain, "", red)), wave(0.5F, 0F, 0.5F), null);
             TextureSurface low = surfaces.get("self");
             TextureSurface high = surfaces.get(chain + "self");
 
@@ -426,7 +434,7 @@ public class TextureWaveCheck implements BBSAddonMod
 
     private static float height(Form form, List<SurfaceTarget> targets, String chain, PoseSnapshot snapshot)
     {
-        TextureSurface surface = TextureTweenBridge.surfaces(form, targets, 0.5F, 0F, 0.5F, snapshot).get(chain + "self");
+        TextureSurface surface = TextureTweenBridge.surfaces(form, targets, wave(0.5F, 0F, 0.5F), snapshot).get(chain + "self");
 
         return surface == null ? 0F : surface.toSpace().transformPosition(new Vector3f()).y;
     }

@@ -24,7 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Reuses the form draw pipeline with private config state and shared, borrowed geometry. */
-final class UIModelSettingsPreview extends UIFormRenderer
+public final class UIModelSettingsPreview extends UIFormRenderer
 {
     private final UIGizmoToolbar geometryToolbar = new UIGizmoToolbar();
     private ModelSettings settings;

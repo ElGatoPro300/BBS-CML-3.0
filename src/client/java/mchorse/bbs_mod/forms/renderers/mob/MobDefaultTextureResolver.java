@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
 import mchorse.bbs_mod.effects.glint.render.GlintLayers;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.resources.Link;
@@ -12,6 +11,7 @@ import mchorse.bbs_mod.utils.resources.MultiLink;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
@@ -22,6 +22,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
 
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -64,7 +65,7 @@ public final class MobDefaultTextureResolver
 
         try (MobAnimationRenderScope scope = new MobAnimationRenderScope(entity, form, 0F))
         {
-            EntityPreviewRenderHelper.renderEntityTo(entity, new MatrixStack(), 0F, LightmapTextureManager.MAX_LIGHT_COORDINATE, provider);
+            MobDispatch.draw(entity, 0F, new MatrixStack(), provider, LightmapTextureManager.MAX_LIGHT_COORDINATE);
         }
         catch (Exception ignored)
         {}
@@ -99,6 +100,20 @@ public final class MobDefaultTextureResolver
         return entitySkinTexture(layer) != null;
     }
 
+    /** Layers already looked at, by identity: a shader pack wraps the layers (iris_wrapped:...), so the water mask is not always the one of the game. */
+    private static final Map<RenderLayer, Boolean> WATER_MASKS = new IdentityHashMap<>();
+
+    /** Whether the layer is the water mask of a boat, wrapped by a shader pack or not. */
+    private static boolean isWaterMask(RenderLayer layer)
+    {
+        if (layer == RenderLayers.waterMask())
+        {
+            return true;
+        }
+
+        return WATER_MASKS.computeIfAbsent(layer, (key) -> key.toString().contains("water_mask"));
+    }
+
     /**
      * When a mob has a custom texture (single or {@link MultiLink}), keeps the primary body skin
      * texture pass (all layers sharing that texture) plus equipment/armor/items/auras, while
@@ -110,15 +125,22 @@ public final class MobDefaultTextureResolver
      */
     public static VertexConsumerProvider filterProvider(VertexConsumerProvider base, Link customTexture, Link only)
     {
-        if (customTexture == null || only != null)
-        {
-            return base;
-        }
-
+        /* The water mask of a boat is held until the film has drawn all its forms, see BoatMaskQueue */
+        boolean skins = customTexture != null && only == null;
         Identifier[] primaryTexture = {null};
 
         return (RenderLayer layer) ->
         {
+            if (isWaterMask(layer))
+            {
+                return BoatMaskQueue.consumer(RenderLayers.waterMask(), base);
+            }
+
+            if (!skins)
+            {
+                return base.getBuffer(layer);
+            }
+
             Identifier texture = entitySkinTexture(layer);
 
             if (texture != null)

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.pov.PovPlaybackInput;
+import mchorse.bbs_mod.graphics.window.AltGrControl;
 
 import net.minecraft.client.Keyboard;
 import net.minecraft.client.input.KeyInput;
@@ -21,6 +22,7 @@ public class KeyboardMixin
     public void onOnKey(long window, int action, KeyInput input, CallbackInfo info)
     {
         BBSRendering.lastAction = action;
+        AltGrControl.onKey(input.key(), action);
         if (action == GLFW.GLFW_PRESS && BBSModClient.stopPovClipTake(window, input.key(), input.scancode()))
         {
             info.cancel();
