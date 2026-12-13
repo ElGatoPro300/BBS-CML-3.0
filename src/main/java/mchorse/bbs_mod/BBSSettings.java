@@ -129,6 +129,8 @@ public class BBSSettings {
     public static ValueString discordApplicationId;
     public static ValueBoolean discordShowFilmName;
     public static ValueInt blockPickerDefaultMode;
+    public static ValueInt structurePickerReach;
+    public static ValueInt structurePickerReachExtended;
     public static ValueBoolean presetsGridPanel;
     public static ValueBoolean presetsGridTrackers;
     public static ValueInt presetsGridCellSize;
@@ -989,6 +991,10 @@ public class BBSSettings {
 		mobStepSounds = builder.getBoolean("mob_step_sounds", true);
 		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
 		replayFpBobbingFrequency = builder.getFloat("replay_fp_bobbing_frequency", 1F, 0F, 3F);
+
+		builder.category("structure_picker");
+		structurePickerReach = builder.getInt("reach", 50, 1, 300);
+		structurePickerReachExtended = builder.getInt("reach_extended", 200, 1, 300);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);

@@ -118,6 +118,7 @@ import mchorse.bbs_mod.items.BlockPickerItem;
 import mchorse.bbs_mod.items.BlockPickerModes;
 import mchorse.bbs_mod.items.GunItem;
 import mchorse.bbs_mod.items.MobKillerItem;
+import mchorse.bbs_mod.items.StructurePickerItem;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.morphing.Morph;
@@ -312,6 +313,7 @@ public class BBSMod implements ModInitializer
 
     public static final BlockItem MODEL_BLOCK_ITEM = new BlockItem(MODEL_BLOCK, new Item.Settings());
     public static final GunItem GUN_ITEM = new GunItem(new Item.Settings().maxCount(1));
+    public static final StructurePickerItem STRUCTURE_PICKER_ITEM = new StructurePickerItem(new Item.Settings().maxCount(1));
     public static final MobKillerItem MOB_KILLER_ITEM = new MobKillerItem(new Item.Settings().maxCount(1));
     public static final BlockPickerItem BLOCK_PICKER_ITEM = new BlockPickerItem(new Item.Settings().maxCount(1));
     public static final BlockItem CHROMA_RED_BLOCK_ITEM = new BlockItem(CHROMA_RED_BLOCK, new Item.Settings());
@@ -348,6 +350,7 @@ public class BBSMod implements ModInitializer
             entries.add(new ItemStack(GUN_ITEM));
             entries.add(new ItemStack(MOB_KILLER_ITEM));
             entries.add(new ItemStack(BLOCK_PICKER_ITEM));
+            entries.add(new ItemStack(STRUCTURE_PICKER_ITEM));
         })
         .build();
 
@@ -711,6 +714,8 @@ public class BBSMod implements ModInitializer
         Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "gun"), GUN_ITEM);
         Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "mob_killer"), MOB_KILLER_ITEM);
         Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "block_picker"), BLOCK_PICKER_ITEM);
+        Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "structure_picker"), STRUCTURE_PICKER_ITEM);
+        StructurePickerItem.registerEvents();
         Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "chroma_red"), CHROMA_RED_BLOCK_ITEM);
         Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "chroma_green"), CHROMA_GREEN_BLOCK_ITEM);
         Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "chroma_blue"), CHROMA_BLUE_BLOCK_ITEM);

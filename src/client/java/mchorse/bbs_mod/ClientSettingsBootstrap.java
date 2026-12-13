@@ -25,6 +25,7 @@ import mchorse.bbs_mod.client.BlockPickerClient;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
+import mchorse.bbs_mod.client.structurepicker.StructurePickerClient;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
 import mchorse.bbs_mod.discord.DiscordPresenceManager;
@@ -53,6 +54,7 @@ final class ClientSettingsBootstrap
     static void setupSettingsAndRegistries(TrackPresentationRegistry trackPresentations)
     {
         BlockPickerClient.register();
+        StructurePickerClient.register();
         BBSSettings.discordPresence.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
         BBSSettings.discordApplicationId.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
         BBSSettings.language.postCallback((v, f) -> BBSModClient.reloadLanguage(BBSModClient.getLanguageKey()));
