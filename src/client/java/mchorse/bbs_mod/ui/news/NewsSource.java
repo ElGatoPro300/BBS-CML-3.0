@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.news;
 
 import mchorse.bbs_mod.news.AboutManifest;
+import mchorse.bbs_mod.news.AddonCatalogManifest;
 import mchorse.bbs_mod.news.NewsArticle;
 import mchorse.bbs_mod.news.NewsCatalog;
 import mchorse.bbs_mod.news.PriorityAnnouncement;
@@ -30,6 +31,7 @@ final class NewsSource
     private static final String BASE = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/News_Panel/news";
     private static final String PRIORITY = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/Priority_Panel/priority_announcement";
     private static final String ABOUT = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/About_Panel/about.json";
+    private static final String ADDONS = "https://raw.githubusercontent.com/BBSCommunity/CML-NEWS/main/Addons_Panel/addons";
     private static final byte[] PNG_MAGIC = new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
     private final Path folder;
     private final Path assets;
@@ -171,6 +173,26 @@ final class NewsSource
 
         return Files.isRegularFile(cache) && Files.size(cache) <= 512 * 1024
             ? AboutManifest.parse(Files.readString(cache)) : null;
+    }
+
+    AddonCatalogManifest readAddons(String language, boolean online) throws IOException
+    {
+        String suffix = language == null || language.isEmpty() ? "" : "." + language;
+        Path cache = this.folder.resolve("addons" + suffix + ".json");
+
+        if (online)
+        {
+            byte[] bytes = download(ADDONS + suffix + ".json", 512 * 1024);
+            AddonCatalogManifest manifest = AddonCatalogManifest.parse(new String(bytes, StandardCharsets.UTF_8));
+            write(cache, bytes);
+
+            return manifest;
+        }
+
+        cache = this.cached(cache.getFileName().toString());
+
+        return Files.isRegularFile(cache) && Files.size(cache) <= 512 * 1024
+            ? AddonCatalogManifest.parse(Files.readString(cache)) : null;
     }
 
     Path image(String url) throws Exception

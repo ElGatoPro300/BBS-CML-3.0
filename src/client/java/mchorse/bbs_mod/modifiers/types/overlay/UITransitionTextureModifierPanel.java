@@ -359,6 +359,7 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
         });
 
         button.tooltip(description(id));
+        this.keyedParams(button, "pose_snapshot");
 
         return button;
     }
@@ -533,45 +534,6 @@ public class UITransitionTextureModifierPanel extends UIOverlayTextureModifierPa
             this.writeFloat("flash_g", (rgb >> 8 & 255) / 255F, (m) -> m.flashG);
             this.writeFloat("flash_b", (rgb & 255) / 255F, (m) -> m.flashB);
         });
-    }
-
-    private void beginGesture()
-    {
-        if (this.animatableSink != null)
-        {
-            this.animatableSink.beginEdit();
-        }
-    }
-
-    private void endGesture()
-    {
-        if (this.animatableSink != null)
-        {
-            this.animatableSink.endEdit();
-        }
-    }
-
-    /** Several keys written at once are one step of the history; inside a drag, they are part of the step of the drag. */
-    private void oneStep(Runnable writes)
-    {
-        boolean own = this.animatableSink != null && !this.animatableSink.isEditing();
-
-        if (own)
-        {
-            this.beginGesture();
-        }
-
-        try
-        {
-            writes.run();
-        }
-        finally
-        {
-            if (own)
-            {
-                this.endGesture();
-            }
-        }
     }
 
     private float read(String param, float stored)

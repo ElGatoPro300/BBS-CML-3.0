@@ -19,6 +19,7 @@ public final class ReplayPov extends ValueGroup
     public final ValueBoolean headLook = new ValueBoolean("head_look", true);
     public final ValueBoolean hardcoreLook = new ValueBoolean("hardcore_look", false);
     public final ValueBoolean cameraShake = new ValueBoolean("camera_shake", true);
+    public final ValueBoolean ropes = new ValueBoolean("ropes", true);
     public final PovCameraTracks camera = new PovCameraTracks("camera");
     public final PovHandTracks hand = new PovHandTracks("hand");
     public final PovHudTracks hud = new PovHudTracks("hud");
@@ -64,6 +65,7 @@ public final class ReplayPov extends ValueGroup
         this.add(this.headLook);
         this.add(this.hardcoreLook);
         this.add(this.cameraShake);
+        this.add(this.ropes);
         this.add(this.camera);
         this.add(this.hand);
         this.add(this.hud);

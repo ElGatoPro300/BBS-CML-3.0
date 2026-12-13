@@ -34,25 +34,13 @@ public class StructureLighting
     private final Long2ByteMap skyLight;
     private final boolean skyOcclusion;
 
+    /**
+     * The shade a face gets in its vertex color: none. Block and structure forms are drawn with the entity layers, which
+     * already shade every face by its normal, so shading the color too darkened the sides twice.
+     */
     public static float getBrightness(Direction direction, boolean shaded)
     {
-        if (!shaded)
-        {
-            return 1F;
-        }
-
-        switch (direction)
-        {
-            case DOWN:
-                return 0.5F;
-            case UP:
-                return 1F;
-            case NORTH:
-            case SOUTH:
-                return 0.8F;
-            default:
-                return 0.6F;
-        }
+        return 1F;
     }
 
     private StructureLighting(Long2ByteMap blockLight, Long2ByteMap skyLight, boolean skyOcclusion)

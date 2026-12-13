@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 /** Explicit access to format-specific and addon config fields without dropping them on save. */
 final class UIModelConfigOverlay extends UIOverlayPanel
 {
-    UIModelConfigOverlay(UIModelSettingsPanel panel, ModelSettings settings)
+    UIModelConfigOverlay(IModelSettingsHost panel, ModelSettings settings)
     {
         super(IKey.constant("config.json"));
         this.resizable(300, 200);

@@ -13,6 +13,8 @@ import mchorse.bbs_mod.utils.clips.Clips;
 public class PovCameraClip extends EntityClip
 {
     public final ValueBoolean hands = new ValueBoolean("hands", true);
+    /** Draws the ropes of the source as the game draws its own lead in first person. */
+    public final ValueBoolean ropes = new ValueBoolean("ropes", true);
     public final ValueBoolean hud = new ValueBoolean("hud", true);
     public final ValueBoolean actions = new ValueBoolean("actions", true);
     public final ValueBoolean crosshair = new ValueBoolean("crosshair", true);
@@ -42,6 +44,7 @@ public class PovCameraClip extends EntityClip
     public PovCameraClip()
     {
         this.add(this.hands);
+        this.add(this.ropes);
         this.add(this.hud);
         this.add(this.actions);
         this.add(this.crosshair);

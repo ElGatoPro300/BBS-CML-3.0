@@ -12,6 +12,23 @@ public class MatrixCache
     private static final MatrixCacheEntry EMPTY = new MatrixCacheEntry(null, null);
 
     private Map<String, MatrixCacheEntry> entries = new HashMap<>();
+    private boolean framebufferContentRaw;
+
+    /**
+     * Asks for the forms inside a framebuffer form as they stand in its own space, and not flattened on the quad it shows them on
+     * (that has no depth, so what stands in it cannot be taken back). It is for who needs the layout of the forms among themselves.
+     */
+    public MatrixCache framebufferContentRaw(boolean raw)
+    {
+        this.framebufferContentRaw = raw;
+
+        return this;
+    }
+
+    public boolean isFramebufferContentRaw()
+    {
+        return this.framebufferContentRaw;
+    }
 
     public void clear()
     {

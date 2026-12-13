@@ -18,10 +18,17 @@ import java.util.Map;
 public class StubEntity implements IEntity
 {
     private World world;
+    /** What this entity rides and who rides it in the film (set by the film from the mount tracks). */
+    private IEntity mountTarget;
+    private IEntity riderTarget;
+    private boolean sitting;
     private PlayerAnimationState playerAnimation;
     private PlayerAnimationState previousAnimation;
     private Vec3d previousVelocity = Vec3d.ZERO;
     private int age;
+    /** How far the clock of the animations is from the age, and how fast it runs. */
+    private float animationShift;
+    private float animationSpeed = 1F;
 
     private Form form;
     private boolean sneaking;
@@ -274,6 +281,33 @@ public class StubEntity implements IEntity
     public void setAge(int ticks)
     {
         this.age = ticks;
+    }
+
+    @Override
+    public float getAnimationAge(float transition)
+    {
+        return this.age + this.animationShift + transition * this.animationSpeed;
+    }
+
+    public void setAnimationClock(float shift, float speed)
+    {
+        this.animationShift = shift;
+        this.animationSpeed = speed;
+    }
+
+    public void setAnimationSpeed(float speed)
+    {
+        this.animationSpeed = speed;
+    }
+
+    public float getAnimationShift()
+    {
+        return this.animationShift;
+    }
+
+    public float getAnimationSpeed()
+    {
+        return this.animationSpeed;
     }
 
     @Override
@@ -547,6 +581,7 @@ public class StubEntity implements IEntity
 
         this.tickHandSwing();
         this.age += 1;
+        this.animationShift += this.animationSpeed - 1F;
 
         this.prevX = this.x;
         this.prevY = this.y;
@@ -631,5 +666,41 @@ public class StubEntity implements IEntity
     public boolean isUsingRiptide()
     {
         return this.getPlayerAnimationState().has(PlayerAnimationState.RIPTIDE);
+    }
+
+    @Override
+    public IEntity getMountTarget()
+    {
+        return this.mountTarget;
+    }
+
+    @Override
+    public void setMountTarget(IEntity mountTarget)
+    {
+        this.mountTarget = mountTarget;
+    }
+
+    @Override
+    public IEntity getRiderTarget()
+    {
+        return this.riderTarget;
+    }
+
+    @Override
+    public void setRiderTarget(IEntity riderTarget)
+    {
+        this.riderTarget = riderTarget;
+    }
+
+    @Override
+    public boolean isSitting()
+    {
+        return this.sitting;
+    }
+
+    @Override
+    public void setSitting(boolean sitting)
+    {
+        this.sitting = sitting;
     }
 }

@@ -6,10 +6,15 @@ import mchorse.bbs_mod.collab.locks.AssetLockClient;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.locks.ModelBlockBreakHint;
+import mchorse.bbs_mod.film.capture.MobCaptureHooks;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerInteractionManager;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 
@@ -29,6 +34,24 @@ public class ClientPlayerInteractionManagerMixin
         {
             info.cancel();
         }
+    }
+
+    @Inject(method = "attackEntity", at = @At("HEAD"))
+    private void bbs$captureMobOnAttack(PlayerEntity player, Entity target, CallbackInfo info)
+    {
+        MobCaptureHooks.onEntityInteraction(target);
+    }
+
+    @Inject(method = "interactEntity", at = @At("HEAD"))
+    private void bbs$captureMobOnInteract(PlayerEntity player, Entity entity, Hand hand, CallbackInfoReturnable<ActionResult> info)
+    {
+        MobCaptureHooks.onEntityInteraction(entity);
+    }
+
+    @Inject(method = "interactEntityAtLocation", at = @At("HEAD"))
+    private void bbs$captureMobOnInteractAt(PlayerEntity player, Entity entity, EntityHitResult hitResult, Hand hand, CallbackInfoReturnable<ActionResult> info)
+    {
+        MobCaptureHooks.onEntityInteraction(entity);
     }
 
     @Inject(method = "attackBlock", at = @At("HEAD"), cancellable = true)

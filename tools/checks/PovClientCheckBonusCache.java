@@ -75,7 +75,7 @@ public final class PovClientCheckBonusCache
     private static Link tween(TextureTweenManager manager, Link a, Link b, float progress, float originX) throws Exception
     {
         Method generate = TextureTweenManager.class.getDeclaredMethod("generate", Link.class, Link.class, int.class, TextureTweenStyle.class, TextureSurface.class);
-        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.COLOR_BLEND, false, 1, false, 0, true, 1F, 1F, 1F, false, originX, 0.5F, 0.5F, 0F);
+        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.COLOR_BLEND, false, 1, false, 0, true, 1F, 1F, 1F, false, originX, 0.5F, 0.5F, 0F, 0F, 1F, null, null);
         generate.setAccessible(true);
         return (Link) generate.invoke(manager, a, b, TextureTransition.stepOf(progress), style, null);
     }

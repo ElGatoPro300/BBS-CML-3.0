@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderEditor;
 import mchorse.bbs_mod.modifiers.folders.ModifierFolderMute;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -27,6 +28,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 {
     public static final int HANDLE_W = 18;
     public static final int CHROME_W = HANDLE_W;
+    private static final int MARK_W = 20;
 
     private final Supplier<ModifierTrackListModel> model;
     private final Runnable onReorderCommitted;
@@ -36,6 +38,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private Function<String, RegionLayout> regionLayout = (prefix) -> null;
     private Consumer<Runnable> writeGuard = Runnable::run;
     private ModifierFolderDrag folderDrag;
+    private ModifierPresetMarks marks;
     private Function<ModifierFolderHeader, ModifierFolderEditor> folderEditors = (header) -> null;
 
     /**
@@ -94,6 +97,32 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private boolean folders()
     {
         return this.folderDrag != null && this.folderDrag.enabled();
+    }
+
+    /** The marks of the mode that picks the modifiers of a preset: while it is on, each row has a checkbox. */
+    void setMarks(ModifierPresetMarks marks)
+    {
+        this.marks = marks;
+    }
+
+    private boolean marking(UIKeyframeElement element)
+    {
+        return this.marks != null && this.marks.isActive() && this.applies(element)
+            && (element instanceof ModifierFolderHeader || element instanceof ModifierTrackGroup);
+    }
+
+    /** A click on the label of a row while the marks are on marks it, and does not fold it. */
+    @Override
+    public boolean onHeaderSelect(UIKeyframeElement element)
+    {
+        if (!this.marking(element))
+        {
+            return false;
+        }
+
+        this.marks.toggle(element);
+
+        return true;
     }
 
     public void setRegionLayout(Function<String, RegionLayout> regionLayout)
@@ -470,6 +499,12 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public int trailingWidth(UIKeyframeElement element, boolean hover)
     {
+        /* The checkbox sits left of whatever else is at the right, so it does not move when the row is hovered */
+        return this.marking(element) ? this.baseTrailingWidth(element, false) + MARK_W : this.baseTrailingWidth(element, hover);
+    }
+
+    private int baseTrailingWidth(UIKeyframeElement element, boolean hover)
+    {
         if (element instanceof ModifierFolderHeader folder)
         {
             /* On hover the eye and the padlock are the buttons at the left, so the state icons at the right are not drawn */
@@ -505,6 +540,11 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th, boolean hover)
     {
+        if (this.marking(element))
+        {
+            this.renderMark(context, element, lx, y, w, th);
+        }
+
         if (element instanceof ModifierFolderHeader folder)
         {
             this.renderFolderState(context, folder, lx, y, w, th, hover);
@@ -550,6 +590,33 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
                 iconX,
                 y + th / 2 - group.ownershipIcon.h / 2
             );
+        }
+    }
+
+    /** The checkbox of a row, left of what is at the right of the label, and a wash over the row when it is marked. */
+    private void renderMark(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th)
+    {
+        int state = this.marks.stateOf(element);
+        int accent = BBSSettings.primaryColor.get();
+        int size = 12;
+        int x = lx + w - this.baseTrailingWidth(element, false) - MARK_W + 4;
+        int top = y + th / 2 - size / 2;
+
+        if (state != ModifierPresetMarks.NONE)
+        {
+            context.batcher.box(lx, y, lx + w, y + th, Colors.setA(accent, 0.16F));
+        }
+
+        context.batcher.box(x, top, x + size, top + size, state == ModifierPresetMarks.NONE ? 0x66000000 : Colors.setA(accent, 0.9F));
+        context.batcher.outline(x, top, x + size, top + size, Colors.setA(Colors.WHITE, 0.7F));
+
+        if (state == ModifierPresetMarks.ALL)
+        {
+            context.batcher.icon(Icons.CHECKMARK, Colors.WHITE, x - 2, top - 2);
+        }
+        else if (state == ModifierPresetMarks.PARTIAL)
+        {
+            context.batcher.box(x + 3, top + size / 2 - 1, x + size - 3, top + size / 2 + 1, Colors.WHITE);
         }
     }
 

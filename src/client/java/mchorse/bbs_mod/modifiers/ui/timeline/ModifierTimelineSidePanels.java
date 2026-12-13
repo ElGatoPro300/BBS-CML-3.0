@@ -115,7 +115,9 @@ final class ModifierTimelineSidePanels
         boolean companionWeight = this.isExpandedCompanionWeightSheet(sheet);
         boolean phaseExtra = this.isExpandedPhaseExtraSheet(sheet);
         boolean overlayTrack = sheet != null && ModifierKeyframePaths.isOverlayTrackPath(sheet.id);
-        boolean factoryOnly = expandedChild || companionWeight || phaseExtra || overlayTrack;
+        /* A track of a parameter of the modifier shows only the editor of its key, unless the setting asks for the panel of the modifier too */
+        boolean parentOnTracks = BBSSettings.modifiersParentInspectorOnTracks != null && BBSSettings.modifiersParentInspectorOnTracks.get();
+        boolean factoryOnly = (expandedChild && !parentOnTracks) || companionWeight || phaseExtra || overlayTrack;
 
         if (factory == null)
         {

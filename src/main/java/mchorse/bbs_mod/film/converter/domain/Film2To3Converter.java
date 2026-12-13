@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.converter.domain.clips.ScreenEffectsConsolidator;
 import mchorse.bbs_mod.film.converter.domain.math.SecondaryRotationMigration;
 import mchorse.bbs_mod.film.converter.domain.model.MigrationContext;
 import mchorse.bbs_mod.film.converter.domain.replays.InterpolationMigration;
+import mchorse.bbs_mod.film.converter.domain.replays.ReplayGroupMigrator;
 import mchorse.bbs_mod.film.converter.domain.replays.ReplayMigrator;
 
 import java.util.List;
@@ -38,6 +39,7 @@ public final class Film2To3Converter
                 context.issue("invalid_entry", "replay");
             }
         }
+        ReplayGroupMigrator.apply(replays);
         result.put("replays", replays);
         if (!result.has("time_spent_active") && result.has("totalTimeWorked"))
         {

@@ -150,7 +150,11 @@ public interface IUIKeyframeGraph
 
         if (value == null)
         {
-            if (segment != null)
+            if (sheet.insertValue != null)
+            {
+                value = sheet.channel.getFactory().copy(sheet.insertValue);
+            }
+            else if (segment != null)
             {
                 value = segment.createInterpolated();
             }

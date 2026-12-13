@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.forms.renderers.mob.MobAnimationClock;
 import mchorse.bbs_mod.forms.renderers.mob.MobFeatureModels;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 
@@ -15,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
@@ -40,6 +42,13 @@ public abstract class LivingEntityRendererMixin
         {
             MobPoseRenderContext.endFeatures();
         }
+    }
+
+    /** A mob form of a replay animates on the clock of its replay, which can run at another speed. */
+    @ModifyReturnValue(method = "getAnimationProgress", at = @At("RETURN"))
+    private float bbs$animationClock(float progress, LivingEntity entity, float transition)
+    {
+        return MobAnimationClock.apply(entity, progress);
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V", ordinal = 0, shift = At.Shift.AFTER))

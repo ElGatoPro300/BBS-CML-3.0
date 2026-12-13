@@ -59,6 +59,29 @@ final class ScenePrimitiveVAO extends BOBJModelVAO
     }
 
     @Override
+    protected void processData(float[] newVertices, float[] newNormals)
+    {
+        /* Imported FBX/glTF scenes often carry centimetre-to-metre root/node scales (e.g. 0.01 or 100);
+         * normalizing deformed normals keeps Iris shader lighting and tangent computation unit-length. */
+        for (int offset = 0; offset + 2 < newNormals.length; offset += 3)
+        {
+            float nx = newNormals[offset];
+            float ny = newNormals[offset + 1];
+            float nz = newNormals[offset + 2];
+            float lenSq = nx * nx + ny * ny + nz * nz;
+
+            if (lenSq > 1E-12F)
+            {
+                float invLen = (float) (1D / Math.sqrt(lenSq));
+
+                newNormals[offset] = nx * invLen;
+                newNormals[offset + 1] = ny * invLen;
+                newNormals[offset + 2] = nz * invLen;
+            }
+        }
+    }
+
+    @Override
     protected boolean supportsPoseReuse()
     {
         return true;

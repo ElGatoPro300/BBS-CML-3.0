@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.ui.limb.ModifierLimbTargetLabels;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
@@ -118,8 +119,8 @@ final class ModifierCompanionSheetBuilder
             }
         }
 
-        appendMasksCompanionSubgroup(group, instanceId, maskChildren, color, layout, scope);
-        appendLimbsCompanionSubgroup(group, instanceId, limbChildren, color, layout, scope);
+        appendMasksCompanionSubgroup(group, instanceId, type.getId().toString(), maskChildren, color, layout, scope);
+        appendLimbsCompanionSubgroup(group, instanceId, type.getId().toString(), limbChildren, color, layout, scope);
         appendBindingsCompanionSubgroup(group, modInstance, maps, color, layout, scope);
     }
 
@@ -212,6 +213,7 @@ final class ModifierCompanionSheetBuilder
     private static void appendMasksCompanionSubgroup(
         ModifierTrackGroup group,
         String instanceId,
+        String typeId,
         List<UIKeyframeSheet> maskChildren,
         int color,
         ValueEditorLayout layout,
@@ -231,7 +233,7 @@ final class ModifierCompanionSheetBuilder
         );
 
         masks.collapsed = companionCollapsed(
-            layout, masks.foldKey(), ModifierCompanionTrackGroup.Kind.MASKS, scope
+            layout, masks.foldKey(), instanceId, typeId, ModifierCompanionTrackGroup.Kind.MASKS, scope
         );
 
         for (UIKeyframeSheet child : maskChildren)
@@ -245,6 +247,7 @@ final class ModifierCompanionSheetBuilder
     private static void appendLimbsCompanionSubgroup(
         ModifierTrackGroup group,
         String instanceId,
+        String typeId,
         List<UIKeyframeSheet> limbChildren,
         int color,
         ValueEditorLayout layout,
@@ -264,7 +267,7 @@ final class ModifierCompanionSheetBuilder
         );
 
         limbs.collapsed = companionCollapsed(
-            layout, limbs.foldKey(), ModifierCompanionTrackGroup.Kind.LIMBS, scope
+            layout, limbs.foldKey(), instanceId, typeId, ModifierCompanionTrackGroup.Kind.LIMBS, scope
         );
 
         for (UIKeyframeSheet child : limbChildren)
@@ -317,7 +320,7 @@ final class ModifierCompanionSheetBuilder
         );
 
         bindings.collapsed = companionCollapsed(
-            layout, bindings.foldKey(), ModifierCompanionTrackGroup.Kind.BINDINGS, scope
+            layout, bindings.foldKey(), instanceId, modInstance.getType().toString(), ModifierCompanionTrackGroup.Kind.BINDINGS, scope
         );
 
         for (UIKeyframeSheet child : bindingChildren)
@@ -331,6 +334,8 @@ final class ModifierCompanionSheetBuilder
     private static boolean companionCollapsed(
         ValueEditorLayout layout,
         String foldKey,
+        String instanceId,
+        String typeId,
         ModifierCompanionTrackGroup.Kind kind,
         ModifierScope scope
     )
@@ -342,7 +347,7 @@ final class ModifierCompanionSheetBuilder
             return defaultCollapsed;
         }
 
-        return layout.isModifierTrackFolded(foldKey, defaultCollapsed);
+        return ModifierFoldRoles.folded(layout, foldKey, instanceId, typeId, defaultCollapsed);
     }
 
     private static Set<String> collectMaskIds(IModifierType type, ModifierKeyframeMaps maps, String prefix)

@@ -361,7 +361,7 @@ public class TextureLayersCheck implements BBSAddonMod
     private static ValueLink tween(Link from, Link to)
     {
         ValueLink value = value(from);
-        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.COLOR_BLEND, false, 1, false, 0, false, 0F, 0F, 0F, false, 0.5F, 0.5F, 0.5F, 0F);
+        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.COLOR_BLEND, false, 1, false, 0, false, 0F, 0F, 0F, false, 0.5F, 0.5F, 0.5F, 0F, 0F, 1F, null, null);
 
         value.putLayer(ValueLink.Layer.REPLAY, "tween", new TextureLayer(null, 255, false, new TextureTransition(from, to, TextureTransition.stepOf(0.5F), style)));
 

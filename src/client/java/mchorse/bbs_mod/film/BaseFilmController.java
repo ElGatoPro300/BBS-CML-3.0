@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
+import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.morphing.Morph;
@@ -55,6 +56,8 @@ public abstract class BaseFilmController
     public int exception = -1;
 
     private final FilmReplayMotionFx motionFx = new FilmReplayMotionFx();
+    private final FilmRopeSounds ropeSounds = new FilmRopeSounds();
+    private final FishingParticlePlayback fishingParticles = new FishingParticlePlayback();
     private final PovParticlePlayback povParticles = new PovParticlePlayback();
 
     /* Rendering helpers */
@@ -100,6 +103,8 @@ public abstract class BaseFilmController
     {
         this.entities.clear();
         this.motionFx.clear();
+        this.ropeSounds.clear();
+        this.fishingParticles.clear();
 
         if (this.film == null)
         {
@@ -158,6 +163,7 @@ public abstract class BaseFilmController
     protected void updateEntities(int ticks)
     {
         FilmEvents.TICK_BEFORE.invoker().onFilmTick(this, ticks);
+        MorphMountSync.assignMountTargets(this.entities, this.film.replays.getList(), ticks);
 
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
@@ -176,7 +182,7 @@ public abstract class BaseFilmController
                 int localTick = replay.getTick(ticks);
 
                 this.feedRealMotion(replay, localTick, entity);
-                this.updateEntityAndForm(entity, localTick);
+                this.updateEntityAndForm(replay, entity, localTick);
                 this.applyReplay(replay, localTick, entity);
 
                 Map<String, Integer> actors = this.getActors();
@@ -230,7 +236,7 @@ public abstract class BaseFilmController
 
                 if (!this.isFirstPersonReplay(replay) && this.shouldEmitReplayMotionFx(entity))
                 {
-                    this.motionFx.emitStubMotionFx(replay, localTick, this.paused);
+                    this.motionFx.emitStubMotionFx(replay, localTick, entity, this.paused);
                 }
 
                 if (this.shouldEmitReplayMotionFx(entity))
@@ -240,7 +246,28 @@ public abstract class BaseFilmController
             }
         }
 
+        /* Every replay is applied: the riders can follow the place their mounts are at now */
+        MorphMountSync.syncMountedState(this.entities, this.film.replays.getList(), ticks);
+        this.playRopeSounds(ticks);
+
         FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
+    }
+
+    /** After every replay is in place: the end of a line can be on any of them. */
+    private void playRopeSounds(int ticks)
+    {
+        List<Replay> replays = this.film.replays.getList();
+
+        for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
+        {
+            Replay replay = CollectionUtils.getSafe(replays, entry.getKey());
+
+            if (replay != null && this.canUpdate(entry.getKey(), replay, entry.getValue(), UpdateMode.UPDATE)
+                && this.shouldEmitReplayMotionFx(entry.getValue()))
+            {
+                this.ropeSounds.play(replay, replay.getTick(ticks), entry.getValue(), this.entities, replays, this.paused);
+            }
+        }
     }
 
     /**
@@ -372,9 +399,12 @@ public abstract class BaseFilmController
         entity.setPrevZ(replay.keyframes.z.interpolate(tick - 2));
     }
 
-    protected void updateEntityAndForm(IEntity entity, int tick)
+    protected void updateEntityAndForm(Replay replay, IEntity entity, int tick)
     {
+        /* The age is the clock of the procedural animations: it follows the timeline, so it is never held */
+        entity.setAge(replay.keyframes.getAge(tick));
         entity.update();
+        replay.keyframes.applyAnimationClock(tick, entity);
 
         if (entity.getForm() != null)
         {
@@ -638,6 +668,11 @@ public abstract class BaseFilmController
         if (pov != null && pov.film() == this.film && pov.hides(replay)
             && !BBSRendering.isIrisShadowPass())
         {
+            if (pov.ropes())
+            {
+                this.renderFirstPersonRopes(context, replay, entity);
+            }
+
             return;
         }
 
@@ -649,6 +684,15 @@ public abstract class BaseFilmController
 
             renderEntity(filmContext);
         }
+    }
+
+    /** The replay whose eyes the film is seen with is not drawn, its ropes are. */
+    protected void renderFirstPersonRopes(WorldRenderContext context, Replay replay, IEntity entity)
+    {
+        float transition = getTransition(entity, context.tickDelta());
+
+        RopeRenderer.renderFirstPerson(this.film.replays.getList(), this.entities, replay, entity,
+            replay.getTick(this.getTick()) + transition, context.camera(), transition);
     }
 
     protected FilmControllerContext getFilmControllerContext(WorldRenderContext context, Replay replay, IEntity entity)
@@ -664,12 +708,14 @@ public abstract class BaseFilmController
     public void shutdown()
     {
         this.povParticles.clear();
+        this.fishingParticles.clear();
         FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
     }
 
     public void renderPovParticles(LightmapTextureManager lightmap, Camera camera, float transition)
     {
         this.povParticles.render(this, lightmap, camera, transition);
+        this.fishingParticles.render(this, lightmap, camera, transition);
     }
 
     public static enum UpdateMode

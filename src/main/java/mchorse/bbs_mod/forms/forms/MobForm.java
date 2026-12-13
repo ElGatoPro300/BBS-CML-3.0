@@ -18,6 +18,9 @@ public class MobForm extends Form implements IPosedForm
 
     public final ValueLink texture = new ValueLink("texture", null);
     public final ValueBoolean slim = new ValueBoolean("slim", false);
+    /** Whose skin a captured player wears (empty: the stock skin of the arm model). */
+    public final ValueString playerName = new ValueString("playerName", "");
+    public final ValueString playerUuid = new ValueString("playerUuid", "");
 
     public final ValuePose pose = new ValuePose("pose", new Pose());
     public final ValuePose poseOverlay = new ValuePose("pose_overlay", new Pose());
@@ -42,6 +45,10 @@ public class MobForm extends Form implements IPosedForm
     public final ValueBoolean mobOnFire = new ValueBoolean("mob_on_fire", false);
     public final ValueFloat mobFrozen = new ValueFloat("mob_frozen", 0F, 0F, 1F);
     public final ValueBoolean mobHurt = new ValueBoolean("mob_hurt", false);
+    /** The aggressive stance of a mob that has a target (a zombie holds its arms up); the capture records it. */
+    public final ValueBoolean mobAggressive = new ValueBoolean("mob_aggressive", false);
+    /** How far the death animation of the mob has gone, in ticks (0 is alive, 20 is lying down); the capture records it. */
+    public final ValueFloat mobDeathTime = new ValueFloat("mob_death_time", 0F, 0F, 20F);
     public final ValueBoolean mobSneaking = new ValueBoolean("mob_sneaking", false);
     public final ValueFloat mobSwimming = new ValueFloat("mob_swimming", 0F, 0F, 1F);
     public final ValueBoolean mobCharged = new ValueBoolean("mob_charged", false);
@@ -57,6 +64,8 @@ public class MobForm extends Form implements IPosedForm
     public MobForm()
     {
         this.slim.invisible();
+        this.playerName.invisible();
+        this.playerUuid.invisible();
 
         this.add(this.mobID);
         this.add(this.mobNBT);
@@ -67,6 +76,8 @@ public class MobForm extends Form implements IPosedForm
         this.add(this.pbrSpecularIntensity);
         this.add(this.texture);
         this.add(this.slim);
+        this.add(this.playerName);
+        this.add(this.playerUuid);
         this.add(this.mobAnimationEnabled);
         this.add(this.mobWalkPosition);
         this.add(this.mobWalkStrength);
@@ -81,6 +92,8 @@ public class MobForm extends Form implements IPosedForm
         this.add(this.mobOnFire);
         this.add(this.mobFrozen);
         this.add(this.mobHurt);
+        this.add(this.mobAggressive);
+        this.add(this.mobDeathTime);
         this.add(this.mobSneaking);
         this.add(this.mobSwimming);
         this.add(this.mobCharged);

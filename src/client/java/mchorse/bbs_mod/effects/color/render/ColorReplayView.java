@@ -45,6 +45,12 @@ public final class ColorReplayView
         }
     }
 
+    /** The replays of the film being drawn, or {@code null} outside a film. */
+    public static Source current()
+    {
+        return source;
+    }
+
     /**
      * @return the draw wrapped to run with the replays that are in view now: a draw kept for later (a soft form, a draw after the pack
      *         composed the frame) runs outside the scope of the film, so it must bring them along

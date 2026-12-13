@@ -6,6 +6,7 @@ import mchorse.bbs_mod.api.client.events.FormRenderEvents;
 import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.collab.locks.AssetLockUi;
 import mchorse.bbs_mod.collab.sync.OversizedRowPainter;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
@@ -32,6 +34,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.FramebufferFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ItemFormRenderer;
 import mchorse.bbs_mod.forms.renderers.LabelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.LightFormRenderer;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ParticleFormRenderer;
@@ -39,6 +42,7 @@ import mchorse.bbs_mod.forms.renderers.StructureFormRenderer;
 import mchorse.bbs_mod.forms.renderers.TrailFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VanillaParticleFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VideoFormRenderer;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
@@ -47,11 +51,15 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.chunk.BlockBufferBuilderStorage;
 import net.minecraft.client.render.model.ModelLoader;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Util;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
@@ -59,11 +67,18 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.Stack;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class FormUtilsClient
 {
+    private static final Logger LOGGER = LoggerFactory.getLogger(FormUtilsClient.class);
+
+    /* Form classes already reported as having no renderer, so the log gets one line per class, not one per frame */
+    private static final Set<Class<?>> MISSING_RENDERER_REPORTED = ConcurrentHashMap.newKeySet();
+
     private static Map<Class, IFormRendererFactory> map = new HashMap<>();
     private static CustomVertexConsumerProvider customVertexConsumerProvider;
     private static Stack<Form> currentForm = new Stack<>();
@@ -111,6 +126,7 @@ public class FormUtilsClient
         register(TrailForm.class, TrailFormRenderer::new);
         register(FramebufferForm.class, FramebufferFormRenderer::new);
         register(FluidForm.class, FluidFormRenderer::new);
+        register(LightForm.class, LightFormRenderer::new);
     }
 
     private static void assignBufferBuilder(Object2ObjectLinkedOpenHashMap<RenderLayer, BufferBuilder> builderStorage, RenderLayer layer)
@@ -166,7 +182,56 @@ public class FormUtilsClient
             return formRenderer;
         }
 
+        reportMissingRenderer(form);
+
         return null;
+    }
+
+    /**
+     * Collects the matrices of a form, or an empty cache when the form has no renderer.
+     * A form without a renderer usually belongs to an addon that failed to load or to register it.
+     */
+    public static MatrixCache collectMatrices(Form form, IEntity entity, float transition)
+    {
+        return collectMatrices(form, entity, transition, false);
+    }
+
+    /** @param framebufferContentRaw see {@link MatrixCache#framebufferContentRaw} */
+    public static MatrixCache collectMatrices(Form form, IEntity entity, float transition, boolean framebufferContentRaw)
+    {
+        FormRenderer renderer = getRenderer(form);
+
+        return renderer == null ? new MatrixCache().framebufferContentRaw(framebufferContentRaw) : renderer.collectMatrices(entity, transition, framebufferContentRaw);
+    }
+
+    /** Collects the matrices of a body part form into the shared cache; a form without a renderer adds none */
+    public static void collectMatrices(Form form, IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
+    {
+        FormRenderer renderer = getRenderer(form);
+
+        if (renderer != null)
+        {
+            renderer.collectMatrices(entity, stack, matrices, prefix, transition);
+        }
+    }
+
+    /** Applies the group pose of the modifiers below a Trail; a form without a renderer has none */
+    public static void applyGroupPose(Form form, MatrixStack stack)
+    {
+        FormRenderer renderer = getRenderer(form);
+
+        if (renderer != null)
+        {
+            renderer.applyGroupPose(stack);
+        }
+    }
+
+    private static void reportMissingRenderer(Form form)
+    {
+        if (MISSING_RENDERER_REPORTED.add(form.getClass()))
+        {
+            LOGGER.warn("No form renderer is registered for {} (form id '{}'). It will not be drawn and its editors may be unavailable. The addon that provides it probably failed to load or to register its renderer; check the log for \"Failed to initialize BBS addon\".", form.getClass().getName(), form.getFormId());
+        }
     }
 
     public static void renderUI(Form form, UIContext context, int x1, int y1, int x2, int y2)
@@ -193,6 +258,24 @@ public class FormUtilsClient
 
         OversizedRowPainter.paintFormCell(form, context, x1, y1, x2, y2);
         AssetLockUi.renderFormCellOverlay(form, context, x1, y1, x2, y2);
+    }
+
+    /**
+     * Renders a saved user-category form card using the GPU + persistent PNG preview cache when
+     * idle, and switches to live 3D rendering while hovered so poses/rotations stay interactive.
+     */
+    public static void renderUICached(Form form, UIContext context, int x1, int y1, int x2, int y2, boolean hovered)
+    {
+        if (!hovered && (BBSSettings.formPreviewCache == null || BBSSettings.formPreviewCache.get()))
+        {
+            BBSModClient.getTextures().getModelPreviews().render(form, context, x1, y1, x2, y2);
+            OversizedRowPainter.paintFormCell(form, context, x1, y1, x2, y2);
+            AssetLockUi.renderFormCellOverlay(form, context, x1, y1, x2, y2);
+
+            return;
+        }
+
+        renderUI(form, context, x1, y1, x2, y2);
     }
 
     /** The preview of a form with no cards of its name or its hotkey on top. */

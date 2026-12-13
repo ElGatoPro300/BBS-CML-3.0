@@ -18,6 +18,7 @@ public final class FbxSceneReader
     private final FbxConnections graph;
     private final SceneResources resources;
     private final float units;
+    private final double defaultEmissiveFactor;
     private final List<ModelScene.Node> nodes = new ArrayList<>();
     private final Map<Long, Integer> nodeIndices = new LinkedHashMap<>();
     private final Map<Long, Integer> materialIndices = new LinkedHashMap<>();
@@ -29,10 +30,36 @@ public final class FbxSceneReader
         return new FbxSceneReader(document, resources).read();
     }
 
+    private static double defaultMaterialScalar(FbxDocument.Node document, String property, double fallback)
+    {
+        for (FbxDocument.Node type : document.child("Definitions").children())
+        {
+            if (type.name().equals("ObjectType") && type.text(0).equals("Material"))
+            {
+                for (FbxDocument.Node child : type.children())
+                {
+                    if (child.name().equals("PropertyTemplate"))
+                    {
+                        for (FbxDocument.Node entry : child.child("Properties70").children())
+                        {
+                            if (entry.text(0).equals(property) && entry.properties().size() > 4)
+                            {
+                                return ((Number) entry.properties().get(4)).doubleValue();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return fallback;
+    }
+
     private FbxSceneReader(FbxDocument.Node document, SceneResources resources)
     {
         this.graph = new FbxConnections(document);
         this.resources = resources;
+        this.defaultEmissiveFactor = defaultMaterialScalar(document, "EmissiveFactor", 1D);
         FbxDocument.Node settings = document.child("GlobalSettings");
         this.units = (float) FbxTransforms.scalar(settings, "UnitScaleFactor", 1D) / 100F;
         int up = (int) FbxTransforms.scalar(settings, "UpAxis", 1D);
@@ -46,7 +73,17 @@ public final class FbxSceneReader
         basis[up * 4 + 1] = upSign;
         basis[forward * 4 + 2] = -forwardSign;
         basis[15] = 1F;
-        this.nodes.add(new ModelScene.Node("scene_root", -1, new Matrix4f().set(basis), new float[0]));
+        Matrix4f root = new Matrix4f().set(basis);
+
+        /* Keep a proper right-handed rotation (det > 0): a reflection flips triangle winding to CW,
+         * making Iris shader packs treat exterior faces as back-facing and invert lighting normals. */
+        if (root.determinant3x3() < 0F)
+        {
+            basis[right * 4] = -rightSign;
+            root.set(basis);
+        }
+
+        this.nodes.add(new ModelScene.Node("scene_root", -1, root, new float[0]));
     }
 
     private ModelScene read() throws IOException
@@ -118,7 +155,7 @@ public final class FbxSceneReader
     private List<ModelScene.Material> materials() throws IOException
     {
         List<ModelScene.Material> materials = new ArrayList<>();
-        FbxMaterialReader reader = new FbxMaterialReader(this.graph, this.resources);
+        FbxMaterialReader reader = new FbxMaterialReader(this.graph, this.resources, this.defaultEmissiveFactor);
         for (long id : this.materialIndices.keySet()) materials.add(reader.read(id));
         return materials;
     }

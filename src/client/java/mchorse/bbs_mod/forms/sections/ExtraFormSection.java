@@ -11,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
@@ -87,6 +88,7 @@ public class ExtraFormSection extends FormSection
         extra.addForm(trail);
         extra.addForm(framebuffer);
         extra.addForm(fluid);
+        extra.addForm(new LightForm());
 
         for (Supplier<Form> factory : FormCategories.getExtraForms())
         {

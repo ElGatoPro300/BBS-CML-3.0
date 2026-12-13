@@ -56,6 +56,7 @@ public abstract class UIKeyframeFactory <T> extends UIElement
     public static void setup()
     {
         register(KeyframeFactories.ANCHOR, UIAnchorKeyframeFactory::new);
+        register(KeyframeFactories.MOUNT_LINK, UIMountLinkKeyframeFactory::new);
         register(KeyframeFactories.BOOLEAN, UIBooleanKeyframeFactory::new);
         register(KeyframeFactories.COLOR, UIColorKeyframeFactory::new);
         register(KeyframeFactories.FLOAT, UIFloatKeyframeFactory::new);

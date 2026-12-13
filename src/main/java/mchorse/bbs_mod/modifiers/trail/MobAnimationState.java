@@ -41,6 +41,14 @@ public record MobAnimationState(
         );
     }
 
+    /** The same state with its animations at another age, as the clock of a replay with its own speed has them. */
+    public MobAnimationState withAge(float other)
+    {
+        return new MobAnimationState(
+            this.limbPos, this.limbSpeed, this.handSwing, other, this.headYaw, this.pitch, this.sneaking, this.pose, this.offsets
+        );
+    }
+
     /** The whole ticks of the age: what the entity holds. */
     public int wholeAge()
     {

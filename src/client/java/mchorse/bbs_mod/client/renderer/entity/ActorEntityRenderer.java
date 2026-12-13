@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.client.renderer.entity;
 
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
+import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.ActorReplayPresentation;
+import mchorse.bbs_mod.film.FilmReplayPlaces;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
@@ -60,7 +62,19 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
         {
             /* Iris may enter entity rendering with depth testing disabled; immediate meshes need it to write shadows. */
             RenderSystem.enableDepthTest();
-            this.renderActor(livingEntity, yaw, tickDelta, matrices, vertexConsumers, light);
+            FilmReplayPlaces places = FilmReplayPlaces.ofActor(livingEntity.getId(), tickDelta);
+
+            if (places == null)
+            {
+                this.renderActor(livingEntity, yaw, tickDelta, matrices, vertexConsumers, light);
+            }
+            else
+            {
+                /* What follows a replay of the film (a rope, a color mask) finds it from an actor too */
+                int packed = light;
+
+                ColorReplayView.during(places, () -> this.renderActor(livingEntity, yaw, tickDelta, matrices, vertexConsumers, packed));
+            }
         }
         finally
         {

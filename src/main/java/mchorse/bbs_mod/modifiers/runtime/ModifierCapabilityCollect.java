@@ -12,9 +12,11 @@ import mchorse.bbs_mod.modifiers.effects.IGlintModifier;
 import mchorse.bbs_mod.modifiers.effects.IMaterialModifier;
 import mchorse.bbs_mod.modifiers.effects.IOutlineGeometryModifier;
 import mchorse.bbs_mod.modifiers.effects.IOutlineModifier;
+import mchorse.bbs_mod.modifiers.effects.IRopeModifier;
 import mchorse.bbs_mod.modifiers.effects.MaterialTarget;
 import mchorse.bbs_mod.modifiers.effects.OutlineGeometryTarget;
 import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
+import mchorse.bbs_mod.modifiers.effects.RopeTarget;
 import mchorse.bbs_mod.modifiers.glint.GlintClock;
 import mchorse.bbs_mod.modifiers.glint.GlintTable;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -24,6 +26,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.modifiers.outlinegeometry.OutlineGeometryTable;
+import mchorse.bbs_mod.modifiers.rope.RopeTable;
 
 /**
  * Collects in one walk ({@link ModifierStackWalk#walkMask}) what the colour, glint, material, Visual outline and Geometry outline
@@ -37,6 +40,7 @@ public final class ModifierCapabilityCollect
     private static final int MATERIAL = 1 << 2;
     private static final int OUTLINE = 1 << 3;
     private static final int OUTLINE_GEOMETRY = 1 << 4;
+    private static final int ROPE = 1 << 5;
 
     private ModifierCapabilityCollect()
     {}
@@ -103,6 +107,7 @@ public final class ModifierCapabilityCollect
         MaterialTable material = new MaterialTable();
         OutlineTable outline = new OutlineTable();
         OutlineGeometryTable outlineGeometry = new OutlineGeometryTable();
+        RopeTable rope = new RopeTable();
         float reference = Float.isNaN(realTick) ? tick : realTick;
 
         int reached = ModifierStackWalk.walkMask(form, context, maps, tick, contextModifiers, ModifierCapabilityCollect::bits, (modifier, prefix, env) ->
@@ -140,6 +145,11 @@ public final class ModifierCapabilityCollect
             {
                 outlineGeometryModifier.contributeOutlineGeometry(new OutlineGeometryTarget(form, outlineGeometry, prefix), env);
             }
+
+            if (modifier instanceof IRopeModifier ropeModifier)
+            {
+                ropeModifier.contributeRope(new RopeTarget(form, rope, prefix), env);
+            }
         });
 
         ModifierCapabilityTables tables = reached == 0 ? ModifierCapabilityTables.NONE : new ModifierCapabilityTables(
@@ -147,7 +157,8 @@ public final class ModifierCapabilityCollect
             (reached & GLINT) != 0 && !glint.isEmpty() ? glint : null,
             (reached & MATERIAL) != 0 && !material.isEmpty() ? material : null,
             (reached & OUTLINE) != 0 && !outline.isEmpty() ? outline : null,
-            (reached & OUTLINE_GEOMETRY) != 0 && !outlineGeometry.isEmpty() ? outlineGeometry : null
+            (reached & OUTLINE_GEOMETRY) != 0 && !outlineGeometry.isEmpty() ? outlineGeometry : null,
+            (reached & ROPE) != 0 && !rope.isEmpty() ? rope : null
         );
 
         ModifierProfiler.end(ModifierProfiler.Section.CAPABILITY_WALK, start);
@@ -183,6 +194,11 @@ public final class ModifierCapabilityCollect
         if (modifier instanceof IOutlineGeometryModifier)
         {
             bits |= OUTLINE_GEOMETRY;
+        }
+
+        if (modifier instanceof IRopeModifier)
+        {
+            bits |= ROPE;
         }
 
         return bits;

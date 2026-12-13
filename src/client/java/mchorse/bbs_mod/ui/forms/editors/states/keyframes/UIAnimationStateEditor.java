@@ -834,7 +834,7 @@ public class UIAnimationStateEditor extends UIElement
         }
 
         Form root = FormUtils.getRoot(this.editor.form);
-        MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(this.editor.renderer.getTargetEntity(), transition);
+        MatrixCache map = FormUtilsClient.collectMatrices(root, this.editor.renderer.getTargetEntity(), transition);
         MatrixCacheEntry entry = map.get(bone.a);
 
         if (entry == null)

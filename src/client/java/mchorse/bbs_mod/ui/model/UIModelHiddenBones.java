@@ -22,9 +22,9 @@ final class UIModelHiddenBones
 {
     private static final int HEIGHT = 160;
 
-    private final UIModelSettingsPanel panel;
+    private final IModelSettingsHost panel;
 
-    UIModelHiddenBones(UIModelSettingsPanel panel)
+    UIModelHiddenBones(IModelSettingsHost panel)
     {
         this.panel = panel;
     }

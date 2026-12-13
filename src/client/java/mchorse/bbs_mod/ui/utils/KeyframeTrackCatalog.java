@@ -44,7 +44,7 @@ public final class KeyframeTrackCatalog
         Map.entry("mobnbt", Family.APPEARANCE), Map.entry("renderfluid", Family.APPEARANCE),
         Map.entry("billboard", Family.TRANSFORMS), Map.entry("scale", Family.TRANSFORMS),
         Map.entry("anchor", Family.TRANSFORMS), Map.entry("wind", Family.ANIMATION),
-        Map.entry("actions", Family.ANIMATION), Map.entry("effect", Family.PARTICLES),
+        Map.entry("actions", Family.ANIMATION), Map.entry("ageoffset", Family.ANIMATION), Map.entry("animationspeed", Family.ANIMATION), Map.entry("effect", Family.PARTICLES),
         Map.entry("settings", Family.PARTICLES), Map.entry("count", Family.PARTICLES),
         Map.entry("frequency", Family.PARTICLES), Map.entry("max", Family.PARTICLES),
         Map.entry("length", Family.PARTICLES), Map.entry("local", Family.PARTICLES),

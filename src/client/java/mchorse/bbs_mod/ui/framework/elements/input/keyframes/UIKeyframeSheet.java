@@ -26,6 +26,8 @@ public class UIKeyframeSheet extends UIKeyframeElement
     public final boolean isBoneTrack;
     /** Where the track hangs in a tree of bones (the tracks of a Pose Overlay), or {@code null} when it is in no tree */
     public TreeGuides.Meta boneMeta;
+    /** The value a keyframe inserted by hand takes, whatever its neighbours hold, or {@code null} for the usual one */
+    public Object insertValue;
 
     public UIKeyframeSheet(int color, boolean separator, KeyframeChannel channel, BaseValueBasic property)
     {

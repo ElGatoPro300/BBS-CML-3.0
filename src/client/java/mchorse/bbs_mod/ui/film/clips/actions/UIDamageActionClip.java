@@ -17,12 +17,19 @@ public class UIDamageActionClip extends UIActionClip<DamageActionClip>
     }
 
     @Override
+    protected boolean hurts()
+    {
+        return true;
+    }
+
+    @Override
     protected void registerUI()
     {
         super.registerUI();
 
         this.damage = new UITrackpad((v) -> this.editor.editMultiple(this.clip.damage, (damage) -> damage.set(v.floatValue())));
         this.damage.limit(0F);
+        this.capturedSounds.tooltip(UIKeys.ACTIONS_MUTE_DAMAGE_SOUND_TOOLTIP);
     }
 
     @Override
@@ -30,7 +37,7 @@ public class UIDamageActionClip extends UIActionClip<DamageActionClip>
     {
         super.registerPanels();
 
-        this.damageSection = new UISection(UIKeys.ACTIONS_ATTACK_DAMAGE, this.damage);
+        this.damageSection = new UISection(UIKeys.ACTIONS_ATTACK_DAMAGE, this.damage, this.capturedSounds);
         this.panels.add(this.damageSection);
     }
 
