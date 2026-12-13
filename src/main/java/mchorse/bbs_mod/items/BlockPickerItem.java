@@ -84,7 +84,17 @@ public class BlockPickerItem extends HoeItem
             return ActionResult.PASS;
         }
 
+        float hardness = source.getHardness(world, pos);
+
         modelBlock.getProperties().setForm(form);
+        modelBlock.getProperties().setHitbox(true);
+
+        /* Unbreakable blocks report a negative hardness, which the property cannot hold */
+        if (hardness >= 0F)
+        {
+            modelBlock.getProperties().setHardness(hardness);
+        }
+
         modelBlock.markDirty();
         world.updateListeners(pos, state, state, 3);
 

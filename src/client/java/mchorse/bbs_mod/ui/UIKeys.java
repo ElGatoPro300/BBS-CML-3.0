@@ -1083,6 +1083,11 @@ public class UIKeys
     public static final IKey FORMS_CATEGORIES_RECENT = L10n.lang("bbs.ui.forms.categories.recent");
     public static final IKey MODEL_BLOCKS_CHROMA_SKY = L10n.lang("bbs.ui.model_blocks.chroma_sky");
     public static final IKey MODEL_BLOCKS_CHROMA_SKY_TOOLTIP = L10n.lang("bbs.ui.model_blocks.chroma_sky-tooltip");
+    public static final IKey MODEL_BLOCKS_HITBOX = L10n.lang("bbs.ui.model_blocks.hitbox");
+    public static final IKey MODEL_BLOCKS_LOCAL_LIGHTING = L10n.lang("bbs.ui.model_blocks.local_lighting");
+    public static final IKey MODEL_BLOCKS_LOCAL_LIGHTING_TOOLTIP = L10n.lang("bbs.ui.model_blocks.local_lighting-tooltip");
+    public static final IKey MODEL_BLOCKS_LIGHT_LEVEL = L10n.lang("bbs.ui.model_blocks.light_level");
+    public static final IKey MODEL_BLOCKS_HARDNESS = L10n.lang("bbs.ui.model_blocks.hardness");
     public static final IKey SCENE_REPLAYS_CONTEXT_MORE_OPTIONS = L10n.lang("bbs.ui.scene.replays.context.more_options");
     public static final IKey CONFIG_GENERAL_COMPACTED_OPTIONS_DEFAULT = L10n.lang("bbs.config.replays.compacted_options.default");
     public static final IKey CONFIG_GENERAL_COMPACTED_OPTIONS_SEPARATED = L10n.lang("bbs.config.replays.compacted_options.separated");

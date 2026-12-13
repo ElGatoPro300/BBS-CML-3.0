@@ -2,6 +2,7 @@ package mchorse.bbs_mod.blocks.entities;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
+import mchorse.bbs_mod.blocks.ModelBlock;
 import mchorse.bbs_mod.collab.behaviors.BehaviorLogManager;
 import mchorse.bbs_mod.collab.behaviors.BehaviorType;
 import mchorse.bbs_mod.collab.behaviors.ModelBlockTracker;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
@@ -39,6 +41,7 @@ public class ModelBlockEntity extends BlockEntity
 
     private float lastYaw = Float.NaN;
     private float currentYaw = Float.NaN;
+    private int lastLightLevel = -1;
 
     public ModelBlockEntity(BlockPos pos, BlockState state)
     {
@@ -114,6 +117,30 @@ public class ModelBlockEntity extends BlockEntity
         this.entity.setWorld(world);
         this.properties.update(this.entity);
         ModelBlockSolidCollisions.updateRegistration(this);
+    }
+
+    /** Keeps the light of the block state in step with the properties and the form (a block form that emits light wins). */
+    public void tickServer(World world, BlockPos pos, BlockState state)
+    {
+        int target = this.properties.getLightLevel();
+
+        if (this.properties.getForm() instanceof BlockForm blockForm && blockForm.emitLight.get())
+        {
+            BlockState formState = blockForm.blockState.get();
+
+            if (formState != null && formState.getLuminance() > 0)
+            {
+                target = Math.min(formState.getLuminance(), blockForm.lightIntensity.get());
+            }
+        }
+
+        target = Math.max(0, Math.min(15, target));
+
+        if (target != this.lastLightLevel && state.contains(ModelBlock.LIGHT_LEVEL))
+        {
+            this.lastLightLevel = target;
+            world.setBlockState(pos, state.with(ModelBlock.LIGHT_LEVEL, target), Block.NOTIFY_LISTENERS);
+        }
     }
 
     @Nullable

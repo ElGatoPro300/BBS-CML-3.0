@@ -298,10 +298,10 @@ public class BBSMod implements ModInitializer
     public static final Block MODEL_BLOCK = new ModelBlock(FabricBlockSettings.create()
         .noBlockBreakParticles()
         .dropsNothing()
-        .noCollision()
         .nonOpaque()
         .notSolid()
-        .strength(0F));
+        .strength(0F)
+        .luminance((state) -> state.get(ModelBlock.LIGHT_LEVEL)));
     public static final Block CHROMA_RED_BLOCK = createChromaBlock();
     public static final Block CHROMA_GREEN_BLOCK = createChromaBlock();
     public static final Block CHROMA_BLUE_BLOCK = createChromaBlock();

@@ -192,23 +192,23 @@ flowchart TB
 | 🟨 | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Recorded launches, item state and projectile data expanded in `747fa9b`; full legacy attack parity still requires comparison |
 | ✅ | 3.0-only extras to keep | `SpawnEntity`, `Sound`, `ItemPickup`, `InteractEntity` | Keep |
 
-### 🔳 Block F — Model block editor parity
+### 🟨 Block F — Model block editor parity
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
 | ✅ | Select / edit form + world transform + gizmo | `UIModelBlockPanel` | Present |
 | ✅ | Undo / redo for properties | 2.2 capture / 3.0 `ModelBlockUndoHandler` | Present |
-| 🔳 | Hitbox toggle | `ModelProperties.hitbox` | Missing |
+| ✅ | Hitbox toggle | `ModelProperties.hitbox` | Ported: model block property `hitbox` (toggle in the panel, undo). With it on, the block collides: solid structure voxels, else the form hitbox box, else the full cube; with it off the block has no collision. The block picker turns it on. In-game verification pending |
 | ✅ | Chroma sky | `chromaSky` | Ported: model block property `chroma_sky` (saved with the block, toggle in the model block panel with undo); the block is still drawn while chroma sky hides the terrain. In-game verification pending |
-| 🔳 | Local lighting + light level | `localLighting`, `lightLevel` | Missing |
-| 🔳 | Hardness | `hardness` | Missing |
+| ✅ | Local lighting + light level | `localLighting`, `lightLevel` | Ported: `local_lighting` (on by default) picks where the form samples world light; `light_level` (0-15) is the `light_level` block state that makes the block emit light, kept in step by a server tick, and a block form that emits light overrides it. In-game verification pending |
+| ✅ | Hardness | `hardness` | Ported: property 0-50 with a panel slider; like 2.2 it is stored only (the block picker copies it from the replaced block) |
 | ✅ | Equipment: main/off hand + armor slots | item stacks on properties | Present (`ModelProperties` equipment, editor "Equipment" section; not yet verified in game) — see [armor-heads-iris-port-blueprint.md](../architecture/armor-heads-iris-port-blueprint.md) |
 | 🟨 | Item transform editor menu (FP / TP / inventory) | `UIModelBlockEditorMenu` | Present; parity pass |
 | 🟨 | G / S / R viewport hotkeys | transform gesture | Wired recently; verify |
-| 🔳 | Model-block panel layout preference | `modelBlockPanelLayout` | Missing |
+| ✅ | Model-block panel layout preference | `modelBlockPanelLayout` | Adapted to the 3.0 sidebar: the sidebar width and the outliner/inspector split are saved in the hidden `panel_layout` setting. The floating dock cards of 2.2 do not exist in 3.0 |
 | ✅ | Model-block categories panel toggle | `modelBlockCategoriesPanelEnabled` | The setting is in (`categories_panel_enabled`, model blocks settings, off by default) and it shows the bone categories of the pose editor (see the bone categories manager row of Block **M**) |
-| 🔳 | Model-block animation-state distance | `modelBlockAnimationStateDistance` | Missing |
-| 🔳 | Model-block camera helpers | `ui/model_blocks/camera/*` | Confirm vs 3.0 |
+| ✅ | Model-block animation-state distance | `modelBlockAnimationStateDistance` | Ported: setting `model_blocks.distance` (64 blocks by default) used by `/bbs model_block play_state` (3.0 had a fixed 8 blocks) |
+| ✅ | Model-block camera helpers | `ui/model_blocks/camera/*` | Confirmed: `ImmersiveModelBlockCameraController` is the only 2.2 helper and 3.0 has it, rewired to the renderer |
 
 ### ✅ Block G — Integrations & services
 
@@ -493,7 +493,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | ✅ | Global assets path / enable | `globalAssetsEnabled`, `globalAssetsPath` | Covered by the shared library, with a different design on purpose: `storage.library.path` (`StorageConnection`, instance-local `storage.json`) picks one root and `LibraryPaths` derives its `assets()` and `settings()` from it, with a manifest, atomic locking and per-value local overrides (`PreferenceStore`) — [shared-library-plan.md](shared-library-plan.md), verified in the client there. Not ported on purpose: 2.2's two settings (a second mechanism for the same job, with the save / load patches that kept the flag alive), the live switch without restart (the plan rules out live library switching), the silent fallback to local on a bad root (3.0 aborts the connection on purpose) and the auto-detection of a `bbs/` folder |
 | 🟨 | UI font / font size / link UI scale | `uiFont`, `uiFontSize`, `linkUiScaleToGame` | Font and size ported on top of the 3.0 font manager (`appearance.ui_font`, `appearance.ui_font_size`): the whole UI is drawn with the font picked in the settings (button that opens the existing font picker: fonts folder or built-in ones; empty = the game's font), and external fonts are rasterized at the chosen size (`BBSFontManager.getTextRenderer(id, scale)`, used by `Batcher2D.getDefaultTextRenderer`). Limits: the size does not apply to the game's own font nor to built-in fonts, and 2.2's RTL shaping (`RtlFontManager`, Arabic) is not part of it. Not ported: `link_ui_scale_to_game` and the independent BBS GUI scale (`BbsGuiScale`): 3.0 sets the game's GUI scale while the screen is open and restores it on close (`UIScreenScale`), which is 2.2's linked mode; the independent scale would change the framebuffer and mouse coordinates of the whole UI; in-game verification pending |
 | 🔳 | Presets grid prefs | `presetsGrid*` | Missing (see Block M) |
-| 🔳 | Model-block panel layout / categories / animation distance | `modelBlockPanelLayout`, `modelBlockCategoriesPanelEnabled`, `modelBlockAnimationStateDistance` | Missing (see Block F) |
+| ✅ | Model-block panel layout / categories / animation distance | `modelBlockPanelLayout`, `modelBlockCategoriesPanelEnabled`, `modelBlockAnimationStateDistance` | Ported (see Block F) |
 | ✅ | Structure picker reach prefs | `structurePickerReach*` | See Block **A** |
 | ✅ | Block picker default mode | `blockPickerDefaultMode` | See Block **A** |
 | ✅ | Discord presence settings | `discordPresence`, `discordApplicationId` | See Block **G**: both settings are in, `discord_presence` off by default |

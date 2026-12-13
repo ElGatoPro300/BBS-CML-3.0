@@ -127,6 +127,8 @@ public class BBSSettings {
     public static ValueBoneMarks poseBoneMarks;
     public static ValueBoolean poseBonesFilterMarked;
     public static ValueBoolean modelBlockCategoriesPanelEnabled;
+    public static ValueFloat modelBlockAnimationStateDistance;
+    public static ValueString modelBlockPanelLayout;
     public static ValueBoolean discordPresence;
     public static ValueString discordApplicationId;
     public static ValueBoolean discordShowFilmName;
@@ -1052,6 +1054,9 @@ public class BBSSettings {
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
 		clickModelBlocks = builder.getBoolean("click", true);
 		modelBlockCategoriesPanelEnabled = builder.getBoolean("categories_panel_enabled", false);
+		modelBlockAnimationStateDistance = builder.getFloat("distance", 64F, 1F, 512F);
+		modelBlockPanelLayout = builder.getString("panel_layout", "");
+		modelBlockPanelLayout.invisible();
 
 		builder.category("entity_selectors");
 		entitySelectorsPropertyWhitelist = builder.getString("whitelist", "CustomName,Name");

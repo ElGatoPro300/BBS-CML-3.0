@@ -323,6 +323,12 @@ final class BBSRenderingWorldPass
             return LightmapTextureManager.MAX_LIGHT_COORDINATE;
         }
 
+        /* Without local lighting the light is the one of the block, however far the form is moved */
+        if (!entity.getProperties().isLocalLighting())
+        {
+            return WorldRenderer.getLightmapCoordinates(entity.getWorld(), entity.getPos());
+        }
+
         Transform transform = entity.getProperties().getTransform();
         BlockPos pos = entity.getPos().add((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z);
 

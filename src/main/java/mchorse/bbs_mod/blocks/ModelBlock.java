@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.events.ModelBlockPickCallback;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.collab.locks.AssetLockManager;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.network.ServerNetwork;
 
@@ -27,6 +28,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
+import net.minecraft.state.property.IntProperty;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.ItemScatterer;
@@ -43,6 +45,8 @@ import org.jetbrains.annotations.Nullable;
 
 public class ModelBlock extends Block implements BlockEntityProvider, Waterloggable
 {
+    public static final IntProperty LIGHT_LEVEL = IntProperty.of("light_level", 0, 15);
+
     public static <E extends BlockEntity, A extends BlockEntity> BlockEntityTicker<A> validateTicker(BlockEntityType<A> givenType, BlockEntityType<E> expectedType, BlockEntityTicker<? super E> ticker)
     {
         return expectedType == givenType ? (BlockEntityTicker<A>) ticker : null;
@@ -53,13 +57,14 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         super(settings);
 
         this.setDefaultState(getDefaultState()
-            .with(Properties.WATERLOGGED, false));
+            .with(Properties.WATERLOGGED, false)
+            .with(LIGHT_LEVEL, 0));
     }
 
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder)
     {
-        builder.add(Properties.WATERLOGGED);
+        builder.add(Properties.WATERLOGGED, LIGHT_LEVEL);
     }
 
     @Nullable
@@ -102,20 +107,43 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     {
         try
         {
-            if (world instanceof World w)
+            if (world instanceof World w && w.getBlockEntity(pos) instanceof ModelBlockEntity model && model.getProperties().isHitbox())
             {
-                BlockEntity be = w.getBlockEntity(pos);
-
-                if (be instanceof ModelBlockEntity model && ModelBlockSolidCollisions.hasSolidFormHitbox(model))
-                {
-                    return VoxelShapes.empty();
-                }
+                return this.getHitboxShape(model);
             }
         }
         catch (Exception ignored)
         {}
 
-        return super.getCollisionShape(state, world, pos, context);
+        return VoxelShapes.empty();
+    }
+
+    /** The shape of a block with the hitbox on: the solid voxels are injected elsewhere, otherwise the hitbox of the form or the full cube. */
+    private VoxelShape getHitboxShape(ModelBlockEntity model)
+    {
+        if (ModelBlockSolidCollisions.hasSolidFormHitbox(model))
+        {
+            /* Without the baked voxels yet, keep a cube so the block cannot be passed through */
+            return ModelBlockSolidCollisions.hasSolidCollisionGeometry(model) ? VoxelShapes.empty() : VoxelShapes.fullCube();
+        }
+
+        Form form = model.getProperties().getForm();
+
+        if (form != null && form.hitbox.get())
+        {
+            double halfWidth = form.hitboxWidth.get() / 2D;
+            double height = form.hitboxHeight.get();
+            double minX = Math.max(0D, 0.5D - halfWidth);
+            double maxX = Math.min(1D, 0.5D + halfWidth);
+            double maxY = Math.min(1D, height);
+
+            if (halfWidth > 0D && height > 0D && minX < maxX && maxY > 0D)
+            {
+                return VoxelShapes.cuboid(minX, 0D, minX, maxX, maxY, maxX);
+            }
+        }
+
+        return VoxelShapes.fullCube();
     }
 
     @Override
@@ -139,7 +167,7 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
             return validateTicker(type, BBSMod.MODEL_BLOCK_ENTITY, (theWorld, blockPos, blockState, blockEntity) -> blockEntity.tick(theWorld, blockPos, blockState));
         }
 
-        return null;
+        return validateTicker(type, BBSMod.MODEL_BLOCK_ENTITY, (theWorld, blockPos, blockState, blockEntity) -> blockEntity.tickServer(theWorld, blockPos, blockState));
     }
 
     @Nullable
