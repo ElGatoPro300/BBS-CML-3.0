@@ -140,7 +140,8 @@
         "LivingEntityLeaningAccessor",
         "WolfCollarInvoker",
         "CatCollarInvoker",
-        "EntityShadowInvoker"
+        "EntityShadowInvoker",
+        "lambdynlights.LambDynLightsSettingsScreenMixin"
     ],
     "injectors": {
         "defaultRequire": 1

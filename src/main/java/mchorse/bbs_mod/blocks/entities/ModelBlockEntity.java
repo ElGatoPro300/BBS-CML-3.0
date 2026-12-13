@@ -12,11 +12,11 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
-import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
+import mchorse.bbs_mod.forms.utils.FormLightLevel;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -123,23 +123,8 @@ public class ModelBlockEntity extends BlockEntity
     /** Keeps the light of the block state in step with the properties and the form (a block form that emits light wins). */
     public void tickServer(World world, BlockPos pos, BlockState state)
     {
-        int target = this.properties.getLightLevel();
-
-        if (this.properties.getForm() instanceof LightForm lightForm)
-        {
-            target = lightForm.getEmittedLevel();
-        }
-        else if (this.properties.getForm() instanceof BlockForm blockForm && blockForm.emitLight.get())
-        {
-            BlockState formState = blockForm.blockState.get();
-
-            if (formState != null && formState.getLuminance() > 0)
-            {
-                target = Math.min(formState.getLuminance(), blockForm.lightIntensity.get());
-            }
-        }
-
-        target = Math.max(0, Math.min(15, target));
+        int formLevel = FormLightLevel.of(this.properties.getForm());
+        int target = formLevel > 0 || this.properties.getForm() instanceof LightForm ? formLevel : this.properties.getLightLevel();
 
         if (target != this.lastLightLevel && state.contains(ModelBlock.LIGHT_LEVEL))
         {
