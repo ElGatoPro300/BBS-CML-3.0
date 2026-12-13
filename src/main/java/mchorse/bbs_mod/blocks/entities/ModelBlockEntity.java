@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BlockForm;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.LightForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 
@@ -124,7 +125,11 @@ public class ModelBlockEntity extends BlockEntity
     {
         int target = this.properties.getLightLevel();
 
-        if (this.properties.getForm() instanceof BlockForm blockForm && blockForm.emitLight.get())
+        if (this.properties.getForm() instanceof LightForm lightForm)
+        {
+            target = lightForm.getEmittedLevel();
+        }
+        else if (this.properties.getForm() instanceof BlockForm blockForm && blockForm.emitLight.get())
         {
             BlockState formState = blockForm.blockState.get();
 

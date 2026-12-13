@@ -3208,6 +3208,7 @@ public class UIKeys
     public static final IKey TEX_FIT_VIEW = L10n.lang("bbs.ui.textures.editor.fit_view");
 
     public static final IKey FORMS_EDITORS_FLUID_TITLE = L10n.lang("bbs.ui.forms.editors.fluid.title");
+    public static final IKey FORMS_EDITORS_LIGHT_TITLE = L10n.lang("bbs.ui.forms.editors.light.title");
     public static final IKey FORMS_EDITORS_FLUID_HELP = L10n.lang("bbs.ui.forms.editors.fluid.help");
     public static final IKey FORMS_EDITORS_FLUID_MODE = L10n.lang("bbs.ui.forms.editors.fluid.mode");
     public static final IKey FORMS_EDITORS_FLUID_MODE_OCEAN = L10n.lang("bbs.ui.forms.editors.fluid.mode_ocean");

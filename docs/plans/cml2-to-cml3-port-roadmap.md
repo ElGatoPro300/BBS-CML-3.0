@@ -169,14 +169,14 @@ flowchart TB
 | ✅ | Film audio recorder (OpenAL) | `OpenALRecorder`, `UIAudioRecorder` | Present |
 | ✅ | Screenplay audio player | `UIAudioPlayer` | Parity checked (see Block K): 2.2 only has `UIAudioPlayer` there, and 3.0's is the same plus a null guard |
 
-### 🔳 Block D — Extra forms (non-shape)
+### ✅ Block D — Extra forms (non-shape)
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
 | ✅ | Billboard / Label / Model / Particle / Extruded / Block / Item / Anchor / Mob / VanillaParticle / Trail / Framebuffer / Structure | form registry | Present (deep options often 🟨) |
 | ✅ | VideoForm (+ `UIVideoForm` / panel) | `VideoForm` | World-space playback implemented; positional audio deferred ([plan](video-form-plan.md)) |
 | ✅ | FluidForm + fluid sim (+ UI) | `FluidForm`, `UIFluidForm*` | `FluidForm`, `FluidFormRenderer`, `renderers/fluid/*`, `UIFluidForm` / `UIFluidFormPanel`; in-game verification pending |
-| 🔳 | LightForm (+ UI) | `LightForm`, `UILightForm*` | Missing |
+| ✅ | LightForm (+ UI) | `LightForm`, `UILightForm*` | Ported: form `bbs:light` (`enabled`, `level` 0-15), form picker icon, editor panel, and a model block holding it emits that light. Held by an entity it needs the LambDynLights integration, which is not in 3.0 yet (it needs new dependencies in `build.gradle`, pending a decision). In-game verification pending |
 | ❌ | ShapeForm | `ShapeForm` | Excluded |
 
 ### 🔳 Block E — Action clip gaps
