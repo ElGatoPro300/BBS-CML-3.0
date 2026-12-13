@@ -87,7 +87,7 @@ public class EntityRenderDispatcherMixin
      * that turn is taken back for the boxes and given to the line of sight, which is read from the yaw of the entity.
      */
     @WrapOperation(
-        method = "render",
+        method = "render(Lnet/minecraft/entity/Entity;DDDFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/client/render/entity/EntityRenderer;)V",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;renderHitbox(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/entity/Entity;FFFF)V"
