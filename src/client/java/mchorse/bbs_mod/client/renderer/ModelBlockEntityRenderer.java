@@ -60,6 +60,15 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
     public static void renderShadow(VertexConsumerProvider provider, MatrixStack matrices, float tickDelta, double x, double y, double z, float tx, float ty, float tz, float radius, float opacity)
     {
+        renderShadow(provider, matrices, tickDelta, x, y, z, tx, ty, tz, radius, radius, opacity);
+    }
+
+    /**
+     * The vanilla ground blob only has one radius, so a size that differs along X and Z scales the matrix. {@code x / y / z} is the
+     * point sampled for the ground and the fade by height, so it stays at the feet; {@code tx / ty / tz} moves the drawn blob.
+     */
+    public static void renderShadow(VertexConsumerProvider provider, MatrixStack matrices, float tickDelta, double x, double y, double z, float tx, float ty, float tz, float radiusX, float radiusZ, float opacity)
+    {
         ClientWorld world = MinecraftClient.getInstance().world;
 
         if (entity == null || entity.getWorld() != world)
@@ -79,10 +88,13 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
         opacity = (float) ((1D - distance / 256D) * opacity);
 
+        float baseRadius = 0.5F;
+
         matrices.push();
         matrices.translate(tx, ty, tz);
+        matrices.scale(Math.max(0.001F, radiusX / baseRadius), 1F, Math.max(0.001F, radiusZ / baseRadius));
 
-        EntityRendererDispatcherInvoker.bbs$renderShadow(matrices, provider, entity, opacity, tickDelta, entity.getWorld(), radius);
+        EntityRendererDispatcherInvoker.bbs$renderShadow(matrices, provider, entity, opacity, tickDelta, entity.getWorld(), baseRadius);
 
         matrices.pop();
     }

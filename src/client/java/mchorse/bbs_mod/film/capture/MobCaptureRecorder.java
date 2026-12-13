@@ -218,6 +218,7 @@ public final class MobCaptureRecorder
                 MobSizes.fitHitbox(mobForm, target);
                 mobForm.hitbox.set(true);
                 replay.shadowSize.set(MobSizes.shadowRadius(target));
+                replay.shadowSizeZ.set(MobSizes.shadowRadius(target));
             }
 
             replay.form.set(form);

@@ -85,7 +85,15 @@ final class GroupSheets
             {
                 sheets.add(new UIKeyframeSheet(
                     shadowKey,
-                    shadowKey.equals("shadow_size") ? UIKeys.FILM_REPLAY_SHADOW_SIZE : UIKeys.FILM_REPLAY_SHADOW_OPACITY,
+                    switch (shadowKey)
+                    {
+                        case "shadow_size" -> UIKeys.FILM_REPLAY_SHADOW_SIZE;
+                        case "shadow_size_z" -> UIKeys.FILM_REPLAY_SHADOW_SIZE_Z;
+                        case "shadow_offset_x" -> UIKeys.FILM_REPLAY_SHADOW_OFFSET_X;
+                        case "shadow_offset_y" -> UIKeys.FILM_REPLAY_SHADOW_OFFSET_Y;
+                        case "shadow_offset_z" -> UIKeys.FILM_REPLAY_SHADOW_OFFSET_Z;
+                        default -> UIKeys.FILM_REPLAY_SHADOW_OPACITY;
+                    },
                     Colors.GRAY,
                     false,
                     channel,
