@@ -21,6 +21,7 @@ import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BlockPickerClient;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
@@ -51,6 +52,7 @@ final class ClientSettingsBootstrap
 
     static void setupSettingsAndRegistries(TrackPresentationRegistry trackPresentations)
     {
+        BlockPickerClient.register();
         BBSSettings.discordPresence.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
         BBSSettings.discordApplicationId.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
         BBSSettings.language.postCallback((v, f) -> BBSModClient.reloadLanguage(BBSModClient.getLanguageKey()));

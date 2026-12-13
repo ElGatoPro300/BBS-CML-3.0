@@ -806,6 +806,14 @@ public class UIReplayList extends UIList<ReplayListEntry>
         this.actions.addReplay();
     }
 
+    public void importForm(Form form, Vector3d position)
+    {
+        if (this.canEditStructure())
+        {
+            this.actions.importForm(form, position);
+        }
+    }
+
     public void addReplay(Vector3d position, float pitch, float yaw)
     {
         if (!this.canEditStructure())

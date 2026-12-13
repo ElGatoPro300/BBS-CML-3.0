@@ -15,6 +15,8 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.items.BlockPickerMode;
+import mchorse.bbs_mod.items.BlockPickerModes;
 import mchorse.bbs_mod.items.GunProperties;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.utils.PermissionUtils;
@@ -225,6 +227,11 @@ final class ServerPlayerPacketHandlers
                 }
             });
         });
+    }
+
+    static void handleBlockPickerModePacket(ServerPlayerEntity player, PacketByteBuf buf)
+    {
+        BlockPickerModes.set(player.getUuid(), BlockPickerMode.fromIndex(buf.readInt()));
     }
 
     static void handleZoomPacket(MinecraftServer server, ServerPlayerEntity player, PacketByteBuf buf)

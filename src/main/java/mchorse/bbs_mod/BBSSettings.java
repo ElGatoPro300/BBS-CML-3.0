@@ -128,6 +128,7 @@ public class BBSSettings {
     public static ValueBoolean discordPresence;
     public static ValueString discordApplicationId;
     public static ValueBoolean discordShowFilmName;
+    public static ValueInt blockPickerDefaultMode;
     public static ValueBoolean presetsGridPanel;
     public static ValueBoolean presetsGridTrackers;
     public static ValueInt presetsGridCellSize;
@@ -971,6 +972,7 @@ public class BBSSettings {
 		replayContextOptions = builder.getInt("compacted_options", 0, 0, 2);
 		replayHudPosition = builder.getInt("replay_hud_position", 0, 0, 3);
 		replayHudDisplayName = builder.getBoolean("replay_hud_display_name", true);
+		blockPickerDefaultMode = builder.getInt("block_picker_default_mode", 0, 0, 1);
 		presetsGridPanel = builder.getBoolean("presets_grid_panel", false);
 		presetsGridTrackers = builder.getBoolean("presets_grid_trackers", true);
 		presetsGridTrackers.invisible();

@@ -2393,6 +2393,10 @@ public class UIKeys
     public static final IKey PRESETS_TITLE = L10n.lang("bbs.ui.presets.title");
     public static final IKey PRESETS_NAME_MISSING = L10n.lang("bbs.ui.presets.name_missing");
     public static final IKey PRESETS_SAVE_FAILED = L10n.lang("bbs.ui.presets.save_failed");
+    public static final IKey BLOCK_PICKER_MODE_IMPORT_FILM = L10n.lang("bbs.ui.items.block_picker.mode.import_film");
+    public static final IKey BLOCK_PICKER_MODE_MODEL_BLOCK = L10n.lang("bbs.ui.items.block_picker.mode.model_block");
+    public static final IKey BLOCK_PICKER_MODE_TITLE = L10n.lang("bbs.ui.items.block_picker.mode.title");
+    public static final IKey BLOCK_PICKER_NO_OPEN_FILM = L10n.lang("bbs.ui.items.block_picker.no_open_film");
     public static final IKey DISCORD_IDLE = L10n.lang("bbs.ui.discord.idle");
     public static final IKey DISCORD_FILM_NAMED = L10n.lang("bbs.ui.discord.film_named");
     public static final IKey POSE_CATEGORIES_CONTEXT_ADD_SELECTED_BONE = L10n.lang("bbs.ui.pose.categories.context.add_selected_bone");

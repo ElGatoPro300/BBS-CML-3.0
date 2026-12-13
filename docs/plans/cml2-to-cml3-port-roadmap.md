@@ -128,9 +128,9 @@ flowchart TB
 | 🔳 | Structure picker item + client + history + renderer | `StructurePickerItem`, `StructurePickerClient`, … | Missing |
 | 🔳 | Structure picker UI panel | `UIStructurePickerPanel` | Missing |
 | 🔳 | Structure picker reach prefs | `structurePickerReach*` | Missing |
-| 🔳 | Block picker item + mode overlay | `BlockPickerItem`, `UIBlockPickerModeOverlayPanel` | Missing |
-| 🔳 | Block picker default mode setting | `blockPickerDefaultMode` | Missing |
-| 🔳 | Mob killer item | `MobKillerItem` | Missing |
+| ✅ | Block picker item + mode overlay | `BlockPickerItem`, `UIBlockPickerModeOverlayPanel` | Ported (item, `BlockPickerMode`, `BlockPickerClient`, `UIBlockPickerModeOverlayPanel`, art from 2.2). Used on a block it turns it into a model block that shows it as a `BlockForm`, with the data of its block entity. 3.0's model blocks have no name, hitbox or hardness properties, so only the form is set. **2.2 never wired the mode:** its client class and overlay were not called from anywhere and the import to the open film was dead code. Here it works: sneak + use in the air opens the panel; in the import mode a use on a block adds a replay with that block to the open film (`ReplayListActions.importForm`) instead, and the client tells the server its mode (`SERVER_BLOCK_PICKER_MODE`, `BlockPickerModes`) so the server does not also convert the block. In-game check pending |
+| ✅ | Block picker default mode setting | `blockPickerDefaultMode` | `block_picker_default_mode` (replays settings; 0 model block, 1 import to film), read when the client starts and when it changes. Texts in the 22 languages (Azerbaijani and Hebrew written here, to be reviewed) |
+| ✅ | Mob killer item | `MobKillerItem` | Ported (item, creative tab, art copied from 2.2, names in the 22 languages): a wood sword that kills anything but a player in one hit. 2.2 also feeds it to the film attack clips (`AttackDamage`, a damage of 1000000 recorded and played back as a kill); 3.0 has its own combat recording in `ActionPlayer`, so that link is not ported and a hit recorded with it stores what the sword does as a plain wood sword. In-game check pending |
 | ✅ | Gun item + properties | `GunItem`, `GunProperties` | Present |
 | ✅ | Model block (core) | `ModelBlock` | Present |
 

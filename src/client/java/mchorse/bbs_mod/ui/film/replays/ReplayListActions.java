@@ -352,6 +352,32 @@ public class ReplayListActions
         this.addReplay(position, camera.rotation.x, camera.rotation.y + MathUtils.PI);
     }
 
+    /** A replay with this form, standing at the position: what importing a block of the world makes. */
+    public void importForm(Form form, Vector3d position)
+    {
+        Film film = this.host.getFilm();
+
+        if (film == null)
+        {
+            return;
+        }
+
+        Replay replay = film.replays.addReplay();
+
+        replay.category.set("");
+        replay.form.set(FormUtils.copy(form));
+        replay.keyframes.x.insert(0, position.x);
+        replay.keyframes.y.insert(0, position.y);
+        replay.keyframes.z.insert(0, position.z);
+
+        this.host.refreshReplayList();
+        this.host.updateList();
+        this.host.setActiveReplay(replay);
+        this.host.scrollToReplay(replay);
+        this.host.updateFilmEditor();
+        this.host.syncStructureSnapshot();
+    }
+
     public void addReplay(Vector3d position, float pitch, float yaw)
     {
         Film film = this.host.getFilm();

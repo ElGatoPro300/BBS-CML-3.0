@@ -7,6 +7,7 @@ import mchorse.bbs_mod.api.client.multiplayer.ClientSessionApi;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BlockPickerClient;
 import mchorse.bbs_mod.collab.behaviors.CollabBehaviorClient;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.collab.locks.AssetLockClient;
@@ -274,6 +275,7 @@ public class ClientNetwork
         {
             CollabAssetSyncClient.onServerReady();
             ClientSessionApi.notifySessionChanged();
+            sendBlockPickerMode(BlockPickerClient.getMode().index);
         });
     }
 
@@ -765,6 +767,20 @@ public class ClientNetwork
         {
             packetByteBuf.writeUuid(uuid);
         });
+    }
+
+    public static void sendBlockPickerMode(int mode)
+    {
+        if (!isBBSModOnServer)
+        {
+            return;
+        }
+
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeInt(mode);
+
+        sendIfConnected(ServerNetwork.SERVER_BLOCK_PICKER_MODE, buf);
     }
 
     public static void sendZoom(boolean zoom)

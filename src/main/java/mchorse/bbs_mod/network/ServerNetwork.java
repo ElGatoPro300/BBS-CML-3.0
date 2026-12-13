@@ -89,6 +89,7 @@ public class ServerNetwork
     public static final Identifier SERVER_PAUSE_FILM = Identifier.of(BBSMod.MOD_ID, "s13");
     public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = Identifier.of(BBSMod.MOD_ID, "s14");
     public static final Identifier SERVER_SET_GAME_MODE = Identifier.of(BBSMod.MOD_ID, "s15");
+    public static final Identifier SERVER_BLOCK_PICKER_MODE = Identifier.of(BBSMod.MOD_ID, "s16");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
@@ -164,6 +165,7 @@ public class ServerNetwork
         registerC2S(SERVER_PAUSE_FILM);
         registerC2S(SERVER_APPLY_FILM_PLAYER_SETTINGS);
         registerC2S(SERVER_SET_GAME_MODE);
+        registerC2S(SERVER_BLOCK_PICKER_MODE);
 
         registerS2C(CLIENT_CLICKED_MODEL_BLOCK_PACKET);
         registerS2C(CLIENT_PLAYER_FORM_PACKET);
@@ -209,6 +211,7 @@ public class ServerNetwork
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_ZOOM), (payload, context) -> ServerPlayerPacketHandlers.handleZoomPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_PAUSE_FILM), (payload, context) -> ServerFilmActionHandlers.handlePauseFilmPacket(context.server(), context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_APPLY_FILM_PLAYER_SETTINGS), (payload, context) -> ServerPlayerPacketHandlers.handleApplyFilmPlayerSettings(context.server(), context.player(), payload.asPacketByteBuf()));
+        ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_BLOCK_PICKER_MODE), (payload, context) -> ServerPlayerPacketHandlers.handleBlockPickerModePacket(context.player(), payload.asPacketByteBuf()));
         ServerPlayNetworking.registerGlobalReceiver(idFor(SERVER_SET_GAME_MODE), (payload, context) -> ServerPlayerPacketHandlers.handleSetGameModePacket(context.server(), context.player(), payload.asPacketByteBuf()));
     }
 
