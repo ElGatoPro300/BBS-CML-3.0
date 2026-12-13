@@ -265,7 +265,7 @@ final class FilmDocumentController
 
         if (replay != null)
         {
-            CollabRecordingSync.finishSession(film, replay);
+            CollabRecordingSync.finishSession(film, replay, recorder.getMobCapture().takeFinishedReplays());
         }
         else if (recorder != null && recorder.isPovClipTake())
         {

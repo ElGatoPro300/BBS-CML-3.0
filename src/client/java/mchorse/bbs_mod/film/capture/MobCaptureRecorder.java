@@ -84,6 +84,8 @@ public final class MobCaptureRecorder
     private boolean playerMountCleared;
     /** Every replay this take captured, also the ones whose mob is gone, to thin them when the take ends. */
     private final Set<Replay> capturedReplays = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** The replays of the take that just ended, kept after {@link #finish} for the server to receive them (see {@link #takeFinishedReplays}). */
+    private List<Replay> finishedReplays = new ArrayList<>();
     private final MobSoundDetector soundDetector = new MobSoundDetector();
     private final SoundDedup soundDedup = new SoundDedup();
 
@@ -785,7 +787,18 @@ public final class MobCaptureRecorder
             }
         }
 
+        this.finishedReplays = new ArrayList<>(this.capturedReplays);
         this.clear();
+    }
+
+    /** The replays that the take captured, once: what the server gets next to the replay of the player, as it has them only as they were captured. */
+    public List<Replay> takeFinishedReplays()
+    {
+        List<Replay> replays = this.finishedReplays;
+
+        this.finishedReplays = new ArrayList<>();
+
+        return replays;
     }
 
     /** The take stopped in the middle of a death: the frames that are left are written after the last tick. */

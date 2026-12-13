@@ -5,6 +5,8 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 
+import java.util.List;
+
 /**
  * Coordinates single-replay recording baselines and delta uploads so live action/keyframe
  * takes merge cleanly into shared server state without overwriting peer edits on other tracks.
@@ -42,6 +44,14 @@ public final class CollabRecordingSync
 
     public static void finishSession(Film film, Replay replay)
     {
+        finishSession(film, replay, List.of());
+    }
+
+    /**
+     * @param captured the replays of the mobs that the take captured: the server has them only as they were when they were captured, so it gets them whole with the take
+     */
+    public static void finishSession(Film film, Replay replay, List<Replay> captured)
+    {
         MapType baseline = povBaseline;
         povBaseline = new MapType();
         recordingSessionActive = false;
@@ -63,6 +73,7 @@ public final class CollabRecordingSync
 
         MapType payload = replay.toData().asMap();
         payload.put(CollabPovMerge.BASE_KEY, baseline.get(String.valueOf(replayIndex)));
+        payload.put(RecordingMobs.KEY, RecordingMobs.pack(film, replay, captured));
         CollabFilmClientNetwork.sendRecordingFinishedData(film.getId(), replayIndex, payload);
     }
 
