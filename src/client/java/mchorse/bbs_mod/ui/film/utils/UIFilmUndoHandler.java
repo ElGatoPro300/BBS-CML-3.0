@@ -5,11 +5,13 @@ import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
+import mchorse.bbs_mod.collab.film.ReplayStructureHelper;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -84,6 +86,8 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
 
         undo.uiBefore = new MapType();
         undo.uiAfter = new MapType();
+        /* A step of its own: one undo takes this take and not the one before it, or a change of the replays that comes next */
+        undo.noMerging();
 
         this.undoManager.pushUndo(undo);
     }
@@ -123,9 +127,12 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
 
                 if (value != null && value == panel.getData().replays)
                 {
-                    /* The replays of the film changed under the editor (a take was undone or redone): the list and the entities are made again */
+                    /* The replays of the film changed under the editor (a take was undone or redone): the list and the entities are made again, and the
+                     * replay that the editor shows is another object now, so it is picked again or its timelines would keep showing the keyframes it had */
+                    Replay shown = panel.replayEditor.getReplay();
+
                     panel.replayEditor.replaysList.replays.refreshReplayList();
-                    panel.replayEditor.updateChannelsList();
+                    this.reselectReplay(panel, shown);
                     panel.getController().createEntities();
                 }
 
@@ -155,10 +162,60 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         }
     }
 
-    /** @return whether a change reaches the actions of the film: the film itself, a replay of it, or the clips of the actions */
+    /** Shows again the replay that the editor had, as the object that the film has now, or the one at its position when the take took it away. */
+    private void reselectReplay(UIFilmPanel panel, Replay shown)
+    {
+        List<Replay> replays = panel.getData().replays.getList();
+        int index = -1;
+
+        if (shown != null && !shown.uid.get().isEmpty())
+        {
+            for (int i = 0; i < replays.size(); i++)
+            {
+                if (shown.uid.get().equals(replays.get(i).uid.get()))
+                {
+                    index = i;
+
+                    break;
+                }
+            }
+        }
+
+        if (shown != null && index < 0)
+        {
+            int hint = -1;
+
+            try
+            {
+                hint = Integer.parseInt(shown.getId());
+            }
+            catch (NumberFormatException ignored)
+            {}
+
+            index = ReplayStructureHelper.findMatchingReplayIndex(shown, replays, hint);
+
+            if (index < 0 && !replays.isEmpty())
+            {
+                index = Math.max(0, Math.min(hint, replays.size() - 1));
+            }
+        }
+
+        Replay current = index < 0 || index >= replays.size() ? null : replays.get(index);
+
+        if (current == shown)
+        {
+            panel.replayEditor.updateChannelsList();
+        }
+        else
+        {
+            panel.replayEditor.setReplay(current, true, false);
+        }
+    }
+
+    /** @return whether a change reaches the actions of the film: the film itself, the replays of it or one of them, or the clips of the actions */
     private boolean touchesActions(BaseValue value)
     {
-        if (value instanceof Film || value instanceof Replay)
+        if (value instanceof Film || value instanceof Replay || value instanceof Replays)
         {
             return true;
         }
