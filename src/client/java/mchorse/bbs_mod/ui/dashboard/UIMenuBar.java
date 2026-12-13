@@ -469,7 +469,7 @@ public class UIMenuBar extends UIElement
     private void toolsMenu(ContextMenuManager menu)
     {
         this.row(menu, Icons.BLOCK, UIKeys.ADDONS_TITLE, () ->
-            UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(), 0.85F, 0.8F));
+            UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(this.dashboard.news()), 0.85F, 0.8F));
 
         this.submenu(menu, Icons.WRENCH, UIKeys.MENU_TOOLS_EDITOR, this::editorToolsMenu);
         this.submenu(menu, Icons.TIME, UIKeys.MENU_TOOLS_HISTORY, this::historyToolsMenu);
