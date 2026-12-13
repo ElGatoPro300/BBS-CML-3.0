@@ -1177,6 +1177,11 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_NOSHADING_SHADERS = L10n.lang("bbs.ui.forms.editors.noshading_shaders");
     public static final IKey FORMS_EDITORS_COLOR_NOSHADING_OPACITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.color_noshading_opacity-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_LIGHTING_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.lighting-tooltip");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_FIXED = L10n.lang("bbs.ui.forms.editors.general.light_fixed");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_FIXED_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.light_fixed-tooltip");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_LEVEL_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.light_level-tooltip");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_TRUNCATE = L10n.lang("bbs.ui.forms.editors.general.light_truncate");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_TRUNCATE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.light_truncate-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_MOVEMENT_SPEED = L10n.lang("bbs.ui.forms.editors.general.movement_speed");
     public static final IKey FORMS_EDITORS_GENERAL_MOVEMENT_SPEED_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.movement_speed-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_SHADER_SHADOW = L10n.lang("bbs.ui.forms.editors.general.shader_shadow");
