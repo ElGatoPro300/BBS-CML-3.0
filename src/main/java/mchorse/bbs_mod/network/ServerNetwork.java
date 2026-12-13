@@ -33,6 +33,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 import java.util.Map;
 import java.util.function.Consumer;
@@ -60,6 +61,14 @@ public class ServerNetwork
     public static final Identifier CLIENT_SELECTED_SLOT = new Identifier(BBSMod.MOD_ID, "c15");
     public static final Identifier CLIENT_ANIMATION_STATE_MODEL_BLOCK_TRIGGER = new Identifier(BBSMod.MOD_ID, "c16");
     public static final Identifier CLIENT_REFRESH_MODEL_BLOCKS = new Identifier(BBSMod.MOD_ID, "c17");
+    public static final Identifier CLIENT_MOB_COMBAT_ACTION = new Identifier(BBSMod.MOD_ID, "c18");
+    public static final Identifier CLIENT_MOB_CONVERSION = new Identifier(BBSMod.MOD_ID, "c19");
+    public static final Identifier CLIENT_ITEM_COLLECTED = new Identifier(BBSMod.MOD_ID, "c20");
+    public static final Identifier CLIENT_SKIN = new Identifier(BBSMod.MOD_ID, "c21");
+
+    public static final byte MOB_COMBAT_KIND_MELEE = 0;
+    public static final byte MOB_COMBAT_KIND_PROJECTILE = 1;
+    public static final byte MOB_COMBAT_KIND_DAMAGE = 2;
 
     public static final Identifier SERVER_MODEL_BLOCK_FORM_PACKET = new Identifier(BBSMod.MOD_ID, "s1");
     public static final Identifier SERVER_MODEL_BLOCK_TRANSFORMS_PACKET = new Identifier(BBSMod.MOD_ID, "s2");
@@ -76,6 +85,7 @@ public class ServerNetwork
     public static final Identifier SERVER_PAUSE_FILM = new Identifier(BBSMod.MOD_ID, "s13");
     public static final Identifier SERVER_APPLY_FILM_PLAYER_SETTINGS = new Identifier(BBSMod.MOD_ID, "s14");
     public static final Identifier SERVER_SET_GAME_MODE = new Identifier(BBSMod.MOD_ID, "s15");
+    public static final Identifier SERVER_BLOCK_PICKER_MODE = new Identifier(BBSMod.MOD_ID, "s16");
 
     private static ServerPacketCrusher crusher = new ServerPacketCrusher();
 
@@ -136,6 +146,7 @@ public class ServerNetwork
         ServerPlayNetworking.registerGlobalReceiver(SERVER_PAUSE_FILM, (server, player, handler, buf, responder) -> ServerFilmActionHandlers.handlePauseFilmPacket(server, player, buf));
         ServerPlayNetworking.registerGlobalReceiver(SERVER_APPLY_FILM_PLAYER_SETTINGS, (server, player, handler, buf, responder) -> ServerPlayerPacketHandlers.handleApplyFilmPlayerSettings(server, player, buf));
         ServerPlayNetworking.registerGlobalReceiver(SERVER_SET_GAME_MODE, (server, player, handler, buf, responder) -> ServerPlayerPacketHandlers.handleSetGameModePacket(server, player, buf));
+        ServerPlayNetworking.registerGlobalReceiver(SERVER_BLOCK_PICKER_MODE, (server, player, handler, buf, responder) -> ServerPlayerPacketHandlers.handleBlockPickerModePacket(player, buf));
 
         CollabPermissionNetwork.registerServer();
         CollabLockNetwork.registerServer();
@@ -363,5 +374,55 @@ public class ServerNetwork
         buf.writeInt(tickRandom);
 
         ServerPlayNetworking.send(player, CLIENT_REFRESH_MODEL_BLOCKS, buf);
+    }
+
+    /** An item picked up by someone the client does not know, and where it flies to. */
+    public static void sendItemCollected(ServerPlayerEntity player, int itemId, Vec3d into)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeInt(itemId);
+        buf.writeDouble(into.x);
+        buf.writeDouble(into.y);
+        buf.writeDouble(into.z);
+
+        ServerPlayNetworking.send(player, CLIENT_ITEM_COLLECTED, buf);
+    }
+
+    /** A skin saved with the get skin command, for every player to keep with the name it was saved with. */
+    public static void sendSkinToAll(MinecraftServer server, byte[] bytes, String playerName)
+    {
+        for (ServerPlayerEntity player : PlayerLookup.all(server))
+        {
+            PacketByteBuf buf = PacketByteBufs.create();
+
+            buf.writeString(playerName);
+            buf.writeByteArray(bytes);
+
+            ServerPlayNetworking.send(player, CLIENT_SKIN, buf);
+        }
+    }
+
+    public static void sendMobCombatAction(ServerPlayerEntity player, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeInt(victimEntityId);
+        buf.writeInt(sourceEntityId);
+        buf.writeInt(projectileEntityId);
+        buf.writeFloat(amount);
+        buf.writeByte(kind);
+
+        ServerPlayNetworking.send(player, CLIENT_MOB_COMBAT_ACTION, buf);
+    }
+
+    public static void sendMobConversion(ServerPlayerEntity player, int oldEntityId, int newEntityId)
+    {
+        PacketByteBuf buf = PacketByteBufs.create();
+
+        buf.writeInt(oldEntityId);
+        buf.writeInt(newEntityId);
+
+        ServerPlayNetworking.send(player, CLIENT_MOB_CONVERSION, buf);
     }
 }

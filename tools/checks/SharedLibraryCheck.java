@@ -22,6 +22,12 @@ public final class SharedLibraryCheck
         }
     }
 
+    /** A number of the editor group, read from the data: the files are written indented, and what is looked for is the value. */
+    private static int number(String source, String key)
+    {
+        return JsonParser.parseString(source).getAsJsonObject().getAsJsonObject("editor").get(key).getAsInt();
+    }
+
     private static String edit(String source, String key, int value)
     {
         JsonObject object = JsonParser.parseString(source).getAsJsonObject();
@@ -74,7 +80,7 @@ public final class SharedLibraryCheck
         first.save(edit(left, "speed", 2));
         second.save(edit(right, "duration", 30));
         String disk = Files.readString(shared);
-        require(disk.contains("\"speed\":2") && disk.contains("\"duration\":30") && disk.contains("unknown"), "Concurrent merge lost values");
+        require(number(disk, "speed") == 2 && number(disk, "duration") == 30 && disk.contains("unknown"), "Concurrent merge lost values");
         try
         {
             second.save(edit(edit(right, "duration", 30), "speed", 3));
@@ -89,7 +95,7 @@ public final class SharedLibraryCheck
         byte[] beforeLocalEdit = Files.readAllBytes(shared);
         second.save(right);
         require(Arrays.equals(beforeLocalEdit, Files.readAllBytes(shared)), "Local edit rewrote shared file");
-        require(Files.readString(shared).contains("\"speed\":2"), "Local override modified shared preference");
+        require(number(Files.readString(shared), "speed") == 2, "Local override modified shared preference");
         require(second.load(initial).contains("\"speed\":7"), "Local override did not survive reload");
         right = second.setLocal("editor", "speed", false, right);
         require(right.contains("\"speed\":2"), "Removing override did not restore shared value");

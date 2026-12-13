@@ -146,8 +146,8 @@ final class ReplayListHostBridge implements ReplayListActionsHost, ProcessReplay
     }
 
     @Override
-    public Set<String> collapsedCategories()
+    public Set<String> collapsedGroups()
     {
-        return this.list.collapsedCategories;
+        return this.list.collapsedGroups;
     }
 }

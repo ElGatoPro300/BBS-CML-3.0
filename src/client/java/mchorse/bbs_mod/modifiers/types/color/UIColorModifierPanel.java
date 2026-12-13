@@ -87,6 +87,8 @@ public abstract class UIColorModifierPanel<M extends ColorModifier> extends UIMo
     {
         UIColor picker = new UIColor((rgb) -> this.writeRgb(rgb));
 
+        picker.picker.gesture(this::beginGesture, this::endGesture);
+
         picker.direction(Direction.LEFT);
         this.keyedParams(picker, "color_r", "color_g", "color_b");
 
@@ -129,9 +131,12 @@ public abstract class UIColorModifierPanel<M extends ColorModifier> extends UIMo
 
         if (this.animatableSink != null)
         {
-            this.animatableSink.writeFloat("color_r", r);
-            this.animatableSink.writeFloat("color_g", g);
-            this.animatableSink.writeFloat("color_b", b);
+            this.oneStep(() ->
+            {
+                this.animatableSink.writeFloat("color_r", r);
+                this.animatableSink.writeFloat("color_g", g);
+                this.animatableSink.writeFloat("color_b", b);
+            });
         }
         else
         {

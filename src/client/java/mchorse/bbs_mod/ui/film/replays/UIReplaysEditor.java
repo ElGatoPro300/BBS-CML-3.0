@@ -497,7 +497,7 @@ public class UIReplaysEditor extends UIElement {
             );
 
             Map<String, Boolean> collapsed = this.collapsedTrackGroupsByReplay.getOrDefault(
-                this.trackGroupStateKey(this.replay, this.category.isPov()), Collections.emptyMap());
+                this.trackGroupStateKey(this.replay, this.category.isPov()), this.trackGroupDefaults());
             this.trackElements = this.category == ReplayCategory.ACTIONS
                 ? ReplayActionTrackLayout.arrange(sheets, poseTabs, poseTabMetas,
                     collapsed)
@@ -596,6 +596,48 @@ public class UIReplaysEditor extends UIElement {
             {
                 collapsed.put(group.id, group.collapsed);
             }
+        }
+    }
+
+    /** What the groups of tracks fold to in a replay the user has not folded anything in: what a layout preset gave their kind. */
+    private Map<String, Boolean> trackGroupDefaults()
+    {
+        return BBSSettings.editorLayoutSettings == null ? Collections.emptyMap() : BBSSettings.editorLayoutSettings.getTrackGroupRoles();
+    }
+
+    /**
+     * The groups of tracks that are folded in the replay on screen that a layout preset can carry: the ones with a name of a kind of
+     * track, not the ones of a body part, whose id is of one form of one film.
+     */
+    public Map<String, Boolean> portableTrackGroupFolds()
+    {
+        Map<String, Boolean> folds = new HashMap<>(this.trackGroupDefaults());
+
+        if (this.replay != null && this.keyframeEditor != null)
+        {
+            this.savePoseTabState(this.replay);
+            folds.putAll(this.collapsedTrackGroupsByReplay.getOrDefault(this.trackGroupStateKey(this.replay, this.category.isPov()), Collections.emptyMap()));
+        }
+
+        folds.keySet().removeIf((id) -> id.contains("/") || id.length() == 36 && id.indexOf('-') == 8);
+        folds.values().removeIf((folded) -> !folded);
+
+        return folds;
+    }
+
+    /** Puts the folds of a layout preset on the replays this editor has seen, over what was there, and draws the tracks again. */
+    public void applyTrackGroupFolds(Map<String, Boolean> folds)
+    {
+        for (Map<String, Boolean> state : this.collapsedTrackGroupsByReplay.values())
+        {
+            state.keySet().removeAll(folds.keySet());
+            state.putAll(folds);
+        }
+
+        if (this.replay != null && this.keyframeEditor != null)
+        {
+            this.collapsedTrackGroupsByReplay.computeIfAbsent(this.trackGroupStateKey(this.replay, this.category.isPov()), (id) -> new HashMap<>()).putAll(folds);
+            this.updateChannelsList();
         }
     }
 

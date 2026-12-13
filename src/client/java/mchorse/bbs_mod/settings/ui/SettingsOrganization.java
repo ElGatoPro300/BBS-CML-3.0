@@ -63,6 +63,17 @@ public final class SettingsOrganization
                 "disabled_sheets"
             ))
         )),
+        Map.entry("background", List.of(
+            new Subcategory("style", UIKeys.CONFIG_SUB_BACKGROUND_STYLE, List.of(
+                "style", "color", "secondary_color", "dim"
+            )),
+            new Subcategory("image", UIKeys.CONFIG_SUB_BACKGROUND_IMAGE, List.of(
+                "image", "image_fit"
+            )),
+            new Subcategory("effects", UIKeys.CONFIG_SUB_BACKGROUND_EFFECTS, List.of(
+                "particles", "parallax", "cursor_glow", "speed", "intensity"
+            ))
+        )),
         Map.entry("gizmos", List.of(
             new Subcategory("general", UIKeys.CONFIG_SUB_GIZMO_GENERAL, List.of(
                 "gizmos", "gizmos_world_rendering", "gizmo_toolbar", "gizmo_toolbar_horizontal", "form_gizmo_toolbar",
@@ -103,7 +114,7 @@ public final class SettingsOrganization
                 "center_lines", "crosshair", "safe_margins", "safe_margins_color", "viewport_toolbar"
             )),
             new Subcategory("layout", UIKeys.CONFIG_SUB_EDITOR_LAYOUT, List.of(
-                "layout", "periodic_save", "minutes_backup", "film_status_icons", "import_mode", "using_in_memory_clipboard"
+                "layout", "periodic_save", "minutes_backup", "max_backups", "film_status_icons", "import_mode", "using_in_memory_clipboard"
             ))
         )),
         Map.entry("video", List.of(
@@ -120,6 +131,10 @@ public final class SettingsOrganization
             )),
             new Subcategory("overlays", UIKeys.CONFIG_SUB_RECORDING_OVERLAYS, List.of(
                 "overlays", "transform_overlays", "pose_overlays"
+            )),
+            new Subcategory("capture", UIKeys.CONFIG_SUB_RECORDING_CAPTURE, List.of(
+                "auto_capture_mobs", "auto_capture_projectiles", "auto_capture_mob_actions", "vanilla_mob_playback_default",
+                "mob_capture_on_alt", "mob_capture_conditions_summary"
             ))
         )),
         Map.entry("replays", List.of(
@@ -130,7 +145,7 @@ public final class SettingsOrganization
                 "replay_hud", "replay_hud_position", "replay_hud_display_name", "compacted_options"
             )),
             new Subcategory("effects", UIKeys.CONFIG_SUB_REPLAYS_EFFECTS, List.of(
-                "replay_sprint_particles", "replay_step_sound",
+                "replay_sprint_particles", "replay_step_sound", "mob_step_sounds",
                 "replay_fp_bobbing_intensity", "replay_fp_bobbing_frequency"
             ))
         )),

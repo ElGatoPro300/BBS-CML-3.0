@@ -30,6 +30,11 @@ public final class ProjectileActionClip extends SpawnActionClip
         }
     }
 
+    public boolean isFishingBobber()
+    {
+        return this.data().getString("id").equals("minecraft:fishing_bobber");
+    }
+
     @Override
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {

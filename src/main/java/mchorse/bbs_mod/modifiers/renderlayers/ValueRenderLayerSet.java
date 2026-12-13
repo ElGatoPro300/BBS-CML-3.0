@@ -12,6 +12,16 @@ public class ValueRenderLayerSet extends BaseValueBasic<RenderLayerSet>
         super(id, value);
     }
 
+    /**
+     * Makes another set the default of this value and its value, for a modifier type whose elements do not start in the base
+     * layer. Only for a value that was just made.
+     */
+    public void redefineDefault(RenderLayerSet set)
+    {
+        this.defaultValue = set;
+        this.value = set;
+    }
+
     @Override
     public BaseType toData()
     {

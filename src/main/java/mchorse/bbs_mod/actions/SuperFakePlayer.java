@@ -30,6 +30,7 @@ public class SuperFakePlayer extends ServerPlayerEntity
     private static final Map<SuperFakePlayer.FakePlayerKey, SuperFakePlayer> FAKE_PLAYER_MAP = new MapMaker().weakValues().makeMap();
 
     private LivingEntity replayActor;
+    private Map<String, LivingEntity> filmActors = Map.of();
     private final RecordedActionSession recordedSession = new RecordedActionSession();
 
     public RecordedActionSession getRecordedSession()
@@ -55,6 +56,17 @@ public class SuperFakePlayer extends ServerPlayerEntity
         super(world.getServer(), world, profile);
 
         this.networkHandler = new SuperFakePlayerNetworkHandler(this);
+    }
+
+    /** The entities that the film plays, by the id of their replay (the live map of the action player). */
+    public Map<String, LivingEntity> getFilmActors()
+    {
+        return this.filmActors;
+    }
+
+    public void setFilmActors(Map<String, LivingEntity> actors)
+    {
+        this.filmActors = actors;
     }
 
     public LivingEntity getReplayActor()

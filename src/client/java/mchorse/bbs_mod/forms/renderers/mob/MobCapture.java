@@ -43,6 +43,11 @@ public final class MobCapture implements AutoCloseable
     /** Called by a model part right before a cuboid writes its quads. */
     public static void cuboidStart(ModelPart part)
     {
+        if (MobFaceRecorder.isTagging())
+        {
+            MobFaceRecorder.cuboid(MobPoseRenderContext.boneOf(part));
+        }
+
         MobCapture capture = ACTIVE.get();
 
         if (capture != null)
@@ -56,6 +61,11 @@ public final class MobCapture implements AutoCloseable
 
     public static void cuboidEnd()
     {
+        if (MobFaceRecorder.isTagging())
+        {
+            MobFaceRecorder.cuboid(null);
+        }
+
         MobCapture capture = ACTIVE.get();
 
         if (capture != null)

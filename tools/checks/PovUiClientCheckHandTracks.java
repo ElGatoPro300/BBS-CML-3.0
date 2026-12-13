@@ -35,18 +35,34 @@ public final class PovUiClientCheckHandTracks
 {
     private static UIReplayCategoryBar checkNavigation()
     {
-        AtomicReference<ReplayCategory> selected = new AtomicReference<>(ReplayCategory.MODEL);
-        UIReplayCategoryBar tabs = new UIReplayCategoryBar(selected::get, selected::set);
-        UIIcon switcher = (UIIcon) tabs.getTab(0);
-        switcher.callback.accept(switcher);
-        if (selected.get() != ReplayCategory.POV_HAND) throw new AssertionError("POV navigation did not open Hands");
-        selected.set(ReplayCategory.POV_HUD);
-        switcher = (UIIcon) tabs.getTab(0);
-        switcher.callback.accept(switcher);
-        if (selected.get() != ReplayCategory.MODEL) throw new AssertionError("Returning to Channels lost the previous category");
-        switcher = (UIIcon) tabs.getTab(0);
-        switcher.callback.accept(switcher);
-        if (selected.get() != ReplayCategory.POV_HUD) throw new AssertionError("Returning to POV lost the previous tab");
+        AtomicReference<ReplayCategory> channels = new AtomicReference<>(ReplayCategory.MODEL);
+        AtomicReference<ReplayCategory> selected = new AtomicReference<>(ReplayCategory.POV_HUD);
+        UIReplayCategoryBar channelTabs = new UIReplayCategoryBar(channels::get, channels::set, false);
+        UIReplayCategoryBar tabs = new UIReplayCategoryBar(selected::get, selected::set, true);
+        List<ReplayCategory> pov = UIReplayCategoryBar.categories(true);
+
+        if (pov.stream().anyMatch((category) -> !category.isPov())
+            || UIReplayCategoryBar.categories(false).stream().anyMatch(ReplayCategory::isPov))
+        {
+            throw new AssertionError("The POV and Channels bars share categories");
+        }
+
+        for (int i = 0; i < pov.size(); i++)
+        {
+            UIIcon tab = (UIIcon) tabs.getTab(i);
+
+            tab.callback.accept(tab);
+
+            if (selected.get() != pov.get(i)) throw new AssertionError("A POV tab did not open its category: " + pov.get(i));
+        }
+
+        if (channels.get() != ReplayCategory.MODEL) throw new AssertionError("Picking POV tabs moved the Channels panel");
+        UIIcon first = (UIIcon) channelTabs.getTab(0);
+        first.callback.accept(first);
+        if (channels.get() != UIReplayCategoryBar.categories(false).get(0) || selected.get() != pov.get(pov.size() - 1))
+        {
+            throw new AssertionError("The Channels bar did not pick for its own panel only");
+        }
 
         Replay replay = new Replay("pov-navigation");
         replay.pov.enabled.set(true);
@@ -66,7 +82,7 @@ public final class PovUiClientCheckHandTracks
             throw new AssertionError("The POV aggregate did not include each hand and HUD track once");
         if (ReplayChannelSheetBuilder.build(replay, ReplayCategory.ALL).sheets.stream().anyMatch(sheet -> sheet.id.startsWith("pov/")))
             throw new AssertionError("The Channels aggregate included POV data");
-        System.out.println("PASS: POV internal tabs restore selection, grouped bones/HUD layouts and isolated aggregates");
+        System.out.println("PASS: POV and Channels tabs stay apart, grouped bones/HUD layouts and isolated aggregates");
         selected.set(ReplayCategory.POV_HAND);
         return tabs;
     }

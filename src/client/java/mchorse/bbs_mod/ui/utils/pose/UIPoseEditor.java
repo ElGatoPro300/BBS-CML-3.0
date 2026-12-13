@@ -49,6 +49,8 @@ public class UIPoseEditor extends UIElement
     public UIPoseBoneStringList groups;
     public UISearchList<String> groupsSearch;
     public UIPoseBoneFilter boneFilter;
+    /** The categories of bones the user made, only when the setting for them is on */
+    public UIPoseBoneCategories categories;
     public UITrackpad fix;
     public UIColor color;
     public UIToggle lighting;
@@ -166,6 +168,12 @@ public class UIPoseEditor extends UIElement
 
         this.column().vertical().stretch();
         this.appearanceRow = UI.row(this.color, this.lighting);
+        if (BBSSettings.modelBlockCategoriesPanelEnabled.get())
+        {
+            this.categories = new UIPoseBoneCategories(() -> this.group, () -> this.groups.getCurrent(), this::selectBones, this::selectBone);
+            this.add(this.categories);
+        }
+
         this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, this.appearanceRow, this.texture, this.noShading.marginTop(4), this.armorOpacity.marginTop(4), this.transform.marginTop(4));
     }
 
@@ -233,6 +241,11 @@ public class UIPoseEditor extends UIElement
     {
         this.pose = pose;
         this.group = group;
+
+        if (this.categories != null)
+        {
+            this.categories.refresh();
+        }
     }
 
     public void setPreviewForm(Form form)
@@ -358,6 +371,28 @@ public class UIPoseEditor extends UIElement
         int i = Math.max(reset ? 0 : list.indexOf(preferred), 0);
 
         this.groups.setCurrentScroll(CollectionUtils.getSafe(list, i));
+        this.pickBones(this.groups.getCurrent());
+    }
+
+    /** Selects all the bones given that the list has, as a selection made by hand would. */
+    private void selectBones(List<String> bones)
+    {
+        List<String> present = new ArrayList<>();
+
+        for (String bone : bones)
+        {
+            if (this.groups.getList().contains(bone))
+            {
+                present.add(bone);
+            }
+        }
+
+        if (present.isEmpty())
+        {
+            return;
+        }
+
+        this.groups.setCurrent(present);
         this.pickBones(this.groups.getCurrent());
     }
 

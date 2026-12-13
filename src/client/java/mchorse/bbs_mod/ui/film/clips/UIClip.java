@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.types.AttackActionClip;
 import mchorse.bbs_mod.actions.types.DamageActionClip;
 import mchorse.bbs_mod.actions.types.InteractEntityActionClip;
+import mchorse.bbs_mod.actions.types.MobDeathActionClip;
 import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.actions.types.SwipeActionClip;
 import mchorse.bbs_mod.actions.types.blocks.BreakBlockActionClip;
@@ -65,6 +66,7 @@ import mchorse.bbs_mod.ui.film.clips.actions.UIInteractEntityActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIInventoryActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIItemDropActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIItemPickupActionClip;
+import mchorse.bbs_mod.ui.film.clips.actions.UIMobDeathActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIPlaceBlockActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIProjectileActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UISoundActionClip;
@@ -172,6 +174,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(ItemPickupActionClip.class, UIItemPickupActionClip::new);
         register(InteractEntityActionClip.class, UIInteractEntityActionClip::new);
         register(SwipeActionClip.class, UISwipeActionClip::new);
+        register(MobDeathActionClip.class, UIMobDeathActionClip::new);
     }
 
     public static <T extends Clip> void register(Class<T> clazz, IUIClipFactory<T> factory)

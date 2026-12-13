@@ -109,4 +109,6 @@ The Complementary family has **two** options that choose the format, and both ha
 
 **Fixed bug.** Only `RP_MODE` was read, so with Integrated PBR+ and "seuspbr > IPBR+" the mod read the alpha and the `_s` of a SEUS resource pack gave no emission inside a framebuffer form, while it glowed outside it (the pack reads it there).
 
+**Alpha in SEUS (Complementary 5.8.1 + Euphoria Patches).** `GetCustomEmissionForIPBR` of 5.8.1 returns early when `specularMap.a == 0.0` whatever the format (5.9.3 checks the blue in SEUS), so with the alpha at 0 the blue was never read and the emission of a framebuffer form was lost there. `model.fsh` writes alpha 1.0 in SEUS (a real SEUS `_s` is opaque); LabPBR keeps the emission in the alpha. Not checked in game.
+
 **Adding a pack.** A pack that has its own option for the format needs its own reading in `PackPbrFormat`; without one it takes the fallback setting. Check where the pack reads the emission of `specular` and mirror every option that reaches that code, not only the one of resource pack support.

@@ -85,7 +85,11 @@ public final class CollabFilmSnapshotClient
             return;
         }
 
-        sendLeaveSnapshotIfRecent(filmId, film);
+        if (panel.hasUnsavedChanges())
+        {
+            sendLeaveSnapshotIfRecent(filmId, film);
+        }
+
         markCloseSaveBroadcastSuppressed(filmId);
         CollabFilmClientNetwork.sendFilmJoinRequest("");
         CollabFilmClientNetwork.sendReplaySelection(filmId, -1);
@@ -156,13 +160,36 @@ public final class CollabFilmSnapshotClient
 
         if (film != null && film.getId() != null && !film.getId().isEmpty())
         {
-            sendLeaveSnapshotIfRecent(film.getId(), film);
+            boolean remote = MinecraftClient.getInstance().getServer() == null;
+
+            if (remote && panel.hasUnsavedChanges())
+            {
+                sendLeaveSnapshotIfRecent(film.getId(), film);
+            }
+
             markCloseSaveBroadcastSuppressed(film.getId());
+            CollabFilmClientNetwork.sendFilmJoinRequest("");
             CollabPresenceClient.sendLeaveCursor(film.getId(), panel.getCursor());
             CollabFilmClientNetwork.sendReplaySelection(film.getId(), -1);
             CollabFilmClientNetwork.sendReplayFormLock(film.getId(), -1);
         }
 
+        CollabFilmClientNetwork.sendFilmSelection("");
+        CollabFilmClientNetwork.sendFilmScreen("");
+        CollabPresenceClient.clearCursors();
+    }
+
+    public static void onFilmTabClosed(UIFilmPanel panel, Film film)
+    {
+        if (panel == null || film == null || film.getId() == null || film.getId().isEmpty())
+        {
+            return;
+        }
+
+        CollabFilmClientNetwork.sendFilmJoinRequest("");
+        CollabPresenceClient.sendLeaveCursor(film.getId(), panel.getCursor());
+        CollabFilmClientNetwork.sendReplaySelection(film.getId(), -1);
+        CollabFilmClientNetwork.sendReplayFormLock(film.getId(), -1);
         CollabFilmClientNetwork.sendFilmSelection("");
         CollabFilmClientNetwork.sendFilmScreen("");
         CollabPresenceClient.clearCursors();

@@ -2,7 +2,9 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.actions.RecordedWorldItem;
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
+import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.EntityRenderer;
@@ -18,6 +20,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
+import org.joml.Quaternionf;
 
 @Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin
@@ -62,5 +66,78 @@ public class EntityRenderDispatcherMixin
         }
 
         original.call(renderer, entity, yaw, tickDelta, matrices, vcp, light);
+    }
+
+    /**
+     * The hitbox of the game (F3 + B) never turns: it is drawn in the world axes, only its line of sight follows the mob. A mob
+     * of a form is drawn inside the matrix of the film, which is turned with the replay, so the boxes would turn with it. Here
+     * that turn is taken back for the boxes and given to the line of sight, which is read from the yaw of the entity.
+     */
+    @WrapOperation(
+        method = "render",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;renderHitbox(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;Lnet/minecraft/entity/Entity;F)V"
+        )
+    )
+    private static void bbs$keepHitboxAxes(MatrixStack matrices, VertexConsumer vertices, Entity entity, float tickDelta, Operation<Void> original)
+    {
+        /* The box of the entity of the world is the real one, the mob of its form would only add a second one */
+        if (MobMotionSync.standsForWorldEntity(entity))
+        {
+            return;
+        }
+
+        Quaternionf turn = matrices.peek().getPositionMatrix().getNormalizedRotation(new Quaternionf());
+        float angle = (float) Math.atan2(2D * (turn.w * turn.y + turn.x * turn.z), 1D - 2D * (turn.y * turn.y + turn.z * turn.z));
+
+        if (Math.abs(angle) < 1.0E-4F && MobMotionSync.lookYaw(entity, tickDelta) == null)
+        {
+            original.call(matrices, vertices, entity, tickDelta);
+
+            return;
+        }
+
+        float degrees = (float) Math.toDegrees(angle);
+        float yaw = entity.getYaw();
+        float prevYaw = entity.prevYaw;
+        float[] recorded = MobMotionSync.lookYaw(entity, tickDelta);
+        LivingEntity living = entity instanceof LivingEntity l ? l : null;
+        float head = living == null ? 0F : living.getHeadYaw();
+        float prevHead = living == null ? 0F : living.prevHeadYaw;
+
+        matrices.push();
+        matrices.multiply(new Quaternionf().rotationY(-angle));
+
+        /* The line of sight is what was recorded, as in a real entity (a living one looks along its head); without it, the turn of the form */
+        float lookYaw = recorded != null ? recorded[0] : yaw - degrees;
+        float lookHead = recorded != null ? recorded[1] : head - degrees;
+
+        entity.setYaw(lookYaw);
+        entity.prevYaw = lookYaw;
+
+        if (living != null)
+        {
+            living.setHeadYaw(lookHead);
+            living.prevHeadYaw = lookHead;
+        }
+
+        try
+        {
+            original.call(matrices, vertices, entity, tickDelta);
+        }
+        finally
+        {
+            entity.setYaw(yaw);
+            entity.prevYaw = prevYaw;
+
+            if (living != null)
+            {
+                living.setHeadYaw(head);
+                living.prevHeadYaw = prevHead;
+            }
+
+            matrices.pop();
+        }
     }
 }

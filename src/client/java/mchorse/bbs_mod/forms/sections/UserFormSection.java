@@ -211,6 +211,36 @@ public class UserFormSection extends FormSection
         this.writeUserCategories();
     }
 
+    /**
+     * Moves a category right before or after another one and saves the new order.
+     *
+     * @return whether the order changed
+     */
+    public boolean moveUserCategory(UserFormCategory source, UserFormCategory target, boolean after)
+    {
+        int from = this.categories.indexOf(source);
+
+        if (from < 0 || source == target || !this.categories.contains(target))
+        {
+            return false;
+        }
+
+        this.categories.remove(from);
+
+        int to = this.categories.indexOf(target) + (after ? 1 : 0);
+
+        this.categories.add(to, source);
+
+        if (to == from)
+        {
+            return false;
+        }
+
+        this.writeUserCategories();
+
+        return true;
+    }
+
     public void removeUserCategory(UserFormCategory category)
     {
         /* Keep child categories and their configured forms when removing a parent. */

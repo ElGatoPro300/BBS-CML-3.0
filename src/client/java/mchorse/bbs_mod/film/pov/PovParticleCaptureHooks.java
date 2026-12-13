@@ -3,6 +3,7 @@ package mchorse.bbs_mod.film.pov;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
+import mchorse.bbs_mod.film.capture.MobCaptureHooks;
 import mchorse.bbs_mod.ui.film.controller.FilmEditorController;
 
 import net.minecraft.client.MinecraftClient;
@@ -24,7 +25,8 @@ public final class PovParticleCaptureHooks
         {
             capture = editor.controller.recordingSession.getPovCapture();
         }
-        if (capture != null)
+        /* The fish of a recorded line is shown by the line */
+        if (capture != null && !MobCaptureHooks.isRopeParticle())
         {
             capture.queueParticle(effect, particle, x, y, z, vx, vy, vz);
         }

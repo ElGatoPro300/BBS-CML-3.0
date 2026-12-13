@@ -58,7 +58,12 @@ public class ModifierTypeContractCheck
         Modifier modifier = type.create();
 
         check(type.getRenderLayerRole() != null, name + ": the render layer role is declared");
-        check(modifier.renderLayers.reach().isDefault(), name + ": a new instance starts with the render layers {0} and the output layer {0}");
+        /* The ropes start in layer 1, so what is made for their holder does not reach them */
+        boolean standard = modifier instanceof mchorse.bbs_mod.modifiers.rope.RopeModifier
+            ? modifier.renderLayers.included.get().equals(mchorse.bbs_mod.modifiers.rope.RopeModifier.DEFAULT_LAYERS)
+            : modifier.renderLayers.reach().isDefault();
+
+        check(standard, name + ": a new instance starts with its default render layers");
         check(!modifier.toData().asMap().has("render_layers"), name + ": the default render layers (included and output) are not stored");
         check(!type.getAnimatableParams().contains("render_layers") && !type.getDopeTrackParams().contains("render_layers"), name + ": the render layers are not animatable");
 

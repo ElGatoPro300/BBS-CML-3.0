@@ -64,6 +64,12 @@ public interface IEntity
 
     public void setAge(int ticks);
 
+    /** The age the procedural animations read, which a film can run faster or slower than the age. */
+    public default float getAnimationAge(float transition)
+    {
+        return this.getAge() + transition;
+    }
+
     public float getFallDistance();
 
     public void setFallDistance(float fallDistance);
@@ -219,4 +225,23 @@ public interface IEntity
     public Vec3d lerpVelocity(float transition);
 
     public boolean isUsingRiptide();
+
+    /* Mounts */
+
+    public IEntity getMountTarget();
+
+    public void setMountTarget(IEntity mountTarget);
+
+    public IEntity getRiderTarget();
+
+    public void setRiderTarget(IEntity riderTarget);
+
+    public boolean isSitting();
+
+    public void setSitting(boolean sitting);
+
+    public default boolean isRiding()
+    {
+        return this.getMountTarget() != null;
+    }
 }

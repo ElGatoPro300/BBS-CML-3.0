@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.window.AltGrControl;
 import mchorse.bbs_mod.ui.windows.DetachedWindow;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.util.InputUtil;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,6 +22,14 @@ public abstract class ScreenWindowInputMixin
     @Inject(method = "hasControlDown", at = @At("HEAD"), cancellable = true)
     private static void bbs$windowControl(CallbackInfoReturnable<Boolean> cir)
     {
+        /* The Control that AltGr leaves behind is not one: only the right one counts then */
+        if (AltGrControl.isFake() && BBSModClient.getWindows().getInputWindow() == null)
+        {
+            cir.setReturnValue(InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_CONTROL));
+
+            return;
+        }
+
         bbs$modifier(cir, MinecraftClient.IS_SYSTEM_MAC ? GLFW.GLFW_KEY_LEFT_SUPER : GLFW.GLFW_KEY_LEFT_CONTROL,
             MinecraftClient.IS_SYSTEM_MAC ? GLFW.GLFW_KEY_RIGHT_SUPER : GLFW.GLFW_KEY_RIGHT_CONTROL);
     }
