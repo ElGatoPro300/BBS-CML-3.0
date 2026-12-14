@@ -366,14 +366,14 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Document tabs bar (multi-document chrome across film / model / particles / audio / graphs) | `UIDocumentTabsBar` | 3.0 `UIDataTabs` / `DataTab` / `UIDataTabElement`, shared by every data panel (`UIDataDashboardPanel`); transient document tabs and native addon menus in `2e0b4640` |
 | ✅ | News panel + unread list + priority announcement | `UINewsPanel`, `UIUnreadNewsList`, `UIPriorityAnnouncementOverlayPanel` | On-demand home news with unread indicator and one-time priority announcements: `NewsService`, `UINewsArchive`, `UINewsReader`, `UIPriorityNotice`, `PriorityAnnouncement` (`f78df066`, `1669e532`, `0f8f9aaf`) |
 | ✅ | Supporters panel + banner | `UISupportersPanel`, `UISupporterBanner` | Covered by the online About overlay (`UIAboutOverlayPanel`, `UIAboutBannerCard`, `NewsService`): founders, contributors, thanks, community / donate / tutorials links; opened from `UIMenuBar`. Orphan `bbs.ui.supporters.*` strings remain unused |
-| 🔳 | Title films menu | `UIBBSTitleFilmsMenu` | Missing |
+| ⏸ | Title films menu | `UIBBSTitleFilmsMenu` | Paused with the cross-world films rows of Block H: the 2.2 button on the title screen (`TitleScreenMixin`) opens a list built by `CrossWorldFilmScanner` and started by `FilmLaunchHelper`, which 3.0 does not have. 3.0 has no title screen hook at all. Audited 2026-12-14 |
 | ✅ | Addons overlay | `UIAddonsOverlayPanel` | `UIAddonsOverlayPanel` under `ui/dashboard/addons`, opened from `UIMenuBar` (`2e0b4640`) |
-| 🟨 | Welcome cinematic / slides | `UIWelcome*` | Present in 3.0; compare 2.2 slides |
-| 🟨 | Particles editor (sections, preview, undo, dock) | `UIParticleSchemePanel` | Present as a **hidden** panel (reached through the unified workspace home, like models and audio); discoverability gap remains |
-| 🔳 | Particle status icons | `UIParticleStatusIcons` | Missing |
+| 🟨 | Welcome cinematic / slides | `UIWelcome*` | Present: intro, language, theme, FFmpeg, migration (CML 2 to 3) and links slides (the language and migration ones are 3.0 only). **Audit 2026-12-14, missing from 2.2:** the farewell slide (text only) and the layout slide (671 lines: picks the film layout from Premiere style, horizontal, vertical or custom, drawing a mini preview of each). The layout slide needs the three bundled layouts, which 3.0 does not ship: 2.2 kept them as `layout_presets/*.json` and listed them as built-in presets of the film layout, while 3.0 only has the presets a user saves, in a different layout format with different panel ids, so they would have to be built again |
+| ✅ | Particles editor (sections, preview, undo, dock) | `UIParticleSchemePanel` | Audited 2026-12-14: the 17 sections and the `utils` folder are the same as 2.2, with the panel split into the dock and layout controllers (677 lines against 1,595). It is a hidden panel on purpose, reached from the home, the open window and the new menu like models and audio |
+| ✅ | Particle status icons | `UIParticleStatusIcons` | Covered by the shared data panel: `UIDataDashboardPanel.saveIcon` and the unsaved marker of the menu bar do what the 2.2 tab bar icon did for particles |
 | ✅ | UI Creator (3.0-only / evolved) | — / `ui/creator` | Track separately; not a 2.2 port |
-| 🟨 | Form palette / categories / recent / user cats | `UIFormPalette`, categories | Present; reordering user categories done (Block M) |
-| 🔳 | Last-view mosaic preference | `lastViewMosaic` | Missing |
+| ✅ | Form palette / categories / recent / user cats | `UIFormPalette`, categories | Audited 2026-12-14: sections for models, particles (`ParticleFormSection`), recent, favourites, user categories and extras; user categories reorder by dragging (`FormCategoryDragController`) |
+| 🔳 | Last-view mosaic preference | `lastViewMosaic` | Confirmed missing: neither the home listing nor the open window remembers list or mosaic (2.2 kept it in `BBSSettings.lastViewMosaic`) |
 
 ### 🔳 Block M — Form editor UX (widgets & overlays)
 
