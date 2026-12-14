@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "紧凑",
     "bbs.config.replays.compacted_options.default": "默认",
     "bbs.config.replays.compacted_options.separated": "分离",
+    "bbs.config.replays.fluid_realistic_model_interaction": "真实流体交互",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "影片中的流体会随穿过它的模型的骨骼和方块泛起涟漪，而不是依据每个演员周围的包围盒。渲染开销略高。",
     "bbs.config.replays.mob_step_sounds": "生物形态脚步声",
     "bbs.config.replays.mob_step_sounds-comment": "生物形态行走时使用该生物的脚步声；关闭后使用随方块变化的玩家脚步声",
     "bbs.config.replays.presets_grid_panel": "预设网格面板",

@@ -186,6 +186,7 @@ public class BBSSettings {
 	public static ValueInt modelPickingColor;
 	public static ValueInt modelAltPickingColor;
 	public static ValueBoolean modelAltPickingMultipleColors;
+	public static ValueBoolean fluidRealisticModelInteraction;
 	public static ValueInt rotate3dSphereMode;
 	public static ValueInt transformSpace;
 	public static ValueFloat snapTranslate;
@@ -1049,6 +1050,7 @@ public class BBSSettings {
 		presetsGridTrackers.invisible();
 		presetsGridCellSize = builder.getInt("presets_grid_cell_size", 1, 0, 3);
 		presetsGridCellSize.invisible();
+		fluidRealisticModelInteraction = builder.getBoolean("fluid_realistic_model_interaction", false);
 		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
 		replayActorPausedSwipeLoop = builder.getBoolean("actor_paused_swipe_loop", false);
 		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);

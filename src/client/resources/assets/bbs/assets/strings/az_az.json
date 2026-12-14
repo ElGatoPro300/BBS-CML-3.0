@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "Yığcam",
     "bbs.config.replays.compacted_options.default": "Standart",
     "bbs.config.replays.compacted_options.separated": "Ayrılmış",
+    "bbs.config.replays.fluid_realistic_model_interaction": "Real maye qarşılıqlı təsiri",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "Filmdəki mayelər hər aktyorun ətrafındakı qutudan deyil, onların içindən keçən modellərin sümüklərindən və kublarından dalğalanır. Render bir az daha ağırdır.",
     "bbs.config.replays.mob_step_sounds": "Mob formalarının addım səsləri",
     "bbs.config.replays.mob_step_sounds-comment": "Mob formaları öz mobunun addım səsləri ilə yeriyir; blokdan asılı olan oyunçu addımlarından istifadə etmək üçün söndürün",
     "bbs.config.replays.presets_grid_panel": "Şablon şəbəkəsi paneli",

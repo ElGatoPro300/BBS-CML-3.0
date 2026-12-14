@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "압축됨",
     "bbs.config.replays.compacted_options.default": "기본값",
     "bbs.config.replays.compacted_options.separated": "분리됨",
+    "bbs.config.replays.fluid_realistic_model_interaction": "사실적인 유체 상호작용",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "영화 속 유체가 액터를 감싼 상자가 아니라, 유체를 지나가는 모델의 본과 큐브에 따라 물결칩니다. 렌더링이 약간 더 무겁습니다.",
     "bbs.config.replays.mob_step_sounds": "몹 폼 발소리",
     "bbs.config.replays.mob_step_sounds-comment": "몹 폼이 해당 몹의 발소리로 걷습니다. 끄면 블록에 따라 달라지는 플레이어 발소리를 사용합니다",
     "bbs.config.replays.presets_grid_panel": "그리드 패널 사전 설정",

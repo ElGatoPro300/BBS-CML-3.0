@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "מקוצר",
     "bbs.config.replays.compacted_options.default": "ברירת מחדל",
     "bbs.config.replays.compacted_options.separated": "מופרד",
+    "bbs.config.replays.fluid_realistic_model_interaction": "אינטראקציה מציאותית עם נוזלים",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "נוזלים בסרט מתנדנדים מהעצמות והקוביות של המודלים שעוברים בהם, ולא מקופסה סביב כל דמות. כבד מעט יותר לעיבוד.",
     "bbs.config.replays.mob_step_sounds": "צלילי צעדים של צורות מוב",
     "bbs.config.replays.mob_step_sounds-comment": "צורות מוב הולכות עם צלילי הצעדים של המוב שלהן; כבו כדי להשתמש בצעדי השחקן, התלויים בבלוק",
     "bbs.config.replays.presets_grid_panel": "לוח רשת של הגדרות קבועות מראש",

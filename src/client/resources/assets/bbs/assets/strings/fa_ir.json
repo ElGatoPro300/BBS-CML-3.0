@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "فشرده شده",
     "bbs.config.replays.compacted_options.default": "پیش‌فرض",
     "bbs.config.replays.compacted_options.separated": "جدا شده",
+    "bbs.config.replays.fluid_realistic_model_interaction": "تعامل واقع‌گرایانه با مایعات",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "مایعات در فیلم با استخوان‌ها و مکعب‌های مدل‌هایی که از میان آن‌ها عبور می‌کنند موج برمی‌دارند، نه با جعبه‌ای دور هر بازیگر. رندر کمی سنگین‌تر است.",
     "bbs.config.replays.mob_step_sounds": "صدای قدم فرم‌های ماب",
     "bbs.config.replays.mob_step_sounds-comment": "فرم‌های ماب با صدای قدم ماب خود راه می‌روند؛ برای استفاده از صدای قدم بازیکن که به بلوک بستگی دارد، آن را خاموش کنید",
     "bbs.config.replays.presets_grid_panel": "پنل شبکه قالب‌ها",

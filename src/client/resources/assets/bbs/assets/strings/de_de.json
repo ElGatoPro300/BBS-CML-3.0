@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "Verdichtet",
     "bbs.config.replays.compacted_options.default": "Standard",
     "bbs.config.replays.compacted_options.separated": "Getrennt",
+    "bbs.config.replays.fluid_realistic_model_interaction": "Realistische Flüssigkeitsinteraktion",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "Flüssigkeiten in einem Film bewegen sich durch die Knochen und Würfel der Modelle, die sich hindurchbewegen, nicht durch eine Box um jeden Akteur. Etwas aufwendiger zu rendern.",
     "bbs.config.replays.mob_step_sounds": "Schrittgeräusche von Mob-Formen",
     "bbs.config.replays.mob_step_sounds-comment": "Mob-Formen laufen mit den Schrittgeräuschen ihres Mobs; deaktiviere dies, um die vom Block abhängigen Spielerschritte zu verwenden",
     "bbs.config.replays.presets_grid_panel": "Voreingestelltes Rasterfeld",

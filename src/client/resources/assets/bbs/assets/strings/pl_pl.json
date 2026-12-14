@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "Kompaktowy",
     "bbs.config.replays.compacted_options.default": "Domyślne",
     "bbs.config.replays.compacted_options.separated": "Oddzielone",
+    "bbs.config.replays.fluid_realistic_model_interaction": "Realistyczna interakcja z płynami",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "Płyny w filmie falują od kości i sześcianów modeli, które się w nich poruszają, a nie od ramki wokół każdego aktora. Nieco cięższe w renderowaniu.",
     "bbs.config.replays.mob_step_sounds": "Odgłosy kroków form mobów",
     "bbs.config.replays.mob_step_sounds-comment": "Formy mobów chodzą z odgłosami kroków swojego moba; wyłącz, aby używać kroków gracza zależnych od bloku",
     "bbs.config.replays.presets_grid_panel": "Wstępnie ustawia panel siatki",

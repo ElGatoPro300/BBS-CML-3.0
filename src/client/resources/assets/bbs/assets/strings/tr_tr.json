@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "Sıkıştırılmış",
     "bbs.config.replays.compacted_options.default": "Varsayılan",
     "bbs.config.replays.compacted_options.separated": "ayrılmış",
+    "bbs.config.replays.fluid_realistic_model_interaction": "Gerçekçi sıvı etkileşimi",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "Bir filmdeki sıvılar, her oyuncunun etrafındaki bir kutudan değil, içlerinden geçen modellerin kemiklerinden ve küplerinden dalgalanır. İşlemesi biraz daha ağırdır.",
     "bbs.config.replays.mob_step_sounds": "Mob formu adım sesleri",
     "bbs.config.replays.mob_step_sounds-comment": "Mob formları kendi moblarının adım sesleriyle yürür; bloğa göre değişen oyuncu adımlarını kullanmak için kapatın",
     "bbs.config.replays.presets_grid_panel": "Ön ayarlar ızgara paneli",

@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "อัดแน่น",
     "bbs.config.replays.compacted_options.default": "ค่าเริ่มต้น",
     "bbs.config.replays.compacted_options.separated": "แยกจากกัน",
+    "bbs.config.replays.fluid_realistic_model_interaction": "ปฏิสัมพันธ์ของของเหลวแบบสมจริง",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "ของเหลวในภาพยนตร์จะกระเพื่อมตามกระดูกและลูกบาศก์ของโมเดลที่เคลื่อนผ่าน ไม่ใช่ตามกรอบรอบตัวแสดงแต่ละตัว เรนเดอร์หนักขึ้นเล็กน้อย",
     "bbs.config.replays.mob_step_sounds": "เสียงฝีเท้าของฟอร์มม็อบ",
     "bbs.config.replays.mob_step_sounds-comment": "ฟอร์มม็อบเดินด้วยเสียงฝีเท้าของม็อบนั้น ปิดเพื่อใช้เสียงฝีเท้าของผู้เล่นซึ่งขึ้นอยู่กับบล็อก",
     "bbs.config.replays.presets_grid_panel": "ตั้งค่าแผงกริดล่วงหน้า",

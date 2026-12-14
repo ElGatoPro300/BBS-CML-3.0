@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "Tömörítve",
     "bbs.config.replays.compacted_options.default": "Alapértelmezett",
     "bbs.config.replays.compacted_options.separated": "Elválasztva",
+    "bbs.config.replays.fluid_realistic_model_interaction": "Valósághű folyadék-interakció",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "A film folyadékai a rajtuk áthaladó modellek csontjaitól és kockáitól hullámoznak, nem az egyes szereplők körüli doboztól. Kicsit nehezebb renderelni.",
     "bbs.config.replays.mob_step_sounds": "Mobformák lépéshangjai",
     "bbs.config.replays.mob_step_sounds-comment": "A mobformák a saját mobjuk lépéshangjával járnak; kapcsold ki a blokktól függő játékoslépések használatához",
     "bbs.config.replays.presets_grid_panel": "Előre beállítja a rácspanelt",

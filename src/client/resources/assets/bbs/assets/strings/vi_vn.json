@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "nén",
     "bbs.config.replays.compacted_options.default": "Mặc định",
     "bbs.config.replays.compacted_options.separated": "Tách biệt",
+    "bbs.config.replays.fluid_realistic_model_interaction": "Tương tác chất lỏng chân thực",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "Chất lỏng trong phim gợn sóng theo xương và khối của các mô hình đi qua, thay vì theo một hộp bao quanh mỗi diễn viên. Kết xuất nặng hơn một chút.",
     "bbs.config.replays.mob_step_sounds": "Tiếng bước chân của dạng mob",
     "bbs.config.replays.mob_step_sounds-comment": "Các dạng mob đi với tiếng bước chân của mob đó; tắt để dùng tiếng bước chân của người chơi, tùy theo khối",
     "bbs.config.replays.presets_grid_panel": "Bảng lưới cài sẵn",

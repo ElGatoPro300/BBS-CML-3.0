@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "Ущільнений",
     "bbs.config.replays.compacted_options.default": "За замовчуванням",
     "bbs.config.replays.compacted_options.separated": "Відокремлені",
+    "bbs.config.replays.fluid_realistic_model_interaction": "Реалістична взаємодія з рідиною",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "Рідини у фільмі брижаться від кісток і кубів моделей, що проходять крізь них, а не від рамки навколо кожного актора. Рендер трохи важчий.",
     "bbs.config.replays.mob_step_sounds": "Звуки кроків форм мобів",
     "bbs.config.replays.mob_step_sounds-comment": "Форми мобів ходять зі звуками кроків свого моба; вимкніть, щоб використовувати кроки гравця, що залежать від блока",
     "bbs.config.replays.presets_grid_panel": "Панель пресетів сітки",

@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "کمپیکٹڈ",
     "bbs.config.replays.compacted_options.default": "طے شدہ",
     "bbs.config.replays.compacted_options.separated": "الگ",
+    "bbs.config.replays.fluid_realistic_model_interaction": "سیال کے ساتھ حقیقت پسندانہ تعامل",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "فلم میں سیال ان ماڈلز کی ہڈیوں اور مکعبوں سے لہراتے ہیں جو ان میں سے گزرتے ہیں، ہر اداکار کے گرد ڈبے سے نہیں۔ رینڈر کچھ بھاری ہے۔",
     "bbs.config.replays.mob_step_sounds": "ماب فارمز کے قدموں کی آوازیں",
     "bbs.config.replays.mob_step_sounds-comment": "ماب فارمز اپنے ماب کے قدموں کی آواز کے ساتھ چلتے ہیں؛ بلاک پر منحصر کھلاڑی کے قدموں کی آواز استعمال کرنے کے لیے اسے بند کریں",
     "bbs.config.replays.presets_grid_panel": "گرڈ پینل پیش سیٹ کرتا ہے۔",

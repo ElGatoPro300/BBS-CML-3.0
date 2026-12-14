@@ -767,6 +767,8 @@
     "bbs.config.replays.compacted_options.compacted": "Compacted",
     "bbs.config.replays.compacted_options.default": "Default",
     "bbs.config.replays.compacted_options.separated": "Separated",
+    "bbs.config.replays.fluid_realistic_model_interaction": "Realistic fluid interaction",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "Fluids in a film ripple from the bones and cubes of the models that move through them, not from a box around each actor. A little heavier to render.",
     "bbs.config.replays.mob_step_sounds": "Mob form step sounds",
     "bbs.config.replays.mob_step_sounds-comment": "Mob forms walk with the footsteps of their mob; turn it off to use the player's footsteps, which depend on the block",
     "bbs.config.replays.presets_grid_panel": "Presets grid panel",

@@ -761,6 +761,8 @@
     "bbs.config.replays.compacted_options.compacted": "مضغوط",
     "bbs.config.replays.compacted_options.default": "الافتراضي",
     "bbs.config.replays.compacted_options.separated": "منفصل",
+    "bbs.config.replays.fluid_realistic_model_interaction": "تفاعل واقعي مع السوائل",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "تتموّج السوائل في الفيلم بفعل عظام ومكعبات النماذج التي تمرّ عبرها، لا بفعل صندوق حول كل ممثل. العرض أثقل قليلًا.",
     "bbs.config.replays.mob_step_sounds": "أصوات خطوات أشكال الكائنات",
     "bbs.config.replays.mob_step_sounds-comment": "تمشي أشكال الكائنات بأصوات خطوات كائنها؛ عطّل هذا لاستخدام خطوات اللاعب التي تعتمد على المكعب",
     "bbs.config.replays.presets_grid_panel": "لوحة الشبكة المسبقة",

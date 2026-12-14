@@ -767,6 +767,8 @@
     "bbs.config.replays.compacted_options.compacted": "Compactado",
     "bbs.config.replays.compacted_options.default": "Por defecto",
     "bbs.config.replays.compacted_options.separated": "Separado",
+    "bbs.config.replays.fluid_realistic_model_interaction": "Interacción realista con fluidos",
+    "bbs.config.replays.fluid_realistic_model_interaction-comment": "Los fluidos de una película se ondulan con los huesos y cubos de los modelos que pasan por ellos, no con una caja alrededor de cada actor. Es algo más pesado de renderizar.",
     "bbs.config.replays.mob_step_sounds": "Pasos propios en mob forms",
     "bbs.config.replays.mob_step_sounds-comment": "Los mob forms caminan con el sonido de pasos de su mob; desactívalo para usar los pasos de jugador, que dependen del bloque",
     "bbs.config.replays.presets_grid_panel": "Panel de presets en grilla",
