@@ -84,6 +84,7 @@
         "sodium.SodiumBufferBuilderAccessor",
         "sodium.ColorAttributeMixin",
         "sodium.MobFeaturePoseMixin",
+        "sodium.SodiumLightDataMixin",
         "iris.EntityVertexMixin",
         "KeyboardInputMixin",
         "EntityRendererMixin",
@@ -143,8 +144,7 @@
         "LivingEntityLeaningAccessor",
         "WolfCollarInvoker",
         "CatCollarInvoker",
-        "EntityShadowInvoker",
-        "lambdynlights.LambDynLightsSettingsScreenMixin"
+        "EntityShadowInvoker"
     ],
     "injectors": {
         "defaultRequire": 1

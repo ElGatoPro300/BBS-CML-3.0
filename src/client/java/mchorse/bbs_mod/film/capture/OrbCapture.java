@@ -151,6 +151,7 @@ final class OrbCapture
             replay.label.set(orb.getName().getString());
             replay.category.set(EntityType.getId(orb.getType()).toString());
             replay.shadowSize.set(MobSizes.shadowRadius(orb));
+            replay.shadowSizeZ.set(MobSizes.shadowRadius(orb));
             MobDeathCapture.appear(replay, tick);
             added[0] = replay;
         });

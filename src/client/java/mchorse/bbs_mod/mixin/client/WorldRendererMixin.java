@@ -2,9 +2,12 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.block.BlockState;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
@@ -12,7 +15,9 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.world.BlockRenderView;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -37,6 +42,32 @@ public class WorldRendererMixin
         if (!BBSRendering.isIrisShadowPass())
         {
             BBSRendering.setWorldDiffuseViewMatrix(matrices.peek().getPositionMatrix());
+
+            if (!SecondarySceneRenderer.get().isRendering())
+            {
+                BBSDynamicLights.beginFrame();
+            }
+        }
+    }
+
+    @Inject(method = "render", at = @At("TAIL"))
+    private void bbs$endDynamicLights(MatrixStack matrices, float tickDelta, long limitTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightmapTextureManager lightmapTextureManager, Matrix4f projectionMatrix, CallbackInfo ci)
+    {
+        if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
+        {
+            BBSDynamicLights.endFrame(MinecraftClient.getInstance(), tickDelta);
+        }
+    }
+
+    @Inject(method = "getLightmapCoordinates(Lnet/minecraft/world/BlockRenderView;Lnet/minecraft/block/BlockState;Lnet/minecraft/util/math/BlockPos;)I", at = @At("RETURN"), cancellable = true)
+    private static void bbs$applyDynamicBlockLight(BlockRenderView world, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir)
+    {
+        int original = cir.getReturnValue();
+        int updated = BBSDynamicLights.applyToPackedLightmap(original, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+
+        if (updated != original)
+        {
+            cir.setReturnValue(updated);
         }
     }
 

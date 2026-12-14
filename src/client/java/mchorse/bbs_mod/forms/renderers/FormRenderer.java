@@ -3,14 +3,17 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGroupShells;
 import mchorse.bbs_mod.forms.renderers.rope.RopeRenderer;
+import mchorse.bbs_mod.forms.renderers.utils.FormLightingRender;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.modifiers.LiveModifierClock;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -180,15 +183,32 @@ public abstract class FormRenderer <T extends Form>
         this.applyTransforms(context.stack, false, context.getTransition());
         this.applyTransforms(context.world, false, context.getTransition());
 
+        if (!context.ui && !isPicking && !shadowCaster && !context.maskPass && BBSDynamicLights.isCollecting())
+        {
+            if (context.entity instanceof MCEntity mcEntity && mcEntity.getMcEntity() != null)
+            {
+                BBSDynamicLights.markEntityRendered(mcEntity.getMcEntity().getId());
+            }
+
+            BBSDynamicLights.submitFormLight(this.form, context.world.peek().getPositionMatrix());
+        }
+
         /* Taken now: the draw of some forms (models) turns the stack and leaves it turned for their parts */
         Matrix4f formSpace = new Matrix4f(context.stack.peek().getPositionMatrix());
 
-        float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
-        int u = context.light & '\uffff';
-        int v = context.light >> 16 & '\uffff';
+        if (this.form.lightFixed.get())
+        {
+            context.light = FormLightingRender.packFixedLevel(this.form.lightLevel.get(), this.form.lightTruncate.get());
+        }
+        else
+        {
+            float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
+            int u = context.light & '\uffff';
+            int v = context.light >> 16 & '\uffff';
 
-        u = (int) Lerps.lerp(u, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, lf);
-        context.light = u | v << 16;
+            u = (int) Lerps.lerp(u, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, lf);
+            context.light = u | v << 16;
+        }
 
         /* While a form is drawn into the shadow map the shadow programs know the fragment is a BBS caster. */
         if (shadowCaster)

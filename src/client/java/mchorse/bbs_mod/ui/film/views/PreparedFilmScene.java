@@ -50,7 +50,7 @@ public final class PreparedFilmScene
             if (!replay.actor.get() && controller.canUpdate(entry.getKey(), replay, entity, BaseFilmController.UpdateMode.RENDER))
             {
                 FilmSceneAdapter.setupFilm(this.prepared, controller, entity, replay, context)
-                    .shadow(replay.shadow.get(), replay.shadowSize.get())
+                    .shadow(replay.shadow.get(), replay)
                     .nameTag(replay.nameTag.get()).relative(replay.relative.get());
                 this.prepared.transition = controller.getTransition(entity, SceneRenderBackend.delta(context));
                 BaseFilmController.renderEntity(this.prepared);
