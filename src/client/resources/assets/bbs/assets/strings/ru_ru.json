@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Разработка",
     "bbs.config.developer.tooltip": "Инструменты разработчика и параметры отладки",
     "bbs.config.dynamic_lights.held_items": "Предметы в руках и на земле",
-    "bbs.config.dynamic_lights.held_items-comment": "Излучать динамический свет от факелов, фонарей, горящих сущностей и светящихся предметов в руках или на земле",
+    "bbs.config.dynamic_lights.held_items-comment": "Излучать динамический свет от факелов, фонарей, горящих сущностей и светящихся предметов в руках или на земле. Не действует, если установлен мод динамического освещения, например LambDynLights, так как эти предметы освещает он.",
     "bbs.config.dynamic_lights.mode": "Режим обновления",
     "bbs.config.dynamic_lights.mode-comment": "Определяет частоту обновления чанков мира динамическим светом (Выкл., Быстро, Детально или В реальном времени)",
     "bbs.config.dynamic_lights.mode.fancy": "Детально",

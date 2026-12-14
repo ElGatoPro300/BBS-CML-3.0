@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "开发者",
     "bbs.config.developer.tooltip": "开发者工具和调试选项",
     "bbs.config.dynamic_lights.held_items": "手持与掉落物品",
-    "bbs.config.dynamic_lights.held_items-comment": "使火把、灯笼、着火实体以及手持或掉落的发光物品发出动态光照",
+    "bbs.config.dynamic_lights.held_items-comment": "使火把、灯笼、着火实体以及手持或掉落的发光物品发出动态光照。安装了 LambDynLights 等动态光照模组时此选项无效，因为这些物品将由该模组负责照明。",
     "bbs.config.dynamic_lights.mode": "更新模式",
     "bbs.config.dynamic_lights.mode-comment": "控制动态光源更新世界区块的频率（关闭、流畅、高品质或实时）",
     "bbs.config.dynamic_lights.mode.fancy": "高品质",

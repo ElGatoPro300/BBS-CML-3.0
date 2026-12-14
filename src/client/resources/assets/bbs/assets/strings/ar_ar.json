@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "المطوّر",
     "bbs.config.developer.tooltip": "أدوات التطوير وخيارات تصحيح الأخطاء",
     "bbs.config.dynamic_lights.held_items": "العناصر المحمولة والملقاة",
-    "bbs.config.dynamic_lights.held_items-comment": "إصدار إضاءة ديناميكية من المشاعل والفوانيس والكيانات المشتعلة والعناصر المضيئة المحمولة أو الملقاة في العالم",
+    "bbs.config.dynamic_lights.held_items-comment": "إصدار إضاءة ديناميكية من المشاعل والفوانيس والكيانات المشتعلة والعناصر المضيئة المحمولة أو الملقاة في العالم. لا يكون له أي تأثير عند تثبيت مود للإضاءة الديناميكية مثل LambDynLights، لأن ذلك المود هو الذي يضيء هذه العناصر بدلاً منه.",
     "bbs.config.dynamic_lights.mode": "وضع التحديث",
     "bbs.config.dynamic_lights.mode-comment": "يتحكم في مدى تكرار تحديث الإضاءة الديناميكية لأجزاء العالم (إيقاف، سريع، مفصّل، أو بالوقت الحقيقي)",
     "bbs.config.dynamic_lights.mode.fancy": "مفصّل",

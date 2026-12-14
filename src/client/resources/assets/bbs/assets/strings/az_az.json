@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Tərtibatçı",
     "bbs.config.developer.tooltip": "Tərtibatçı alətləri və sazlama seçimləri",
     "bbs.config.dynamic_lights.held_items": "Əldəki və yerdəki əşyalar",
-    "bbs.config.dynamic_lights.held_items-comment": "Məşəllər, fənərlər, yanan varlıqlar və əldə tutulan və ya yerə atılan parlayan əşyalardan dinamik işıq yayır",
+    "bbs.config.dynamic_lights.held_items-comment": "Məşəllər, fənərlər, yanan varlıqlar və əldə tutulan və ya yerə atılan parlayan əşyalardan dinamik işıq yayır. LambDynLights kimi dinamik işıq modu quraşdırıldıqda təsiri olmur, çünki bu əşyaları həmin mod işıqlandırır.",
     "bbs.config.dynamic_lights.mode": "Yeniləmə rejimi",
     "bbs.config.dynamic_lights.mode-comment": "Dinamik işığın dünya çanklarını nə qədər tez-tez yenilədiyini idarə edir (Sönülü, Sürətli, Keyfiyyətli və ya Real vaxt)",
     "bbs.config.dynamic_lights.mode.fancy": "Keyfiyyətli",

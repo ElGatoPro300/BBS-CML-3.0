@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "ڈویلپر",
     "bbs.config.developer.tooltip": "ترقیاتی اوزار اور خرابی دور کرنے کے اختیارات",
     "bbs.config.dynamic_lights.held_items": "ہاتھ میں اور گری ہوئی اشیاء",
-    "bbs.config.dynamic_lights.held_items-comment": "مشعلوں، لالٹینوں، جلتی ہوئی مخلوقات اور ہاتھ میں پکڑی یا زمین پر گری چمکدار اشیاء سے متحرک روشنی خارج کرتا ہے",
+    "bbs.config.dynamic_lights.held_items-comment": "مشعلوں، لالٹینوں، جلتی ہوئی مخلوقات اور ہاتھ میں پکڑی یا زمین پر گری چمکدار اشیاء سے متحرک روشنی خارج کرتا ہے۔ اگر LambDynLights جیسا متحرک روشنی کا ماڈ نصب ہو تو اس کا کوئی اثر نہیں ہوتا، کیونکہ ان اشیاء کو وہی ماڈ روشن کرتا ہے۔",
     "bbs.config.dynamic_lights.mode": "اپ ڈیٹ موڈ",
     "bbs.config.dynamic_lights.mode-comment": "کنٹرول کرتا ہے کہ متحرک روشنی دنیا کے چنکس کو کتنی بار اپ ڈیٹ کرے (بند، تیز، عمدہ یا ریئل ٹائم)",
     "bbs.config.dynamic_lights.mode.fancy": "عمدہ",

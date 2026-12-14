@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Pengembang",
     "bbs.config.developer.tooltip": "Alat pengembang dan opsi pengawakutuan",
     "bbs.config.dynamic_lights.held_items": "Item dipegang & dijatuhkan",
-    "bbs.config.dynamic_lights.held_items-comment": "Memancarkan cahaya dinamis dari obor, lentera, entitas terbakar, serta item bercahaya yang dipegang atau dijatuhkan di dunia",
+    "bbs.config.dynamic_lights.held_items-comment": "Memancarkan cahaya dinamis dari obor, lentera, entitas terbakar, serta item bercahaya yang dipegang atau dijatuhkan di dunia. Tidak berpengaruh jika mod cahaya dinamis seperti LambDynLights terpasang, karena mod tersebut yang menyinari item ini.",
     "bbs.config.dynamic_lights.mode": "Mode pembaruan",
     "bbs.config.dynamic_lights.mode-comment": "Mengatur seberapa sering cahaya dinamis memperbarui chunk dunia (Mati, Cepat, Halus, atau Waktu nyata)",
     "bbs.config.dynamic_lights.mode.fancy": "Halus",

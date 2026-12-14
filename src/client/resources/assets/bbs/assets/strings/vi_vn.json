@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Phát triển",
     "bbs.config.developer.tooltip": "Công cụ phát triển và tùy chọn gỡ lỗi",
     "bbs.config.dynamic_lights.held_items": "Vật phẩm cầm tay & rơi ra",
-    "bbs.config.dynamic_lights.held_items-comment": "Phát ánh sáng động từ đuốc, đèn lồng, thực thể đang cháy và vật phẩm phát sáng đang cầm hoặc rơi trong thế giới",
+    "bbs.config.dynamic_lights.held_items-comment": "Phát ánh sáng động từ đuốc, đèn lồng, thực thể đang cháy và vật phẩm phát sáng đang cầm hoặc rơi trong thế giới. Không có tác dụng khi đã cài mod ánh sáng động như LambDynLights, vì mod đó sẽ chiếu sáng các vật phẩm này thay thế.",
     "bbs.config.dynamic_lights.mode": "Chế độ cập nhật",
     "bbs.config.dynamic_lights.mode-comment": "Kiểm soát tần suất ánh sáng động cập nhật các chunk thế giới (Tắt, Nhanh, Đẹp hoặc Thời gian thực)",
     "bbs.config.dynamic_lights.mode.fancy": "Đẹp",

@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Desarrollo",
     "bbs.config.developer.tooltip": "Herramientas de desarrollo y opciones de depuración",
     "bbs.config.dynamic_lights.held_items": "Objetos en mano y tirados",
-    "bbs.config.dynamic_lights.held_items-comment": "Emite luz dinámica desde antorchas, faroles, entidades en llamas y objetos luminosos en mano o tirados en el mundo",
+    "bbs.config.dynamic_lights.held_items-comment": "Emite luz dinámica desde antorchas, faroles, entidades en llamas y objetos luminosos en mano o tirados en el mundo. No tiene efecto si hay instalado un mod de luces dinámicas como LambDynLights, porque ese mod ilumina estos objetos en su lugar.",
     "bbs.config.dynamic_lights.mode": "Modo de actualización",
     "bbs.config.dynamic_lights.mode-comment": "Controla la frecuencia con la que la luz dinámica actualiza los chunks del mundo (Desactivado, Rápido, Detallado o Tiempo real)",
     "bbs.config.dynamic_lights.mode.fancy": "Detallado",

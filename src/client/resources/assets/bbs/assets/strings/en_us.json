@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Developer",
     "bbs.config.developer.tooltip": "Developer tools and debugging options",
     "bbs.config.dynamic_lights.held_items": "Held & dropped items",
-    "bbs.config.dynamic_lights.held_items-comment": "Emit dynamic light from torches, lanterns, burning entities, and glowing items held or dropped in the world",
+    "bbs.config.dynamic_lights.held_items-comment": "Emit dynamic light from torches, lanterns, burning entities, and glowing items held or dropped in the world. Has no effect when a dynamic lights mod such as LambDynLights is installed, because that mod lights these items instead.",
     "bbs.config.dynamic_lights.mode": "Update mode",
     "bbs.config.dynamic_lights.mode-comment": "Controls how frequently dynamic light updates world chunks (Off, Fast, Fancy, or Realtime)",
     "bbs.config.dynamic_lights.mode.fancy": "Fancy",

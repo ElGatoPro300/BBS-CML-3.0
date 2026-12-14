@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Développement",
     "bbs.config.developer.tooltip": "Outils de développement et options de débogage",
     "bbs.config.dynamic_lights.held_items": "Objets tenus et au sol",
-    "bbs.config.dynamic_lights.held_items-comment": "Émet une lumière dynamique depuis les torches, lanternes, entités en feu et objets lumineux tenus ou lâchés dans le monde",
+    "bbs.config.dynamic_lights.held_items-comment": "Émet une lumière dynamique depuis les torches, lanternes, entités en feu et objets lumineux tenus ou lâchés dans le monde. N'a aucun effet si un mod de lumières dynamiques comme LambDynLights est installé, car c'est ce mod qui éclaire ces objets à la place.",
     "bbs.config.dynamic_lights.mode": "Mode de mise à jour",
     "bbs.config.dynamic_lights.mode-comment": "Contrôle la fréquence de mise à jour des chunks par l'éclairage dynamique (Désactivé, Rapide, Détaillé ou Temps réel)",
     "bbs.config.dynamic_lights.mode.fancy": "Détaillé",

@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Geliştirme",
     "bbs.config.developer.tooltip": "Geliştirici araçları ve hata ayıklama seçenekleri",
     "bbs.config.dynamic_lights.held_items": "Eldeki ve yerdeki eşyalar",
-    "bbs.config.dynamic_lights.held_items-comment": "Meşaleler, fenerler, yanan varlıklar ve elde tutulan veya yere atılan parlayan eşyalardan dinamik ışık yayar",
+    "bbs.config.dynamic_lights.held_items-comment": "Meşaleler, fenerler, yanan varlıklar ve elde tutulan veya yere atılan parlayan eşyalardan dinamik ışık yayar. LambDynLights gibi bir dinamik ışık modu yüklüyse etkisi olmaz, çünkü bu eşyaları o mod aydınlatır.",
     "bbs.config.dynamic_lights.mode": "Güncelleme modu",
     "bbs.config.dynamic_lights.mode-comment": "Dinamik ışığın dünya chunk'larını ne sıklıkla güncellediğini kontrol eder (Kapalı, Hızlı, Kaliteli veya Gerçek zamanlı)",
     "bbs.config.dynamic_lights.mode.fancy": "Kaliteli",

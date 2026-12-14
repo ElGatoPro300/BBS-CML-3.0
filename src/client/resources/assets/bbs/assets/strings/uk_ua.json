@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Розробка",
     "bbs.config.developer.tooltip": "Інструменти розробника та параметри налагодження",
     "bbs.config.dynamic_lights.held_items": "Предмети в руках і на землі",
-    "bbs.config.dynamic_lights.held_items-comment": "Випромінювати динамічне світло від смолоскипів, ліхтарів, палаючих сутностей і предметів, що світяться в руках або на землі",
+    "bbs.config.dynamic_lights.held_items-comment": "Випромінювати динамічне світло від смолоскипів, ліхтарів, палаючих сутностей і предметів, що світяться в руках або на землі. Не діє, якщо встановлено мод динамічного освітлення, наприклад LambDynLights, адже ці предмети освітлює він.",
     "bbs.config.dynamic_lights.mode": "Режим оновлення",
     "bbs.config.dynamic_lights.mode-comment": "Визначає частоту оновлення чанків світу динамічним світлом (Вимк., Швидко, Детально або В реальному часі)",
     "bbs.config.dynamic_lights.mode.fancy": "Детально",

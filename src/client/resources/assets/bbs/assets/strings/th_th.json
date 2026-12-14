@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "นักพัฒนา",
     "bbs.config.developer.tooltip": "เครื่องมือสำหรับนักพัฒนาและตัวเลือกการแก้จุดบกพร่อง",
     "bbs.config.dynamic_lights.held_items": "ไอเทมที่ถือและตกอยู่",
-    "bbs.config.dynamic_lights.held_items-comment": "ปล่อยแสงไดนามิกจากคบเพลิง โคมไฟ เอนทิตีที่ติดไฟ และไอเทมเรืองแสงที่ถืออยู่หรือตกอยู่ในโลก",
+    "bbs.config.dynamic_lights.held_items-comment": "ปล่อยแสงไดนามิกจากคบเพลิง โคมไฟ เอนทิตีที่ติดไฟ และไอเทมเรืองแสงที่ถืออยู่หรือตกอยู่ในโลก ตัวเลือกนี้ไม่มีผลเมื่อติดตั้งม็อดแสงไดนามิก เช่น LambDynLights เพราะม็อดนั้นจะให้แสงกับไอเทมเหล่านี้แทน",
     "bbs.config.dynamic_lights.mode": "โหมดการอัปเดต",
     "bbs.config.dynamic_lights.mode-comment": "ควบคุมความถี่ในการอัปเดตชังก์โลกของแสงไดนามิก (ปิด, เร็ว, ละเอียด หรือ เรียลไทม์)",
     "bbs.config.dynamic_lights.mode.fancy": "ละเอียด",

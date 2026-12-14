@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "توسعه‌دهنده",
     "bbs.config.developer.tooltip": "ابزارهای توسعه و گزینه‌های اشکال‌زدایی",
     "bbs.config.dynamic_lights.held_items": "آیتم‌های در دست و روی زمین",
-    "bbs.config.dynamic_lights.held_items-comment": "تابش نور پویا از مشعل‌ها، فانوس‌ها، موجودیت‌های در حال سوختن و آیتم‌های درخشان در دست یا روی زمین",
+    "bbs.config.dynamic_lights.held_items-comment": "تابش نور پویا از مشعل‌ها، فانوس‌ها، موجودیت‌های در حال سوختن و آیتم‌های درخشان در دست یا روی زمین. در صورت نصب مودی برای نور پویا مانند LambDynLights اثری ندارد، زیرا آن مود به‌جای این گزینه این آیتم‌ها را روشن می‌کند.",
     "bbs.config.dynamic_lights.mode": "حالت به‌روزرسانی",
     "bbs.config.dynamic_lights.mode-comment": "میزان تکرار به‌روزرسانی چانک‌های جهان توسط نور پویا را کنترل می‌کند (خاموش، سریع، باکیفیت یا بی‌درنگ)",
     "bbs.config.dynamic_lights.mode.fancy": "باکیفیت",

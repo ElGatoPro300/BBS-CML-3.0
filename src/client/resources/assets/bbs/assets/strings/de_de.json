@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Entwicklung",
     "bbs.config.developer.tooltip": "Entwicklerwerkzeuge und Debugging-Optionen",
     "bbs.config.dynamic_lights.held_items": "Gehaltene & fallengelassene Gegenstände",
-    "bbs.config.dynamic_lights.held_items-comment": "Erzeugt dynamisches Licht durch Fackeln, Laternen, brennende Entitäten sowie gehaltene oder fallengelassene Leuchtgegenstände",
+    "bbs.config.dynamic_lights.held_items-comment": "Erzeugt dynamisches Licht durch Fackeln, Laternen, brennende Entitäten sowie gehaltene oder fallengelassene Leuchtgegenstände. Hat keine Wirkung, wenn eine Mod für dynamisches Licht wie LambDynLights installiert ist, da diese Mod stattdessen diese Gegenstände beleuchtet.",
     "bbs.config.dynamic_lights.mode": "Aktualisierungsmodus",
     "bbs.config.dynamic_lights.mode-comment": "Steuert, wie oft dynamisches Licht Welt-Chunks aktualisiert (Aus, Schnell, Schön oder Echtzeit)",
     "bbs.config.dynamic_lights.mode.fancy": "Schön",

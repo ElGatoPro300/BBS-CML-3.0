@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Programowanie",
     "bbs.config.developer.tooltip": "Narzędzia programistyczne i opcje debugowania",
     "bbs.config.dynamic_lights.held_items": "Trzymane i upuszczone przedmioty",
-    "bbs.config.dynamic_lights.held_items-comment": "Emituj światło dynamiczne z pochodni, latarni, płonących bytów oraz świecących przedmiotów trzymanych lub leżących w świecie",
+    "bbs.config.dynamic_lights.held_items-comment": "Emituj światło dynamiczne z pochodni, latarni, płonących bytów oraz świecących przedmiotów trzymanych lub leżących w świecie. Nie ma wpływu, gdy zainstalowany jest mod dynamicznego światła, taki jak LambDynLights, ponieważ to on oświetla te przedmioty.",
     "bbs.config.dynamic_lights.mode": "Tryb aktualizacji",
     "bbs.config.dynamic_lights.mode-comment": "Określa, jak często światło dynamiczne odświeża chunki świata (Wył., Szybki, Dokładny lub Czas rzeczywisty)",
     "bbs.config.dynamic_lights.mode.fancy": "Dokładny",

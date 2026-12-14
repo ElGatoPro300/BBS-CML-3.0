@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Desenvolvimento",
     "bbs.config.developer.tooltip": "Ferramentas de desenvolvimento e opções de depuração",
     "bbs.config.dynamic_lights.held_items": "Itens na mão e largados",
-    "bbs.config.dynamic_lights.held_items-comment": "Emite luz dinâmica a partir de tochas, lanternas, entidades em chamas e itens luminosos segurados ou largados no mundo",
+    "bbs.config.dynamic_lights.held_items-comment": "Emite luz dinâmica a partir de tochas, lanternas, entidades em chamas e itens luminosos segurados ou largados no mundo. Não tem efeito quando está instalado um mod de luzes dinâmicas como o LambDynLights, pois esse mod ilumina estes itens no seu lugar.",
     "bbs.config.dynamic_lights.mode": "Modo de atualização",
     "bbs.config.dynamic_lights.mode-comment": "Controla a frequência com que a luz dinâmica atualiza os chunks do mundo (Desligado, Rápido, Detalhado ou Tempo real)",
     "bbs.config.dynamic_lights.mode.fancy": "Detalhado",

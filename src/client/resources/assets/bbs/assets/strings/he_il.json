@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "פיתוח",
     "bbs.config.developer.tooltip": "כלי פיתוח ואפשרויות ניפוי שגיאות",
     "bbs.config.dynamic_lights.held_items": "פריטים מוחזקים וזרוקים",
-    "bbs.config.dynamic_lights.held_items-comment": "פולט אור דינמי מלפידים, עששיות, ישויות בוערות ופריטים זוהרים המוחזקים ביד או מוטלים בעולם",
+    "bbs.config.dynamic_lights.held_items-comment": "פולט אור דינמי מלפידים, עששיות, ישויות בוערות ופריטים זוהרים המוחזקים ביד או מוטלים בעולם. אין לכך השפעה כאשר מותקן מוד לתאורה דינמית כמו LambDynLights, מפני שהמוד הזה הוא שמאיר את הפריטים האלה במקום זאת.",
     "bbs.config.dynamic_lights.mode": "מצב עדכון",
     "bbs.config.dynamic_lights.mode-comment": "שולט בתדירות שבה התאורה הדינמית מעדכנת צ'אנקים בעולם (כבוי, מהיר, איכותי או זמן אמת)",
     "bbs.config.dynamic_lights.mode.fancy": "איכותי",

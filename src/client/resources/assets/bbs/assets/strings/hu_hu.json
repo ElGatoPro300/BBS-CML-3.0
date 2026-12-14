@@ -436,7 +436,7 @@
     "bbs.config.developer.title": "Fejlesztés",
     "bbs.config.developer.tooltip": "Fejlesztői eszközök és hibakeresési beállítások",
     "bbs.config.dynamic_lights.held_items": "Kézben tartott és eldobott tárgyak",
-    "bbs.config.dynamic_lights.held_items-comment": "Dinamikus fényt bocsát ki fáklyákból, lámpásokból, égő entitásokból, valamint kézben tartott vagy eldobott világító tárgyakból",
+    "bbs.config.dynamic_lights.held_items-comment": "Dinamikus fényt bocsát ki fáklyákból, lámpásokból, égő entitásokból, valamint kézben tartott vagy eldobott világító tárgyakból. Nincs hatása, ha telepítve van egy dinamikus fény mod, például a LambDynLights, mert ezeket a tárgyakat ez a mod világítja meg helyette.",
     "bbs.config.dynamic_lights.mode": "Frissítési mód",
     "bbs.config.dynamic_lights.mode-comment": "Szabályozza, milyen gyakran frissíti a dinamikus fény a világ chunkjait (Ki, Gyors, Részletes vagy Valós idejű)",
     "bbs.config.dynamic_lights.mode.fancy": "Részletes",
