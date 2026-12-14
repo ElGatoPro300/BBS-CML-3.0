@@ -287,6 +287,27 @@ final class UIModelGeometryEditor
         this.edited();
     }
 
+    /** The ways to move the pivot of what is selected: a cube has a centre and a bottom, a bone only has its cubes to centre on. */
+    private void pivotMenu(ContextMenuManager menu)
+    {
+        boolean cube = this.session.cube >= 0;
+
+        menu.action(Icons.SPHERE, cube ? UIKeys.MODELS_GEOMETRY_PIVOT_CENTER : UIKeys.MODELS_GEOMETRY_PIVOT_CENTER_BONE, () -> this.movePivot(ModelGeometryCommands.Pivot.CENTER));
+
+        if (cube)
+        {
+            menu.action(Icons.MOVE_TO, UIKeys.MODELS_GEOMETRY_PIVOT_BOTTOM, () -> this.movePivot(ModelGeometryCommands.Pivot.BOTTOM));
+        }
+
+        menu.action(Icons.REFRESH, UIKeys.MODELS_GEOMETRY_PIVOT_RESET, () -> this.movePivot(ModelGeometryCommands.Pivot.RESET));
+    }
+
+    private void movePivot(ModelGeometryCommands.Pivot pivot)
+    {
+        this.session.commands.pivot(this.session.bone, this.session.cube, pivot);
+        this.refill();
+    }
+
     void menu(ContextMenuManager menu)
     {
         if (!this.editable())
@@ -302,6 +323,20 @@ final class UIModelGeometryEditor
             }
             this.refill();
         });
+        menu.action(Icons.HORIZONTAL_ARROW, UIKeys.MODELS_GEOMETRY_FLIP_X, () ->
+        {
+            this.session.commands.flip(this.session.bone, this.session.cube);
+            this.refill();
+        });
+        menu.action(Icons.DUPE, UIKeys.MODELS_GEOMETRY_DUPE_MIRROR_X, () ->
+        {
+            ModelGeometryHierarchy.Selection copy = this.session.commands.duplicateMirrored(this.session.bone, this.session.cube);
+
+            this.session.bone = copy.bone();
+            this.session.cube = copy.cube();
+            this.refill();
+        });
+        this.pivotMenu(menu);
         menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, () ->
         {
             this.session.commands.remove(this.session.bone, this.session.cube);

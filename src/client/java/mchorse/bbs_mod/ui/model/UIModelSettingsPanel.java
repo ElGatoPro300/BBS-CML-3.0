@@ -170,7 +170,11 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
     {
         menu.action(Icons.BLOCK, UIKeys.UI_CREATOR_GEOMETRY, () -> this.setGeometryMode(true));
         menu.action(Icons.GEAR, UIKeys.CONFIG_TITLE, () -> this.setGeometryMode(false));
-        if (this.geometryMode) this.geometry.menu(menu);
+        if (this.geometryMode)
+        {
+            this.geometry.viewport.menu(menu);
+            this.geometry.menu(menu);
+        }
     }
 
     @Override

@@ -26,6 +26,16 @@ public class UIKeys
     public static final IKey MODELS_GEOMETRY_HIERARCHY = L10n.lang("bbs.ui.models.geometry.hierarchy");
     public static final IKey MODELS_GEOMETRY_BONE = L10n.lang("bbs.ui.models.geometry.bone");
     public static final IKey MODELS_GEOMETRY_CUBE = L10n.lang("bbs.ui.models.geometry.cube");
+    public static final IKey MODELS_GEOMETRY_FLIP_X = L10n.lang("bbs.ui.models.geometry_flip_x");
+    public static final IKey MODELS_GEOMETRY_DUPE_MIRROR_X = L10n.lang("bbs.ui.models.geometry_dupe_mirror_x");
+    public static final IKey MODELS_GEOMETRY_PIVOT_CENTER = L10n.lang("bbs.ui.models.geometry_pivot_center");
+    public static final IKey MODELS_GEOMETRY_PIVOT_BOTTOM = L10n.lang("bbs.ui.models.geometry_pivot_bottom");
+    public static final IKey MODELS_GEOMETRY_PIVOT_CENTER_BONE = L10n.lang("bbs.ui.models.geometry_pivot_center_bone");
+    public static final IKey MODELS_GEOMETRY_PIVOT_RESET = L10n.lang("bbs.ui.models.geometry_pivot_reset");
+    public static final IKey MODELS_GEOMETRY_VIEWPORT_MODE = L10n.lang("bbs.ui.models.geometry_viewport_mode");
+    public static final IKey MODELS_GEOMETRY_VIEWPORT_TEXTURED = L10n.lang("bbs.ui.models.geometry_viewport_textured");
+    public static final IKey MODELS_GEOMETRY_VIEWPORT_WIREFRAME = L10n.lang("bbs.ui.models.geometry_viewport_wireframe");
+    public static final IKey MODELS_GEOMETRY_VIEWPORT_XRAY = L10n.lang("bbs.ui.models.geometry_viewport_xray");
     public static final IKey MODELS_GEOMETRY_INFLATE = L10n.lang("bbs.ui.models.geometry.inflate");
     public static final IKey MODELS_GEOMETRY_BOX_UV = L10n.lang("bbs.ui.models.geometry.box_uv");
     public static final IKey MODELS_GEOMETRY_UNSUPPORTED = L10n.lang("bbs.ui.models.geometry.unsupported");
