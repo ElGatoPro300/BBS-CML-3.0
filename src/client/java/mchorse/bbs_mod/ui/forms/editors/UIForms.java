@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors;
 
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.BodyPartManager;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
@@ -13,11 +14,22 @@ import java.util.function.Consumer;
 
 public class UIForms extends UIList<UIForms.FormEntry>
 {
+    private Form rootForm;
+    private Runnable reorderCallback;
+
     public UIForms(Consumer<List<FormEntry>> callback)
     {
         super(callback);
 
+        this.sorting();
         this.scroll.cancelScrolling();
+    }
+
+    public UIForms setReorderCallback(Runnable reorderCallback)
+    {
+        this.reorderCallback = reorderCallback;
+
+        return this;
     }
 
     public void setCurrentForm(Form form)
@@ -42,6 +54,7 @@ public class UIForms extends UIList<UIForms.FormEntry>
 
     public void setForm(Form form)
     {
+        this.rootForm = form;
         this.clear();
 
         this.add(new FormEntry(form, null, 0));
@@ -64,6 +77,67 @@ public class UIForms extends UIList<UIForms.FormEntry>
         for (BodyPart childPart : part.getForm().parts.getAllTyped())
         {
             this.setupRecursively(part.getForm(), childPart, depth + 1);
+        }
+    }
+
+    /**
+     * Drops a body part on another one of the same parent: it takes the place of the target among its siblings. The root form, parts of
+     * another parent or of another depth are refused.
+     */
+    @Override
+    protected void handleSwap(int from, int to)
+    {
+        if (!this.exists(from) || !this.exists(to))
+        {
+            return;
+        }
+
+        FormEntry fromEntry = this.list.get(from);
+        FormEntry toEntry = this.list.get(to);
+
+        if (fromEntry.part == null || toEntry.part == null || fromEntry.depth != toEntry.depth)
+        {
+            return;
+        }
+
+        BodyPartManager manager = fromEntry.part.getManager();
+
+        if (manager != toEntry.part.getManager())
+        {
+            return;
+        }
+
+        List<BodyPart> siblings = manager.getAllTyped();
+        int indexFrom = siblings.indexOf(fromEntry.part);
+        int indexTo = siblings.indexOf(toEntry.part);
+
+        if (indexFrom < 0 || indexTo < 0 || indexFrom == indexTo)
+        {
+            return;
+        }
+
+        BodyPart moved = fromEntry.part;
+
+        manager.moveBodyPart(moved, indexTo);
+
+        if (this.rootForm != null)
+        {
+            this.setForm(this.rootForm);
+        }
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            if (this.list.get(i).part == moved)
+            {
+                this.setIndex(i);
+
+                break;
+            }
+        }
+
+        if (this.reorderCallback != null)
+        {
+            this.reorderCallback.run();
         }
     }
 
