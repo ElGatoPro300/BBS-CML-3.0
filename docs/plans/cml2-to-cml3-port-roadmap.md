@@ -243,7 +243,7 @@ flowchart TB
 | ✅ | About overlay | `UIAboutOverlayPanel` | Online About overlay backed by CML-NEWS (`9694ab967`), opened from `UIDashboard` / menu |
 | 🟨 | Graph panel / canvas (dashboard utils) | `UIGraphPanel`, `UIGraphCanvas` | Present in 3.0 package — confirm menu entry |
 
-### 🔳 Block I — Model suite & procedural rig
+### ✅ Block I — Model suite & procedural rig
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|

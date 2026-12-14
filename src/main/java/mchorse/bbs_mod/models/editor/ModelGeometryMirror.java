@@ -88,6 +88,12 @@ public final class ModelGeometryMirror
     /** Mirrors a bone and every bone below it. */
     public static void flipBranch(MapType groups, String bone)
     {
+        /* No bone is the top of the hierarchy, whose children are every top bone: it is not a bone to flip */
+        if (!groups.has(bone))
+        {
+            return;
+        }
+
         flipGroup(groups.getMap(bone));
 
         for (String child : childrenOf(groups, bone))
@@ -99,6 +105,11 @@ public final class ModelGeometryMirror
     /** Adds a mirrored copy of a bone and of the bones below it, named for the other side. Returns the name of the copy of {@code bone}. */
     public static String duplicateBranch(MapType groups, String bone)
     {
+        if (!groups.has(bone))
+        {
+            return bone;
+        }
+
         Set<String> used = new HashSet<>(groups.keys());
 
         return cloneMirrored(groups, bone, groups.getMap(bone).getString("parent"), used);

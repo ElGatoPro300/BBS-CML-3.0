@@ -31,6 +31,11 @@ public final class ModelGeometryClipboard
         MapType branch = new MapType();
         MapType clip = new MapType();
 
+        if (!groups.has(bone))
+        {
+            return clip;
+        }
+
         collect(groups, bone, branch);
         branch.getMap(bone).remove("parent");
         clip.putString("root", bone);
