@@ -35,6 +35,7 @@ public class UISection extends UIElement
     private UIElement restoredParent;
     private IKey restoredTitle;
     private boolean plain;
+    private Consumer<UIContext> underlay;
     private boolean hasAccent;
     private int accentColor;
     private int badgeCount = -1;
@@ -197,6 +198,11 @@ public class UISection extends UIElement
             context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
         }
 
+        if (this.underlay != null)
+        {
+            this.underlay.accept(context);
+        }
+
         if (this.animation.isAnimating())
         {
             context.batcher.clip(this.area, context);
@@ -227,6 +233,14 @@ public class UISection extends UIElement
         {
             this.h(target);
         }
+    }
+
+    /** Paints something over the fill of the section and under its content, or nothing for {@code null}. */
+    public UISection underlay(Consumer<UIContext> underlay)
+    {
+        this.underlay = underlay;
+
+        return this;
     }
 
     /**

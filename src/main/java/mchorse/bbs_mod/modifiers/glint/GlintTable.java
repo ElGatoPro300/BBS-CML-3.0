@@ -74,6 +74,35 @@ public final class GlintTable
         this.layers.clear();
     }
 
+    /**
+     * @param thread whether the rope is a thread: too thin for the blend of the game to show, it takes the glints that kept
+     *               that default one as light added to it
+     * @return the glints a rope or a bobber takes: those of the whole form, as it has no limbs
+     */
+    public GlintTable onRope(boolean thread)
+    {
+        GlintTable table = new GlintTable();
+
+        for (GlintLayer layer : this.layers)
+        {
+            if (!layer.whole())
+            {
+                continue;
+            }
+
+            GlintStyle style = layer.style();
+
+            if (thread && style.blend() == GlintBlend.VANILLA)
+            {
+                style = style.withBlend(GlintBlend.SCREEN);
+            }
+
+            table.layers.add(new GlintLayer(style, true, layer.limbs(), layer.geometryOnly(), layer.reach()));
+        }
+
+        return table;
+    }
+
     /** @return the layers in stack order */
     public List<GlintLayer> layers()
     {

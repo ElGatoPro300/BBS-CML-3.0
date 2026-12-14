@@ -6,6 +6,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 
@@ -54,7 +55,6 @@ public class StructureGpuBuffer
         }
 
         Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
-        Matrix4f projection = BBSRendering.getProjectionMatrix();
 
         try
         {
@@ -131,7 +131,10 @@ public class StructureGpuBuffer
                 continue;
             }
 
-            RenderType target = BakedStructure.getBlockLayer(layer.layer());
+            /* The baked colors carry no face shading (see StructureLighting), so the entity layers shade the faces by their normal */
+            RenderType target = BakedStructure.isTranslucentLayer(layer.layer())
+                ? Sheets.translucentItemSheet()
+                : Sheets.cutoutBlockSheet();
 
             MeshData built = buildLayerBuffer(target, layer, contextBlock, contextSky, skyOccluded);
 

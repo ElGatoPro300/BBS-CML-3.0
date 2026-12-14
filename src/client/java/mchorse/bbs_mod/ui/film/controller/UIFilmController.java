@@ -9,6 +9,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.CameraPreviewTimeline;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.groups.ReplayGroups;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -217,6 +218,36 @@ public class UIFilmController extends UIElement
         int idx = this.panel.getData().replays.getList().indexOf(r);
 
         return idx < 0 ? null : this.getEntities().get(idx);
+    }
+
+    /** The entity the orbit camera circles: the one of the replay, or the first replay of a group that is open. */
+    public IEntity getOrbitEntity()
+    {
+        Replay r = this.panel.replayEditor.getReplay();
+        Film film = this.panel.getData();
+
+        if (film == null || r == null || !r.isGroup.get())
+        {
+            return this.getCurrentEntity();
+        }
+
+        List<Replay> all = film.replays.getList();
+        int index = all.indexOf(r);
+
+        if (index < 0)
+        {
+            return null;
+        }
+
+        for (int below : ReplayGroups.tree(all).descendantsOf(index))
+        {
+            if (!all.get(below).isGroup.get())
+            {
+                return this.getEntities().get(below);
+            }
+        }
+
+        return null;
     }
 
     public int getPovMode()

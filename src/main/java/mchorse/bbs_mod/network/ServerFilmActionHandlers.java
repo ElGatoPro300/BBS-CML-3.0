@@ -52,6 +52,8 @@ final class ServerFilmActionHandlers
         int tick = buf.readInt();
         int countdown = buf.readInt();
         boolean recording = buf.readBoolean();
+        boolean ropes = buf.readBoolean();
+        boolean orbs = buf.readBoolean();
 
         server.execute(() ->
         {
@@ -70,6 +72,18 @@ final class ServerFilmActionHandlers
                 if (film != null)
                 {
                     BBSMod.getActions().startRecording(film, player, 0, countdown, replayId);
+
+                    ActionRecorder started = BBSMod.getActions().getRecorder(player);
+
+                    if (ropes && started != null)
+                    {
+                        started.showBobbersAsRopes();
+                    }
+
+                    if (orbs && started != null)
+                    {
+                        started.showOrbsAsReplays();
+                    }
                 }
             }
             else

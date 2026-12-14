@@ -5,9 +5,13 @@ import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
+import mchorse.bbs_mod.collab.film.ReplayStructureHelper;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -23,6 +27,7 @@ import mchorse.bbs_mod.utils.undo.IUndo;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 public class UIFilmUndoHandler extends UIFormUndoHandler
@@ -32,10 +37,95 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     private final Set<DataPath> undoPaths = new LinkedHashSet<>();
     /** An undo or a redo took actions out of the film or put them back: the server plays it again from its start, with the film it was just given, so the world goes back to what it was */
     private boolean restartPlayback;
+    /** The film as it was when a take began, while one is running: the whole take becomes one undo step instead of one for every tick it writes. */
+    private BaseType takeBefore;
+    /** The step of the history that the last take made, while it is the last one: what the server sends back for the take joins it. */
+    private ValueChangeUndo lastTake;
+    /** Whether an edit that belongs to the last take is being made: it is not a step of its own. */
+    private boolean foldingIntoTake;
 
     public UIFilmUndoHandler(UIFilmPanel panel)
     {
         super(panel);
+    }
+
+    /**
+     * A take is starting: the changes it makes (the replays of the captured mobs, the keyframes of every tick) are
+     * not undo steps of their own, because hundreds of them would push the replays out of the history.
+     */
+    public void beginTake(Film film)
+    {
+        if (this.takeBefore == null && film != null)
+        {
+            this.submitUndo();
+            this.takeBefore = film.replays.toData();
+        }
+    }
+
+    /**
+     * The take is over: what it did to the film is one step of the history, so one undo takes the whole take (and the
+     * mobs it captured) away and one redo brings it back. The merge of the take into its replay that follows joins it.
+     */
+    public void endTake(Film film)
+    {
+        BaseType before = this.takeBefore;
+
+        this.takeBefore = null;
+        this.cachedValues.clear();
+
+        if (before == null || film == null)
+        {
+            return;
+        }
+
+        /* The replays are what a take changes in the film, and what the server follows and checks an undo against */
+        BaseType after = film.replays.toData();
+
+        if (Objects.equals(before, after))
+        {
+            return;
+        }
+
+        ValueChangeUndo undo = new ValueChangeUndo(film.replays.getPath(), before, after);
+
+        undo.uiBefore = new MapType();
+        undo.uiAfter = new MapType();
+        /* A step of its own: one undo takes this take and not the one before it, or a change of the replays that comes next */
+        undo.noMerging();
+
+        this.undoManager.pushUndo(undo);
+        this.lastTake = undo;
+    }
+
+    /**
+     * Makes an edit that is part of the take that just ended, and not an edit of the user: the server answers a take with the actions it
+     * recorded some time after the take is over. Those are part of the same step of the history, or one undo would leave them behind
+     * and the redo would not bring them back.
+     *
+     * @return false when the last take is not the last step any more (something else was done, or it was undone); the edit is not made then
+     */
+    public boolean foldIntoTake(Film film, BaseValue edited, Runnable edit)
+    {
+        if (this.lastTake == null || film == null || this.takeBefore != null || this.undoManager.getCurrentUndo() != this.lastTake)
+        {
+            return false;
+        }
+
+        this.foldingIntoTake = true;
+
+        try
+        {
+            edit.run();
+        }
+        finally
+        {
+            this.foldingIntoTake = false;
+        }
+
+        this.lastTake.newValue = film.replays.toData();
+        this.handleValue(edited);
+
+        return true;
     }
 
     @Override
@@ -43,7 +133,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     {
         /* time_spent_active is a passive counter updated every second; it should not
          * pollute undo history with dozens of entries per minute */
-        if (RemoteSyncGuard.isApplyingRemoteSync() || this.isWorkMetadata(baseValue))
+        if (this.takeBefore != null || this.foldingIntoTake || RemoteSyncGuard.isApplyingRemoteSync() || isWorkMetadata(baseValue))
         {
             return;
         }
@@ -61,6 +151,8 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
             return;
         }
 
+        panel.markUnsavedChanges();
+
         List<IUndo<ValueGroup>> changes = undo instanceof CompoundUndo<ValueGroup> compound ? compound.getUndos() : List.of(undo);
 
         for (IUndo<ValueGroup> change : changes)
@@ -69,16 +161,27 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
             {
                 BaseValue value = FilmPathResolver.resolveValue(panel.getData(), valueChange.getName());
 
+                if (value != null && value == panel.getData().replays)
+                {
+                    /* The replays of the film changed under the editor (a take was undone or redone): the list and the entities are made again, and the
+                     * replay that the editor shows is another object now, so it is picked again or its timelines would keep showing the keyframes it had */
+                    Replay shown = panel.replayEditor.getReplay();
+
+                    panel.replayEditor.replaysList.replays.refreshReplayList();
+                    this.reselectReplay(panel, shown);
+                    panel.getController().createEntities();
+                }
+
                 /* The server that plays the film gets the value that the undo or the redo left, as after an edit. The collaborators do not go
                  * this way: CollabUndoSync sends them the undo itself, and a value queued here would make it send a rollback of its own */
-                if (value != null && !this.isWorkMetadata(value) && this.isReplayActions(value))
+                if (value != null && !isWorkMetadata(value) && this.isReplayActions(value))
                 {
                     /* The path, not the value: another undo before the timer runs can replace the objects, and the clips are known by their index.
                      * What the path holds is looked up again when it is sent */
                     this.undoPaths.add(valueChange.getName().copy());
                     this.actionsTimer.mark();
                 }
-                else if (value instanceof Film && !this.isWorkMetadata(value))
+                else if (value instanceof Film && !isWorkMetadata(value))
                 {
                     /* A change of the whole film (a recording is applied as one: its keyframes and its actions at once) is none of the paths above, so the server kept playing the actions that the
                      * undo took out of the film */
@@ -95,10 +198,60 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         }
     }
 
-    /** @return whether a change reaches the actions of the film: the film itself, a replay of it, or the clips of the actions */
+    /** Shows again the replay that the editor had, as the object that the film has now, or the one at its position when the take took it away. */
+    private void reselectReplay(UIFilmPanel panel, Replay shown)
+    {
+        List<Replay> replays = panel.getData().replays.getList();
+        int index = -1;
+
+        if (shown != null && !shown.uid.get().isEmpty())
+        {
+            for (int i = 0; i < replays.size(); i++)
+            {
+                if (shown.uid.get().equals(replays.get(i).uid.get()))
+                {
+                    index = i;
+
+                    break;
+                }
+            }
+        }
+
+        if (shown != null && index < 0)
+        {
+            int hint = -1;
+
+            try
+            {
+                hint = Integer.parseInt(shown.getId());
+            }
+            catch (NumberFormatException ignored)
+            {}
+
+            index = ReplayStructureHelper.findMatchingReplayIndex(shown, replays, hint);
+
+            if (index < 0 && !replays.isEmpty())
+            {
+                index = Math.max(0, Math.min(hint, replays.size() - 1));
+            }
+        }
+
+        Replay current = index < 0 || index >= replays.size() ? null : replays.get(index);
+
+        if (current == shown)
+        {
+            panel.replayEditor.updateChannelsList();
+        }
+        else
+        {
+            panel.replayEditor.setReplay(current, true, false);
+        }
+    }
+
+    /** @return whether a change reaches the actions of the film: the film itself, the replays of it or one of them, or the clips of the actions */
     private boolean touchesActions(BaseValue value)
     {
-        if (value instanceof Film || value instanceof Replay)
+        if (value instanceof Film || value instanceof Replay || value instanceof Replays)
         {
             return true;
         }
@@ -116,26 +269,32 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         return false;
     }
 
-    private boolean isWorkMetadata(BaseValue value)
+    public static boolean isWorkMetadata(BaseValue value)
     {
-        /* The thumbnail is captured by the editor on its own after a change (a recording, for one), it is not an edit of the user */
-        if (value != null && value.getParent() instanceof Film && value.getId().equals("thumbnail"))
+        /* The thumbnail and creation timestamp are managed by the editor, not user edits */
+        if (value != null && value.getParent() instanceof Film
+            && (value.getId().equals("thumbnail") || value.getId().equals("created_at")))
         {
             return true;
         }
 
         while (value != null)
         {
-            if (value.getId().equals("contributors") || value.getId().equals("time_spent_active")) return true;
+            if (value.getId().equals("contributors") || value.getId().equals("time_spent_active"))
+            {
+                return true;
+            }
+
             value = value.getParent();
         }
+
         return false;
     }
 
     @Override
     protected void handleValue(BaseValue value)
     {
-        if (RemoteSyncGuard.isApplyingRemoteSync())
+        if (this.takeBefore != null || RemoteSyncGuard.isApplyingRemoteSync())
         {
             return;
         }

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
+import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.pov.PovTimelineSheets;
 import mchorse.bbs_mod.ui.forms.ModelMaterialTracks;
@@ -71,6 +73,14 @@ public final class ReplayChannelSheetBuilder
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = new HashMap<>();
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = new HashMap<>();
 
+        /* A group has the tracks its forms have in common, in the tabs that show the form properties */
+        if (replay.isGroup.get())
+        {
+            boolean shown = all || category == UIReplaysEditor.ReplayCategory.MODEL;
+
+            return new Result(shown ? GroupSheets.build(replay) : sheets, poseTabs, poseTabMetas);
+        }
+
         if (category.isPov())
         {
             PovTimelineSheets.add(replay, sheets, category);
@@ -91,6 +101,23 @@ public final class ReplayChannelSheetBuilder
 
                 BaseValue value = replay.keyframes.get(key);
                 KeyframeChannel channel = (KeyframeChannel) value;
+
+                if (key.equals(ReplayKeyframes.ANIMATION_SPEED))
+                {
+                    /* The value a first keyframe starts with: an empty track plays at normal speed */
+                    sheets.add(new UIKeyframeSheet(key, UIKeys.FILM_REPLAY_ANIMATION_SPEED, UIReplaysEditor.getColor(key), false, channel, new ValueFloat(key, 1F))
+                        .icon(Icons.STOPWATCH));
+
+                    continue;
+                }
+
+                if (key.equals(ReplayKeyframes.AGE_OFFSET))
+                {
+                    sheets.add(new UIKeyframeSheet(key, UIKeys.FILM_REPLAY_AGE_OFFSET, UIReplaysEditor.getColor(key), false, channel, null)
+                        .icon(Icons.TIME));
+
+                    continue;
+                }
 
                 sheets.add(
                     new UIKeyframeSheet(ReplayKeyframes.ACTION_CHANNELS.contains(key)
@@ -132,6 +159,14 @@ public final class ReplayChannelSheetBuilder
                     if (track.id().equals(HotbarReplayCapture.TRACK))
                     {
                         sheets.add(new UIKeyframeSheet(track.id(), UIKeys.HOTBAR.get("recorded_hud"), 0xE8B347, false, channel, null));
+                    }
+                    else if (track.id().equals(MountTracks.RIDDEN))
+                    {
+                        sheets.add(new UIKeyframeSheet(track.id(), UIKeys.FILM_REPLAY_TRACK_RIDDEN, Colors.YELLOW, false, channel, null));
+                    }
+                    else if (track.id().equals(MountTracks.MOUNT))
+                    {
+                        sheets.add(new UIKeyframeSheet(track.id(), UIKeys.FILM_REPLAY_TRACK_MOUNT, Colors.YELLOW, false, channel, null));
                     }
                     else if (track.id().equals(ActorInvulnerabilityTrack.TRACK))
                     {
@@ -196,6 +231,11 @@ public final class ReplayChannelSheetBuilder
         if (lastForm != null)
         {
             flushForm(sheets, formSheets, lastForm, category, replay, poseTabs, poseTabMetas);
+        }
+
+        if (all || category == UIReplaysEditor.ReplayCategory.MODEL)
+        {
+            sheets.addAll(GroupSheets.shadowSheets(replay));
         }
 
         AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);

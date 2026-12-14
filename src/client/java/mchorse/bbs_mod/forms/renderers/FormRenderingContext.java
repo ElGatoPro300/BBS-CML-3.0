@@ -44,6 +44,8 @@ public class FormRenderingContext
      * content (Framebuffer camera-content, etc.) must match the live world ENTITY draw.
      */
     public boolean matchWorldLookAt;
+    /** The replay is drawn relative to the camera: its stack is not in the space of the world. */
+    public boolean cameraRelative;
     /**
      * Trail copies: baked bone poses to draw instead of solving (animation, IK, physics)
      * again, by form; {@code null} for an ordinary draw.
@@ -97,6 +99,7 @@ public class FormRenderingContext
         this.modelRenderer = false;
         this.renderEquipment = true;
         this.matchWorldLookAt = false;
+        this.cameraRelative = false;
         this.bakedPoses = null;
         this.mobStates = null;
         this.skipBodyParts = false;
@@ -140,6 +143,7 @@ public class FormRenderingContext
         copy.ui = this.ui;
         copy.color = this.color;
         copy.modelRenderer = this.modelRenderer;
+        copy.cameraRelative = this.cameraRelative;
         copy.renderEquipment = this.renderEquipment;
         copy.matchWorldLookAt = this.matchWorldLookAt;
         copy.bakedPoses = this.bakedPoses;

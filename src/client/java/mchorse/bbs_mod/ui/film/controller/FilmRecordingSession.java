@@ -10,6 +10,7 @@ import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.capture.MobCaptureSetup;
 import mchorse.bbs_mod.film.pov.PovCapture;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -70,6 +71,8 @@ public class FilmRecordingSession
     private BaseType recordingOld;
     private boolean keyframesPrepared;
     private PovCapture povCapture;
+    /** The age offset of the player when the take started. */
+    private int playerAgeOffset;
 
     public FilmRecordingSession(Host host)
     {
@@ -181,11 +184,22 @@ public class FilmRecordingSession
 
         this.host.actorControl().toggleMousePointer(false);
 
+        this.openRecordOverlay(false);
+    }
+
+    /** @param mobToMorph whether the option to pick the nearby mobs starts on (when the mobs window was closed without starting) */
+    private void openRecordOverlay(boolean mobToMorph)
+    {
         UIRecordOverlayPanel panel = new UIRecordOverlayPanel(
             UIKeys.FILM_CONTROLLER_RECORD_TITLE,
             UIKeys.FILM_CONTROLLER_RECORD_DESCRIPTION,
-            this::startRecording
+            this::startRecording,
+            true
         );
+
+        panel.onMobCaptureCancel(() -> this.openRecordOverlay(true));
+        panel.setMobToMorph(mobToMorph);
+
         UIIcon icon = new UIIcon(Icons.UPLOAD, (b) -> panel.submit(Arrays.asList("outside")));
 
         icon.tooltip(UIKeys.FILM_GROUPS_OUTSIDE);
@@ -220,6 +234,21 @@ public class FilmRecordingSession
         }
 
         this.recordingTick = this.host.getTick();
+
+        /* The whole take is one undo step */
+        if (this.host.panel().getUndoHandler() != null)
+        {
+            this.host.panel().getUndoHandler().beginTake(film);
+        }
+
+        /* What the mob capture overlay picked is captured at the start of the take */
+        MobCaptureSetup setup = MobCaptureSetup.pending;
+
+        if (setup != null)
+        {
+            BBSModClient.getFilms().getEditorMobCapture().bulkCapture(this.host.panel().getData(), this.recordingTick, setup);
+            MobCaptureSetup.pending = null;
+        }
         this.recording = true;
         this.recordingCountdown = Math.max(0, TimeUtils.toTick(BBSSettings.recordingCountdown.get()));
         this.recordingGroups = groups;
@@ -227,6 +256,7 @@ public class FilmRecordingSession
 
         this.recordingOld = this.host.getReplay().keyframes.toData();
         this.povCapture = new PovCapture(replay);
+        this.playerAgeOffset = Minecraft.getInstance().player == null ? 0 : Minecraft.getInstance().player.tickCount - this.recordingTick;
         this.keyframesPrepared = false;
 
         FilmActorControl actorControl = this.host.actorControl();
@@ -274,6 +304,24 @@ public class FilmRecordingSession
             return;
         }
 
+        try
+        {
+            this.finishTake();
+        }
+        finally
+        {
+            UIFilmPanel panel = this.host.panel();
+
+            if (panel.getUndoHandler() != null)
+            {
+                panel.getUndoHandler().endTake(panel.getData());
+            }
+        }
+    }
+
+    private void finishTake()
+    {
+
         List<String> recordedGroups = this.recordingGroups;
 
         this.recording = false;
@@ -287,6 +335,9 @@ public class FilmRecordingSession
         {
             actorControl.toggleControl();
         }
+
+        BBSModClient.getFilms().getEditorMobCapture().finish(panel.getData());
+        BBSModClient.getFilms().getEditorProjectileCapture().clear();
 
         panel.setCursor(this.recordingTick);
 
@@ -323,13 +374,18 @@ public class FilmRecordingSession
             {
                 replay.keyframes.fromData(newData);
 
+                if (replay.keyframes.ageOffset.isEmpty())
+                {
+                    replay.keyframes.ageOffset.insert(this.recordingTick, this.playerAgeOffset);
+                }
+
                 if (this.povCapture != null)
                 {
                     this.povCapture.merge(replay);
                 }
             });
 
-            CollabRecordingSync.finishSession(panel.getData(), replay);
+            CollabRecordingSync.finishSession(panel.getData(), replay, BBSModClient.getFilms().getEditorMobCapture().takeFinishedReplays());
 
             this.recordingOld = null;
             this.povCapture = null;
@@ -365,6 +421,11 @@ public class FilmRecordingSession
         if (this.recordingCountdown <= 0)
         {
             this.prepareKeyframes();
+            BBSModClient.getFilms().getEditorMobCapture().recordTick(panel.getData(), panel.getCursor());
+            BBSModClient.getFilms().getEditorMobCapture().recordPlayerMount(panel.getData(), panel.getCursor(), panel.getData().replays.getList().indexOf(this.host.getReplay()));
+            BBSModClient.getFilms().getEditorMobCapture().recordRopes(panel.getData(), panel.getCursor(), panel.getData().replays.getList().indexOf(this.host.getReplay()));
+            BBSModClient.getFilms().getEditorProjectileCapture().recordTick(panel.getData(), panel.getCursor(), BBSModClient.getFilms().getEditorMobCapture(), BBSModClient.getFilms().actors.get(panel.getData().getId()));
+
             if (this.povCapture != null)
             {
                 this.povCapture.capture(panel.getCursor());

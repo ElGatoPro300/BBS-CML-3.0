@@ -72,13 +72,28 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         stack.last().normal().getScale(Vectors.EMPTY_3F);
         stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
+        /* The matrix of the card mirrors Y, which turns the winding of the faces: with the culling on only the back ones would show */
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        GlStateManager._disableCull();
         GlStateManager._depthFunc(GL11.GL_LEQUAL);
-        this.renderModel(BBSShaders::getModel,
-            stack,
-            OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
-            context.getTransition(), true, false
-        );
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+        try
+        {
+            this.renderModel(BBSShaders::getModel,
+                stack,
+                OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
+                context.getTransition(), true, false
+            );
+        }
+        finally
+        {
+            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+
+            if (cull)
+            {
+                GlStateManager._enableCull();
+            }
+        }
 
         stack.popPose();
     }

@@ -1,17 +1,23 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.CloudStatus;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
+import net.minecraft.world.level.BlockAndLightGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import org.spongepowered.asm.mixin.Final;
@@ -25,10 +31,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import org.joml.Matrix4fc;
+import org.joml.Vector4f;
+
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.resource.ResourceHandle;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuSampler;
@@ -36,6 +46,36 @@ import com.mojang.blaze3d.textures.GpuSampler;
 @Mixin(LevelRenderer.class)
 public class WorldRendererMixin
 {
+    @Inject(method = "renderLevel", at = @At("HEAD"))
+    private void bbs$beginDynamicLights(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean renderBlockOutline, CameraRenderState cameraState, Matrix4fc modelViewMatrix, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, ChunkSectionsToRender chunkSectionsToRender, CallbackInfo ci)
+    {
+        if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
+        {
+            BBSDynamicLights.beginFrame();
+        }
+    }
+
+    @Inject(method = "renderLevel", at = @At("TAIL"))
+    private void bbs$endDynamicLights(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean renderBlockOutline, CameraRenderState cameraState, Matrix4fc modelViewMatrix, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, ChunkSectionsToRender chunkSectionsToRender, CallbackInfo ci)
+    {
+        if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
+        {
+            BBSDynamicLights.endFrame(Minecraft.getInstance(), deltaTracker.getGameTimeDeltaPartialTick(false));
+        }
+    }
+
+    @Inject(method = "getLightCoords(Lnet/minecraft/client/renderer/LevelRenderer$BrightnessGetter;Lnet/minecraft/world/level/BlockAndLightGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)I", at = @At("RETURN"), cancellable = true)
+    private static void bbs$applyDynamicBlockLight(LevelRenderer.BrightnessGetter brightnessGetter, BlockAndLightGetter world, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir)
+    {
+        int original = cir.getReturnValue();
+        int updated = BBSDynamicLights.applyToPackedLightmap(original, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+
+        if (updated != original)
+        {
+            cir.setReturnValue(updated);
+        }
+    }
+
     @Inject(method = "shouldShowEntityOutlines", at = @At("HEAD"), cancellable = true)
     private void bbs$skipPrimaryOutlines(CallbackInfoReturnable<Boolean> cir)
     {

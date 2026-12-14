@@ -16,10 +16,10 @@ import java.util.function.Consumer;
 
 final class UIModelSettingsGeneral
 {
-    private final UIModelSettingsPanel panel;
+    private final IModelSettingsHost panel;
     private final UIScrollView view;
 
-    UIModelSettingsGeneral(UIModelSettingsPanel panel, UIScrollView view)
+    UIModelSettingsGeneral(IModelSettingsHost panel, UIScrollView view)
     {
         this.panel = panel;
         this.view = view;
@@ -50,8 +50,8 @@ final class UIModelSettingsGeneral
         this.view.add(procedural, legNudge, culling, inherit);
         UIToggle cpu = new UIToggle(UIKeys.MODELS_ON_CPU, b -> this.panel.change(() -> settings.onCpu.set(b.getValue())));
         cpu.setValue(settings.onCpu.get());
-        UIToggle walking = new UIToggle(UIKeys.MODELS_PREVIEW_WALKING, b -> this.panel.preview.setWalking(b.getValue()));
-        walking.setValue(this.panel.preview.isWalking());
+        UIToggle walking = new UIToggle(UIKeys.MODELS_PREVIEW_WALKING, b -> this.panel.preview().setWalking(b.getValue()));
+        walking.setValue(this.panel.preview().isWalking());
         UIButton texture = new UIButton(UIKeys.FORMS_EDITOR_MODEL_PICK_TEXTURE, b -> this.panel.pickTexture());
         this.view.add(cpu, walking, texture);
         this.text(UIKeys.MODELS_POSE_GROUP, settings.poseGroup.get(), settings.poseGroup::set);

@@ -2,8 +2,10 @@ package mchorse.bbs_mod.client.renderer.entity;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
+import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.ActorReplayPresentation;
+import mchorse.bbs_mod.film.FilmReplayPlaces;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -111,9 +113,20 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
 
             if (state.form != null)
             {
-                FormUtilsClient.render(state.form, new FormRenderingContext()
+                FormRenderingContext formContext = new FormRenderingContext()
                     .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightCoords(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, state.overlay, state.tickDelta)
-                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
+                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera());
+                FilmReplayPlaces places = FilmReplayPlaces.ofActor(state.actor == null ? -1 : state.actor.getId(), state.tickDelta);
+
+                if (places == null)
+                {
+                    FormUtilsClient.render(state.form, formContext);
+                }
+                else
+                {
+                    /* What follows a replay of the film (a rope, a color mask) finds it from an actor too */
+                    ColorReplayView.during(places, () -> FormUtilsClient.render(state.form, formContext));
+                }
             }
 
             GlStateManager._disableDepthTest();

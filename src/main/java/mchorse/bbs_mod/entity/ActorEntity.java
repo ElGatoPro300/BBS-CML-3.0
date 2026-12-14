@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -42,6 +44,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     private Form form;
     private final ActorPlaybackState playbackState = new ActorPlaybackState();
     private final ActorInventory inventory = new ActorInventory();
+    private final MobStepSounds mobSteps = new MobStepSounds();
     private boolean replayDriven;
     private boolean replayInteractions;
     private boolean suppressSprintParticles;
@@ -128,6 +131,15 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
         if (!this.suppressSprintParticles)
         {
             super.spawnSprintParticle();
+        }
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state)
+    {
+        if (this.level().isClientSide() || !this.mobSteps.play(this.level(), this.form, this.getX(), this.getY(), this.getZ(), pos, state))
+        {
+            super.playStepSound(pos, state);
         }
     }
 

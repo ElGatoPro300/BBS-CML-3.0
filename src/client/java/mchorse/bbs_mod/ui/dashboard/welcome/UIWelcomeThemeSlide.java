@@ -93,7 +93,7 @@ public class UIWelcomeThemeSlide extends UIElement
             {
                 BBSSettings.primaryColor.set(this.primary);
                 BBSSettings.secondaryColor.set(this.secondary);
-                BBSSettings.backgroundColor.set(this.background);
+                BBSSettings.backgroundColor.set(Colors.A100 | this.background);
 
                 UIWelcomeThemeSlide.this.primaryPicker.picker.setColor(this.primary);
                 UIWelcomeThemeSlide.this.secondaryPicker.picker.setColor(this.secondary);

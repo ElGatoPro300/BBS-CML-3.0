@@ -12,14 +12,19 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Shulker;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 import java.util.Optional;
@@ -35,6 +40,8 @@ public final class MobVisualStateApplier
         boolean onFire,
         float frozen,
         boolean hurt,
+        boolean aggressive,
+        float deathTime,
         boolean sneaking,
         float swimming,
         boolean charged,
@@ -53,6 +60,8 @@ public final class MobVisualStateApplier
                 form.mobOnFire.get(),
                 form.mobFrozen.get(),
                 form.mobHurt.get(),
+                form.mobAggressive.get(),
+                form.mobDeathTime.get(),
                 form.mobSneaking.get(),
                 form.mobSwimming.get(),
                 form.mobCharged.get(),
@@ -70,6 +79,29 @@ public final class MobVisualStateApplier
         {
             return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
         }
+    }
+
+    /**
+     * The game turns a dying mob by its death ticks plus the transition of the frame minus one, so with a whole number of ticks that
+     * is held while the transition runs from 0 to 1 over and over, the mob would shake. The ticks are the whole part of the time
+     * here and {@link #deathDelta} gives the rest, so the turn follows the time exactly.
+     */
+    private static int deathTicks(float time)
+    {
+        return MathUtils.clamp((int) Math.floor(time), 1, 20);
+    }
+
+    /** The transition to draw a mob with when its death time is set: the fraction of that time, or the frame's own when it is not dying. */
+    public static float deathDelta(Snapshot state, float transition)
+    {
+        if (state == null || state.deathTime() <= 0F)
+        {
+            return transition;
+        }
+
+        float time = state.deathTime();
+
+        return time < 1F || time >= 20F ? 0F : time - (float) Math.floor(time);
     }
 
     public static void apply(Entity entity, Snapshot state, List<Runnable> restore)
@@ -141,6 +173,22 @@ public final class MobVisualStateApplier
             living.hurtTime = 10;
         }
 
+        if (state.aggressive() && living instanceof Mob mob)
+        {
+            boolean prevAggressive = mob.isAggressive();
+
+            restore.add(() -> mob.setAggressive(prevAggressive));
+            mob.setAggressive(true);
+        }
+
+        if (state.deathTime() > 0F)
+        {
+            int prevDeath = living.deathTime;
+
+            restore.add(() -> living.deathTime = prevDeath);
+            living.deathTime = deathTicks(state.deathTime());
+        }
+
         float swim = MathUtils.clamp(state.swimming(), 0F, 1F);
 
         if (swim > 0F)
@@ -171,6 +219,31 @@ public final class MobVisualStateApplier
         applySlot(living, EquipmentSlot.CHEST, state.chest(), restore);
         applySlot(living, EquipmentSlot.LEGS, state.legs(), restore);
         applySlot(living, EquipmentSlot.FEET, state.feet(), restore);
+
+        if (living instanceof EnderMan enderman)
+        {
+            applyCarriedBlock(enderman, restore);
+        }
+    }
+
+    /**
+     * An enderman shows no items in its hands, only the block it carries, so a block in its main hand is carried.
+     * Anything else leaves the block of its data alone.
+     */
+    private static void applyCarriedBlock(EnderMan enderman, List<Runnable> restore)
+    {
+        ItemStack stack = enderman.getItemBySlot(EquipmentSlot.MAINHAND);
+
+        if (!(stack.getItem() instanceof BlockItem item))
+        {
+            return;
+        }
+
+        BlockState previous = enderman.getCarriedBlock();
+        BlockItemStateProperties state = stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY);
+
+        restore.add(() -> enderman.setCarriedBlock(previous));
+        enderman.setCarriedBlock(state.apply(item.getBlock().defaultBlockState()));
     }
 
     private static void applySlot(LivingEntity living, EquipmentSlot slot, ItemStack stack, List<Runnable> restore)

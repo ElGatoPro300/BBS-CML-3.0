@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics.texture;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.thumbnails.FilmThumbnailLibrary;
 import mchorse.bbs_mod.forms.renderers.emission.FramebufferEmission;
@@ -21,6 +22,7 @@ import org.lwjgl.opengl.GL11;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -340,6 +342,43 @@ public class TextureManager implements IWatchDogListener
         return link != null && this.asyncQueue.isPending(link);
     }
 
+    public boolean isLoaded(Link link)
+    {
+        return link != null && (this.textures.containsKey(link) || this.animatedTextures.containsKey(link));
+    }
+
+    public boolean isFailed(Link link)
+    {
+        return link != null && (this.textures.get(link) == this.error || this.asyncQueue.isFailed(link));
+    }
+
+    /**
+     * Schedules background decoding of local textures and MultiLinks used by saved forms.
+     * Remote http(s) URLs and runtime tween links are skipped to avoid unsolicited network I/O.
+     */
+    public void prewarmAsync(Collection<Link> links)
+    {
+        if (links == null || links.isEmpty())
+        {
+            return;
+        }
+
+        for (Link link : links)
+        {
+            if (link == null || this.isLoaded(link) || TextureTweenManager.isRuntimeLink(link))
+            {
+                continue;
+            }
+
+            if (link.source != null && link.source.startsWith("http"))
+            {
+                continue;
+            }
+
+            this.asyncQueue.prewarm(link, this);
+        }
+    }
+
     public int getAsyncLoadingCount()
     {
         return this.asyncQueue.getPendingCount();
@@ -475,6 +514,11 @@ public class TextureManager implements IWatchDogListener
     public void update()
     {
         this.tick += 1;
+
+        if (BBSModClient.getVideoRecorder() == null || !BBSModClient.getVideoRecorder().isRecording())
+        {
+            this.asyncQueue.uploadOneReady(this);
+        }
     }
 
     /**

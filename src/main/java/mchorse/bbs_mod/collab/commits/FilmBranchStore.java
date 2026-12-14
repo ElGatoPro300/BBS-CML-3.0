@@ -134,7 +134,7 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
 
             if (mainFile != null && mainFile.isFile()
                 && (workspace == null || !workspace.isFile()
-                || mainFile.lastModified() > workspace.lastModified()))
+                || mainFile.lastModified() >= workspace.lastModified()))
             {
                 film = BBSMod.getFilms().load(filmId);
 
@@ -201,6 +201,21 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
 
     public static synchronized boolean saveBranch(String filmId, String branch)
     {
+        return saveBranchInternal(filmId, branch, true);
+    }
+
+    public static synchronized boolean saveWorkspaceOnly(String filmId, String branch, MapType data)
+    {
+        if (data != null)
+        {
+            putWorkingData(filmId, branch, data);
+        }
+
+        return saveBranchInternal(filmId, branch, false);
+    }
+
+    private static boolean saveBranchInternal(String filmId, String branch, boolean writeMainFile)
+    {
         String actual = normalize(filmId, branch);
         Map<String, Film> branches = WORKING.get(filmId);
         Film film = branches == null ? null : branches.get(actual);
@@ -235,7 +250,7 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
 
             FilmFolders.writeAtomic(new File(folder, branchKey(actual) + EXTENSION), bytes);
 
-            if (isDefault(filmId, actual) && !saveMainFilmWithRetries(filmId, data))
+            if (writeMainFile && isDefault(filmId, actual) && !saveMainFilmWithRetries(filmId, data))
             {
                 return false;
             }
@@ -662,6 +677,12 @@ public final class FilmBranchStore implements CollabFilmBranchBridge.Handler
     public void setWorking(String filmId, String branch, MapType data)
     {
         putWorkingData(filmId, branch, data);
+    }
+
+    @Override
+    public void syncWorkspace(String filmId, String branch, MapType data)
+    {
+        saveWorkspaceOnly(filmId, branch, data);
     }
 
     @Override

@@ -313,7 +313,11 @@ public class UIMenuBar extends UIElement
         if (film != null)
         {
             if (this.dashboard.getPanels().panel == film && film.getData() != null)
+            {
+                this.row(menu, Icons.REFRESH, UIKeys.FILM_BACKUPS_MENU, film::openBackupsOverlay);
                 this.row(menu, Icons.UPLOAD, UIKeys.FILM_PROJECT_EXPORT, () -> FilmProjectActions.exportProject(film));
+            }
+
             this.row(menu, Icons.FOLDER, UIKeys.FILM_PROJECT_IMPORT, () -> FilmProjectActions.chooseImport(film));
         }
         this.row(menu, Icons.SETTINGS, UIKeys.CONFIG_TITLE, this.dashboard::openSettings);
@@ -340,7 +344,7 @@ public class UIMenuBar extends UIElement
         UIMenuAction row = new UIMenuAction(panel.hasUnsavedChanges() ? Icons.SAVE : Icons.SAVED, false, UIKeys.GENERAL_SAVE, () ->
         {
             this.closeMenus();
-            panel.save();
+            panel.saveManually();
         });
 
         row.live = () -> panel.hasUnsavedChanges() ? Icons.SAVE : Icons.SAVED;
@@ -465,7 +469,7 @@ public class UIMenuBar extends UIElement
     private void toolsMenu(ContextMenuManager menu)
     {
         this.row(menu, Icons.BLOCK, UIKeys.ADDONS_TITLE, () ->
-            UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(), 0.85F, 0.8F));
+            UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(this.dashboard.news()), 0.85F, 0.8F));
 
         this.submenu(menu, Icons.WRENCH, UIKeys.MENU_TOOLS_EDITOR, this::editorToolsMenu);
         this.submenu(menu, Icons.TIME, UIKeys.MENU_TOOLS_HISTORY, this::historyToolsMenu);

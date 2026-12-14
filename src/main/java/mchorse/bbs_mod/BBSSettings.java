@@ -18,6 +18,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueFormEditorGizmoToolbar;
 import mchorse.bbs_mod.settings.values.ui.ValueGizmoToolbar;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
+import mchorse.bbs_mod.settings.values.ui.ValueMobCaptureConditions;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.settings.values.ui.ValueOverlayLayouts;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
@@ -27,6 +28,8 @@ import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.settings.values.ui.ValueViewportToolbar;
 import mchorse.bbs_mod.textures.browser.TextureBrowserPreferences;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.background.BackgroundImageFit;
+import mchorse.bbs_mod.utils.background.BackgroundStyle;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.colors.Oklab;
 import mchorse.bbs_mod.utils.interps.IInterp;
@@ -68,10 +71,12 @@ public class BBSSettings {
     public static ValueStringKeys favoriteBiomes;
     public static ValueStringKeys favoriteModelForms;
     public static ValueStringKeys favoritePoses;
+    public static ValueStringKeys poseCategories;
     public static ValueStringKeys favoritePresets;
     public static ValueStringKeys favoriteItems;
     public static ValueStringKeys favoriteBlocks;
     public static ValueStringKeys favoriteParticles;
+    public static ValueStringKeys favoriteInterpolations;
 	public static ValueList<ValueLink> texturePins;
 	public static ValueBoolean texturePinsMigrated;
     public static TextureBrowserPreferences textureBrowser;
@@ -108,6 +113,7 @@ public class BBSSettings {
 	public static ValueBoolean modifiersCompactPicker;
 	public static ValueInt modifiersCompactPickerLetters;
 	public static ValueBoolean modifiersInspectorTitleOnTop;
+	public static ValueBoolean modifiersParentInspectorOnTracks;
 	public static ValueBoolean glintFollowPlayerOptions;
 	public static ValueFloat modifiersGeometryMinWeight;
 	public static ValueInt colorEffectLimit;
@@ -120,6 +126,18 @@ public class BBSSettings {
 	public static ValueBoolean applyModelBoneFilters;
     public static ValueBoneMarks poseBoneMarks;
     public static ValueBoolean poseBonesFilterMarked;
+    public static ValueBoolean modelBlockCategoriesPanelEnabled;
+    public static ValueFloat modelBlockAnimationStateDistance;
+    public static ValueString modelBlockPanelLayout;
+    public static ValueBoolean discordPresence;
+    public static ValueString discordApplicationId;
+    public static ValueBoolean discordShowFilmName;
+    public static ValueInt blockPickerDefaultMode;
+    public static ValueInt structurePickerReach;
+    public static ValueInt structurePickerReachExtended;
+    public static ValueBoolean presetsGridPanel;
+    public static ValueBoolean presetsGridTrackers;
+    public static ValueInt presetsGridCellSize;
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
@@ -182,9 +200,18 @@ public class BBSSettings {
 	public static ValueInt keystrokeOffset;
 	public static ValueInt keystrokeMode;
 
+	public static ValueInt backgroundStyle;
 	public static ValueLink backgroundImage;
+	public static ValueInt backgroundImageFit;
 	public static ValueLink textureDefaultPath;
 	public static ValueInt backgroundColor;
+	public static ValueInt backgroundSecondaryColor;
+	public static ValueFloat backgroundDim;
+	public static ValueBoolean backgroundParticles;
+	public static ValueBoolean backgroundParallax;
+	public static ValueBoolean backgroundCursorGlow;
+	public static ValueFloat backgroundSpeed;
+	public static ValueFloat backgroundIntensity;
 
 	public static ValueBoolean chromaSkyEnabled;
 	public static ValueInt chromaSkyColor;
@@ -200,6 +227,9 @@ public class BBSSettings {
 	public static ValueBoolean scrollingSmoothness;
 
 	public static ValueBoolean multiskinMultiThreaded;
+
+	public static ValueInt dynamicLightsMode;
+	public static ValueBoolean dynamicLightsHeldItems;
 
 	public static ValueString videoEncoderPath;
 	public static ValueBoolean videoEncoderLog;
@@ -246,6 +276,7 @@ public class BBSSettings {
 	public static ValueBoolean editorRewind;
 	public static ValueBoolean editorHorizontalClipEditor;
 	public static ValueBoolean editorMinutesBackup;
+	public static ValueInt editorMaxBackups;
 	public static ValueBoolean editorMergeReplayProperties;
 	public static ValueBoolean editorTrackLines;
     public static ValueBoolean editorBodyPartsCollapsed;
@@ -266,6 +297,9 @@ public class BBSSettings {
 	public static ValueBoolean editorClipTypeLabels;
 	public static ValueBoolean editorShowBlueCamera;
 	public static ValueString editorCml2Migration;
+	public static ValueBoolean modelDiskCache;
+	public static ValueBoolean preloadModels;
+	public static ValueBoolean formPreviewCache;
 
 	public static ValueFloat recordingCountdown;
 	public static ValueBoolean recordingSwipeDamage;
@@ -274,6 +308,13 @@ public class BBSSettings {
 	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
 	public static ValueInt recordingCameraPreviewFutureCount;
+	public static ValueBoolean recordingAutoCaptureMobs;
+	public static ValueBoolean recordingAutoCaptureProjectiles;
+	public static ValueBoolean recordingAutoCaptureMobActions;
+	public static ValueBoolean recordingVanillaMobPlaybackDefault;
+	public static ValueBoolean recordingMobCaptureOnAlt;
+	public static ValueBoolean recordingMobCaptureConditionsSummary;
+	public static ValueMobCaptureConditions recordingMobCaptureConditions;
 	/** Whether a moving world item gets a corrective clip every N ticks; off, only its spawn and its changes are recorded. */
 	public static ValueBoolean recordingItemPositionCorrection;
 	public static ValueInt recordingItemPositionCorrectionTicks;
@@ -298,6 +339,8 @@ public class BBSSettings {
 	public static ValueBoolean replaySprintParticles;
 	/** Replays emit step sounds while driven by replay data. */
 	public static ValueBoolean replayStepSound;
+	/** Mob forms step with the sounds of their mob instead of the ones of the block. */
+	public static ValueBoolean mobStepSounds;
 	/** Scales the amplitude of the first person view and hand bobbing during replay playback; 1 is vanilla. */
 	public static ValueFloat replayFpBobbingIntensity;
 	/** Scales the speed of the first person view and hand bobbing during replay playback; 1 is vanilla. */
@@ -433,6 +476,38 @@ public class BBSSettings {
 
 	public static boolean isSurfaceBlur() {
 		return surfaceBlur != null && surfaceBlur.get();
+	}
+
+	public static BackgroundStyle getBackgroundStyle() {
+		return backgroundStyle == null ? BackgroundStyle.AURORA : BackgroundStyle.fromIndex(backgroundStyle.get());
+	}
+
+	public static BackgroundImageFit getBackgroundImageFit() {
+		return backgroundImageFit == null ? BackgroundImageFit.COVER : BackgroundImageFit.fromIndex(backgroundImageFit.get());
+	}
+
+	public static float getBackgroundDim() {
+		return backgroundDim == null ? 0.35F : backgroundDim.get();
+	}
+
+	public static boolean isBackgroundParticles() {
+		return backgroundParticles == null || backgroundParticles.get();
+	}
+
+	public static boolean isBackgroundParallax() {
+		return backgroundParallax == null || backgroundParallax.get();
+	}
+
+	public static boolean isBackgroundCursorGlow() {
+		return backgroundCursorGlow == null || backgroundCursorGlow.get();
+	}
+
+	public static float getBackgroundSpeed() {
+		return backgroundSpeed == null ? 1F : backgroundSpeed.get();
+	}
+
+	public static float getBackgroundIntensity() {
+		return backgroundIntensity == null ? 1F : backgroundIntensity.get();
 	}
 
 	public static int surfaceAlpha() {
@@ -613,6 +688,11 @@ public class BBSSettings {
 		builder.register(language = new ValueLanguage("language"));
 		welcomeShown = builder.getBoolean("welcome_shown", false);
 		welcomeShown.invisible();
+		/* Off until the player asks for it: it talks to the Discord app on the computer */
+		discordPresence = builder.getBoolean("discord_presence", false);
+		discordApplicationId = builder.getString("discord_application_id", "");
+		/* Only matters while the presence is on */
+		discordShowFilmName = builder.getBoolean("discord_show_film_name", true);
 		primaryColor = builder.getInt("primary_color", 0xe08820).color();
 		secondaryColor = builder.getInt("secondary_color", 0x7209b7).color();
 		coloredUI = builder.getBoolean("colored_ui", false);
@@ -662,6 +742,9 @@ public class BBSSettings {
         favoritePoses = new ValueStringKeys("favorite_poses");
         favoritePoses.invisible();
         builder.register(favoritePoses);
+        poseCategories = new ValueStringKeys("pose_categories");
+        poseCategories.invisible();
+        builder.register(poseCategories);
         favoritePresets = new ValueStringKeys("favorite_presets");
         favoritePresets.invisible();
         builder.register(favoritePresets);
@@ -674,6 +757,9 @@ public class BBSSettings {
         favoriteParticles = new ValueStringKeys("favorite_particles");
         favoriteParticles.invisible();
         builder.register(favoriteParticles);
+        favoriteInterpolations = new ValueStringKeys("favorite_interpolations");
+        favoriteInterpolations.invisible();
+        builder.register(favoriteInterpolations);
         texturePins = new ValueList<ValueLink>("texture_pins")
         {
             @Override
@@ -801,8 +887,17 @@ public class BBSSettings {
 		keystrokeMode = builder.getInt("keystrokes_position", 1);
 
 		builder.category("background");
+		backgroundStyle = builder.getInt("style", 0, 0, 5);
+		backgroundColor = builder.getInt("color", Colors.A100 | 0x0c0d12).colorAlpha();
+		backgroundSecondaryColor = builder.getInt("secondary_color", 0x1b2338).color();
+		backgroundDim = builder.getFloat("dim", 0.35F, 0F, 0.95F);
 		backgroundImage = builder.getRL("image", Link.assets("textures/banners/Home.png"));
-		backgroundColor = builder.getInt("color", Colors.WHITE).colorAlpha();
+		backgroundImageFit = builder.getInt("image_fit", 0, 0, 3);
+		backgroundParticles = builder.getBoolean("particles", true);
+		backgroundParallax = builder.getBoolean("parallax", true);
+		backgroundCursorGlow = builder.getBoolean("cursor_glow", true);
+		backgroundSpeed = builder.getFloat("speed", 1F, 0F, 2F);
+		backgroundIntensity = builder.getFloat("intensity", 1F, 0F, 1.5F);
 
 		builder.category("chroma_sky");
 		chromaSkyEnabled = builder.getBoolean("enabled", false);
@@ -866,6 +961,7 @@ public class BBSSettings {
 		editorRewind = builder.getBoolean("rewind", true);
 		editorHorizontalClipEditor = builder.getBoolean("horizontal_clip_editor", true);
 		editorMinutesBackup = builder.getBoolean("minutes_backup", true);
+		editorMaxBackups = builder.getInt("max_backups", 20, 0, 500);
 		editorMergeReplayProperties = builder.getBoolean("merge_replay_properties", false);
 		editorUndoFocusesTab = builder.getBoolean("undo_focuses_tab", true);
 		editorPreviewSizeMode = builder.getInt("preview_size_mode", 0, 0, 2);
@@ -875,6 +971,9 @@ public class BBSSettings {
 		editorShowBlueCamera = builder.getBoolean("show_blue_camera", false);
 		editorShowBlueCamera.invisible();
 		editorCml2Migration = builder.getString("cml2_migration", "");
+		modelDiskCache = builder.getBoolean("model_disk_cache", true);
+		preloadModels = builder.getBoolean("preload_models", true);
+		formPreviewCache = builder.getBoolean("form_preview_cache", true);
 
 		builder.category("recording");
 		recordingCountdown = builder.getFloat("countdown", 1.5F, 0F, 30F);
@@ -887,6 +986,15 @@ public class BBSSettings {
 		recordingItemPositionCorrection = builder.getBoolean("item_position_correction", false);
 		recordingItemPositionCorrectionTicks = builder.getInt("item_position_correction_ticks", 10, 2, 200);
 		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
+		recordingAutoCaptureMobs = builder.getBoolean("auto_capture_mobs", true);
+		recordingAutoCaptureProjectiles = builder.getBoolean("auto_capture_projectiles", true);
+		recordingAutoCaptureMobActions = builder.getBoolean("auto_capture_mob_actions", true);
+		recordingVanillaMobPlaybackDefault = builder.getBoolean("vanilla_mob_playback_default", false);
+		recordingMobCaptureOnAlt = builder.getBoolean("mob_capture_on_alt", false);
+		recordingMobCaptureConditionsSummary = builder.getBoolean("mob_capture_conditions_summary", true);
+		recordingMobCaptureConditions = new ValueMobCaptureConditions("mob_capture_conditions");
+		builder.register(recordingMobCaptureConditions);
+		recordingMobCaptureConditions.invisible();
 
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
 		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);
@@ -897,6 +1005,7 @@ public class BBSSettings {
 		modifiersCompactPicker = builder.getBoolean(ModifiersConstants.SETTINGS_COMPACT_PICKER_KEY, true);
 		modifiersCompactPickerLetters = builder.getInt("compact_picker_letters", 2, 0, 16);
 		modifiersInspectorTitleOnTop = builder.getBoolean("inspector_title_on_top", true);
+		modifiersParentInspectorOnTracks = builder.getBoolean("parent_inspector_on_tracks", false);
 		glintFollowPlayerOptions = builder.getBoolean("glint_follow_player_options", true);
 		modifiersGeometryMinWeight = builder.getFloat("geometry_min_weight", 0.05F, 0F, 1F);
 		colorEffectLimit = builder.getInt("color_effect_limit", 4, 4, 16);
@@ -922,6 +1031,12 @@ public class BBSSettings {
 		replayContextOptions = builder.getInt("compacted_options", 0, 0, 2);
 		replayHudPosition = builder.getInt("replay_hud_position", 0, 0, 3);
 		replayHudDisplayName = builder.getBoolean("replay_hud_display_name", true);
+		blockPickerDefaultMode = builder.getInt("block_picker_default_mode", 0, 0, 1);
+		presetsGridPanel = builder.getBoolean("presets_grid_panel", false);
+		presetsGridTrackers = builder.getBoolean("presets_grid_trackers", true);
+		presetsGridTrackers.invisible();
+		presetsGridCellSize = builder.getInt("presets_grid_cell_size", 1, 0, 3);
+		presetsGridCellSize.invisible();
 		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
 		replayActorPausedSwipeLoop = builder.getBoolean("actor_paused_swipe_loop", false);
 		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);
@@ -929,13 +1044,22 @@ public class BBSSettings {
 		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
 		replayMarkedBonesOnly = builder.getBoolean("replay_marked_bones_only", false);
 		replaySprintParticles = builder.getBoolean("replay_sprint_particles", true);
-		replayStepSound = builder.getBoolean("replay_step_sound", false);
+		replayStepSound = builder.getBoolean("replay_step_sound", true);
+		mobStepSounds = builder.getBoolean("mob_step_sounds", true);
 		replayFpBobbingIntensity = builder.getFloat("replay_fp_bobbing_intensity", 1F, 0F, 2F);
 		replayFpBobbingFrequency = builder.getFloat("replay_fp_bobbing_frequency", 1F, 0F, 3F);
+
+		builder.category("structure_picker");
+		structurePickerReach = builder.getInt("reach", 50, 1, 300);
+		structurePickerReachExtended = builder.getInt("reach_extended", 200, 1, 300);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
 		clickModelBlocks = builder.getBoolean("click", true);
+		modelBlockCategoriesPanelEnabled = builder.getBoolean("categories_panel_enabled", false);
+		modelBlockAnimationStateDistance = builder.getFloat("distance", 64F, 1F, 512F);
+		modelBlockPanelLayout = builder.getString("panel_layout", "");
+		modelBlockPanelLayout.invisible();
 
 		builder.category("entity_selectors");
 		entitySelectorsPropertyWhitelist = builder.getString("whitelist", "CustomName,Name");
@@ -946,6 +1070,10 @@ public class BBSSettings {
 		builder.category("shader_curves");
 		shaderCurvesEnabled = builder.getBoolean("enabled", true);
 		shaderCurvesAllFloats = builder.getBoolean("all_floats", true);
+
+		builder.category("dynamic_lights");
+		dynamicLightsMode = builder.getInt("mode", 2, 0, 3);
+		dynamicLightsHeldItems = builder.getBoolean("held_items", true);
 
 		builder.category("iris_improvements");
 		irisImprovements = builder.getBoolean("enabled", true);

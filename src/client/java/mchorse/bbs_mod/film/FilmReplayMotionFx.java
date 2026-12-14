@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.entity.MobStepSounds;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.pov.actions.PovParticleClip;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
@@ -36,12 +38,14 @@ final class FilmReplayMotionFx
     private final Map<String, Integer> lastMotionFxTicks = new HashMap<>();
     private final Map<String, Integer> lastItemUseTicks = new HashMap<>();
     private final Map<String, Float> stepDistances = new HashMap<>();
+    private final Map<String, MobStepSounds> mobSteps = new HashMap<>();
 
     void clear()
     {
         this.lastMotionFxTicks.clear();
         this.lastItemUseTicks.clear();
         this.stepDistances.clear();
+        this.mobSteps.clear();
     }
 
     /**
@@ -124,7 +128,7 @@ final class FilmReplayMotionFx
      * Sprint dust and step sounds for non-actor replays, driven by the keyframes.
      * Evaluated once per film tick, so a parked playhead stays silent.
      */
-    void emitStubMotionFx(Replay replay, int ticks, boolean paused)
+    void emitStubMotionFx(Replay replay, int ticks, IEntity entity, boolean paused)
     {
         boolean sprint = replay.actor.get() || BBSSettings.replaySprintParticles.get();
         boolean step = BBSSettings.replayStepSound.get();
@@ -174,10 +178,8 @@ final class FilmReplayMotionFx
 
             if (walked >= 1F)
             {
-                SoundType group = world.getBlockState(pos).getSoundType();
-
                 walked -= 1F;
-                world.playLocalSound(xPos, yPos, zPos, group.getStepSound(), SoundSource.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
+                this.playStep(world, id, entity.getForm(), xPos, yPos, zPos, pos);
             }
 
             this.stepDistances.put(id, walked);
@@ -191,6 +193,19 @@ final class FilmReplayMotionFx
             double z = zPos + (world.getRandom().nextDouble() - 0.5D) * width;
 
             world.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, world.getBlockState(pos)), x, yPos + 0.1D, z, 0D, 0.1D, 0D);
+        }
+    }
+
+    /** A mob form steps like its mob, anything else like the block under it. */
+    private void playStep(Level world, String id, Form form, double x, double y, double z, BlockPos pos)
+    {
+        BlockState state = world.getBlockState(pos);
+
+        if (!this.mobSteps.computeIfAbsent(id, (key) -> new MobStepSounds()).play(world, form, x, y, z, pos, state))
+        {
+            SoundType group = state.getSoundType();
+
+            world.playLocalSound(x, y, z, group.getStepSound(), SoundSource.PLAYERS, group.getVolume() * 0.15F, group.getPitch(), false);
         }
     }
 }

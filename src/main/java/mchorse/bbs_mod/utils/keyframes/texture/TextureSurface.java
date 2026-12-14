@@ -2,6 +2,8 @@ package mchorse.bbs_mod.utils.keyframes.texture;
 
 import org.joml.Matrix4f;
 
+import java.util.Map;
+
 /**
  * What the wave of a dissipation crosses for one texture.
  *
@@ -16,8 +18,10 @@ import org.joml.Matrix4f;
  *                   the box of a model is
  * @param depthRatio the depth of the box over its height
  * @param flat     the quad of a flat form that crosses a shared wave, or {@code null}
+ * @param bones    by bone of the model, what takes a position of the model at rest to where a pose snapshot has it, or
+ *                 {@code null} for the model at rest; not to be changed once given
  */
-public record TextureSurface(String model, String material, Matrix4f toSpace, float reach, FlatShape flat, float widthRatio, float depthRatio)
+public record TextureSurface(String model, String material, Matrix4f toSpace, float reach, FlatShape flat, float widthRatio, float depthRatio, Map<String, Matrix4f> bones)
 {
     private static final int PLANE_SAMPLES = 64;
 
@@ -25,7 +29,7 @@ public record TextureSurface(String model, String material, Matrix4f toSpace, fl
     /** The plane of an image: its size, and so its sides and the reach of a wave over it, are known where the wave is made. */
     public static TextureSurface plane()
     {
-        return new TextureSurface(null, "", null, 0F, null, 1F, 1F);
+        return new TextureSurface(null, "", null, 0F, null, 1F, 1F, null);
     }
 
     public boolean isPlane()

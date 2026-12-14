@@ -148,6 +148,12 @@ final class DopeSheetInputHandler
                             return true;
                         }
 
+                        /* A chrome can take the click on the label of a group (a mode that marks rows) before it folds */
+                        if (!this.isGroupFoldArrowHit(context, y, labelWidth) && context.mouseX < keyframes.area.x + labelWidth && chrome.onHeaderSelect(group))
+                        {
+                            return true;
+                        }
+
                         if (!group.children.isEmpty()
                             && (this.isGroupFoldArrowHit(context, y, labelWidth)
                                 || context.mouseX < keyframes.area.x + labelWidth))

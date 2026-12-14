@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.news;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.news.AboutManifest;
+import mchorse.bbs_mod.news.AddonCatalogManifest;
 import mchorse.bbs_mod.news.NewsArticle;
 import mchorse.bbs_mod.news.NewsCatalog;
 import mchorse.bbs_mod.news.PriorityAnnouncement;
@@ -30,8 +31,10 @@ public final class NewsService
     private static final Logger LOGGER = LoggerFactory.getLogger(NewsService.class);
     private static final String NEWS_FOLDER = "textures/banners/news";
     private static final String ABOUT_FOLDER = "textures/banners/about";
+    private static final String ADDONS_FOLDER = "textures/banners/addons";
     private final Path newsAssets = BBSMod.getAssetsFolder().toPath().resolve(NEWS_FOLDER);
     private final Path aboutAssets = BBSMod.getAssetsFolder().toPath().resolve(ABOUT_FOLDER);
+    private final Path addonsAssets = BBSMod.getAssetsFolder().toPath().resolve(ADDONS_FOLDER);
     private final NewsSource source = new NewsSource(BBSMod.getLocalPath("cache/news").toPath(), this.newsAssets);
     private final int majorVersion = Integer.parseInt(FabricLoader.getInstance().getModContainer(BBSMod.MOD_ID)
         .orElseThrow().getMetadata().getVersion().getFriendlyString().split("\\.")[0]);
@@ -43,6 +46,12 @@ public final class NewsService
     private boolean aboutSynced;
     private int aboutGeneration;
     private long aboutRefreshAt;
+    private AddonCatalogManifest addons = AddonCatalogManifest.defaults();
+    private boolean addonsLoading;
+    private boolean addonsSynced;
+    private int addonsGeneration;
+    private long addonsRefreshAt;
+    private String addonsLanguage = "";
     private String language = "";
     private int generation;
     private int revision;
@@ -87,6 +96,7 @@ public final class NewsService
     public void refresh(String locale)
     {
         this.refreshAbout(false);
+        this.refreshAddons(locale, false);
 
         if (this.language.equals(locale) && System.currentTimeMillis() < this.refreshAt)
         {
@@ -303,6 +313,138 @@ public final class NewsService
         });
     }
 
+    public AddonCatalogManifest addons()
+    {
+        return this.addons;
+    }
+
+    public boolean addonsLoading()
+    {
+        return this.addonsLoading;
+    }
+
+    public boolean addonsSynced()
+    {
+        return this.addonsSynced;
+    }
+
+    public void refreshAddons(boolean force)
+    {
+        this.refreshAddons(this.language.isEmpty() ? BBSSettings.language.get() : this.language, force);
+    }
+
+    public void refreshAddons(String locale, boolean force)
+    {
+        String normalized = locale == null ? "en_us" : locale.toLowerCase(Locale.ROOT);
+
+        if (!normalized.matches("[a-z]{2,3}_[a-z]{2,3}"))
+        {
+            normalized = "en_us";
+        }
+
+        long now = System.currentTimeMillis();
+        boolean languageChanged = !this.addonsLanguage.equals(normalized);
+
+        if (!force && !languageChanged && (this.addonsLoading || now < this.addonsRefreshAt))
+        {
+            return;
+        }
+
+        if (force)
+        {
+            this.imageLoader.resetRetries();
+        }
+
+        this.addonsLanguage = normalized;
+        this.addonsRefreshAt = now + 300_000L;
+        this.addonsLoading = true;
+        this.revision++;
+        int request = ++this.addonsGeneration;
+        String selectedLanguage = normalized;
+
+        CompletableFuture.runAsync(() ->
+        {
+            AddonCatalogManifest cached = this.loadAddonsSafe(selectedLanguage, false);
+
+            if (cached != null && !cached.addons().isEmpty())
+            {
+                Minecraft.getInstance().execute(() ->
+                {
+                    if (request == this.addonsGeneration)
+                    {
+                        this.addons = cached;
+                        this.revision++;
+                    }
+                });
+            }
+
+            AddonCatalogManifest fetched = this.loadAddonsSafe(selectedLanguage, true);
+            AddonCatalogManifest resolved = fetched != null && !fetched.addons().isEmpty()
+                ? fetched
+                : (cached != null && !cached.addons().isEmpty() ? cached : AddonCatalogManifest.defaults());
+
+            Minecraft.getInstance().execute(() ->
+            {
+                if (request == this.addonsGeneration)
+                {
+                    this.addons = resolved;
+                    this.addonsSynced = fetched != null && !fetched.addons().isEmpty();
+                    this.addonsLoading = false;
+                    this.revision++;
+                }
+            });
+        });
+    }
+
+    private AddonCatalogManifest loadAddonsSafe(String locale, boolean online)
+    {
+        AddonCatalogManifest base = this.readAddonsSingle("", online);
+
+        if (base == null && online)
+        {
+            base = this.readAddonsSingle("", false);
+        }
+
+        if (base == null)
+        {
+            return null;
+        }
+
+        if (!"en_us".equals(locale))
+        {
+            for (String candidate : candidates(locale))
+            {
+                AddonCatalogManifest localized = this.readAddonsSingle(candidate, online);
+
+                if (localized == null && online)
+                {
+                    localized = this.readAddonsSingle(candidate, false);
+                }
+
+                if (localized != null && !localized.addons().isEmpty())
+                {
+                    return AddonCatalogManifest.merge(base, localized);
+                }
+            }
+        }
+
+        return base;
+    }
+
+    private AddonCatalogManifest readAddonsSingle(String locale, boolean online)
+    {
+        try
+        {
+            return this.source.readAddons(locale, online);
+        }
+        catch (Exception exception)
+        {
+            LOGGER.debug("Unable to load Addons manifest for {} (online={})", locale, online, exception);
+
+            return null;
+        }
+    }
+
     private AboutManifest readAboutSafe(boolean online)
     {
         try
@@ -372,6 +514,11 @@ public final class NewsService
         return this.imageLoader.request(url, label, ABOUT_FOLDER, this.aboutAssets);
     }
 
+    public Link addonImage(String url, String label)
+    {
+        return this.imageLoader.request(url, label, ADDONS_FOLDER, this.addonsAssets);
+    }
+
     public boolean isImageDownloading(String url)
     {
         return this.imageLoader.isDownloading(url, NEWS_FOLDER);
@@ -380,6 +527,11 @@ public final class NewsService
     public boolean isAboutImageDownloading(String url)
     {
         return this.imageLoader.isDownloading(url, ABOUT_FOLDER);
+    }
+
+    public boolean isAddonImageDownloading(String url)
+    {
+        return this.imageLoader.isDownloading(url, ADDONS_FOLDER);
     }
 
     public GradualImageDownloader.Status imageStatus()

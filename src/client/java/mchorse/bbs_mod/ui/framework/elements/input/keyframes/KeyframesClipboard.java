@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Pair;
@@ -182,6 +183,8 @@ final class KeyframesClipboard
             }
         }
 
+        boolean pasted = false;
+
         this.keyframes.cacheKeyframes();
 
         for (UIKeyframeSheet dest : destSheets)
@@ -195,7 +198,7 @@ final class KeyframesClipboard
         {
             if (!destSheets.isEmpty())
             {
-                this.pasteKeyframesTo(
+                pasted = this.pasteKeyframesTo(
                     destSheets.get(0),
                     keyframes.get(keyframes.keySet().iterator().next()),
                     offset,
@@ -237,26 +240,32 @@ final class KeyframesClipboard
 
                     float d = min == Float.MAX_VALUE ? 0F : entryMin - min;
 
-                    this.pasteKeyframesTo(property, entry.getValue(), offset + d, pasteTickListener);
+                    pasted |= this.pasteKeyframesTo(property, entry.getValue(), offset + d, pasteTickListener);
                 }
             }
         }
 
         this.keyframes.getGraph().pickSelected();
         this.keyframes.submitKeyframes();
+
+        /* What was copied or the preset has no track that takes it: the paste would otherwise do nothing and say nothing */
+        if (!pasted && this.keyframes.getContext() != null)
+        {
+            this.keyframes.getContext().notifyError(UIKeys.KEYFRAMES_PASTE_NO_TARGET);
+        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private void pasteKeyframesTo(
+    private boolean pasteKeyframesTo(
         UIKeyframeSheet sheet,
         UIKeyframes.PastedKeyframes pastedKeyframes,
         float offset,
         UIKeyframes.PasteTickListener pasteTickListener
     )
     {
-        if (sheet.channel.getFactory() != pastedKeyframes.factory)
+        if (sheet.channel.getFactory() != pastedKeyframes.factory || pastedKeyframes.keyframes.isEmpty())
         {
-            return;
+            return false;
         }
 
         float firstX = pastedKeyframes.keyframes.get(0).getTick();
@@ -285,5 +294,7 @@ final class KeyframesClipboard
         {
             sheet.selection.add(sheet.channel.getKeyframes().indexOf(select));
         }
+
+        return true;
     }
 }

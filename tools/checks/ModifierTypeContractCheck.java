@@ -1,4 +1,6 @@
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.forms.values.ValueActionsOverlay;
+import mchorse.bbs_mod.modifiers.formula.ValueFormula;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableFamily;
@@ -6,11 +8,15 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.DopeParamGroup;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerReach;
 import mchorse.bbs_mod.modifiers.renderlayers.RenderLayerSet;
+import mchorse.bbs_mod.modifiers.rope.RopeModifier;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -58,7 +64,12 @@ public class ModifierTypeContractCheck
         Modifier modifier = type.create();
 
         check(type.getRenderLayerRole() != null, name + ": the render layer role is declared");
-        check(modifier.renderLayers.reach().isDefault(), name + ": a new instance starts with the render layers {0} and the output layer {0}");
+        /* The ropes start in layer 1, so what is made for their holder does not reach them */
+        boolean standard = modifier instanceof RopeModifier
+            ? modifier.renderLayers.included.get().equals(RopeModifier.DEFAULT_LAYERS)
+            : modifier.renderLayers.reach().isDefault();
+
+        check(standard, name + ": a new instance starts with its default render layers");
         check(!modifier.toData().asMap().has("render_layers"), name + ": the default render layers (included and output) are not stored");
         check(!type.getAnimatableParams().contains("render_layers") && !type.getDopeTrackParams().contains("render_layers"), name + ": the render layers are not animatable");
 
@@ -115,7 +126,7 @@ public class ModifierTypeContractCheck
             Set<String> grouped = new HashSet<>();
             Set<String> groupIds = new HashSet<>();
 
-            for (mchorse.bbs_mod.modifiers.registry.DopeParamGroup group : type.getDopeParamGroups())
+            for (DopeParamGroup group : type.getDopeParamGroups())
             {
                 check(groupIds.add(group.id()) && !group.params().isEmpty(), name + ": the group '" + group.id() + "' has a unique id and at least one track");
 
@@ -154,10 +165,10 @@ public class ModifierTypeContractCheck
             for (String id : animatable)
             {
                 /* A link (an image), a text (the replay a mask follows) or the actions of an Action Overlay is keyed but no rule or formula can write it, so it is not a variable */
-                if (modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueLink
-                    || modifier.get(id) instanceof mchorse.bbs_mod.settings.values.core.ValueString
-                    || modifier.get(id) instanceof mchorse.bbs_mod.forms.values.ValueActionsOverlay
-                    || modifier.get(id) instanceof mchorse.bbs_mod.modifiers.formula.ValueFormula)
+                if (modifier.get(id) instanceof ValueLink
+                    || modifier.get(id) instanceof ValueString
+                    || modifier.get(id) instanceof ValueActionsOverlay
+                    || modifier.get(id) instanceof ValueFormula)
                 {
                     continue;
                 }

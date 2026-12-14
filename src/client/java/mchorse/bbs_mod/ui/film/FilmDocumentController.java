@@ -10,6 +10,7 @@ import mchorse.bbs_mod.collab.film.CollabFilmCache;
 import mchorse.bbs_mod.collab.film.CollabFilmSnapshotClient;
 import mchorse.bbs_mod.collab.film.CollabRecordingSync;
 import mchorse.bbs_mod.collab.film.CollabUndoSync;
+import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.collab.permissions.BbsOpClientState;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -37,10 +38,46 @@ final class FilmDocumentController
 {
     private final UIFilmPanel panel;
     private boolean newFilm;
+    private boolean dirty;
+    private boolean suppressDirty;
 
     FilmDocumentController(UIFilmPanel panel)
     {
         this.panel = panel;
+    }
+
+    boolean hasUnsavedChanges()
+    {
+        return this.panel.getData() != null && (this.dirty || CollabEditSyncQueue.hasDirtyEdits());
+    }
+
+    void markDirty()
+    {
+        if (!this.suppressDirty && !RemoteSyncGuard.isApplyingRemoteSync() && this.panel.getData() != null)
+        {
+            this.dirty = true;
+        }
+    }
+
+    void markClean()
+    {
+        this.dirty = false;
+    }
+
+    void runWithoutDirty(Runnable action)
+    {
+        boolean prev = this.suppressDirty;
+
+        this.suppressDirty = true;
+
+        try
+        {
+            action.run();
+        }
+        finally
+        {
+            this.suppressDirty = prev;
+        }
     }
 
     void fillDefaultData(Film data)
@@ -74,6 +111,13 @@ final class FilmDocumentController
             this.panel.undoHandler = new UIFilmUndoHandler(this.panel);
 
             data.preCallback(this.panel.undoHandler::handlePreValues);
+            data.postCallback((value, flags) ->
+            {
+                if (this.panel.getData() == data && !UIFilmUndoHandler.isWorkMetadata(value))
+                {
+                    this.markDirty();
+                }
+            });
             data.resolution.postCallback((value, flags) ->
             {
                 if (this.panel.getData() == data)
@@ -113,6 +157,7 @@ final class FilmDocumentController
             });
         }
 
+        this.dirty = this.newFilm;
         this.newFilm = false;
 
         if (data != null)
@@ -148,6 +193,7 @@ final class FilmDocumentController
 
     void afterForceSave()
     {
+        this.markClean();
         this.panel.presentation.saved();
 
         Film data = this.panel.getData();
@@ -156,10 +202,11 @@ final class FilmDocumentController
         {
             String filmId = data.getId();
 
-            if (!CollabFilmSnapshotClient.consumeCloseSaveBroadcastSuppressed(filmId) && !CollabFilmCache.isCachedFilmLoad(filmId))
+            CollabFilmSnapshotClient.consumeCloseSaveBroadcastSuppressed(filmId);
+
+            if (!CollabFilmCache.isCachedFilmLoad(filmId))
             {
                 CollabEditSyncQueue.markCommitted();
-                CollabFilmClientNetwork.sendFilmSaveSync(filmId, data, true);
             }
         }
     }
@@ -170,7 +217,8 @@ final class FilmDocumentController
 
         if (film != null && film.getId().equals(filmId) && CollectionUtils.inRange(film.replays.getList(), replayId))
         {
-            BaseValue.edit(film.replays.getList().get(replayId), IValueListener.FLAG_UNMERGEABLE, (replay) ->
+            Replay target = film.replays.getList().get(replayId);
+            Runnable edit = () -> BaseValue.edit(target, IValueListener.FLAG_UNMERGEABLE, (replay) ->
             {
                 Clips newClips = new Clips("", BBSMod.getFactoryActionClips());
 
@@ -179,6 +227,12 @@ final class FilmDocumentController
                 replay.actions.copyOver(newClips, tick);
 
             });
+
+            /* The actions of a take come back after it ended: they are part of its step of the history */
+            if (this.panel.undoHandler == null || !this.panel.undoHandler.foldIntoTake(film, target, edit))
+            {
+                edit.run();
+            }
         }
 
         /* The server merged the replay of the recording (sent when it stopped, with no actions yet) into its copy of the film: the replay goes again, now with them, so the copy that the
@@ -218,7 +272,7 @@ final class FilmDocumentController
 
         if (replay != null)
         {
-            CollabRecordingSync.finishSession(film, replay);
+            CollabRecordingSync.finishSession(film, replay, recorder.getMobCapture().takeFinishedReplays());
         }
         else if (recorder != null && recorder.isPovClipTake())
         {

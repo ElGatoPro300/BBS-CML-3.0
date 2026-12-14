@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.actions.ClientSoundBridge;
 import mchorse.bbs_mod.api.AddonContext;
 import mchorse.bbs_mod.api.adapter.AddonLoader;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.font.BBSFontManager;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
@@ -31,6 +33,7 @@ import mchorse.bbs_mod.collab.locks.ModelBlockPickGuard;
 import mchorse.bbs_mod.collab.network.CollabCommitClientNetwork;
 import mchorse.bbs_mod.collab.presence.CollabPresenceClient;
 import mchorse.bbs_mod.cubic.model.ModelManager;
+import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.converter.io.GradualFilmConverter;
@@ -86,6 +89,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -480,6 +484,11 @@ public class BBSModClient implements ClientModInitializer
         TextureTweenManager.initialize();
         framebuffers = new FramebufferManager();
         sounds = new SoundManager(provider);
+
+        /* The game plays a positioned sound with a seed in a client world only for the local player */
+        ClientSoundBridge.setPlayer((world, event, category, x, y, z, volume, pitch, seed) ->
+            world.playSeededSound(Minecraft.getInstance().player, x, y, z, Holder.direct(event), category, volume, pitch, seed));
+
         videos = new VideoManager();
         fonts = new BBSFontManager();
         l10n = new L10n();
@@ -579,15 +588,21 @@ public class BBSModClient implements ClientModInitializer
             dashboard = null;
             inWorld = true;
             ClientServerFilmStorage.reset();
+            BBSDynamicLights.clear();
 
             BBSMod.setRegistryManager(handler.registryAccess());
             BBSMod.setClientRegistryManager(handler.registryAccess());
             ClientSessionApi.notifySessionChanged();
+            models.preloadAllAsync();
         });
 
         ModelBlockPickCallback.EVENT.register((world, pos) -> !ModelBlockPickGuard.isDenied(world, pos));
 
-        SceneRenderBackend.worldChanges(liveFluids::clear, () -> TextureTweenManager.get().invalidateAll());
+        SceneRenderBackend.worldChanges(() ->
+        {
+            liveFluids.clear();
+            BBSDynamicLights.clear();
+        }, () -> TextureTweenManager.get().invalidateAll());
 
         URLTextureErrorCallback.EVENT.register((url, error) ->
         {
@@ -631,6 +646,7 @@ public class BBSModClient implements ClientModInitializer
 
             windows.tick();
             liveFluids.tick();
+            DiscordPresenceManager.INSTANCE.tick();
 
             if (BBSMod.getRegistryManager() == null && client.level != null)
             {
@@ -730,9 +746,11 @@ public class BBSModClient implements ClientModInitializer
     {
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
+            DiscordPresenceManager.INSTANCE.shutdown();
             windows.closeAll();
             TextureTweenManager.get().invalidateAll();
             liveFluids.clear();
+            BBSDynamicLights.clear();
             SettingsThread.flush();
 
             if (videoRecorder != null)
@@ -763,6 +781,10 @@ public class BBSModClient implements ClientModInitializer
             Window window = Minecraft.getInstance().getWindow();
 
             originalFramebufferScale = window.getWidth() / window.getScreenWidth();
+
+            models.preloadAllAsync();
+            DiscordPresenceManager.INSTANCE.init();
+            DiscordPresenceManager.INSTANCE.onClientStarted();
         });
     }
 

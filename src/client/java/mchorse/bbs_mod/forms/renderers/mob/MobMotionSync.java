@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.mixin.client.LivingEntityItemAccessor;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.color.ColorPassPlan;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -13,11 +16,14 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -25,6 +31,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -32,7 +39,6 @@ import java.util.function.Predicate;
  */
 public final class MobMotionSync
 {
-    private float prevHandSwing;
     private float prevYawHead;
     private float prevPitch;
 
@@ -194,8 +200,38 @@ public final class MobMotionSync
         };
     }
 
+    /** The entity of the replay that each mob is drawn for, to read the yaws it recorded for the line of sight of the hitbox view. */
+    /* Weak values: the entity of the replay reaches the mob through its form, and a strong value would keep the mob (the key) alive */
+    private static final Map<Entity, WeakReference<IEntity>> SOURCES = new WeakHashMap<>();
+
+    /** Whether the mob is drawn in place of an entity of the world, such as a morphed player or an actor, which has a hitbox of its own. */
+    public static boolean standsForWorldEntity(Entity mob)
+    {
+        WeakReference<IEntity> reference = SOURCES.get(mob);
+
+        return reference != null && reference.get() instanceof MCEntity;
+    }
+
+    /** The recorded yaw and head yaw of the mob between the last two ticks, like the game does for an entity, or null. */
+    public static float[] lookYaw(Entity mob, float tickDelta)
+    {
+        WeakReference<IEntity> reference = SOURCES.get(mob);
+        IEntity source = reference == null ? null : reference.get();
+
+        if (source == null)
+        {
+            return null;
+        }
+
+        return new float[] {
+            Mth.rotLerp(tickDelta, source.getPrevYaw(), source.getYaw()),
+            Mth.rotLerp(tickDelta, source.getPrevHeadYaw(), source.getHeadYaw())
+        };
+    }
+
     public void tickEntity(Entity mob, IEntity source)
     {
+        SOURCES.put(mob, new WeakReference<>(source));
         mob.tick();
         mob.xRotO = this.prevPitch;
         mob.yRotO = 0F;
@@ -213,7 +249,10 @@ public final class MobMotionSync
         mob.setOnGround(source.isOnGround());
         mob.setShiftKeyDown(source.isSneaking());
         mob.setSprinting(source.isSprinting());
-        mob.setPose(source.getEntityPose());
+        net.minecraft.world.entity.Pose pose = source.getEntityPose();
+
+        /* A rider, or a replay that sits alone, is drawn sitting */
+        mob.setPose((source.isRiding() || source.isSitting()) && pose == net.minecraft.world.entity.Pose.STANDING ? net.minecraft.world.entity.Pose.SITTING : pose);
 
         if (mob instanceof LivingEntity living)
         {
@@ -223,6 +262,7 @@ public final class MobMotionSync
             living.setItemSlot(EquipmentSlot.CHEST, source.getEquipmentStack(EquipmentSlot.CHEST));
             living.setItemSlot(EquipmentSlot.LEGS, source.getEquipmentStack(EquipmentSlot.LEGS));
             living.setItemSlot(EquipmentSlot.FEET, source.getEquipmentStack(EquipmentSlot.FEET));
+            this.applyItemUse(living, source);
         }
 
         mob.tickCount = source.getAge();
@@ -230,6 +270,36 @@ public final class MobMotionSync
 
         this.prevYawHead = source.getHeadYaw() - source.getBodyYaw();
         this.prevPitch = source.getPitch();
+    }
+
+    /**
+     * What the replay recorded of the use of an item (a bow being drawn, food being eaten, a shield raised): the mob draws the
+     * item as it was used, and its model takes the arm pose of the game for it. Read from the same state the player tracks use.
+     */
+    private void applyItemUse(LivingEntity living, IEntity source)
+    {
+        PlayerAnimationState state = source.getPlayerAnimationState();
+        LivingEntityItemAccessor accessor = (LivingEntityItemAccessor) living;
+        boolean offHand = state.has(PlayerAnimationState.USING_OFFHAND);
+        ItemStack stack = living.getItemInHand(offHand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+
+        if (!state.has(PlayerAnimationState.USING_ITEM) || stack.isEmpty())
+        {
+            if (living.isUsingItem())
+            {
+                accessor.bbs$setLivingFlag(1, false);
+                accessor.bbs$setLivingFlag(2, false);
+                accessor.setActiveItemStack(ItemStack.EMPTY);
+                accessor.setItemUseTimeLeft(0);
+            }
+
+            return;
+        }
+
+        accessor.setActiveItemStack(stack);
+        accessor.bbs$setLivingFlag(1, true);
+        accessor.bbs$setLivingFlag(2, offHand);
+        accessor.setItemUseTimeLeft(Math.max(1, stack.getUseDuration(living) - state.useTicks()));
     }
 
     private void syncLivingAnimation(LivingEntity livingEntity, IEntity source)
@@ -244,19 +314,11 @@ public final class MobMotionSync
             a.setPos(b.getPos());
         }
 
-        float handSwingProgress = source.getHandSwingProgress(0F);
-
-        if (handSwingProgress < this.prevHandSwing)
-        {
-            this.prevHandSwing = 0F;
-        }
-
-        if (handSwingProgress > 0F && this.prevHandSwing == 0F)
-        {
-            livingEntity.swing(InteractionHand.MAIN_HAND);
-        }
-
-        this.prevHandSwing = handSwingProgress;
+        /* The swing is copied rather than started again on the mob, which would trail the replay by a few ticks and
+         * only advance on the mobs that tick their arm. The hand tells the biped models which arm it is */
+        livingEntity.swingingArm = InteractionHand.MAIN_HAND;
+        livingEntity.oAttackAnim = source.getHandSwingProgress(0F);
+        livingEntity.attackAnim = source.getHandSwingProgress(1F);
     }
 
     public record TintGroup(Color color, Set<String> bones)

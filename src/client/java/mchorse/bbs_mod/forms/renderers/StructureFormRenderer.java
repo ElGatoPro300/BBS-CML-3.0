@@ -318,11 +318,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 ShaderDrawScope.setColor(1F, 1F, 1F, 1F);
             }
 
-            if (pbr)
-            {
-                FramebufferEmission.setNoDiffuse(BBSShaders.getModel(), false);
-            }
-
             if (effect != null || hook != null || pbr)
             {
                 CustomVertexConsumerProvider.clearRunnables();

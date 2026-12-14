@@ -31,7 +31,7 @@ import java.util.function.IntConsumer;
 /** Armor, held items and first-person hands: one selected attachment and one inspector per page. */
 final class UIModelEquipment
 {
-    private final UIModelSettingsPanel panel;
+    private final IModelSettingsHost panel;
     private final UIScrollView view;
     private ModelSettings settings;
     private int page;
@@ -40,7 +40,7 @@ final class UIModelEquipment
     private int itemIndex;
     private boolean active;
 
-    UIModelEquipment(UIModelSettingsPanel panel, UIScrollView view)
+    UIModelEquipment(IModelSettingsHost panel, UIScrollView view)
     {
         this.panel = panel;
         this.view = view;
@@ -49,14 +49,14 @@ final class UIModelEquipment
     void activatePreview()
     {
         this.active = true;
-        this.panel.preview.setFirstPerson(this.page == 2, this.offHand);
+        this.panel.preview().setFirstPerson(this.page == 2, this.offHand);
         this.applyEquipment();
     }
 
     void deactivatePreview()
     {
         this.active = false;
-        this.panel.preview.setFirstPerson(false, false);
+        this.panel.preview().setFirstPerson(false, false);
         this.applyEquipment();
     }
 
@@ -84,7 +84,7 @@ final class UIModelEquipment
                 this.fill(this.settings);
             }));
         }
-        this.panel.preview.setFirstPerson(this.active && this.page == 2, this.offHand);
+        this.panel.preview().setFirstPerson(this.active && this.page == 2, this.offHand);
         this.previewEquipment();
         if (this.page == 0)
         {
@@ -215,8 +215,8 @@ final class UIModelEquipment
         if (this.page == 1)
         {
             EquipmentSlot slot = this.offHand ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
-            UIItemStack item = new UIItemStack(stack -> this.panel.preview.getEntity().setEquipmentStack(slot, stack));
-            item.setStack(this.panel.preview.getEntity().getEquipmentStack(slot));
+            UIItemStack item = new UIItemStack(stack -> this.panel.preview().getEntity().setEquipmentStack(slot, stack));
+            item.setStack(this.panel.preview().getEntity().getEquipmentStack(slot));
             this.view.add(UI.label(UIKeys.FILM_WORKSPACE_PREVIEW), item);
         }
     }
@@ -227,9 +227,9 @@ final class UIModelEquipment
         ItemStack[] defaults = {new ItemStack(Items.DIAMOND_HELMET), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.DIAMOND_LEGGINGS), new ItemStack(Items.DIAMOND_BOOTS)};
         for (int i = 0; i < armor.length; i++)
         {
-            this.panel.preview.getEntity().setEquipmentStack(armor[i], this.active && this.page == 0 ? defaults[i] : ItemStack.EMPTY);
+            this.panel.preview().getEntity().setEquipmentStack(armor[i], this.active && this.page == 0 ? defaults[i] : ItemStack.EMPTY);
         }
-        this.panel.preview.getEntity().setEquipmentStack(EquipmentSlot.MAINHAND, this.active && this.page == 1 ? new ItemStack(Items.DIAMOND_SWORD) : ItemStack.EMPTY);
-        this.panel.preview.getEntity().setEquipmentStack(EquipmentSlot.OFFHAND, this.active && this.page == 1 ? new ItemStack(Items.SHIELD) : ItemStack.EMPTY);
+        this.panel.preview().getEntity().setEquipmentStack(EquipmentSlot.MAINHAND, this.active && this.page == 1 ? new ItemStack(Items.DIAMOND_SWORD) : ItemStack.EMPTY);
+        this.panel.preview().getEntity().setEquipmentStack(EquipmentSlot.OFFHAND, this.active && this.page == 1 ? new ItemStack(Items.SHIELD) : ItemStack.EMPTY);
     }
 }

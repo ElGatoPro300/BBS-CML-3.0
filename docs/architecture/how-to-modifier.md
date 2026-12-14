@@ -340,6 +340,24 @@ When wiring tracks, respect the architecture doc:
   * Editing a value from the inspector with the group folded writes the child
     key at the playhead (created on demand; Ctrl+click seeds the interpolated
     value at that tick). Nothing is written just by folding or unfolding.
+* **What the side panel shows for a selected key.** With the group unfolded, a
+  key of a child track (a member of `getDopeTrackParams()`) shows **only the
+  editor of that key**; the full panel of the modifier is for the `enabled` key
+  and for a folded group. The setting `modifiers.parent_inspector_on_tracks`
+  (off by default) adds the full panel under the key editor for every child
+  track of every modifier, so a new type needs nothing for it, but its panel
+  has to hold a control for each of its `getDopeTrackParams()`. Tracks that
+  are not parameters (masks, scopes, targets, replay, pose, texture and block
+  tracks) are always editor-only, whatever the setting. Whether a group starts
+  folded is decided in one place, `ModifierKeyframeSheetBuilder.foldedByDefault`
+  (unfolded for types with pose, texture or action tracks): the rows and the
+  side panel both read it, so never test the fold state with another default.
+  When the full panel is up, the row of each control whose track holds the
+  selected key is washed in the primary color, and a lighter wash follows the
+  track under the mouse (`ModifierKeyMarkers`, through `isSelected` /
+  `isHovered` of the sink). It works from the parameters a control registers
+  (`wireAnimatableTrackpad`, `keyedParams`), so register every control that
+  writes a track.
 
 UI-only work does not change domain `evaluate()` semantics.
 
@@ -767,6 +785,20 @@ A type whose sheet needs something the generic loop cannot give (the Action Over
 
 **Hosts.** Film replays and animation states (they have keyframe maps). Not the form editor preview or live forms, like every rule.
 
+## Presets of modifiers: what a type has to keep so it travels (found with the modifier presets)
+
+A preset ([modifier-presets-blueprint.md](modifier-presets-blueprint.md)) saves the data of some modifiers, their keys, expressions, folders and the fold of their tracks, and applies them somewhere else with **new instance ids**. A type is preset-safe when:
+
+* **Everything it keeps is a `Value` of the modifier** (it goes through `toData` / `fromData`). A field outside the values is lost.
+* **Its channels live under `instances/<instanceId>/…`** (`ModifierKeyframePaths`) and its fold keys are the instance id or `instanceId/<suffix>` (`ModifiersConstants`): that is what the apply renames. A key or a fold named in another way stays behind.
+* **It does not point at another modifier by id**, except through `runs_before` / `runs_after` (those are followed or let go). A new reference by id needs a rename hook in `ModifierPreset.apply` first (open point 1 of the blueprint).
+* **What it points at outside itself is checkable** if it can be: limbs (`targetFilter.targets`), variables (field expressions and the rules of a Variables modifier) and the properties a Replay / Properties binding reads are told after an apply by `ModifierPresetGaps`. A new kind of reference (a replay by uid, a texture, a clip) should be added there, next to its red mark in the panel, so the warning and the mark say the same.
+* **`supportsStack(kind)` is the filter**: a preset applied in a stack that does not take the type skips it and lists it, so declare it truthfully.
+
+* **A new foldable group of tracks asks the layout with its role**: `layout.isModifierTrackFolded(foldKey, ModifierFoldRoles.role(typeId, suffix), default)` (or `ModifierFoldRoles.folded(...)` for a subgroup), not the two-argument form, so the folds a film layout preset carries reach it.
+
+Check it with `tools/check_modifier_preset.py` (`ModifierPresetCheck`): capture, apply twice, renamed paths, folders, folds, the filter and the gaps.
+
 ## Changelog (doc only)
 
 | Date | Change |
@@ -788,6 +820,8 @@ A type whose sheet needs something the generic loop cannot give (the Action Over
 | 2026-10-22 | Checklist: dope track params must exclude the package row "enabled" |
 | 2026-10-22 | `ModifierTypeContractCheck` (`tools/check_modifier_type_contract.py`) walks every built-in type (`BuiltInModifierTypes`); contract item 8 and the `getDopeTrackParams` javadoc warn about the package row |
 | 2026-10-22 | Envelope: a type honours it or hides the control (plan E0 / E1) |
+| 2026-12-11 | Side panel of a selected child key: editor only by default, `modifiers.parent_inspector_on_tracks` adds the full panel; one default fold for rows and panel (`foldedByDefault`) |
+| 2026-12-12 | Presets of modifiers: what a type keeps so it travels (values, channel paths and fold keys under the instance id, references by id, checkable dependencies, `supportsStack` as the filter) |
 | 2026-10-22 | Rule value field adapted to the type of the target; enum options need labels |
 | 2026-10-22 | Plan R0 / R1: Variables rules per copy on the Replay entity channels (audit of the Replay-scope paths in the Trail blueprint) |
 | 2026-10-22 | Values that reach a copy by two routes (draw and bake) and the table of the Replay targets |

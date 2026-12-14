@@ -217,11 +217,21 @@ public class UIDataTabElement extends UIClickable<UIDataTabElement>
         }
 
         FontRenderer font = context.batcher.getFont();
-        String text = font.limitToWidth(this.label.get(), this.area.w - RIGHT_GAP - TEXT_X - CLOSE_ZONE);
+        boolean unsaved = this.tab != null && this.tab == this.panel.getCurrentDataTab() && this.panel.hasUnsavedChanges();
+        int dotSpace = unsaved ? 8 : 0;
+        String text = font.limitToWidth(this.label.get(), Math.max(0, this.area.w - RIGHT_GAP - TEXT_X - CLOSE_ZONE - dotSpace));
         int fg = active ? Colors.WHITE : LABEL_IDLE;
 
         context.batcher.icon(this.icon, fg, this.area.x + ICON_X, this.area.my(), 0F, 0.5F);
         context.batcher.text(text, this.area.x + TEXT_X, this.area.my() - font.getHeight() / 2, fg);
+
+        if (unsaved)
+        {
+            int dotX = Math.min(this.area.x + TEXT_X + font.getWidth(text) + 4, this.getCloseX() - 6);
+            int dotY = this.area.my() - 2;
+
+            context.batcher.box(dotX, dotY, dotX + 4, dotY + 4, 0xFFFFB74D);
+        }
 
         if (this.canClose())
         {

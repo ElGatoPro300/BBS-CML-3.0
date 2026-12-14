@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Shared orchestrator surface for {@link ReplayListActions} and {@link ReplayCategoryController}.
+ * Shared orchestrator surface for {@link ReplayListActions} and {@link ReplayGroupController}.
  */
 public interface ReplayListActionsHost
 {
@@ -55,5 +55,6 @@ public interface ReplayListActionsHost
 
     void openFormEditorFor(Replay replay);
 
-    Set<String> collapsedCategories();
+    /** The paths of the groups whose content is hidden. */
+    Set<String> collapsedGroups();
 }

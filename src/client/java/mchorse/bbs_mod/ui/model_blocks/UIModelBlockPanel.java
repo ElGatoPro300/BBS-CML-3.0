@@ -33,7 +33,10 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
+import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
+import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
@@ -72,6 +75,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSupported, GizmoViewport
 {
@@ -94,6 +98,10 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     public UIToggle global;
     public UIToggle lookAt;
     public UIToggle chromaSky;
+    public UIToggle hitbox;
+    public UIToggle localLighting;
+    public UITrackpad lightLevel;
+    public UITrackpad hardness;
     public final UIModelBlockLockSection lockSection = new UIModelBlockLockSection(
         () -> this.modelBlock,
         () -> this.scrollView.resize()
@@ -143,6 +151,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }).active(() -> this.modelBlock != null);
 
         /* Right sidebar (Container for Outliner and Inspector) */
+        this.loadLayout();
+
         this.rightSidebar = new UIElement();
         this.rightSidebar.relative(this).x(1F).w(treeWidth).minW(200).h(1F).anchorX(1F);
 
@@ -159,7 +169,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         UILabel title = UI.label(UIKeys.MODEL_BLOCKS_TITLE).color(Colors.GRAY);
 
-        title.relative(this.outlinerHeader).x(6).y(6);
+        title.relative(this.outlinerHeader).x(6).y(6).w(1F, -32);
         this.teleport.relative(this.outlinerHeader).x(1F).y(0).w(20).h(20).anchorX(1F);
         this.outlinerHeader.add(title, this.teleport);
 
@@ -190,6 +200,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
             context.batcher.box(mx - 15, my, mx + 15, my + 1, Colors.A50 | Colors.WHITE);
         });
+        this.outlinerSplitter.dragEnd(this::saveLayout);
         this.outlinerSplitter.hoverOnly().relative(this.rightSidebar).y(this.outlinerSplitRatio).w(1F).h(6).anchor(0F, 0.5F);
 
         /* Inspector zone (Bottom) */
@@ -226,6 +237,23 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.undoHandler.capture(() -> this.modelBlock.getProperties().setChromaSky(b.getValue()));
         });
         this.chromaSky.tooltip(UIKeys.MODEL_BLOCKS_CHROMA_SKY_TOOLTIP);
+        this.hitbox = new UIToggle(UIKeys.MODEL_BLOCKS_HITBOX, (b) ->
+        {
+            if (this.modelBlock == null) return;
+            this.undoHandler.capture(() -> this.modelBlock.getProperties().setHitbox(b.getValue()));
+        });
+        this.localLighting = new UIToggle(UIKeys.MODEL_BLOCKS_LOCAL_LIGHTING, (b) ->
+        {
+            if (this.modelBlock == null) return;
+            this.undoHandler.capture(() -> this.modelBlock.getProperties().setLocalLighting(b.getValue()));
+        });
+        this.localLighting.tooltip(UIKeys.MODEL_BLOCKS_LOCAL_LIGHTING_TOOLTIP);
+        this.lightLevel = this.createPropertyTrackpad((v) -> this.modelBlock.getProperties().setLightLevel(v.intValue()));
+        this.lightLevel.integer().limit(0, 15);
+        this.lightLevel.tooltip(UIKeys.MODEL_BLOCKS_LIGHT_LEVEL, Direction.BOTTOM);
+        this.hardness = this.createPropertyTrackpad((v) -> this.modelBlock.getProperties().setHardness(v.floatValue()));
+        this.hardness.limit(0, 50);
+        this.hardness.tooltip(UIKeys.MODEL_BLOCKS_HARDNESS, Direction.BOTTOM);
 
         for (EquipmentSlot slot : EQUIPMENT_SLOTS)
         {
@@ -250,6 +278,12 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.global,
             this.lookAt,
             this.chromaSky,
+            this.hitbox,
+            this.localLighting,
+            UI.label(UIKeys.MODEL_BLOCKS_LIGHT_LEVEL).marginTop(UIConstants.SECTION_GAP),
+            this.lightLevel,
+            UI.label(UIKeys.MODEL_BLOCKS_HARDNESS),
+            this.hardness,
             this.lockSection,
             UI.label(UIKeys.MODEL_BLOCKS_EQUIPMENT).background().marginTop(UIConstants.SECTION_GAP),
             UI.row(UIConstants.MARGIN, this.equipmentColumn(EquipmentSlot.MAINHAND, UIKeys.MODELS_ITEMS_MAIN), this.equipmentColumn(EquipmentSlot.OFFHAND, UIKeys.MODELS_ITEMS_OFF), this.equipmentColumn(EquipmentSlot.HEAD, UIKeys.MODEL_BLOCKS_ARMOR_HEAD)),
@@ -273,6 +307,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.resize();
         });
         draggable.hoverOnly().rendering((context) -> {});
+        draggable.dragEnd(this::saveLayout);
         draggable.relative(this.rightSidebar).x(0F).y(0F).w(6).h(1F).anchor(0.5F, 0F);
 
         this.toggleSidebar = new UIIcon(() -> (this.rightSidebar != null && this.rightSidebar.isVisible()) ? Icons.RIGHTLOAD : Icons.LEFTLOAD, (b) ->
@@ -379,6 +414,59 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             .active(this::canUseGizmo).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_ROTATE, () -> this.transform.getGesture().enableMode(TransformOp.ROTATE))
             .active(this::canUseGizmo).category(category);
+    }
+
+    /** A trackpad that edits a property of the selected block; a whole drag is one undo step. */
+    private UITrackpad createPropertyTrackpad(Consumer<Double> setter)
+    {
+        boolean[] dragging = new boolean[1];
+        UITrackpad trackpad = new UITrackpad((v) ->
+        {
+            if (this.modelBlock == null) return;
+
+            this.undoHandler.beginCapture();
+            setter.accept(v);
+
+            if (!dragging[0])
+            {
+                this.undoHandler.endCapture();
+            }
+        });
+
+        trackpad.getEvents().register(UITrackpadDragStartEvent.class, (e) -> dragging[0] = true);
+        trackpad.getEvents().register(UITrackpadDragEndEvent.class, (e) ->
+        {
+            dragging[0] = false;
+            this.undoHandler.endCapture();
+        });
+
+        return trackpad;
+    }
+
+    /** Stores the width of the sidebar and the split of its two zones, so the editor opens the way it was left. */
+    private void saveLayout()
+    {
+        BBSSettings.modelBlockPanelLayout.set(treeWidth + ";" + this.outlinerSplitRatio);
+    }
+
+    private void loadLayout()
+    {
+        String[] parts = BBSSettings.modelBlockPanelLayout.get().split(";");
+
+        if (parts.length != 2)
+        {
+            return;
+        }
+
+        try
+        {
+            treeWidth = MathUtils.clamp(Float.parseFloat(parts[0]), 0.15F, 0.55F);
+            this.outlinerSplitRatio = MathUtils.clamp(Float.parseFloat(parts[1]), 0.15F, 0.85F);
+        }
+        catch (NumberFormatException e)
+        {
+            /* A malformed value keeps the defaults */
+        }
     }
 
     private void updateSidebarSplit()
@@ -595,6 +683,10 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.global.setValue(properties.isGlobal());
         this.lookAt.setValue(properties.isLookAt());
         this.chromaSky.setValue(properties.isChromaSky());
+        this.hitbox.setValue(properties.isHitbox());
+        this.localLighting.setValue(properties.isLocalLighting());
+        this.lightLevel.setValue(properties.getLightLevel());
+        this.hardness.setValue(properties.getHardness());
 
         for (EquipmentSlot slot : EQUIPMENT_SLOTS)
         {

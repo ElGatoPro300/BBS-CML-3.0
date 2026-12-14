@@ -505,6 +505,12 @@ public final class CollabFilmClientNetwork
             return;
         }
 
+        /* The finished take names its replay by uid: every replay has one before the server holds the baseline */
+        for (Replay replay : film.replays.getList())
+        {
+            replay.ensureUid();
+        }
+
         CRUSHER.send((Player) Minecraft.getInstance().player, CollabFilmNetwork.SERVER_RECORDING_BASELINE_SNAPSHOT, film.toData(), (buf) ->
         {
             buf.writeUtf(filmId);
@@ -519,6 +525,7 @@ public final class CollabFilmClientNetwork
             return;
         }
 
+        replay.ensureUid();
         sendRecordingFinishedData(filmId, replayIndex, replay.toData());
     }
 

@@ -47,6 +47,12 @@ public class ActionRecorder
     private final InventoryRecorder inventory = new InventoryRecorder();
     private int lastAttackTick = -1;
     private boolean itemActionAtTick;
+    /** Whether the film shows the casts of this take with its fishing lines. */
+    private boolean bobbersAsRopes;
+    /** Whether the film shows the experience orbs of this take with replays of their own. */
+    private boolean orbsAsReplays;
+    /** The sounds of casting and reeling in, which the fishing lines play. */
+    private static final String ROD_SOUNDS = "minecraft:entity.fishing_bobber.";
 
     public ActionRecorder(Film film, ServerPlayer entity, int tick, int countdown)
     {
@@ -83,6 +89,18 @@ public class ActionRecorder
         return this.initialTick;
     }
 
+    /** The real bobbers of this take are not cast again, nor the rod heard apart: their clips are kept, switched off. */
+    public void showBobbersAsRopes()
+    {
+        this.bobbersAsRopes = true;
+    }
+
+    /** The orbs of this take are not spawned again: their clips are kept, switched off. */
+    public void showOrbsAsReplays()
+    {
+        this.orbsAsReplays = true;
+    }
+
     public Clips composeClips()
     {
         if (this.countdown == 0)
@@ -97,6 +115,32 @@ public class ActionRecorder
         {
             this.worldItems.sample(this.entity).forEach(this::append);
         }
+        if (this.bobbersAsRopes)
+        {
+            for (Clip clip : this.clips.get())
+            {
+                if (clip instanceof ProjectileActionClip shot && shot.isFishingBobber())
+                {
+                    shot.enabled.set(false);
+                }
+                else if (clip instanceof SoundActionClip heard && heard.sound.get().startsWith(ROD_SOUNDS))
+                {
+                    heard.enabled.set(false);
+                }
+            }
+        }
+
+        if (this.orbsAsReplays)
+        {
+            for (Clip clip : this.clips.get())
+            {
+                if (clip instanceof SpawnEntityActionClip spawn && spawn.data().getString("id").equals("minecraft:experience_orb"))
+                {
+                    spawn.enabled.set(false);
+                }
+            }
+        }
+
         Clips clips = this.clips;
 
         RecordedClipLayers layers = new RecordedClipLayers();

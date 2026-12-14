@@ -7,6 +7,7 @@ import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.model.scene.SceneTextureCache;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.models.fbx.FbxSceneReader;
 import mchorse.bbs_mod.models.gltf.GltfSceneReader;
 import mchorse.bbs_mod.models.scene.ModelScene;
@@ -105,11 +106,12 @@ public final class SceneModelLoader implements IModelLoader
             scene = withDefaultMaterial(scene);
             List<Link> textures = SceneTextureCache.prepare(scene);
             this.legacyMaterials(scene, textures, model, links, models, id);
-            Animations animations = new Animations(models.parser);
+            MolangParser parser = models.createParser();
+            Animations animations = new Animations(parser);
 
             for (ModelScene.Clip clip : scene.clips())
             {
-                Animation animation = new Animation(clip.name(), models.parser);
+                Animation animation = new Animation(clip.name(), parser);
                 animation.setLength(clip.duration());
                 animations.add(animation);
             }

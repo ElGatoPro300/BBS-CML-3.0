@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.forms.library;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.FormFavorites;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.ui.forms.UIFormList;
 import mchorse.bbs_mod.ui.forms.categories.UIFormCategory;
@@ -146,7 +147,15 @@ public class UIFormLibraryGrid extends UIElement
             context.batcher.outline(x, y, x + TILE_W, y + TILE_H,
                 selected || i == hovered ? Colors.A100 | color : BBSSettings.outlineFor(background));
             context.batcher.clip(x + 1, y + 1, TILE_W - 2, TILE_H - 2, context);
-            FormUtilsClient.renderUI(entry.form(), context, x, y, x + TILE_W, y + TILE_H - 18);
+
+            if (entry.category().category instanceof UserFormCategory)
+            {
+                FormUtilsClient.renderUICached(entry.form(), context, x, y, x + TILE_W, y + TILE_H - 18, i == hovered);
+            }
+            else
+            {
+                FormUtilsClient.renderUI(entry.form(), context, x, y, x + TILE_W, y + TILE_H - 18);
+            }
 
             String name = font.limitToWidth(entry.form().getDisplayName(), TILE_W - 6);
 

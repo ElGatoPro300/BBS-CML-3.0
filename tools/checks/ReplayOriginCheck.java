@@ -24,7 +24,7 @@ public final class ReplayOriginCheck
         check(ReplayOrigin.between(owner, null, null, 0.5F) == null, "with neither there is no offset");
         check(ReplayOrigin.between(null, other, other, 0F) == null, "nor without the owner");
 
-        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.DISSIPATION, false, 1, false, 0, false, 0F, 0F, 0F, false, 0.5F, 0.5F, 0.5F, 0F);
+        TextureTweenStyle style = new TextureTweenStyle(TextureTweenMode.DISSIPATION, false, 1, false, 0, false, 0F, 0F, 0F, false, 0.5F, 0.5F, 0.5F, 0F, 0F, 1F, null, null);
 
         check(style.withOrigin(12F, -9F, 0.25F).originX() == 12F && style.withOrigin(12F, -9F, 0.25F).originY() == -9F, "an origin from a replay may be far beyond the numbers of a user");
 
