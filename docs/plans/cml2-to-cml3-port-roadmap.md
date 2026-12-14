@@ -375,7 +375,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Form palette / categories / recent / user cats | `UIFormPalette`, categories | Audited 2026-12-14: sections for models, particles (`ParticleFormSection`), recent, favourites, user categories and extras; user categories reorder by dragging (`FormCategoryDragController`) |
 | ✅ | Last-view mosaic preference | `lastViewMosaic` | `BBSSettings.lastViewMosaic` (hidden setting): the home listing and the open window start in the view that was chosen last and write it when it changes (2026-12-14, reviewed in code, not played yet) |
 
-### 🔳 Block M — Form editor UX (widgets & overlays)
+### ✅ Block M — Form editor UX (widgets & overlays)
 
 Form-editor chrome that is easy to forget when only listing form *types*. Many of these are small, claimable UX pieces.
 
