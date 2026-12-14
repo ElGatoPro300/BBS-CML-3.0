@@ -261,7 +261,7 @@ flowchart TB
 | ✅ | Procedural item-use poses | `ProceduralItemUsePoses` | `ItemUsePoses` / `ItemUseArms` under `cubic/animation`; in-game verification pending — see [procedural-poses-and-soft-armor-blueprint.md](../architecture/procedural-poses-and-soft-armor-blueprint.md) |
 | ✅ | Morphing camera helpers (model package) | `ui/morphing/camera/*` | `ImmersiveMorphingCameraController` is ported and driven by `MorphPreviewSession` |
 
-### 🔳 Block J — Modifiers & variables timelines (**priority foundation**)
+### ✅ Block J — Modifiers & variables timelines (**priority foundation**) (illusion paused)
 
 Land the registry + form defaults + replay/state keyframes **early**. Later VFX (Block **B**) and addon work should plug into this API instead of new one-off form properties.
 
@@ -282,7 +282,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 
 ---
 
-### 🔳 Block K — Film editor chrome & toolbars
+### ✅ Block K — Film editor chrome & toolbars (world films browser paused)
 
 2.2 has **configurable** viewport / gizmo toolbars and a full **timeline toolbar** dock system. 3.0 has a **fixed** preview icon strip and a first part of the timeline toolbar (plan: [timeline-toolbars-blueprint.md](../architecture/timeline-toolbars-blueprint.md)).
 
