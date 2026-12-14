@@ -604,6 +604,9 @@ public final class CollabFilmServer
             null
         );
 
+        /* The mobs that the take captured: the server has them only as they were when they were captured */
+        RecordingMobs.merge(film, parsed.asMap().get(RecordingMobs.KEY), target);
+
         MapType savedData = film.toData().asMap();
 
         CollabFilmBranchBridge.setWorking(filmId, branch, savedData);

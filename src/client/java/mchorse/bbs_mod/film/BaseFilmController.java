@@ -707,7 +707,7 @@ public abstract class BaseFilmController
         return FilmControllerContext.instance
             .setup(this.entities, entity, replay, context)
             .animationTick(replay.getTick(this.getTick()))
-            .shadow(replay.shadow.get(), replay.shadowSize.get())
+            .shadow(replay.shadow.get(), replay)
             .nameTag(replay.nameTag.get())
             .relative(replay.isCameraRelative());
     }

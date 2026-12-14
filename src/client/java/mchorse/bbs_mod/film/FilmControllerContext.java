@@ -44,6 +44,11 @@ public class FilmControllerContext
     public List<MobStepGroup> stepGroups;
     public int color;
     public float shadowRadius;
+    public float shadowRadiusZ;
+    public float shadowOpacity = 1F;
+    public float shadowOffsetX;
+    public float shadowOffsetY;
+    public float shadowOffsetZ;
 
     public String bone;
     public boolean local;
@@ -76,6 +81,11 @@ public class FilmControllerContext
         this.stepGroups = null;
         this.map = null;
         this.shadowRadius = 0F;
+        this.shadowRadiusZ = 0F;
+        this.shadowOpacity = 1F;
+        this.shadowOffsetX = 0F;
+        this.shadowOffsetY = 0F;
+        this.shadowOffsetZ = 0F;
         this.color = Colors.WHITE;
         this.bone = null;
         this.local = false;
@@ -150,6 +160,20 @@ public class FilmControllerContext
     public FilmControllerContext shadow(boolean shadow, float shadowRadius)
     {
         this.shadowRadius = shadow ? shadowRadius : 0F;
+        this.shadowRadiusZ = this.shadowRadius;
+
+        return this;
+    }
+
+    /** The shadow of a replay: its size along X and Z, its opacity and its offset; the tracks of the replay go over these when it is drawn. */
+    public FilmControllerContext shadow(boolean shadow, Replay replay)
+    {
+        this.shadowRadius = shadow ? replay.shadowSize.get() : 0F;
+        this.shadowRadiusZ = shadow ? replay.shadowSizeZ.get() : 0F;
+        this.shadowOpacity = replay.shadowOpacity.get();
+        this.shadowOffsetX = replay.shadowOffsetX.get();
+        this.shadowOffsetY = replay.shadowOffsetY.get();
+        this.shadowOffsetZ = replay.shadowOffsetZ.get();
 
         return this;
     }
@@ -157,6 +181,7 @@ public class FilmControllerContext
     public FilmControllerContext shadow(float shadowRadius)
     {
         this.shadowRadius = shadowRadius;
+        this.shadowRadiusZ = shadowRadius;
 
         return this;
     }

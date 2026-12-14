@@ -228,6 +228,9 @@ public class BBSSettings {
 
 	public static ValueBoolean multiskinMultiThreaded;
 
+	public static ValueInt dynamicLightsMode;
+	public static ValueBoolean dynamicLightsHeldItems;
+
 	public static ValueString videoEncoderPath;
 	public static ValueBoolean videoEncoderLog;
 	public static ValueBoolean worldExportResizeWindow;
@@ -1067,6 +1070,10 @@ public class BBSSettings {
 		builder.category("shader_curves");
 		shaderCurvesEnabled = builder.getBoolean("enabled", true);
 		shaderCurvesAllFloats = builder.getBoolean("all_floats", true);
+
+		builder.category("dynamic_lights");
+		dynamicLightsMode = builder.getInt("mode", 2, 0, 3);
+		dynamicLightsHeldItems = builder.getBoolean("held_items", true);
 
 		builder.category("iris_improvements");
 		irisImprovements = builder.getBoolean("enabled", true);

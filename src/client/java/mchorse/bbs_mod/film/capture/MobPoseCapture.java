@@ -79,6 +79,12 @@ final class MobPoseCapture
                 channel.insert(tick - 1, last.getValue().copy());
             }
 
+            /* The first pose is held from the start of the film: a mob that is posed later starts at rest */
+            if (last == null && tick > 0)
+            {
+                channel.insert(tick - 1, new Pose());
+            }
+
             channel.insert(tick, pose);
         });
     }

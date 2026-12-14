@@ -100,6 +100,7 @@
         "ImmediateVertexConsumerMixin",
         "ClientWorldPropertiesMixin",
         "sodium.ColorAttributeMixin",
+        "sodium.SodiumLightDataMixin",
         "iris.EntityVertexMixin",
         "KeyboardInputMixin",
         "EntityRendererMixin",
@@ -166,8 +167,7 @@
         "RenderSetupTextureAccessor",
         "EntityShadowInvoker",
         "ItemRenderStateAccessor",
-        "LayerRenderStateAccessor",
-        "lambdynlights.LambDynLightsSettingsScreenMixin"
+        "LayerRenderStateAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

@@ -169,7 +169,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         UILabel title = UI.label(UIKeys.MODEL_BLOCKS_TITLE).color(Colors.GRAY);
 
-        title.relative(this.outlinerHeader).x(6).y(6);
+        title.relative(this.outlinerHeader).x(6).y(6).w(1F, -32);
         this.teleport.relative(this.outlinerHeader).x(1F).y(0).w(20).h(20).anchorX(1F);
         this.outlinerHeader.add(title, this.teleport);
 

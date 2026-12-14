@@ -653,6 +653,7 @@ public class ActionPlayer
         for (SuperFakePlayer proxy : this.proxies.values())
         {
             proxy.getRecordedSession().clear();
+            proxy.closeReplayChest();
             if (proxy.fishHook != null)
             {
                 proxy.fishHook.discard();

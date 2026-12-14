@@ -12,6 +12,7 @@ import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
@@ -54,7 +55,6 @@ public class StructureGpuBuffer
         }
 
         Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
-        Matrix4f projection = BBSRendering.getProjectionMatrix();
 
         try
         {
@@ -131,7 +131,10 @@ public class StructureGpuBuffer
                 continue;
             }
 
-            RenderLayer target = BakedStructure.getBlockLayer(layer.layer());
+            /* The baked colors carry no face shading (see StructureLighting), so the entity layers shade the faces by their normal */
+            RenderLayer target = BakedStructure.isTranslucentLayer(layer.layer())
+                ? TexturedRenderLayers.getItemTranslucentCull()
+                : TexturedRenderLayers.getEntityCutout();
 
             BuiltBuffer built = buildLayerBuffer(target, layer, contextBlock, contextSky, skyOccluded);
 

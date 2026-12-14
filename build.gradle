@@ -27,11 +27,6 @@ repositories {
 			includeGroup "maven.modrinth"
 		}
 	}
-
-	maven {
-		name = "Gegy"
-		url = "https://maven.gegy.dev/"
-	}
 }
 
 loom {
@@ -61,13 +56,6 @@ dependencies {
 	// modImplementation "net.fabricmc.fabric-api:fabric-api-deprecated:${project.fabric_version}"
 	modImplementation "maven.modrinth:sodium:mc1.21.11-0.8.12-fabric"
 	modImplementation "maven.modrinth:iris:1.10.7+1.21.11-fabric"
-
-	// LambDynLights is optional: the API and SpruceUI only compile the integration, the mod itself (and the API it needs at run time) only runs in the dev client
-	modCompileOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${project.lambdynamiclights_api_version}"
-	modCompileOnly "dev.lambdaurora:spruceui:${project.spruceui_version}"
-	modLocalRuntime "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${project.lambdynamiclights_api_version}"
-	modLocalRuntime "dev.lambdaurora:spruceui:${project.spruceui_version}"
-	modLocalRuntime "maven.modrinth:lambdynamiclights:4.9.1+1.21.11"
 
 	modImplementation "org.anarres:jcpp:1.4.14"
 	modImplementation "io.github.douira:glsl-transformer:3.0.0-pre3"

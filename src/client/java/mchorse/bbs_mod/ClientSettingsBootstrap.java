@@ -25,6 +25,7 @@ import mchorse.bbs_mod.client.BlockPickerClient;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.structurepicker.StructurePickerClient;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
@@ -60,6 +61,8 @@ final class ClientSettingsBootstrap
         BBSSettings.language.postCallback((v, f) -> BBSModClient.reloadLanguage(BBSModClient.getLanguageKey()));
         BBSSettings.worldGammaOverride.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
         BBSSettings.worldGammaPercent.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
+        BBSSettings.dynamicLightsMode.postCallback((v, f) -> BBSDynamicLights.onSettingsChanged());
+        BBSSettings.dynamicLightsHeldItems.postCallback((v, f) -> BBSDynamicLights.onSettingsChanged());
         WorldControlHelper.applyGammaSettings();
         BBSSettings.shaderShadowDither.postCallback((v, f) ->
         {
@@ -160,6 +163,13 @@ final class ClientSettingsBootstrap
             UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_1,
             UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_2,
             UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_3
+        );
+
+        BBSSettings.dynamicLightsMode.modes(
+            UIKeys.CONFIG_DYNAMIC_LIGHTS_MODE_OFF,
+            UIKeys.CONFIG_DYNAMIC_LIGHTS_MODE_FAST,
+            UIKeys.CONFIG_DYNAMIC_LIGHTS_MODE_FANCY,
+            UIKeys.CONFIG_DYNAMIC_LIGHTS_MODE_REALTIME
         );
 
         UIKeys.C_KEYBIND_CATGORIES.load(KeyCombo.getCategoryKeys());

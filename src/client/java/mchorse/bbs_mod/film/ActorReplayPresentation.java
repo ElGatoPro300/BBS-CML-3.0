@@ -108,7 +108,7 @@ public final class ActorReplayPresentation
                 .stepTick(sample.tick())
                 .relative(sample.replay().isCameraRelative())
                 .hurtOverlay(!liveOnly || flash)
-                .shadow(sample.replay().shadow.get(), sample.replay().shadowSize.get())
+                .shadow(sample.replay().shadow.get(), sample.replay())
                 .nameTag(sample.replay().nameTag.get()));
         }
         finally

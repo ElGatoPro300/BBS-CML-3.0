@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.clips.Clip;
 
+import net.minecraft.block.ChestBlock;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
@@ -42,6 +43,11 @@ public class InteractBlockActionClip extends ActionClip
 
         Hand hand = this.hand.get() ? Hand.MAIN_HAND : Hand.OFF_HAND;
         player.interactionManager.interactBlock(player, player.getEntityWorld(), player.getStackInHand(hand), hand, result);
+
+        if (player.getEntityWorld().getBlockState(result.getBlockPos()).getBlock() instanceof ChestBlock)
+        {
+            player.openReplayChest(result.getBlockPos());
+        }
     }
 
     @Override

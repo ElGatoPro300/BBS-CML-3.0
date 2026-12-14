@@ -47,6 +47,11 @@ public abstract class Form extends ValueGroup
     public final ValueBoolean animatable = new ValueBoolean("animatable", true);
     public final ValueString trackName = new ValueString("track_name", "");
     public final ValueFloat lighting = new ValueFloat("lighting", 1F);
+    /** With it on the form ignores the world light and is drawn at {@link #lightLevel}; as a track it holds until the next keyframe. */
+    public final ValueBoolean lightFixed = new ValueBoolean("light_fixed", false);
+    public final ValueFloat lightLevel = new ValueFloat("light_level", 15F, 0F, 15F);
+    /** The fixed level snaps to whole numbers instead of the continuous range of the light map. */
+    public final ValueBoolean lightTruncate = new ValueBoolean("light_truncate", false);
     public final ValueString name = new ValueString("name", "");
     public final ValueTransform transform = new ValueTransform("transform", new Transform());
     public final ValueTransform transformOverlay = new ValueTransform("transform_overlay", new Transform());
@@ -112,6 +117,9 @@ public abstract class Form extends ValueGroup
         this.add(this.animatable);
         this.add(this.trackName);
         this.add(this.lighting);
+        this.add(this.lightFixed);
+        this.add(this.lightLevel);
+        this.add(this.lightTruncate);
         this.add(this.name);
         this.add(this.transform);
         this.add(this.transformOverlay);

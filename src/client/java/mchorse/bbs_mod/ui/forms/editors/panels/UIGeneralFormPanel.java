@@ -33,6 +33,9 @@ public class UIGeneralFormPanel extends UIFormPanel
     
     public UITextbox trackName;
     public UIToggle lighting;
+    public UIToggle lightFixed;
+    public UITrackpad lightLevel;
+    public UIToggle lightTruncate;
     public UIToggle shaderShadow;
     public UIToggle noShading;
     public UITrackpad uiScale;
@@ -80,6 +83,21 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.trackName.tooltip(UIKeys.FORMS_EDITORS_GENERAL_TRACK_NAME_TOOLTIP);
         this.lighting = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_LIGHTING, (b) -> this.form.lighting.set(b.getValue() ? 1F : 0F));
         this.lighting.tooltip(UIKeys.FORMS_EDITORS_GENERAL_LIGHTING_TOOLTIP);
+        this.lightFixed = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_LIGHT_FIXED, (b) ->
+        {
+            this.form.lightFixed.set(b.getValue());
+            this.updateLightFields();
+        });
+        this.lightFixed.tooltip(UIKeys.FORMS_EDITORS_GENERAL_LIGHT_FIXED_TOOLTIP);
+        this.lightLevel = new UITrackpad((v) -> this.form.lightLevel.set(v.floatValue()));
+        this.lightLevel.limit(0D, 15D);
+        this.lightLevel.tooltip(UIKeys.FORMS_EDITORS_GENERAL_LIGHT_LEVEL_TOOLTIP);
+        this.lightTruncate = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_LIGHT_TRUNCATE, (b) ->
+        {
+            this.form.lightTruncate.set(b.getValue());
+            this.updateLightFields();
+        });
+        this.lightTruncate.tooltip(UIKeys.FORMS_EDITORS_GENERAL_LIGHT_TRUNCATE_TOOLTIP);
         this.shaderShadow = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_SHADER_SHADOW, (b) -> this.form.shaderShadow.set(b.getValue()));
         this.noShading = new UIToggle(UIKeys.FORMS_EDITORS_NOSHADING_SHADERS, (b) -> this.form.noshadingOpacity.set(b.getValue()));
         this.noShading.tooltip(UIKeys.FORMS_EDITORS_COLOR_NOSHADING_OPACITY_TOOLTIP);
@@ -126,6 +144,9 @@ public class UIGeneralFormPanel extends UIFormPanel
             UI.label(UIKeys.FORMS_EDITORS_GENERAL_UI_SCALE),
             this.uiScale,
             this.lighting,
+            this.lightFixed,
+            this.lightLevel,
+            this.lightTruncate,
             this.shaderShadow,
             this.noShading
         );
@@ -175,6 +196,10 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.syncHitboxFitMob(form);
         this.trackName.setText(form.trackName.get());
         this.lighting.setValue(form.lighting.get() > 0F);
+        this.lightFixed.setValue(form.lightFixed.get());
+        this.lightTruncate.setValue(form.lightTruncate.get());
+        this.updateLightFields();
+        this.lightLevel.setValue(form.lightLevel.get());
         this.shaderShadow.setValue(form.shaderShadow.get());
         this.noShading.setValue(form.noshadingOpacity.get());
         this.uiScale.setValue(form.uiScale.get());
@@ -253,6 +278,16 @@ public class UIGeneralFormPanel extends UIFormPanel
      * The toggle only exists for a model form. It is taken out of the column (and put back before the track name) instead of hidden, since a hidden
      * element keeps its row and leaves an empty gap that the section does not recalculate.
      */
+    /** The level only applies with the fixed mode on, and the whole levels switch only with it. */
+    private void updateLightFields()
+    {
+        boolean fixed = this.lightFixed.getValue();
+
+        this.lightLevel.setEnabled(fixed);
+        this.lightTruncate.setEnabled(fixed);
+        this.lightLevel.limit(0D, 15D, fixed && this.lightTruncate.getValue());
+    }
+
     private void syncBoneTracks(Form form)
     {
         boolean model = form instanceof ModelForm;

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.pov.ReplayPov;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
@@ -87,6 +88,12 @@ public class Replay extends ValueGroup
     public final ValueString nameTag = new ValueString("name_tag", "");
     public final ValueBoolean shadow = new ValueBoolean("shadow", true);
     public final ValueFloat shadowSize = new ValueFloat("shadow_size", 0.5F);
+    /** The width of the shadow along Z; a replay saved before it existed keeps the shape it had, so it follows {@link #shadowSize}. */
+    public final ValueFloat shadowSizeZ = new ValueFloat("shadow_size_z", 0.5F);
+    public final ValueFloat shadowOpacity = new ValueFloat("shadow_opacity", 1F, 0F, 1F);
+    public final ValueFloat shadowOffsetX = new ValueFloat("shadow_offset_x", 0F);
+    public final ValueFloat shadowOffsetY = new ValueFloat("shadow_offset_y", 0F);
+    public final ValueFloat shadowOffsetZ = new ValueFloat("shadow_offset_z", 0F);
     public final ValueInt looping = new ValueInt("looping", 0);
 
     public final ValueBoolean faithfulInventory = new ValueBoolean("faithful_inventory", false);
@@ -116,6 +123,11 @@ public class Replay extends ValueGroup
         this.contextFolders.clearIfAbsent(data);
 
         super.fromData(data);
+
+        if (data instanceof MapType map && !map.has(this.shadowSizeZ.getId()))
+        {
+            this.shadowSizeZ.set(this.shadowSize.get());
+        }
 
         /* Old tracks of properties that became modifiers */
         OutlineMigration.migrateTracks(this.form.get(), this.properties, this.modifierKeyframes);
@@ -171,6 +183,11 @@ public class Replay extends ValueGroup
         this.add(this.nameTag);
         this.add(this.shadow);
         this.add(this.shadowSize);
+        this.add(this.shadowSizeZ);
+        this.add(this.shadowOpacity);
+        this.add(this.shadowOffsetX);
+        this.add(this.shadowOffsetY);
+        this.add(this.shadowOffsetZ);
         this.add(this.looping);
 
         this.add(this.faithfulInventory);
@@ -208,7 +225,7 @@ public class Replay extends ValueGroup
             return false;
         }
 
-        if (!this.keyframes.shadowSize.isEmpty() || !this.keyframes.shadowOpacity.isEmpty())
+        if (this.keyframes.hasShadowKeyframes())
         {
             return true;
         }
