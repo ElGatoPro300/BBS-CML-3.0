@@ -224,24 +224,24 @@ flowchart TB
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
 | ✅ | Render queue overlay + list | `UIRenderQueueOverlayPanel`, `UIRenderQueueList`, `UIFilmPickerOverlayPanel` | Ported (`RenderQueue` domain, `FilmRenderQueueRunner`, overlay, list, picker); in-game verification pending; see "Render queue analysis" below Block K |
-| 🔳 | Cross-world film scanner / loader / browser | `CrossWorldFilm*`, `UIWorldFilmsBrowserPanel` | Missing |
-| 🔳 | World list grid (cross-world chrome) | `UIWorldListGrid` | Missing |
-| 🟨 | Project zip / asset pack import-export / home DnD | home flows | Audit 3.0 home / open-asset |
-| 🟨 | Actor mode / onion / first-person film control | actor docs, `FilmActorControl` | Actor action playback, interpolation, lifecycle, item interactions, external playback and shader shadows landed (`4fde5c2`, `079aec8`, `5dcb313`); onion/legacy preference parity remains open |
-| 🟨 | Texture manager / painter / pixels undo | `ui/dashboard/textures/*` | Present; parity audit |
-| 🔳 | Texture inline color picker | `UITextureInlineColorPicker` | Missing |
-| 🔳 | Adjust colors overlay (texture / banner) | `UIAdjustColorsOverlayPanel` | Missing |
+| ⏸ | Cross-world film scanner / loader / browser | `CrossWorldFilm*`, `UIWorldFilmsBrowserPanel` | Paused on purpose with the world films browser (Block K): only the domain `WorldFilmScanner` exists, used by the CML 2 converter |
+| ⏸ | World list grid (cross-world chrome) | `UIWorldListGrid` | Paused with the cross-world films browser, which is the only thing that uses it |
+| ✅ | Project zip / asset pack import-export / home DnD | home flows | Project export and import are in: `FilmProjectArchive` (+ `ProjectImport`, `ProjectDependencies`), `FilmProjectActions` from the film menu, and `FilmProjectImporter` takes a `.bbsproject` dropped on the window. Audited 2026-12-14 in code, not played |
+| ✅ | Actor mode / onion / first-person film control | actor docs, `FilmActorControl` | The five actor preferences of 2.2 (paused animations, run in place, swipe loop, damage flash, damage animation) and the onion skin value are all in `BBSSettings` (the actor ones as `replayActor*`). Audited 2026-12-14 in code; the earlier work is in `4fde5c2`, `079aec8`, `5dcb313` |
+| 🟨 | Texture manager / painter / pixels undo | `ui/dashboard/textures/*` | Native editor with layers, frames, palette, brush, selection and clipboard, history, resize, crop, flip, rotate, grayscale, invert, alpha lock and mirror X / Y (`ui/textures/*`, `ui/dashboard/textures/*`, `textures/*`). **Audit 2026-12-14, missing from 2.2:** noise tool, shading tool (dodge / burn), pixel-perfect mode, reference images, brightness and contrast adjustment (see the adjust colors row), palette presets, import / export and extraction from the texture, copy the pixel under the cursor as hex. To confirm: canvas resize with an anchor, rotate 180, the filled switch of the shape tools, the blend modes darken / lighten / overlay |
+| ✅ | Texture inline color picker | `UITextureInlineColorPicker` | Covered by `UITextureColorPanel`, which holds a full `UIColorPicker` with the favourites of the colour widget; the 2.2 class only fitted the same picker into a side panel |
+| 🔳 | Adjust colors overlay (texture / banner) | `UIAdjustColorsOverlayPanel` | Missing: 3.0 only has grayscale and invert; 2.2 had brightness and contrast (`UIAdjustColorsOverlayPanel`, 52 lines) |
 | ✅ | Utility overlay + language editor hooks | `ui/utility/*` | Present |
 | ✅ | Audio editor panel | `UIAudioEditor`, `UIAudioEditorPanel` | Present |
 | ✅ | Morphing panel (+ immersive camera) | `UIMorphingPanel` | Present |
 | ✅ | Entity selectors overlay | `ui/selectors/*` | Present |
 | ✅ | Undo history overlay | `UIUndoHistoryOverlay` | Present |
 | ✅ | Notifications framework | `UINotifications` | Present |
-| 🟨 | World properties overlay (time / weather / mobs / gamma) | `UIWorldPropertiesOverlayPanel` | Time, weather and gamma live in the World menu (`UIMenuBar`, `WorldControlHelper`); no overlay, mobs control not verified |
+| 🟨 | World properties overlay (time / weather / mobs / gamma) | `UIWorldPropertiesOverlayPanel` | The World menu covers time, weather, mobs and gamma, so the overlay itself is not needed. Missing in the menu: the sun path rotation entry (the value exists as a curve and a setting) |
 | ✅ | World dropdown menu (2.2 main-menu World button) | `UIWorldDropdownMenu` | Reimplemented as cascading World menu with controls adapter and state-aware entries (`ac95787`) |
-| 🔳 | Debug panel | `UIDebugPanel` | Missing (low priority) |
+| 🔳 | Debug panel | `UIDebugPanel` | Missing, low priority: the 2.2 panel (675 lines, listed as the sandbox) is a developer tool |
 | ✅ | About overlay | `UIAboutOverlayPanel` | Online About overlay backed by CML-NEWS (`9694ab967`), opened from `UIDashboard` / menu |
-| 🟨 | Graph panel / canvas (dashboard utils) | `UIGraphPanel`, `UIGraphCanvas` | Present in 3.0 package — confirm menu entry |
+| ✅ | Graph panel / canvas (dashboard utils) | `UIGraphPanel`, `UIGraphCanvas` | `UIGraphPanel` is in 3.0 but not registered; 2.2 registered it as a hidden panel too (`registerHiddenPanel`), so no user ever reached it |
 
 ### ✅ Block I — Model suite & procedural rig
 
