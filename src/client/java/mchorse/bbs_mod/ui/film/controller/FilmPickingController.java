@@ -40,6 +40,7 @@ import mchorse.bbs_mod.ui.windows.DetachedWindow;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -59,6 +60,7 @@ import io.netty.util.collection.IntObjectMap;
 
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -559,10 +561,13 @@ public class FilmPickingController implements GizmoViewport
         if (altPressed)
         {
             IEntity entity = this.host.entities().get(index - StencilMap.OBJECT_OFFSET);
-            if (entity != null)
+
+            highlightColor = BBSSettings.modelAltPickingColor.get();
+
+            if (entity != null && BBSSettings.modelAltPickingMultipleColors.get())
             {
-                int rgb = this.altPickingColors.computeIfAbsent(entity, key ->
-                    Colors.HSVtoRGB(ThreadLocalRandom.current().nextFloat(), 0.75F, 1F).getARGBColor());
+                int rgb = this.altPickingColor(entity, index - StencilMap.OBJECT_OFFSET);
+
                 highlightColor = (highlightColor & 0xff000000) | (rgb & Colors.RGB);
             }
         }
@@ -598,6 +603,20 @@ public class FilmPickingController implements GizmoViewport
 
             context.batcher.textCard(label, context.mouseX + 12, context.mouseY + 8);
         }
+    }
+
+    /** The colour of an actor under Alt: the one of the favourite colours its replay falls on, or a random one kept until Alt is released. */
+    private int altPickingColor(IEntity entity, int replayIndex)
+    {
+        List<Color> palette = BBSSettings.favoriteColors.getCurrentColors();
+
+        if (palette != null && !palette.isEmpty())
+        {
+            return palette.get(Math.floorMod(replayIndex, palette.size())).getRGBColor();
+        }
+
+        return this.altPickingColors.computeIfAbsent(entity, key ->
+            Colors.HSVtoRGB(ThreadLocalRandom.current().nextFloat(), 0.75F, 1F).getARGBColor());
     }
 
     public void renderObjects(WorldRenderContext renderContext, UIContext context, boolean altPressed)

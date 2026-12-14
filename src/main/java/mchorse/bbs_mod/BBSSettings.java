@@ -184,6 +184,8 @@ public class BBSSettings {
 	public static ValueBoolean hideInactiveHandles;
 	public static ValueInt stencilHighlightColor;
 	public static ValueInt modelPickingColor;
+	public static ValueInt modelAltPickingColor;
+	public static ValueBoolean modelAltPickingMultipleColors;
 	public static ValueInt rotate3dSphereMode;
 	public static ValueInt transformSpace;
 	public static ValueFloat snapTranslate;
@@ -874,6 +876,8 @@ public class BBSSettings {
 		trackballSensitivity = builder.getFloat("trackball_sensitivity", 1F, 0.05F, 5F);
 		stencilHighlightColor = builder.getInt("stencil_highlight_color", DEFAULT_STENCIL_HIGHLIGHT_COLOR).colorAlpha();
 		modelPickingColor = builder.getInt("model_picking_color", 0x800080ff).colorAlpha();
+		modelAltPickingColor = builder.getInt("model_alt_picking_color", 0x80ffff00).colorAlpha();
+		modelAltPickingMultipleColors = builder.getBoolean("model_alt_picking_multiple_colors", true);
 		snapTranslate = builder.getFloat("snap_translate", 1F, 0.001F, 100F);
 		snapRotate = builder.getFloat("snap_rotate", 5F, 0.001F, 90F);
 		snapScale = builder.getFloat("snap_scale", 0.1F, 0.001F, 10F);
