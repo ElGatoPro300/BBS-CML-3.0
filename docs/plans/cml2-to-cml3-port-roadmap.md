@@ -6,6 +6,7 @@
 > - Target: this repository (3.0 architecture)
 > - **Port rule:** match **2.2 behaviour**; keep **3.0 structure**. Prefer existing 3.0 improvements when they already cover the capability (e.g. `EffectsClip`).
 > - **Not a code clipboard:** reimplement; do not paste 2.2 monoliths.
+> - **Closed 2026-12-14:** every block (A–O) is done; what remains is paused or excluded on purpose (see the ⏸ and ❌ rows). Small in-game checks still open on some rows are handled as bugs when they surface.
 
 **Supersedes / absorbs:** [`docs/architecture/cml2-to-cml3-feature-gap-study.md`](../architecture/cml2-to-cml3-feature-gap-study.md) (historical catalog).
 
@@ -274,7 +275,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | ✅ | Variables tracks (film-global / replay-local) | [variables-timeline-blueprint.md](../architecture/variables-timeline-blueprint.md) | VT0–VT8 ✅ (incl. animation-state locals); in-game checklist pending |
 | ✅ | Target scopes: form / body part / limb | same | `ModifierScope` / `LimbTarget`, form tree + limb selector (Ph0–Ph5 ✅), nested body-part tracks. Only the cosmetic geometry-editor badge is deferred (no code) |
 | ✅ | First-party type: outline | modifiers design + 2.2 tracks | `OutlineModifierType` + `OutlineGeometryModifierType`, form and limb scope, migrated (see Block **O** outline row) |
-| 🔳 | First-party type: illusion / afterimages | modifiers design + 2.2 `Illusion` | No modifier type or code yet; see Block **B** |
+| ⏸ | First-party type: illusion / afterimages | modifiers design + 2.2 `Illusion` | Paused on purpose with the Illusion modifier of Block B (2.2's illusions have about 30 options); no modifier type or code yet |
 | ✅ | First-party types: paint / glow / color grade-transform | `master_color_masks_plan.md` + 2.2 | Delivered; see Block **B** |
 | ✅ | EffectTransform as modifier type | 2.2 `EffectTransform*` | The mask-volume transform is the Color Mask modifier (`ColorMaskModifier`); there is no separate EffectTransform class by design |
 | ✅ | Align / update color-masks plan ownership & UI sections | `master_color_masks_plan.md` | §0 and the pipeline preface already move ownership and UI to modifiers and point to the colour blueprint; pipeline order kept |
@@ -558,7 +559,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | Hotbar / HUD | ✅ (`4e94f1c`, `ee270b1`) |
 | BossBar | ✅ ([clip documentation](../BOSS_BAR_CLIP.md)) |
 | ScreenNode | ❌ |
-| Discrete Color / Vignette / Letterbox / Grain / Eye / Cinematic | 🟨 (via EffectsClip) |
+| Discrete Color / Vignette / Letterbox / Grain / Eye / Cinematic | ✅ (covered by EffectsClip, by design) |
 
 ---
 
