@@ -39,6 +39,10 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     private boolean restartPlayback;
     /** The film as it was when a take began, while one is running: the whole take becomes one undo step instead of one for every tick it writes. */
     private BaseType takeBefore;
+    /** The step of the history that the last take made, while it is the last one: what the server sends back for the take joins it. */
+    private ValueChangeUndo lastTake;
+    /** Whether an edit that belongs to the last take is being made: it is not a step of its own. */
+    private boolean foldingIntoTake;
 
     public UIFilmUndoHandler(UIFilmPanel panel)
     {
@@ -90,6 +94,38 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         undo.noMerging();
 
         this.undoManager.pushUndo(undo);
+        this.lastTake = undo;
+    }
+
+    /**
+     * Makes an edit that is part of the take that just ended, and not an edit of the user: the server answers a take with the actions it
+     * recorded some time after the take is over. Those are part of the same step of the history, or one undo would leave them behind
+     * and the redo would not bring them back.
+     *
+     * @return false when the last take is not the last step any more (something else was done, or it was undone); the edit is not made then
+     */
+    public boolean foldIntoTake(Film film, BaseValue edited, Runnable edit)
+    {
+        if (this.lastTake == null || film == null || this.takeBefore != null || this.undoManager.getCurrentUndo() != this.lastTake)
+        {
+            return false;
+        }
+
+        this.foldingIntoTake = true;
+
+        try
+        {
+            edit.run();
+        }
+        finally
+        {
+            this.foldingIntoTake = false;
+        }
+
+        this.lastTake.newValue = film.replays.toData();
+        this.handleValue(edited);
+
+        return true;
     }
 
     @Override
@@ -97,7 +133,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     {
         /* time_spent_active is a passive counter updated every second; it should not
          * pollute undo history with dozens of entries per minute */
-        if (this.takeBefore != null || RemoteSyncGuard.isApplyingRemoteSync() || isWorkMetadata(baseValue))
+        if (this.takeBefore != null || this.foldingIntoTake || RemoteSyncGuard.isApplyingRemoteSync() || isWorkMetadata(baseValue))
         {
             return;
         }

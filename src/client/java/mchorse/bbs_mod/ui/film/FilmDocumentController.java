@@ -217,7 +217,8 @@ final class FilmDocumentController
 
         if (film != null && film.getId().equals(filmId) && CollectionUtils.inRange(film.replays.getList(), replayId))
         {
-            BaseValue.edit(film.replays.getList().get(replayId), IValueListener.FLAG_UNMERGEABLE, (replay) ->
+            Replay target = film.replays.getList().get(replayId);
+            Runnable edit = () -> BaseValue.edit(target, IValueListener.FLAG_UNMERGEABLE, (replay) ->
             {
                 Clips newClips = new Clips("", BBSMod.getFactoryActionClips());
 
@@ -226,6 +227,12 @@ final class FilmDocumentController
                 replay.actions.copyOver(newClips, tick);
 
             });
+
+            /* The actions of a take come back after it ended: they are part of its step of the history */
+            if (this.panel.undoHandler == null || !this.panel.undoHandler.foldIntoTake(film, target, edit))
+            {
+                edit.run();
+            }
         }
 
         /* The server merged the replay of the recording (sent when it stopped, with no actions yet) into its copy of the film: the replay goes again, now with them, so the copy that the
