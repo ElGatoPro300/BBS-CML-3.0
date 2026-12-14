@@ -65,6 +65,7 @@ One row ≈ one user-facing feature (or a very small family). If it is not fully
 | ❌ | ShapeForm (+ material/shape node graph) | `ShapeForm`, `forms/forms/shape/` | Deferred |
 | ❌ | ScreenNodeClip (+ screen node graph editor) | `ScreenNodeClip`, screen node UI | Deferred |
 | ❌ | Screen graph node types | `ui/framework/elements/nodes/` | Same as ScreenNodeClip |
+| ❌ | Debug panel (sandbox) | `UIDebugPanel` | Not needed for now (decision 2026-12-14): a developer tool of about 675 lines |
 
 Add new exclusions here when agreed.
 
@@ -219,7 +220,7 @@ flowchart TB
 | ✅ | Mojang skin download | `MojangApiClient`, `SkinManager` | Ported as `/bbs getskin name <player>` and `/bbs getskin url <link> <name>` (`SkinCommands` in `commands`, same permission level as the other BBS commands): the skin is downloaded off the server thread, saved in `models/playerskins/<name>.png` and sent to every player (`ServerNetwork.CLIENT_SKIN`) so their forms can use it. Hardened against 2.2: the player name is checked before the Mojang request, only http(s) addresses, a PNG of at most 256 KiB, and the name is checked as a file name on the server and on the client (a packet cannot write outside the skins folder). 3.0's `PlayerCaptureForms` already fetches the skin of a captured player by itself. The three texts of the command are in the 22 languages (from 2.2). In-game check pending |
 | ✅ | Discord Rich Presence | `discord/*` + settings | Ported (`DiscordIpcClient`, `DiscordPresenceManager`; hooked in `BBSModClient`, `UIScreen` and `ClientSettingsBootstrap`) with settings `discord_presence` and `discord_application_id` in the appearance settings. **Off by default** (it was on in 2.2) and it needs the ID of a Discord application the user sets (no ID is shipped). It shows the panel that is open in the language of the game; it can send the name of the open film (as 2.2 did) under its own setting, `discord_show_film_name` (on by default, only has an effect while the presence is on). Texts in the 22 languages; Azerbaijani and Hebrew written here (to be reviewed). In-game check pending |
 
-### 🔳 Block H — Productivity / workflow
+### ✅ Block H — Productivity / workflow (cross-world films paused)
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
@@ -239,7 +240,7 @@ flowchart TB
 | ✅ | Notifications framework | `UINotifications` | Present |
 | ✅ | World properties overlay (time / weather / mobs / gamma) | `UIWorldPropertiesOverlayPanel` | The World menu covers time, weather, mobs, gamma and now the sun path rotation (a submenu of eight steps from -135 to 180 degrees, the current one checked; any other value is the world setting of the same name). The overlay itself is not needed. Reviewed in code, not played yet |
 | ✅ | World dropdown menu (2.2 main-menu World button) | `UIWorldDropdownMenu` | Reimplemented as cascading World menu with controls adapter and state-aware entries (`ac95787`) |
-| 🔳 | Debug panel | `UIDebugPanel` | Missing, low priority: the 2.2 panel (675 lines, listed as the sandbox) is a developer tool |
+| ❌ | Debug panel | `UIDebugPanel` | Excluded (see §2): not needed for now, a developer tool |
 | ✅ | About overlay | `UIAboutOverlayPanel` | Online About overlay backed by CML-NEWS (`9694ab967`), opened from `UIDashboard` / menu |
 | ✅ | Graph panel / canvas (dashboard utils) | `UIGraphPanel`, `UIGraphCanvas` | `UIGraphPanel` is in 3.0 but not registered; 2.2 registered it as a hidden panel too (`registerHiddenPanel`), so no user ever reached it |
 
