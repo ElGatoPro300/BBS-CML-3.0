@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.textures.PixelOperations;
 import mchorse.bbs_mod.textures.PixelRegion;
 import mchorse.bbs_mod.textures.TextureBrush;
 import mchorse.bbs_mod.textures.TextureClipboard;
+import mchorse.bbs_mod.textures.TextureLayerOperations;
 import mchorse.bbs_mod.textures.TexturePixelActions;
 import mchorse.bbs_mod.textures.TextureProject;
 import mchorse.bbs_mod.ui.Keys;
@@ -34,6 +37,7 @@ public class UIPixelsEditor extends UICanvasEditor
     private Supplier<Color> secondary = Color::white;
     private Supplier<Float> background = () -> 0.7F;
     private Consumer<Integer> pick = (color) -> {};
+    private Vector2i hovered;
     private long frameStartedAt;
     private boolean fitOnResize;
 
@@ -312,6 +316,49 @@ public class UIPixelsEditor extends UICanvasEditor
         }
     }
 
+    /** Brightness and contrast, from -1 to 1, of the selection or of the whole visible frame, on the layer that is active. */
+    public void adjustColors(float brightness, float contrast)
+    {
+        this.finishStroke();
+
+        if (this.session != null && !this.session.project.layer().locked.get())
+        {
+            PixelRegion region = this.session.selection == null ? this.visibleRegion() : this.session.selection;
+
+            this.session.edit(() -> PixelOperations.adjust(this.session.project.layer().pixels.get(), this.session.project.width.get(), region, brightness, contrast));
+        }
+    }
+
+    /** Quarter turns clockwise of the whole image, every layer with it. */
+    public void rotate(int turns)
+    {
+        this.finishStroke();
+
+        if (this.session != null)
+        {
+            try
+            {
+                this.session.edit(() -> TextureLayerOperations.rotate(this.session.project, turns));
+                this.deselect();
+            }
+            catch (RuntimeException e)
+            {
+                this.getContext().notifyError(UIKeys.GENERAL_ERROR);
+            }
+        }
+    }
+
+    /** Puts the colour of the pixel the cursor was last over on the clipboard as a hexadecimal number. */
+    public void copyHoveredHex()
+    {
+        if (this.session != null && this.hovered != null && this.visibleRegion().contains(this.hovered.x, this.hovered.y))
+        {
+            int color = this.session.project.composite(this.hovered.x + this.hovered.y * this.session.project.width.get());
+
+            Window.setClipboard(String.format("#%06X", color & 0xffffff));
+        }
+    }
+
     public void transform(int operation)
     {
         this.finishStroke();
@@ -404,6 +451,8 @@ public class UIPixelsEditor extends UICanvasEditor
         }
         context.batcher.texturedBox(texture, Colors.WHITE, area.x, area.y, area.w, area.h,
             visible.x(), visible.y(), visible.x() + visible.width(), visible.y() + visible.height(), texture.width, texture.height);
+        this.renderReference(context, area);
+
         if (this.brush.grid && this.scaleX.getZoom() >= 6D)
         {
             for (int x = 0; x <= this.w; x++)
@@ -426,11 +475,35 @@ public class UIPixelsEditor extends UICanvasEditor
         }
     }
 
+    /** The image to draw after, over the frame that is shown, which it is stretched to. */
+    private void renderReference(UIContext context, Area area)
+    {
+        if (this.brush.reference == null || !this.brush.referenceVisible)
+        {
+            return;
+        }
+
+        Texture reference = BBSModClient.getTextures().getTexture(this.brush.reference);
+
+        if (reference != null)
+        {
+            int alpha = Math.round(Math.max(0F, Math.min(1F, this.brush.referenceOpacity)) * 255F);
+
+            context.batcher.fullTexturedBox(reference, alpha << 24 | 0xffffff, area.x, area.y, area.w, area.h);
+        }
+    }
+
     @Override
     protected void renderForeground(UIContext context)
     {
+        if (this.session != null && this.area.isInside(context))
+        {
+            this.hovered = this.documentPixel(context.mouseX, context.mouseY);
+        }
+
         if (this.session != null && this.area.isInside(context)
-            && (this.brush.tool == TextureBrush.Tool.BRUSH || this.brush.tool == TextureBrush.Tool.ERASER))
+            && (this.brush.tool == TextureBrush.Tool.BRUSH || this.brush.tool == TextureBrush.Tool.ERASER
+                || this.brush.tool == TextureBrush.Tool.SHADE || this.brush.tool == TextureBrush.Tool.NOISE))
         {
             Vector2i pixel = super.getHoverPixel(context.mouseX, context.mouseY);
             int left = (this.brush.size - 1) / 2;

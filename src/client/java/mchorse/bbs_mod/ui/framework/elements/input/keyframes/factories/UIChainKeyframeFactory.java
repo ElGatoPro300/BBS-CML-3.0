@@ -92,7 +92,8 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
 
     protected abstract C configControl(String bone);
 
-    private void fillChains()
+    /** The bones the track can key: the ones with a configured chain by default. */
+    protected List<String> chainBones()
     {
         List<String> bones = new ArrayList<>();
 
@@ -106,6 +107,13 @@ public abstract class UIChainKeyframeFactory <C extends ChainControl<C>, S exten
                 }
             }
         }
+
+        return bones;
+    }
+
+    private void fillChains()
+    {
+        List<String> bones = this.chainBones();
 
         Collections.sort(bones);
         this.chains.setList(bones);

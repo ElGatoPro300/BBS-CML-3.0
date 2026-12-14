@@ -47,7 +47,7 @@ public final class SelectionActionsColumn
                 actions.add(new SelectionActionRow(host.getTypeIcon(type), host.getTypeLabel(type),
                     () -> host.addTyped(type), host::canCreate));
 
-                /* Settings edit imported models; creation and geometry remain outside this action. */
+                /* Models are made here too; their settings and geometry are edited in the model editor. */
                 if (type == ContentType.FILMS)
                 {
                     actions.add(new SelectionActionRow(Icons.BLOCK, UIKeys.SELECTION_MODEL_EDITOR,

@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.forms.forms.utils;
 
+import mchorse.bbs_mod.cubic.constraints.BoneConstraint;
 import mchorse.bbs_mod.cubic.ik.IKControl;
 import mchorse.bbs_mod.cubic.ik.JointDoF;
 import mchorse.bbs_mod.cubic.physics.PhysicsControl;
+import mchorse.bbs_mod.settings.values.core.ValueBoneConstraint;
 import mchorse.bbs_mod.settings.values.core.ValueBoneIK;
 import mchorse.bbs_mod.settings.values.core.ValueBonePhysics;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -31,6 +33,9 @@ public class FormBone extends ValueGroup
     /** The bone's joint freedom for any IK chain that solves through it (locks, limits, stiffness). */
     public final ValueJointDoF joint = new ValueJointDoF("joint", new JointDoF());
 
+    /** The rotation limits the bone is held in after FK, IK and physics have posed it. */
+    public final ValueBoneConstraint constraints = new ValueBoneConstraint("constraints", new BoneConstraint());
+
     /* The physics chain this bone is the root of (physicsEnd names the chain's last bone
      * down the hierarchy). The addresses and the simulation's configuration are static; the
      * animatable scalars (weight, gravity, damping, stiffness, enabled) live in physics. */
@@ -58,6 +63,7 @@ public class FormBone extends ValueGroup
         this.ikClassic.invisible();
         this.ik.invisible();
         this.joint.invisible();
+        this.constraints.invisible();
         this.physicsEnd.invisible();
         this.physicsTargetBone.invisible();
         this.physicsIterations.invisible();
@@ -78,6 +84,7 @@ public class FormBone extends ValueGroup
         this.add(this.ikClassic);
         this.add(this.ik);
         this.add(this.joint);
+        this.add(this.constraints);
         this.add(this.physicsEnd);
         this.add(this.physicsTargetBone);
         this.add(this.physicsIterations);
@@ -112,6 +119,7 @@ public class FormBone extends ValueGroup
             && !this.ikClassic.get()
             && this.ik.get().isDefault()
             && this.joint.get().isFree()
+            && this.constraints.getOriginalValue().isDefault()
             && !this.hasPhysicsChain()
             && this.physicsTargetBone.get().isEmpty()
             && this.physicsIterations.get() == 4

@@ -2,19 +2,23 @@ package mchorse.bbs_mod.ui.model;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.cubic.model.ModelFolders;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.models.editor.ModelSettings;
+import mchorse.bbs_mod.models.editor.NativeModelTemplate;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.repos.IRepository;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.function.Consumer;
 
-/** Edits existing, writable model folders. Geometry and model identities are never mutated here. */
+/** The model folders of the assets folder: their settings are edited here, and models are made, renamed and removed here too. Geometry is edited elsewhere. */
 public class ModelSettingsRepository implements IRepository<ModelSettings>
 {
     private File config(String id)
@@ -28,10 +32,31 @@ public class ModelSettingsRepository implements IRepository<ModelSettings>
         return new File(directory, "config.json");
     }
 
+    /** Makes the folder of a new model and its file: a root bone holding a cube, with the settings it starts from. */
     @Override
     public ModelSettings create(String id, MapType data)
     {
-        throw new UnsupportedOperationException("Models must be imported before editing settings");
+        File directory = ModelFolders.resolve(id);
+
+        if (directory == null || directory.exists() || !directory.mkdirs())
+        {
+            throw new IllegalArgumentException("Model folder cannot be made: " + id);
+        }
+
+        try
+        {
+            DataToString.write(new File(directory, NativeModelTemplate.FILE_NAME), NativeModelTemplate.blank(), true);
+        }
+        catch (IOException e)
+        {
+            throw new UncheckedIOException(e);
+        }
+
+        ModelSettings[] created = new ModelSettings[1];
+
+        this.load(id, settings -> created[0] = settings);
+
+        return created[0];
     }
 
     @Override
@@ -64,7 +89,7 @@ public class ModelSettingsRepository implements IRepository<ModelSettings>
     @Override
     public void requestKeys(Consumer<Collection<String>> callback)
     {
-        callback.accept(BBSModClient.getModels().getAvailableKeys().stream().filter(id ->
+        List<String> keys = new ArrayList<>(BBSModClient.getModels().getAvailableKeys().stream().filter(id ->
         {
             try
             {
@@ -75,7 +100,11 @@ public class ModelSettingsRepository implements IRepository<ModelSettings>
             {
                 return false;
             }
-        }).sorted(String.CASE_INSENSITIVE_ORDER).toList());
+        }).toList());
+
+        keys.addAll(ModelFolders.emptyFolders(keys));
+        keys.sort(String.CASE_INSENSITIVE_ORDER);
+        callback.accept(keys);
     }
 
     @Override
@@ -87,30 +116,30 @@ public class ModelSettingsRepository implements IRepository<ModelSettings>
     @Override
     public void rename(String id, String name)
     {
-        throw new UnsupportedOperationException();
+        ModelFolders.rename(id, name, false);
     }
 
     @Override
     public void delete(String id)
     {
-        throw new UnsupportedOperationException();
+        ModelFolders.deleteModel(id);
     }
 
     @Override
     public void addFolder(String path, Consumer<Boolean> callback)
     {
-        callback.accept(false);
+        callback.accept(ModelFolders.addFolder(path));
     }
 
     @Override
     public void renameFolder(String path, String name, Consumer<Boolean> callback)
     {
-        callback.accept(false);
+        callback.accept(ModelFolders.renameFolder(path, name));
     }
 
     @Override
     public void deleteFolder(String path, Consumer<Boolean> callback)
     {
-        callback.accept(false);
+        callback.accept(ModelFolders.deleteFolder(path));
     }
 }

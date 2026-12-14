@@ -14,9 +14,13 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
@@ -24,6 +28,8 @@ import mchorse.bbs_mod.ui.utils.GizmoInteraction;
 import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -48,6 +54,8 @@ import org.lwjgl.opengl.GL11;
 /** Private CPU preview, cube ray picking, selection outlines and shared gizmo integration. */
 final class UIModelGeometryViewport implements GizmoViewport
 {
+    private static final float XRAY_ALPHA = 0.35F;
+
     private final UIModelGeometryEditor editor;
     private final StencilFormFramebuffer stencil = new StencilFormFramebuffer();
     private final GizmoInteraction interaction = new GizmoInteraction(this);
@@ -63,6 +71,26 @@ final class UIModelGeometryViewport implements GizmoViewport
     private final Vector3f originalSize = new Vector3f();
     private final Vector3f originalPosition = new Vector3f();
     private final Vector3f originalPivot = new Vector3f();
+    private Mode mode = Mode.TEXTURED;
+    private boolean snap;
+    /** The grid of the movement and of the size, in pixels, and the step of the turn, in degrees. */
+    private float positionSnap = 1F;
+    private float rotationSnap = 15F;
+
+    /** How the model is drawn: as the game would, as the box of every cube, or both with the model see through. */
+    enum Mode
+    {
+        TEXTURED(UIKeys.MODELS_GEOMETRY_VIEWPORT_TEXTURED),
+        WIREFRAME(UIKeys.MODELS_GEOMETRY_VIEWPORT_WIREFRAME),
+        XRAY(UIKeys.MODELS_GEOMETRY_VIEWPORT_XRAY);
+
+        final IKey label;
+
+        Mode(IKey label)
+        {
+            this.label = label;
+        }
+    }
 
     UIModelGeometryViewport(UIModelGeometryEditor editor)
     {
@@ -132,7 +160,8 @@ final class UIModelGeometryViewport implements GizmoViewport
             MapType bone = root.getMap("model").getMap("groups").getMap(this.editor.session.bone);
             MapType element = this.editor.session.cube < 0 ? bone : bone.getList("cubes").getMap(this.editor.session.cube);
             String key = this.editor.session.cube < 0 ? "origin" : "from";
-            Vector3f translated = new Vector3f(this.transform.translate).mul(16F);
+            boolean snapped = this.snap ^ Window.isShiftPressed();
+            Vector3f translated = snapTo(new Vector3f(this.transform.translate).mul(16F), snapped ? this.positionSnap : 0F);
             if (this.editor.session.cube < 0 && !element.has("pivot"))
             {
                 element.put("pivot", DataStorageUtils.vector3fToData(this.originalPivot));
@@ -144,13 +173,24 @@ final class UIModelGeometryViewport implements GizmoViewport
                 Vector3f scaledOffset = new Vector3f(this.originalPosition).sub(this.originalPivot).mul(new Vector3f(this.transform.scale).sub(1F, 1F, 1F));
                 element.put("from", DataStorageUtils.vector3fToData(translated.add(scaledOffset)));
             }
-            element.put("rotate", DataStorageUtils.vector3fToData(new Vector3f(this.transform.rotate).mul((float) (180D / Math.PI))));
+            element.put("rotate", DataStorageUtils.vector3fToData(snapTo(new Vector3f(this.transform.rotate).mul((float) (180D / Math.PI)), snapped ? this.rotationSnap : 0F)));
             if (this.editor.session.cube >= 0)
             {
-                element.put("size", DataStorageUtils.vector3fToData(new Vector3f(this.originalSize).mul(this.transform.scale).max(new Vector3f())));
+                element.put("size", DataStorageUtils.vector3fToData(snapTo(new Vector3f(this.originalSize).mul(this.transform.scale).max(new Vector3f()), snapped ? this.positionSnap : 0F)));
             }
         });
         this.editor.edited();
+    }
+
+    /** Rounds each component to the nearest step; no step leaves the vector as it is. */
+    private static Vector3f snapTo(Vector3f value, float step)
+    {
+        if (step > 0F)
+        {
+            value.set(Math.round(value.x / step) * step, Math.round(value.y / step) * step, Math.round(value.z / step) * step);
+        }
+
+        return value;
     }
 
     private void ensureModel()
@@ -209,14 +249,29 @@ final class UIModelGeometryViewport implements GizmoViewport
         stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
         try
         {
-            this.instance.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F), LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, null, null);
+            if (this.mode != Mode.WIREFRAME)
+            {
+                if (this.mode == Mode.XRAY)
+                {
+                    RenderSystem.enableBlend();
+                    RenderSystem.defaultBlendFunc();
+                }
+
+                this.instance.render(stack, BBSShaders::getModel, new Color().set(1F, 1F, 1F, this.mode == Mode.XRAY ? XRAY_ALPHA : 1F), LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, null, null);
+            }
         }
         finally
         {
+            if (this.mode == Mode.XRAY)
+            {
+                RenderSystem.disableBlend();
+            }
+
             stack.pop();
             renderer.getOverlayTexture().teardownOverlayColor();
             renderer.getLightmapTextureManager().disable();
         }
+        this.wireframe(stack);
         this.outline(stack);
         if (!this.editor.editable())
         {
@@ -287,7 +342,10 @@ final class UIModelGeometryViewport implements GizmoViewport
             position = new Vector3f(this.transform.translate);
             position.x = 2F * this.originalPivot.x / 16F - position.x;
         }
-        return new Matrix4f(this.parent).translate(position).rotate(this.transform.createRotation());
+        Matrix4f frame = new Matrix4f(this.parent).translate(position);
+
+        /* Only the local space sits the gizmo on the turn of the selection; the others keep the frame it is edited in */
+        return this.controls.getSpace().placesOnOwnFrame() ? frame.rotate(this.transform.createRotation()) : frame;
     }
 
     private Matrix4f cubeFrame(ModelGroup group, ModelCube cube)
@@ -296,6 +354,113 @@ final class UIModelGeometryViewport implements GizmoViewport
             .translate(new Vector3f(cube.pivot).div(16F))
             .rotateZYX((float) Math.toRadians(cube.rotate.z), (float) Math.toRadians(cube.rotate.y), (float) Math.toRadians(cube.rotate.x))
             .translate(new Vector3f(cube.pivot).div(-16F));
+    }
+
+    /** Points the camera of the preview at the selected cube, or at the origin of the selected bone. */
+    void focus()
+    {
+        if (this.editor.document() == null)
+        {
+            return;
+        }
+
+        this.ensureModel();
+
+        ModelGroup group = this.model.getGroup(this.editor.session.bone);
+        int index = this.editor.session.cube;
+
+        if (group == null)
+        {
+            return;
+        }
+
+        Vector3f point = new Vector3f(group.initial.translate);
+
+        if (index >= 0 && index < group.cubes.size())
+        {
+            ModelCube cube = group.cubes.get(index);
+
+            point.set(cube.size).mul(0.5F).add(cube.origin);
+        }
+
+        /* The matrices of the frame already hold the half turn the model is drawn with */
+        this.frames.matrices.get(group.index).transformPosition(point.div(16F));
+        this.editor.panel.preview.pos.set(point);
+    }
+
+    /** The ways to draw the model, in the tools menu. */
+    void menu(ContextMenuManager menu)
+    {
+        menu.action(Icons.SEARCH, UIKeys.MODELS_GEOMETRY_FOCUS, this::focus);
+
+        for (TransformSpace space : TransformSpace.DISPLAY_ORDER)
+        {
+            menu.action(this.controls.pickedSpace() == space ? Icons.SAVED : Icons.NONE, space.label, () -> this.controls.setSpace(space));
+        }
+
+        menu.action(this.snap ? Icons.SAVED : Icons.NONE, this.snap ? UIKeys.MODELS_GEOMETRY_SNAP_ON : UIKeys.MODELS_GEOMETRY_SNAP_OFF, () -> this.snap = !this.snap);
+
+        float[] grids = {1F, 0.5F, 0.25F, 0.125F, 0.0625F};
+        IKey[] gridLabels = {UIKeys.MODELS_GEOMETRY_SNAP_POS_1, UIKeys.MODELS_GEOMETRY_SNAP_POS_05, UIKeys.MODELS_GEOMETRY_SNAP_POS_025, UIKeys.MODELS_GEOMETRY_SNAP_POS_0125, UIKeys.MODELS_GEOMETRY_SNAP_POS_00625};
+
+        for (int i = 0; i < grids.length; i++)
+        {
+            float grid = grids[i];
+
+            menu.action(this.positionSnap == grid ? Icons.SAVED : Icons.NONE, gridLabels[i], () ->
+            {
+                this.positionSnap = grid;
+                this.snap = true;
+            });
+        }
+
+        float[] steps = {15F, 22.5F, 45F, 90F};
+        IKey[] stepLabels = {UIKeys.MODELS_GEOMETRY_SNAP_ANGLE_15, UIKeys.MODELS_GEOMETRY_SNAP_ANGLE_225, UIKeys.MODELS_GEOMETRY_SNAP_ANGLE_45, UIKeys.MODELS_GEOMETRY_SNAP_ANGLE_90};
+
+        for (int i = 0; i < steps.length; i++)
+        {
+            float step = steps[i];
+
+            menu.action(this.rotationSnap == step ? Icons.SAVED : Icons.NONE, stepLabels[i], () ->
+            {
+                this.rotationSnap = step;
+                this.snap = true;
+            });
+        }
+
+        for (Mode option : Mode.values())
+        {
+            menu.action(this.mode == option ? Icons.SAVED : Icons.NONE, option.label, () -> this.mode = option);
+        }
+    }
+
+    /** The box of every cube that is not hidden, for the modes that show the structure. */
+    private void wireframe(MatrixStack stack)
+    {
+        if (this.mode == Mode.TEXTURED)
+        {
+            return;
+        }
+
+        for (ModelGroup group : this.model.getAllGroups())
+        {
+            if (!group.visible)
+            {
+                continue;
+            }
+
+            for (ModelCube cube : group.cubes)
+            {
+                stack.push();
+                stack.multiplyPositionMatrix(this.cubeFrame(group, cube));
+
+                Vector3f from = new Vector3f(cube.origin).sub(cube.inflate, cube.inflate, cube.inflate).div(16F);
+                Vector3f size = new Vector3f(cube.size).add(2F * cube.inflate, 2F * cube.inflate, 2F * cube.inflate).div(16F);
+
+                Draw.renderBox(stack, from.x, from.y, from.z, size.x, size.y, size.z, 0.4F, 0.7F, 1F, 0.75F);
+                stack.pop();
+            }
+        }
     }
 
     private void outline(MatrixStack stack)

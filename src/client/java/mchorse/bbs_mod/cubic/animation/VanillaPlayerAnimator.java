@@ -43,6 +43,12 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
 
         model.resetPose();
 
+        /* The pose the model asks for while it sneaks goes under everything that is added on top of it */
+        if (target.isSneaking())
+        {
+            model.applyPose(armature.getSneakingPose());
+        }
+
         if (this.basePre != null)
         {
             this.basePre.apply(target, model, transition, 1F, false);
@@ -58,6 +64,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         this.applyPart(model, "right_leg", this.biped.rightLeg, legNudge);
         this.applyPart(model, "left_leg", this.biped.leftLeg, legNudge);
         this.applyRoot(target, model, state, transition);
+        this.applyGecko(target, armature, transition);
 
         if (this.basePost != null)
         {

@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.textures.TexturePalettes;
 import mchorse.bbs_mod.textures.TextureProject;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
@@ -28,6 +30,7 @@ public final class UITexturePalette extends UIElement
     private final UIColorPalette swatches;
     private final UIColorPalette favorites;
     private final Supplier<Color> primary;
+    private int[] shown = new int[0];
 
     public UITexturePalette(Supplier<UITextureEditor> current, Consumer<Integer> select, Supplier<Color> primary)
     {
@@ -57,7 +60,21 @@ public final class UITexturePalette extends UIElement
                 BBSSettings.favoriteColors.addColor(this.primary.get());
                 this.resize();
             });
-        UIElement toolbar = UI.row(4, extract, add);
+        UIIcon more = TextureEditorStyle.icon(Icons.MORE, UIKeys.TEXTURE_PAINTER_PALETTE_PRESETS,
+            (button) -> this.getContext().replaceContextMenu(button.createContextMenu(this.getContext())));
+
+        more.context((menu) ->
+        {
+            menu.action(Icons.BLOCK, UIKeys.TEXTURE_PAINTER_PALETTE_VANILLA, () -> this.fill(TexturePalettes.Preset.VANILLA.colors()));
+            menu.action(Icons.TREE, UIKeys.TEXTURE_PAINTER_PALETTE_NATURE, () -> this.fill(TexturePalettes.Preset.NATURE.colors()));
+            menu.action(Icons.SUN, UIKeys.TEXTURE_PAINTER_PALETTE_NETHER, () -> this.fill(TexturePalettes.Preset.NETHER.colors()));
+            menu.action(Icons.SPHERE, UIKeys.TEXTURE_PAINTER_PALETTE_END, () -> this.fill(TexturePalettes.Preset.END.colors()));
+            menu.action(Icons.JOYSTICK, UIKeys.TEXTURE_PAINTER_PALETTE_PICO8, () -> this.fill(TexturePalettes.Preset.PICO8.colors()));
+            menu.action(Icons.DOWNLOAD, UIKeys.TEXTURE_PAINTER_PALETTE_IMPORT, this::importPalette);
+            menu.action(Icons.UPLOAD, UIKeys.TEXTURE_PAINTER_PALETTE_EXPORT, () -> Window.setClipboard(TexturePalettes.format(this.shown)));
+        });
+
+        UIElement toolbar = UI.row(4, extract, add, more);
         toolbar.relative(this).xy(4, 4).h(20);
         this.scroll.add(this.swatches, UI.label(UIKeys.COLOR_FAVORITE), this.favorites);
         this.add(toolbar, this.scroll);
@@ -67,6 +84,7 @@ public final class UITexturePalette extends UIElement
 
     private void fill(int[] colors)
     {
+        this.shown = colors.clone();
         List<Color> values = new ArrayList<>();
         for (int color : colors)
         {
@@ -94,6 +112,17 @@ public final class UITexturePalette extends UIElement
     {
         this.area.render(context.batcher, TextureEditorStyle.panel());
         super.render(context);
+    }
+
+    /** Replaces the swatches with the colours of the clipboard, when there are any in it. */
+    private void importPalette()
+    {
+        int[] colors = TexturePalettes.parse(Window.getClipboard());
+
+        if (colors.length > 0)
+        {
+            this.fill(colors);
+        }
     }
 
     private void extract()

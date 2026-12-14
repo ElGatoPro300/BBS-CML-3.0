@@ -59,6 +59,7 @@ import mchorse.bbs_mod.resources.packs.URLTextureErrorCallback;
 import mchorse.bbs_mod.selectors.EntitySelectors;
 import mchorse.bbs_mod.settings.SettingsThread;
 import mchorse.bbs_mod.storage.ClientServerFilmStorage;
+import mchorse.bbs_mod.text.RtlFontManager;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.addons.AddonIconSourcePack;
@@ -443,6 +444,7 @@ public class BBSModClient implements ClientModInitializer
     public static void reloadLanguage(String language)
     {
         l10n.reload(language, BBSMod.getProvider());
+        RtlFontManager.invalidate();
 
         MinecraftClient mc = MinecraftClient.getInstance();
 
