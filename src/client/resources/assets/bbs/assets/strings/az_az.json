@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Neçə tik boşluq əlavə ediləcəyini daxil et:",
     "bbs.ui.film.insert_space-title": "Boşluq əlavə et",
     "bbs.ui.film.layout_lock": "Kilid düzümü",
+    "bbs.ui.film.layout_preset.horizontal": "Üfüqi (sadələşdirilmiş)",
+    "bbs.ui.film.layout_preset.premiere": "Premiere üslubu",
+    "bbs.ui.film.layout_preset.vertical": "Şaquli (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Layout əvvəlcədən təyinləri",
     "bbs.ui.film.layout_reset": "Reset layout",
     "bbs.ui.film.layout_unlock": "Düzəni kiliddən çıxarın",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "İstinad şəkli əlavə et",
     "bbs.ui.texture.painter.adjust.brightness": "Parlaqlıq",
     "bbs.ui.texture.painter.adjust.contrast": "Kontrast",
+    "bbs.ui.texture.painter.blend.add": "Toplama",
+    "bbs.ui.texture.painter.blend.darken": "Qaraltma",
+    "bbs.ui.texture.painter.blend.lighten": "Açma",
+    "bbs.ui.texture.painter.blend.overlay": "Üst-üstə düşmə",
     "bbs.ui.texture.painter.ops.adjust_colors": "Parlaqlıq və kontrast...",
     "bbs.ui.texture.painter.ops.rotate_180": "180° döndür",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Saat əqrəbinin əksinə 90° döndür",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Ərazi",
     "studio.ui.utility.reload_textures": "Teksturalar",
     "studio.ui.utility.resize": "Pəncərəni yenidən ölçüləndir",
-    "studio.ui.utility.title": "Köməkçi elementlər paneli",
-    "bbs.ui.texture.painter.blend.overlay": "Üst-üstə düşmə",
-    "bbs.ui.texture.painter.blend.add": "Toplama",
-    "bbs.ui.texture.painter.blend.darken": "Qaraltma",
-    "bbs.ui.texture.painter.blend.lighten": "Açma"
+    "studio.ui.utility.title": "Köməkçi elementlər paneli"
 }

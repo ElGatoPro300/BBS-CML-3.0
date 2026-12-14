@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "הזן כמה תקתוקים של ריק להכניס:",
     "bbs.ui.film.insert_space-title": "הכנס רווח",
     "bbs.ui.film.layout_lock": "פריסת מנעול",
+    "bbs.ui.film.layout_preset.horizontal": "אופקי (פשוט)",
+    "bbs.ui.film.layout_preset.premiere": "סגנון Premiere",
+    "bbs.ui.film.layout_preset.vertical": "אנכי (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "פריסה קבועה מראש",
     "bbs.ui.film.layout_reset": "אפס פריסה",
     "bbs.ui.film.layout_unlock": "ביטול נעילה של פריסה",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "הוספת תמונת ייחוס",
     "bbs.ui.texture.painter.adjust.brightness": "בהירות",
     "bbs.ui.texture.painter.adjust.contrast": "ניגודיות",
+    "bbs.ui.texture.painter.blend.add": "חיבור",
+    "bbs.ui.texture.painter.blend.darken": "הכהיה",
+    "bbs.ui.texture.painter.blend.lighten": "הבהרה",
+    "bbs.ui.texture.painter.blend.overlay": "חפיפה",
     "bbs.ui.texture.painter.ops.adjust_colors": "בהירות וניגודיות...",
     "bbs.ui.texture.painter.ops.rotate_180": "סיבוב 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "סיבוב 90° נגד כיוון השעון",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "שטח",
     "studio.ui.utility.reload_textures": "טקסטורות",
     "studio.ui.utility.resize": "שנה את גודל החלון",
-    "studio.ui.utility.title": "לוח שירות",
-    "bbs.ui.texture.painter.blend.overlay": "חפיפה",
-    "bbs.ui.texture.painter.blend.add": "חיבור",
-    "bbs.ui.texture.painter.blend.darken": "הכהיה",
-    "bbs.ui.texture.painter.blend.lighten": "הבהרה"
+    "studio.ui.utility.title": "לוח שירות"
 }

@@ -49,6 +49,10 @@ public class BBSSettings {
 	public static ValueIKDebug ikDebug;
 	public static ValuePhysicsDebug physicsDebug;
 	public static ValueBoolean welcomeShown;
+	/** Whether the listings of the home and of the open window show tiles (true) or a list. */
+	public static ValueBoolean lastViewMosaic;
+	/** Whether the layouts of the film editor that come with the mod were already written to the presets of the user. */
+	public static ValueBoolean filmLayoutPresetsSeeded;
 	public static ValueColors favoriteColors;
 	public static ValueColors recentColors;
 	public static ValueStringKeys disabledSheets;
@@ -688,6 +692,10 @@ public class BBSSettings {
 		builder.register(language = new ValueLanguage("language"));
 		welcomeShown = builder.getBoolean("welcome_shown", false);
 		welcomeShown.invisible();
+		lastViewMosaic = builder.getBoolean("last_view_mosaic", true);
+		lastViewMosaic.invisible();
+		filmLayoutPresetsSeeded = builder.getBoolean("film_layout_presets_seeded", false);
+		filmLayoutPresetsSeeded.invisible();
 		/* Off until the player asks for it: it talks to the Discord app on the computer */
 		discordPresence = builder.getBoolean("discord_presence", false);
 		discordApplicationId = builder.getString("discord_application_id", "");

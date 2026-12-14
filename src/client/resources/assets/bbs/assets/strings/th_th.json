@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "ป้อนจำนวนทิกที่ต้องการแทรกเป็นช่องว่าง:",
     "bbs.ui.film.insert_space-title": "แทรกช่องว่าง",
     "bbs.ui.film.layout_lock": "ล็อกเลย์เอาต์",
+    "bbs.ui.film.layout_preset.horizontal": "แนวนอน (แบบย่อ)",
+    "bbs.ui.film.layout_preset.premiere": "สไตล์ Premiere",
+    "bbs.ui.film.layout_preset.vertical": "แนวตั้ง (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "พรีเซ็ตเลย์เอาต์",
     "bbs.ui.film.layout_reset": "รีเซ็ตเลย์เอาต์",
     "bbs.ui.film.layout_unlock": "ปลดล็อกเลย์เอาต์",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "เพิ่มรูปภาพอ้างอิง",
     "bbs.ui.texture.painter.adjust.brightness": "ความสว่าง",
     "bbs.ui.texture.painter.adjust.contrast": "คอนทราสต์",
+    "bbs.ui.texture.painter.blend.add": "เพิ่ม",
+    "bbs.ui.texture.painter.blend.darken": "เข้มขึ้น",
+    "bbs.ui.texture.painter.blend.lighten": "เบาลง",
+    "bbs.ui.texture.painter.blend.overlay": "โอเวอร์เลย์",
     "bbs.ui.texture.painter.ops.adjust_colors": "ความสว่างและคอนทราสต์...",
     "bbs.ui.texture.painter.ops.rotate_180": "หมุน 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "หมุนทวนเข็มนาฬิกา 90°",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "ภูมิประเทศ",
     "studio.ui.utility.reload_textures": "พื้นผิว",
     "studio.ui.utility.resize": "ปรับขนาดหน้าต่าง",
-    "studio.ui.utility.title": "แผงเครื่องมือ",
-    "bbs.ui.texture.painter.blend.overlay": "โอเวอร์เลย์",
-    "bbs.ui.texture.painter.blend.add": "เพิ่ม",
-    "bbs.ui.texture.painter.blend.darken": "เข้มขึ้น",
-    "bbs.ui.texture.painter.blend.lighten": "เบาลง"
+    "studio.ui.utility.title": "แผงเครื่องมือ"
 }

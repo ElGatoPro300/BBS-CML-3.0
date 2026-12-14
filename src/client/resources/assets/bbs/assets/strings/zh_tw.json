@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "輸入需要插入多少刻的空白幀：",
     "bbs.ui.film.insert_space-title": "插入空白幀",
     "bbs.ui.film.layout_lock": "锁定布局",
+    "bbs.ui.film.layout_preset.horizontal": "橫向（簡化）",
+    "bbs.ui.film.layout_preset.premiere": "Premiere 風格",
+    "bbs.ui.film.layout_preset.vertical": "直向（Shorts / Reels）",
     "bbs.ui.film.layout_presets": "预设布局",
     "bbs.ui.film.layout_reset": "重置布局",
     "bbs.ui.film.layout_unlock": "解锁布局",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "新增參考影像",
     "bbs.ui.texture.painter.adjust.brightness": "亮度",
     "bbs.ui.texture.painter.adjust.contrast": "對比",
+    "bbs.ui.texture.painter.blend.add": "添加",
+    "bbs.ui.texture.painter.blend.darken": "變暗",
+    "bbs.ui.texture.painter.blend.lighten": "減輕",
+    "bbs.ui.texture.painter.blend.overlay": "疊加",
     "bbs.ui.texture.painter.ops.adjust_colors": "亮度和對比度...",
     "bbs.ui.texture.painter.ops.rotate_180": "旋轉180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "逆時針旋轉90°",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "地形",
     "studio.ui.utility.reload_textures": "紋理",
     "studio.ui.utility.resize": "調整窗口大小",
-    "studio.ui.utility.title": "實用工具面板",
-    "bbs.ui.texture.painter.blend.overlay": "疊加",
-    "bbs.ui.texture.painter.blend.add": "添加",
-    "bbs.ui.texture.painter.blend.darken": "變暗",
-    "bbs.ui.texture.painter.blend.lighten": "減輕"
+    "studio.ui.utility.title": "實用工具面板"
 }

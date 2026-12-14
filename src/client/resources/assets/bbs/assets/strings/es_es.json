@@ -1898,6 +1898,9 @@
     "bbs.ui.film.insert_space-description": "Ingresa la cantidad de ticks de vacío que deseas insertar:",
     "bbs.ui.film.insert_space-title": "Insertar espacio",
     "bbs.ui.film.layout_lock": "Bloquear disposición",
+    "bbs.ui.film.layout_preset.horizontal": "Horizontal (simplificado)",
+    "bbs.ui.film.layout_preset.premiere": "Estilo Premiere",
+    "bbs.ui.film.layout_preset.vertical": "Vertical (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Disposiciones predefinidas",
     "bbs.ui.film.layout_reset": "Restablecer disposición",
     "bbs.ui.film.layout_unlock": "Desbloquear disposición",
@@ -4993,6 +4996,10 @@
     "bbs.ui.texture.painter.add_reference": "Agregar imagen de referencia",
     "bbs.ui.texture.painter.adjust.brightness": "Brillo",
     "bbs.ui.texture.painter.adjust.contrast": "Contraste",
+    "bbs.ui.texture.painter.blend.add": "Añadir",
+    "bbs.ui.texture.painter.blend.darken": "Oscurecer",
+    "bbs.ui.texture.painter.blend.lighten": "Aclarar",
+    "bbs.ui.texture.painter.blend.overlay": "Superponer",
     "bbs.ui.texture.painter.ops.adjust_colors": "Brillo y Contraste...",
     "bbs.ui.texture.painter.ops.rotate_180": "Rotar 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Rotar 90° (Antihorario)",
@@ -5495,9 +5502,5 @@
     "studio.ui.utility.reload_terrain": "Terreno",
     "studio.ui.utility.reload_textures": "Texturas",
     "studio.ui.utility.resize": "Cambiar tamaño de ventana",
-    "studio.ui.utility.title": "Panel de utilidades",
-    "bbs.ui.texture.painter.blend.overlay": "Superponer",
-    "bbs.ui.texture.painter.blend.add": "Añadir",
-    "bbs.ui.texture.painter.blend.darken": "Oscurecer",
-    "bbs.ui.texture.painter.blend.lighten": "Aclarar"
+    "studio.ui.utility.title": "Panel de utilidades"
 }

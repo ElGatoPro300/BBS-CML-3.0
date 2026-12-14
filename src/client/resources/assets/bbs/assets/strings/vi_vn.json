@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Nhập số lượng tick trống cần thêm:",
     "bbs.ui.film.insert_space-title": "Thêm khoảng trống",
     "bbs.ui.film.layout_lock": "Khóa bố cục",
+    "bbs.ui.film.layout_preset.horizontal": "Ngang (đơn giản)",
+    "bbs.ui.film.layout_preset.premiere": "Kiểu Premiere",
+    "bbs.ui.film.layout_preset.vertical": "Dọc (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Bố cục mẫu",
     "bbs.ui.film.layout_reset": "Đặt lại bố cục",
     "bbs.ui.film.layout_unlock": "Mở khóa bố cục",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Thêm hình ảnh tham khảo",
     "bbs.ui.texture.painter.adjust.brightness": "Độ sáng",
     "bbs.ui.texture.painter.adjust.contrast": "tương phản",
+    "bbs.ui.texture.painter.blend.add": "Thêm",
+    "bbs.ui.texture.painter.blend.darken": "Làm tối",
+    "bbs.ui.texture.painter.blend.lighten": "Làm sáng",
+    "bbs.ui.texture.painter.blend.overlay": "Lớp phủ",
     "bbs.ui.texture.painter.ops.adjust_colors": "Độ sáng và độ tương phản...",
     "bbs.ui.texture.painter.ops.rotate_180": "Xoay 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Xoay 90° ngược chiều kim đồng hồ",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Địa hình",
     "studio.ui.utility.reload_textures": "texture",
     "studio.ui.utility.resize": "Thay đổi kích thước cửa sổ",
-    "studio.ui.utility.title": "Bảng tiện ích",
-    "bbs.ui.texture.painter.blend.overlay": "Lớp phủ",
-    "bbs.ui.texture.painter.blend.add": "Thêm",
-    "bbs.ui.texture.painter.blend.darken": "Làm tối",
-    "bbs.ui.texture.painter.blend.lighten": "Làm sáng"
+    "studio.ui.utility.title": "Bảng tiện ích"
 }

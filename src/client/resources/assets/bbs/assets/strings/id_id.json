@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Input how many ticks of emptiness to insert:",
     "bbs.ui.film.insert_space-title": "Insert space",
     "bbs.ui.film.layout_lock": "Kunci tata letak",
+    "bbs.ui.film.layout_preset.horizontal": "Horizontal (sederhana)",
+    "bbs.ui.film.layout_preset.premiere": "Gaya Premiere",
+    "bbs.ui.film.layout_preset.vertical": "Vertikal (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Preset tata letak",
     "bbs.ui.film.layout_reset": "Reset tata letak",
     "bbs.ui.film.layout_unlock": "Buka kunci tata letak",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Tambahkan gambar referensi",
     "bbs.ui.texture.painter.adjust.brightness": "Kecerahan",
     "bbs.ui.texture.painter.adjust.contrast": "Kontras",
+    "bbs.ui.texture.painter.blend.add": "Tambahkan",
+    "bbs.ui.texture.painter.blend.darken": "Gelap",
+    "bbs.ui.texture.painter.blend.lighten": "Meringankan",
+    "bbs.ui.texture.painter.blend.overlay": "Hamparan",
     "bbs.ui.texture.painter.ops.adjust_colors": "Kecerahan & Kontras...",
     "bbs.ui.texture.painter.ops.rotate_180": "Putar 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Putar 90° berlawanan arah jarum jam",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Medan",
     "studio.ui.utility.reload_textures": "Tekstur",
     "studio.ui.utility.resize": "Ubah ukuran jendela",
-    "studio.ui.utility.title": "Panel utilitas",
-    "bbs.ui.texture.painter.blend.overlay": "Hamparan",
-    "bbs.ui.texture.painter.blend.add": "Tambahkan",
-    "bbs.ui.texture.painter.blend.darken": "Gelap",
-    "bbs.ui.texture.painter.blend.lighten": "Meringankan"
+    "studio.ui.utility.title": "Panel utilitas"
 }

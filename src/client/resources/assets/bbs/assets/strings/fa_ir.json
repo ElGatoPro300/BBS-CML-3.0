@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "تعداد تیک‌های خالی برای درج را وارد کنید:",
     "bbs.ui.film.insert_space-title": "درج فضا",
     "bbs.ui.film.layout_lock": "طرح بندی قفل",
+    "bbs.ui.film.layout_preset.horizontal": "افقی (ساده‌شده)",
+    "bbs.ui.film.layout_preset.premiere": "سبک Premiere",
+    "bbs.ui.film.layout_preset.vertical": "عمودی (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "از پیش تنظیم های چیدمان",
     "bbs.ui.film.layout_reset": "بازنشانی چیدمان",
     "bbs.ui.film.layout_unlock": "قفل طرح بندی را باز کنید",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "اضافه کردن تصویر مرجع",
     "bbs.ui.texture.painter.adjust.brightness": "روشنایی",
     "bbs.ui.texture.painter.adjust.contrast": "کنتراست",
+    "bbs.ui.texture.painter.blend.add": "اضافه کنید",
+    "bbs.ui.texture.painter.blend.darken": "تاریک کنید",
+    "bbs.ui.texture.painter.blend.lighten": "سبک کردن",
+    "bbs.ui.texture.painter.blend.overlay": "پوشش",
     "bbs.ui.texture.painter.ops.adjust_colors": "روشنایی و کنتراست...",
     "bbs.ui.texture.painter.ops.rotate_180": "180 درجه بچرخانید",
     "bbs.ui.texture.painter.ops.rotate_ccw": "90 درجه در خلاف جهت عقربه های ساعت بچرخانید",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "زمین",
     "studio.ui.utility.reload_textures": "پوسته‌ها",
     "studio.ui.utility.resize": "تغییر اندازه پنجره",
-    "studio.ui.utility.title": "پنل ابزار",
-    "bbs.ui.texture.painter.blend.overlay": "پوشش",
-    "bbs.ui.texture.painter.blend.add": "اضافه کنید",
-    "bbs.ui.texture.painter.blend.darken": "تاریک کنید",
-    "bbs.ui.texture.painter.blend.lighten": "سبک کردن"
+    "studio.ui.utility.title": "پنل ابزار"
 }

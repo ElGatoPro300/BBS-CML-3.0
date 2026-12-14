@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "أدخل عدد النقاط الزمنية للفراغ المطلوب إدخالها:",
     "bbs.ui.film.insert_space-title": "إدخال فراغ",
     "bbs.ui.film.layout_lock": "قفل التخطيط",
+    "bbs.ui.film.layout_preset.horizontal": "أفقي (مبسّط)",
+    "bbs.ui.film.layout_preset.premiere": "نمط Premiere",
+    "bbs.ui.film.layout_preset.vertical": "عمودي (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "تخطيطات جاهزة",
     "bbs.ui.film.layout_reset": "إعادة ضبط التخطيط",
     "bbs.ui.film.layout_unlock": "إلغاء قفل التخطيط",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "إضافة صورة مرجعية",
     "bbs.ui.texture.painter.adjust.brightness": "السطوع",
     "bbs.ui.texture.painter.adjust.contrast": "التباين",
+    "bbs.ui.texture.painter.blend.add": "أضف",
+    "bbs.ui.texture.painter.blend.darken": "أغمق",
+    "bbs.ui.texture.painter.blend.lighten": "تفتيح",
+    "bbs.ui.texture.painter.blend.overlay": "تراكب",
     "bbs.ui.texture.painter.ops.adjust_colors": "السطوع والتباين...",
     "bbs.ui.texture.painter.ops.rotate_180": "تدوير 180 درجة",
     "bbs.ui.texture.painter.ops.rotate_ccw": "تدوير 90 درجة عكس اتجاه عقارب الساعة",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "ﺲﻳﺭﺎﻀﺘﻟﺍ ﻞﻴﻤﺤﺗ ﺓﺩﺎﻋﺇ",
     "studio.ui.utility.reload_textures": "إعادة تحميل القوام",
     "studio.ui.utility.resize": "تغيير حجم النافذة",
-    "studio.ui.utility.title": "أدوات مساعدة",
-    "bbs.ui.texture.painter.blend.overlay": "تراكب",
-    "bbs.ui.texture.painter.blend.add": "أضف",
-    "bbs.ui.texture.painter.blend.darken": "أغمق",
-    "bbs.ui.texture.painter.blend.lighten": "تفتيح"
+    "studio.ui.utility.title": "أدوات مساعدة"
 }

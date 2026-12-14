@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Gebe ein wie viele Ticks der Leere eingefügt werden sollen",
     "bbs.ui.film.insert_space-title": "Leere einfügen",
     "bbs.ui.film.layout_lock": "Layout sperren",
+    "bbs.ui.film.layout_preset.horizontal": "Horizontal (vereinfacht)",
+    "bbs.ui.film.layout_preset.premiere": "Premiere-Stil",
+    "bbs.ui.film.layout_preset.vertical": "Vertikal (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Layout-Voreinstellungen",
     "bbs.ui.film.layout_reset": "Layout zurücksetzen",
     "bbs.ui.film.layout_unlock": "Layout entsperren",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Referenzbild hinzufügen",
     "bbs.ui.texture.painter.adjust.brightness": "Helligkeit",
     "bbs.ui.texture.painter.adjust.contrast": "Kontrast",
+    "bbs.ui.texture.painter.blend.add": "Hinzufügen",
+    "bbs.ui.texture.painter.blend.darken": "Verdunkeln",
+    "bbs.ui.texture.painter.blend.lighten": "Aufhellen",
+    "bbs.ui.texture.painter.blend.overlay": "Überlagerung",
     "bbs.ui.texture.painter.ops.adjust_colors": "Helligkeit und Kontrast...",
     "bbs.ui.texture.painter.ops.rotate_180": "Um 180° drehen",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Um 90° gegen den Uhrzeigersinn drehen",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Texturen",
     "studio.ui.utility.resize": "Fenstergröße ändern",
-    "studio.ui.utility.title": "Funktions Panel",
-    "bbs.ui.texture.painter.blend.overlay": "Überlagerung",
-    "bbs.ui.texture.painter.blend.add": "Hinzufügen",
-    "bbs.ui.texture.painter.blend.darken": "Verdunkeln",
-    "bbs.ui.texture.painter.blend.lighten": "Aufhellen"
+    "studio.ui.utility.title": "Funktions Panel"
 }

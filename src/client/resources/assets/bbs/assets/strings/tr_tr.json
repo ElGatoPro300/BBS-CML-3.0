@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Kaç tick boşluk ekleneceğini gir:",
     "bbs.ui.film.insert_space-title": "Boşluk ekle",
     "bbs.ui.film.layout_lock": "Düzeni kilitle",
+    "bbs.ui.film.layout_preset.horizontal": "Yatay (basitleştirilmiş)",
+    "bbs.ui.film.layout_preset.premiere": "Premiere stili",
+    "bbs.ui.film.layout_preset.vertical": "Dikey (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Düzen önayarları",
     "bbs.ui.film.layout_reset": "Düzeni sıfırla",
     "bbs.ui.film.layout_unlock": "Düzen kilidini aç",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Referans resmi ekle",
     "bbs.ui.texture.painter.adjust.brightness": "Parlaklık",
     "bbs.ui.texture.painter.adjust.contrast": "Kontrast",
+    "bbs.ui.texture.painter.blend.add": "Ekle",
+    "bbs.ui.texture.painter.blend.darken": "Koyulaştır",
+    "bbs.ui.texture.painter.blend.lighten": "hafifletmek",
+    "bbs.ui.texture.painter.blend.overlay": "Kaplama",
     "bbs.ui.texture.painter.ops.adjust_colors": "Parlaklık ve Kontrast...",
     "bbs.ui.texture.painter.ops.rotate_180": "180° döndür",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Saat yönünün tersine 90° döndür",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Arazi",
     "studio.ui.utility.reload_textures": "Dokular",
     "studio.ui.utility.resize": "Pencereyi yeniden boyutlandır",
-    "studio.ui.utility.title": "Yardımcı öğeler paneli",
-    "bbs.ui.texture.painter.blend.overlay": "Kaplama",
-    "bbs.ui.texture.painter.blend.add": "Ekle",
-    "bbs.ui.texture.painter.blend.darken": "Koyulaştır",
-    "bbs.ui.texture.painter.blend.lighten": "hafifletmek"
+    "studio.ui.utility.title": "Yardımcı öğeler paneli"
 }

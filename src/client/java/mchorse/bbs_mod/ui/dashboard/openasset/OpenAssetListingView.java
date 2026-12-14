@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.collab.locks.AssetLockClient;
 import mchorse.bbs_mod.collab.locks.AssetLockType;
 import mchorse.bbs_mod.collab.locks.AssetLockUi;
@@ -103,7 +104,7 @@ public class OpenAssetListingView
             new UIRenderable(this.drag::render));
 
         main.add(searchButton, this.search, this.viewMode, this.listWrap);
-        this.setList(false);
+        this.setList(!BBSSettings.lastViewMosaic.get());
     }
 
     public void fitSearch(UIElement main)
@@ -216,6 +217,7 @@ public class OpenAssetListingView
     public void setList(boolean list)
     {
         this.list = list;
+        BBSSettings.lastViewMosaic.set(!list);
         ListingViewMode.setList(list, this.names, this.mosaic, this.viewMode, this::refreshMosaic, this.host::resizeScreen);
     }
 

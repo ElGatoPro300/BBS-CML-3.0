@@ -1898,6 +1898,9 @@
     "bbs.ui.film.insert_space-description": "Input how many ticks of emptiness to insert:",
     "bbs.ui.film.insert_space-title": "Insert space",
     "bbs.ui.film.layout_lock": "Lock layout",
+    "bbs.ui.film.layout_preset.horizontal": "Horizontal (simplified)",
+    "bbs.ui.film.layout_preset.premiere": "Premiere style",
+    "bbs.ui.film.layout_preset.vertical": "Vertical (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Layout presets",
     "bbs.ui.film.layout_reset": "Reset layout",
     "bbs.ui.film.layout_unlock": "Unlock layout",
@@ -4993,6 +4996,10 @@
     "bbs.ui.texture.painter.add_reference": "Add reference image",
     "bbs.ui.texture.painter.adjust.brightness": "Brightness",
     "bbs.ui.texture.painter.adjust.contrast": "Contrast",
+    "bbs.ui.texture.painter.blend.add": "Add",
+    "bbs.ui.texture.painter.blend.darken": "Darken",
+    "bbs.ui.texture.painter.blend.lighten": "Lighten",
+    "bbs.ui.texture.painter.blend.overlay": "Overlay",
     "bbs.ui.texture.painter.ops.adjust_colors": "Brightness & Contrast...",
     "bbs.ui.texture.painter.ops.rotate_180": "Rotate 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Rotate 90° counter-clockwise",
@@ -5495,9 +5502,5 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "Resize window",
-    "studio.ui.utility.title": "Utility panel",
-    "bbs.ui.texture.painter.blend.overlay": "Overlay",
-    "bbs.ui.texture.painter.blend.add": "Add",
-    "bbs.ui.texture.painter.blend.darken": "Darken",
-    "bbs.ui.texture.painter.blend.lighten": "Lighten"
+    "studio.ui.utility.title": "Utility panel"
 }

@@ -870,6 +870,9 @@ public class UIKeys
     public static final IKey FILM_OPEN_CAMERA_EDITOR = L10n.lang("bbs.ui.film.open_camera_editor");
     public static final IKey FILM_LAYOUT_LOCK = L10n.lang("bbs.ui.film.layout_lock");
     public static final IKey FILM_LAYOUT_PRESETS = L10n.lang("bbs.ui.film.layout_presets");
+    public static final IKey FILM_LAYOUT_PRESET_PREMIERE = L10n.lang("bbs.ui.film.layout_preset.premiere");
+    public static final IKey FILM_LAYOUT_PRESET_HORIZONTAL = L10n.lang("bbs.ui.film.layout_preset.horizontal");
+    public static final IKey FILM_LAYOUT_PRESET_VERTICAL = L10n.lang("bbs.ui.film.layout_preset.vertical");
     public static final IKey FILM_LAYOUT_UNLOCK = L10n.lang("bbs.ui.film.layout_unlock");
     public static final IKey FILM_LAYOUT_RESET = L10n.lang("bbs.ui.film.layout_reset");
     public static final IKey FILM_OPEN_HISTORY = L10n.lang("bbs.ui.film.open_history");

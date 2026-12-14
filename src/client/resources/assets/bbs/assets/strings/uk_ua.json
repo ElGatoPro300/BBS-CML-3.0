@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Введіть скільки тіків повинно додати:",
     "bbs.ui.film.insert_space-title": "Додати простір",
     "bbs.ui.film.layout_lock": "Заблокувати макет",
+    "bbs.ui.film.layout_preset.horizontal": "Горизонтальний (спрощений)",
+    "bbs.ui.film.layout_preset.premiere": "Стиль Premiere",
+    "bbs.ui.film.layout_preset.vertical": "Вертикальний (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Шаблони макету",
     "bbs.ui.film.layout_reset": "Скинути макет",
     "bbs.ui.film.layout_unlock": "Розблокувати макет",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Додати еталонне зображення",
     "bbs.ui.texture.painter.adjust.brightness": "Яскравість",
     "bbs.ui.texture.painter.adjust.contrast": "Контраст",
+    "bbs.ui.texture.painter.blend.add": "додати",
+    "bbs.ui.texture.painter.blend.darken": "Темніти",
+    "bbs.ui.texture.painter.blend.lighten": "Освітлити",
+    "bbs.ui.texture.painter.blend.overlay": "Накладання",
     "bbs.ui.texture.painter.ops.adjust_colors": "Яскравість і контраст...",
     "bbs.ui.texture.painter.ops.rotate_180": "Поворот на 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Поверніть на 90° проти годинникової стрілки",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Місцевість",
     "studio.ui.utility.reload_textures": "Текстури",
     "studio.ui.utility.resize": "Змінити розмір вікна",
-    "studio.ui.utility.title": "Панель утиліт",
-    "bbs.ui.texture.painter.blend.overlay": "Накладання",
-    "bbs.ui.texture.painter.blend.add": "додати",
-    "bbs.ui.texture.painter.blend.darken": "Темніти",
-    "bbs.ui.texture.painter.blend.lighten": "Освітлити"
+    "studio.ui.utility.title": "Панель утиліт"
 }

@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Add meg, hány üres ticket szeretnél beszúrni:",
     "bbs.ui.film.insert_space-title": "Üres tér beszúrása",
     "bbs.ui.film.layout_lock": "Elrendezés zárolása",
+    "bbs.ui.film.layout_preset.horizontal": "Vízszintes (egyszerűsített)",
+    "bbs.ui.film.layout_preset.premiere": "Premiere stílus",
+    "bbs.ui.film.layout_preset.vertical": "Függőleges (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Elrendezési sablonok",
     "bbs.ui.film.layout_reset": "Elrendezés visszaállítása",
     "bbs.ui.film.layout_unlock": "Elrendezés feloldása",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Referenciakép hozzáadása",
     "bbs.ui.texture.painter.adjust.brightness": "Fényerő",
     "bbs.ui.texture.painter.adjust.contrast": "Kontraszt",
+    "bbs.ui.texture.painter.blend.add": "Hozzáadás",
+    "bbs.ui.texture.painter.blend.darken": "Sötétíteni",
+    "bbs.ui.texture.painter.blend.lighten": "Világosítson",
+    "bbs.ui.texture.painter.blend.overlay": "Fedvény",
     "bbs.ui.texture.painter.ops.adjust_colors": "Fényerő és kontraszt...",
     "bbs.ui.texture.painter.ops.rotate_180": "180°-kal elforgatni",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Forgassa el 90°-kal az óramutató járásával ellentétes irányba",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Terep",
     "studio.ui.utility.reload_textures": "Textúrák",
     "studio.ui.utility.resize": "Az ablak méretének módosítása",
-    "studio.ui.utility.title": "Hasznos panel",
-    "bbs.ui.texture.painter.blend.overlay": "Fedvény",
-    "bbs.ui.texture.painter.blend.add": "Hozzáadás",
-    "bbs.ui.texture.painter.blend.darken": "Sötétíteni",
-    "bbs.ui.texture.painter.blend.lighten": "Világosítson"
+    "studio.ui.utility.title": "Hasznos panel"
 }

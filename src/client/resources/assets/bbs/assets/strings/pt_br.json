@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Introduz quantos ticks de espaço para inserir:",
     "bbs.ui.film.insert_space-title": "Inserir espaço",
     "bbs.ui.film.layout_lock": "Bloquear layout",
+    "bbs.ui.film.layout_preset.horizontal": "Horizontal (simplificado)",
+    "bbs.ui.film.layout_preset.premiere": "Estilo Premiere",
+    "bbs.ui.film.layout_preset.vertical": "Vertical (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Predefinições de layout",
     "bbs.ui.film.layout_reset": "Redefinir layout",
     "bbs.ui.film.layout_unlock": "Desbloquear layout",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Adicionar imagem de referência",
     "bbs.ui.texture.painter.adjust.brightness": "Brilho",
     "bbs.ui.texture.painter.adjust.contrast": "Contraste",
+    "bbs.ui.texture.painter.blend.add": "Adicionar",
+    "bbs.ui.texture.painter.blend.darken": "Escurecer",
+    "bbs.ui.texture.painter.blend.lighten": "Clarear",
+    "bbs.ui.texture.painter.blend.overlay": "Sobreposição",
     "bbs.ui.texture.painter.ops.adjust_colors": "Brilho e Contraste...",
     "bbs.ui.texture.painter.ops.rotate_180": "Girar 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Girar 90° no sentido anti-horário",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Terreno",
     "studio.ui.utility.reload_textures": "Texturas",
     "studio.ui.utility.resize": "Redimensionar janela",
-    "studio.ui.utility.title": "Painel de Utilidade",
-    "bbs.ui.texture.painter.blend.overlay": "Sobreposição",
-    "bbs.ui.texture.painter.blend.add": "Adicionar",
-    "bbs.ui.texture.painter.blend.darken": "Escurecer",
-    "bbs.ui.texture.painter.blend.lighten": "Clarear"
+    "studio.ui.utility.title": "Painel de Utilidade"
 }

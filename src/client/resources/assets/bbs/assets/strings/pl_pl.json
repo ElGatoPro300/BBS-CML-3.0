@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Wprowadź liczbę ticków pustych do wstawienia:",
     "bbs.ui.film.insert_space-title": "Wstaw przerwę",
     "bbs.ui.film.layout_lock": "Zablokuj układ",
+    "bbs.ui.film.layout_preset.horizontal": "Poziomy (uproszczony)",
+    "bbs.ui.film.layout_preset.premiere": "Styl Premiere",
+    "bbs.ui.film.layout_preset.vertical": "Pionowy (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Presety układu",
     "bbs.ui.film.layout_reset": "Resetuj układ",
     "bbs.ui.film.layout_unlock": "Odblokuj układ",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Dodaj obraz referencyjny",
     "bbs.ui.texture.painter.adjust.brightness": "Jasność",
     "bbs.ui.texture.painter.adjust.contrast": "Kontrast",
+    "bbs.ui.texture.painter.blend.add": "Dodaj",
+    "bbs.ui.texture.painter.blend.darken": "Przyciemnij",
+    "bbs.ui.texture.painter.blend.lighten": "Rozjaśnij",
+    "bbs.ui.texture.painter.blend.overlay": "Nakładka",
     "bbs.ui.texture.painter.ops.adjust_colors": "Jasność i kontrast...",
     "bbs.ui.texture.painter.ops.rotate_180": "Obróć o 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Obróć o 90° w kierunku przeciwnym do ruchu wskazówek zegara",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Teren",
     "studio.ui.utility.reload_textures": "Tekstury",
     "studio.ui.utility.resize": "Zmiana rozmiaru okna",
-    "studio.ui.utility.title": "Panel użytkowy",
-    "bbs.ui.texture.painter.blend.overlay": "Nakładka",
-    "bbs.ui.texture.painter.blend.add": "Dodaj",
-    "bbs.ui.texture.painter.blend.darken": "Przyciemnij",
-    "bbs.ui.texture.painter.blend.lighten": "Rozjaśnij"
+    "studio.ui.utility.title": "Panel użytkowy"
 }

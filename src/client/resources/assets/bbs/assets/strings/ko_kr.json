@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "삽입할 빈 공간의 틱 수를 입력하세요:",
     "bbs.ui.film.insert_space-title": "공간 삽입",
     "bbs.ui.film.layout_lock": "레이아웃 잠금",
+    "bbs.ui.film.layout_preset.horizontal": "가로 (간소화)",
+    "bbs.ui.film.layout_preset.premiere": "Premiere 스타일",
+    "bbs.ui.film.layout_preset.vertical": "세로 (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "레이아웃 프리셋",
     "bbs.ui.film.layout_reset": "레이아웃 초기화",
     "bbs.ui.film.layout_unlock": "레이아웃 잠금 해제",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "참조 이미지 추가",
     "bbs.ui.texture.painter.adjust.brightness": "밝기",
     "bbs.ui.texture.painter.adjust.contrast": "대비",
+    "bbs.ui.texture.painter.blend.add": "추가",
+    "bbs.ui.texture.painter.blend.darken": "어둡게 하다",
+    "bbs.ui.texture.painter.blend.lighten": "밝게",
+    "bbs.ui.texture.painter.blend.overlay": "오버레이",
     "bbs.ui.texture.painter.ops.adjust_colors": "밝기 및 대비...",
     "bbs.ui.texture.painter.ops.rotate_180": "180° 회전",
     "bbs.ui.texture.painter.ops.rotate_ccw": "시계 반대 방향으로 90° 회전",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "지형",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "창 크기 조절",
-    "studio.ui.utility.title": "유틸리티 패널",
-    "bbs.ui.texture.painter.blend.overlay": "오버레이",
-    "bbs.ui.texture.painter.blend.add": "추가",
-    "bbs.ui.texture.painter.blend.darken": "어둡게 하다",
-    "bbs.ui.texture.painter.blend.lighten": "밝게"
+    "studio.ui.utility.title": "유틸리티 패널"
 }

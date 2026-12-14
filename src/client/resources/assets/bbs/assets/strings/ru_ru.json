@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Введите сколько тиков пустоты должно быть вставлено:",
     "bbs.ui.film.insert_space-title": "Вставить пустоту",
     "bbs.ui.film.layout_lock": "Заблокировать раскладку",
+    "bbs.ui.film.layout_preset.horizontal": "Горизонтальный (упрощённый)",
+    "bbs.ui.film.layout_preset.premiere": "Стиль Premiere",
+    "bbs.ui.film.layout_preset.vertical": "Вертикальный (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Пресеты раскладки",
     "bbs.ui.film.layout_reset": "Сбросить раскладку",
     "bbs.ui.film.layout_unlock": "Разблокировать раскладку",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Добавить эталонное изображение",
     "bbs.ui.texture.painter.adjust.brightness": "Яркость",
     "bbs.ui.texture.painter.adjust.contrast": "Контраст",
+    "bbs.ui.texture.painter.blend.add": "Добавлять",
+    "bbs.ui.texture.painter.blend.darken": "Затемнить",
+    "bbs.ui.texture.painter.blend.lighten": "Облегчить",
+    "bbs.ui.texture.painter.blend.overlay": "Наложение",
     "bbs.ui.texture.painter.ops.adjust_colors": "Яркость и контрастность...",
     "bbs.ui.texture.painter.ops.rotate_180": "Поворот на 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Поворот на 90° против часовой стрелки",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Ландшафт",
     "studio.ui.utility.reload_textures": "Текстуры",
     "studio.ui.utility.resize": "Изменить размер окна",
-    "studio.ui.utility.title": "Панель утилит",
-    "bbs.ui.texture.painter.blend.overlay": "Наложение",
-    "bbs.ui.texture.painter.blend.add": "Добавлять",
-    "bbs.ui.texture.painter.blend.darken": "Затемнить",
-    "bbs.ui.texture.painter.blend.lighten": "Облегчить"
+    "studio.ui.utility.title": "Панель утилит"
 }

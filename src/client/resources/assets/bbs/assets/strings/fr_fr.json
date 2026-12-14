@@ -1889,6 +1889,9 @@
     "bbs.ui.film.insert_space-description": "Indiquer combien de ticks de vide doivent être insérés:",
     "bbs.ui.film.insert_space-title": "Insérer un espace",
     "bbs.ui.film.layout_lock": "Verrouiller disposition",
+    "bbs.ui.film.layout_preset.horizontal": "Horizontal (simplifié)",
+    "bbs.ui.film.layout_preset.premiere": "Style Premiere",
+    "bbs.ui.film.layout_preset.vertical": "Vertical (Shorts / Reels)",
     "bbs.ui.film.layout_presets": "Préréglages de disposition",
     "bbs.ui.film.layout_reset": "Réinitialiser disposition",
     "bbs.ui.film.layout_unlock": "Déverrouiller disposition",
@@ -4967,6 +4970,10 @@
     "bbs.ui.texture.painter.add_reference": "Ajouter une image de référence",
     "bbs.ui.texture.painter.adjust.brightness": "Luminosité",
     "bbs.ui.texture.painter.adjust.contrast": "Contraste",
+    "bbs.ui.texture.painter.blend.add": "Ajouter",
+    "bbs.ui.texture.painter.blend.darken": "Assombrir",
+    "bbs.ui.texture.painter.blend.lighten": "Alléger",
+    "bbs.ui.texture.painter.blend.overlay": "Superposition",
     "bbs.ui.texture.painter.ops.adjust_colors": "Luminosité et contraste...",
     "bbs.ui.texture.painter.ops.rotate_180": "Rotation à 180°",
     "bbs.ui.texture.painter.ops.rotate_ccw": "Rotation de 90° dans le sens inverse des aiguilles d'une montre",
@@ -5469,9 +5476,5 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "Redimentionner la fenêtre",
-    "studio.ui.utility.title": "Panneau d'utilitée",
-    "bbs.ui.texture.painter.blend.overlay": "Superposition",
-    "bbs.ui.texture.painter.blend.add": "Ajouter",
-    "bbs.ui.texture.painter.blend.darken": "Assombrir",
-    "bbs.ui.texture.painter.blend.lighten": "Alléger"
+    "studio.ui.utility.title": "Panneau d'utilitée"
 }
