@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "Місцевість",
     "studio.ui.utility.reload_textures": "Текстури",
     "studio.ui.utility.resize": "Змінити розмір вікна",
-    "studio.ui.utility.title": "Панель утиліт"
+    "studio.ui.utility.title": "Панель утиліт",
+    "bbs.ui.models.geometry_snap_on": "Прив’язка: УВІМК",
+    "bbs.ui.models.geometry_snap_off": "Прив’язка: ВИМК",
+    "bbs.ui.models.geometry_snap_pos_1": "Сітка поз.: 1.0 (1 пікс.)",
+    "bbs.ui.models.geometry_snap_pos_05": "Розмір сітки: 0,5 (1/2 пікселя)",
+    "bbs.ui.models.geometry_snap_pos_025": "Розмір сітки: 0,25 (1/4 пікселя)",
+    "bbs.ui.models.geometry_snap_pos_0125": "Розмір сітки: 0,125 (1/8 пікселів)",
+    "bbs.ui.models.geometry_snap_pos_00625": "Позиційна сітка: 0,0625 (1/16 блоку)",
+    "bbs.ui.models.geometry_snap_angle_15": "Кут знімка: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "Кут знімка: 22,5°",
+    "bbs.ui.models.geometry_snap_angle_45": "Кут знімка: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "Кут знімка: 90°"
 }

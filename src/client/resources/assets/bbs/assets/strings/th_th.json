@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "ภูมิประเทศ",
     "studio.ui.utility.reload_textures": "พื้นผิว",
     "studio.ui.utility.resize": "ปรับขนาดหน้าต่าง",
-    "studio.ui.utility.title": "แผงเครื่องมือ"
+    "studio.ui.utility.title": "แผงเครื่องมือ",
+    "bbs.ui.models.geometry_snap_on": "สแนป: เปิด",
+    "bbs.ui.models.geometry_snap_off": "สแนป: ปิด",
+    "bbs.ui.models.geometry_snap_pos_1": "ตาราง Pos: 1.0 (1px)",
+    "bbs.ui.models.geometry_snap_pos_05": "ตาราง Pos: 0.5 (1/2px)",
+    "bbs.ui.models.geometry_snap_pos_025": "ตาราง Pos: 0.25 (1/4px)",
+    "bbs.ui.models.geometry_snap_pos_0125": "ตาราง Pos: 0.125 (1/8px)",
+    "bbs.ui.models.geometry_snap_pos_00625": "ตาราง Pos: 0.0625 (บล็อก 1/16)",
+    "bbs.ui.models.geometry_snap_angle_15": "มุมสแนป: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "มุมสแนป: 22.5°",
+    "bbs.ui.models.geometry_snap_angle_45": "มุมสแนป: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "มุมสแนป: 90°"
 }

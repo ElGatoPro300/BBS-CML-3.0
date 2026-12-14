@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "Terreno",
     "studio.ui.utility.reload_textures": "Texturas",
     "studio.ui.utility.resize": "Redimensionar janela",
-    "studio.ui.utility.title": "Painel de Utilidade"
+    "studio.ui.utility.title": "Painel de Utilidade",
+    "bbs.ui.models.geometry_snap_on": "Snap: LIGADO",
+    "bbs.ui.models.geometry_snap_off": "Snap: DESLIGADO",
+    "bbs.ui.models.geometry_snap_pos_1": "Grade Pos: 1,0 (1px)",
+    "bbs.ui.models.geometry_snap_pos_05": "Grade Pos: 0,5 (1/2px)",
+    "bbs.ui.models.geometry_snap_pos_025": "Grade Pos: 0,25 (1/4px)",
+    "bbs.ui.models.geometry_snap_pos_0125": "Grade pos: 0,125 (1/8px)",
+    "bbs.ui.models.geometry_snap_pos_00625": "Grade Pos: 0,0625 (bloco 1/16)",
+    "bbs.ui.models.geometry_snap_angle_15": "Ajuste de ângulo: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "Ajuste de ângulo: 22,5°",
+    "bbs.ui.models.geometry_snap_angle_45": "Ajuste de ângulo: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "Ajuste de ângulo: 90°"
 }

@@ -14,11 +14,13 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
@@ -70,6 +72,10 @@ final class UIModelGeometryViewport implements GizmoViewport
     private final Vector3f originalPosition = new Vector3f();
     private final Vector3f originalPivot = new Vector3f();
     private Mode mode = Mode.TEXTURED;
+    private boolean snap;
+    /** The grid of the movement and of the size, in pixels, and the step of the turn, in degrees. */
+    private float positionSnap = 1F;
+    private float rotationSnap = 15F;
 
     /** How the model is drawn: as the game would, as the box of every cube, or both with the model see through. */
     enum Mode
@@ -154,7 +160,8 @@ final class UIModelGeometryViewport implements GizmoViewport
             MapType bone = root.getMap("model").getMap("groups").getMap(this.editor.session.bone);
             MapType element = this.editor.session.cube < 0 ? bone : bone.getList("cubes").getMap(this.editor.session.cube);
             String key = this.editor.session.cube < 0 ? "origin" : "from";
-            Vector3f translated = new Vector3f(this.transform.translate).mul(16F);
+            boolean snapped = this.snap ^ Window.isShiftPressed();
+            Vector3f translated = snapTo(new Vector3f(this.transform.translate).mul(16F), snapped ? this.positionSnap : 0F);
             if (this.editor.session.cube < 0 && !element.has("pivot"))
             {
                 element.put("pivot", DataStorageUtils.vector3fToData(this.originalPivot));
@@ -166,13 +173,24 @@ final class UIModelGeometryViewport implements GizmoViewport
                 Vector3f scaledOffset = new Vector3f(this.originalPosition).sub(this.originalPivot).mul(new Vector3f(this.transform.scale).sub(1F, 1F, 1F));
                 element.put("from", DataStorageUtils.vector3fToData(translated.add(scaledOffset)));
             }
-            element.put("rotate", DataStorageUtils.vector3fToData(new Vector3f(this.transform.rotate).mul((float) (180D / Math.PI))));
+            element.put("rotate", DataStorageUtils.vector3fToData(snapTo(new Vector3f(this.transform.rotate).mul((float) (180D / Math.PI)), snapped ? this.rotationSnap : 0F)));
             if (this.editor.session.cube >= 0)
             {
-                element.put("size", DataStorageUtils.vector3fToData(new Vector3f(this.originalSize).mul(this.transform.scale).max(new Vector3f())));
+                element.put("size", DataStorageUtils.vector3fToData(snapTo(new Vector3f(this.originalSize).mul(this.transform.scale).max(new Vector3f()), snapped ? this.positionSnap : 0F)));
             }
         });
         this.editor.edited();
+    }
+
+    /** Rounds each component to the nearest step; no step leaves the vector as it is. */
+    private static Vector3f snapTo(Vector3f value, float step)
+    {
+        if (step > 0F)
+        {
+            value.set(Math.round(value.x / step) * step, Math.round(value.y / step) * step, Math.round(value.z / step) * step);
+        }
+
+        return value;
     }
 
     private void ensureModel()
@@ -324,7 +342,10 @@ final class UIModelGeometryViewport implements GizmoViewport
             position = new Vector3f(this.transform.translate);
             position.x = 2F * this.originalPivot.x / 16F - position.x;
         }
-        return new Matrix4f(this.parent).translate(position).rotate(this.transform.createRotation());
+        Matrix4f frame = new Matrix4f(this.parent).translate(position);
+
+        /* Only the local space sits the gizmo on the turn of the selection; the others keep the frame it is edited in */
+        return this.controls.getSpace().placesOnOwnFrame() ? frame.rotate(this.transform.createRotation()) : frame;
     }
 
     private Matrix4f cubeFrame(ModelGroup group, ModelCube cube)
@@ -371,6 +392,41 @@ final class UIModelGeometryViewport implements GizmoViewport
     void menu(ContextMenuManager menu)
     {
         menu.action(Icons.SEARCH, UIKeys.MODELS_GEOMETRY_FOCUS, this::focus);
+
+        for (TransformSpace space : TransformSpace.DISPLAY_ORDER)
+        {
+            menu.action(this.controls.pickedSpace() == space ? Icons.SAVED : Icons.NONE, space.label, () -> this.controls.setSpace(space));
+        }
+
+        menu.action(this.snap ? Icons.SAVED : Icons.NONE, this.snap ? UIKeys.MODELS_GEOMETRY_SNAP_ON : UIKeys.MODELS_GEOMETRY_SNAP_OFF, () -> this.snap = !this.snap);
+
+        float[] grids = {1F, 0.5F, 0.25F, 0.125F, 0.0625F};
+        IKey[] gridLabels = {UIKeys.MODELS_GEOMETRY_SNAP_POS_1, UIKeys.MODELS_GEOMETRY_SNAP_POS_05, UIKeys.MODELS_GEOMETRY_SNAP_POS_025, UIKeys.MODELS_GEOMETRY_SNAP_POS_0125, UIKeys.MODELS_GEOMETRY_SNAP_POS_00625};
+
+        for (int i = 0; i < grids.length; i++)
+        {
+            float grid = grids[i];
+
+            menu.action(this.positionSnap == grid ? Icons.SAVED : Icons.NONE, gridLabels[i], () ->
+            {
+                this.positionSnap = grid;
+                this.snap = true;
+            });
+        }
+
+        float[] steps = {15F, 22.5F, 45F, 90F};
+        IKey[] stepLabels = {UIKeys.MODELS_GEOMETRY_SNAP_ANGLE_15, UIKeys.MODELS_GEOMETRY_SNAP_ANGLE_225, UIKeys.MODELS_GEOMETRY_SNAP_ANGLE_45, UIKeys.MODELS_GEOMETRY_SNAP_ANGLE_90};
+
+        for (int i = 0; i < steps.length; i++)
+        {
+            float step = steps[i];
+
+            menu.action(this.rotationSnap == step ? Icons.SAVED : Icons.NONE, stepLabels[i], () ->
+            {
+                this.rotationSnap = step;
+                this.snap = true;
+            });
+        }
 
         for (Mode option : Mode.values())
         {

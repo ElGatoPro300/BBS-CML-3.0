@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "Medan",
     "studio.ui.utility.reload_textures": "Tekstur",
     "studio.ui.utility.resize": "Ubah ukuran jendela",
-    "studio.ui.utility.title": "Panel utilitas"
+    "studio.ui.utility.title": "Panel utilitas",
+    "bbs.ui.models.geometry_snap_on": "Jepret: AKTIF",
+    "bbs.ui.models.geometry_snap_off": "Jepretan: MATI",
+    "bbs.ui.models.geometry_snap_pos_1": "Kotak Pos: 1.0 (1 piksel)",
+    "bbs.ui.models.geometry_snap_pos_05": "Kotak Pos: 0,5 (1/2 piksel)",
+    "bbs.ui.models.geometry_snap_pos_025": "Kotak Pos: 0,25 (1/4 piksel)",
+    "bbs.ui.models.geometry_snap_pos_0125": "Kotak Pos: 0,125 (1/8 piksel)",
+    "bbs.ui.models.geometry_snap_pos_00625": "Pos Grid: 0,0625 (1/16 blok)",
+    "bbs.ui.models.geometry_snap_angle_15": "Jepretan Sudut: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "Jepretan Sudut: 22,5°",
+    "bbs.ui.models.geometry_snap_angle_45": "Jepretan Sudut: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "Jepretan Sudut: 90°"
 }

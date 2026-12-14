@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "Arazi",
     "studio.ui.utility.reload_textures": "Dokular",
     "studio.ui.utility.resize": "Pencereyi yeniden boyutlandır",
-    "studio.ui.utility.title": "Yardımcı öğeler paneli"
+    "studio.ui.utility.title": "Yardımcı öğeler paneli",
+    "bbs.ui.models.geometry_snap_on": "Snap: AÇIK",
+    "bbs.ui.models.geometry_snap_off": "Snap: KAPALI",
+    "bbs.ui.models.geometry_snap_pos_1": "Poz Izgarası: 1.0 (1 piksel)",
+    "bbs.ui.models.geometry_snap_pos_05": "Poz Izgarası: 0,5 (1/2px)",
+    "bbs.ui.models.geometry_snap_pos_025": "Poz Izgarası: 0,25 (1/4 piksel)",
+    "bbs.ui.models.geometry_snap_pos_0125": "Poz Izgarası: 0,125 (1/8 piksel)",
+    "bbs.ui.models.geometry_snap_pos_00625": "Poz Izgarası: 0,0625 (1/16 blok)",
+    "bbs.ui.models.geometry_snap_angle_15": "Açı Snap: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "Açı Snap: 22,5°",
+    "bbs.ui.models.geometry_snap_angle_45": "Açılı Yapış: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "Açılı Yapış: 90°"
 }

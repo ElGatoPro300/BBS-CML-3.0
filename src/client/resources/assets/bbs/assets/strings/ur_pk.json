@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "ٹیرین",
     "studio.ui.utility.reload_textures": "ٹیکسچرز",
     "studio.ui.utility.resize": "ونڈو کا سائز تبدیل کریں",
-    "studio.ui.utility.title": "یوٹیلٹی پینل"
+    "studio.ui.utility.title": "یوٹیلٹی پینل",
+    "bbs.ui.models.geometry_snap_on": "سنیپ: آن",
+    "bbs.ui.models.geometry_snap_off": "سنیپ: آف",
+    "bbs.ui.models.geometry_snap_pos_1": "پوزیشن گرڈ: 1.0 (1px)",
+    "bbs.ui.models.geometry_snap_pos_05": "پوزیشن گرڈ: 0.5 (1/2px)",
+    "bbs.ui.models.geometry_snap_pos_025": "پوزیشن گرڈ: 0.25 (1/4px)",
+    "bbs.ui.models.geometry_snap_pos_0125": "پوزیشن گرڈ: 0.125 (1/8px)",
+    "bbs.ui.models.geometry_snap_pos_00625": "پوزیشن گرڈ: 0.0625 (1/16 بلاک)",
+    "bbs.ui.models.geometry_snap_angle_15": "زاویہ سنیپ: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "زاویہ سنیپ: 22.5°",
+    "bbs.ui.models.geometry_snap_angle_45": "زاویہ سنیپ: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "زاویہ سنیپ: 90°"
 }

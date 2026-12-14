@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "Ərazi",
     "studio.ui.utility.reload_textures": "Teksturalar",
     "studio.ui.utility.resize": "Pəncərəni yenidən ölçüləndir",
-    "studio.ui.utility.title": "Köməkçi elementlər paneli"
+    "studio.ui.utility.title": "Köməkçi elementlər paneli",
+    "bbs.ui.models.geometry_snap_on": "Yapışma: AÇIQ",
+    "bbs.ui.models.geometry_snap_off": "Yapışma: BAĞLI",
+    "bbs.ui.models.geometry_snap_pos_1": "Mövqe şəbəkəsi: 1.0 (1px)",
+    "bbs.ui.models.geometry_snap_pos_05": "Mövqe şəbəkəsi: 0.5 (1/2px)",
+    "bbs.ui.models.geometry_snap_pos_025": "Mövqe şəbəkəsi: 0.25 (1/4px)",
+    "bbs.ui.models.geometry_snap_pos_0125": "Mövqe şəbəkəsi: 0.125 (1/8px)",
+    "bbs.ui.models.geometry_snap_pos_00625": "Mövqe şəbəkəsi: 0.0625 (1/16 blok)",
+    "bbs.ui.models.geometry_snap_angle_15": "Bucaq yapışması: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "Bucaq yapışması: 22.5°",
+    "bbs.ui.models.geometry_snap_angle_45": "Bucaq yapışması: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "Bucaq yapışması: 90°"
 }

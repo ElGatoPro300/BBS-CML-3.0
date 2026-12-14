@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "지형",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "창 크기 조절",
-    "studio.ui.utility.title": "유틸리티 패널"
+    "studio.ui.utility.title": "유틸리티 패널",
+    "bbs.ui.models.geometry_snap_on": "스냅: 켜짐",
+    "bbs.ui.models.geometry_snap_off": "스냅: 꺼짐",
+    "bbs.ui.models.geometry_snap_pos_1": "위치 그리드: 1.0 (1px)",
+    "bbs.ui.models.geometry_snap_pos_05": "위치 그리드: 0.5 (1/2px)",
+    "bbs.ui.models.geometry_snap_pos_025": "위치 그리드: 0.25(1/4px)",
+    "bbs.ui.models.geometry_snap_pos_0125": "위치 그리드: 0.125 (1/8px)",
+    "bbs.ui.models.geometry_snap_pos_00625": "위치 그리드: 0.0625(1/16 블록)",
+    "bbs.ui.models.geometry_snap_angle_15": "각도 스냅: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "각도 스냅: 22.5°",
+    "bbs.ui.models.geometry_snap_angle_45": "각도 스냅: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "각도 스냅: 90°"
 }

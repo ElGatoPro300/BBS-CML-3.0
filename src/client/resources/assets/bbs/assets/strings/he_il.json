@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "שטח",
     "studio.ui.utility.reload_textures": "טקסטורות",
     "studio.ui.utility.resize": "שנה את גודל החלון",
-    "studio.ui.utility.title": "לוח שירות"
+    "studio.ui.utility.title": "לוח שירות",
+    "bbs.ui.models.geometry_snap_on": "הצמדה: פעילה",
+    "bbs.ui.models.geometry_snap_off": "הצמדה: כבויה",
+    "bbs.ui.models.geometry_snap_pos_1": "רשת מיקום: 1.0 (פיקסל 1)",
+    "bbs.ui.models.geometry_snap_pos_05": "רשת מיקום: 0.5 (1/2 פיקסל)",
+    "bbs.ui.models.geometry_snap_pos_025": "רשת מיקום: 0.25 (1/4 פיקסל)",
+    "bbs.ui.models.geometry_snap_pos_0125": "רשת מיקום: 0.125 (1/8 פיקסל)",
+    "bbs.ui.models.geometry_snap_pos_00625": "רשת מיקום: 0.0625 (1/16 בלוק)",
+    "bbs.ui.models.geometry_snap_angle_15": "הצמדת זווית: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "הצמדת זווית: 22.5°",
+    "bbs.ui.models.geometry_snap_angle_45": "הצמדת זווית: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "הצמדת זווית: 90°"
 }

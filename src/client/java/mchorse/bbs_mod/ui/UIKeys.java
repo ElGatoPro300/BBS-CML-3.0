@@ -38,6 +38,17 @@ public class UIKeys
     public static final IKey MODELS_GEOMETRY_VIEWPORT_XRAY = L10n.lang("bbs.ui.models.geometry_viewport_xray");
     public static final IKey MODELS_GEOMETRY_FOCUS = L10n.lang("bbs.ui.models.geometry_focus");
     public static final IKey MODELS_GEOMETRY_CUBE_MIRROR = L10n.lang("bbs.ui.models.geometry_cube_mirror");
+    public static final IKey MODELS_GEOMETRY_SNAP_ON = L10n.lang("bbs.ui.models.geometry_snap_on");
+    public static final IKey MODELS_GEOMETRY_SNAP_OFF = L10n.lang("bbs.ui.models.geometry_snap_off");
+    public static final IKey MODELS_GEOMETRY_SNAP_POS_1 = L10n.lang("bbs.ui.models.geometry_snap_pos_1");
+    public static final IKey MODELS_GEOMETRY_SNAP_POS_05 = L10n.lang("bbs.ui.models.geometry_snap_pos_05");
+    public static final IKey MODELS_GEOMETRY_SNAP_POS_025 = L10n.lang("bbs.ui.models.geometry_snap_pos_025");
+    public static final IKey MODELS_GEOMETRY_SNAP_POS_0125 = L10n.lang("bbs.ui.models.geometry_snap_pos_0125");
+    public static final IKey MODELS_GEOMETRY_SNAP_POS_00625 = L10n.lang("bbs.ui.models.geometry_snap_pos_00625");
+    public static final IKey MODELS_GEOMETRY_SNAP_ANGLE_15 = L10n.lang("bbs.ui.models.geometry_snap_angle_15");
+    public static final IKey MODELS_GEOMETRY_SNAP_ANGLE_225 = L10n.lang("bbs.ui.models.geometry_snap_angle_225");
+    public static final IKey MODELS_GEOMETRY_SNAP_ANGLE_45 = L10n.lang("bbs.ui.models.geometry_snap_angle_45");
+    public static final IKey MODELS_GEOMETRY_SNAP_ANGLE_90 = L10n.lang("bbs.ui.models.geometry_snap_angle_90");
     public static final IKey MODELS_GEOMETRY_INFLATE = L10n.lang("bbs.ui.models.geometry.inflate");
     public static final IKey MODELS_GEOMETRY_BOX_UV = L10n.lang("bbs.ui.models.geometry.box_uv");
     public static final IKey MODELS_GEOMETRY_UNSUPPORTED = L10n.lang("bbs.ui.models.geometry.unsupported");

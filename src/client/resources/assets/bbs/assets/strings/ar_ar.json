@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "ﺲﻳﺭﺎﻀﺘﻟﺍ ﻞﻴﻤﺤﺗ ﺓﺩﺎﻋﺇ",
     "studio.ui.utility.reload_textures": "إعادة تحميل القوام",
     "studio.ui.utility.resize": "تغيير حجم النافذة",
-    "studio.ui.utility.title": "أدوات مساعدة"
+    "studio.ui.utility.title": "أدوات مساعدة",
+    "bbs.ui.models.geometry_snap_on": "المفاجئة: تشغيل",
+    "bbs.ui.models.geometry_snap_off": "المفاجئة: إيقاف",
+    "bbs.ui.models.geometry_snap_pos_1": "شبكة نقاط البيع: 1.0 (1 بكسل)",
+    "bbs.ui.models.geometry_snap_pos_05": "شبكة نقاط البيع: 0.5 (1/2 بكسل)",
+    "bbs.ui.models.geometry_snap_pos_025": "شبكة نقاط البيع: 0.25 (1/4 بكسل)",
+    "bbs.ui.models.geometry_snap_pos_0125": "شبكة نقاط البيع: 0.125 (1/8 بكسل)",
+    "bbs.ui.models.geometry_snap_pos_00625": "شبكة نقاط البيع: 0.0625 (كتلة 1/16)",
+    "bbs.ui.models.geometry_snap_angle_15": "زاوية المفاجئة: 15 درجة",
+    "bbs.ui.models.geometry_snap_angle_225": "زاوية المفاجئة: 22.5 درجة",
+    "bbs.ui.models.geometry_snap_angle_45": "زاوية المفاجئة: 45 درجة",
+    "bbs.ui.models.geometry_snap_angle_90": "زاوية المفاجئة: 90 درجة"
 }

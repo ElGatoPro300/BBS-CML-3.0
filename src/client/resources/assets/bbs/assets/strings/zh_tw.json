@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "地形",
     "studio.ui.utility.reload_textures": "紋理",
     "studio.ui.utility.resize": "調整窗口大小",
-    "studio.ui.utility.title": "實用工具面板"
+    "studio.ui.utility.title": "實用工具面板",
+    "bbs.ui.models.geometry_snap_on": "捕捉：開",
+    "bbs.ui.models.geometry_snap_off": "快照：關閉",
+    "bbs.ui.models.geometry_snap_pos_1": "位置網格：1.0 (1px)",
+    "bbs.ui.models.geometry_snap_pos_05": "位置網格：0.5 (1/2px)",
+    "bbs.ui.models.geometry_snap_pos_025": "位置網格：0.25 (1/4px)",
+    "bbs.ui.models.geometry_snap_pos_0125": "位置網格：0.125 (1/8px)",
+    "bbs.ui.models.geometry_snap_pos_00625": "Pos 網格：0.0625（1/16 塊）",
+    "bbs.ui.models.geometry_snap_angle_15": "角度捕捉：15°",
+    "bbs.ui.models.geometry_snap_angle_225": "角度捕捉：22.5°",
+    "bbs.ui.models.geometry_snap_angle_45": "角度捕捉：45°",
+    "bbs.ui.models.geometry_snap_angle_90": "角度捕捉：90°"
 }

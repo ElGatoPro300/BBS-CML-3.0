@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "Terep",
     "studio.ui.utility.reload_textures": "Textúrák",
     "studio.ui.utility.resize": "Az ablak méretének módosítása",
-    "studio.ui.utility.title": "Hasznos panel"
+    "studio.ui.utility.title": "Hasznos panel",
+    "bbs.ui.models.geometry_snap_on": "Snap: BE",
+    "bbs.ui.models.geometry_snap_off": "Snap: KI",
+    "bbs.ui.models.geometry_snap_pos_1": "Poz. rács: 1,0 (1 képpont)",
+    "bbs.ui.models.geometry_snap_pos_05": "Poz. rács: 0,5 (1/2 képpont)",
+    "bbs.ui.models.geometry_snap_pos_025": "Poz. rács: 0,25 (1/4 képpont)",
+    "bbs.ui.models.geometry_snap_pos_0125": "Poz. rács: 0,125 (1/8 képpont)",
+    "bbs.ui.models.geometry_snap_pos_00625": "Poz. Rács: 0,0625 (1/16 blokk)",
+    "bbs.ui.models.geometry_snap_angle_15": "Szögpattanás: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "Szögpattanás: 22,5°",
+    "bbs.ui.models.geometry_snap_angle_45": "Szögpattanás: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "Szögpattanás: 90°"
 }

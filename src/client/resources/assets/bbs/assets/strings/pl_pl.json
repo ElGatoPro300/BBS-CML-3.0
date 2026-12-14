@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "Teren",
     "studio.ui.utility.reload_textures": "Tekstury",
     "studio.ui.utility.resize": "Zmiana rozmiaru okna",
-    "studio.ui.utility.title": "Panel użytkowy"
+    "studio.ui.utility.title": "Panel użytkowy",
+    "bbs.ui.models.geometry_snap_on": "Snap: WŁ",
+    "bbs.ui.models.geometry_snap_off": "Snap: WYŁ",
+    "bbs.ui.models.geometry_snap_pos_1": "Siatka poz: 1,0 (1px)",
+    "bbs.ui.models.geometry_snap_pos_05": "Siatka poz: 0,5 (1/2 piksela)",
+    "bbs.ui.models.geometry_snap_pos_025": "Siatka poz: 0,25 (1/4 piksela)",
+    "bbs.ui.models.geometry_snap_pos_0125": "Siatka poz: 0,125 (1/8 piksela)",
+    "bbs.ui.models.geometry_snap_pos_00625": "Siatka Pos: 0,0625 (1/16 bloku)",
+    "bbs.ui.models.geometry_snap_angle_15": "Skok kątowy: 15°",
+    "bbs.ui.models.geometry_snap_angle_225": "Kąt zatrzasku: 22,5°",
+    "bbs.ui.models.geometry_snap_angle_45": "Kąt zatrzasku: 45°",
+    "bbs.ui.models.geometry_snap_angle_90": "Skok kątowy: 90°"
 }

@@ -5438,5 +5438,16 @@
     "studio.ui.utility.reload_terrain": "زمین",
     "studio.ui.utility.reload_textures": "پوسته‌ها",
     "studio.ui.utility.resize": "تغییر اندازه پنجره",
-    "studio.ui.utility.title": "پنل ابزار"
+    "studio.ui.utility.title": "پنل ابزار",
+    "bbs.ui.models.geometry_snap_on": "ضربه محکم و ناگهانی: روشن",
+    "bbs.ui.models.geometry_snap_off": "اسنپ: خاموش",
+    "bbs.ui.models.geometry_snap_pos_1": "Pos Grid: 1.0 (1px)",
+    "bbs.ui.models.geometry_snap_pos_05": "Pos Grid: 0.5 (1/2px)",
+    "bbs.ui.models.geometry_snap_pos_025": "Pos Grid: 0.25 (1/4px)",
+    "bbs.ui.models.geometry_snap_pos_0125": "Pos Grid: 0.125 (1/8px)",
+    "bbs.ui.models.geometry_snap_pos_00625": "Pos Grid: 0.0625 (1/16 بلوک)",
+    "bbs.ui.models.geometry_snap_angle_15": "زاویه چفت شدن: 15 درجه",
+    "bbs.ui.models.geometry_snap_angle_225": "زاویه اتصال: 22.5 درجه",
+    "bbs.ui.models.geometry_snap_angle_45": "زاویه چفت شدن: 45 درجه",
+    "bbs.ui.models.geometry_snap_angle_90": "زاویه چفت شدن: 90 درجه"
 }
