@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Паралелепіпед",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Еліпсоїд",
     "bbs.ui.forms.editors.model.colors": "Кольори",
+    "bbs.ui.forms.editors.model.constraints.reset": "Скинути",
+    "bbs.ui.forms.editors.model.constraints.title": "Обмеження",
     "bbs.ui.forms.editors.model.ik": "Ланцюги IK",
     "bbs.ui.forms.editors.model.ik.advanced": "Додатково",
     "bbs.ui.forms.editors.model.ik.bones": "Кістки",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Коефіцієнт швидкості колеса.",
     "bbs.ui.models.look_at.wheel_tooltip": "Розглядає вибрану кістку як колесо та обертає її, використовуючи швидкість руху.",
     "bbs.ui.models.on_cpu": "Відтворення на процесорі",
+    "bbs.ui.models.pick_sneaking_pose": "Виберіть позу крадькома...",
     "bbs.ui.models.pose_group": "Група поз",
     "bbs.ui.models.preview_walking": "Перегляд ходьби",
     "bbs.ui.models.procedural": "Процедурна анімація",
     "bbs.ui.models.procedural_leg_nudge": "Мікророзставлення ніг",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Зберігає невеликий поворот (0,005), який ванільна гра задає ногам гравця, що стоїть, і який виглядає як трохи розставлені ноги. Потребує процедурної анімації.",
+    "bbs.ui.models.sneaking_pose": "Поза підкрадання",
     "bbs.ui.morphing.demorph": "Деморф",
     "bbs.ui.morphing.from_mob": "Створити форму моба, на якого Ви дивитесь",
     "bbs.ui.morphing.morph": "Морф",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Місцевість",
     "studio.ui.utility.reload_textures": "Текстури",
     "studio.ui.utility.resize": "Змінити розмір вікна",
-    "studio.ui.utility.title": "Панель утиліт",
-    "bbs.ui.models.pick_sneaking_pose": "Виберіть позу крадькома...",
-    "bbs.ui.models.sneaking_pose": "Поза підкрадання"
+    "studio.ui.utility.title": "Панель утиліт"
 }

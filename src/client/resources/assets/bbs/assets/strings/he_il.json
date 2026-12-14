@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "תיבה",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "אליפסואיד",
     "bbs.ui.forms.editors.model.colors": "צבעים",
+    "bbs.ui.forms.editors.model.constraints.reset": "איפוס",
+    "bbs.ui.forms.editors.model.constraints.title": "אילוצים",
     "bbs.ui.forms.editors.model.ik": "רשתות IK",
     "bbs.ui.forms.editors.model.ik.advanced": "מתקדם",
     "bbs.ui.forms.editors.model.ik.bones": "עצמות",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "מכפיל מהירות גלגל לכל עצם.",
     "bbs.ui.models.look_at.wheel_tooltip": "מתייחס לעצם שנבחרה כגלגל ומסובב אותה לפי מהירות התנועה.",
     "bbs.ui.models.on_cpu": "רינדור במעבד",
+    "bbs.ui.models.pick_sneaking_pose": "בחר תנוחת התגנבות...",
     "bbs.ui.models.pose_group": "קבוצת תנוחות",
     "bbs.ui.models.preview_walking": "תצוגה מקדימה של הליכה",
     "bbs.ui.models.procedural": "הנפשה פרוצדורלית",
     "bbs.ui.models.procedural_leg_nudge": "מרווח מיקרו בין הרגליים",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "שומר על הסיבוב הקטן (0.005) שהמשחק המקורי נותן לרגליים של שחקן עומד ושנראה כרגליים מעט מרוחקות. דורש הנפשה פרוצדורלית.",
+    "bbs.ui.models.sneaking_pose": "תנוחת התגנבות",
     "bbs.ui.morphing.demorph": "דמורף",
     "bbs.ui.morphing.from_mob": "צור טופס מאספסוף שאתה מסתכל עליו כעת",
     "bbs.ui.morphing.morph": "מורף",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "שטח",
     "studio.ui.utility.reload_textures": "טקסטורות",
     "studio.ui.utility.resize": "שנה את גודל החלון",
-    "studio.ui.utility.title": "לוח שירות",
-    "bbs.ui.models.pick_sneaking_pose": "בחר תנוחת התגנבות...",
-    "bbs.ui.models.sneaking_pose": "תנוחת התגנבות"
+    "studio.ui.utility.title": "לוח שירות"
 }

@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Doboz",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Ellipszoid",
     "bbs.ui.forms.editors.model.colors": "Színek",
+    "bbs.ui.forms.editors.model.constraints.reset": "Visszaállítás",
+    "bbs.ui.forms.editors.model.constraints.title": "Korlátozások",
     "bbs.ui.forms.editors.model.ik": "IK láncok",
     "bbs.ui.forms.editors.model.ik.advanced": "Haladó",
     "bbs.ui.forms.editors.model.ik.bones": "Csontok",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Csontonkénti keréksebesség-szorzó.",
     "bbs.ui.models.look_at.wheel_tooltip": "A kiválasztott csontot kerékként kezeli és mozgási sebességgel forgatja.",
     "bbs.ui.models.on_cpu": "Renderelés a processzoron",
+    "bbs.ui.models.pick_sneaking_pose": "Válassz egy sunyi pózt...",
     "bbs.ui.models.pose_group": "Pózcsoport",
     "bbs.ui.models.preview_walking": "Séta előnézete",
     "bbs.ui.models.procedural": "Procedurális animáció",
     "bbs.ui.models.procedural_leg_nudge": "Lábak mikro-széttartása",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Megtartja azt a kis elfordulást (0,005), amelyet a vanilla az álló játékos lábainak ad, és amely kissé széttartó lábként látszik. Procedurális animációt igényel.",
+    "bbs.ui.models.sneaking_pose": "Lopakodó póz",
     "bbs.ui.morphing.demorph": "Demorf",
     "bbs.ui.morphing.from_mob": "Készíts formát abból a mobból, amire éppen nézel",
     "bbs.ui.morphing.morph": "Morph",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Terep",
     "studio.ui.utility.reload_textures": "Textúrák",
     "studio.ui.utility.resize": "Az ablak méretének módosítása",
-    "studio.ui.utility.title": "Hasznos panel",
-    "bbs.ui.models.pick_sneaking_pose": "Válassz egy sunyi pózt...",
-    "bbs.ui.models.sneaking_pose": "Lopakodó póz"
+    "studio.ui.utility.title": "Hasznos panel"
 }

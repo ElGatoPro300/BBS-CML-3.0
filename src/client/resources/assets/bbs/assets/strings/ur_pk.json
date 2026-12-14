@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "ڈبہ",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "بیضوی جسم",
     "bbs.ui.forms.editors.model.colors": "رنگ",
+    "bbs.ui.forms.editors.model.constraints.reset": "ری سیٹ",
+    "bbs.ui.forms.editors.model.constraints.title": "محدودیات",
     "bbs.ui.forms.editors.model.ik": "IK زنجیریں",
     "bbs.ui.forms.editors.model.ik.advanced": "اعلی درجے کی",
     "bbs.ui.forms.editors.model.ik.bones": "ہڈیاں",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "فی بون وہیل سپیڈ ضرب۔",
     "bbs.ui.models.look_at.wheel_tooltip": "منتخب ہڈی کو وہیل کی طرح سمجھتا ہے اور حرکت کی رفتار کا استعمال کرتے ہوئے اسے گھماتا ہے۔",
     "bbs.ui.models.on_cpu": "مرکزی پروسیسر سے منظر بنائیں",
+    "bbs.ui.models.pick_sneaking_pose": "ایک چپکے سے پوز چنیں...",
     "bbs.ui.models.pose_group": "اندازوں کا گروپ",
     "bbs.ui.models.preview_walking": "چلنے کا پیش منظر",
     "bbs.ui.models.procedural": "ضابطہ جاتی حرکت نگاری",
     "bbs.ui.models.procedural_leg_nudge": "ٹانگوں کی ہلکی علیحدگی",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "وہ چھوٹی گردش (0.005) برقرار رکھتا ہے جو وینیلا کھڑے کھلاڑی کی ٹانگوں کو دیتا ہے اور جو ٹانگوں کے ہلکے سے الگ نظر آنے کی صورت میں دکھائی دیتی ہے۔ ضابطہ جاتی حرکت نگاری درکار ہے۔",
+    "bbs.ui.models.sneaking_pose": "چھپنے کا پوز",
     "bbs.ui.morphing.demorph": "ڈی مورف",
     "bbs.ui.morphing.from_mob": "جس موب کو آپ دیکھ رہے ہیں اُس سے فارم بنائیں",
     "bbs.ui.morphing.morph": "مورف",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "ٹیرین",
     "studio.ui.utility.reload_textures": "ٹیکسچرز",
     "studio.ui.utility.resize": "ونڈو کا سائز تبدیل کریں",
-    "studio.ui.utility.title": "یوٹیلٹی پینل",
-    "bbs.ui.models.pick_sneaking_pose": "ایک چپکے سے پوز چنیں...",
-    "bbs.ui.models.sneaking_pose": "چھپنے کا پوز"
+    "studio.ui.utility.title": "یوٹیلٹی پینل"
 }

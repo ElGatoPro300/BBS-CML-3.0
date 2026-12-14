@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Qutu",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Ellipsoid",
     "bbs.ui.forms.editors.model.colors": "Rənglər",
+    "bbs.ui.forms.editors.model.constraints.reset": "Sıfırla",
+    "bbs.ui.forms.editors.model.constraints.title": "Məhdudiyyətlər",
     "bbs.ui.forms.editors.model.ik": "IK Zəncirləri",
     "bbs.ui.forms.editors.model.ik.advanced": "Qabaqcıl",
     "bbs.ui.forms.editors.model.ik.bones": "Sümüklər",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Hər sümük üçün təkər sürəti vuruğu.",
     "bbs.ui.models.look_at.wheel_tooltip": "Seçilmiş sümüyü təkər kimi qəbul edir və hərəkət sürətinə görə fırladır.",
     "bbs.ui.models.on_cpu": "Mərkəzi prosessorda görüntüləmə",
+    "bbs.ui.models.pick_sneaking_pose": "Gizlənmə pozası seçin...",
     "bbs.ui.models.pose_group": "Poza qrupu",
     "bbs.ui.models.preview_walking": "Yerişə önbaxış",
     "bbs.ui.models.procedural": "Prosedur animasiyası",
     "bbs.ui.models.procedural_leg_nudge": "Ayaqların mikro-aralığı",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Vanilla-nın ayaqda duran oyunçunun ayaqlarına verdiyi kiçik dönməni (0,005) saxlayır; bu, ayaqların bir az aralı görünməsinə səbəb olur. Prosedur animasiyası tələb edir.",
+    "bbs.ui.models.sneaking_pose": "Gizlənmə pozası",
     "bbs.ui.morphing.demorph": "Geri dönüş",
     "bbs.ui.morphing.from_mob": "Hal-hazırda baxdığınız bir mob-dan bir forma yarat",
     "bbs.ui.morphing.morph": "Morf",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Ərazi",
     "studio.ui.utility.reload_textures": "Teksturalar",
     "studio.ui.utility.resize": "Pəncərəni yenidən ölçüləndir",
-    "studio.ui.utility.title": "Köməkçi elementlər paneli",
-    "bbs.ui.models.pick_sneaking_pose": "Gizlənmə pozası seçin...",
-    "bbs.ui.models.sneaking_pose": "Gizlənmə pozası"
+    "studio.ui.utility.title": "Köməkçi elementlər paneli"
 }

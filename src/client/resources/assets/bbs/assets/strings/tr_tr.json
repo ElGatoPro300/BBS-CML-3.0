@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Kutu",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Elipsoit",
     "bbs.ui.forms.editors.model.colors": "Renkler",
+    "bbs.ui.forms.editors.model.constraints.reset": "Sıfırla",
+    "bbs.ui.forms.editors.model.constraints.title": "Sınırlamalar",
     "bbs.ui.forms.editors.model.ik": "IK Zincirleri",
     "bbs.ui.forms.editors.model.ik.advanced": "Gelişmiş",
     "bbs.ui.forms.editors.model.ik.bones": "Kemikler",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Kemik başına tekerlek hızı çarpanı.",
     "bbs.ui.models.look_at.wheel_tooltip": "Seçilen kemiği bir tekerlek gibi ele alır ve hareket hızını kullanarak döndürür.",
     "bbs.ui.models.on_cpu": "İşlemcide işle",
+    "bbs.ui.models.pick_sneaking_pose": "Sinsi bir poz seçin...",
     "bbs.ui.models.pose_group": "Poz grubu",
     "bbs.ui.models.preview_walking": "Yürüyüş önizlemesi",
     "bbs.ui.models.procedural": "Prosedürel animasyon",
     "bbs.ui.models.procedural_leg_nudge": "Bacaklarda mikro aralık",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Vanilla'nın ayakta duran bir oyuncunun bacaklarına verdiği küçük dönüşü (0,005) korur; bu, bacakların hafifçe aralık görünmesine yol açar. Prosedürel animasyon gerektirir.",
+    "bbs.ui.models.sneaking_pose": "Eğilme Pozu",
     "bbs.ui.morphing.demorph": "Geri dönüş",
     "bbs.ui.morphing.from_mob": "Şu anda bakmakta olduğun bir mob'dan bir form oluştur",
     "bbs.ui.morphing.morph": "Morf",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Arazi",
     "studio.ui.utility.reload_textures": "Dokular",
     "studio.ui.utility.resize": "Pencereyi yeniden boyutlandır",
-    "studio.ui.utility.title": "Yardımcı öğeler paneli",
-    "bbs.ui.models.pick_sneaking_pose": "Sinsi bir poz seçin...",
-    "bbs.ui.models.sneaking_pose": "Eğilme Pozu"
+    "studio.ui.utility.title": "Yardımcı öğeler paneli"
 }

@@ -2451,6 +2451,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Box",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Ellipsoid",
     "bbs.ui.forms.editors.model.colors": "Colors",
+    "bbs.ui.forms.editors.model.constraints.reset": "Reset",
+    "bbs.ui.forms.editors.model.constraints.title": "Constraints",
     "bbs.ui.forms.editors.model.ik": "IK Chains",
     "bbs.ui.forms.editors.model.ik.advanced": "Advanced",
     "bbs.ui.forms.editors.model.ik.bones": "Bones",
@@ -4312,11 +4314,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Per-bone wheel speed multiplier.",
     "bbs.ui.models.look_at.wheel_tooltip": "Treats the selected bone as a wheel and rotates it using movement speed.",
     "bbs.ui.models.on_cpu": "Render on CPU",
+    "bbs.ui.models.pick_sneaking_pose": "Pick a sneaking pose...",
     "bbs.ui.models.pose_group": "Pose group",
     "bbs.ui.models.preview_walking": "Preview walking",
     "bbs.ui.models.procedural": "Procedural animation",
     "bbs.ui.models.procedural_leg_nudge": "Leg micro-spread",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Keeps the tiny turn (0.005) that vanilla gives the legs of a standing player, which shows as the legs a little apart. It needs the procedural animation.",
+    "bbs.ui.models.sneaking_pose": "Sneaking pose",
     "bbs.ui.morphing.demorph": "Demorph",
     "bbs.ui.morphing.from_mob": "Create a form from a mob you're currently looking at",
     "bbs.ui.morphing.morph": "Morph",
@@ -5448,7 +5452,5 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "Resize window",
-    "studio.ui.utility.title": "Utility panel",
-    "bbs.ui.models.pick_sneaking_pose": "Pick a sneaking pose...",
-    "bbs.ui.models.sneaking_pose": "Sneaking pose"
+    "studio.ui.utility.title": "Utility panel"
 }

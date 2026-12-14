@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Boîte",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Ellipsoïde",
     "bbs.ui.forms.editors.model.colors": "Couleurs",
+    "bbs.ui.forms.editors.model.constraints.reset": "Réinitialiser",
+    "bbs.ui.forms.editors.model.constraints.title": "Constraintes",
     "bbs.ui.forms.editors.model.ik": "Chaînes IK",
     "bbs.ui.forms.editors.model.ik.advanced": "Avancé",
     "bbs.ui.forms.editors.model.ik.bones": "Os",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Multiplicateur de vitesse de roue par os.",
     "bbs.ui.models.look_at.wheel_tooltip": "Traite l'os sélectionné comme une roue et le fait tourner en utilisant la vitesse de déplacement.",
     "bbs.ui.models.on_cpu": "Rendu sur le processeur",
+    "bbs.ui.models.pick_sneaking_pose": "Choisissez une pose furtive...",
     "bbs.ui.models.pose_group": "Groupe de poses",
     "bbs.ui.models.preview_walking": "Aperçu de la marche",
     "bbs.ui.models.procedural": "Animation procédurale",
     "bbs.ui.models.procedural_leg_nudge": "Micro-écartement des jambes",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Conserve la minuscule rotation (0,005) que vanilla donne aux jambes d'un joueur debout et qui se voit comme des jambes légèrement écartées. Nécessite l'animation procédurale.",
+    "bbs.ui.models.sneaking_pose": "Pose furtive",
     "bbs.ui.morphing.demorph": "Se détransformer",
     "bbs.ui.morphing.from_mob": "Créer une forme à partir du mob que vous regardez actuellement",
     "bbs.ui.morphing.morph": "Transformation",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "Redimentionner la fenêtre",
-    "studio.ui.utility.title": "Panneau d'utilitée",
-    "bbs.ui.models.pick_sneaking_pose": "Choisissez une pose furtive...",
-    "bbs.ui.models.sneaking_pose": "Pose furtive"
+    "studio.ui.utility.title": "Panneau d'utilitée"
 }

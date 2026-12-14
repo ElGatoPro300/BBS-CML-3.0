@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "长方体",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "椭球体",
     "bbs.ui.forms.editors.model.colors": "颜色",
+    "bbs.ui.forms.editors.model.constraints.reset": "重置",
+    "bbs.ui.forms.editors.model.constraints.title": "约束",
     "bbs.ui.forms.editors.model.ik": "IK 链",
     "bbs.ui.forms.editors.model.ik.advanced": "高级",
     "bbs.ui.forms.editors.model.ik.bones": "骨骼",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "逐骨骼的车轮速度乘数。",
     "bbs.ui.models.look_at.wheel_tooltip": "将选定的骨骼视为车轮，并使用移动速度旋转它。",
     "bbs.ui.models.on_cpu": "使用 CPU 渲染",
+    "bbs.ui.models.pick_sneaking_pose": "选择潜行姿势...",
     "bbs.ui.models.pose_group": "姿势组",
     "bbs.ui.models.preview_walking": "预览行走",
     "bbs.ui.models.procedural": "程序化动画",
     "bbs.ui.models.procedural_leg_nudge": "腿部微分离",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "保留原版为站立玩家的腿部设置的微小旋转（0.005），表现为双腿略微分开。需要启用程序化动画。",
+    "bbs.ui.models.sneaking_pose": "潜行姿势",
     "bbs.ui.morphing.demorph": "取消伪装",
     "bbs.ui.morphing.from_mob": "从您所看向的生物创建形态",
     "bbs.ui.morphing.morph": "伪装",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "地形",
     "studio.ui.utility.reload_textures": "纹理",
     "studio.ui.utility.resize": "调整窗口大小",
-    "studio.ui.utility.title": "实用工具面板",
-    "bbs.ui.models.pick_sneaking_pose": "选择潜行姿势...",
-    "bbs.ui.models.sneaking_pose": "潜行姿势"
+    "studio.ui.utility.title": "实用工具面板"
 }

@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Hộp",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Ellipsoid",
     "bbs.ui.forms.editors.model.colors": "Màu sắc",
+    "bbs.ui.forms.editors.model.constraints.reset": "Đặt lại",
+    "bbs.ui.forms.editors.model.constraints.title": "Ràng buộc",
     "bbs.ui.forms.editors.model.ik": "Chuỗi IK",
     "bbs.ui.forms.editors.model.ik.advanced": "Nâng cao",
     "bbs.ui.forms.editors.model.ik.bones": "Xương",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Hệ số nhân tốc độ bánh xe trên mỗi xương.",
     "bbs.ui.models.look_at.wheel_tooltip": "Coi xương được chọn như một bánh xe và xoay nó bằng tốc độ di chuyển.",
     "bbs.ui.models.on_cpu": "Kết xuất bằng CPU",
+    "bbs.ui.models.pick_sneaking_pose": "Chọn tư thế lén lút...",
     "bbs.ui.models.pose_group": "Nhóm tư thế",
     "bbs.ui.models.preview_walking": "Xem trước bước đi",
     "bbs.ui.models.procedural": "Hoạt ảnh theo thủ tục",
     "bbs.ui.models.procedural_leg_nudge": "Độ dạng nhẹ của chân",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Giữ lại độ xoay nhỏ (0,005) mà vanilla áp cho chân của người chơi đang đứng, trông như hai chân hơi dạng ra. Cần hoạt ảnh theo thủ tục.",
+    "bbs.ui.models.sneaking_pose": "Tư thế lén lút (Sneaking)",
     "bbs.ui.morphing.demorph": "Gỡ biến đổi",
     "bbs.ui.morphing.from_mob": "Tạo form từ mob bạn đang nhìn",
     "bbs.ui.morphing.morph": "Biến hình",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Địa hình",
     "studio.ui.utility.reload_textures": "texture",
     "studio.ui.utility.resize": "Thay đổi kích thước cửa sổ",
-    "studio.ui.utility.title": "Bảng tiện ích",
-    "bbs.ui.models.pick_sneaking_pose": "Chọn tư thế lén lút...",
-    "bbs.ui.models.sneaking_pose": "Tư thế lén lút (Sneaking)"
+    "studio.ui.utility.title": "Bảng tiện ích"
 }

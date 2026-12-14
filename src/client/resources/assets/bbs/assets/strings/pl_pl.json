@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Prostopadłościan",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Elipsoida",
     "bbs.ui.forms.editors.model.colors": "Kolory",
+    "bbs.ui.forms.editors.model.constraints.reset": "Resetuj",
+    "bbs.ui.forms.editors.model.constraints.title": "Ograniczniki",
     "bbs.ui.forms.editors.model.ik": "Łańcuchy IK",
     "bbs.ui.forms.editors.model.ik.advanced": "Zaawansowane",
     "bbs.ui.forms.editors.model.ik.bones": "Kości",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Mnożnik prędkości koła na kość.",
     "bbs.ui.models.look_at.wheel_tooltip": "Traktuje wybraną kość jak koło i obraca ją wykorzystując prędkość ruchu.",
     "bbs.ui.models.on_cpu": "Renderowanie na procesorze",
+    "bbs.ui.models.pick_sneaking_pose": "Wybierz skradającą się pozę...",
     "bbs.ui.models.pose_group": "Grupa póz",
     "bbs.ui.models.preview_walking": "Podgląd chodzenia",
     "bbs.ui.models.procedural": "Animacja proceduralna",
     "bbs.ui.models.procedural_leg_nudge": "Mikro-rozstaw nóg",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Zachowuje niewielki obrót (0,005), który vanilla nadaje nogom stojącego gracza i który wygląda jak lekko rozstawione nogi. Wymaga animacji proceduralnej.",
+    "bbs.ui.models.sneaking_pose": "Poza skradania",
     "bbs.ui.morphing.demorph": "Demorfacja",
     "bbs.ui.morphing.from_mob": "Stwórz formę z moba na którego się patrzysz",
     "bbs.ui.morphing.morph": "Morf",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Teren",
     "studio.ui.utility.reload_textures": "Tekstury",
     "studio.ui.utility.resize": "Zmiana rozmiaru okna",
-    "studio.ui.utility.title": "Panel użytkowy",
-    "bbs.ui.models.pick_sneaking_pose": "Wybierz skradającą się pozę...",
-    "bbs.ui.models.sneaking_pose": "Poza skradania"
+    "studio.ui.utility.title": "Panel użytkowy"
 }

@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Quader",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Ellipsoid",
     "bbs.ui.forms.editors.model.colors": "Farben",
+    "bbs.ui.forms.editors.model.constraints.reset": "Zurücksetzen",
+    "bbs.ui.forms.editors.model.constraints.title": "Einschränkungen",
     "bbs.ui.forms.editors.model.ik": "IK-Ketten",
     "bbs.ui.forms.editors.model.ik.advanced": "Erweitert",
     "bbs.ui.forms.editors.model.ik.bones": "Knochen",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Geschwindigkeitsmultiplikator pro Knochenrad.",
     "bbs.ui.models.look_at.wheel_tooltip": "Behandelt den ausgewählten Knochen als Rad und dreht es mit der Bewegungsgeschwindigkeit.",
     "bbs.ui.models.on_cpu": "Auf der CPU rendern",
+    "bbs.ui.models.pick_sneaking_pose": "Wähle eine heimliche Pose ...",
     "bbs.ui.models.pose_group": "Posengruppe",
     "bbs.ui.models.preview_walking": "Gehen als Vorschau",
     "bbs.ui.models.procedural": "Prozedurale Animation",
     "bbs.ui.models.procedural_leg_nudge": "Mikro-Beinspreizung",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Behält die winzige Drehung (0,005) bei, die Vanilla den Beinen eines stehenden Spielers gibt und die als leicht auseinanderstehende Beine sichtbar ist. Erfordert die prozedurale Animation.",
+    "bbs.ui.models.sneaking_pose": "Schleich-Pose",
     "bbs.ui.morphing.demorph": "Entmorphen",
     "bbs.ui.morphing.from_mob": "Erstelle eine Form aus dem Mob das du gerade ansiehst",
     "bbs.ui.morphing.morph": "Morph",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Texturen",
     "studio.ui.utility.resize": "Fenstergröße ändern",
-    "studio.ui.utility.title": "Funktions Panel",
-    "bbs.ui.models.pick_sneaking_pose": "Wähle eine heimliche Pose ...",
-    "bbs.ui.models.sneaking_pose": "Schleich-Pose"
+    "studio.ui.utility.title": "Funktions Panel"
 }

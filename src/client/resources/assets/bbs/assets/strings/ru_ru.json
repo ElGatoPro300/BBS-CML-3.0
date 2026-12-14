@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Параллелепипед",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Эллипсоид",
     "bbs.ui.forms.editors.model.colors": "Цвета",
+    "bbs.ui.forms.editors.model.constraints.reset": "Сбросить",
+    "bbs.ui.forms.editors.model.constraints.title": "Ограничители",
     "bbs.ui.forms.editors.model.ik": "Цепочки IK",
     "bbs.ui.forms.editors.model.ik.advanced": "Дополнительно",
     "bbs.ui.forms.editors.model.ik.bones": "Кости",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Множитель скорости колеса для кости.",
     "bbs.ui.models.look_at.wheel_tooltip": "Считает выбранную кость колесом и вращает её в зависимости от скорости движения.",
     "bbs.ui.models.on_cpu": "Отрисовка на процессоре",
+    "bbs.ui.models.pick_sneaking_pose": "Выбрать позу крадущегося...",
     "bbs.ui.models.pose_group": "Группа поз",
     "bbs.ui.models.preview_walking": "Предпросмотр ходьбы",
     "bbs.ui.models.procedural": "Процедурная анимация",
     "bbs.ui.models.procedural_leg_nudge": "Микро-расставление ног",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Сохраняет небольшой поворот (0,005), который ванильная игра задаёт ногам стоящего игрока и который выглядит как слегка расставленные ноги. Требует процедурной анимации.",
+    "bbs.ui.models.sneaking_pose": "Поза кракрадывания",
     "bbs.ui.morphing.demorph": "Разморфиться",
     "bbs.ui.morphing.from_mob": "Создать форму из моба на которого Вы смотрите",
     "bbs.ui.morphing.morph": "Морф",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Ландшафт",
     "studio.ui.utility.reload_textures": "Текстуры",
     "studio.ui.utility.resize": "Изменить размер окна",
-    "studio.ui.utility.title": "Панель утилит",
-    "bbs.ui.models.pick_sneaking_pose": "Выбрать позу крадущегося...",
-    "bbs.ui.models.sneaking_pose": "Поза кракрадывания"
+    "studio.ui.utility.title": "Панель утилит"
 }

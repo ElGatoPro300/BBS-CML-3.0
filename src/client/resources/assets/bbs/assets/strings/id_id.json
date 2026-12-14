@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Kotak",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "Elipsoid",
     "bbs.ui.forms.editors.model.colors": "Warna",
+    "bbs.ui.forms.editors.model.constraints.reset": "Atur ulang",
+    "bbs.ui.forms.editors.model.constraints.title": "Kendala",
     "bbs.ui.forms.editors.model.ik": "Rantai IK",
     "bbs.ui.forms.editors.model.ik.advanced": "Lanjutan",
     "bbs.ui.forms.editors.model.ik.bones": "Tulang",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "Pengganda kecepatan roda per tulang.",
     "bbs.ui.models.look_at.wheel_tooltip": "Perlakukan tulang yang dipilih sebagai roda dan putar menggunakan kecepatan gerakan.",
     "bbs.ui.models.on_cpu": "Render dengan CPU",
+    "bbs.ui.models.pick_sneaking_pose": "Pilih pose menyelinap...",
     "bbs.ui.models.pose_group": "Grup pose",
     "bbs.ui.models.preview_walking": "Pratinjau berjalan",
     "bbs.ui.models.procedural": "Animasi prosedural",
     "bbs.ui.models.procedural_leg_nudge": "Mikro-jarak kaki",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "Mempertahankan putaran kecil (0,005) yang diberikan vanilla pada kaki pemain yang berdiri dan tampak seperti kaki sedikit terbuka. Memerlukan animasi prosedural.",
+    "bbs.ui.models.sneaking_pose": "Pose Mengendap",
     "bbs.ui.morphing.demorph": "Demorph",
     "bbs.ui.morphing.from_mob": "Create a form from a mob you're currently looking at",
     "bbs.ui.morphing.morph": "Morf",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "Medan",
     "studio.ui.utility.reload_textures": "Tekstur",
     "studio.ui.utility.resize": "Ubah ukuran jendela",
-    "studio.ui.utility.title": "Panel utilitas",
-    "bbs.ui.models.pick_sneaking_pose": "Pilih pose menyelinap...",
-    "bbs.ui.models.sneaking_pose": "Pose Mengendap"
+    "studio.ui.utility.title": "Panel utilitas"
 }

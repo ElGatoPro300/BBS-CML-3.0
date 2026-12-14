@@ -2432,6 +2432,8 @@
     "bbs.ui.forms.editors.model.color_effects.mask.box": "جعبه",
     "bbs.ui.forms.editors.model.color_effects.mask.ellipsoid": "بیضوی",
     "bbs.ui.forms.editors.model.colors": "رنگ ها",
+    "bbs.ui.forms.editors.model.constraints.reset": "بازنشانی",
+    "bbs.ui.forms.editors.model.constraints.title": "محدودیت‌ها",
     "bbs.ui.forms.editors.model.ik": "زنجیر آی کی",
     "bbs.ui.forms.editors.model.ik.advanced": "پیشرفته",
     "bbs.ui.forms.editors.model.ik.bones": "استخوان ها",
@@ -4286,11 +4288,13 @@
     "bbs.ui.models.look_at.wheel_speed_tooltip": "ضریب سرعت چرخ برای هر استخوان.",
     "bbs.ui.models.look_at.wheel_tooltip": "با استخوان انتخاب شده به عنوان چرخ برخورد می‌کند و آن را با استفاده از سرعت حرکت می‌چرخاند.",
     "bbs.ui.models.on_cpu": "رندر با پردازندهٔ مرکزی",
+    "bbs.ui.models.pick_sneaking_pose": "انتخاب حالت خم شدن...",
     "bbs.ui.models.pose_group": "گروه ژست‌ها",
     "bbs.ui.models.preview_walking": "پیش‌نمایش راه رفتن",
     "bbs.ui.models.procedural": "پویانمایی رویه‌ای",
     "bbs.ui.models.procedural_leg_nudge": "باز شدن اندک پاها",
     "bbs.ui.models.procedural_leg_nudge_tooltip": "چرخش کوچک (۰٫۰۰۵) را که نسخه وانیلی به پاهای بازیکنِ ایستاده می‌دهد و مثل پاهای کمی باز دیده می‌شود نگه می‌دارد. به پویانمایی رویه‌ای نیاز دارد.",
+    "bbs.ui.models.sneaking_pose": "حالت خم شدن",
     "bbs.ui.morphing.demorph": "خروج از حالت مورف",
     "bbs.ui.morphing.from_mob": "ایجاد یک فرم از مابی که در حال حاضر به آن نگاه می‌کنید",
     "bbs.ui.morphing.morph": "تغییر شکل",
@@ -5422,7 +5426,5 @@
     "studio.ui.utility.reload_terrain": "زمین",
     "studio.ui.utility.reload_textures": "پوسته‌ها",
     "studio.ui.utility.resize": "تغییر اندازه پنجره",
-    "studio.ui.utility.title": "پنل ابزار",
-    "bbs.ui.models.pick_sneaking_pose": "انتخاب حالت خم شدن...",
-    "bbs.ui.models.sneaking_pose": "حالت خم شدن"
+    "studio.ui.utility.title": "پنل ابزار"
 }
