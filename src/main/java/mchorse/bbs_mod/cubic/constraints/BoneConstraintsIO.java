@@ -30,9 +30,9 @@ public final class BoneConstraintsIO
         {
             for (BaseValue value : bones.getAll())
             {
-                if (value instanceof FormBone bone && bone.constraints.get().isActive())
+                if (value instanceof FormBone bone && bone.constraints.getOriginalValue().isActive())
                 {
-                    BoneConstraint neutral = bone.constraints.get().copy();
+                    BoneConstraint neutral = bone.constraints.getOriginalValue().copy();
 
                     neutral.identity();
                     bone.constraints.set(neutral);
@@ -92,7 +92,7 @@ public final class BoneConstraintsIO
                 continue;
             }
 
-            BoneConstraint c = bone.constraints.get();
+            BoneConstraint c = bone.constraints.getOriginalValue();
 
             if (!c.isActive())
             {

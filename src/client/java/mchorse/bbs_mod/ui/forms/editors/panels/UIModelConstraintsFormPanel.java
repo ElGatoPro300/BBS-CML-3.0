@@ -126,7 +126,7 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
 
             if (bone != null)
             {
-                return bone.constraints.get();
+                return bone.constraints.getOriginalValue();
             }
         }
 
@@ -142,7 +142,7 @@ public class UIModelConstraintsFormPanel extends UIBoneListFormPanel
         }
 
         FormBone bone = this.form.bones.getOrCreate(this.selectedBone);
-        BoneConstraint constraint = bone.constraints.get().copy();
+        BoneConstraint constraint = bone.constraints.getOriginalValue().copy();
 
         edit.accept(constraint);
         bone.constraints.set(constraint);

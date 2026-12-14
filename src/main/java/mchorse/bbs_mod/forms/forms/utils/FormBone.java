@@ -119,7 +119,7 @@ public class FormBone extends ValueGroup
             && !this.ikClassic.get()
             && this.ik.get().isDefault()
             && this.joint.get().isFree()
-            && this.constraints.get().isDefault()
+            && this.constraints.getOriginalValue().isDefault()
             && !this.hasPhysicsChain()
             && this.physicsTargetBone.get().isEmpty()
             && this.physicsIterations.get() == 4
