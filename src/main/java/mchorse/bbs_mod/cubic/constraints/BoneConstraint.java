@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.cubic.constraints;
 
-import mchorse.bbs_mod.data.IMapSerializable;
+import mchorse.bbs_mod.cubic.chains.ChainControl;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.utils.interps.AutoBezier;
 import mchorse.bbs_mod.utils.interps.IInterp;
 
 /**
@@ -10,7 +11,7 @@ import mchorse.bbs_mod.utils.interps.IInterp;
  * animatable mirror is ever needed). The limits interpolate; the switches step. An
  * all-default instance is neutral: the bone clamps nothing, as if the value didn't exist.
  */
-public class BoneConstraint implements IMapSerializable
+public class BoneConstraint extends ChainControl<BoneConstraint>
 {
     public static final float DEFAULT_MIN = -180F;
     public static final float DEFAULT_MAX = 180F;
@@ -36,6 +37,7 @@ public class BoneConstraint implements IMapSerializable
         return this.limitX || this.limitY || this.limitZ;
     }
 
+    @Override
     public void identity()
     {
         this.limitX = false;
@@ -49,6 +51,7 @@ public class BoneConstraint implements IMapSerializable
         this.maxZ = DEFAULT_MAX;
     }
 
+    @Override
     public void lerp(BoneConstraint preA, BoneConstraint a, BoneConstraint b, BoneConstraint postB, IInterp interp, float x)
     {
         this.minX = (float) interp.interpolate(IInterp.context.set(preA.minX, a.minX, b.minX, postB.minX, x));
@@ -62,6 +65,21 @@ public class BoneConstraint implements IMapSerializable
         this.limitZ = a.limitZ;
     }
 
+    @Override
+    public void autoLerp(BoneConstraint preA, BoneConstraint a, BoneConstraint b, BoneConstraint postB, float pt, float at, float bt, float qt, boolean clamped, float x)
+    {
+        this.minX = (float) AutoBezier.get(preA.minX, a.minX, b.minX, postB.minX, pt, at, bt, qt, clamped, x);
+        this.minY = (float) AutoBezier.get(preA.minY, a.minY, b.minY, postB.minY, pt, at, bt, qt, clamped, x);
+        this.minZ = (float) AutoBezier.get(preA.minZ, a.minZ, b.minZ, postB.minZ, pt, at, bt, qt, clamped, x);
+        this.maxX = (float) AutoBezier.get(preA.maxX, a.maxX, b.maxX, postB.maxX, pt, at, bt, qt, clamped, x);
+        this.maxY = (float) AutoBezier.get(preA.maxY, a.maxY, b.maxY, postB.maxY, pt, at, bt, qt, clamped, x);
+        this.maxZ = (float) AutoBezier.get(preA.maxZ, a.maxZ, b.maxZ, postB.maxZ, pt, at, bt, qt, clamped, x);
+        this.limitX = a.limitX;
+        this.limitY = a.limitY;
+        this.limitZ = a.limitZ;
+    }
+
+    @Override
     public BoneConstraint copy()
     {
         BoneConstraint constraint = new BoneConstraint();
@@ -71,6 +89,7 @@ public class BoneConstraint implements IMapSerializable
         return constraint;
     }
 
+    @Override
     public void copy(BoneConstraint other)
     {
         this.limitX = other.limitX;
@@ -84,6 +103,7 @@ public class BoneConstraint implements IMapSerializable
         this.maxZ = other.maxZ;
     }
 
+    @Override
     public boolean isDefault()
     {
         return this.equals(DEFAULT);

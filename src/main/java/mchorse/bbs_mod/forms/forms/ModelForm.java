@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.forms;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
+import mchorse.bbs_mod.cubic.constraints.BoneConstraints;
 import mchorse.bbs_mod.cubic.ik.IKControls;
 import mchorse.bbs_mod.cubic.physics.PhysicsControls;
 import mchorse.bbs_mod.cubic.physics.WindControl;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.forms.values.ValueActionsConfig;
 import mchorse.bbs_mod.forms.values.ValueShapeKeys;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueBoneConstraints;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueIKControls;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -50,6 +52,7 @@ public class ModelForm extends Form implements IPosedForm
     public final ValueBones bones = new ValueBones("bones");
     public final ValueIKControls ik = new ValueIKControls("ik", new IKControls());
     public final ValuePhysicsControls physics = new ValuePhysicsControls("physics", new PhysicsControls());
+    public final ValueBoneConstraints constraints = new ValueBoneConstraints("constraints", new BoneConstraints());
     public final ValueWindControl wind = new ValueWindControl("wind", new WindControl());
 
     public final List<ValuePose> additionalOverlays = new ArrayList<>();
@@ -92,6 +95,7 @@ public class ModelForm extends Form implements IPosedForm
         this.add(this.ik);
         this.add(this.physics);
         this.add(this.wind);
+        this.add(this.constraints);
     }
 
     @Override

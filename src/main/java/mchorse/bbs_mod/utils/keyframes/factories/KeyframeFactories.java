@@ -31,6 +31,7 @@ public class KeyframeFactories
     public static final FloatKeyframeFactory FLOAT = new FloatKeyframeFactory();
     public static final DoubleKeyframeFactory DOUBLE = new DoubleKeyframeFactory();
     public static final BoneConstraintKeyframeFactory BONE_CONSTRAINT = new BoneConstraintKeyframeFactory();
+    public static final BoneConstraintsKeyframeFactory BONE_CONSTRAINTS = new BoneConstraintsKeyframeFactory();
     public static final IntegerKeyframeFactory INTEGER = new IntegerKeyframeFactory();
     public static final LongKeyframeFactory LONG = new LongKeyframeFactory();
     public static final LinkKeyframeFactory LINK = new LinkKeyframeFactory();
@@ -138,6 +139,7 @@ public class KeyframeFactories
         FACTORIES.put("ik", IK);
         FACTORIES.put("physics", PHYSICS);
         FACTORIES.put("bone_constraint", BONE_CONSTRAINT);
+        FACTORIES.put("bone_constraints", BONE_CONSTRAINTS);
         FACTORIES.put("wind", WIND);
         FACTORIES.put("framebuffer_resolution", FRAMEBUFFER_RESOLUTION);
         FACTORIES.put("framebuffer_view_extent", FRAMEBUFFER_VIEW_EXTENT);
