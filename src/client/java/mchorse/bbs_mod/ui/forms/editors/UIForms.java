@@ -4,10 +4,13 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.BodyPartManager;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.utils.StringUtils;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -21,6 +24,7 @@ public class UIForms extends UIList<UIForms.FormEntry>
     {
         super(callback);
 
+        this.multi();
         this.sorting();
         this.scroll.cancelScrolling();
     }
@@ -92,6 +96,13 @@ public class UIForms extends UIList<UIForms.FormEntry>
             return;
         }
 
+        if (this.current.size() > 1 && this.current.contains(from))
+        {
+            this.handleMultiSwap(to);
+
+            return;
+        }
+
         FormEntry fromEntry = this.list.get(from);
         FormEntry toEntry = this.list.get(to);
 
@@ -138,6 +149,127 @@ public class UIForms extends UIList<UIForms.FormEntry>
         if (this.reorderCallback != null)
         {
             this.reorderCallback.run();
+        }
+    }
+
+    /** Moves the selected parts that share the parent of the target to the place of the target, keeping their order, and selects them again */
+    private void handleMultiSwap(int to)
+    {
+        FormEntry toEntry = this.list.get(to);
+
+        if (toEntry.part == null)
+        {
+            return;
+        }
+
+        BodyPartManager manager = toEntry.part.getManager();
+        List<Integer> indices = new ArrayList<>(this.current);
+        List<BodyPart> moving = new ArrayList<>();
+
+        Collections.sort(indices);
+
+        for (int index : indices)
+        {
+            if (this.exists(index))
+            {
+                FormEntry entry = this.list.get(index);
+
+                if (entry.part != null && entry.part.getManager() == manager)
+                {
+                    moving.add(entry.part);
+                }
+            }
+        }
+
+        int targetIndex = manager.getAllTyped().indexOf(toEntry.part);
+
+        if (moving.isEmpty() || targetIndex < 0)
+        {
+            return;
+        }
+
+        for (BodyPart part : moving)
+        {
+            if (manager.getAllTyped().indexOf(part) < targetIndex)
+            {
+                targetIndex -= 1;
+            }
+        }
+
+        for (BodyPart part : moving)
+        {
+            manager.moveBodyPart(part, targetIndex);
+
+            targetIndex += 1;
+        }
+
+        if (this.rootForm != null)
+        {
+            this.setForm(this.rootForm);
+        }
+
+        this.current.clear();
+
+        for (int i = 0; i < this.list.size(); i++)
+        {
+            if (moving.contains(this.list.get(i).part))
+            {
+                this.addIndex(i);
+            }
+        }
+
+        if (this.reorderCallback != null)
+        {
+            this.reorderCallback.run();
+        }
+    }
+
+    /** Only body parts can be picked up: the root form stays where it is */
+    @Override
+    protected boolean canStartDrag()
+    {
+        if (this.current.isEmpty())
+        {
+            return false;
+        }
+
+        for (int index : this.current)
+        {
+            if (!this.exists(index) || this.list.get(index).part == null)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** Shift selects the range of body parts: the root form is left out of it */
+    @Override
+    protected void applySelectionOnClick(int index)
+    {
+        if (!this.multi || !Window.isShiftPressed() || !this.isSelected())
+        {
+            super.applySelectionOnClick(index);
+
+            return;
+        }
+
+        int first = this.current.get(0);
+
+        this.current.clear();
+
+        for (int i = Math.min(first, index); i <= Math.max(first, index); i++)
+        {
+            if (this.list.get(i).part != null)
+            {
+                this.addIndex(i);
+            }
+        }
+
+        if (this.current.isEmpty())
+        {
+            this.setIndex(index);
         }
     }
 
