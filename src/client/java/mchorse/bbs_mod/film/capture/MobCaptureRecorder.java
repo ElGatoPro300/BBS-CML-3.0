@@ -942,6 +942,12 @@ public final class MobCaptureRecorder
     {
         if (channel.isEmpty() ? !stack.isEmpty() : !ItemStack.areEqual(channel.interpolate(tick), stack))
         {
+            /* The first keyframe is held from the start of the film: a mob that picks something up later must not have it in hand before */
+            if (channel.isEmpty() && tick > 0)
+            {
+                channel.insert(tick - 1, ItemStack.EMPTY.copy());
+            }
+
             channel.insert(tick, stack.copy());
         }
     }
