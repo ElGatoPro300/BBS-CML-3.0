@@ -42,6 +42,18 @@ public interface OpenAssetSource
     /** Whether entries here may be renamed, copied or deleted from this window. */
     boolean canManage();
 
+    /** Whether this entry may be renamed or removed: a source can allow most of its entries and refuse some. */
+    default boolean canChange(DataPath path)
+    {
+        return true;
+    }
+
+    /** Whether the entries of this source can be copied. */
+    default boolean canDuplicate()
+    {
+        return true;
+    }
+
     void rename(DataPath path, String to, Runnable done);
 
     /** Only ever called for a file: a folder has no single thing to copy. */

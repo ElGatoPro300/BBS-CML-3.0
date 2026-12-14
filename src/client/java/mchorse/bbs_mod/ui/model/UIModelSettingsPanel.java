@@ -34,6 +34,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /** Configuration editor; widgets, preview rendering and docking have independent collaborators. */
 public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettings> implements DashboardWindowActions, IModelSettingsHost
@@ -129,6 +130,94 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         this.keys().register(Keys.DOCK_MAXIMIZE, this.dock::toggleMaximizeUnderCursor);
         this.keys().register(Keys.DOCK_UNDO_LAYOUT, this.dock::undoLayout);
         this.fill(null);
+    }
+
+    @Override
+    public void onDataRenamed(String from, String to)
+    {
+        super.onDataRenamed(from, to);
+        this.moveCaches(from, to);
+    }
+
+    @Override
+    public void onDataFolderRenamed(String fromPath, String name)
+    {
+        super.onDataFolderRenamed(fromPath, name);
+
+        int slash = fromPath.lastIndexOf('/');
+        String target = name.contains("/") ? name : (slash >= 0 ? fromPath.substring(0, slash + 1) : "") + name;
+
+        for (String id : new HashSet<>(this.documents.keySet()))
+        {
+            if (id.startsWith(fromPath + "/"))
+            {
+                this.moveCaches(id, target + id.substring(fromPath.length()));
+            }
+        }
+    }
+
+    @Override
+    public void onDataRemoved(String id)
+    {
+        super.onDataRemoved(id);
+        this.dropCaches(id, false);
+    }
+
+    @Override
+    public void onDataFolderRemoved(String path)
+    {
+        super.onDataFolderRemoved(path);
+        this.dropCaches(path, true);
+    }
+
+    /** What is kept of a model by its id follows the model to its new id. */
+    private void moveCaches(String from, String to)
+    {
+        ModelSettings document = this.documents.remove(from);
+        ModelSettingsHistory history = this.histories.remove(from);
+        MapType state = this.saved.remove(from);
+        MapType disk = this.onDisk.remove(from);
+        boolean rebind = this.geometryMode && this.data != null && to.equals(this.data.getId());
+
+        if (document != null)
+        {
+            document.setId(to);
+            this.documents.put(to, document);
+        }
+
+        if (history != null)
+        {
+            this.histories.put(to, history);
+        }
+
+        if (state != null)
+        {
+            this.saved.put(to, state);
+        }
+
+        if (disk != null)
+        {
+            this.onDisk.put(to, disk);
+        }
+
+        /* The geometry file of the session is where it was, so the open one is read again from where it is now */
+        this.geometry.forget(from, false);
+
+        if (rebind)
+        {
+            this.geometry.bind(to);
+        }
+    }
+
+    private void dropCaches(String path, boolean folder)
+    {
+        Predicate<String> gone = id -> folder ? id.startsWith(path + "/") : id.equals(path);
+
+        this.documents.keySet().removeIf(gone);
+        this.histories.keySet().removeIf(gone);
+        this.saved.keySet().removeIf(gone);
+        this.onDisk.keySet().removeIf(gone);
+        this.geometry.forget(path, folder);
     }
 
     void setGeometryMode(boolean enabled)
@@ -274,9 +363,22 @@ public final class UIModelSettingsPanel extends UIDataDashboardPanel<ModelSettin
         }
     }
 
+    /** A model made from the home arrives without going through {@code requestData}, so what is kept of an open model is started here. */
+    private void adopt(ModelSettings settings)
+    {
+        if (settings != null && !this.documents.containsKey(settings.getId()))
+        {
+            this.documents.put(settings.getId(), settings);
+            this.histories.put(settings.getId(), new ModelSettingsHistory());
+            this.saved.put(settings.getId(), settings.toData().asMap());
+            this.onDisk.put(settings.getId(), BBSModClient.getModels().readOwnConfig(settings.getId()));
+        }
+    }
+
     @Override
     protected void fillData(ModelSettings settings)
     {
+        this.adopt(settings);
         this.recheck = true;
         this.geometryEdited = false;
         this.geometry.viewport.stop();

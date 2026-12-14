@@ -78,6 +78,17 @@ final class UIModelGeometryEditor
         this.search.placeholder(UIKeys.GENERAL_SEARCH).h(20);
     }
 
+    /** Lets go of the geometry sessions of a model, or of every model in a folder, that moved or went away. */
+    void forget(String path, boolean folder)
+    {
+        this.sessions.keySet().removeIf(id -> folder ? id.startsWith(path + "/") : id.equals(path));
+
+        if (this.session != null && !this.sessions.containsValue(this.session))
+        {
+            this.session = null;
+        }
+    }
+
     boolean bind(String id)
     {
         this.viewport.stop();

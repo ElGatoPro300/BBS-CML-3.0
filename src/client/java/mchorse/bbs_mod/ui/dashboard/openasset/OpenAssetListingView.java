@@ -313,6 +313,11 @@ public class OpenAssetListingView
             }
         }
 
+        for (DataPath path : selected)
+        {
+            editable &= this.host.source().canChange(path);
+        }
+
         if (selected.size() == 1)
         {
             DataPath one = selected.get(0);
@@ -322,7 +327,7 @@ public class OpenAssetListingView
                 menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, this.host::renameSelected);
             }
 
-            if (!one.folder)
+            if (!one.folder && this.host.source().canDuplicate())
             {
                 menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, this.host::dupeSelected);
 

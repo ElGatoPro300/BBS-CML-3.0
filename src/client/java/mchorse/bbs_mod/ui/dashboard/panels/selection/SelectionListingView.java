@@ -317,7 +317,7 @@ public class SelectionListingView
             {
                 for (ContentType type : this.host.getTypes())
                 {
-                    if (!type.canCreate())
+                    if (!type.canDuplicate())
                     {
                         continue;
                     }
