@@ -343,6 +343,16 @@ public final class ModelGeometryCommands
         return copy[0];
     }
 
+    /** Puts a copy of the clipboard into the model and says where it is, or {@code null} when it has nowhere to go. */
+    public ModelGeometryHierarchy.Selection paste(MapType clip, String bone, int cube)
+    {
+        ModelGeometryHierarchy.Selection[] pasted = new ModelGeometryHierarchy.Selection[1];
+
+        this.change(root -> pasted[0] = ModelGeometryClipboard.paste(root, clip, bone, cube));
+
+        return pasted[0];
+    }
+
     /** Moves the pivot of a cube or of a bone. A bone has no bottom of its own, so that one leaves it as it is. */
     public void pivot(String bone, int cube, Pivot pivot)
     {

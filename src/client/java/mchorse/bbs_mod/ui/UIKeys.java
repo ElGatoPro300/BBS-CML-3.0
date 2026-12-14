@@ -36,6 +36,8 @@ public class UIKeys
     public static final IKey MODELS_GEOMETRY_VIEWPORT_TEXTURED = L10n.lang("bbs.ui.models.geometry_viewport_textured");
     public static final IKey MODELS_GEOMETRY_VIEWPORT_WIREFRAME = L10n.lang("bbs.ui.models.geometry_viewport_wireframe");
     public static final IKey MODELS_GEOMETRY_VIEWPORT_XRAY = L10n.lang("bbs.ui.models.geometry_viewport_xray");
+    public static final IKey MODELS_GEOMETRY_FOCUS = L10n.lang("bbs.ui.models.geometry_focus");
+    public static final IKey MODELS_GEOMETRY_CUBE_MIRROR = L10n.lang("bbs.ui.models.geometry_cube_mirror");
     public static final IKey MODELS_GEOMETRY_INFLATE = L10n.lang("bbs.ui.models.geometry.inflate");
     public static final IKey MODELS_GEOMETRY_BOX_UV = L10n.lang("bbs.ui.models.geometry.box_uv");
     public static final IKey MODELS_GEOMETRY_UNSUPPORTED = L10n.lang("bbs.ui.models.geometry.unsupported");

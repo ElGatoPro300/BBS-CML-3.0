@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.models.editor;
 
+import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -193,6 +195,34 @@ public final class ModelGeometryMirror
         {
             group.put("pivot", DataStorageUtils.vector3fToData(min.add(max).mul(0.5F)));
         }
+    }
+
+    /** Whether the faces of a cube read the box of the texture the other way round (its front face runs from right to left). */
+    public static boolean isBoxMirrored(MapType cube)
+    {
+        ListType front = cube.getMap("uvs").getList("front");
+
+        return front.size() >= 4 && front.getFloat(0) > front.getFloat(2);
+    }
+
+    /** Lays the faces of a cube out as a box on the texture again, mirrored or not, keeping the place of the box that its front face implies. */
+    public static void setBoxMirror(MapType cube, boolean mirror)
+    {
+        ListType front = cube.getMap("uvs").getList("front");
+        Vector3f size = DataStorageUtils.vector3fFromData(cube.getList("size"));
+        float depth = (float) Math.floor(Math.abs(size.z));
+        float width = (float) Math.floor(Math.abs(size.x));
+        Vector2f box = new Vector2f();
+        ModelCube model = new ModelCube();
+
+        if (front.size() >= 4)
+        {
+            box.set(front.getFloat(0) - depth - (isBoxMirrored(cube) ? width : 0F), front.getFloat(1) - depth);
+        }
+
+        model.fromData(cube);
+        model.setupBoxUV(box, mirror);
+        cube.put("uvs", model.toData().getMap("uvs"));
     }
 
     private static ListType flipUv(ListType uv)

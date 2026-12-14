@@ -335,9 +335,43 @@ final class UIModelGeometryViewport implements GizmoViewport
             .translate(new Vector3f(cube.pivot).div(-16F));
     }
 
+    /** Points the camera of the preview at the selected cube, or at the origin of the selected bone. */
+    void focus()
+    {
+        if (this.editor.document() == null)
+        {
+            return;
+        }
+
+        this.ensureModel();
+
+        ModelGroup group = this.model.getGroup(this.editor.session.bone);
+        int index = this.editor.session.cube;
+
+        if (group == null)
+        {
+            return;
+        }
+
+        Vector3f point = new Vector3f(group.initial.translate);
+
+        if (index >= 0 && index < group.cubes.size())
+        {
+            ModelCube cube = group.cubes.get(index);
+
+            point.set(cube.size).mul(0.5F).add(cube.origin);
+        }
+
+        /* The matrices of the frame already hold the half turn the model is drawn with */
+        this.frames.matrices.get(group.index).transformPosition(point.div(16F));
+        this.editor.panel.preview.pos.set(point);
+    }
+
     /** The ways to draw the model, in the tools menu. */
     void menu(ContextMenuManager menu)
     {
+        menu.action(Icons.SEARCH, UIKeys.MODELS_GEOMETRY_FOCUS, this::focus);
+
         for (Mode option : Mode.values())
         {
             menu.action(this.mode == option ? Icons.SAVED : Icons.NONE, option.label, () -> this.mode = option);
