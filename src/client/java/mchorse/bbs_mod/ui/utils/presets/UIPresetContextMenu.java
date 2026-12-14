@@ -15,6 +15,7 @@ public class UIPresetContextMenu extends UISimpleContextMenu
     public UIElement row;
     public UIIcon copy;
     public UIIcon paste;
+    public UIIcon presets;
 
     private final UICopyPasteController controller;
     private final int mouseX;
@@ -38,16 +39,24 @@ public class UIPresetContextMenu extends UISimpleContextMenu
         this.paste = new UIIcon(Icons.PASTE, (b) -> this.paste());
         this.paste.setEnabled(controller.canPaste());
 
-        UIIcon presets = new UIIcon(Icons.MORE, (b) -> this.openPresets(this.mouseX, this.mouseY));
+        this.presets = new UIIcon(Icons.MORE, (b) -> this.openPresets(this.mouseX, this.mouseY));
 
-        presets.setEnabled(controller.canPreviewPresets());
-        presets.tooltip(UIKeys.GENERAL_PRESETS);
+        this.presets.setEnabled(controller.canPreviewPresets());
+        this.presets.tooltip(UIKeys.GENERAL_PRESETS);
 
-        this.row = UI.row(0, this.copy, this.paste, presets);
+        this.row = UI.row(0, this.copy, this.paste, this.presets);
         this.row.relative(this).row().resize();
         this.actions.y(21).h(1F, -21);
 
         this.add(this.row);
+    }
+
+    /** Names the presets that the button opens, when they are not the ones the menu is about at first sight. */
+    public UIPresetContextMenu presetsLabel(IKey presets)
+    {
+        this.presets.tooltip(presets);
+
+        return this;
     }
 
     public UIPresetContextMenu labels(IKey copy, IKey paste)

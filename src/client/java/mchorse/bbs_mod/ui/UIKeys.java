@@ -1467,6 +1467,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.add");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD_PRESET = L10n.lang("bbs.ui.forms.editors.modifiers.add_preset");
     public static final IKey FORMS_EDITORS_MODIFIERS_SAVE_PRESET = L10n.lang("bbs.ui.forms.editors.modifiers.save_preset");
+    public static final IKey FORMS_EDITORS_MODIFIERS_KEYFRAME_PRESETS = L10n.lang("bbs.ui.forms.editors.modifiers.keyframe_presets");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_MARK_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.preset_mark_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_NONE_MARKED = L10n.lang("bbs.ui.forms.editors.modifiers.preset_none_marked");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_GAP_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.preset_gap_limbs");
@@ -2084,6 +2085,7 @@ public class UIKeys
     public static final IKey CAMERA_TIMELINE_CONTEXT_MAXIMIZE = L10n.lang("bbs.ui.camera.timeline.context.maximize");
     public static final IKey KEYFRAMES_CONTEXT_MAXIMIZE = L10n.lang("bbs.ui.keyframes.context.maximize");
     public static final IKey KEYFRAMES_CONTEXT_PASTE = L10n.lang("bbs.ui.keyframes.context.paste");
+    public static final IKey KEYFRAMES_PASTE_NO_TARGET = L10n.lang("bbs.ui.keyframes.paste_no_target");
     public static final IKey KEYFRAMES_CONTEXT_REMOVE = L10n.lang("bbs.ui.keyframes.context.remove");
     public static final IKey KEYFRAMES_CONTEXT_ROUND = L10n.lang("bbs.ui.keyframes.context.round");
     public static final IKey KEYFRAMES_CONTEXT_SELECT_ALL = L10n.lang("bbs.ui.keyframes.context.select_all");
