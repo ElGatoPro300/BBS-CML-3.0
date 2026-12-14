@@ -135,7 +135,7 @@ flowchart TB
 | ✅ | Gun item + properties | `GunItem`, `GunProperties` | Present |
 | ✅ | Model block (core) | `ModelBlock` | Present |
 
-### 🔳 Block B — Form VFX as modifier types (+ remaining bundles)
+### ✅ Block B — Form VFX as modifier types (+ remaining bundles)
 
 **Do not** re-port 2.2 paint/glow/color-transform form panels as the primary surface. Implement visual parity via **modifier types** on Block **J** (stackable; form / body part / limb). Use [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md) for **pass / shader / Iris** order; editor chrome lives on the modifiers UI.
 
@@ -144,12 +144,14 @@ flowchart TB
 | ✅ | **Paint** mask modifier type (+ render adapters) | `PaintSettings`, `PaintMaskShape`, paint shaders | `ColorPaintModifierType` (+ luminous); [color-modifiers-blueprint.md](../architecture/color-modifiers-blueprint.md) C0–C10 ✅; in-game verification pending |
 | ✅ | **Glow** modifier type (+ render adapters) | `GlowSettings`, glow shaders | `ColorGlowModifierType`, same blueprint |
 | ✅ | **Color grade / tint / transforms** modifier type(s) | color transform / BCHSS / spatial tint | `ColorGrade` / `ColorTint` / `ColorAlpha` / `ColorMask` types; `color_effects` migrated (C6) |
-| 🔳 | **Illusion / afterimages** modifier type | `Illusion` | Via **J** (migrate off base-form-only track) |
+| ⏸ | **Illusion / afterimages** modifier type | `Illusion` | Paused on purpose: 2.2's illusions have about 30 options (spread, directions, per-copy textures, real illusions, gradual transform, delay, disintegration, glow, a second overlay layer, `FormIllusionRenderer` of 712 lines) and many users find that too complex. A simpler design is wanted, to be made later; nothing started. When it is taken up it goes through **J** (not as a base-form-only track) |
 | ✅ | **Outline** modifier type | outline tracks / `UIFormOutlineControls` | `OutlineModifierType` + `OutlineGeometryModifierType`; see Block **O** outline row and [outline-modifier-blueprint.md](../architecture/outline-modifier-blueprint.md) |
-| 🟨 | Lighting / shadow / shake / particle / structure-light / framebuffer / texture-blend settings | `LightingSettings`, `ShadowSettings`, `ShakeSettings`, `TextureBlend`, … | Spot-check; only promote to modifiers if they fit the API |
+| ✅ | Shake / structure-light / texture-blend settings | `ShakeSettings`, `StructureLightSettings`, `TextureBlend` | Audited: shake is `ShakeModifierType`; structure light is the same data as the `emit_light` and `light_intensity` properties that `BlockForm` and `StructureForm` already have (2.2's unified `structure_light` value only duplicates them); texture blend lives in the modifiers (Texture Transition), and the pose migrator archives the old `texture_blend` field |
+| ✅ | Replay shadow settings (X / Z width, offsets, opacity property, compound keyframe type + editor) | `ShadowSettings`, `Replay.shadow*`, `ShadowSettingsKeyframeFactory` | Ported with separate tracks instead of 2.2's compound type: replay properties `shadow_size_z`, `shadow_opacity` and `shadow_offset_x/y/z`, with float tracks of the same names (the groups' tracks go over the replay's, as for the size), edited in the Shadow section of the replay properties panel; the shadow draws as an ellipse by scaling the vanilla blob, the X / Z offsets move the ground that is sampled and Y lifts it. Replays saved before it follow the X width for Z. The film converter (`ShadowTrackMigrator`) splits 2.2's `shadow_settings` track into the float tracks. Not ported: the compound keyframe editor (each value is edited as its own track) and the unused `UIReplaysOverlayPanel`. Mob and orb captures set both widths. Texts in en_us and es_es only. In-game verification pending |
+| ✅ | Form lighting: fixed light level mode + editor | `LightingSettings`, `FormLighting`, `LightingSettingsKeyframeFactory` | Ported with a simpler 3.0 design: three form properties instead of 2.2's compound track type, `light_fixed`, `light_level` (0-15) and `light_truncate`, each animatable with the normal track editors (the fixed mode and whole levels hold until the next keyframe) and edited in the General panel of the form editor; `FormRenderer` draws the form at that level, ignoring the world light (`FormLightingRender.packFixedLevel`: whole levels or the continuous light map range). Unlike 2.2 there is no separate keyframe editor, and the whole levels switch applies from the left keyframe instead of needing both ends. The film converter (`LightingMigrator`) turns 2.2's `lighting_v2` values and `lighting_brightness` / `lighting_settings` tracks into the 3.0 meaning and builds the three new tracks from a settings track that uses the fixed mode (checked with plain Java data; 14 films in the 2.2 run folders carry no `lighting_v2`). Texts in en_us and es_es only. In-game verification pending |
 | ✅ | EffectTransform (spatial mask volume: offset / scale / rotate / pivot / shape) | `EffectTransform`, `EffectTransformMath` | In 2.2 it is the local transform of paint / colour / glow masks, not bone motion (the gap study mislabelled it). Covered by `ColorMaskModifierType` (box / ellipsoid / triangle / texture, FORM / MODEL / WORLD spaces); see [color-modifiers-blueprint.md](../architecture/color-modifiers-blueprint.md) |
-| 🔳 | Anchor utility helpers parity | `Anchor` utils | Compare 3.0 `forms/forms/utils` |
-| 🔳 | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor`*, `UIFormOutlineControls` | **Do not port as primary UX**; optional thin adapters only if needed during migration |
+| ✅ | Anchor utility helpers parity | `Anchor` utils | Compared: 3.0's `Anchor` has more than 2.2's (`world`, `instant`, an offset matrix, the previous anchor for blending). 2.2's `hasSameTarget` is not ported on purpose: 3.0's `AnchorKeyframeFactory` blends with the previous anchor instead of comparing targets, and `MountLink` keeps its own `hasSameTarget` |
+| ✅ | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor`*, `UIFormOutlineControls` | Not ported on purpose, as decided: the Paint, Glow, Color and Outline modifier types above replace them. No thin adapters were needed |
 | ✅ | Multiple stacked color-mask modifiers on one target | — | Delivered by the modifiers stack plus Color Mask targeting (C2/C2c) |
 
 ### ✅ Block C — HUD & media timeline clips
@@ -179,7 +181,7 @@ flowchart TB
 | ✅ | LightForm (+ UI) | `LightForm`, `UILightForm*` | Ported: form `bbs:light` (`enabled`, `level` 0-15), form picker icon, editor panel, and a model block holding it emits that light. Held by an actor, a gun projectile or a morphed player it lights up through the optional LambDynLights integration (current entity light source API with a custom `FormEntityLuminance`, `lambdynlights:initializer` entrypoint, only loaded when that mod is present; the API and SpruceUI are `modCompileOnly`, the mod is `modLocalRuntime`, with the 2.2 settings screen mixin for the missing PrideLib crash). In-game verification pending |
 | ❌ | ShapeForm | `ShapeForm` | Excluded |
 
-### 🔳 Block E — Action clip gaps
+### ✅ Block E — Action clip gaps
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
@@ -187,9 +189,9 @@ flowchart TB
 | ✅ | Place / Interact / Break block | present both | Done |
 | ✅ | Use item / Use block item / Drop item | present both | Done |
 | ✅ | Attack / Damage / Swipe | present both | Done |
-| 🔳 | Close container | `CloseContainerActionClip` | Missing |
+| ✅ | Close container | `CloseContainerActionClip` | Ported (`bbs:close_container`, in the blocks tab of the clip menu, with its panel): closes the chest that an interaction of the replay opened, with the lid and the sound, and optionally puts a block state (for a furnace, which changes while it is open). Recording: the server mixin remembers the chest or furnace a player opens and records the clip when the screen is closed. Playback: a recorded interaction with a chest now opens it with the lid and the sound, as in 2.2, and the film closes it when it stops. In-game verification pending |
 | ✅ | Mob death | `MobDeathActionClip` | Ported (`bbs:mob_death`, in the clip menu of the actions track): a client clip that plays the 20-particle poof of a mob that disappears after dying, at the tick of the clip over the middle of the body; its panel has no fields. Not ported yet: 2.2 also lets only this clip run once the entity is dead (needs a death time on the entity, with the death capture, phase MC4 of [mob-capture-blueprint.md](../architecture/mob-capture-blueprint.md)); in-game verification pending |
-| 🟨 | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Recorded launches, item state and projectile data expanded in `747fa9b`; full legacy attack parity still requires comparison |
+| ✅ | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Compared: 2.2's clip is an empty subclass of the attack clip that only tells the mob capture's projectile hits apart. 3.0's mob capture records those hits as plain attack or damage clips (and none when the projectile is in the film, which hurts by itself), so no separate clip is ported, by decision. `ProjectileActionClip` is a different feature (recorded launches) and stays |
 | ✅ | 3.0-only extras to keep | `SpawnEntity`, `Sound`, `ItemPickup`, `InteractEntity` | Keep |
 
 ### ✅ Block F — Model block editor parity

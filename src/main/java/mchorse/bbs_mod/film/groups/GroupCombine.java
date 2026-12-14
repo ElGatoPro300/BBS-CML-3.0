@@ -13,7 +13,7 @@ public final class GroupCombine
     private static final Set<String> GATES = Set.of("visible", "render");
 
     /** Shadow channels exposed on group timelines and merged onto member shadows. */
-    public static final List<String> SHADOW_CHANNELS = List.of("shadow_size", "shadow_opacity");
+    public static final List<String> SHADOW_CHANNELS = List.of("shadow_size", "shadow_size_z", "shadow_opacity", "shadow_offset_x", "shadow_offset_y", "shadow_offset_z");
 
     private GroupCombine()
     {}

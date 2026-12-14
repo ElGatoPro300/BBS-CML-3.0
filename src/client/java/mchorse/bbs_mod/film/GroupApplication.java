@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * What the groups a replay is in do to it when it is drawn: they can hide it, move it as a parent
@@ -113,28 +114,50 @@ public final class GroupApplication
         }
     }
 
-    /** Combines ancestor group {@code shadow_size} keyframes onto a member's shadow radius. */
+    /** Combines ancestor group {@code shadow_size} keyframes onto a member's shadow radius along X. */
     public static float shadowRadius(Replay replay, float tick, float baseRadius)
     {
-        float radius = baseRadius;
+        return shadowTrack(replay, tick, baseRadius, (source) -> source.keyframes.shadowSize, true);
+    }
+
+    /** The same for the radius along Z ({@code shadow_size_z}). */
+    public static float shadowRadiusZ(Replay replay, float tick, float baseRadius)
+    {
+        return shadowTrack(replay, tick, baseRadius, (source) -> source.keyframes.shadowSizeZ, true);
+    }
+
+    /** The offset of the shadow ({@code shadow_offset_x}, {@code _y} or {@code _z}); axis 0 is X, 1 is Y and 2 is Z. */
+    public static float shadowOffset(Replay replay, float tick, int axis, float baseOffset)
+    {
+        return shadowTrack(replay, tick, baseOffset, (source) -> axis == 0 ? source.keyframes.shadowOffsetX : axis == 1 ? source.keyframes.shadowOffsetY : source.keyframes.shadowOffsetZ, false);
+    }
+
+    /**
+     * The track of the replay replaces the base value and the tracks of its groups go over it, as for the size.
+     *
+     * @param size whether the value is a size: it cannot go under 0, and the own track only sizes a shadow that is on
+     */
+    private static float shadowTrack(Replay replay, float tick, float base, Function<Replay, KeyframeChannel<Float>> track, boolean size)
+    {
+        float value = base;
 
         /* The own track of the replay only sizes a shadow that is on; the ones of its groups go over it */
-        if (baseRadius > 0F && !replay.keyframes.shadowSize.isEmpty())
+        if ((!size || base > 0F) && !track.apply(replay).isEmpty())
         {
-            radius = Math.max(0F, replay.keyframes.shadowSize.interpolate(tick));
+            value = track.apply(replay).interpolate(tick);
         }
 
         for (Replay group : ancestors(replay))
         {
-            if (!group.keyframes.shadowSize.isEmpty())
-            {
-                float time = GroupCombine.groupTime(group.looping.get(), tick);
+            KeyframeChannel<Float> channel = track.apply(group);
 
-                radius = Math.max(0F, group.keyframes.shadowSize.interpolate(time));
+            if (!channel.isEmpty())
+            {
+                value = channel.interpolate(GroupCombine.groupTime(group.looping.get(), tick));
             }
         }
 
-        return radius;
+        return size ? Math.max(0F, value) : value;
     }
 
     /** Combines ancestor group {@code shadow_opacity} keyframes onto a member's shadow opacity. */

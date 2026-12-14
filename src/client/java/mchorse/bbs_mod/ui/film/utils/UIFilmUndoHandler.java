@@ -5,11 +5,13 @@ import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.collab.film.CollabEditSyncQueue;
 import mchorse.bbs_mod.collab.film.FilmPathResolver;
 import mchorse.bbs_mod.collab.film.RemoteSyncGuard;
+import mchorse.bbs_mod.collab.film.ReplayStructureHelper;
 import mchorse.bbs_mod.collab.network.CollabFilmClientNetwork;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.Replays;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -37,6 +39,10 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     private boolean restartPlayback;
     /** The film as it was when a take began, while one is running: the whole take becomes one undo step instead of one for every tick it writes. */
     private BaseType takeBefore;
+    /** The step of the history that the last take made, while it is the last one: what the server sends back for the take joins it. */
+    private ValueChangeUndo lastTake;
+    /** Whether an edit that belongs to the last take is being made: it is not a step of its own. */
+    private boolean foldingIntoTake;
 
     public UIFilmUndoHandler(UIFilmPanel panel)
     {
@@ -84,8 +90,42 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
 
         undo.uiBefore = new MapType();
         undo.uiAfter = new MapType();
+        /* A step of its own: one undo takes this take and not the one before it, or a change of the replays that comes next */
+        undo.noMerging();
 
         this.undoManager.pushUndo(undo);
+        this.lastTake = undo;
+    }
+
+    /**
+     * Makes an edit that is part of the take that just ended, and not an edit of the user: the server answers a take with the actions it
+     * recorded some time after the take is over. Those are part of the same step of the history, or one undo would leave them behind
+     * and the redo would not bring them back.
+     *
+     * @return false when the last take is not the last step any more (something else was done, or it was undone); the edit is not made then
+     */
+    public boolean foldIntoTake(Film film, BaseValue edited, Runnable edit)
+    {
+        if (this.lastTake == null || film == null || this.takeBefore != null || this.undoManager.getCurrentUndo() != this.lastTake)
+        {
+            return false;
+        }
+
+        this.foldingIntoTake = true;
+
+        try
+        {
+            edit.run();
+        }
+        finally
+        {
+            this.foldingIntoTake = false;
+        }
+
+        this.lastTake.newValue = film.replays.toData();
+        this.handleValue(edited);
+
+        return true;
     }
 
     @Override
@@ -93,7 +133,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
     {
         /* time_spent_active is a passive counter updated every second; it should not
          * pollute undo history with dozens of entries per minute */
-        if (this.takeBefore != null || RemoteSyncGuard.isApplyingRemoteSync() || isWorkMetadata(baseValue))
+        if (this.takeBefore != null || this.foldingIntoTake || RemoteSyncGuard.isApplyingRemoteSync() || isWorkMetadata(baseValue))
         {
             return;
         }
@@ -123,9 +163,12 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
 
                 if (value != null && value == panel.getData().replays)
                 {
-                    /* The replays of the film changed under the editor (a take was undone or redone): the list and the entities are made again */
+                    /* The replays of the film changed under the editor (a take was undone or redone): the list and the entities are made again, and the
+                     * replay that the editor shows is another object now, so it is picked again or its timelines would keep showing the keyframes it had */
+                    Replay shown = panel.replayEditor.getReplay();
+
                     panel.replayEditor.replaysList.replays.refreshReplayList();
-                    panel.replayEditor.updateChannelsList();
+                    this.reselectReplay(panel, shown);
                     panel.getController().createEntities();
                 }
 
@@ -155,10 +198,60 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
         }
     }
 
-    /** @return whether a change reaches the actions of the film: the film itself, a replay of it, or the clips of the actions */
+    /** Shows again the replay that the editor had, as the object that the film has now, or the one at its position when the take took it away. */
+    private void reselectReplay(UIFilmPanel panel, Replay shown)
+    {
+        List<Replay> replays = panel.getData().replays.getList();
+        int index = -1;
+
+        if (shown != null && !shown.uid.get().isEmpty())
+        {
+            for (int i = 0; i < replays.size(); i++)
+            {
+                if (shown.uid.get().equals(replays.get(i).uid.get()))
+                {
+                    index = i;
+
+                    break;
+                }
+            }
+        }
+
+        if (shown != null && index < 0)
+        {
+            int hint = -1;
+
+            try
+            {
+                hint = Integer.parseInt(shown.getId());
+            }
+            catch (NumberFormatException ignored)
+            {}
+
+            index = ReplayStructureHelper.findMatchingReplayIndex(shown, replays, hint);
+
+            if (index < 0 && !replays.isEmpty())
+            {
+                index = Math.max(0, Math.min(hint, replays.size() - 1));
+            }
+        }
+
+        Replay current = index < 0 || index >= replays.size() ? null : replays.get(index);
+
+        if (current == shown)
+        {
+            panel.replayEditor.updateChannelsList();
+        }
+        else
+        {
+            panel.replayEditor.setReplay(current, true, false);
+        }
+    }
+
+    /** @return whether a change reaches the actions of the film: the film itself, the replays of it or one of them, or the clips of the actions */
     private boolean touchesActions(BaseValue value)
     {
-        if (value instanceof Film || value instanceof Replay)
+        if (value instanceof Film || value instanceof Replay || value instanceof Replays)
         {
             return true;
         }

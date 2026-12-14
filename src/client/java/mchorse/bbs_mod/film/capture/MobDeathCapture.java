@@ -161,6 +161,8 @@ final class MobDeathCapture
 
         if (aggressive != before)
         {
+            /* The track holds its first value from the start of the film: a mob that raises its arms later must not have them up before */
+            ReplayPropertyWriter.insertBaseline(replay, "mob_aggressive", tick, before);
             ReplayPropertyWriter.insert(replay, "mob_aggressive", tick, aggressive);
         }
 

@@ -40,6 +40,11 @@ public class UIReplayPropertiesPanel extends UIElement
     public UITextbox nameTag;
     public UIToggle shadow;
     public UITrackpad shadowSize;
+    public UITrackpad shadowSizeZ;
+    public UITrackpad shadowOpacity;
+    public UITrackpad shadowOffsetX;
+    public UITrackpad shadowOffsetY;
+    public UITrackpad shadowOffsetZ;
     public UITrackpad looping;
     public UIToggle actor;
     public UIToggle faithfulInventory;
@@ -94,7 +99,17 @@ public class UIReplayPropertiesPanel extends UIElement
         this.nameTag.textbox.setPlaceholder(UIKeys.FILM_REPLAY_NAME_TAG);
         this.shadow = new UIToggle(UIKeys.FILM_REPLAY_SHADOW, (b) -> this.edit((replay) -> replay.shadow.set(b.getValue())));
         this.shadowSize = new UITrackpad((v) -> this.edit((replay) -> replay.shadowSize.set(v.floatValue())));
-        this.shadowSize.tooltip(UIKeys.FILM_REPLAY_SHADOW_SIZE);
+        this.shadowSize.limit(0D).tooltip(UIKeys.FILM_REPLAY_SHADOW_SIZE);
+        this.shadowSizeZ = new UITrackpad((v) -> this.edit((replay) -> replay.shadowSizeZ.set(v.floatValue())));
+        this.shadowSizeZ.limit(0D).tooltip(UIKeys.FILM_REPLAY_SHADOW_SIZE_Z);
+        this.shadowOpacity = new UITrackpad((v) -> this.edit((replay) -> replay.shadowOpacity.set(v.floatValue())));
+        this.shadowOpacity.limit(0D, 1D).tooltip(UIKeys.FILM_REPLAY_SHADOW_OPACITY);
+        this.shadowOffsetX = new UITrackpad((v) -> this.edit((replay) -> replay.shadowOffsetX.set(v.floatValue())));
+        this.shadowOffsetX.tooltip(UIKeys.FILM_REPLAY_SHADOW_OFFSET_X);
+        this.shadowOffsetY = new UITrackpad((v) -> this.edit((replay) -> replay.shadowOffsetY.set(v.floatValue())));
+        this.shadowOffsetY.tooltip(UIKeys.FILM_REPLAY_SHADOW_OFFSET_Y);
+        this.shadowOffsetZ = new UITrackpad((v) -> this.edit((replay) -> replay.shadowOffsetZ.set(v.floatValue())));
+        this.shadowOffsetZ.tooltip(UIKeys.FILM_REPLAY_SHADOW_OFFSET_Z);
         this.looping = new UITrackpad((v) -> this.edit((replay) -> replay.looping.set(v.intValue())));
         this.looping.limit(0).integer().tooltip(UIKeys.FILM_REPLAY_LOOPING_TOOLTIP);
         this.actor = new UIToggle(UIKeys.FILM_REPLAY_ACTOR, (b) ->
@@ -183,7 +198,7 @@ public class UIReplayPropertiesPanel extends UIElement
                 filmPanel.getController().setPov(UIFilmController.CAMERA_MODE_FIRST_PERSON);
             },
             this::edit, this::editPovHandForm);
-        this.shadowSection = new UISection(UIKeys.FILM_REPLAY_SHADOW, this.shadow, this.shadowSize).stateId("shadow");
+        this.shadowSection = new UISection(UIKeys.FILM_REPLAY_SHADOW, this.shadow, UI.row(this.shadowSize, this.shadowSizeZ), this.shadowOpacity, UI.row(this.shadowOffsetX, this.shadowOffsetY, this.shadowOffsetZ)).stateId("shadow");
         this.actorSection = new UISection(UIKeys.FILM_REPLAY_ACTOR, this.actor, this.fp, this.faithfulInventory, this.faithfulItems).stateId("actor");
         this.relativeSection = new UISection(UIKeys.CAMERA_PANELS_RELATIVE, this.relative,
             UI.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ)).stateId("relative");
@@ -290,6 +305,11 @@ public class UIReplayPropertiesPanel extends UIElement
             this.nameTag.setText(replay.nameTag.get());
             this.shadow.setValue(replay.shadow.get());
             this.shadowSize.setValue(replay.shadowSize.get());
+            this.shadowSizeZ.setValue(replay.shadowSizeZ.get());
+            this.shadowOpacity.setValue(replay.shadowOpacity.get());
+            this.shadowOffsetX.setValue(replay.shadowOffsetX.get());
+            this.shadowOffsetY.setValue(replay.shadowOffsetY.get());
+            this.shadowOffsetZ.setValue(replay.shadowOffsetZ.get());
             this.looping.setValue(replay.looping.get());
             this.actor.setValue(replay.actor.get());
             this.faithfulInventory.setValue(replay.faithfulInventory.get());

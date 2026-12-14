@@ -139,6 +139,8 @@ public class UIKeys
     public static final IKey ACTIONS_BLOCK_DIRECTION_SOUTH = L10n.lang("bbs.ui.actions.block.direction.south");
     public static final IKey ACTIONS_BLOCK_DIRECTION_UP = L10n.lang("bbs.ui.actions.block.direction.up");
     public static final IKey ACTIONS_BLOCK_DIRECTION_WEST = L10n.lang("bbs.ui.actions.block.direction.west");
+    public static final IKey ACTIONS_BLOCK_APPLY_STATE = L10n.lang("bbs.ui.actions.block.apply_state");
+    public static final IKey ACTIONS_BLOCK_APPLY_STATE_TOOLTIP = L10n.lang("bbs.ui.actions.block.apply_state-tooltip");
     public static final IKey ACTIONS_BLOCK_DROP = L10n.lang("bbs.ui.actions.block.drop");
     public static final IKey ACTIONS_BLOCK_HIT = L10n.lang("bbs.ui.actions.block.hit");
     public static final IKey ACTIONS_BLOCK_INSIDE = L10n.lang("bbs.ui.actions.block.inside");
@@ -919,6 +921,10 @@ public class UIKeys
     public static final IKey FILM_REPLAY_ANIMATION_SPEED = L10n.lang("bbs.ui.film.replay.animation_speed");
     public static final IKey FILM_REPLAY_AGE_OFFSET = L10n.lang("bbs.ui.film.replay.age_offset");
     public static final IKey FILM_REPLAY_SHADOW_OPACITY = L10n.lang("bbs.ui.film.replay.shadow_opacity");
+    public static final IKey FILM_REPLAY_SHADOW_SIZE_Z = L10n.lang("bbs.ui.film.replay.shadow_size_z");
+    public static final IKey FILM_REPLAY_SHADOW_OFFSET_X = L10n.lang("bbs.ui.film.replay.shadow_offset_x");
+    public static final IKey FILM_REPLAY_SHADOW_OFFSET_Y = L10n.lang("bbs.ui.film.replay.shadow_offset_y");
+    public static final IKey FILM_REPLAY_SHADOW_OFFSET_Z = L10n.lang("bbs.ui.film.replay.shadow_offset_z");
     public static final IKey FILM_REPLAY_TAB_1 = L10n.lang("bbs.ui.film.replay.tab.1");
     public static final IKey FILM_REPLAY_TAB_2 = L10n.lang("bbs.ui.film.replay.tab.2");
     public static final IKey FILM_REPLAYS_PICKER_NONE = L10n.lang("bbs.ui.film.replays.picker.none");
@@ -1177,6 +1183,11 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_NOSHADING_SHADERS = L10n.lang("bbs.ui.forms.editors.noshading_shaders");
     public static final IKey FORMS_EDITORS_COLOR_NOSHADING_OPACITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.color_noshading_opacity-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_LIGHTING_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.lighting-tooltip");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_FIXED = L10n.lang("bbs.ui.forms.editors.general.light_fixed");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_FIXED_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.light_fixed-tooltip");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_LEVEL_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.light_level-tooltip");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_TRUNCATE = L10n.lang("bbs.ui.forms.editors.general.light_truncate");
+    public static final IKey FORMS_EDITORS_GENERAL_LIGHT_TRUNCATE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.light_truncate-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_MOVEMENT_SPEED = L10n.lang("bbs.ui.forms.editors.general.movement_speed");
     public static final IKey FORMS_EDITORS_GENERAL_MOVEMENT_SPEED_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.movement_speed-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_SHADER_SHADOW = L10n.lang("bbs.ui.forms.editors.general.shader_shadow");
@@ -1456,6 +1467,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.add");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD_PRESET = L10n.lang("bbs.ui.forms.editors.modifiers.add_preset");
     public static final IKey FORMS_EDITORS_MODIFIERS_SAVE_PRESET = L10n.lang("bbs.ui.forms.editors.modifiers.save_preset");
+    public static final IKey FORMS_EDITORS_MODIFIERS_KEYFRAME_PRESETS = L10n.lang("bbs.ui.forms.editors.modifiers.keyframe_presets");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_MARK_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.preset_mark_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_NONE_MARKED = L10n.lang("bbs.ui.forms.editors.modifiers.preset_none_marked");
     public static final IKey FORMS_EDITORS_MODIFIERS_PRESET_GAP_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.preset_gap_limbs");
@@ -2073,6 +2085,7 @@ public class UIKeys
     public static final IKey CAMERA_TIMELINE_CONTEXT_MAXIMIZE = L10n.lang("bbs.ui.camera.timeline.context.maximize");
     public static final IKey KEYFRAMES_CONTEXT_MAXIMIZE = L10n.lang("bbs.ui.keyframes.context.maximize");
     public static final IKey KEYFRAMES_CONTEXT_PASTE = L10n.lang("bbs.ui.keyframes.context.paste");
+    public static final IKey KEYFRAMES_PASTE_NO_TARGET = L10n.lang("bbs.ui.keyframes.paste_no_target");
     public static final IKey KEYFRAMES_CONTEXT_REMOVE = L10n.lang("bbs.ui.keyframes.context.remove");
     public static final IKey KEYFRAMES_CONTEXT_ROUND = L10n.lang("bbs.ui.keyframes.context.round");
     public static final IKey KEYFRAMES_CONTEXT_SELECT_ALL = L10n.lang("bbs.ui.keyframes.context.select_all");
