@@ -14,7 +14,9 @@ import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -54,6 +56,14 @@ public class StructureGpuBuffer
         Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
         Matrix4f projection = RenderSystem.getProjectionMatrix();
 
+        /* The buffer keeps the normals of the structure, so the lights go into its space, as the normal matrix does with the normals of the CPU path */
+        Vector3f[] lights = RenderSystem.shaderLightDirections;
+        Vector3f light0 = new Vector3f(lights[0]);
+        Vector3f light1 = new Vector3f(lights[1]);
+        Matrix3f toStructure = new Matrix3f(stack.peek().getNormalMatrix()).transpose();
+
+        RenderSystem.setShaderLights(toStructure.transform(new Vector3f(light0)), toStructure.transform(new Vector3f(light1)));
+
         try
         {
             for (GpuLayer gpuLayer : this.layers)
@@ -92,6 +102,10 @@ public class StructureGpuBuffer
 
             return false;
         }
+        finally
+        {
+            RenderSystem.setShaderLights(light0, light1);
+        }
     }
 
     public void delete()
@@ -129,9 +143,10 @@ public class StructureGpuBuffer
                 continue;
             }
 
+            /* The baked colors carry no face shading (see StructureLighting), so the entity layers shade the faces by their normal */
             RenderLayer target = BakedStructure.isTranslucentLayer(layer.layer())
                 ? TexturedRenderLayers.getItemEntityTranslucentCull()
-                : layer.layer();
+                : TexturedRenderLayers.getEntityCutout();
 
             BuiltBuffer built = buildLayerBuffer(target, layer, contextBlock, contextSky, skyOccluded);
 

@@ -385,7 +385,7 @@ public class FilmRecordingSession
                 }
             });
 
-            CollabRecordingSync.finishSession(panel.getData(), replay);
+            CollabRecordingSync.finishSession(panel.getData(), replay, BBSModClient.getFilms().getEditorMobCapture().takeFinishedReplays());
 
             this.recordingOld = null;
             this.povCapture = null;

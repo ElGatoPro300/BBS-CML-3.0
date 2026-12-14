@@ -32,4 +32,15 @@ public final class FormLightLevel
 
         return 0;
     }
+
+    /** Custom dynamic light radius in blocks, or 0F to compute automatically from light level. */
+    public static float radiusOf(Form form)
+    {
+        if (form instanceof LightForm lightForm)
+        {
+            return lightForm.radius.get();
+        }
+
+        return 0F;
+    }
 }

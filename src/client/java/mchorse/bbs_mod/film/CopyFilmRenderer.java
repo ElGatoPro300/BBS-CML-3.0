@@ -335,12 +335,13 @@ public final class CopyFilmRenderer
 
         stack.pop();
 
-        if (!relative && state.shadow() && context.shadowRadius > 0F)
+        if (!relative && state.shadow() && (context.shadowRadius > 0F || context.shadowRadiusZ > 0F))
         {
             stack.push();
-            stack.translate(x - cx, y - cy, z - cz);
+            stack.translate(x + context.shadowOffsetX - cx, y - cy, z + context.shadowOffsetZ - cz);
             ModelBlockEntityRenderer.renderShadow(
-                context.consumers, stack, context.transition, x, y, z, 0F, 0F, 0F, context.shadowRadius, (float) state.alpha()
+                context.consumers, stack, context.transition, x + context.shadowOffsetX, y, z + context.shadowOffsetZ, 0F, context.shadowOffsetY, 0F,
+                context.shadowRadius, context.shadowRadiusZ, (float) state.alpha() * context.shadowOpacity
             );
             stack.pop();
         }

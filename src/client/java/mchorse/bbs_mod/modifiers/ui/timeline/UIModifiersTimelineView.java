@@ -137,6 +137,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor = editor;
         this.keyframeEditor.setUndoId(this.host.getUndoId());
         this.keyframeEditor.view.duration(this.host.getDuration());
+        this.keyframeEditor.view.presetsLabel(UIKeys.FORMS_EDITORS_MODIFIERS_KEYFRAME_PRESETS);
         this.keyframeEditor.view.trackHeaderChrome(this.headerChrome);
         this.keyframeEditor.view.pasteTickListener(this.dopeSync::onKeyPasted);
         this.keyframeEditor.view.keyframeInsertedListener(this.dopeSync::onKeyInserted);

@@ -210,13 +210,21 @@ final class FilmEntityRenderer
 
         /* The shadow belongs to a form that is drawn: one that is not visible yet (a mob that has not appeared) or is not rendered casts none, as in 2.2 */
         float shadowRadius = context.replay == null ? context.shadowRadius : GroupApplication.shadowRadius(context.replay, groupTick, context.shadowRadius);
-        float shadowOpacity = context.replay == null ? opacity : GroupApplication.shadowOpacity(context.replay, groupTick, opacity);
+        float shadowRadiusZ = context.replay == null ? context.shadowRadiusZ : GroupApplication.shadowRadiusZ(context.replay, groupTick, context.shadowRadiusZ);
+        float shadowOpacity = context.replay == null ? opacity : GroupApplication.shadowOpacity(context.replay, groupTick, opacity * context.shadowOpacity);
 
-        if (!relative && context.map == null && shadowOpacity > 0F && shadowRadius > 0F && form.visible.get())
+        if (!relative && context.map == null && shadowOpacity > 0F && (shadowRadius > 0F || shadowRadiusZ > 0F) && form.visible.get())
         {
+            float offsetX = context.replay == null ? context.shadowOffsetX : GroupApplication.shadowOffset(context.replay, groupTick, 0, context.shadowOffsetX);
+            float offsetY = context.replay == null ? context.shadowOffsetY : GroupApplication.shadowOffset(context.replay, groupTick, 1, context.shadowOffsetY);
+            float offsetZ = context.replay == null ? context.shadowOffsetZ : GroupApplication.shadowOffset(context.replay, groupTick, 2, context.shadowOffsetZ);
+            double sx = position.x + offsetX;
+            double sz = position.z + offsetZ;
+
+            /* The X and Z offsets move the ground that is sampled; the Y offset lifts the blob, as putting it into the entity would only fade it */
             stack.push();
-            stack.translate(position.x - cx, position.y - cy, position.z - cz);
-            ModelBlockEntityRenderer.renderShadow(context.consumers, stack, transition, position.x, position.y, position.z, 0F, 0F, 0F, shadowRadius, shadowOpacity);
+            stack.translate(sx - cx, position.y - cy, sz - cz);
+            ModelBlockEntityRenderer.renderShadow(context.consumers, stack, transition, sx, position.y, sz, 0F, offsetY, 0F, shadowRadius, shadowRadiusZ, shadowOpacity);
             stack.pop();
         }
 

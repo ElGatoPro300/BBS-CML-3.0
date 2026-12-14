@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.forms.forms.LightForm;
+import mchorse.bbs_mod.lighting.DynamicLightSource;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -16,6 +17,7 @@ public class UILightFormPanel extends UIFormPanel<LightForm>
 {
     public UIToggle enabled;
     public UITrackpad level;
+    public UITrackpad radius;
 
     public UILightFormPanel(UIForm editor)
     {
@@ -27,6 +29,11 @@ public class UILightFormPanel extends UIFormPanel<LightForm>
         this.level.textbox.setColor(Colors.YELLOW);
         this.level.w(1F);
         this.level.tooltip(UIKeys.MODEL_BLOCKS_LIGHT_LEVEL, Direction.BOTTOM);
+
+        this.radius = new UITrackpad((v) -> this.form.radius.set(v.floatValue()));
+        this.radius.limit(0D, DynamicLightSource.MAX_RADIUS).increment(0.5D);
+        this.radius.w(1F);
+        this.radius.tooltip(UIKeys.FORMS_LIGHT_RADIUS_TOOLTIP, Direction.BOTTOM);
 
         UIElement icon = new UIElement()
         {
@@ -41,6 +48,7 @@ public class UILightFormPanel extends UIFormPanel<LightForm>
 
         this.options.add(this.enabled);
         this.options.add(UI.row(5, 0, 20, icon, this.level));
+        this.options.add(UI.label(UIKeys.FORMS_LIGHT_RADIUS).marginTop(6), this.radius);
     }
 
     @Override
@@ -50,5 +58,6 @@ public class UILightFormPanel extends UIFormPanel<LightForm>
 
         this.enabled.setValue(form.enabled.get());
         this.level.setValue(form.level.get());
+        this.radius.setValue(form.radius.get());
     }
 }
