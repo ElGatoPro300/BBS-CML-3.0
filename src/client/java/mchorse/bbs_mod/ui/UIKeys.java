@@ -3093,6 +3093,9 @@ public class UIKeys
     public static final IKey WELCOME_MIGRATION_PROMPT = L10n.lang("bbs.ui.welcome.migration_prompt");
     public static final IKey WELCOME_MIGRATION_SETTINGS_HINT = L10n.lang("bbs.ui.welcome.migration_settings_hint");
     public static final IKey WELCOME_MIGRATION_SKIP = L10n.lang("bbs.ui.welcome.migration_skip");
+    public static final IKey WELCOME_LAYOUT_TITLE = L10n.lang("bbs.ui.welcome.layout.title");
+    public static final IKey WELCOME_LAYOUT_DESC = L10n.lang("bbs.ui.welcome.layout.desc");
+    public static final IKey WELCOME_LAYOUT_DEFAULT = L10n.lang("bbs.ui.welcome.layout.default");
     public static final IKey WELCOME_TITLE = L10n.lang("bbs.ui.welcome.title");
     public static final IKey WELCOME_TUTORIALS = L10n.lang("bbs.ui.welcome.tutorials");
 
