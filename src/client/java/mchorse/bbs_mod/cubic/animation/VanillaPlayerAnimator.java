@@ -58,6 +58,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         this.applyPart(model, "right_leg", this.biped.rightLeg, legNudge);
         this.applyPart(model, "left_leg", this.biped.leftLeg, legNudge);
         this.applyRoot(target, model, state, transition);
+        this.applyGecko(target, armature, transition);
 
         if (this.basePost != null)
         {
