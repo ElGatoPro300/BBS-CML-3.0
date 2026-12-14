@@ -237,7 +237,7 @@ flowchart TB
 | ✅ | Entity selectors overlay | `ui/selectors/*` | Present |
 | ✅ | Undo history overlay | `UIUndoHistoryOverlay` | Present |
 | ✅ | Notifications framework | `UINotifications` | Present |
-| 🟨 | World properties overlay (time / weather / mobs / gamma) | `UIWorldPropertiesOverlayPanel` | The World menu covers time, weather, mobs and gamma, so the overlay itself is not needed. Missing in the menu: the sun path rotation entry (the value exists as a curve and a setting) |
+| ✅ | World properties overlay (time / weather / mobs / gamma) | `UIWorldPropertiesOverlayPanel` | The World menu covers time, weather, mobs, gamma and now the sun path rotation (a submenu of eight steps from -135 to 180 degrees, the current one checked; any other value is the world setting of the same name). The overlay itself is not needed. Reviewed in code, not played yet |
 | ✅ | World dropdown menu (2.2 main-menu World button) | `UIWorldDropdownMenu` | Reimplemented as cascading World menu with controls adapter and state-aware entries (`ac95787`) |
 | 🔳 | Debug panel | `UIDebugPanel` | Missing, low priority: the 2.2 panel (675 lines, listed as the sandbox) is a developer tool |
 | ✅ | About overlay | `UIAboutOverlayPanel` | Online About overlay backed by CML-NEWS (`9694ab967`), opened from `UIDashboard` / menu |
