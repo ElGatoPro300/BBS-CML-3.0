@@ -199,9 +199,11 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
             RenderSystem.enableDepthTest();
             /* Keep the camera-space diffuse lights prepared by WorldRenderer. */
-            FormUtilsClient.render(properties.getForm(), new FormRenderingContext()
+            FormRenderingContext formContext = new FormRenderingContext()
                 .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), matrices, lightAbove, overlay, tickDelta)
-                .camera(camera));
+                .camera(camera);
+            MatrixStackUtils.applyTransform(formContext.world, applied);
+            FormUtilsClient.render(properties.getForm(), formContext);
             RenderSystem.disableDepthTest();
 
             if (this.canRenderAxes(entity) && UIBaseMenu.renderAxes && !BBSSettings.gizmos.get())

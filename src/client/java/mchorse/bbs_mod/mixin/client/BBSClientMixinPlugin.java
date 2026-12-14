@@ -32,6 +32,12 @@ public final class BBSClientMixinPlugin implements IMixinConfigPlugin
                 && this.getClass().getClassLoader().getResource(targetClassName.replace('.', '/') + ".class") != null;
         }
 
+        if (mixinClassName.endsWith(".sodium.SodiumLightDataMixin"))
+        {
+            return FabricLoader.getInstance().isModLoaded("sodium")
+                && this.getClass().getClassLoader().getResource(targetClassName.replace('.', '/') + ".class") != null;
+        }
+
         if (mixinClassName.endsWith(".iris.IrisSecondaryTerrainProgramsMixin"))
         {
             return this.getClass().getClassLoader().getResource(targetClassName.replace('.', '/') + ".class") != null

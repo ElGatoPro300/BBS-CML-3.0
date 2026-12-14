@@ -636,6 +636,10 @@ public class UIKeys
     public static final IKey CONFIG_BACKGROUND_FIT_COVER = L10n.lang("bbs.config.background.image_fit.cover");
     public static final IKey CONFIG_BACKGROUND_FIT_CONTAIN = L10n.lang("bbs.config.background.image_fit.contain");
     public static final IKey CONFIG_BACKGROUND_FIT_STRETCH = L10n.lang("bbs.config.background.image_fit.stretch");
+    public static final IKey CONFIG_DYNAMIC_LIGHTS_MODE_OFF = L10n.lang("bbs.config.dynamic_lights.mode.off");
+    public static final IKey CONFIG_DYNAMIC_LIGHTS_MODE_FAST = L10n.lang("bbs.config.dynamic_lights.mode.fast");
+    public static final IKey CONFIG_DYNAMIC_LIGHTS_MODE_FANCY = L10n.lang("bbs.config.dynamic_lights.mode.fancy");
+    public static final IKey CONFIG_DYNAMIC_LIGHTS_MODE_REALTIME = L10n.lang("bbs.config.dynamic_lights.mode.realtime");
     public static final IKey CONFIG_BACKGROUND_FIT_TILE = L10n.lang("bbs.config.background.image_fit.tile");
     public static final IKey CONTEXT_MENU_KEY = L10n.lang("bbs.ui.context.key");
     public static final IKey CONTEXT_MENU_KEY_CATEGORY = L10n.lang("bbs.ui.context.key_category");
@@ -1093,6 +1097,8 @@ public class UIKeys
     public static final IKey MODEL_BLOCKS_LOCAL_LIGHTING = L10n.lang("bbs.ui.model_blocks.local_lighting");
     public static final IKey MODEL_BLOCKS_LOCAL_LIGHTING_TOOLTIP = L10n.lang("bbs.ui.model_blocks.local_lighting-tooltip");
     public static final IKey MODEL_BLOCKS_LIGHT_LEVEL = L10n.lang("bbs.ui.model_blocks.light_level");
+    public static final IKey FORMS_LIGHT_RADIUS = L10n.lang("bbs.ui.forms.editors.light.radius");
+    public static final IKey FORMS_LIGHT_RADIUS_TOOLTIP = L10n.lang("bbs.ui.forms.editors.light.radius-tooltip");
     public static final IKey MODEL_BLOCKS_HARDNESS = L10n.lang("bbs.ui.model_blocks.hardness");
     public static final IKey SCENE_REPLAYS_CONTEXT_MORE_OPTIONS = L10n.lang("bbs.ui.scene.replays.context.more_options");
     public static final IKey CONFIG_GENERAL_COMPACTED_OPTIONS_DEFAULT = L10n.lang("bbs.config.replays.compacted_options.default");

@@ -3,9 +3,11 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
@@ -180,6 +182,16 @@ public abstract class FormRenderer <T extends Form>
         context.world.push();
         this.applyTransforms(context.stack, false, context.getTransition());
         this.applyTransforms(context.world, false, context.getTransition());
+
+        if (!context.ui && !isPicking && !shadowCaster && !context.maskPass && BBSDynamicLights.isCollecting())
+        {
+            if (context.entity instanceof MCEntity mcEntity && mcEntity.getMcEntity() != null)
+            {
+                BBSDynamicLights.markEntityRendered(mcEntity.getMcEntity().getId());
+            }
+
+            BBSDynamicLights.submitFormLight(this.form, context.world.peek().getPositionMatrix());
+        }
 
         /* Taken now: the draw of some forms (models) turns the stack and leaves it turned for their parts */
         Matrix4f formSpace = new Matrix4f(context.stack.peek().getPositionMatrix());

@@ -20,6 +20,7 @@ import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.font.BBSFontManager;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
@@ -575,6 +576,7 @@ public class BBSModClient implements ClientModInitializer
             dashboard = null;
             inWorld = true;
             ClientServerFilmStorage.reset();
+            BBSDynamicLights.clear();
 
             BBSMod.setRegistryManager(handler.getRegistryManager());
             BBSMod.setClientRegistryManager(handler.getRegistryManager());
@@ -584,7 +586,11 @@ public class BBSModClient implements ClientModInitializer
 
         ModelBlockPickCallback.EVENT.register((world, pos) -> !ModelBlockPickGuard.isDenied(world, pos));
 
-        SceneRenderBackend.worldChanges(liveFluids::clear, () -> TextureTweenManager.get().invalidateAll());
+        SceneRenderBackend.worldChanges(() ->
+        {
+            liveFluids.clear();
+            BBSDynamicLights.clear();
+        }, () -> TextureTweenManager.get().invalidateAll());
 
         URLTextureErrorCallback.EVENT.register((url, error) ->
         {
@@ -732,6 +738,7 @@ public class BBSModClient implements ClientModInitializer
             windows.closeAll();
             TextureTweenManager.get().invalidateAll();
             liveFluids.clear();
+            BBSDynamicLights.clear();
             SettingsThread.flush();
 
             if (videoRecorder != null)
