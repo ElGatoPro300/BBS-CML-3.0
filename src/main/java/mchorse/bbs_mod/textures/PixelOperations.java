@@ -102,6 +102,12 @@ public final class PixelOperations
                 int color = image[x + y * width];
                 int result = color & 0xff000000;
 
+                /* What cannot be seen is left as it is, so that the file does not change where nothing shows */
+                if (result == 0)
+                {
+                    continue;
+                }
+
                 for (int shift = 0; shift <= 16; shift += 8)
                 {
                     float value = (((color >>> shift) & 255) - 127.5F) * scale + 127.5F + brightness * 255F;
