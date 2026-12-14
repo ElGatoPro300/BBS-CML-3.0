@@ -110,7 +110,7 @@ public class UIOpenAssetOverlayPanel extends UIOverlayPanel
             .column(0).scroll().vertical().stretch().height(OpenAssetLayout.SOURCE_H);
         sources.add(new OpenAssetSourceRow(this, Icons.FILM, UIKeys.FILM_TITLE, films));
         sources.add(new OpenAssetSourceRow(this, Icons.BLOCK, UIKeys.SELECTION_MODEL_EDITOR,
-            new OpenAssetAssetsSource("models", Icons.BLOCK, OpenAssetAssetCatalog::listModels, this::openModel)));
+            new OpenAssetRepositorySource(this, ContentType.MODELS, Icons.BLOCK)));
         sources.add(new OpenAssetSourceRow(this, Icons.PARTICLE, UIKeys.PANELS_PARTICLES,
             new OpenAssetRepositorySource(this, ContentType.PARTICLES, Icons.PARTICLE)));
         sources.add(new OpenAssetSourceRow(this, Icons.SOUND, UIKeys.OPEN_AUDIOS,

@@ -70,6 +70,10 @@ public class UIWelcomeOverlayPanel extends UIElement
         themeSlide.relative(this.slideContainer).wh(1F, 1F);
         this.slides.add(themeSlide);
 
+        UIElement layoutSlide = new UIWelcomeLayoutSlide();
+        layoutSlide.relative(this.slideContainer).wh(1F, 1F);
+        this.slides.add(layoutSlide);
+
         UIElement ffmpegSlide = new UIWelcomeFFmpegSlide();
         ffmpegSlide.relative(this.slideContainer).wh(1F, 1F);
         this.slides.add(ffmpegSlide);

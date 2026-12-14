@@ -85,7 +85,8 @@ public final class SettingsOrganization
                 "gizmo_plane_size", "gizmo_hover_tolerance", "gizmo_keep_screen_size",
                 "gizmo_keep_screen_size_min", "gizmo_flip_axes", "disable_pivot_transform", "gizmo_y_axis_horizontal",
                 "gizmo_guide_length", "gizmo_guide_thickness", "gizmo_guide_opacity",
-                "stencil_highlight_color", "model_picking_color"
+                "stencil_highlight_color", "model_picking_color", "model_alt_picking_color",
+                "model_alt_picking_multiple_colors"
             )),
             new Subcategory("handles", UIKeys.CONFIG_SUB_GIZMO_HANDLES, List.of(
                 "gizmo_show_translate", "gizmo_show_scale", "gizmo_show_rotate",
@@ -146,7 +147,7 @@ public final class SettingsOrganization
             )),
             new Subcategory("effects", UIKeys.CONFIG_SUB_REPLAYS_EFFECTS, List.of(
                 "replay_sprint_particles", "replay_step_sound", "mob_step_sounds",
-                "replay_fp_bobbing_intensity", "replay_fp_bobbing_frequency"
+                "replay_fp_bobbing_intensity", "replay_fp_bobbing_frequency", "fluid_realistic_model_interaction"
             ))
         )),
         Map.entry("audio", List.of(

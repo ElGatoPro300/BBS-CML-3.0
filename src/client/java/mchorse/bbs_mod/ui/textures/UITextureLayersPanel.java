@@ -85,6 +85,10 @@ public final class UITextureLayersPanel extends UIElement
             menu.action(Icons.IMAGE, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_NORMAL, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(0)));
             menu.action(Icons.IMAGE, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_MULTIPLY, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(1)));
             menu.action(Icons.IMAGE, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_SCREEN, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(2)));
+            menu.action(Icons.IMAGE, UIKeys.TEXTURE_PAINTER_BLEND_OVERLAY, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(3)));
+            menu.action(Icons.IMAGE, UIKeys.TEXTURE_PAINTER_BLEND_ADD, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(4)));
+            menu.action(Icons.IMAGE, UIKeys.TEXTURE_PAINTER_BLEND_DARKEN, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(5)));
+            menu.action(Icons.IMAGE, UIKeys.TEXTURE_PAINTER_BLEND_LIGHTEN, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(6)));
         });
         UIIcon more = TextureEditorStyle.icon(Icons.MORE, UIKeys.TEX_LAYERS,
             (button) -> this.getContext().replaceContextMenu(button.createContextMenu(this.getContext())));
@@ -227,6 +231,10 @@ public final class UITextureLayersPanel extends UIElement
         {
             case 1 -> UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_MULTIPLY;
             case 2 -> UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_SCREEN;
+            case 3 -> UIKeys.TEXTURE_PAINTER_BLEND_OVERLAY;
+            case 4 -> UIKeys.TEXTURE_PAINTER_BLEND_ADD;
+            case 5 -> UIKeys.TEXTURE_PAINTER_BLEND_DARKEN;
+            case 6 -> UIKeys.TEXTURE_PAINTER_BLEND_LIGHTEN;
             default -> UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_NORMAL;
         };
         this.seen = editor;

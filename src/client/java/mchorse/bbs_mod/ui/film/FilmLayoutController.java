@@ -46,6 +46,7 @@ final class FilmLayoutController
     {
         this.panel = panel;
         this.settings = BBSSettings.editorLayoutSettings;
+        FilmLayoutPresets.seed(PresetManager.LAYOUTS);
         this.presets = new UICopyPasteController(PresetManager.LAYOUTS, "_CopyFilmLayout")
             .supplier(this::presetData).consumer(this::applyPreset)
             .preview(FilmLayoutPresetTooltip::new);

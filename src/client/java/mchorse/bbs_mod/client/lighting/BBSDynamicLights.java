@@ -12,6 +12,8 @@ import mchorse.bbs_mod.lighting.DynamicLightSource;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
+import net.fabricmc.loader.api.FabricLoader;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
@@ -40,6 +42,7 @@ import java.util.Set;
 public final class BBSDynamicLights
 {
     private static final int MAX_FORM_DEPTH = 16;
+    private static final boolean LAMB_DYN_LIGHTS_LOADED = FabricLoader.getInstance().isModLoaded("lambdynlights");
 
     private static volatile DynamicLightField activeField = DynamicLightField.EMPTY;
 
@@ -313,7 +316,9 @@ public final class BBSDynamicLights
 
     private static void collectWorldEntityLights(MinecraftClient client, float tickDelta)
     {
-        boolean includeHeldItems = BBSSettings.dynamicLightsHeldItems == null || BBSSettings.dynamicLightsHeldItems.get();
+        /* LambDynLights already lights held items and vanilla entities, so only the forms stay here */
+        boolean includeHeldItems = !LAMB_DYN_LIGHTS_LOADED
+            && (BBSSettings.dynamicLightsHeldItems == null || BBSSettings.dynamicLightsHeldItems.get());
 
         for (Entity entity : client.world.getEntities())
         {
