@@ -674,7 +674,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | Phase | Scope | Result a user can see | Difficulty and reasoning |
 |---|---|---|---|
 | **MD0 ✅** | Spikes, read-only (results in section 14): `readNbt` restores `UUID` and `CustomName`; the war turtle chests come back through `Items`; `writeNbt` of the client entity reflects the synced state (mule, sheep, cat, villager); cost of the tracker diff; sizes of `Brain`, `Attributes`, `VillagerData` and the compound threshold; the real default exclusion list. Results are written in this document | — | **Low-medium** · reasoning medium. Mostly code reading (the mod and `createEntity` are already read). Only a few items need runtime: a temporary log that the developer runs and reports, then removed. Nothing new is built. |
-| **MD1** | Domain, pure Java: flatten/unflatten of an NBT compound to flat keys with types, flat diff, size rule, hard list, default-excluded list, alias table (NBT key → `mob_*`), exclusion rules; `UUID` leaves `STRIPPED_KEYS`; a plain-Java check in `tools/` | — (nothing visible; the base look now keeps the UUID) | **Medium** · reasoning medium. **Reuse:** the project's own data types (`MapType`/`BaseType`) and the existing NBT conversion if there is one (search first, section 2.3 of the rules); `STRIPPED_KEYS` moves, it is not rewritten. **New:** flatten/diff and the tables, small and fully testable. Trap: types (byte, short, int, long) must survive a round trip. |
+| **MD1 ✅** | Domain, pure Java: flatten/unflatten of an NBT compound to flat keys with types, flat diff, size rule, hard list, default-excluded list, alias table (NBT key → `mob_*`), exclusion rules; `UUID` leaves `STRIPPED_KEYS`; a plain-Java check in `tools/` | — (nothing visible; the base look now keeps the UUID) | **Medium** · reasoning medium. **Reuse:** the project's own data types (`MapType`/`BaseType`) and the existing NBT conversion if there is one (search first, section 2.3 of the rules); `STRIPPED_KEYS` moves, it is not rewritten. **New:** flatten/diff and the tables, small and fully testable. Trap: types (byte, short, int, long) must survive a round trip. |
 | **MD2** | Capture of NBT tracks: accessor mixin on the tracker entries, tracker-diff trigger, `writeNbt` only on a changed tick, flat diff → keyframes `mob_nbt/<path>`, baseline, excluded keys read from `MobCaptureSetup`, aliases skipped | Capturing a take makes `mob_nbt/*` tracks (a sheep sheared at tick 100 changes at tick 100) | **Medium-high** · reasoning medium-high. **Reuse:** `ReplayPropertyWriter` (`insertBaseline`, `insertIfChanged`), `FormProperties.registerChannel` for channels with no form value, the accessor-mixin pattern of `CreeperAnimationAccessor`, the recorder step of `MobCaptureRecorder.record`. **New:** the trigger and the diff. Fragile part: timing and baseline, as with the death timeline; the recorder is touched. |
 | **MD3** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
 | **MD4** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
@@ -839,3 +839,43 @@ one is always there.
 2. The single channel is built from **base + tracks** at each tick, so the legacy track ends with complete
    NBT strings (large for a mob with many keys). Acceptable as a compatibility option, with the size warning
    in the confirmation?
+
+## 16. MD1 results ✅
+
+**What landed** (package `mchorse.bbs_mod.film.capture.nbt`, in `src/main`, no `net.minecraft.*`; check:
+`python tools/check_nbt_tracks.py` after `gradlew compileClientJava`, about 60 checks, passes):
+
+| Class | Role |
+|---|---|
+| `FlatNbt` | `flatten` / `unflatten` / `overlay` of an NBT compound (`MapType`) to flat paths joined with `/`. A compound is flattened only with at most 8 numbers or strings, no list or array, not empty, no key with `/`; otherwise it stays whole as one value. Keys come out sorted; values are copies. |
+| `FlatNbtDiff` | `compare(previous, current)` → keys that are new or changed (another NBT type counts as changed) and keys that are gone. |
+| `NbtValueKind` | BYTE, SHORT, INT, LONG, FLOAT, DOUBLE, STRING, COMPLEX; `toValue` (the plain Java value a keyframe holds) and `toType` (back to the same NBT type). COMPLEX is held as one string in the data notation of the project. |
+| `NbtKeyRules` | `classify(mobId, flatKey, excluded)` → HARD, ALIAS (with the `mob_*` property and whether the capture already writes it: fire, death time), EXCLUDED, TRACK; the default excluded list; `isExcluded` (a key above the path counts); `isHeavy` for the `Brain` / `attributes` tip. |
+
+**Decisions taken while building it (changes to the text above)**
+
+1. **The base look is not decided by the exclusion list.** 11.5 said the list also decides what the base
+   `mobNbt` keeps; that would remove `Age` from a baby (it would look adult). The exclusions only decide the
+   **tracks**. `EntityFormCapture.lookNbt` keeps its own list of "state of the moment" keys; the only change
+   made to it is that **`UUID` is no longer stripped**. Not changed on purpose: `Attributes` and
+   `ActiveEffects` there are the stale names of 14.2-1, so the real `attributes` / `active_effects` are still
+   kept in the base today; stripping them would change the scale of the mob. Decision for MD2/MD6 with the
+   rest of the list.
+2. **Aliases only for the mobs a `mob_*` property exists for** (`Sheared`, `Color` → sheep; `CollarColor` →
+   wolf, cat; `Sitting` → wolf, cat, parrot, so the fox keeps its own key; `powered` → creeper). An alias
+   marks the key as covered; MD2 writes the property from the NBT value for the aliases the capture does not
+   write yet (`recordedElsewhere` false), and skips the two it writes already (`Fire`, `DeathTime`).
+   Several of those properties are not shown in the track list yet (`mob_dye_color` is not in
+   `MobAnimationRenderScope.supports`): MD5 decides what to do with them.
+3. **A change to shared code.** `DataParser` could not read the arrays that `ByteArrayType`, `ShortArrayType`
+   and `IntArrayType` write (`[b;1b,2b]`, `[s;..]`, `[i;1,2]`): it threw "Something went wrong with parsing a
+   list". A COMPLEX value that holds an array (the `UUID` of a nested compound, a list of items) would not
+   have come back from its string. `DataParser.parseArray` now reads those three forms; text that is not one
+   of them is read as a list as before, and a list of strings that starts like one (`["i;1"]`) is still a
+   list (in the check). The only inputs whose result changes are the ones that threw.
+4. **`UUID` of a captured player** now also travels in the NBT of its form (it was stripped for every mob;
+   `PlayerCaptureForms` already stored `playerUuid`). To check in MD2's test with a player capture.
+
+**Limits left to later phases:** the type of a track of a `mob_*` alias (byte to boolean, `TicksFrozen` to a
+0–1 value) is converted in MD2; the long arrays that NBT has are not a type of the data package (none of the
+keys of 14.1 uses one).
