@@ -673,7 +673,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 
 | Phase | Scope | Result a user can see | Difficulty and reasoning |
 |---|---|---|---|
-| **MD0** | Spikes, read-only: `readNbt` restores `UUID` and `CustomName`; the war turtle chests come back through `Items`; `writeNbt` of the client entity reflects the synced state (mule, sheep, cat, villager); cost of the tracker diff; sizes of `Brain`, `Attributes`, `VillagerData` and the compound threshold; the real default exclusion list. Results are written in this document | — | **Low-medium** · reasoning medium. Mostly code reading (the mod and `createEntity` are already read). Only a few items need runtime: a temporary log that the developer runs and reports, then removed. Nothing new is built. |
+| **MD0 ✅** | Spikes, read-only (results in section 14): `readNbt` restores `UUID` and `CustomName`; the war turtle chests come back through `Items`; `writeNbt` of the client entity reflects the synced state (mule, sheep, cat, villager); cost of the tracker diff; sizes of `Brain`, `Attributes`, `VillagerData` and the compound threshold; the real default exclusion list. Results are written in this document | — | **Low-medium** · reasoning medium. Mostly code reading (the mod and `createEntity` are already read). Only a few items need runtime: a temporary log that the developer runs and reports, then removed. Nothing new is built. |
 | **MD1** | Domain, pure Java: flatten/unflatten of an NBT compound to flat keys with types, flat diff, size rule, hard list, default-excluded list, alias table (NBT key → `mob_*`), exclusion rules; `UUID` leaves `STRIPPED_KEYS`; a plain-Java check in `tools/` | — (nothing visible; the base look now keeps the UUID) | **Medium** · reasoning medium. **Reuse:** the project's own data types (`MapType`/`BaseType`) and the existing NBT conversion if there is one (search first, section 2.3 of the rules); `STRIPPED_KEYS` moves, it is not rewritten. **New:** flatten/diff and the tables, small and fully testable. Trap: types (byte, short, int, long) must survive a round trip. |
 | **MD2** | Capture of NBT tracks: accessor mixin on the tracker entries, tracker-diff trigger, `writeNbt` only on a changed tick, flat diff → keyframes `mob_nbt/<path>`, baseline, excluded keys read from `MobCaptureSetup`, aliases skipped | Capturing a take makes `mob_nbt/*` tracks (a sheep sheared at tick 100 changes at tick 100) | **Medium-high** · reasoning medium-high. **Reuse:** `ReplayPropertyWriter` (`insertBaseline`, `insertIfChanged`), `FormProperties.registerChannel` for channels with no form value, the accessor-mixin pattern of `CreeperAnimationAccessor`, the recorder step of `MobCaptureRecorder.record`. **New:** the trigger and the diff. Fragile part: timing and baseline, as with the death timeline; the recorder is touched. |
 | **MD3** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
@@ -681,11 +681,161 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
 | **MD6** | Exclusions: list in `ValueMobCaptureConditions`, button in the Conditions tab, list overlay (add, remove, restore defaults, `Brain` tip), copy into the replay at capture, per-replay overlay from the timeline menu, "also exclude" on remove; strings in all languages | The option "Excluded NBT keys" in the capture menu and in the group menu | **Low-medium** · reasoning low-medium. **Reuse:** the saved choices of `ValueMobCaptureConditions`, the toggles/buttons of `MobCaptureConditionsTab`, the per-replay string sets (as `shownHiddenBones`), the overlay panels. **New:** one list editor. The cost is the localization volume (22 languages, reviewed per language), not the logic. |
 | **MD7** | Menu actions without a dialog: **Remove NBT key** and **Keyframes → NBT** (clipboard only), shown only over the NBT group | Right click on the group: remove a key, copy the NBT of the playhead tick | **Low-medium** · reasoning low-medium. **Reuse:** the menu pattern of `UIEffectsClip` / `UICurveClip` (`getDopeSheet().getGroup(mouseY)`), the existing track removal with undo, the clipboard helpers; the unflatten of MD1. **New:** the two actions. |
-| **MD8** | **Add NBT key** (overlay with the source selector NBT / TrackedData, key listing from a fresh entity, type picker), **NBT → keyframes** (clipboard SNBT or the base `mobNbt`, flat diff at the playhead, new tracks for new keys), and the migration of old films (their static `mobNbt` converted on demand) | Add or remove keys by hand; paste an NBT and get its keyframes | **Medium-high** · reasoning medium-high. **Reuse:** `createEntity`/`lookNbt` for the listing, the picker overlays, the diff and flatten of MD1, `registerChannel`. **New:** the overlay and the type handling (byte, short, SNBT for lists). The biggest UI piece of the series. |
+| **MD8** | **Add NBT key** (overlay with the source selector NBT / TrackedData, key listing from a fresh entity, type picker), **NBT → keyframes** (clipboard SNBT or the base `mobNbt`, flat diff at the playhead, new tracks for new keys), (the conversions with the legacy single track are MD8b, section 15) | Add or remove keys by hand; paste an NBT and get its keyframes | **Medium-high** · reasoning medium-high. **Reuse:** `createEntity`/`lookNbt` for the listing, the picker overlays, the diff and flatten of MD1, `registerChannel`. **New:** the overlay and the type handling (byte, short, SNBT for lists). The biggest UI piece of the series. |
+| **MD8b** | The two conversions with the legacy single track (section 15): **To a single NBT channel** and **To multiple NBT tracks**, shown only when they apply; no automatic migration of old films | Right click on the NBT group: switch a replay between the old single `mobNbt` track and the per-key tracks, both ways | **Low-medium** · reasoning medium. **Reuse:** flatten, flat diff and unflatten of MD1, the legacy `mobNbt` `ValueString` channel and its constant keyframes, the menu pattern of MD7, the undo of track edits. **New:** the sampling of ticks (every tick where some key changes) and the rules for what cannot be converted (data tracks, excluded keys). |
 | **TP** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
 | **MD9** | Closing: roadmap rows, in-game checklist (war turtle, mule, sheep, cat, villager, a mod mob), localization parity check, this document marked complete | — | **Low** · reasoning low. Documentation and checks; no new behaviour. |
 
-Dependencies: MD1 → MD2 → MD3; MD2 and MD3 → MD4; MD4 → MD5; MD4 and MD5 → MD6, MD7, MD8; MD4 → TP.
+Dependencies: MD1 → MD2 → MD3; MD2 and MD3 → MD4; MD4 → MD5; MD4 and MD5 → MD6, MD7, MD8; MD8 → MD8b; MD4 → TP.
 MD2–MD4 give a working feature (the tracks are recorded and played); MD5–MD8 make it editable; TP is
 optional. The series **Action tracks audit** (AT0–AT2, 11.7) is separate and shares only the rule that a
 track with keyframes is never hidden.
+
+## 14. MD0 results (read-only spikes) ✅
+
+Method: the keys were read from the **bytecode of Minecraft 1.21.1** (`minecraft-merged.jar`, class and method
+names translated with the Yarn 1.21.1+build.3 mappings): every string literal of `writeNbt`, `readNbt`,
+`writeCustomDataToNbt` and `readCustomDataFromNbt` of the vanilla entity classes. The game was not launched.
+Limit of the method: a key written from a lambda or a helper (a codec, `Brain`, `VillagerData`) is not in the
+lists below; the two runtime-only questions are moved to MD2 (14.5).
+
+### 14.1 Keys that vanilla entities write in 1.21.1
+
+| Class | Keys written |
+|---|---|
+| `Entity` | `Pos`, `Motion`, `Rotation`, `FallDistance`, `Fire`, `Air`, `OnGround`, `Invulnerable`, `PortalCooldown`, `UUID`, `CustomName`, `CustomNameVisible`, `Silent`, `NoGravity`, `Glowing`, `TicksFrozen`, `HasVisualFire`, `Tags`, `Passengers` |
+| `LivingEntity` | `Health`, `HurtTime`, `HurtByTimestamp`, `DeathTime`, `AbsorptionAmount`, `attributes`, `active_effects`, `FallFlying` (+ `Brain` and `Sleeping*` read; `Brain` is written through a codec) |
+| `MobEntity` | `CanPickUpLoot`, `PersistenceRequired`, `ArmorItems`, `ArmorDropChances`, `HandItems`, `HandDropChances`, `body_armor_item`, `body_armor_drop_chance`, `LeftHanded`, `DeathLootTable`, `DeathLootTableSeed`, `NoAI` |
+| `PassiveEntity` / `AnimalEntity` | `Age`, `ForcedAge` / `InLove`, `LoveCause` |
+| `TameableEntity` | `Owner`, `Sitting` |
+| `SheepEntity` | `Sheared`, `Color` |
+| `AbstractHorseEntity` / `AbstractDonkeyEntity` | `EatingHaystack`, `Bred`, `Temper`, `Tame`, `Owner`, `SaddleItem` / `ChestedHorse`, `Items` |
+| `CatEntity`, `WolfEntity`, `FoxEntity` | `variant`, `CollarColor` / `CollarColor` (+ `variant` read) / `Trusted`, `Sleeping`, `Type`, `Sitting`, `Crouching` |
+| `VillagerEntity` / `MerchantEntity` | `FoodLevel`, `Gossips`, `Xp`, `LastRestock`, `LastGossipDecay`, `RestocksToday`, `AssignProfessionWhenSpawned` (+ `VillagerData` through a codec) / `Offers` |
+| `CreeperEntity`, `ZombieEntity`, `AxolotlEntity` | `powered`, `Fuse`, `ExplosionRadius`, `ignited` / `IsBaby`, `CanBreakDoors`, `InWaterTime`, `DrownedConversionTime` / `Variant`, `FromBucket` |
+
+### 14.2 Findings that change the plan
+
+1. **`STRIPPED_KEYS` has two stale names.** It lists `Attributes` and `ActiveEffects`; 1.21.1 writes
+   **`attributes`** and **`active_effects`** (lowercase, underscore). Those two keys are **not stripped today**
+   and are part of every captured `mobNbt`. MD1 fixes the names in the new tables (and the key lists must be
+   compared with the version of the game they run on).
+2. **`readNbt` reads `UUID` and `CustomName`** (both strings are in `Entity.readNbt`), so keeping the UUID in
+   the base `mobNbt` (12.3) restores it on the render entity. The reading of `UUID` as an int array is the
+   usual vanilla one; its effect on the variant of a texture mod stays to check in TP.
+3. **The war turtle correction (replaces 12.5, third and fourth bullets).** On the client the inventory of an
+   entity is **not synced**: the client `writeNbt` of `AbstractDonkeyEntity` and of the mod's `Warturtle`
+   writes an `Items` list that is empty there, and `ChestedHorse` comes from the tracker. So the chests are
+   **never visible through the NBT of the client entity**: they are a pure **orphan** case of 11.3 (the tracker
+   entry changes, no NBT key does), and the data track `mob_data/HAS_TIER_n_CHEST` is the **only** way to
+   capture and animate them. The orphan rule is right as written; the "only complex keys changed" clause of
+   11.3 is not needed for this mod. On playback, `readNbt` with an empty `Items` leaves the chests off and the
+   data tracks then turn them on, in that order (section 11.3).
+4. **Data conversion exists.** `DataStorageUtils.toNbt` / `fromNbt` convert `NbtElement` ↔ `BaseType`
+   keeping byte, short, int, long, float, double, string, list and map (and the int, byte and short arrays).
+   The MD1 domain works on `BaseType`/`MapType`, so it stays free of `net.minecraft.*`. Not covered: long
+   arrays (none of the keys above uses one). Reuse it, do not write a second conversion.
+5. **Tracker-diff cost** (estimate, not measured): an entity has about 8–25 tracker entries; comparing them
+   once per tick is a few dozen `equals` per mob, so about a thousand for 50 mobs, no allocation if the
+   entries array is read through the accessor. Not a concern; the 50-mob measure becomes a line of the MD2
+   test.
+6. **Sizes (estimate):** `attributes` and `VillagerData` are small; `Brain`, `Offers` and `Gossips` are the big
+   ones, from hundreds of bytes to kilobytes. Because of that the size rule is **structural, not a measured
+   threshold**: a compound is flattened only when it has at most 8 scalar leaves and no list inside; every
+   list, `Offers`, `Gossips` and `Brain` is one SNBT track (11.5). 8 is a default of MD1 and can change in
+   the MD2 test.
+
+### 14.3 Tables for MD1 (proposal, from 14.1)
+
+- **Hard list (not editable):** `Pos`, `Motion`, `Rotation`, `Passengers`, `ArmorItems`, `HandItems`,
+  `body_armor_item`, `SaddleItem` (equipment has its own tracks), plus every key of the alias table.
+- **Alias table (NBT key → existing `mob_*`):** `Sheared` → `mob_sheared`, `Sitting` → `mob_sitting`,
+  `IsBaby` → `mob_baby`, `powered` → `mob_charged`, `Color` of a sheep and `CollarColor` → `mob_dye_color`,
+  `Fire` → `mob_on_fire`, `TicksFrozen` → `mob_frozen`, `HurtTime` → `mob_hurt`, `DeathTime` →
+  `mob_death_time`. `ignited` / `Fuse` get no alias (`mob_swelling` is an animation progress, not the key).
+- **Excluded by default (editable):** `Health`, `HurtByTimestamp`, `AbsorptionAmount`, `FallDistance`, `Air`,
+  `OnGround`, `PortalCooldown`, `FallFlying`, `attributes`, `active_effects`, `Brain`, `Age`, `ForcedAge`,
+  `InLove`, `LoveCause`, `Temper`, `Owner`, `Bred`, `Items`, `DeathLootTable`, `DeathLootTableSeed`,
+  `PersistenceRequired`, `CanPickUpLoot`, `ArmorDropChances`, `HandDropChances`, `body_armor_drop_chance`,
+  `Sleeping*`, `InWaterTime`, `DrownedConversionTime`, and the villager counters and trades (`FoodLevel`,
+  `Gossips`, `Xp`, `LastRestock`, `LastGossipDecay`, `RestocksToday`, `Offers`,
+  `AssignProfessionWhenSpawned`). `Brain` and `attributes` carry the tip of 11.5 (the scale attribute lives in
+  `attributes`).
+- **Tracked by default** (the visual ones): `Sleeping`, `Crouching`, `Sitting` of the fox, `variant`, `Type`,
+  `Variant`, `Color`/`CollarColor` where not aliased, `CustomName`, `CustomNameVisible`, `Glowing`, `Silent`,
+  `NoGravity`, `HasVisualFire`, `LeftHanded`, `NoAI`, `Tame`, `ChestedHorse`, `EatingHaystack`, `Trusted`,
+  `ignited`, `powered` (aliased), `Tags`, `UUID`, `VillagerData`, `CanBreakDoors`, `FromBucket`, and any key
+  of a mod mob.
+
+### 14.4 What the table of section 13 needs to change
+
+Nothing in the order. MD1 gets two extra inputs: the corrected key names (14.2-1) and the tables above. MD3
+keeps the orphan rule as written. The TP spike also checks the UUID variant.
+
+### 14.5 Left for MD2's in-game test (cannot be settled by reading)
+
+1. That the client `writeNbt` shows each tracker-backed key changing at the tick the tracker changes (sheep
+   sheared, cat collar, fox sleeping, horse chest) — by construction it should, since these keys read the
+   same getters the renderer uses.
+2. The real size of `Brain`, `Offers`, `Gossips` and `attributes` of a villager, and the count of `mob_nbt`
+   keyframes of a 30-second take with a few mobs. Both are one printed line each in the MD2 test.
+
+## 15. Old films and the legacy single track — supersedes the migration of 12.7 and of the MD8 row
+
+Status: **signed off by the developer** (both questions of 15.5 answered yes: the base `mobNbt` is left untouched by the conversions, and the single channel with complete NBT strings is accepted as a compatibility option with a size warning).
+
+### 15.1 What the two "NBT → keyframes" things are (clarified)
+
+- **NBT → keyframes** (action 4, MD8): takes an NBT compound with several keys (from the clipboard or from
+  the base `mobNbt`), flattens it and writes **one keyframe per key, each in its own track**, at the playhead
+  tick. It never merges tracks back into one.
+- **Keyframes → NBT** (action 3, MD7): the opposite, **to the clipboard**: the full compound at the playhead.
+  It does not change any track either.
+
+### 15.2 Old films are not converted automatically
+
+- A film made before the series **stays as it is**: the base `mobNbt` and, if the author animated it, the
+  `mobNbt` string track keep playing as today (the effective NBT is the base plus the track plus zero per-key
+  tracks). Nothing is rewritten when a film is loaded or when a replay is opened.
+- **New captures use the new system by default**: a replay made by the mob capture gets the `mob_nbt/*` and
+  `mob_data/*` tracks. The choice is per **replay**, not per film: an old film with a new capture inside has
+  old replays and new replays side by side. A replay with a mob form made by hand has an empty group and
+  the legacy track available; the actions of the group work on it.
+- This replaces the "convert when a replay is opened" proposal: no automatic change of saved data at all.
+
+### 15.3 Two manual conversions (new actions 5 and 6, MD8b)
+
+| Action | Shown when | What it does |
+|---|---|---|
+| **To a single NBT channel** | the replay has **two or more** `mob_nbt/*` tracks | Samples every tick at which **any** `mob_nbt/*` key has a keyframe; at each one builds the effective compound (base + the keys at that tick) and writes it as one keyframe of the legacy `mobNbt` track, constant interpolation. Then removes the `mob_nbt/*` tracks. One undo step. |
+| **To multiple NBT tracks** | the legacy `mobNbt` track **has keyframes** | For each keyframe in time order, flattens its NBT, diffs it against the previous one and writes keyframes only for the keys that changed, in `mob_nbt/*` tracks (new tracks for new keys). Empties the legacy track. One undo step. Exclusions of the replay apply. |
+
+With **no keyframes** on the legacy track, the base is converted with action 4 instead; the two actions are
+therefore not offered then.
+
+Rules and limits to state in the confirmation text of each action:
+
+- **Data tracks (`mob_data/*`) are not touched** by either conversion: they have no NBT form (the war turtle
+  chests are the example). The single-channel action says that they stay as tracks.
+- **Keys of the excluded list** are not written into the single channel; the base keeps what it had.
+- The single channel plays with the rebuild of the entity at each keyframe (as the legacy track always did),
+  so it can show a small flicker of the live animation state that the per-key tracks avoid. It is offered for
+  compatibility (a film that must be read by an older build, or a user who wants the old behaviour), not as
+  the better option.
+- A **round trip** (multiple → single → multiple) gives the same keys and types; interpolation is discrete
+  everywhere, so nothing else can differ.
+- If both exist at the same time (legacy keyframes and `mob_nbt/*` tracks), the order on playback is:
+  legacy track as the base of that tick → per-key tracks over it → data tracks last (11.3).
+
+### 15.4 Menu of the NBT group (final list)
+
+Add NBT key · Remove NBT key · Keyframes → NBT (clipboard) · NBT → keyframes · To a single NBT channel ·
+To multiple NBT tracks · Excluded NBT keys… (the replay's list). Each appears only where it applies; the last
+one is always there.
+
+### 15.5 Questions
+
+1. The conversions leave the replay's `mobNbt` base untouched in both directions. OK?
+2. The single channel is built from **base + tracks** at each tick, so the legacy track ends with complete
+   NBT strings (large for a mob with many keys). Acceptable as a compatibility option, with the size warning
+   in the confirmation?
