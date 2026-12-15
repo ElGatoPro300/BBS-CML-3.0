@@ -676,6 +676,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD0 ✅** | Spikes, read-only (results in section 14): `readNbt` restores `UUID` and `CustomName`; the war turtle chests come back through `Items`; `writeNbt` of the client entity reflects the synced state (mule, sheep, cat, villager); cost of the tracker diff; sizes of `Brain`, `Attributes`, `VillagerData` and the compound threshold; the real default exclusion list. Results are written in this document | — | **Low-medium** · reasoning medium. Mostly code reading (the mod and `createEntity` are already read). Only a few items need runtime: a temporary log that the developer runs and reports, then removed. Nothing new is built. |
 | **MD1 ✅** | Domain, pure Java: flatten/unflatten of an NBT compound to flat keys with types, flat diff, size rule, hard list, default-excluded list, alias table (NBT key → `mob_*`), exclusion rules; `UUID` leaves `STRIPPED_KEYS`; a plain-Java check in `tools/` | — (nothing visible; the base look now keeps the UUID) | **Medium** · reasoning medium. **Reuse:** the project's own data types (`MapType`/`BaseType`) and the existing NBT conversion if there is one (search first, section 2.3 of the rules); `STRIPPED_KEYS` moves, it is not rewritten. **New:** flatten/diff and the tables, small and fully testable. Trap: types (byte, short, int, long) must survive a round trip. |
 | **MD2 ✅** | Capture of NBT tracks: accessor mixin on the tracker entries, tracker-diff trigger, `writeNbt` only on a changed tick, flat diff → keyframes `mob_nbt/<path>`, baseline, excluded keys read from `MobCaptureSetup`, aliases skipped | Capturing a take makes `mob_nbt/*` tracks (a sheep sheared at tick 100 changes at tick 100) | **Medium-high** · reasoning medium-high. **Reuse:** `ReplayPropertyWriter` (`insertBaseline`, `insertIfChanged`), `FormProperties.registerChannel` for channels with no form value, the accessor-mixin pattern of `CreeperAnimationAccessor`, the recorder step of `MobCaptureRecorder.record`. **New:** the trigger and the diff. Fragile part: timing and baseline, as with the death timeline; the recorder is touched. |
+| **MD2b** | Keyframe economy (section 18): a new channel method `insertLinear` that moves the last keyframe along the line instead of adding one while a numeric value goes on at the same step (tiny float tolerance, linear interpolation only); used only by the mob capture for its numeric channels (position, rotation, velocity, `mob_*` properties, NBT tracks); NBT numeric tracks written linear; a plain-Java check in `tools/` | A take with moving mobs and counters has two keyframes per straight run instead of one per tick; nothing visible changes | **Medium** · reasoning medium. **Reuse:** the idea and the factory `compare` of `insertIfChanged`, the writer path of `ReplayKeyframes.put` / `ReplayPropertyWriter`. **New:** the line test and its tolerance. Trap: `insertIfChanged` and `simplify()` are shared with the recording of the player and are **not** changed; angles that wrap must break the line; strings, item stacks and constant steps are never touched. |
 | **MD3** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
 | **MD4** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
 | **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
@@ -686,7 +687,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **TP** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
 | **MD9** | Closing: roadmap rows, in-game checklist (war turtle, mule, sheep, cat, villager, a mod mob), localization parity check, this document marked complete | — | **Low** · reasoning low. Documentation and checks; no new behaviour. |
 
-Dependencies: MD1 → MD2 → MD3; MD2 and MD3 → MD4; MD4 → MD5; MD4 and MD5 → MD6, MD7, MD8; MD8 → MD8b; MD4 → TP.
+Dependencies: MD1 → MD2 → MD2b and MD3; MD2 and MD3 → MD4; MD4 → MD5; MD4 and MD5 → MD6, MD7, MD8; MD8 → MD8b; MD4 → TP.
 MD2–MD4 give a working feature (the tracks are recorded and played); MD5–MD8 make it editable; TP is
 optional. The series **Action tracks audit** (AT0–AT2, 11.7) is separate and shares only the rule that a
 track with keyframes is never hidden.
@@ -932,3 +933,100 @@ capture itself needs the game and is **not tested in game**):
 (same look, no errors in the log); capturing a charged creeper, a sheep that is dyed, a frozen or hurt mob
 gives the `mob_*` track of that property; a captured wolf/cat/player must still look right with the UUID kept in
 its NBT. The `mob_nbt` tracks can be seen by opening the saved film data; the list arrives with MD5.
+
+## 18. Keyframe economy for values that change all the time — signed off (see 18.8)
+
+Asked by the developer after MD2. Applies to the NBT tracks (both modes) and, as a second step, to the other
+tracks that the mob capture writes.
+
+### 18.1 The problem, as the code is today
+
+- `KeyframeChannel.insertIfChanged` writes a keyframe only when a value changes (and a keyframe that holds the
+  old value on the tick before a gap), and `simplify()` at the end of the take removes keyframes equal to both
+  neighbours. That already handles values that **stand still**.
+- A value that **changes every tick** (a walk, a timer, a counter) still gets one keyframe per tick, even when
+  it grows by the same amount each time, because `simplify()` only looks for equal values, not for a straight
+  line.
+
+### 18.2 The idea
+
+A run in which the value moves along a line is stored as **its first and its last keyframe** (the start of the
+change and the tick where it stops or changes slope), with linear interpolation between them. The comparison is
+the one asked for: the value of the previous tick against the current one; while the step stays the same the
+run goes on, and when it breaks the end of the run is a keyframe. At the end of the take the last point is a
+keyframe too (a value that still changes there keeps its end).
+
+### 18.3 Two ways to do it (recommended: B first)
+
+| | A. While recording | B. When the take ends (recommended) |
+|---|---|---|
+| How | each new sample that lies on the line of the last two keyframes **moves the last keyframe** to the new tick instead of adding one | after the take, a pass over each channel removes a keyframe that lies on the line between its neighbours |
+| End of the take | free: the last keyframe is always the latest sample | free: the first and the last keyframe are never removed |
+| Risk | touches `insertIfChanged`, used by six places; a mistake affects every recording | one new method called only from `MobCaptureRecorder.finish`; `simplify()` is shared with the recording of the player and is **not** changed |
+| Result | the same keyframes | the same keyframes |
+
+Both give the same file; B costs more memory while the take runs (the keyframes wait until the end, as they do
+today) and carries no risk for what is not the mob capture.
+
+### 18.4 Rules that keep it safe
+
+1. **Only numeric channels with linear interpolation** (double, float, integer, long) and only runs where the
+   keyframes have the default interpolation. Strings, item stacks, flags written as constant steps and the
+   action channels are never touched.
+2. **Exact first.** The line test uses a tiny tolerance for floating point (about 1e-6 of the value), so the
+   result is the same animation the samples gave; a looser tolerance that saves more keyframes in a walk (where
+   the speed changes a little each tick) would be a later, optional setting, as it changes the recording.
+3. **NBT numeric tracks become linear.** MD2 writes them as constant steps; with the economy they are written
+   linear (a flag that goes 0 → 1 is a one-tick line, the same at whole ticks), so a timer or a counter becomes
+   two keyframes. Strings and complex values stay constant.
+4. **Angles:** a yaw that wraps around (179 → -179) breaks the line, so it simply writes a keyframe there, as
+   it does now.
+5. **The single-channel mode** (a string per keyframe) cannot be a line: it keeps writing a keyframe only on the
+   ticks where the filtered NBT changes. A key that changes every tick is best left out by the list of the
+   replay; "To a single NBT channel" (section 15) builds its strings at the ticks where the per-key tracks have a
+   keyframe, so with the economy it has far fewer of them, with the limit that between two of them the value
+   holds instead of running along the line.
+
+### 18.5 Where it would go
+
+New phase **MD2b — Keyframe economy** (after MD2, before MD4): a pure method on the channel for the line test
+and removal (domain, with a check in `tools/`), the NBT numeric tracks written linear, the call at the end of
+the take. Difficulty **medium** · reasoning medium: **reuse** `simplify()` as the model of the pass,
+`factory.compare`, the existing finish of the capture; **new:** the line test and its tolerance. The extension to
+the position, rotation and other channels is the same pass and needs no new code, only the decision to apply it
+(18.6).
+
+### 18.6 Questions
+
+1. B (at the end of the take) first, A not planned: OK?
+2. The pass applies to **every numeric channel of the replays that the mob capture makes** (position,
+   rotation, velocity, `mob_*` properties, NBT tracks), with the exact tolerance of 18.4-2, or only to the NBT
+   tracks for now?
+3. Should a looser tolerance be a Settings option later (off by default)?
+
+### 18.7 Update: do not create the keyframes at all (replaces the recommendation of 18.3)
+
+Asked by the developer: is it better not to create the keyframes while recording, instead of removing them
+after the take? The file is the same either way; what differs is the cost **while recording**:
+
+- **Memory and objects.** With the pass at the end, every sample of a moving value lives as a keyframe object
+  until the take stops. A take of a few minutes with several moving mobs and about thirty channels each is
+  hundreds of thousands of keyframes (not measured). Writing them already compressed keeps one or two per run.
+- **Notifications.** Each `insert` runs `preNotify` / `postNotify` on the channel and the values above it; fewer
+  inserts mean fewer notifications per tick.
+- **CPU:** the cost of the final pass is small; this is not the reason.
+
+So the recommendation changes to **A, in a new method of its own** (for example `insertLinear`), used only by
+the mob capture, so that `insertIfChanged` and `simplify()` (shared with the recording of the player) stay as
+they are. The method looks at the last two keyframes of the channel, which are the state, so it needs no extra
+bookkeeping and no flush at the end: the last keyframe is always the latest sample. The rules of 18.4 stay.
+Both could exist (the pass at the end remains the way to compress a channel that was written another way), but
+only A is planned.
+
+### 18.8 Decisions (developer)
+
+- The new method of the channel, used only by the mob capture (18.7), is the way; the pass at the end of the
+  take is not planned. Phase **MD2b** (table of section 13), done before MD4.
+- Answers to 18.6 taken from "follow the recommendation": it applies to **every numeric channel that the mob
+  capture writes**, with the exact tolerance of 18.4-2; a looser tolerance is a later optional Settings entry,
+  off by default, and is not part of MD2b.
