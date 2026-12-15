@@ -1,16 +1,21 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
 uniform sampler2D Sampler3;
 uniform sampler2D Sampler4;
-uniform int Stage;
-uniform int Mode;
-uniform float ClipScale;
-uniform int PriorHands;
-in vec2 uv;
-out vec4 fragColor;
+
+layout(std140) uniform BBSPovHandDepth {
+    int Stage;
+    int Mode;
+    float ClipScale;
+    int PriorHands;
+};
+
+layout(location = 0) in vec2 uv;
+layout(location = 0) out vec4 fragColor;
 
 float preparedDepth(float prior)
 {

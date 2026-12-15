@@ -184,13 +184,21 @@ public final class BBSUniforms
         .vec2("TextureSize")
         .build();
 
+    /** pov_hand_depth.fsh */
+    public static final UniformBlock POV_HAND_DEPTH = UniformBlock.builder("BBSPovHandDepth")
+        .intField("Stage")
+        .intField("Mode")
+        .floatField("ClipScale")
+        .intField("PriorHands")
+        .build();
+
     private static final Map<String, UniformBlock> BLOCKS = new HashMap<>();
 
     static
     {
         for (UniformBlock block : List.of(
             MODEL, COLOR_MASK, PAINT, colorFx, ENCHANT_GLINT, OUTLINE_GEOMETRY, OUTLINE_FLAT_PASS, PARTICLE_MASK,
-            COLOR_EFFECTS, SCREEN_PASS, OUTLINE_MASK, IMAGE_OVERLAY, MULTI_LINK, PICKER, SUBTITLE))
+            COLOR_EFFECTS, SCREEN_PASS, OUTLINE_MASK, IMAGE_OVERLAY, MULTI_LINK, PICKER, SUBTITLE, POV_HAND_DEPTH))
         {
             BLOCKS.put(block.getName(), block);
         }
