@@ -92,6 +92,11 @@ public final class TexturePixelActions
                     int index = x + y * width;
                     pixels[index] = PixelOperations.blend(pixels[index], mixed, brush.opacity, false, brush.alphaLock);
                 }
+                else if (brush.filled && brush.tool != TextureBrush.Tool.LINE && covers(brush, bounds, x, y))
+                {
+                    int index = x + y * width;
+                    pixels[index] = PixelOperations.blend(pixels[index], color, brush.opacity, false, brush.alphaLock);
+                }
                 else if (brush.tool == TextureBrush.Tool.RECTANGLE)
                 {
                     if (x == bounds.x() || y == bounds.y() || x == bounds.x() + bounds.width() - 1 || y == bounds.y() + bounds.height() - 1)
@@ -113,6 +118,20 @@ public final class TexturePixelActions
                 }
             }
         }
+    }
+
+    /** Whether a pixel is inside the rectangle or the ellipse that a filled shape covers. */
+    private static boolean covers(TextureBrush brush, PixelRegion bounds, int x, int y)
+    {
+        if (brush.tool == TextureBrush.Tool.RECTANGLE)
+        {
+            return true;
+        }
+
+        double nx = (x + 0.5D - bounds.x() - bounds.width() / 2D) / Math.max(0.5D, bounds.width() / 2D);
+        double ny = (y + 0.5D - bounds.y() - bounds.height() / 2D) / Math.max(0.5D, bounds.height() / 2D);
+
+        return nx * nx + ny * ny <= 1D;
     }
 
     public static void paste(TextureProject project, int[] image, int width, int height, int x, int y, PixelRegion clip)

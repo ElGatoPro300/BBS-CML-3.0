@@ -275,6 +275,13 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         return this.getSpace() == TransformSpace.LOCAL;
     }
 
+    /** Picks the space the edits of this editor and of the gizmo that drives it are made in, as the picker would. */
+    public void setSpace(TransformSpace space)
+    {
+        this.spacePicker.setValue(space);
+        this.pickSpace(space);
+    }
+
     private void pickSpace(TransformSpace space)
     {
         this.gesture.clearWalk();

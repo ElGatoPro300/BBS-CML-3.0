@@ -44,6 +44,15 @@ public final class TextureLayerOperations
         project.addLayer(name, composite);
     }
 
+    /** Quarter turns clockwise, of the whole image. */
+    public static void rotate(TextureProject project, int turns)
+    {
+        for (int i = Math.floorMod(turns, 4); i > 0; i--)
+        {
+            rotate(project);
+        }
+    }
+
     public static void rotate(TextureProject project)
     {
         int width = project.width.get();

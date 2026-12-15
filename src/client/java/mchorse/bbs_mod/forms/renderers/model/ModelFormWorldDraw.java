@@ -8,6 +8,7 @@ import mchorse.bbs_mod.cubic.EntityAngleOffsets;
 import mchorse.bbs_mod.cubic.HeadYawCompensation;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
+import mchorse.bbs_mod.cubic.constraints.ModelConstraintsRuntime;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
@@ -158,6 +159,8 @@ public final class ModelFormWorldDraw
                 {
                     ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
                 }
+
+                ModelConstraintsRuntime.apply(model.model, form);
 
                 TrailPoseBake bake = variant ? null : this.host.getPoseBake();
 
