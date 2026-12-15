@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
+import mchorse.bbs_mod.cubic.model.ModelFolders;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.projects.ProjectTrail;
@@ -35,6 +36,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Home selection orchestrator: wires listing, banner, card chrome, actions and CRUD.
@@ -402,28 +404,36 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     @Override
     public boolean canDupe()
     {
-        return this.canEditSelected() && this.listing.canDupe();
+        return this.canEditSelected(path -> this.typeOf(path).canDuplicate()) && this.listing.canDupe();
     }
 
     @Override
     public boolean canRename()
     {
-        return this.canEditSelected() && this.listing.canRename();
+        return this.canEditSelected(this::canChange) && this.listing.canRename();
     }
 
     @Override
     public boolean canRemove()
     {
-        return this.canEditSelected() && this.listing.canRemove();
+        return this.canEditSelected(this::canChange) && this.listing.canRemove();
     }
 
-    private boolean canEditSelected()
+    private boolean canEditSelected(Predicate<DataPath> allowed)
     {
         return this.catalogReady && this.listing.snapshotSelected().stream().allMatch(path ->
         {
             ContentType type = this.typeOf(path);
-            return type != null && type.canCreate();
+            return type != null && allowed.test(path);
         });
+    }
+
+    /** Whether an entry can be renamed or removed: its type allows it and, for a model, so does where it lives. */
+    private boolean canChange(DataPath path)
+    {
+        ContentType type = this.typeOf(path);
+
+        return type.canModify() && (type != ContentType.MODELS || ModelFolders.canChange(this.localOf(path.toString()), path.folder));
     }
 
     @Override

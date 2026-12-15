@@ -3,6 +3,9 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.text.RtlAwtTextRenderer;
+import mchorse.bbs_mod.text.RtlFontManager;
+import mchorse.bbs_mod.text.RtlTextEngine;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -565,6 +568,16 @@ public class Batcher2D
         }
 
         FontRenderer target = font == null ? this.font : font;
+
+        if (RtlTextEngine.isActive())
+        {
+            RtlFontManager.ensureLoaded();
+
+            if (RtlAwtTextRenderer.draw(this, label, x, y, color, shadow))
+            {
+                return;
+            }
+        }
 
         this.context.drawText(target.getRenderer(), label, (int) x, (int) y, color, shadow);
         this.context.draw();

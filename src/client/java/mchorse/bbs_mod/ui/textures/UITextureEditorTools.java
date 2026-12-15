@@ -7,11 +7,13 @@ import mchorse.bbs_mod.textures.TextureClipboard;
 import mchorse.bbs_mod.textures.TextureLayerOperations;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.textures.UIAdjustColorsOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -259,11 +261,12 @@ public final class UITextureEditorTools extends UIElement
     private void buildWorkspace()
     {
         UIElement tools = new UIElement();
-        tools.relative(this).xy(4, 5).w(230).h(20).row(3).resize().height(20);
+        tools.relative(this).xy(4, 5).w(276).h(20).row(3).resize().height(20);
         Icon[] icons = {Icons.BRUSH, Icons.ERASER, Icons.EYEDROPPER, Icons.BUCKET,
-            Icons.OUTLINE, Icons.ALL_DIRECTIONS, Icons.LINE, Icons.OUTLINE, Icons.CIRCLE, Icons.GRAPH};
+            Icons.OUTLINE, Icons.ALL_DIRECTIONS, Icons.LINE, Icons.OUTLINE, Icons.CIRCLE, Icons.GRAPH, Icons.SUN, Icons.SPRAY};
         IKey[] labels = {UIKeys.TEX_BRUSH, UIKeys.TEX_ERASER, UIKeys.TEX_PICK, UIKeys.TEX_FILL, UIKeys.TEX_SELECT,
-            UIKeys.TEX_MOVE, UIKeys.TEX_LINE, UIKeys.TEX_RECTANGLE, UIKeys.TEX_ELLIPSE, UIKeys.TEX_GRADIENT};
+            UIKeys.TEX_MOVE, UIKeys.TEX_LINE, UIKeys.TEX_RECTANGLE, UIKeys.TEX_ELLIPSE, UIKeys.TEX_GRADIENT,
+            UIKeys.TEXTURE_PAINTER_TOOL_SHADING, UIKeys.TEXTURE_PAINTER_TOOL_NOISE};
         for (TextureBrush.Tool tool : TextureBrush.Tool.values())
         {
             UIIcon icon = TextureEditorStyle.icon(icons[tool.ordinal()], labels[tool.ordinal()], (button) ->
@@ -319,7 +322,11 @@ public final class UITextureEditorTools extends UIElement
 
         UIElement controls = new UIElement();
         controls.full(panel.content).column(6).vertical().stretch().padding(10);
-        controls.add(UI.label(UIKeys.TEXTURES_VIEWER_BRIGHTNESS), slider.h(20));
+        UITrackpad reference = new UITrackpad((value) -> this.brush.referenceOpacity = value.floatValue() / 100F);
+
+        reference.integer().limit(0, 100, true).setValue(Math.round(this.brush.referenceOpacity * 100F));
+        reference.tooltip(UIKeys.CAMERA_PANELS_IMAGE_OPACITY, Direction.TOP);
+        controls.add(UI.label(UIKeys.TEXTURES_VIEWER_BRIGHTNESS), slider.h(20), UI.label(UIKeys.TEXTURE_PAINTER_REFERENCE_OPACITY), reference.h(20));
         panel.content.add(controls);
         UIOverlay.addOverlay(this.getContext(), panel, 340, 155);
     }
@@ -341,19 +348,22 @@ public final class UITextureEditorTools extends UIElement
             menu.action(Icons.PASTE, UIKeys.GENERAL_PASTE, () -> this.withEditor(UITextureEditor::pasteSelection));
             menu.action(Icons.ARROW_LEFT, UIKeys.TEX_FLIP_H, () -> this.withEditor((editor) -> editor.transform(0)));
             menu.action(Icons.ARROW_UP, UIKeys.TEX_FLIP_V, () -> this.withEditor((editor) -> editor.transform(1)));
-            menu.action(Icons.REFRESH, UIKeys.TRANSFORMS_ROTATE, () -> this.withEditor((editor) ->
+            menu.action(Icons.REFRESH, UIKeys.TRANSFORMS_ROTATE, () -> this.withEditor((editor) -> editor.rotate(1)));
+            menu.action(Icons.REFRESH, UIKeys.TEXTURE_PAINTER_ROTATE_CCW, () -> this.withEditor((editor) -> editor.rotate(3)));
+            menu.action(Icons.REFRESH, UIKeys.TEXTURE_PAINTER_ROTATE_180, () -> this.withEditor((editor) -> editor.rotate(2)));
+            menu.action(Icons.COLOR, UIKeys.TEXTURE_PAINTER_ADJUST_COLORS, () -> this.withEditor((editor) -> UIOverlay.addOverlay(this.getContext(),
+                new UIAdjustColorsOverlayPanel(editor::adjustColors), 260, 130)));
+            menu.action(Icons.COPY, UIKeys.TEXTURES_VIEWER_CONTEXT_COPY_HEX, () -> this.withEditor(UITextureEditor::copyHoveredHex));
+            menu.action(Icons.IMAGE, UIKeys.TEXTURE_PAINTER_ADD_REFERENCE, () -> UITexturePicker.open(this.getContext(), this.brush.reference, (link) ->
             {
-                editor.finishStroke();
-                try
-                {
-                    editor.session().edit(() -> TextureLayerOperations.rotate(editor.session().project));
-                    editor.deselect();
-                }
-                catch (RuntimeException e)
-                {
-                    this.getContext().notifyError(UIKeys.GENERAL_ERROR);
-                }
+                this.brush.reference = link;
+                this.brush.referenceVisible = link != null;
             }));
+
+            if (this.brush.reference != null)
+            {
+                menu.action(Icons.REMOVE, UIKeys.TEXTURE_PAINTER_REMOVE_REFERENCE, () -> this.brush.reference = null);
+            }
             menu.action(Icons.IMAGE, UIKeys.TEX_INVERT, () -> this.withEditor((editor) -> editor.transform(2)));
             menu.action(Icons.IMAGE, UIKeys.TEX_GRAYSCALE, () -> this.withEditor((editor) -> editor.transform(3)));
             menu.action(Icons.OUTLINE, UIKeys.TEX_CROP, () -> this.withEditor((editor) ->
@@ -377,7 +387,7 @@ public final class UITextureEditorTools extends UIElement
         this.animationVisible = animated;
         this.frames.setVisible(animated);
         boolean narrow = this.area.w < 720;
-        this.options.relative(this).xy(narrow ? 4 : 238, narrow ? 30 : 5).w(1F, narrow ? -8 : -430).h(22);
+        this.options.relative(this).xy(narrow ? 4 : 284, narrow ? 30 : 5).w(1F, narrow ? -8 : -476).h(22);
         this.layout.apply(narrow ? 54 : 30);
         super.resize();
     }

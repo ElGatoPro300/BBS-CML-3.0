@@ -27,6 +27,8 @@ public final class UITextureToolOptions extends UIScrollView
     private final UIIcon mirrorY;
     private final UIIcon grid;
     private final UIIcon onion;
+    private final UIIcon pixelPerfect;
+    private final UIIcon filled;
     private TextureBrush.Tool seen;
 
     public UITextureToolOptions(TextureBrush brush, UITrackpad size)
@@ -45,6 +47,8 @@ public final class UITextureToolOptions extends UIScrollView
         this.alpha = this.toggle(Icons.LOCKED, UIKeys.TEX_ALPHA_LOCK, () -> brush.alphaLock, () -> brush.alphaLock = !brush.alphaLock);
         this.mirrorX = this.toggle(Icons.HORIZONTAL, UIKeys.TEX_MIRROR_X, () -> brush.mirrorX, () -> brush.mirrorX = !brush.mirrorX);
         this.mirrorY = this.toggle(Icons.VERTICAL, UIKeys.TEX_MIRROR_Y, () -> brush.mirrorY, () -> brush.mirrorY = !brush.mirrorY);
+        this.pixelPerfect = this.toggle(Icons.DIAMOND, UIKeys.TEXTURE_PAINTER_TOOL_PIXEL_PERFECT, () -> brush.pixelPerfect, () -> brush.pixelPerfect = !brush.pixelPerfect);
+        this.filled = this.toggle(Icons.SQUARE, UIKeys.TEXTURE_PAINTER_SHAPE_FILLED, () -> brush.filled, () -> brush.filled = !brush.filled);
         this.grid = this.toggle(Icons.MATERIAL, UIKeys.TEX_GRID, () -> brush.grid, () -> brush.grid = !brush.grid);
         this.onion = this.toggle(Icons.VISIBLE, UIKeys.TEX_ONION, () -> brush.onion, () -> brush.onion = !brush.onion);
         this.size.wh(48, 20);
@@ -65,7 +69,7 @@ public final class UITextureToolOptions extends UIScrollView
     {
         this.removeAll();
         TextureBrush.Tool tool = this.brush.tool;
-        boolean paint = tool == TextureBrush.Tool.BRUSH || tool == TextureBrush.Tool.ERASER;
+        boolean paint = tool == TextureBrush.Tool.BRUSH || tool == TextureBrush.Tool.ERASER || tool == TextureBrush.Tool.SHADE || tool == TextureBrush.Tool.NOISE;
         boolean shape = tool == TextureBrush.Tool.LINE || tool == TextureBrush.Tool.RECTANGLE || tool == TextureBrush.Tool.ELLIPSE;
         if (paint || shape)
         {
@@ -82,6 +86,16 @@ public final class UITextureToolOptions extends UIScrollView
         if (paint || shape)
         {
             this.add(this.mirrorX, this.mirrorY);
+        }
+
+        if (tool == TextureBrush.Tool.BRUSH || tool == TextureBrush.Tool.ERASER)
+        {
+            this.add(this.pixelPerfect);
+        }
+
+        if (tool == TextureBrush.Tool.RECTANGLE || tool == TextureBrush.Tool.ELLIPSE)
+        {
+            this.add(this.filled);
         }
         this.add(this.grid, this.onion);
         this.seen = tool;
