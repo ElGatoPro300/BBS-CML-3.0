@@ -43,6 +43,7 @@ public class KeyframeFactories
     public static final MountLinkKeyframeFactory MOUNT_LINK = new MountLinkKeyframeFactory();
     public static final BlockStateKeyframeFactory BLOCK_STATE = new BlockStateKeyframeFactory();
     public static final ItemStackKeyframeFactory ITEM_STACK = new ItemStackKeyframeFactory();
+    public static final NbtTrackValueKeyframeFactory NBT_VALUE = new NbtTrackValueKeyframeFactory();
     public static final ActionsConfigKeyframeFactory ACTIONS_CONFIG = new ActionsConfigKeyframeFactory();
     public static final ActionsOverlayKeyframeFactory ACTIONS_OVERLAY = new ActionsOverlayKeyframeFactory();
     public static final FormulaKeyframeFactory FORMULA = new FormulaKeyframeFactory();
@@ -164,6 +165,7 @@ public class KeyframeFactories
         FACTORIES.put("mount_link", MOUNT_LINK);
         FACTORIES.put("block_state", BLOCK_STATE);
         FACTORIES.put("item_stack", ITEM_STACK);
+        FACTORIES.put("nbt_value", NBT_VALUE);
         FACTORIES.put("actions_config", ACTIONS_CONFIG);
         FACTORIES.put("actions_overlay", ACTIONS_OVERLAY);
         FACTORIES.put("formula", FORMULA);

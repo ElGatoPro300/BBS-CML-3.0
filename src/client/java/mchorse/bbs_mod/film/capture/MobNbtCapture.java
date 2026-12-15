@@ -10,7 +10,7 @@ import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Kind;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Verdict;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
-import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobDataEntries;
@@ -18,7 +18,6 @@ import mchorse.bbs_mod.mixin.client.DataTrackerEntriesAccessor;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.entity.Entity;
@@ -176,13 +175,17 @@ final class MobNbtCapture
         }
     }
 
+    /**
+     * Writes the keys that changed and the keys that are gone; true when there was one. A key that is gone gets a
+     * keyframe that says it is absent (it keeps the last value); a key that shows up for the first time gets, at the
+     * tick before, a keyframe that says it was absent, so it is not there from the start of the film.
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    /** Writes the keys that changed; true when there was one. */
     private static boolean writeTracks(Replay replay, Map<String, BaseType> before, Map<String, BaseType> after, int tick)
     {
         FlatNbtDiff diff = FlatNbtDiff.compare(before, after);
 
-        if (diff.changed().isEmpty())
+        if (diff.isEmpty())
         {
             return false;
         }
@@ -191,40 +194,34 @@ final class MobNbtCapture
         {
             for (Map.Entry<String, BaseType> entry : diff.changed().entrySet())
             {
-                NbtValueKind kind = NbtValueKind.of(entry.getValue());
-                KeyframeChannel<Object> channel = properties.registerChannel(NbtTrackId.of(entry.getKey(), kind), factoryOf(kind));
+                KeyframeChannel<Object> channel = properties.registerChannel(NbtTrackId.of(entry.getKey()), KeyframeFactories.NBT_VALUE);
                 BaseType previous = before.get(entry.getKey());
+                NbtTrackValue now = NbtTrackValue.of(entry.getValue());
 
-                /* The track holds its first value from the start of the film: it starts with the one the key had */
-                if (channel.isEmpty() && previous != null && NbtValueKind.of(previous) == kind && tick > 0)
+                /* The track holds its first value from the start of the film: it starts with the one the key had, or with the key absent */
+                if (channel.isEmpty() && tick > 0)
                 {
-                    TrackKeyframes.insert(channel, tick - 1, NbtValueKind.toValue(previous));
+                    TrackKeyframes.insert(channel, tick - 1, previous == null ? now.with(false) : NbtTrackValue.of(previous));
                 }
 
-                TrackKeyframes.insert(channel, tick, NbtValueKind.toValue(entry.getValue()));
+                TrackKeyframes.insert(channel, tick, now);
+            }
+
+            for (String key : diff.removed())
+            {
+                KeyframeChannel<Object> channel = properties.registerChannel(NbtTrackId.of(key), KeyframeFactories.NBT_VALUE);
+                NbtTrackValue last = NbtTrackValue.of(before.get(key));
+
+                if (channel.isEmpty() && tick > 0)
+                {
+                    TrackKeyframes.insert(channel, tick - 1, last);
+                }
+
+                TrackKeyframes.insert(channel, tick, last.with(false));
             }
         });
 
         return true;
-    }
-
-    private static IKeyframeFactory<?> factoryOf(NbtValueKind kind)
-    {
-        switch (kind)
-        {
-            case BYTE:
-            case SHORT:
-            case INT:
-                return KeyframeFactories.INTEGER;
-            case LONG:
-                return KeyframeFactories.LONG;
-            case FLOAT:
-                return KeyframeFactories.FLOAT;
-            case DOUBLE:
-                return KeyframeFactories.DOUBLE;
-            default:
-                return KeyframeFactories.STRING;
-        }
     }
 
     /** The keys that a property of the form covers go to that property, as the other properties of the capture do. */

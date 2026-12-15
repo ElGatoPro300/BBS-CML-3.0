@@ -2,6 +2,7 @@ package mchorse.bbs_mod.utils.keyframes;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
 import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -331,7 +332,9 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
      * another. A float or a double must be on the line, and the two keyframes must have the linear interpolation. An
      * integer or a long must go on at a step of exactly +1 or -1 per tick, and the line must give back every whole tick
      * of the run exactly (their factories cut the value they interpolate), and the run is at most
-     * {@link LinearRun#MAX_COUNTER_RUN} ticks long. Anything else is not a line that can be stretched.
+     * {@link LinearRun#MAX_COUNTER_RUN} ticks long. The value of the track of an NBT key counts as the number it
+     * holds, when the three keyframes are present and of the same kind. Anything else is not a line that can be
+     * stretched.
      */
     public boolean canExtendLine(float tick, T value)
     {
@@ -345,6 +348,16 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         Keyframe<T> a = this.list.get(size - 2);
         Keyframe<T> b = this.list.get(size - 1);
 
+        if (value instanceof NbtTrackValue wrapped)
+        {
+            if (!(a.getValue() instanceof NbtTrackValue first) || !(b.getValue() instanceof NbtTrackValue second) || !wrapped.sameNumberAs(first) || !wrapped.sameNumberAs(second))
+            {
+                return false;
+            }
+
+            return wrapped.isReal() ? this.canExtendRealLine(a, b, tick, wrapped.payload()) : this.canExtendCountLine(a, b, tick, wrapped.payload(), wrapped);
+        }
+
         if (value instanceof Double || value instanceof Float)
         {
             return this.canExtendRealLine(a, b, tick, value);
@@ -352,15 +365,25 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
         if (value instanceof Integer || value instanceof Long)
         {
-            return this.canExtendCountLine(a, b, tick, value);
+            return this.canExtendCountLine(a, b, tick, value, null);
         }
 
         return false;
     }
 
-    private boolean canExtendRealLine(Keyframe<T> a, Keyframe<T> b, float tick, T value)
+    private static Number numberOf(Object value)
     {
-        if (!(a.getValue() instanceof Double || a.getValue() instanceof Float) || !(b.getValue() instanceof Double || b.getValue() instanceof Float))
+        Object payload = value instanceof NbtTrackValue wrapped ? wrapped.payload() : value;
+
+        return payload instanceof Number number ? number : null;
+    }
+
+    private boolean canExtendRealLine(Keyframe<T> a, Keyframe<T> b, float tick, Object value)
+    {
+        Number first = numberOf(a.getValue());
+        Number second = numberOf(b.getValue());
+
+        if (first == null || second == null || !(value instanceof Double || value instanceof Float))
         {
             return false;
         }
@@ -370,14 +393,16 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
             return false;
         }
 
-        return LinearRun.continues(a.getTick(), ((Number) a.getValue()).doubleValue(), b.getTick(), ((Number) b.getValue()).doubleValue(), tick, ((Number) value).doubleValue());
+        return LinearRun.continues(a.getTick(), first.doubleValue(), b.getTick(), second.doubleValue(), tick, ((Number) value).doubleValue());
     }
 
-    private boolean canExtendCountLine(Keyframe<T> a, Keyframe<T> b, float tick, T value)
+    /** @param wrapped the value of the track of an NBT key that holds the number, or {@code null} when it is the number itself */
+    private boolean canExtendCountLine(Keyframe<T> a, Keyframe<T> b, float tick, Object value, NbtTrackValue wrapped)
     {
-        Class<?> type = value.getClass();
+        Number first = numberOf(a.getValue());
+        Number second = numberOf(b.getValue());
 
-        if (a.getValue().getClass() != type || b.getValue().getClass() != type)
+        if (first == null || second == null || !(value instanceof Integer || value instanceof Long) || first.getClass() != value.getClass() || second.getClass() != value.getClass())
         {
             return false;
         }
@@ -390,8 +415,7 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
             return false;
         }
 
-        long first = ((Number) a.getValue()).longValue();
-        int step = LinearRun.unitStep(a.getTick(), first, b.getTick(), ((Number) b.getValue()).longValue(), tick, ((Number) value).longValue());
+        int step = LinearRun.unitStep(a.getTick(), first.longValue(), b.getTick(), second.longValue(), tick, ((Number) value).longValue());
 
         if (step == 0 || tick - a.getTick() > LinearRun.MAX_COUNTER_RUN)
         {
@@ -402,11 +426,13 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
         KeyframeChannel<T> probe = new KeyframeChannel<>("", this.factory);
 
         probe.insert(a.getTick(), a.getValue(), false);
-        probe.insert(tick, value, false);
+        probe.insert(tick, wrapped == null ? (T) value : (T) wrapped, false);
 
         for (int at = (int) a.getTick(); at <= (int) tick; at++)
         {
-            if (!(probe.interpolate(at) instanceof Number number) || number.longValue() != first + step * (at - (long) a.getTick()))
+            Number sampled = numberOf(probe.interpolate(at));
+
+            if (sampled == null || sampled.longValue() != first.longValue() + step * (at - (long) a.getTick()))
             {
                 return false;
             }
@@ -423,7 +449,7 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
         this.preNotify();
 
-        if (value instanceof Integer || value instanceof Long)
+        if (value instanceof Integer || value instanceof Long || value instanceof NbtTrackValue wrapped && wrapped.isCount())
         {
             /* The start of the run is a line from here on; the keyframe at its end keeps its own interpolation */
             this.list.get(size - 2).getInterpolation().setInterp(Interpolations.LINEAR);

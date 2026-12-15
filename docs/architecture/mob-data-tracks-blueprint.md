@@ -680,6 +680,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD2c ✅** | Exact lines for integers and longs (section 20): `insertLinear` also stretches an integer or long channel that goes on at a step of exactly +1 or -1 per tick, only after checking that the factory gives back every dropped value; a run is cut at 256 ticks so the check stays cheap; the NBT tracks of byte, short, int and long stay constant steps and a run of three samples at that step becomes a line segment (its start keyframe linear, the end keyframe a step that holds); a plain-Java check in `tools/` | A counter that a user takes off the excluded list (a timer, the age of a baby, the fuse) is two keyframes per run and not one per tick | **Medium-high** · reasoning medium-high. **Reuse:** `LinearRun`, `canExtendLine` / `extendLine` and the check of MD2b, the interpolation of the factory itself as the judge of exactness. **New:** the exact verification and the run cap, and the switch of a constant step to a line. Trap: the integer factories cut the value they interpolate, so exactness is proved at every whole tick, not assumed; booleans are never lines. |
 | **MD3 ✅** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
 | **MD4 ✅** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
+| **MD4b ✅** | Keys that appear and disappear (section 26): a new keyframe value for the NBT tracks that holds, together, whether the key is present and its value (kind and payload), with its own factory; the capture writes a keyframe with the key absent when it disappears and one with the baseline absent before a key that appears; playback removes absent keys from the NBT, reads the NBT in place and makes the entity again only when the live entity still writes a key that must be gone (the generic check of 26.8, no table of keys); every replacement of the entity goes through one method that carries the state of the model mods over to the new entity (`MobEntityState`, 26.11: the `var.*` map of Entity Model Features, so Fresh Animations does not snap); `FallFlying` and `SleepingX/Y/Z` leave the excluded list and the list that `lookNbt` drops; checks in `tools/` | A villager that wakes up in the middle of a take wakes up in the film; a `CustomName` that is removed is removed; a key that appears is not there before | **High** · reasoning high. **Reuse:** the channel, the line and counter code of MD2b/MD2c (unwrapping the number), `MobTrackValues`, `NbtPathOverlay`, the recording and playback paths of MD2/MD4. **New:** the value type and its factory (save, copy, compare, interpolate), the absent state in the overlay and the renderer, the check before the recreation, and `MobEntityState` with its one reflective carrier (the part that cannot be tested without the game, EMF and the pack). Trap: a new serialized format in the films; the tracks that MD2 already wrote with plain factories must still play. |
 | **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
 | **MD6** | Exclusions: list in `ValueMobCaptureConditions`, button in the Conditions tab, list overlay (add, remove, restore defaults, `Brain` tip), copy into the replay at capture, per-replay overlay from the timeline menu, "also exclude" on remove; strings in all languages | The option "Excluded NBT keys" in the capture menu and in the group menu | **Low-medium** · reasoning low-medium. **Reuse:** the saved choices of `ValueMobCaptureConditions`, the toggles/buttons of `MobCaptureConditionsTab`, the per-replay string sets (as `shownHiddenBones`), the overlay panels. **New:** one list editor. The cost is the localization volume (22 languages, reviewed per language), not the logic. |
 | **MD7** | Menu actions without a dialog: **Remove NBT key** and **Keyframes → NBT** (clipboard only), shown only over the NBT group | Right click on the group: remove a key, copy the NBT of the playhead tick | **Low-medium** · reasoning low-medium. **Reuse:** the menu pattern of `UIEffectsClip` / `UICurveClip` (`getDopeSheet().getGroup(mouseY)`), the existing track removal with undo, the clipboard helpers; the unflatten of MD1. **New:** the two actions. |
@@ -688,7 +689,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **TP** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
 | **MD9** | Closing: roadmap rows, in-game checklist (war turtle, mule, sheep, cat, villager, a mod mob), localization parity check, this document marked complete | — | **Low** · reasoning low. Documentation and checks; no new behaviour. |
 
-Dependencies: MD1 → MD2 → MD2b → MD2c and MD3; MD2 and MD3 → MD4; MD4 → MD5; MD4 and MD5 → MD6, MD7, MD8; MD8 → MD8b; MD4 → TP.
+Dependencies: MD1 → MD2 → MD2b → MD2c and MD3; MD2 and MD3 → MD4; MD4 → MD4b → MD5; MD4 and MD5 → MD6, MD7, MD8; MD8 → MD8b; MD4 → TP.
 MD2–MD4 give a working feature (the tracks are recorded and played); MD5–MD8 make it editable; TP is
 optional. The series **Action tracks audit** (AT0–AT2, 11.7) is separate and shares only the rule that a
 track with keyframes is never hidden.
@@ -1299,3 +1300,248 @@ changes how a mob looks is hidden): `InLove` and `LoveCause` are not synced to t
 villager counters do not change the model, `Owner`, `Temper`, `Bred`, `Items` have no look of their own. Two are
 left open and not decided here: `SleepingX/Y/Z` (the bed of a sleeping villager, which sets which way it lies)
 and `FallFlying`; the pose itself is not in the NBT at all, only in the bones that the vanilla playback records.
+
+## 26. MD4b — keys that appear and disappear (planned; design by the developer)
+
+### 26.1 What is missing today
+
+From section 24: a key that **disappears** keeps its last value in playback, and a key that **appears** holds its
+first value from the start of the film. A mob that falls asleep and wakes up writes `SleepingX/Y/Z` while it
+sleeps and nothing after; `FallFlying`, the same keys and `CustomName` are examples. `FallFlying` and
+`SleepingX/Y/Z` are still on the excluded list and on the list that `lookNbt` drops from the base look, so they are
+not captured at all (section 25). Capturing them as they are would leave a villager that wakes up asleep for the
+rest of the film.
+
+### 26.2 Decision (developer): the toggle is part of the keyframe, not a companion track
+
+A companion track (`mob_nbt/<key>@a`) was the first idea. The developer chose to put the "present" toggle in the
+**same keyframe** as the value, so no extra track exists (even a hidden one), and deleting or moving a keyframe
+carries both together, with no association to keep in step between two channels.
+
+### 26.3 Design
+
+1. **A value type** `NbtTrackValue` (pure domain, immutable): `enabled` (the key is in the NBT from here), `kind`
+   (`NbtValueKind`) and `payload` (an `Integer`, `Long`, `Float`, `Double` or `String` as in section 17; a complex
+   value is its string). A keyframe whose `enabled` is false says "the key is not in the NBT from this tick".
+2. **A keyframe factory** `NbtTrackValueKeyframeFactory`, registered as `nbt_value`: saves `{on, kind, value}`,
+   copies, compares, and interpolates: when both keyframes are enabled, have the same numeric kind and the
+   interpolation is linear, the payload is interpolated as its own factory does (the integers through
+   `NumericCut`); in any other case the value of the first keyframe holds (a step).
+3. **The kind is inside the value**, so the marks `@b`, `@s`, `@c` of the ids are no longer written. Ids stay
+   `mob_nbt/<path>`. Channels that MD2 already wrote (plain integer, long, float, double or string factories, with
+   or without a mark) are still read, always enabled; nothing is converted.
+4. **Capture** (`MobNbtCapture`): a key that was tracked and is not in the NBT any more writes a keyframe with
+   `enabled = false` (its last payload kept); when it comes back, one with `enabled = true`. A key that appears for
+   the first time writes, at the tick before, a keyframe with `enabled = false` as the **baseline** and the value at
+   the tick: this closes the limit of a key that held its first value from the start.
+5. **The line and counter economy** (sections 18 to 22) works on the number inside the value: `canExtendLine`
+   unwraps the three values when they are enabled and of the same numeric kind, and `extendLine` writes the value
+   back wrapped; the probe of the integer proof is built with the same factory. A disabled keyframe or a change of
+   kind is never part of a line.
+6. **Playback:** `FormProperties.applyTrack` gives `MobTrackValues` the key as present with its value, or as
+   **absent**; `MobTrackValues` keeps the set of absent keys and its revision changes when a key goes from present
+   to absent or back. `NbtPathOverlay` takes the absent paths out of the parsed NBT before it writes the values.
+7. **The entity is made again, not read again, when a key goes absent**: `readNbt` cannot remove what an entity
+   already has (a villager that was put to sleep stays asleep). When a key goes from absent to present or only its
+   value changes, `readNbt` is used as in MD4. The entries of the data tracker are set again after the new entity.
+8. **The data tracks (`mob_data`) are not changed**: an entry of the tracker is always there.
+9. **`FallFlying` and `SleepingX/Y/Z`** leave the default excluded list and the list of `EntityFormCapture` that
+   drops keys from the base look (a villager that sleeps when the take starts is asleep in the base).
+10. **Later phases:** the editor of a keyframe of this factory (the value and an "enabled" toggle) is part of MD5
+    and MD8 ("Add NBT key" makes the first keyframe enabled); "To a single NBT channel" and "To multiple NBT
+    tracks" (section 15) treat a disabled keyframe as the key being removed from the compound.
+
+### 26.4 What it changes in the earlier sections
+
+- The limits of 24 about a key that appears or disappears are closed.
+- The marks of `NbtTrackId` stay only to read what MD2 wrote; new tracks use the kind inside the value.
+- Section 17 says each track is a plain factory; from MD4b a new `mob_nbt` track is `nbt_value`.
+
+### 26.5 Risks and trade-offs (stated so they are decided and not found later)
+
+- **A new format in the films.** A film saved with `nbt_value` tracks cannot be understood by an older build; the
+  tracks that MD2 wrote are not rewritten. The series is still in beta and nothing of it is released.
+- **A keyframe editor is needed** for the new factory (a value plus a toggle); MD5 and MD8 carry it, so those
+  rows grow. The existing editors of the plain factories do not apply.
+- **The economy code of the shared channel is opened again** (`canExtendLine` for the wrapped value). It is kept
+  inside the channel's rule that a number must be an enabled, same-kind payload.
+- **Each keyframe is a little bigger** (a flag and a kind next to the value).
+- **A recreation of the entity** when a key goes absent: the walk cycle of the form restarts at that tick. It
+  happens only when a key disappears, as when a villager wakes up.
+
+### 26.6 Checks to write (plain Java)
+
+The value type and the factory (save, load, copy, compare, interpolate step and line, kind change); the line and
+the counter of MD2b/MD2c through wrapped values (two keyframes, exact at every tick, a disabled keyframe cuts the
+line); a baseline `enabled = false` before a key that appears; `MobTrackValues` with absent keys and its revision.
+The part that uses the NBT classes (`NbtPathOverlay` removing a path) is not checkable in plain Java, as in MD4.
+
+### 26.7 Questions for the developer
+
+1. Do **all** new `mob_nbt` tracks use the new factory (recommended: one format, the kind inside the value), or
+   only the keys that have disappeared once (a plain track that is replaced the first time a key is absent)?
+2. When a key disappears, is it right that the value of the disabled keyframe is the last one it had (so the
+   editor still shows what it was), and that going back to enabled needs its own value?
+
+### 26.8 Answers of the developer and the generic check (decided)
+
+- **26.7-1:** every new `mob_nbt` track uses the new factory, so the presence of a key can be animated and recorded.
+- **26.7-2:** when a key disappears, its disabled keyframe keeps the last value; coming back needs its own value.
+
+**What recreating the entity costs.** The code that drives the form copies the state of the real mob into the
+render entity on every frame (`MobMotionSync`: age, limb position and speed, head and body direction, hand swing,
+pose, position), so the animation that the game computes from those values does not depend on how long the entity
+has lived and continues after a recreation. What is lost is only what an object keeps for itself between frames:
+the previous-frame values of the entity, and, if a mod keeps state per entity (the variables and smoothing of the
+model mods that run resource-pack animations such as Fresh Animations), that state starts again for one frame at
+that tick. Whether such a mod keeps it on the entity or by its UUID (which is kept in the NBT) was **not
+verified**. It happens only on the tick a key goes absent, not while the film plays.
+
+**Decision (developer): a generic check instead of a table of handlers.** No list of keys with a way back is
+written. When a key goes absent:
+
+1. `readNbt` is done on the live entity as for any change (the keys that are still present are updated).
+2. The live entity writes its NBT (`writeNbt`), and that is compared with the effective NBT of the form: if the
+   entity **no longer writes** the key (or never wrote it), nothing else is done and the entity is kept.
+3. Only if the entity **still writes** a key that the effective NBT says is absent (a villager that goes on
+   sleeping, a name that stays), `readNbt` has shown that it cannot remove it, and the entity is made again.
+
+It costs one `writeNbt` when the revision changes, which is rare, works for any key of any mob, also of a mod, and
+needs no knowledge of the mob. What it does not do is avoid the recreation that is really needed (the villager that
+wakes up). A table of handlers for the keys that are always recreated stays as an optional later optimization, to be
+written only if a test with a resource pack that animates the model (Fresh Animations) shows a jump at that tick.
+
+### 26.9 What Entity Model Features keeps per entity (read in its source)
+
+Source read: the public repository of **Entity Model Features** (EMF), branch `master`, files
+`mixin/mixins/MixinEntity.java` and `utils/EMFEntity.java`; the 1.21.1 build may differ, so the first test must
+repeat the check against its jar. Fresh Animations is a resource pack of animations written for EMF (the model
+files hold the expressions); the code that runs them and keeps their state is EMF's, so the pack itself was not
+downloaded or opened.
+
+- EMF adds to **every `Entity`** (a mixin, `@Unique` field) a map `emf$variableMap` of `String → Float`, the
+  persistent `var.*` variables of the animation expressions (the smoothing, timers and states that a pack keeps
+  between frames), and exposes it with the public method `emf$getVariableMap()` of its interface `EMFEntity`.
+  It also keeps two copies of it for the rendering in a GUI.
+- The state is **in the entity object, not by UUID**. A new entity starts with an empty map, so the pack's
+  `var.*` values restart from zero at the tick the entity is made again: smoothed motions snap, timers and
+  toggles go back to their start. This is the loss the developer asked about, and it is real for packs like Fresh
+  Animations. The global variables (`varb.*`, the ones shared by all entities) are not affected.
+- The previous-frame values that EMF reads from the entity (`emf$prevX`, the previous pitch, the age and so on)
+  come from the fields that `MobMotionSync` already writes on every frame, so they continue.
+
+**How to avoid the loss without a table of keys: carry the map over.** When the form replaces its entity by a new
+one (in MD4b, when a key goes absent and the check of 26.8 says it must be made again; and in the other places where
+`MobFormRenderer` makes the entity again), the variables of the old entity are copied into the new one:
+
+1. The method `emf$getVariableMap` is looked up by reflection on the class of the old entity; it exists only when
+   EMF is installed and loaded, and nothing is done when it does not. The repository is not given a dependency on
+   EMF (gradle is not touched).
+2. `putAll` of the old map into the map of the new entity; a failure of any kind is ignored.
+3. It is one small class (`MobEntityState`, client) that is called at the point where the entity is replaced, so
+   other mods that keep state in a similar way can be added to it one at a time when one is found, without
+   changing the renderer.
+
+This keeps the smoothness of the model animation across the recreation, with the cost of one reflective call at that
+moment. It is part of MD4b. The table of handlers (26.8) stays out.
+
+**Not verified:** that the 1.21.1 build of EMF has the same field and method; that a pack stores what it needs in
+`var.*` (Fresh Animations does use them for its smoothing, but the pack was not opened); and ETF, which caches by
+UUID (kept in the NBT) and rebuilds what it needs.
+
+### 26.10 Checked with the pack and the full source of EMF (developer gave permission)
+
+Read: `FreshAnimations_v1.11.2_1.20+.zip` (extracted in a folder of its own, read only) and a shallow clone of
+`Traben-0/Entity_Model_Features` (master, mod version 3.3.16, built for 1.20.1 to 1.21.11 from one source with
+`//#if MC` switches).
+
+**The pack.** 2531 assignments to `var.*` or `varb.*` variables in its `.jem`/`.jpm` files, **631 of them read the
+value that the same variable had in the previous frame**: accumulators and smoothing, for example
+`var.ls_offset = ... var.ls_offset + frame_time * ... * limb_speed ...` (the phase of the leg swing, summed
+frame after frame) and `var.bodyrx = if(varb.pfc, var.bodyrx, body.rx)` (a held value). Their value is the whole
+motion, so starting them from zero in a new entity is a visible snap (legs that jump to another phase, a body that
+returns to its first rotation).
+
+**EMF.**
+- `var.*` and `varb.*` are **per entity** (one `Map<String, Float>` in a mixin field of `Entity`); the shared ones
+  are `global_var.*` and `global_varb.*` (this corrects 26.9, which called `varb` global).
+- The field and `emf$getVariableMap()` are not inside a version switch, so the 1.21 builds have them as read. The
+  map that the method returns is **the one for the context** (the normal one, a copy when EMF renders in a GUI, a
+  copy for the first-person hand); asking both entities for it in the same context gives matching maps.
+- For 1.21.x, EMF reaches the entity through `EMFEntityRenderStateViaReference`, which calls
+  `emf$getVariableMap()` on the entity itself: the state is the entity's, as 26.9 said.
+- Not verified: the released 1.21.1 jar (the source says so, the jar was not opened).
+
+### 26.11 The system (decided, to build in MD4b)
+
+**One place where the entity is replaced.** `MobFormRenderer` replaces `this.entity` in three places (a change of
+the id, the slim flag, the player or the world; the recreation of 26.8; and the first creation). They all go
+through one method, `replaceEntity(Entity next)`.
+
+**One class that carries the state over, `MobEntityState` (client):**
+1. `carry(old, next)` does nothing unless both exist and are of the **same entity type** (a different mob has
+   different variables); a failure of any kind is swallowed.
+2. For each carrier it knows, it copies the state. The first is EMF: the method `emf$getVariableMap` is looked up
+   by reflection once per entity class (cached, also the absence), and the map of `old` is put into the map of
+   `next` (`putAll`). When EMF is not installed the lookup finds nothing and the cost is one cached miss.
+3. A second carrier is one more method in that class; the renderer does not change.
+
+**Fewer replacements, so fewer carries.** The check of 26.8 (read the NBT in place; make the entity again only if
+it still writes a key that must be gone) is what keeps the entity in the cases that can keep it. The recreation
+that remains (a villager that wakes up) carries the variables, so the legs and the smoothing continue.
+
+**What stays outside this:** the game state (limbs, age, head, pose, hand swing) is already written every frame by
+`MobMotionSync`; the global variables are not per entity; the `frame_time` and `frame_counter` of EMF are its own.
+
+**How it will be tested** (no plain-Java check can load EMF or Minecraft's entities): the carry class is small and
+only calls two methods; the proof is in game with EMF 1.21.1 and Fresh Animations: a mob form whose key goes absent
+(a sleeping villager that wakes up in a recorded take) must not show a snap of the legs or the body at that tick.
+The order of tests is added to section 24.
+
+## 27. MD4b results ✅
+
+**What landed** (compiles; the 101 checks of `tools/` that run without the game pass, with the new cases in
+`check_keyframe_economy.py` and `check_nbt_tracks.py`; **none of it has been seen in game**, and the renderer, the
+NBT overlay and the carry cannot be run in plain Java):
+
+| Piece | Role |
+|---|---|
+| `NbtTrackValue` (pure) | the value of a keyframe: present or not, kind, payload |
+| `NbtTrackValueKeyframeFactory`, `nbt_value` | saves `{on, kind, value}`; between two present numbers of one kind it interpolates (whole numbers through `NumericCut`), in any other case the first keyframe holds |
+| `KeyframeChannel` | the line and counter economy of MD2b/MD2c works on the number inside a wrapped value (the three keyframes present and of one kind); a keyframe that says absent cuts a line |
+| `MobNbtCapture` | **every** new `mob_nbt` track uses `nbt_value` and has an id with no mark; a key that is gone writes a keyframe that says it is absent (it keeps the last value), a key that shows up writes, at the tick before, one that says it was absent |
+| `MobTrackValues` | also the set of absent keys; the revision changes when a key goes absent, comes back or changes |
+| `FormProperties.applyTrack` | a wrapped keyframe gives the key as present with its value or as absent; the old plain channels are read as before |
+| `NbtPathOverlay` | takes the absent paths out of the NBT before it writes the values; `has` and `remove` by flat path |
+| `MobFormRenderer` | the NBT is read in place; if a key newly absent is still written by the live entity (the check of 26.8) the entity is made again; all replacements go through `replaceEntity`, which hands the old entity to `MobEntityState` |
+| `MobEntityState` | carries the `var.*` map of Entity Model Features from the old entity to the new one by reflection (same entity type only; nothing happens without EMF) |
+| Lists | `FallFlying` and `SleepingX/Y/Z` are not excluded by default and `EntityFormCapture` keeps them in the base look |
+
+**Notes**
+
+- The marks of `NbtTrackId` (`@b`, `@s`, `@c`) and the plain factories are only read now, for what MD2 wrote.
+- The data tracks (`mob_data`) are unchanged.
+- The check of 26.8 looks only at the keys that **became** absent since the last time the entity was given the
+  tracks, so a key that the game always writes (and that a user marked absent) does not make a new entity at every
+  change.
+- A key that shows up for the first time is now absent before its first keyframe in the playback, which closes the
+  limit of section 24; a key that disappears now disappears, with the recreation as the fallback.
+
+**Not done / to know**
+
+- There is no editor for a keyframe of this factory yet (a value and an "enabled" toggle): the tracks are still not
+  shown in the timeline, so nothing can be edited by hand until MD5.
+- `readNbt` with `SleepingX/Y/Z` sets the sleeping pose of the entity, which is wanted; `LivingEntity` also moves an
+  entity to its bed when it is not in its first update. The position is kept after each read, but if the render
+  entity counts as past its first update the first read could still show it in the bed for a frame (not verified).
+- The traspaso of Entity Model Features was written from its source (3.3.16, master); the released 1.21.1 jar was not
+  opened, and the carry is a no-op if the method has another name there.
+
+**Test for the developer (in this order)**
+1. A take without any change in a mob: nothing new in the film and the playback is as in MD4.
+2. A villager that sleeps in the middle of a take and wakes up later: asleep at the tick that it fell asleep and
+   awake again at the tick it woke up, and moving back in the timeline puts it back asleep.
+3. A mob whose `CustomName` is removed in the middle: the name goes at that tick.
+4. With EMF and Fresh Animations: the case of 2 or 3 must show no jump of the legs or the body at the tick where the
+   entity is made again.
+5. A film recorded in MD2 or MD4 (plain tracks): it still plays.

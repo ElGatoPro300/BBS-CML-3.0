@@ -18,7 +18,13 @@ public final class NbtTrackId
     private NbtTrackId()
     {}
 
-    /** The id of the track of a flat key that holds values of the kind. */
+    /** The id of the track of a flat key: the kind of the value is inside each keyframe, so the id has no mark. */
+    public static String of(String flatKey)
+    {
+        return PREFIX + flatKey;
+    }
+
+    /** The id that the first tracks used: a mark for the kinds that their keyframes could not say. Only to read what they wrote. */
     public static String of(String flatKey, NbtValueKind kind)
     {
         return PREFIX + flatKey + markOf(kind);

@@ -20,6 +20,25 @@ public enum NbtValueKind
 {
     BYTE, SHORT, INT, LONG, FLOAT, DOUBLE, STRING, COMPLEX;
 
+    /** The payload of a value that has none: zero, or the empty string, as the kind holds it. */
+    public Object defaultPayload()
+    {
+        switch (this)
+        {
+            case LONG:
+                return 0L;
+            case FLOAT:
+                return 0F;
+            case DOUBLE:
+                return 0D;
+            case STRING:
+            case COMPLEX:
+                return "";
+            default:
+                return 0;
+        }
+    }
+
     /** The kind of an NBT value; anything that is not a number or a string is complex. */
     public static NbtValueKind of(BaseType type)
     {

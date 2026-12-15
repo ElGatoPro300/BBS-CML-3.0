@@ -1,3 +1,6 @@
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
+import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.LinearRun;
@@ -17,6 +20,8 @@ public final class KeyframeEconomyCheck
         notLines();
         counters();
         snapping();
+        trackValues();
+        trackLines();
 
         if (failures > 0)
         {
@@ -163,6 +168,118 @@ public final class KeyframeEconomyCheck
         }
 
         int index = channel.insert(tick, value);
+
+        channel.getKeyframes().get(index).getInterpolation().setInterp(Interpolations.CONST);
+    }
+
+    private static NbtTrackValue on(NbtValueKind kind, Object payload)
+    {
+        return new NbtTrackValue(true, kind, payload);
+    }
+
+    private static void trackValues()
+    {
+        NbtTrackValue[] values = {on(NbtValueKind.BYTE, 1), on(NbtValueKind.SHORT, 300), on(NbtValueKind.INT, -7), on(NbtValueKind.LONG, 9_000_000_000L), on(NbtValueKind.FLOAT, 1.5F), on(NbtValueKind.DOUBLE, 2.25D), on(NbtValueKind.STRING, "hi"), on(NbtValueKind.COMPLEX, "{a:1}"), new NbtTrackValue(false, NbtValueKind.FLOAT, 0.5F)};
+
+        for (NbtTrackValue value : values)
+        {
+            BaseType data = KeyframeFactories.NBT_VALUE.toData(value);
+            NbtTrackValue back = KeyframeFactories.NBT_VALUE.fromData(data);
+
+            expect("a value of the track of a key is saved and read back: " + value, back.equals(value) && back.kind() == value.kind() && back.enabled() == value.enabled());
+        }
+
+        expect("the factory compares and copies", KeyframeFactories.NBT_VALUE.compare(values[0], on(NbtValueKind.BYTE, 1)) && !KeyframeFactories.NBT_VALUE.compare(values[0], on(NbtValueKind.INT, 1)) && KeyframeFactories.NBT_VALUE.copy(values[2]).equals(values[2]));
+        expect("a value that is not data gives the empty one", KeyframeFactories.NBT_VALUE.fromData(new mchorse.bbs_mod.data.types.StringType("x")).enabled());
+        expect("a payload converts back to its NBT value", values[0].toType() instanceof mchorse.bbs_mod.data.types.ByteType && values[8].toType() == null && NbtTrackValue.of(values[3].toType()).equals(values[3]));
+
+        KeyframeChannel<NbtTrackValue> channel = new KeyframeChannel<>("v", KeyframeFactories.NBT_VALUE);
+
+        channel.insert(0, on(NbtValueKind.FLOAT, 0F), false);
+        channel.insert(10, on(NbtValueKind.FLOAT, 10F), false);
+        channel.insert(20, new NbtTrackValue(false, NbtValueKind.FLOAT, 10F), false);
+
+        expect("between two present numbers the value is a line", channel.interpolate(5F).payload().equals(5F) && channel.interpolate(5F).enabled());
+        expect("a disabled keyframe holds the one before it", !channel.interpolate(25F).enabled() && channel.interpolate(15F).payload().equals(10F));
+        expect("a value that goes absent does not blend with the next one", !channel.interpolate(20F).enabled());
+
+        KeyframeChannel<NbtTrackValue> strings = new KeyframeChannel<>("s", KeyframeFactories.NBT_VALUE);
+
+        strings.insert(0, on(NbtValueKind.STRING, "a"), false);
+        strings.insert(10, on(NbtValueKind.STRING, "b"), false);
+
+        expect("a string holds until the next keyframe", strings.interpolate(7F).payload().equals("a"));
+
+        KeyframeChannel<NbtTrackValue> kinds = new KeyframeChannel<>("k", KeyframeFactories.NBT_VALUE);
+
+        kinds.insert(0, on(NbtValueKind.INT, 3), false);
+        kinds.insert(10, on(NbtValueKind.FLOAT, 8F), false);
+
+        expect("two kinds are not blended", kinds.interpolate(5F).payload().equals(3));
+    }
+
+    private static void trackLines()
+    {
+        KeyframeChannel<NbtTrackValue> reals = new KeyframeChannel<>("r", KeyframeFactories.NBT_VALUE);
+
+        for (int tick = 0; tick < 100; tick++)
+        {
+            reals.insertLinear(tick, on(NbtValueKind.FLOAT, 2F + tick * 0.5F));
+        }
+
+        expect("a float of a track that goes on at the same step is two keyframes (" + reals.getKeyframes().size() + ")", reals.getKeyframes().size() == 2 && Math.abs((Float) reals.interpolate(57F).payload() - (2F + 57 * 0.5F)) < 1e-4);
+
+        KeyframeChannel<NbtTrackValue> up = new KeyframeChannel<>("u", KeyframeFactories.NBT_VALUE);
+        KeyframeChannel<NbtTrackValue> down = new KeyframeChannel<>("d", KeyframeFactories.NBT_VALUE);
+
+        for (int tick = 0; tick < 200; tick++)
+        {
+            counter(up, tick, 100 + tick);
+            counter(down, tick, 500 - tick);
+        }
+
+        boolean exact = true;
+
+        for (int tick = 0; tick < 200; tick++)
+        {
+            exact &= up.interpolate(tick).payload().equals(100 + tick) && down.interpolate(tick).payload().equals(500 - tick);
+        }
+
+        expect("a counter of a track is two keyframes per run (" + up.getKeyframes().size() + ", " + down.getKeyframes().size() + ") and exact", up.getKeyframes().size() <= 3 && down.getKeyframes().size() <= 3 && exact);
+
+        KeyframeChannel<NbtTrackValue> cut = new KeyframeChannel<>("c", KeyframeFactories.NBT_VALUE);
+
+        for (int tick = 0; tick < 5; tick++)
+        {
+            cut.insertLinear(tick, on(NbtValueKind.FLOAT, tick * 2F));
+        }
+
+        cut.insertLinear(5, new NbtTrackValue(false, NbtValueKind.FLOAT, 8F));
+        cut.insertLinear(6, on(NbtValueKind.FLOAT, 12F));
+        cut.insertLinear(7, on(NbtValueKind.FLOAT, 14F));
+
+        expect("a keyframe that says the key is absent cuts the line", !cut.interpolate(5F).enabled() && cut.interpolate(4F).payload().equals(8F) && cut.interpolate(7F).payload().equals(14F) && cut.interpolate(6F).enabled());
+
+        KeyframeChannel<NbtTrackValue> appears = new KeyframeChannel<>("a", KeyframeFactories.NBT_VALUE);
+
+        appears.insert(49, new NbtTrackValue(false, NbtValueKind.BYTE, 1), false);
+        appears.insert(50, on(NbtValueKind.BYTE, 1), false);
+
+        expect("a key that shows up later is absent before", !appears.interpolate(0F).enabled() && !appears.interpolate(49F).enabled() && appears.interpolate(50F).enabled());
+    }
+
+    private static void counter(KeyframeChannel<NbtTrackValue> channel, int tick, int value)
+    {
+        NbtTrackValue wrapped = on(NbtValueKind.INT, value);
+
+        if (channel.canExtendLine(tick, wrapped))
+        {
+            channel.extendLine(tick, wrapped);
+
+            return;
+        }
+
+        int index = channel.insert(tick, wrapped);
 
         channel.getKeyframes().get(index).getInterpolation().setInterp(Interpolations.CONST);
     }

@@ -20,8 +20,7 @@ public final class EntityFormCapture
         "Pos", "Motion", "Rotation", "FallDistance", "Fire", "Air", "OnGround",
         "Invulnerable", "PortalCooldown",
         "HurtTime", "HurtByTimestamp", "DeathTime", "AbsorptionAmount",
-        "FallFlying", "Brain", "Attributes", "ActiveEffects", "Passengers",
-        "SleepingX", "SleepingY", "SleepingZ"
+        "Brain", "Attributes", "ActiveEffects", "Passengers"
     );
 
     private EntityFormCapture()

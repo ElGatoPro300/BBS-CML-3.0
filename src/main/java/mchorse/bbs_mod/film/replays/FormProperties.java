@@ -5,6 +5,7 @@ import mchorse.bbs_mod.api.FormPropertyInterceptors;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
 import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -359,6 +360,27 @@ public class FormProperties extends ValueGroup
         if (!nbt)
         {
             mob.trackValues.putData(key, interpolated);
+
+            return;
+        }
+
+        /* The track of a key that can be absent: its keyframe says whether the key is there and its value */
+        if (interpolated instanceof NbtTrackValue track)
+        {
+            BaseType present = track.toType();
+
+            if (!track.enabled())
+            {
+                mob.trackValues.putAbsent(key);
+            }
+            else if (present == null)
+            {
+                mob.trackValues.removeNbt(key);
+            }
+            else
+            {
+                mob.trackValues.putNbt(key, present);
+            }
 
             return;
         }

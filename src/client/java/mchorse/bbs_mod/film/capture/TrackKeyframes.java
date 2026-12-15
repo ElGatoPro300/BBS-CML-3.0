@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.capture;
 
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackValue;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
@@ -15,7 +16,7 @@ final class TrackKeyframes
 
     static void insert(KeyframeChannel<Object> channel, float tick, Object value)
     {
-        if (value instanceof Float || value instanceof Double)
+        if (value instanceof Float || value instanceof Double || value instanceof NbtTrackValue track && track.enabled() && track.isReal())
         {
             channel.insertLinear(tick, value);
 

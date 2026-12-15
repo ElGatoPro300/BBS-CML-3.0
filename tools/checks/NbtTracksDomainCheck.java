@@ -294,7 +294,8 @@ public final class NbtTracksDomainCheck
         expect("a charged creeper is a property and another mob is not", kind("minecraft:creeper", "powered", defaults) == Kind.ALIAS && kind("minecraft:cow", "powered", defaults) == Kind.TRACK);
 
         expect("a key is excluded by the list and tracked without it", kind("minecraft:cow", "Health", defaults) == Kind.EXCLUDED && kind("minecraft:cow", "Health", Set.of()) == Kind.TRACK);
-        expect("the age is a track: a baby that grows up changes it once", kind("minecraft:cow", "Age", defaults) == Kind.TRACK && kind("minecraft:cow", "ForcedAge", defaults) == Kind.EXCLUDED);
+        expect("flying with an elytra and the bed of a sleeper are tracks", kind("minecraft:villager", "FallFlying", defaults) == Kind.TRACK && kind("minecraft:villager", "SleepingX", defaults) == Kind.TRACK && kind("minecraft:villager", "SleepingZ", defaults) == Kind.TRACK);
+                expect("the age is a track: a baby that grows up changes it once", kind("minecraft:cow", "Age", defaults) == Kind.TRACK && kind("minecraft:cow", "ForcedAge", defaults) == Kind.EXCLUDED);
         expect("a key above the path is on the list", kind("minecraft:villager", "Brain/memories", defaults) == Kind.EXCLUDED && NbtKeyRules.isExcluded("a/b/c", Set.of("a/b")) && !NbtKeyRules.isExcluded("a/bc", Set.of("a/b")));
         expect("the user list takes any key", kind("minecraft:cow", "MyKey", Set.of("MyKey")) == Kind.EXCLUDED && kind("minecraft:cow", "MyKey", Set.of()) == Kind.TRACK);
         expect("a null list excludes nothing", !NbtKeyRules.isExcluded("Health", null));
@@ -308,7 +309,8 @@ public final class NbtTracksDomainCheck
         expect("the other kinds have no mark", NbtTrackId.of("k", NbtValueKind.LONG).equals("mob_nbt/k") && NbtTrackId.of("k", NbtValueKind.STRING).equals("mob_nbt/k") && NbtTrackId.of("k", NbtValueKind.DOUBLE).equals("mob_nbt/k"));
         expect("the path is read back", NbtTrackId.flatKey("mob_nbt/VillagerData/level").equals("VillagerData/level") && NbtTrackId.flatKey("mob_nbt/Sheared@b").equals("Sheared") && NbtTrackId.flatKey("mob_nbt/Items@c").equals("Items"));
         expect("the mark is read back", NbtTrackId.markedKind("mob_nbt/Sheared@b") == NbtValueKind.BYTE && NbtTrackId.markedKind("mob_nbt/x@s") == NbtValueKind.SHORT && NbtTrackId.markedKind("mob_nbt/x@c") == NbtValueKind.COMPLEX && NbtTrackId.markedKind("mob_nbt/x") == null);
-        expect("a data track has its own prefix", NbtTrackId.ofData("HAS_TIER_1_CHEST").equals("mob_data/HAS_TIER_1_CHEST") && NbtTrackId.isDataTrack("mob_data/X") && !NbtTrackId.isTrack("mob_data/X") && !NbtTrackId.isDataTrack("mob_nbt/X") && !NbtTrackId.isDataTrack("mob_data/"));
+        expect("an id with no mark is the prefix and the path", NbtTrackId.of("Sheared").equals("mob_nbt/Sheared") && NbtTrackId.flatKey("mob_nbt/Sheared").equals("Sheared") && NbtTrackId.markedKind("mob_nbt/Sheared") == null);
+                expect("a data track has its own prefix", NbtTrackId.ofData("HAS_TIER_1_CHEST").equals("mob_data/HAS_TIER_1_CHEST") && NbtTrackId.isDataTrack("mob_data/X") && !NbtTrackId.isTrack("mob_data/X") && !NbtTrackId.isDataTrack("mob_nbt/X") && !NbtTrackId.isDataTrack("mob_data/"));
         expect("the name of a data track is read back", NbtTrackId.dataName("mob_data/HAS_TIER_1_CHEST").equals("HAS_TIER_1_CHEST") && NbtTrackId.dataName("mob_nbt/x") == null);
         expect("both kinds are tracks that no form property has", NbtTrackId.isAnyTrack("mob_nbt/x") && NbtTrackId.isAnyTrack("mob_data/x") && !NbtTrackId.isAnyTrack("mob_charged") && !NbtTrackId.isAnyTrack(null));
         expect("only ids with the prefix are tracks", NbtTrackId.isTrack("mob_nbt/x") && !NbtTrackId.isTrack("mob_sheared") && !NbtTrackId.isTrack("mob_nbtx") && NbtTrackId.flatKey("mob_sheared") == null);
@@ -346,6 +348,31 @@ public final class NbtTracksDomainCheck
         values.removeNbt("Sheared");
 
         expect("removing a value changes it", values.nbtRevision() != third && values.nbt().isEmpty());
+
+        values.putNbt("Sleeping", new IntType(5));
+
+        int present = values.nbtRevision();
+
+        values.putAbsent("Sleeping");
+
+        expect("a key that goes absent changes the revision and is not a value any more", values.nbtRevision() != present && values.absent().contains("Sleeping") && !values.nbt().containsKey("Sleeping"));
+
+        int absentRevision = values.nbtRevision();
+
+        values.putAbsent("Sleeping");
+
+        expect("saying it absent again keeps the revision", values.nbtRevision() == absentRevision);
+
+        values.putNbt("Sleeping", new IntType(5));
+
+        expect("the key coming back is a value again", values.nbtRevision() != absentRevision && values.absent().isEmpty() && values.nbt().containsKey("Sleeping"));
+
+        values.putAbsent("Gone");
+        values.removeNbt("Gone");
+
+        expect("a track that gives nothing is neither present nor absent", !values.absent().contains("Gone"));
+
+        values.removeNbt("Sleeping");
 
         values.putNbt("a", new IntType(1));
         values.putData("HAS_TIER_1_CHEST", Boolean.TRUE);

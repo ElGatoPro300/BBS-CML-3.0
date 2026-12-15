@@ -28,11 +28,11 @@ public final class NbtKeyRules
      */
     private static final List<String> DEFAULT_EXCLUDED = List.of(
         "Health", "HurtByTimestamp", "AbsorptionAmount", "FallDistance", "Air", "OnGround", "PortalCooldown",
-        "FallFlying", "Invulnerable", "attributes", "active_effects", "Brain",
+        "Invulnerable", "attributes", "active_effects", "Brain",
         "ForcedAge", "InLove", "LoveCause", "Temper", "Owner", "Bred", "Items",
         "DeathLootTable", "DeathLootTableSeed", "PersistenceRequired", "CanPickUpLoot",
         "ArmorDropChances", "HandDropChances", "body_armor_drop_chance",
-        "SleepingX", "SleepingY", "SleepingZ", "InWaterTime", "DrownedConversionTime",
+        "InWaterTime", "DrownedConversionTime",
         "FoodLevel", "Gossips", "Xp", "LastRestock", "LastGossipDecay", "RestocksToday", "Offers",
         "AssignProfessionWhenSpawned"
     );

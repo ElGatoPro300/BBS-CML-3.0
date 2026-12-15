@@ -28,6 +28,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobDefaultTextureResolver;
 import mchorse.bbs_mod.forms.renderers.mob.MobDispatch;
 import mchorse.bbs_mod.forms.renderers.mob.MobDrawSpec;
 import mchorse.bbs_mod.forms.renderers.mob.MobEffectDraw;
+import mchorse.bbs_mod.forms.renderers.mob.MobEntityState;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotion;
 import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
@@ -105,6 +106,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private String lastId = "";
     private String lastNBT = "";
     private int lastRevision;
+    /** The entity that was before the one being made, for the state that goes over to the new one. */
+    private Entity stale;
+    /** The NBT keys that were said absent when the entity was last given what the tracks say. */
+    private final Set<String> appliedAbsent = new HashSet<>();
     /** The data entries that the tracks gave the entity, to know when it must be made again. */
     private final Set<String> appliedData = new HashSet<>();
     private boolean lastSlim;
@@ -288,6 +293,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             this.lastSlim = slim;
             this.lastPlayerName = playerName;
             this.lastPlayerUuid = playerUuid;
+            this.stale = this.entity;
             this.entity = null;
         }
 
@@ -298,8 +304,22 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        this.entity = createEntity(this.form);
+        this.replaceEntity(createEntity(this.form), this.entity != null ? this.entity : this.stale);
+        this.stale = null;
+    }
+
+    /**
+     * Makes the new entity the one of the form: what the mods that animate a model keep in the old one goes over to it
+     * ({@link MobEntityState}), and what the tracks say is given to it.
+     */
+    private void replaceEntity(Entity next, Entity previous)
+    {
+        MobEntityState.carry(previous, next);
+
+        this.entity = next;
         this.lastRevision = this.form.trackValues.nbtRevision();
+        this.appliedAbsent.clear();
+        this.appliedAbsent.addAll(this.form.trackValues.absent());
         this.appliedData.clear();
         this.applyData();
     }
@@ -316,21 +336,53 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (!this.appliedData.isEmpty() && !values.data().keySet().containsAll(this.appliedData))
         {
-            this.entity = createEntity(this.form);
-            this.lastRevision = values.nbtRevision();
-            this.appliedData.clear();
-            this.applyData();
+            this.replaceEntity(createEntity(this.form), this.entity);
 
             return;
         }
 
         if (values.nbtRevision() != this.lastRevision)
         {
+            Set<String> fresh = new HashSet<>(values.absent());
+
+            fresh.removeAll(this.appliedAbsent);
             this.lastRevision = values.nbtRevision();
             this.readTracks();
+
+            /* The game cannot take a value out of an entity by reading the NBT: a key that must be gone and is still written needs a new entity */
+            if (!fresh.isEmpty() && this.stillWrites(fresh))
+            {
+                this.replaceEntity(createEntity(this.form), this.entity);
+
+                return;
+            }
+
+            this.appliedAbsent.clear();
+            this.appliedAbsent.addAll(values.absent());
         }
 
         this.applyData();
+    }
+
+    /** Whether the entity, as it is, still writes any of the keys in its NBT. */
+    private boolean stillWrites(Set<String> paths)
+    {
+        try
+        {
+            NbtCompound written = this.entity.writeNbt(new NbtCompound());
+
+            for (String path : paths)
+            {
+                if (NbtPathOverlay.has(written, path))
+                {
+                    return true;
+                }
+            }
+        }
+        catch (RuntimeException exception)
+        {}
+
+        return false;
     }
 
     private void readTracks()
@@ -342,7 +394,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             return;
         }
 
-        NbtCompound compound = NbtPathOverlay.of(this.form.mobNBT.get(), this.form.trackValues.nbt());
+        NbtCompound compound = NbtPathOverlay.of(this.form.mobNBT.get(), this.form.trackValues.nbt(), this.form.trackValues.absent());
         Vec3d position = target.getPos();
         Vec3d velocity = target.getVelocity();
         float yaw = target.getYaw();
@@ -406,7 +458,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         String id = form.mobID.get();
         boolean slim = form.slim.get();
-        NbtCompound compound = NbtPathOverlay.of(form.mobNBT.get(), form.trackValues.nbt());
+        NbtCompound compound = NbtPathOverlay.of(form.mobNBT.get(), form.trackValues.nbt(), form.trackValues.absent());
 
         Entity entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world);
 
