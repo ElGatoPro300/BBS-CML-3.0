@@ -69,9 +69,13 @@ public final class TextureCanvasGesture
         {
             session.history.begin();
 
-            if (this.tool != TextureBrush.Tool.BRUSH && this.tool != TextureBrush.Tool.ERASER)
+            if (!this.freehand())
             {
                 this.original = session.project.layer().pixels.get().clone();
+            }
+            else
+            {
+                this.editor.brush().beginStroke(session.project);
             }
 
             this.update(context);
@@ -100,7 +104,7 @@ public final class TextureCanvasGesture
         {
             session.selection = PixelRegion.between(this.start.x, this.start.y, pixel.x, pixel.y, project.width.get(), project.height.get());
         }
-        else if (this.tool == TextureBrush.Tool.BRUSH || this.tool == TextureBrush.Tool.ERASER)
+        else if (this.freehand())
         {
             if (this.last.equals(pixel) && this.last != this.start)
             {
@@ -149,9 +153,18 @@ public final class TextureCanvasGesture
         this.last = pixel;
     }
 
+    /** Whether the tool paints along the path of the mouse, instead of drawing one thing between where it went down and where it is. */
+    private boolean freehand()
+    {
+        return this.tool == TextureBrush.Tool.BRUSH || this.tool == TextureBrush.Tool.ERASER
+            || this.tool == TextureBrush.Tool.SHADE || this.tool == TextureBrush.Tool.NOISE;
+    }
+
     public void finish()
     {
         TextureEditSession session = this.editor.session();
+
+        this.editor.brush().endStroke();
 
         if (session != null)
         {

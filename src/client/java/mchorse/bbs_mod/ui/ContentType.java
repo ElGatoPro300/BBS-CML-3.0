@@ -45,6 +45,18 @@ public class ContentType
 
     public boolean canCreate()
     {
+        return this == FILMS || this == PARTICLES || this == MODELS;
+    }
+
+    /** Whether what exists can be renamed and removed from the home. */
+    public boolean canModify()
+    {
+        return this.canCreate();
+    }
+
+    /** Copying and pasting go through the data of a project alone, which is not the whole of a model: it also has a folder of files. */
+    public boolean canDuplicate()
+    {
         return this == FILMS || this == PARTICLES;
     }
 

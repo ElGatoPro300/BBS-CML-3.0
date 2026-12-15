@@ -12,6 +12,9 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
+import mchorse.bbs_mod.text.RtlAwtTextRenderer;
+import mchorse.bbs_mod.text.RtlFontManager;
+import mchorse.bbs_mod.text.RtlTextEngine;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -635,13 +638,19 @@ public class Batcher2D
 
     public void texturedBox(GpuTextureView texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
     {
+        this.texturedBox(texture, color, x, y, w, h, u1, v1, u2, v2, textureW, textureH, false);
+    }
+
+    public void texturedBox(GpuTextureView texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH, boolean linear)
+    {
         if (texture == null || texture.isClosed() || textureW <= 0 || textureH <= 0 || w <= 0F || h <= 0F)
         {
             return;
         }
 
+        FilterMode filter = linear ? FilterMode.LINEAR : FilterMode.NEAREST;
         TextureSetup setup = TextureSetup.singleTexture(texture, RenderSystem.getSamplerCache().getSampler(
-            AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false));
+            AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, filter, filter, false));
         BlitRenderState state = new BlitRenderState(RenderPipelines.GUI_TEXTURED,
             setup, new Matrix3x2f(this.context.pose()), (int) x, (int) y, (int) (x + w), (int) (y + h),
             u1 / textureW, u2 / textureW, v1 / textureH, v2 / textureH, this.applyOpacity(color), this.context.scissorStack.peek());
@@ -834,13 +843,23 @@ public class Batcher2D
             color = Colors.opaque(color);
         }
 
-        color = this.applyOpacity(color);
+        int effectiveColor = this.applyOpacity(color);
         /* TextRenderer promotes alpha below four back to opaque. */
-        if ((color >>> 24) >= 4)
+        if ((effectiveColor >>> 24) >= 4)
         {
             FontRenderer target = font == null ? this.font : font;
 
-            this.context.text(target.getRenderer(), label, (int) x, (int) y, color, shadow);
+            if (RtlTextEngine.isActive())
+            {
+                RtlFontManager.ensureLoaded();
+
+                if (RtlAwtTextRenderer.draw(this, label, x, y, color, shadow))
+                {
+                    return;
+                }
+            }
+
+            this.context.text(target.getRenderer(), label, (int) x, (int) y, effectiveColor, shadow);
         }
     }
 

@@ -12,7 +12,7 @@ public final class TextureLayer extends ValueGroup
     public final ValueBoolean visible = new ValueBoolean("visible", true);
     public final ValueBoolean locked = new ValueBoolean("locked", false);
     public final ValueFloat opacity = new ValueFloat("opacity", 1F, 0F, 1F);
-    public final ValueInt blend = new ValueInt("blend", 0, 0, 2);
+    public final ValueInt blend = new ValueInt("blend", 0, 0, 6);
     public final ValuePixels pixels = new ValuePixels("pixels");
 
     public TextureLayer(String id)

@@ -588,6 +588,7 @@ public class UIMenuBar extends UIElement
         menu.action(new UISubmenu(Icons.SUN, UIKeys.WORLD_SECTION_WEATHER, this::weatherMenu));
         menu.action(new UISubmenu(Icons.CHICKEN, UIKeys.WORLD_SECTION_MOBS, this::mobsMenu));
         menu.action(new UISubmenu(Icons.LIGHT, UIKeys.WORLD_SECTION_GAMMA, this::gammaMenu));
+        menu.action(new UISubmenu(Icons.ORBIT, UIKeys.WORLD_SUN_PATH_ROTATION, this::sunPathMenu));
     }
 
     private void timeMenu(ContextMenuManager menu)
@@ -600,6 +601,18 @@ public class UIMenuBar extends UIElement
         this.row(menu, Icons.SUN, UIKeys.WORLD_TIME_NOON, () -> WorldControlHelper.setTimeOfDay(6000L));
         this.row(menu, Icons.MOON, UIKeys.WORLD_TIME_NIGHT, () -> WorldControlHelper.setTimeOfDay(13000L));
         this.row(menu, Icons.MOON, UIKeys.WORLD_TIME_MIDNIGHT, () -> WorldControlHelper.setTimeOfDay(18000L));
+    }
+
+    /** The turn of the sun's path, in steps of an eighth of a turn; the fine value is the world setting of the same name. */
+    private void sunPathMenu(ContextMenuManager menu)
+    {
+        float current = WorldControlHelper.getSunPathRotation();
+
+        for (int degrees : new int[] {0, 45, 90, 135, 180, -45, -90, -135})
+        {
+            this.checkRow(menu, Math.abs(current - degrees) < 0.5F, IKey.constant(degrees + "\u00b0"), () ->
+                WorldControlHelper.setSunPathRotation(degrees));
+        }
     }
 
     private void weatherMenu(ContextMenuManager menu)

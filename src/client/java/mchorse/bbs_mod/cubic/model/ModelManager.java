@@ -505,6 +505,45 @@ public class ModelManager implements IWatchDogListener
         this.preloadAllAsync();
     }
 
+    /** Lets go of a model that was moved or removed on disk, so that it is read again where it is now: the watch dog only follows the files of a model, not the folder around them. */
+    public void forget(String id)
+    {
+        ModelInstance model = this.models.remove(id);
+
+        this.failedModels.remove(id);
+
+        if (model != null)
+        {
+            model.delete();
+        }
+
+        for (Set<String> dependents : this.dependencies.values())
+        {
+            dependents.remove(id);
+        }
+
+        if (BBSModClient.getTextures() != null)
+        {
+            BBSModClient.getTextures().getModelPreviews().clear();
+        }
+    }
+
+    /** The same for every model in a folder. */
+    public void forgetFolder(String path)
+    {
+        Set<String> known = new HashSet<>(this.models.keySet());
+
+        known.addAll(this.failedModels);
+
+        for (String id : known)
+        {
+            if (id.equals(path) || id.startsWith(path + "/"))
+            {
+                this.forget(id);
+            }
+        }
+    }
+
     public boolean isModel(Link link)
     {
         if (!link.path.startsWith(MODELS_PREFIX))
