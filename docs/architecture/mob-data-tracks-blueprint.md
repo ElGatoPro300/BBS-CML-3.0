@@ -1,0 +1,691 @@
+# Mob data tracks (TrackedData) and look NBT on change — blueprint
+
+Status: **closed and signed off by the developer; no code written.** The phases are in section 13 (the
+earlier phase lists and questions are history). Next step: MD0.
+Extends Block N (`mob-capture-blueprint.md`). Phases are marked ✅ here as they land, one per request.
+
+## 1. Problem statement
+
+The mob capture records a fixed list of tracks (position, rotation, actions, equipment, the vanilla
+pose, and the `mob_*` properties of `MobForm`: aggressive, on fire, hurt, baby, sitting, sheared,
+charged...). Anything a mob has that is not in that list cannot be recorded or animated: a mule with
+or without chest, the variant of a cat, the state of a fox, a mod mob with its own data, and so on.
+
+Two goals:
+
+1. Read the **TrackedData** (the synced data of the entity, `DataTracker`) of a captured mob and
+   expose each readable entry as its own animatable track of the mob form.
+2. Stop rewriting the look NBT of the form every 20 ticks as a single static value; follow its
+   changes at tick precision, and only when they change, ignoring noise (age and similar).
+
+## 2. Facts found in the code (verified)
+
+| Fact | Where |
+| --- | --- |
+| `MobForm` has a fixed set of values; the sheet builder shows a `mob_*` track only if `MobAnimationRenderScope.supports(entity, name)` says so. | `MobForm.java`, `MobAnimationRenderScope.java:34`, `ReplayChannelSheetBuilder.java:216` |
+| Only some `mob_*` values are recorded by the capture (aggressive, fire, death time...). `mob_sheared` exists but nothing writes it. | `MobDeathCapture.java:151`, `MobCaptureRecorder.java` |
+| **`mobNBT` is one static value.** Every 20 ticks the recorder does `form.mobNBT.set(nbt)`: the form keeps only the *last* look read, and it is shown for the whole film (a sheep sheared at tick 100 is sheared from tick 0). It is not a timeline. | `MobCaptureRecorder.java:919` |
+| `mobNbt` is a `ValueString` (keyframable, string factory), but nothing keyframes it. `MobFormRenderer.ensureEntity()` rebuilds the whole entity whenever the NBT string differs. | `ValueString.java`, `MobFormRenderer.java:269` |
+| There is a precedent for **dynamic tracks**: `ValueMaterials` (`materials/<name>/<channel>`) is special-cased in `FormUtils.collectPropertyPaths` and `FormUtils.getProperty`, and `ModelMaterialTracks.prepare` fills it before the sheets are built. | `FormUtils.java:280-370`, `ModelMaterialTracks.java` |
+| A channel is created through `FormProperties.getOrCreate(form, key)`, which needs `FormUtils.getProperty(form, key)` to find a value; unknown types are kept as `ValueOpaque`. Playback sets `property.setRuntimeValue(...)` and the renderer reads the form. | `FormProperties.java:59,286` |
+| Existing pattern to push a value into an entity data entry for one frame and restore it: the charged creeper through `CreeperAnimationAccessor`. | `MobVisualStateApplier.java:151` |
+| MC 1.21.1 (Yarn `1.21.1+build.3`): `DataTracker.entries` is a private array, `getChangedEntries()` is public but returns only entries that differ from their default, `get/set(TrackedData)` are public. A `TrackedData` has an `int id` and a handler, **no name**. | mappings checked in the loom cache |
+| In production the game runs with intermediary names, so the Java field names of the `TrackedData` constants (`CHARGED`, `SHEARED`...) are **not available at runtime**. | Fabric Loom setup |
+
+## 3. Proposed approach
+
+### 3.1 Tracks from TrackedData
+
+Pattern: **Reader → Diff → Writer** on capture, **Container → Applier** on playback. Pieces:
+
+**Domain (pure Java, no `net.minecraft.*`)**, package `mchorse.bbs_mod.forms.mobdata`:
+
+- `MobDataKind` — the kinds of value that become tracks: `BOOLEAN`, `INT`, `FLOAT`, `STRING`, plus the
+  ones the project already has factories for (item stack, if it fits).
+- `MobDataEntry` — descriptor: stable `key`, `kind`, `index` (entry id inside the tracker), optional
+  `bit` (a flag inside a byte), `noise` (never recorded).
+- `MobDataSchema` — the entries of one entity type (built by the adapter, queried by the domain).
+- `MobDataDiff` — compares the last snapshot with the new one and returns only the changes.
+- `MobDataNames` — parses the name table (section 3.3) into key lookups.
+
+**Adapter (client)**:
+
+- `DataTrackerEntriesAccessor` — a mixin accessor on `DataTracker.entries` (needed: `getChangedEntries`
+  hides the entries at their default, and a value that goes back to its default must be seen).
+- `MobDataReader` — reads an entity into a snapshot using the schema (decomposes flag bytes by bit).
+- `MobDataCapture` — one step of `MobCaptureRecorder.record`: diff and write with the existing
+  `ReplayPropertyWriter.insertBaseline` / `insertIfChanged`, discrete interpolation.
+- `MobDataApplier` — writes the runtime values of the form into the render entity's tracker, in the style
+  of `MobAnimationRenderScope`.
+
+**Data (main source set, no client classes)**:
+
+- `ValueMobData` — container value of `MobForm` (id `mob_data`), children created on demand
+  (`mob_data/<key>`), modelled on `ValueMaterials`. `FormUtils.collectPropertyPaths` and
+  `FormUtils.getProperty` get one more case next to the materials one. It serializes with the form, so
+  the film, the server copy and co-op keep working.
+
+### 3.2 Track naming — the main risk
+
+Because field names do not exist in production, the keys come from a **name table**, not from reflection
+at runtime:
+
+- A dev-only dump (run once per MC version, in the dev environment where Yarn names exist) walks every
+  `EntityType`, finds its `TrackedData` constants by reflection and writes a resource
+  `assets/bbs/mob_data/names.json`: `entity class → data index → name (+ kind)`.
+- A second, curated part of the table decomposes the **bit-flag bytes** (entity flags: on fire, sprinting,
+  glowing...; mob flags: aggressive, no AI; tameable: sitting, tamed; horse flags; fox flags...). A raw
+  byte as a track is useless to an animator.
+- An entry with no name (a mod mob, a new MC version) falls back to `data_<index>_<kind>`, shown but
+  marked as unnamed. Film files store the **name**, never the index, so a film survives an index shift
+  between versions as long as the name table covers it.
+- Entries already covered by a `mob_*` property (aggressive, baby, sitting, sheared, charged, on fire,
+  sneaking...) are mapped to that property instead of creating a second track. Noise entries (air
+  supply, frozen ticks, pose when it already follows the actions, health) are excluded by the table.
+
+Entry kinds that are not turned into tracks (particles, text components, NBT compounds, optional
+positions, handlers from mods we do not know) stay in the NBT.
+
+### 3.3 Look NBT on change
+
+The honest summary of what the code does today (section 2) changes the shape of the request. Options:
+
+- **A — keyframe `mobNbt` (the string) when it changes.** Reads the NBT on a trigger and writes a string
+  keyframe with constant interpolation. Problems: each keyframe is the whole NBT (hundreds of bytes to
+  a few KB), and `ensureEntity()` rebuilds the entity at every change, which resets the live state of
+  the render entity (walk cycle, applied data values, texture caches).
+- **B — tracks first, NBT only for what is left (recommended).** With the TrackedData tracks the visual
+  state is in small per-property keyframes. The static NBT stays as the base look (taken when the mob is
+  first captured). A keyframed NBT is only written when the NBT, **with the covered keys removed**, really
+  changed.
+- **Trigger, in both cases: not the NBT every tick.** `writeNbt` per mob per tick is the costly part (the
+  reason for `LOOK_INTERVAL`). The cheap trigger is the **snapshot diff of the tracker** (a few entries
+  compared per tick, the same one the tracks use): the NBT is written only on a tick where some entry
+  changed, or at the old 20-tick interval for what the tracker does not hold. The noise list
+  (`STRIPPED_KEYS` in `EntityFormCapture`) grows with `Age`, `ForcedAge`, `InLove`, `LoveCause`, `Health`
+  and similar, and the string is compared after stripping.
+
+## 4. Phase 0 — impact analysis
+
+1. **Subsystems:** mob capture (`film.capture`), forms data (`MobForm`, `FormUtils`), form rendering
+   (`MobFormRenderer`, `MobAnimationRenderScope`), the replay track UI (`ReplayChannelSheetBuilder`),
+   localization.
+2. **Files:** about 14 new (domain 5, adapter 4, mixin accessor, value container, dump tool, JSON table,
+   tests) and about 8 modified (`MobForm`, `FormUtils`, `MobCaptureRecorder`, `MobFormRenderer`,
+   `MobAnimationRenderScope` or a new scope, `ReplayChannelSheetBuilder`, `EntityFormCapture`, the lang
+   files and mixins JSON). Over the 5-file threshold: architecturally significant, so it is split in phases.
+3. **Existing code to extend, not duplicate:** `ReplayPropertyWriter`, `ValueMaterials` (copy the
+   pattern, not the class), `MobAnimationRenderScope`, `MobVisualStateApplier` (the creeper accessor
+   becomes a case of the generic one), `EntityFormCapture.STRIPPED_KEYS`.
+4. **Blast radius:** forms of every mob (the container is empty for a mob that has none); film
+   serialization (new optional key, old films load unchanged); co-op/server copy of replays; any code
+   that lists the properties of a form (modifiers, converter of 2.2 presets). No render change when the
+   container is empty.
+5. **Domain vs adapter:** schema, diff, names, kinds: domain. Tracker access, entity writes, mixin,
+   recorder step: adapter.
+
+## 5. Phases (one per request; ✅ when landed)
+
+- **MD0 — Spikes** (read-only): count the entries per vanilla type, check what `getChangedEntries` /
+  accessor give for a mule, a fox, a cat, a villager; list the handler kinds with no factory. Output: a
+  short table in this doc.
+- **MD1 — Domain**: kinds, entry descriptors, schema, diff, names parser; pure Java, can be unit-tested.
+- **MD2 — Data**: `ValueMobData` in `MobForm`, `FormUtils` paths/`getProperty`, serialization round trip.
+- **MD3 — Name table**: dev dump tool, `names.json`, bit-flag table, mapping to the existing `mob_*`.
+- **MD4 — Capture**: accessor mixin, reader, recorder step, baseline and thinning of the new channels.
+- **MD5 — Playback**: applier on the render entity, reset when the channel is gone, no visible change
+  when a mob has no data tracks.
+- **MD6 — Track UI**: sheets for `mob_data/*` (group, localized titles, icon, hidden noise, unnamed
+  entries marked), `supports` for data tracks.
+- **MD7 — NBT on change**: tracker-diff trigger, extended noise list, keyframed NBT only for the rest
+  (and only if MD0–MD6 leave something real uncovered).
+- **MD8 — Closing**: roadmap rows, the in-game checklist (mule chest toggled mid-take, a sheep sheared,
+  a cat with collar, a mod mob), localization parity.
+
+## 6. Risks and trade-offs
+
+- **Names are not available at runtime** (section 3.2): the name table is a maintenance cost per MC
+  version, and mod mobs get ugly fallback names.
+- **Bit flags** need curated decomposition; a missing entry shows as a raw number.
+- **Side effects of writing the tracker** (`onTrackedDataSet` runs: pose changes dimensions, baby changes
+  scale, variants refresh). Writing only when the value differs and only on the form's own render entity
+  limits it; some mobs may need a refresh call.
+- **Film size**: many entries, many keyframes. The diff writes only changes and `simplify()` runs at the
+  end of the take, as it does for the other channels.
+- **Entity rebuild** on `mobNbt` change (option A) is the strongest argument for option B.
+- **Sync with the real game vs `Replace`/`Math` modifiers** that enumerate form properties: they must
+  ignore or handle the new container (checked in MD2).
+- **Alternative considered:** deriving the tracks from NBT keys (real names, no table, types known) and
+  applying by patching the NBT. Rejected as the main path because applying means rebuilding the entity
+  each change; it stays as the idea for MD7.
+
+## 7. Relationship to BBS CML 2.2
+
+2.2 has no equivalent: this is new work in 3.0, not a port. Nothing is copied.
+
+## 8. Questions for the developer (Phase 2)
+
+1. **Naming:** accept a generated name table plus `data_<n>` fallback for unknown entries? Or only show
+   named entries and keep the rest in the NBT?
+2. **Duplicates:** when a TrackedData entry is already a `mob_*` property (aggressive, baby, sitting,
+   sheared...), keep only the existing property (recommended) or add the generic track too?
+3. **Which entries are tracks:** all named entries, or a curated whitelist per mob first (mule, horse,
+   cat, wolf, fox, villager, sheep, axolotl...) and the rest later?
+4. **Where in the UI:** the tracks go under the form like the `mob_*` ones, or in their own group
+   ("Mob data")?
+5. **NBT on change:** go with option B (tracks first, NBT only for what is left, trigger by tracker
+   diff), or implement option A as asked, accepting the entity rebuild?
+6. **Playback write:** write the data values directly into the render entity, or one frame at a time with
+   restore as the creeper does? (Direct is cheaper; restore is safer for shared entities.)
+7. **Old films:** is it enough that old films keep their static NBT and get no data tracks, or should
+   loading try to convert it?
+8. **Mod mobs:** unnamed entries visible by default, or hidden behind a setting?
+
+## 9. Round 2 — answers and research (supersedes parts of sections 3, 5 and 8)
+
+### 9.1 Answers of the developer
+
+1. Look for a way to have real names, or a better alternative → researched in 9.2.
+2. A TrackedData already covered by a `mob_*` property keeps only that property (no duplicate).
+3. No curated lists: every named entry becomes a track, inside a **collapsible group** of tracks.
+4. Playback write mode: no preference, wants a recommendation → 9.5.
+5. New idea: replace the single NBT track by a **group of tracks, one per NBT property**, with timeline
+   context-menu actions (add key, remove key, keyframes → NBT, NBT → keyframes) → 9.3 and 9.4.
+
+### 9.2 Names: a way exists, and a better alternative
+
+Verified in the Yarn 1.21.1 mappings: there are **210 `TrackedData` fields in the game, all with a Yarn
+name** (`SHEARED`, `CHARGED`, `VILLAGER_DATA`...). So the table is small and can be **generated by a script
+from the mappings file** (no game run, no per-index curation):
+
+- Key of the table = *intermediary* class + field (`class_xxxx.field_xxxx`), which exists at runtime in
+  production. At startup, the mapping resolver of Fabric turns those names into the runtime ones, the
+  field is read by reflection and its `TrackedData.id` gives the index. So names do not depend on the
+  index and survive a shift of ids.
+- Mod mobs: their own classes are not obfuscated, so reflection over their `TrackedData` fields gives the
+  real field name with no table at all.
+- Remaining problem: **bit-flag bytes** still need a decomposition table, and a data entry has a name but
+  no *meaning* for the NBT of the mob.
+
+**Better alternative: name the tracks after the NBT keys instead of the TrackedData fields.** The NBT
+already has real names (`Sheared`, `ChestedHorse`, `Sitting`, `CollarColor`...), already has the flag bytes
+decomposed into separate keys, and already has a type per key. The TrackedData stays as the cheap
+**trigger** (the tracker changed on this tick), not as the source of names. This removes the name table
+and the bit-flag table. Open point to verify in MD0: the client `writeNbt` of the entity must reflect the
+synced state (the tracker-backed keys do; state that the server never syncs is not on the client at all,
+under either approach).
+
+### 9.3 The refactor of the NBT track: is it real, and is it viable?
+
+**The premise is correct.** Today a change of one property rewrites the whole string (`mobNBT.set(nbt)`),
+and keyframing it (option A of 3.3) would write the whole NBT in every keyframe. One track per property
+writes **only the keys that changed**, each in a small keyframe, which is also what makes the film smaller.
+
+**Viability — checked against the code:**
+
+| Need | What exists | Verdict |
+| --- | --- | --- |
+| Dynamic channels with no matching form value | `FormProperties.registerChannel(key, factory)` (used for pose-bone channels) and `getOrCreate` already create channels for keys a form does not declare; unknown factories survive as `ValueOpaque`. | **Reuse it.** No new `ValueMobData` container is needed: channels `mob_nbt/<path>` live in `replay.properties`, the form is untouched. (This replaces the container of 3.1.) |
+| Value types | `BOOLEAN`, `INTEGER`, `LONG`, `FLOAT`, `DOUBLE`, `STRING` factories exist. No byte/short: they ride on `INTEGER` with the original tag kept in the channel metadata or the key. | **Fine** |
+| Nested / complex keys (lists such as `Items`, compounds such as `VillagerData`) | Compounds can be flattened to `a/b`. Lists, arrays and what has no factory stay as **one SNBT string track per key**: still "only that key". | **Fine**, with that rule |
+| Collapsible group in the replay timeline | The replay editor already has expandable parent tracks with children (pose bone tabs, state saved per replay) and `UIKeyframeGroup` (chevron) used by the action tracks. | **Reuse**, no new widget |
+| Context menu only over that group | `UICurveClip` / `UIEffectsClip` already add items to the keyframes menu using `getDopeSheet().getGroup(mouseY)` / `getSheet(mouseY)`. | **Same pattern** |
+| Dialog for "add key" (name + type) | Overlay panels with prompts and pickers exist (`UIPromptOverlayPanel`, the effects picker). | **Fine**, small new overlay |
+| Applying the tracks to the mob | `MobFormRenderer.ensureEntity()` builds the entity from `mobNBT`. New step: effective NBT = base `mobNBT` + the values of the channels at this tick; the entity is **only rebuilt/re-read when the effective value changed** (hash of the few runtime values), not every frame. `FormPropertyInterceptors` / a render-side overlay carry the runtime values. | **Viable; the one real risk** (see 9.6) |
+| Capture | Tracker-diff trigger → `writeNbt` only on the changed tick → flatten → diff against the previous flat map → `insertBaseline` + `insert` for the changed keys only. | **Viable**, cheaper than today's read every 20 ticks |
+| Old films | They keep the static `mobNbt` as the base; no tracks. "NBT → keyframes" (action 4) is also the **migration tool** for them. | Answers question 7 |
+
+### 9.4 The four actions of the timeline menu
+
+Shown only when the right click lands on the NBT group (or one of its tracks). Logic in the domain, UI
+as thin adapters (the flatten/unflatten functions are pure Java and testable).
+
+1. **Add NBT key**: opens an overlay with *path* (autocomplete from the keys the mob type writes, by
+   running `writeNbt` of a fresh entity) and *type* (boolean, byte, short, int, long, float, double,
+   string, SNBT for lists/compounds). Creates the channel with a first keyframe at the playhead holding the
+   current value. It is the manual door of what the capture does by itself, so a deleted track can come back.
+2. **Remove NBT key**: removes the channel (undoable, as other track deletions). With a track selected it
+   acts on that one; with several selected, on all.
+3. **Keyframes → NBT**: builds the **full compound at the playhead tick** (base `mobNbt` + every channel
+   interpolated there). Output: to the clipboard as SNBT and, as a second button, written into the base
+   `mobNbt` of the form. This is the single-listing view that 2.2 had.
+4. **NBT → keyframes**: takes an SNBT compound (clipboard, or the base `mobNbt`), flattens it and writes a
+   keyframe at the playhead for every key that **differs** from the track's current value; keys with no
+   track get a new track with the type of the NBT element. Reports how many keys were created or changed.
+
+### 9.5 Recommendation for playback write mode (question 4)
+
+**Write the data into the render entity directly and only when the effective value changes; do not
+apply/restore every frame.** Reasons: the render entity of a form is private to that form (created in
+`createEntity`), so nothing else sees the change and nothing must be restored; per-frame
+apply-and-restore would run `onTrackedDataSet` side effects (size refresh, pose refresh) twice per frame
+for nothing; a changed value happens a handful of times per film. What stays per-frame with restore is
+only what the code already does that way (hurt, death time, aggressive, fire...), because those are
+animated continuously. When a channel is cleared or the tick moves to before its first keyframe, the
+effective NBT falls back to the base, and the entity is re-read once.
+
+### 9.6 Risks of the new idea, honestly
+
+- **Re-reading NBT on a live entity** (`readNbt`) can reset things the form had set (hurt time, death time,
+  pose): they are applied after it in the same scope, so the order must be tested (MD0 spike).
+- **Position/rotation inside NBT** are stripped today and must stay stripped from the tracks, as must the
+  keys that equipment tracks and `mob_*` properties already cover (`HandItems`, `ArmorItems`, `Sheared`...):
+  a small **alias table NBT key → existing property** (about a dozen entries) keeps answer 2.
+- **Noise keys** (`Age`, `Health`, `InLove`...) are an exclusion list, not a track list; unknown keys of mod
+  mobs are tracks by default, which can add noise → the group is collapsed by default and has a setting
+  to ignore chosen keys.
+- **A key that changes every tick** would write a keyframe per tick: the diff must have a cap (a key that
+  changed on more than N consecutive ticks is dropped from that take and reported).
+- **Count of tracks**: a villager or a horse can produce 20+ tracks; the collapsed group and the filter of
+  the sheets that the editor already has contain it.
+- **Clipboard/dialog UI** needs localization in all supported languages (project rule).
+
+### 9.7 Revised phases (replace section 5)
+
+- **MD0 — Spikes**: (a) does the client `writeNbt` reflect each synced state (mule chest, sheep, cat,
+  villager, fox); (b) `readNbt` on the render entity: what it resets; (c) cost of the tracker-diff per tick
+  with 50 mobs; (d) list of keys per type and which are noise. Result goes into this doc.
+- **MD1 — Domain** (pure Java): NBT flatten/unflatten, flat diff, type tags, alias/noise tables, key
+  filter. Unit-testable.
+- **MD2 — Capture**: accessor mixin for the tracker, tracker-diff trigger, NBT diff → keyframes of
+  `mob_nbt/<path>`, baseline, cap for noisy keys; `STRIPPED_KEYS` moves to the domain table.
+- **MD3 — Playback**: effective NBT from base + channels, re-read only on change, reset on clear.
+- **MD4 — Track UI**: the collapsible NBT group in the replay editor (state saved per replay), titles,
+  icon, hidden/ignored keys.
+- **MD5 — Menu actions 2 and 3** (remove key, keyframes → NBT): the ones with no dialog.
+- **MD6 — Menu actions 1 and 4** (add key with its overlay, NBT → keyframes) and the migration of old films.
+- **MD7 — Closing**: localization parity in all languages, roadmap rows, in-game checklist (mule chest
+  toggled mid-take, a sheep sheared, a cat with collar, a villager changing profession, a mod mob).
+
+The TrackedData-direct path of sections 3.1 and 3.2 (name table from the mappings) stays documented as
+the **fallback** if MD0 shows that the NBT of the client entity does not hold enough.
+
+### 9.8 Questions left (Phase 2, round 2)
+
+1. Source of the tracks: **NBT keys with the tracker as trigger** (recommended) or TrackedData fields with
+   the generated name table?
+2. The output of "Keyframes → NBT": clipboard only, clipboard plus a button that writes into the base
+   `mobNbt`, or only the base `mobNbt`?
+3. A key that changes every tick: drop it from the take with a notice (recommended), or record it anyway?
+4. Should "Add NBT key" offer autocomplete of the keys of that mob type?
+5. Mod mobs: all their unknown keys become tracks (collapsed group) or only the ones a setting allows?
+
+## 10. Round 3 — closed decisions, research and the excluded-keys design
+
+### 10.1 Closed (developer, round 2 answers)
+
+- Tracks are named after the **NBT keys**; the tracker (`TrackedData`) is only the change trigger.
+- "Keyframes → NBT" **copies to the clipboard only** (no write into the base `mobNbt`).
+- A key that changes every tick **is recorded anyway** (no cap, no drop). The defence is the excluded list (10.4).
+- Every key detected on a mob form becomes a track in the collapsible NBT group of that form, unless it is excluded.
+- The user can **create keys that the mob does not have** (custom keys, for example of a texture pack) and animate them.
+- Autocomplete and a listing of existing/possible keys: researched, viable (10.5).
+
+### 10.2 Mod entities whose visual state lives only in a `TrackedData`
+
+The worry is correct to ask, and the honest answer has two sides:
+
+- **Capture side, usually fine.** The state of a mod mob that must survive a save/reload is written by its
+  own `writeNbt`, so a chest on the side of a war turtle is normally an NBT key too (and the tracker
+  changes at the same tick, which triggers the read). It shows as a track with no extra work.
+- **Playback side, fine when the mod reads it back.** Adding or animating the track makes the form re-read
+  the effective NBT with `readNbt`; the mod's own reader calls its setters, and those update the tracker and
+  the model. This is the same path the game uses to load the entity, so it works for anything the mod
+  persists.
+- **The gap:** a visual state kept *only* in a tracker entry (not saved, or derived from other logic) has no
+  NBT key. The capture would see "the tracker changed, the NBT did not". For that case the design keeps a
+  **fallback: direct data tracks** (`mob_nbt/@data/<name>`, name by reflection of the field, which is real
+  for mod classes). It is an **optional phase (MD8)**, built only if MD0 finds such cases in real mods.
+- A custom key typed by hand reaches the entity only if the mob's reader reads it.
+
+### 10.3 Custom keys of texture packs
+
+Technically, a track `mob_nbt/<any key>` with a typed value is storable and animatable. What it **does**
+depends on who reads it: `Entity.readNbt` ignores keys it does not know and the entity does not keep them.
+Nothing in this project exposes the NBT of a mob form to a texture pack today, so for such keys to have
+effect, a *consumer* is needed (for example a BBS-side lookup used by texture selection, or a mod that
+reads them). That is a separate feature; this blueprint only guarantees the keys are stored, animated and
+copied. Open question 10.8-c.
+
+### 10.4 Excluded NBT keys
+
+- **Two lists, not one.**
+  - *Always stripped* (not editable): what would break the render or duplicate other systems — `Pos`,
+    `Motion`, `Rotation`, `UUID`, `Brain`, `Attributes`, `Passengers`, `ActiveEffects`, the equipment lists
+    (`HandItems`, `ArmorItems`...), and the keys with an existing `mob_*` property (alias table).
+  - *Excluded by default* (editable): the keys that change all the time and mean nothing visually, for
+    example `Age`, `ForcedAge`, `InLove`, `LoveCause`, `Health`, `FallDistance`, `PortalCooldown`. The exact
+    list is fixed in MD0 by recording a few vanilla mobs.
+- **Where it lives:** a list of strings in `ValueMobCaptureConditions` (saved with the recording
+  preferences, as the other choices of the overlay), copied into `MobCaptureSetup` at the start of a take.
+  A new replay captured from then on starts with that list applied: nothing of it is written for those keys.
+- **The new option of the overlay** ("Excluded NBT keys", next to sounds / ropes / orbs): a button that
+  opens an overlay with the list, **add** (typed or picked from the key listing), **remove**, and **restore
+  defaults**. Removing a default key from the list records it in the next takes.
+- Optional, if wanted: at the end of a take, a notice with the keys that changed on many consecutive ticks
+  and a button that adds them to the list (keeps the "record anyway" rule, and lets the user learn the noisy
+  ones of a mod).
+
+### 10.5 Autocomplete and key listing — viable
+
+- **Keys of a mob type:** create a fresh entity of the type and run `writeNbt` (the same thing `createEntity`
+  / `lookNbt` already do on the client): every key and its NBT type, vanilla and mods. Cheap, once per type,
+  cached. Limit: keys that the entity omits while at their default value (optional keys) are missing, so the
+  list is merged with the keys already seen in the replay and in the session.
+- **For the excluded-keys window:** the same listing for the types of the mobs around (the area scan that the
+  overlay already does) plus the keys seen earlier in the session; a free text field stays for keys of no
+  listed mob.
+- **For "Add NBT key":** the listing of the replay's mob form, choosing a key fills the type; typing a new
+  key asks for the type (boolean, byte, short, int, long, float, double, string, SNBT).
+
+### 10.6 What question 5 meant
+
+Example: a mod adds `WarTurtle` with the key `ChestLeft` that no vanilla list knows. The question was whether
+that key should become a track *by itself* the first time it is seen, or only after an allow-list. The answer
+above covers it: **by itself, as a track in the group, unless it is in the excluded list.** Closed.
+
+### 10.7 Phase changes (adjust sections 5 and 9.7)
+
+- MD1 (domain) also holds the always-stripped / excluded rules and the alias table.
+- MD2 (capture) reads the excluded list from `MobCaptureSetup`.
+- New **MD5b — Excluded keys**: setting in `ValueMobCaptureConditions`, button in the Conditions tab, the list
+  overlay, localization in every language.
+- MD6 ("Add NBT key") includes the key listing / autocomplete of 10.5.
+- MD8 (optional, only if MD0 shows the need): direct data tracks for tracker-only state (10.2).
+
+### 10.8 Questions left
+
+1. Should the always-stripped set be fixed in code, or also editable in the overlay (with a warning)?
+2. Should the exclusions also be stored **in the replay** (so a key the user removed from a replay is not
+   brought back when that replay is captured again), or only in the global list of the overlay?
+3. For custom keys of texture packs: is there a consumer in mind (a lookup of BBS, a specific mod/pack), or is
+   storing and animating them enough for now?
+4. Is the optional fallback of direct data tracks (10.2, MD8) acceptable as "only if needed"?
+5. Wanted: the end-of-take notice of noisy keys (10.4), or leave it out?
+
+## 11. Round 4 — war turtle mod, two track kinds, exclusions per replay, Brain, texture packs, action tracks
+
+Supersedes 10.2 (the data tracks are no longer an optional fallback), 10.4 (scope of the exclusions),
+10.7 and 10.8.
+
+### 11.1 Closed in this round
+
+- The noisy-keys notice (10.8-5) is **left out**.
+- Exclusions are **not only global**: they also live in each replay and are editable from the timeline
+  (11.4).
+- `Brain` is **not hard-excluded**: editable, with a warning tip (11.5).
+- Texture-pack support for mob forms: look into it, as a Settings toggle on by default (11.6).
+- New track source: tracks come in **two kinds** — NBT and TrackedData (11.3).
+
+### 11.2 What the war turtle mod really does (read from its source)
+
+Folder `1.21 mods/mc-course-mod-template-1.21.1`, class `WarturtleEntity`:
+
+- The three chests are `TrackedData<Boolean>`: `HAS_TIER_1_CHEST`, `HAS_TIER_2_CHEST`, `HAS_TIER_3_CHEST`
+  (plus `LAST_POSE_TICK` and `DYE_STACK`). The model shows each chest from them (`tier1.visible = ...`).
+- **The chest booleans are not written to the NBT.** `writeCustomData` writes only `LastPoseTick` and the
+  `Items` list (the line that wrote `ChestedHorse` is commented out).
+- The flags are set from the inventory: a chest item in slots 2/3/4 turns the flag on (an
+  `InventoryChangedListener`, lines 351-371). `readCustomData` rebuilds the inventory from `Items`, so the
+  chests come back **indirectly**, through that list, if the listener fires on `setStack` (to confirm in the
+  spike).
+- So this mod is exactly the "gap" case, only half closed: capturing sees the `Items` list change (a
+  complex key, one SNBT string), never the three booleans; playback through `readNbt` probably works but
+  the user cannot animate "chest 1 visible" on its own.
+- Caveat for testing: the mod is written for **MC 1.21.11** (`ReadView`/`WriteView`, render states), while
+  this repository builds for 1.21.1. It cannot be loaded in the same game. It is a reference for the
+  design; a real test needs a 1.21.1 build of the mod (or a small stand-in entity with the same pattern).
+
+**Conclusion:** the TrackedData tracks are worth building as a first-class kind, not as a later fallback.
+
+### 11.3 Two kinds of tracks in the group
+
+| | NBT track | TrackedData track |
+| --- | --- | --- |
+| Id | `mob_nbt/<path>` | `mob_data/<name>` |
+| Reads | key of `writeNbt` | entry of the entity's `DataTracker` |
+| Applies | effective NBT, re-read with `readNbt` only when it changed | `DataTracker.set(entry, value)` on the render entity, after the NBT |
+| Name | the key | reflected field name (real for mod classes; vanilla through the generated table of 9.2, or `data_<index>` until it exists) |
+| Types | by NBT element | by handler: boolean, int, long, float, string, item stack, block state (the ones that have a factory); the rest are not tracks |
+
+- **Automatic capture:** NBT tracks as designed. A tracker entry also becomes a data track when it changed on
+  a tick where **no scalar NBT key changed with it** (nothing at all, or only complex keys such as `Items`).
+  That gives the three chests of the war turtle and skips the entries that an NBT key already covers
+  (`Sheared`, `CollarColor`...). Entries covered by a `mob_*` property stay with that property.
+- **Order on playback:** `mob_*` properties as today → effective NBT (`readNbt`) → data tracks. The data
+  track wins when both touch the same visual, as it is the more direct one.
+- **Add track overlay:** a first selector **Source: NBT key / TrackedData**. NBT: key (with the listing of
+  10.5) and type. TrackedData: the entries of the replay's mob type (fresh entity, entries by reflection,
+  type taken from the handler). Both are viable: the key listing reuses `writeNbt` of a fresh entity; the
+  entry listing needs the accessor mixin of 3.1 plus reflection over the entity class chain.
+- **Excluding** works on both kinds (a data entry is excluded by its name).
+
+### 11.4 Exclusions per replay (opinion: yes, three levels)
+
+Recommended, because "exclude for this form" and "exclude by default" are different needs:
+
+1. **Global default** — the list of the capture overlay (option 5 of 10.4), editable there.
+2. **Per replay** — when a replay is captured, the global list is **copied into the replay** (a set of
+   strings stored in the film, like the other per-replay sets). A later change of the global list does not
+   alter old replays.
+3. **Timeline** — a menu entry **"Excluded NBT keys…"** on the NBT group opens the same list overlay bound to
+   that replay. "Remove NBT key" gets a checkbox **"also exclude it"**, so a track the user deleted does not
+   come back when that form is recorded again.
+
+Note: today `MobCaptureRecorder.capture` always makes a **new** replay (`replays.addReplay()`), so the
+per-replay list is first read by the capture of that replay and by any recording over an existing form.
+Both the list overlay and the data are one component used from two places (overlay and menu).
+
+### 11.5 Brain and the rest of the "stripped" keys (opinion)
+
+Agreed that `Brain` must be choosable: a pack can read any NBT key (ETF-style NBT conditions exist in the
+wild), and `Attributes` also matters (the scale attribute changes the size of a mob). Opinion:
+
+- **Hard list, not editable, as small as possible:** `Pos`, `Motion`, `Rotation`, `UUID`, `Passengers`, the
+  equipment lists (`HandItems`, `ArmorItems`...) and the keys that already have a `mob_*` property.
+- **Editable, excluded by default, with a tip for the heavy ones:** `Brain` (large compound with memories,
+  positions and timestamps that change all the time: tip "can be very large and noisy"), `Attributes`,
+  `ActiveEffects`, `Age`, `ForcedAge`, `InLove`, `Health`, `FallDistance`, ...
+- **Size rule for compounds:** a compound with a few scalar leaves is flattened into `a/b` tracks; a big one
+  (`Brain`) is **one SNBT string track** for that key, never dozens of tracks. The threshold is measured in
+  MD0 on real mobs.
+- The same list also decides what the **base `mobNbt`** keeps, so including `Brain` also puts it in the
+  base look (today it is stripped from there too).
+
+### 11.6 Texture packs for mob forms
+
+What the code shows today:
+
+- A mob form draws with the **real vanilla renderer**, so ordinary resource packs (textures, models of the
+  vanilla format) already apply, like on a normal mob.
+- The render entity is made with `type.create(world)` and `readNbt`: it has a **random UUID**, no custom
+  name (**wrong, see 12.1: `CustomName` is kept by `lookNbt`**) and no world position. Mods and packs that choose a variant by UUID, name, biome or
+  position (random-texture and custom-model mods) therefore see a different identity than the captured mob.
+- Unknown NBT keys do not survive `readNbt`, so a pack that reads a custom key from the entity cannot see it
+  through this path.
+
+Proposal: a Settings toggle **"Give the render entity the identity of the captured mob"** (on by default):
+the capture stores the UUID and the custom name, and the render entity gets them. It would only change what
+mods/packs that read them show. The part about custom keys needs a real consumer (open question 11.9-3).
+Needs a spike with the mod/pack the developer has in mind before it gets a phase number.
+
+### 11.7 Action tracks (swim, crossbow...): brief research
+
+- There are **23 action tracks** (`PlayerActionChannels`: 5 poses, 9 item uses, 8 flags, attack), listed
+  for **every** replay by `ReplayChannelSheetBuilder` whatever its form. They feed a `PlayerAnimationState`
+  that is read by player-style animators (`VanillaPlayerAnimator`, `Animator`, `ItemUseArms`,
+  `MobMotionSync`, equipment/rope anchors). A form that has no such consumer shows the tracks and ignores
+  them. So hiding them per form type is **viable and clean**, the same way `MobAnimationRenderScope.supports`
+  already hides `mob_*` tracks.
+- Overlap seen in the code: `touching_water` is set by the flag track, by the `swimming`/`crawling` pose
+  tracks, and again at the end of `apply`; and `mob_swimming` / `mob_sneaking` / `mob_on_fire` of the mob form
+  cover part of the same ground. That is where "duplicated and a bit buggy" most likely lives. **Not
+  verified in game** — this was read, not run.
+- **Opinion on moving populated no-op tracks into the NBT group: no.** Those channels live in the replay's
+  keyframes, not in the form properties, and they are not NBT; mixing them into that group would make the
+  group mean two things. Better rule: **a track with keyframes is never hidden**; it stays in the Actions
+  group and gets a "no effect on this form" mark, and can be deleted. Hiding applies only to empty tracks.
+- **Recommendation:** do **not** fold this into this blueprint. It is its own series (working name
+  "Action tracks audit"): AT0 audit of track × consumer × form type and reproduction of the swim problems;
+  AT1 per-form visibility rules plus the never-hide-populated rule; AT2 fixes of the confirmed bugs. This
+  blueprint only needs the rule "populated tracks are never hidden" to stay compatible with it.
+
+### 11.8 Phases (replace 9.7 and 10.7)
+
+- **MD0 — Spikes:** (a) `writeNbt` of the client entity reflects the synced state; (b) `readNbt` on the
+  render entity, what it resets, and whether the war turtle pattern (inventory listener) fires; (c) cost of
+  the tracker diff with 50 mobs; (d) sizes of compounds (`Brain`, `Attributes`, `VillagerData`) and the
+  threshold; (e) the real default exclusion list.
+- **MD1 — Domain:** flatten/unflatten, flat diff, type tags, hard list, default list, alias table, size
+  rule, exclusion rules (pure Java, unit-testable).
+- **MD2 — Capture (NBT):** accessor mixin, tracker-diff trigger, NBT diff → `mob_nbt/*` keyframes, baseline.
+- **MD3 — Capture (TrackedData):** entry reflection, data tracks by the rule of 11.3.
+- **MD4 — Playback:** effective NBT, re-read only on change, data tracks after it, reset on clear.
+- **MD5 — Track UI:** collapsible group with two sub-groups (NBT / Data), state saved per replay, titles.
+- **MD6 — Exclusions:** list in `ValueMobCaptureConditions` + overlay button, copy into the replay, the
+  per-replay overlay, "also exclude" on remove.
+- **MD7 — Menu actions** remove key and keyframes → clipboard.
+- **MD8 — Menu actions** add key (source selector, listings) and NBT → keyframes, plus migration of old films.
+- **MD9 — Closing:** localization parity, roadmap rows, in-game checklist (war turtle, mule, sheep, cat,
+  villager).
+- **TP — Texture-pack identity toggle:** after MD4, only once its spike (11.6) says it is worth it.
+- **AT — Action tracks audit:** separate blueprint (11.7).
+
+### 11.9 Questions left
+
+1. For MD0/MD3 on a real mod: build the war turtle mod for 1.21.1 (or a stand-in entity with the same
+   pattern), or test only on vanilla and the code reading above?
+2. Per-replay exclusions as in 11.4 (global copy → replay → menu): OK?
+3. Texture packs: which mod or pack do you have in mind (a random-texture/custom-model mod, a resource pack
+   with NBT conditions)? It decides whether TP is worth building.
+4. Action tracks as a separate series (AT), with only the "populated tracks are never hidden" rule shared:
+   OK?
+5. Brain handling of 11.5 (editable, excluded by default, tip, one SNBT track when big): OK?
+
+## 12. Round 5 — answers, mod review, UUID, and custom NBT keys for texture mods
+
+Supersedes 11.6 and 11.9. Status: **the blueprint is complete; the next step is MD0.**
+
+### 12.1 Corrections to earlier sections
+
+- 11.6 said the render entity has no custom name from the capture. **Wrong:** `EntityFormCapture.lookNbt`
+  only strips the keys of `STRIPPED_KEYS`, and `CustomName` is not one of them, so the name already reaches
+  the render entity through `readNbt`. Among the identity data, **only the UUID is stripped today.**
+- 11.2 said the mod could not be loaded in this game. The mod is now on its `1.21.1` branch (Minecraft
+  1.21.1, Yarn 1.21.1+build.3, same as this repository). That caveat no longer applies.
+
+### 12.2 Closed in this round
+
+- Action tracks stay a **separate series** ("Action tracks audit", AT0–AT2, 11.7). Shared rule: a track that
+  has keyframes is never hidden.
+- Exclusions per replay as in 11.4; `Brain` as in 11.5 (editable, excluded by default, tip, one SNBT track
+  when big).
+- **The UUID leaves the hard list and is captured by default** (12.3). It stays editable like the rest.
+- Texture-pack integration: no concrete pack or mod yet; researched below (12.4).
+
+### 12.3 UUID
+
+- Remove `UUID` from `STRIPPED_KEYS` (and from the hard list of 11.5). It then travels in the base `mobNbt`,
+  and `Entity.readNbt` restores it on the render entity (to confirm in MD0, with `CustomName` as a control).
+- It is the only identity value that variant mods derive from the entity: ETF takes the **low bits of the
+  UUID as the id** that picks the random variant (read in its source, 12.4).
+- Players: `PlayerCaptureForms` already stores the player's UUID in the form (`playerUuid`), so keeping it in
+  the NBT adds no new data about players.
+- Editing: the UUID is a normal key of the editable list; a user who shares films and does not want it can
+  exclude it. A Settings toggle is not needed.
+
+### 12.4 Can a custom NBT key reach a texture mod? — researched
+
+Source read: the public repository of **Entity Texture Features** (ETF), branch `master` (the newest line of
+the mod, which builds several Minecraft versions; the 1.21.1 build may differ in details, so MD0 must repeat
+the check against the 1.21.1 jar). Facts:
+
+1. **How it reads NBT:** its `nbt` property calls `entity.etf$getNbt()`, implemented in `MixinEntity` as
+   vanilla's `NbtPredicate.getEntityTagToCompare(entity)` plus the `id`, cached for one tick per entity UUID.
+   That function is the entity's own **`writeNbt`**. So ETF sees exactly what the entity writes: **a custom
+   key is invisible unless the entity itself writes it.** Setting it through `readNbt` does not help, since
+   the entity drops keys it does not know.
+2. **How it picks the variant:** `etf$getOptifineId` is `uuid.getLeastSignificantBits() & 0x7FFFFFFF`. A
+   render entity with a random UUID gets a different variant than the captured mob; with the captured UUID
+   it gets the same one (12.3).
+3. **A condition that matters for us:** `ETFManager.getETFTextureVariant` returns the **plain texture, no
+   variants**, when the entity's `blockPos` is `(0, 0, 0)` (it treats it as a GUI/inventory entity). The
+   render entity of a form is placed at the position of the replay entity by `MobMotionSync` (line 250), so
+   during film playback its block position is non-zero; in previews that draw at the origin (form editor,
+   inventory-style views) ETF will show no variants. This is a limit to document, not to fix.
+
+**Design that makes custom keys readable** (viable, small):
+
+- A **duck-typed holder** on the render entity stores the "extra NBT" of the form: the keys of the effective
+  NBT that the entity does not write itself (custom keys added by the user, and the ones it omits at default,
+  which is harmless).
+- A client-only **mixin on `Entity.writeNbt`** appends those keys to the result **only when the holder is
+  non-empty** and **never overwrites a key the entity already wrote**. Anything that reads the entity through
+  `writeNbt` (ETF's `nbt` property and any mod that does the same) then sees the custom keys. Entities that
+  are not render entities of a form pay one null check.
+- It is built **after** MD4 (playback), as phase **TP**, with a spike first: install ETF 1.21.1 in a test
+  instance by hand (gradle is not touched), put a rule `nbt.MyKey=1` in a pack, and check that the form
+  changes texture when the track changes. The in-game check is the developer's (the project rule is not to
+  launch the client from here).
+
+Not covered (stated honestly): mods that read NBT in another way (a separate packet, server data) and
+packs that need the entity to be in the world (biome, light, weather conditions use the position the form's
+entity has).
+
+### 12.5 The war turtle mod, reviewed on its 1.21.1 branch
+
+- `gradle.properties`: Minecraft 1.21.1, Yarn 1.21.1+build.3 (same as this repository).
+- Chests: three `TrackedData<Boolean>`. `writeCustomDataToNbt` writes `LastPoseTick` and the inventory; there
+  is **no boolean written** for the chests (a search for `putBoolean` finds none).
+- Playback path checked in the code: `readCustomDataFromNbt` → `createInventory()` (which does
+  `inventory.addListener(this)`) → `setStack` on slots 2/3/4 → the inventory notifies its listeners →
+  `onInventoryChanged` → `setChest` → `dataTracker.set(HAS_TIER_n_CHEST, ...)`. **So re-reading the effective
+  NBT turns the chests on and off correctly.** The data tracks are still worth it, because the NBT only
+  shows the chests as one `Items` list; `mob_data/HAS_TIER_1_CHEST` lets a user animate each chest alone.
+- The mod is a good **test case for MD0 and MD3**: one entity with a tracker entry that no scalar NBT key
+  covers (`HAS_TIER_n_CHEST`), one covered only by a list (`Items`), and a `LAST_POSE_TICK` long.
+
+### 12.6 Final phase list (summary; the table with difficulty is section 13)
+
+MD0 spikes (now also: `readNbt` restores `UUID`, the war turtle chests, key sizes) → MD1 domain (UUID not
+stripped) → MD2 capture NBT → MD3 capture TrackedData → MD4 playback → MD5 track UI → MD6 exclusions → MD7
+menu: remove key, keyframes → clipboard → MD8 menu: add key, NBT → keyframes, migration → **TP texture-mod
+visibility** (12.4) → MD9 closing. Series apart: **AT** action tracks audit.
+
+### 12.7 Left for the phases (not design questions)
+
+Exact default exclusion list and size threshold (MD0), names of the settings and localization keys (MD6),
+the layout of the add-key overlay (MD8), and the 1.21.1 ETF recheck (TP).
+
+## 13. Phases (final table)
+
+Supersedes the lists of sections 5, 9.7, 10.7, 11.8 and 12.6. One phase per request; after each one the
+project checks run (compile with `compileClientJava`, `python tools/organize_imports.py`, plain-Java checks in
+`tools/`, `python tools/organize_lang.py --parity` when strings change) and the **developer tests in game**:
+the client is not launched from the agent side. Mark ✅ here as each phase lands.
+
+**Difficulty column.** *Difficulty* is the size and risk of the phase for the implementing agent;
+*reasoning* is the level of AI reasoning to ask for. It follows the rule of the other blueprints: **low**
+where the behaviour already exists in the project and the phase copies its pattern, **medium** where one
+self-contained piece is new on top of existing patterns, **high** where a new mechanism touches the
+recorder, the renderer or several systems, and **high to max** only for what has no precedent and is
+fragile. Each row says what already exists (reuse, do not reinvent) and what is really new.
+
+| Phase | Scope | Result a user can see | Difficulty and reasoning |
+|---|---|---|---|
+| **MD0** | Spikes, read-only: `readNbt` restores `UUID` and `CustomName`; the war turtle chests come back through `Items`; `writeNbt` of the client entity reflects the synced state (mule, sheep, cat, villager); cost of the tracker diff; sizes of `Brain`, `Attributes`, `VillagerData` and the compound threshold; the real default exclusion list. Results are written in this document | — | **Low-medium** · reasoning medium. Mostly code reading (the mod and `createEntity` are already read). Only a few items need runtime: a temporary log that the developer runs and reports, then removed. Nothing new is built. |
+| **MD1** | Domain, pure Java: flatten/unflatten of an NBT compound to flat keys with types, flat diff, size rule, hard list, default-excluded list, alias table (NBT key → `mob_*`), exclusion rules; `UUID` leaves `STRIPPED_KEYS`; a plain-Java check in `tools/` | — (nothing visible; the base look now keeps the UUID) | **Medium** · reasoning medium. **Reuse:** the project's own data types (`MapType`/`BaseType`) and the existing NBT conversion if there is one (search first, section 2.3 of the rules); `STRIPPED_KEYS` moves, it is not rewritten. **New:** flatten/diff and the tables, small and fully testable. Trap: types (byte, short, int, long) must survive a round trip. |
+| **MD2** | Capture of NBT tracks: accessor mixin on the tracker entries, tracker-diff trigger, `writeNbt` only on a changed tick, flat diff → keyframes `mob_nbt/<path>`, baseline, excluded keys read from `MobCaptureSetup`, aliases skipped | Capturing a take makes `mob_nbt/*` tracks (a sheep sheared at tick 100 changes at tick 100) | **Medium-high** · reasoning medium-high. **Reuse:** `ReplayPropertyWriter` (`insertBaseline`, `insertIfChanged`), `FormProperties.registerChannel` for channels with no form value, the accessor-mixin pattern of `CreeperAnimationAccessor`, the recorder step of `MobCaptureRecorder.record`. **New:** the trigger and the diff. Fragile part: timing and baseline, as with the death timeline; the recorder is touched. |
+| **MD3** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
+| **MD4** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
+| **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
+| **MD6** | Exclusions: list in `ValueMobCaptureConditions`, button in the Conditions tab, list overlay (add, remove, restore defaults, `Brain` tip), copy into the replay at capture, per-replay overlay from the timeline menu, "also exclude" on remove; strings in all languages | The option "Excluded NBT keys" in the capture menu and in the group menu | **Low-medium** · reasoning low-medium. **Reuse:** the saved choices of `ValueMobCaptureConditions`, the toggles/buttons of `MobCaptureConditionsTab`, the per-replay string sets (as `shownHiddenBones`), the overlay panels. **New:** one list editor. The cost is the localization volume (22 languages, reviewed per language), not the logic. |
+| **MD7** | Menu actions without a dialog: **Remove NBT key** and **Keyframes → NBT** (clipboard only), shown only over the NBT group | Right click on the group: remove a key, copy the NBT of the playhead tick | **Low-medium** · reasoning low-medium. **Reuse:** the menu pattern of `UIEffectsClip` / `UICurveClip` (`getDopeSheet().getGroup(mouseY)`), the existing track removal with undo, the clipboard helpers; the unflatten of MD1. **New:** the two actions. |
+| **MD8** | **Add NBT key** (overlay with the source selector NBT / TrackedData, key listing from a fresh entity, type picker), **NBT → keyframes** (clipboard SNBT or the base `mobNbt`, flat diff at the playhead, new tracks for new keys), and the migration of old films (their static `mobNbt` converted on demand) | Add or remove keys by hand; paste an NBT and get its keyframes | **Medium-high** · reasoning medium-high. **Reuse:** `createEntity`/`lookNbt` for the listing, the picker overlays, the diff and flatten of MD1, `registerChannel`. **New:** the overlay and the type handling (byte, short, SNBT for lists). The biggest UI piece of the series. |
+| **TP** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
+| **MD9** | Closing: roadmap rows, in-game checklist (war turtle, mule, sheep, cat, villager, a mod mob), localization parity check, this document marked complete | — | **Low** · reasoning low. Documentation and checks; no new behaviour. |
+
+Dependencies: MD1 → MD2 → MD3; MD2 and MD3 → MD4; MD4 → MD5; MD4 and MD5 → MD6, MD7, MD8; MD4 → TP.
+MD2–MD4 give a working feature (the tracks are recorded and played); MD5–MD8 make it editable; TP is
+optional. The series **Action tracks audit** (AT0–AT2, 11.7) is separate and shares only the rule that a
+track with keyframes is never hidden.
