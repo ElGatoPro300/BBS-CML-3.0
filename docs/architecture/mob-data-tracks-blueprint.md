@@ -677,6 +677,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **MD1 ✅** | Domain, pure Java: flatten/unflatten of an NBT compound to flat keys with types, flat diff, size rule, hard list, default-excluded list, alias table (NBT key → `mob_*`), exclusion rules; `UUID` leaves `STRIPPED_KEYS`; a plain-Java check in `tools/` | — (nothing visible; the base look now keeps the UUID) | **Medium** · reasoning medium. **Reuse:** the project's own data types (`MapType`/`BaseType`) and the existing NBT conversion if there is one (search first, section 2.3 of the rules); `STRIPPED_KEYS` moves, it is not rewritten. **New:** flatten/diff and the tables, small and fully testable. Trap: types (byte, short, int, long) must survive a round trip. |
 | **MD2 ✅** | Capture of NBT tracks: accessor mixin on the tracker entries, tracker-diff trigger, `writeNbt` only on a changed tick, flat diff → keyframes `mob_nbt/<path>`, baseline, excluded keys read from `MobCaptureSetup`, aliases skipped | Capturing a take makes `mob_nbt/*` tracks (a sheep sheared at tick 100 changes at tick 100) | **Medium-high** · reasoning medium-high. **Reuse:** `ReplayPropertyWriter` (`insertBaseline`, `insertIfChanged`), `FormProperties.registerChannel` for channels with no form value, the accessor-mixin pattern of `CreeperAnimationAccessor`, the recorder step of `MobCaptureRecorder.record`. **New:** the trigger and the diff. Fragile part: timing and baseline, as with the death timeline; the recorder is touched. |
 | **MD2b ✅** | Keyframe economy (section 18): a new channel method `insertLinear` that moves the last keyframe along the line instead of adding one while a numeric value goes on at the same step (tiny float tolerance, linear interpolation only); used only by the mob capture for its numeric channels (position, rotation, velocity, `mob_*` properties, NBT tracks); NBT numeric tracks written linear; a plain-Java check in `tools/` | A take with moving mobs and counters has two keyframes per straight run instead of one per tick; nothing visible changes | **Medium** · reasoning medium. **Reuse:** the idea and the factory `compare` of `insertIfChanged`, the writer path of `ReplayKeyframes.put` / `ReplayPropertyWriter`. **New:** the line test and its tolerance. Trap: `insertIfChanged` and `simplify()` are shared with the recording of the player and are **not** changed; angles that wrap must break the line; strings, item stacks and constant steps are never touched. |
+| **MD2c** | Exact lines for integers and longs (section 20): `insertLinear` also stretches an integer or long channel that goes on at a step of exactly +1 or -1 per tick, only after checking that the factory gives back every dropped value; a run is cut at 256 ticks so the check stays cheap; the NBT tracks of byte, short, int and long stay constant steps and a run of three samples at that step becomes a line segment (its start keyframe linear, the end keyframe a step that holds); a plain-Java check in `tools/` | A counter that a user takes off the excluded list (a timer, the age of a baby, the fuse) is two keyframes per run and not one per tick | **Medium-high** · reasoning medium-high. **Reuse:** `LinearRun`, `canExtendLine` / `extendLine` and the check of MD2b, the interpolation of the factory itself as the judge of exactness. **New:** the exact verification and the run cap, and the switch of a constant step to a line. Trap: the integer factories cut the value they interpolate, so exactness is proved at every whole tick, not assumed; booleans are never lines. |
 | **MD3** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
 | **MD4** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
 | **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
@@ -687,7 +688,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 | **TP** | Texture-mod visibility: a holder on the render entity with the extra NBT, a client mixin on `Entity.writeNbt` that appends it when non-empty and never overwrites the entity's own keys; spike first with ETF 1.21.1 put by hand in a test instance | A custom key of the form can drive an NBT rule of a texture pack (limits in 12.4) | **High** · reasoning high. **Reuse:** the mixin setup of the project, the effective NBT of MD4. **New:** a mixin on a class every entity goes through, so the guard (holder empty → untouched) and the spike matter more than the code. Only built if the spike confirms the 1.21.1 build of ETF reads `writeNbt` the way `master` does. |
 | **MD9** | Closing: roadmap rows, in-game checklist (war turtle, mule, sheep, cat, villager, a mod mob), localization parity check, this document marked complete | — | **Low** · reasoning low. Documentation and checks; no new behaviour. |
 
-Dependencies: MD1 → MD2 → MD2b and MD3; MD2 and MD3 → MD4; MD4 → MD5; MD4 and MD5 → MD6, MD7, MD8; MD8 → MD8b; MD4 → TP.
+Dependencies: MD1 → MD2 → MD2b → MD2c and MD3; MD2 and MD3 → MD4; MD4 → MD5; MD4 and MD5 → MD6, MD7, MD8; MD8 → MD8b; MD4 → TP.
 MD2–MD4 give a working feature (the tracks are recorded and played); MD5–MD8 make it editable; TP is
 optional. The series **Action tracks audit** (AT0–AT2, 11.7) is separate and shares only the rule that a
 track with keyframes is never hidden.
@@ -1063,3 +1064,52 @@ only A is planned.
 - The saving in a walk depends on the step being the same each tick; with a speed that changes a little each
   tick, positions will compress less than a counter does. A looser tolerance stays an optional later setting.
 - A channel that was already written by other code (not through these paths) is not compressed.
+
+## 20. MD2c — exact lines for integers and longs (planned; signed off by the developer)
+
+### 20.1 Why
+
+Two kinds of saving exist (see the answer after MD2b): writing a value **only when it changes** already covers
+bytes, shorts, ints, longs and booleans, and is as small as it can be (one keyframe per change for a constant
+step). What MD2b did not cover is an integer or long that **changes every tick by the same step** (a timer, the
+age of a baby, the fuse of a creeper, the water time of a zombie). They are in the excluded list by default, but
+a user can take them off the list to animate them, and then each tick would be a keyframe. MD2c makes them two
+keyframes per run.
+
+### 20.2 What stops a plain extension (found in MD2b)
+
+The integer and long factories **cut** the value they interpolate. A line between two integers is therefore off
+by one at some whole ticks (`57 * 7 / 19` gave 20 instead of 21 in the check). So an integer line is allowed
+only when it is **proved** exact, not when it looks straight.
+
+### 20.3 Rules
+
+1. **Step of exactly +1 or -1 per tick** (what the counters of the game do). Any other step, or ticks that
+   are not consecutive whole ticks, is not stretched: it keeps one keyframe per sample.
+2. **The proof:** before the last keyframe is moved, the channel's own interpolation is asked for the value at
+   every whole tick between the first keyframe of the run and the new tick, and each one must be the integer that
+   was sampled (the line `value + step * ticks`). If any is different, the keyframe is added as before.
+3. **The run is cut at 256 ticks.** The proof costs one pass over the run, so the cost per run is bounded
+   (about 32 000 steps in the worst case); a counter that goes on longer is a new run, two more keyframes per
+   256 ticks.
+4. **Booleans are never lines**, and a value that is not an integer or a long is not touched by this rule.
+5. **The NBT tracks of bytes, shorts, ints and longs** are written as constant steps (a state holds until the
+   next keyframe), as in MD2. When the third sample of a run at the step of rule 1 arrives, the **start
+   keyframe of the run becomes linear** and the run is stretched; the keyframe at its end stays a step, so the
+   value holds after the run. A one-time change (an id, a variant, a flag) never has three samples in a row at
+   that step in practice, so it stays a step. If it does (an id that goes 1, 2, 3 in three ticks), it becomes a
+   line that is exact at every whole tick, and between two whole ticks it shows the value truncated, which is the
+   old step for an increasing run.
+6. `insertIfChanged`, `simplify()` and the recording of the player are untouched, as in MD2b.
+
+### 20.4 Where
+
+`KeyframeChannel.canExtendLine` / `extendLine` get the integer and long case and the proof; the writers already
+call them (`ReplayKeyframes.put`, `ReplayPropertyWriter`, `MobNbtCapture`); `MobNbtCapture` only needs the switch
+of the start keyframe of a run (rule 5). The check `KeyframeEconomyCheck` gets the cases: a counter of +1 and of
+-1 is two keyframes and exact at every whole tick; a run of 1000 ticks is cut at 256; a step of 2 and a gap
+between ticks are not stretched; a boolean is not; an id that jumps once stays a step.
+
+### 20.5 Order
+
+Before MD3: it is the same code as MD2b and the same writers, and doing it later would mean opening them again.
