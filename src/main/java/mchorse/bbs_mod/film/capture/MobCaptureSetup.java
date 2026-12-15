@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film.capture;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.settings.values.ui.ValueMobCaptureConditions;
 
 import java.util.HashSet;
@@ -29,6 +30,8 @@ public class MobCaptureSetup
     public double originY;
     public double originZ;
 
+    /** The NBT keys that do not become tracks in this take; the list of the overlay will fill it (it holds the defaults for now). */
+    public final Set<String> excludedNbtKeys = NbtKeyRules.defaultExcluded();
     public final Set<Integer> selectedEntityIds = new HashSet<>();
     /** The picked entities whose replay gets the vanilla mob playback. */
     public final Set<Integer> vanillaPlaybackEntityIds = new HashSet<>();

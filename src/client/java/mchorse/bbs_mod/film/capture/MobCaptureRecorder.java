@@ -7,6 +7,7 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.collab.coop.CoopSessionClient;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.film.replays.MountTracks;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -60,6 +61,9 @@ public final class MobCaptureRecorder
     private static final int LOOK_INTERVAL = 20;
 
     private final CaptureSessions sessions = new CaptureSessions();
+    private final MobNbtCapture nbtTracks = new MobNbtCapture();
+    /** The NBT keys that do not become tracks in this take, set by the overlay at the start of the take. */
+    private Set<String> excludedNbtKeys = NbtKeyRules.defaultExcluded();
     private final ConversionTracker conversions = new ConversionTracker();
     /** The mobs the server said are turning into another one: their removal is not a plain vanish. */
     private final Set<Integer> converting = new HashSet<>();
@@ -305,6 +309,7 @@ public final class MobCaptureRecorder
         this.playerNametags = setup.playerNametags;
         this.playerModelForms = setup.playerModelForms;
         this.recordSounds = setup.recordSounds;
+        this.excludedNbtKeys = new HashSet<>(setup.excludedNbtKeys);
         this.recordRopes = setup.recordRopes;
         this.recordOrbs = setup.recordOrbs;
 
@@ -410,6 +415,11 @@ public final class MobCaptureRecorder
                 {
                     MobDeathCapture.samplePose(session.last, entity);
                     this.record(replay, entity, tick);
+
+                    if (!session.playerEntity)
+                    {
+                        this.nbtTracks.record(replay, session, entity, tick, this.excludedNbtKeys);
+                    }
 
                     if (entity instanceof LivingEntity living)
                     {
@@ -821,6 +831,8 @@ public final class MobCaptureRecorder
     public void clear()
     {
         this.sessions.clear();
+        this.nbtTracks.clear();
+        this.excludedNbtKeys = NbtKeyRules.defaultExcluded();
         this.capturedReplays.clear();
         this.conversions.clear();
         this.converting.clear();

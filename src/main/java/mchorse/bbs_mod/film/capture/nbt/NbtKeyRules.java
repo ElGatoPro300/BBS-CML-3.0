@@ -36,12 +36,14 @@ public final class NbtKeyRules
     /** Keys that can be very large or carry a real meaning, so the list editor warns about them. */
     private static final Set<String> HEAVY = Set.of("Brain", "attributes", "Offers", "Gossips");
 
+    /**
+     * The keys that a {@code mob_*} property of the mob form covers and that play without the manual animation of the
+     * form. {@code Sheared}, {@code Sitting} and {@code IsBaby} are not here: their properties only play when
+     * {@code mob_animation_enabled} is on, which also takes over the walk of the mob, so those keys are ordinary tracks.
+     */
     private static final List<Alias> ALIASES = List.of(
-        new Alias("Sheared", "mob_sheared", Set.of("minecraft:sheep"), false),
         new Alias("Color", "mob_dye_color", Set.of("minecraft:sheep"), false),
         new Alias("CollarColor", "mob_dye_color", Set.of("minecraft:wolf", "minecraft:cat"), false),
-        new Alias("Sitting", "mob_sitting", Set.of("minecraft:wolf", "minecraft:cat", "minecraft:parrot"), false),
-        new Alias("IsBaby", "mob_baby", Set.of(), false),
         new Alias("powered", "mob_charged", Set.of("minecraft:creeper"), false),
         new Alias("Fire", "mob_on_fire", Set.of(), true),
         new Alias("TicksFrozen", "mob_frozen", Set.of(), false),

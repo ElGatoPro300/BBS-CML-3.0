@@ -67,6 +67,7 @@
         "FeatureRendererMixin",
         "SheepAnimationAccessor",
         "CreeperAnimationAccessor",
+        "DataTrackerEntriesAccessor",
         "EntityWaterAccessor",
         "ModelPartMixin",
         "ModelPartCuboidAccessor",

@@ -675,7 +675,7 @@ fragile. Each row says what already exists (reuse, do not reinvent) and what is 
 |---|---|---|---|
 | **MD0 ✅** | Spikes, read-only (results in section 14): `readNbt` restores `UUID` and `CustomName`; the war turtle chests come back through `Items`; `writeNbt` of the client entity reflects the synced state (mule, sheep, cat, villager); cost of the tracker diff; sizes of `Brain`, `Attributes`, `VillagerData` and the compound threshold; the real default exclusion list. Results are written in this document | — | **Low-medium** · reasoning medium. Mostly code reading (the mod and `createEntity` are already read). Only a few items need runtime: a temporary log that the developer runs and reports, then removed. Nothing new is built. |
 | **MD1 ✅** | Domain, pure Java: flatten/unflatten of an NBT compound to flat keys with types, flat diff, size rule, hard list, default-excluded list, alias table (NBT key → `mob_*`), exclusion rules; `UUID` leaves `STRIPPED_KEYS`; a plain-Java check in `tools/` | — (nothing visible; the base look now keeps the UUID) | **Medium** · reasoning medium. **Reuse:** the project's own data types (`MapType`/`BaseType`) and the existing NBT conversion if there is one (search first, section 2.3 of the rules); `STRIPPED_KEYS` moves, it is not rewritten. **New:** flatten/diff and the tables, small and fully testable. Trap: types (byte, short, int, long) must survive a round trip. |
-| **MD2** | Capture of NBT tracks: accessor mixin on the tracker entries, tracker-diff trigger, `writeNbt` only on a changed tick, flat diff → keyframes `mob_nbt/<path>`, baseline, excluded keys read from `MobCaptureSetup`, aliases skipped | Capturing a take makes `mob_nbt/*` tracks (a sheep sheared at tick 100 changes at tick 100) | **Medium-high** · reasoning medium-high. **Reuse:** `ReplayPropertyWriter` (`insertBaseline`, `insertIfChanged`), `FormProperties.registerChannel` for channels with no form value, the accessor-mixin pattern of `CreeperAnimationAccessor`, the recorder step of `MobCaptureRecorder.record`. **New:** the trigger and the diff. Fragile part: timing and baseline, as with the death timeline; the recorder is touched. |
+| **MD2 ✅** | Capture of NBT tracks: accessor mixin on the tracker entries, tracker-diff trigger, `writeNbt` only on a changed tick, flat diff → keyframes `mob_nbt/<path>`, baseline, excluded keys read from `MobCaptureSetup`, aliases skipped | Capturing a take makes `mob_nbt/*` tracks (a sheep sheared at tick 100 changes at tick 100) | **Medium-high** · reasoning medium-high. **Reuse:** `ReplayPropertyWriter` (`insertBaseline`, `insertIfChanged`), `FormProperties.registerChannel` for channels with no form value, the accessor-mixin pattern of `CreeperAnimationAccessor`, the recorder step of `MobCaptureRecorder.record`. **New:** the trigger and the diff. Fragile part: timing and baseline, as with the death timeline; the recorder is touched. |
 | **MD3** | Capture of TrackedData tracks: entries by reflection over the class chain (real names for mod classes, `data_<index>` for vanilla until a table exists), handler → factory map, the orphan rule of 11.3, `mob_data/<name>` | The war turtle chests appear as three boolean tracks | **High** · reasoning high. **Reuse:** the accessor of MD2, the factories that already exist (boolean, int, long, float, string, item stack, block state). **New and without precedent in the project:** reflection over `TrackedData` fields and the orphan rule; it must never throw on a mod class it does not understand. |
 | **MD4** | Playback: effective NBT = base `mobNbt` + channel values, `readNbt` only when the effective value changed, data tracks applied after it with `DataTracker.set`, reset on clear; `mob_*` properties as today | Changing a track changes the mob (chests, sheared, collar) | **High to max** · reasoning high. **Reuse:** `ensureEntity`/`createEntity`, the render scope pattern of `MobAnimationRenderScope`, `FormPropertyInterceptors`. **New and fragile:** partial application of NBT on a live entity (what `readNbt` resets: hurt time, death time, pose), no per-frame rebuild, no flicker of the walk cycle. This is the phase most likely to need a fix after the developer's test. |
 | **MD5** | Track UI: the collapsible group in the replay editor with two sub-groups (NBT / Data), state saved per replay, titles, icon, tracks of `mob_*` already covered not repeated | The group shows in the timeline, collapsed by default | **Medium** · reasoning medium. **Reuse almost all:** the expandable parent/children tracks of the pose bones (`poseTabs`, state per replay in `UIReplaysEditor`), `UIKeyframeGroup` and its chevron, `ReplayChannelSheetBuilder`. **New:** only the grouping rule and the titles. |
@@ -879,3 +879,56 @@ one is always there.
 **Limits left to later phases:** the type of a track of a `mob_*` alias (byte to boolean, `TicksFrozen` to a
 0–1 value) is converted in MD2; the long arrays that NBT has are not a type of the data package (none of the
 keys of 14.1 uses one).
+
+## 17. MD2 results ✅
+
+**What landed** (compiles with `compileClientJava`; `check_nbt_tracks.py` and `check_capture_domain.py` pass; the
+capture itself needs the game and is **not tested in game**):
+
+| Piece | Where | Role |
+|---|---|---|
+| `DataTrackerEntriesAccessor` | client mixin (registered in `bbs.client.mixins.json`) | the entries of an entity's data tracker, also the ones at their default |
+| `MobNbtCapture` | `film.capture` (client) | per captured mob: compares the tracker values each tick; when one changed (or every 20 ticks) writes `entity.writeNbt`, flattens it, classifies each key, and writes only the changes |
+| `NbtTrackId` | `film.capture.nbt` (domain) | track id `mob_nbt/<path>`, with a mark `@b` (byte), `@s` (short) or `@c` (complex) because integer and string keyframes also hold the other kinds |
+| `MobCaptureSetup.excludedNbtKeys` | main | the list of the take (the defaults for now; MD6 fills it from the overlay) |
+| `MobCaptureRecorder` | client | calls `MobNbtCapture` in the record step of a mob that is not a player, copies the list from the setup, clears at the end of the take |
+
+**How it behaves**
+
+- The first reading of a mob writes **nothing**; a key gets its track the **first time it changes**, with the
+  value it had before at the tick before (so the track does not hold the new value from the start). A mob that
+  never changes has no `mob_nbt` tracks: no spam, which is what autocapture needed.
+- Values keep their NBT type through the id mark; keyframes are constant (a state holds until the next one).
+- Keys of a `mob_*` property that the capture did not write are written to that property: `powered` →
+  `mob_charged`, `HurtTime` → `mob_hurt` (true while above 0), `TicksFrozen` → `mob_frozen` (0 to 1 by the
+  mob's freeze ticks), `Color` of a sheep and `CollarColor` → `mob_dye_color`. `Fire` and `DeathTime` are left
+  to the code that already writes them.
+- **Change to the MD1 table:** `Sheared`, `Sitting` and `IsBaby` are **not aliases any more**. Their `mob_*`
+  property only plays when `mob_animation_enabled` is on, which also takes over the walk of the mob, so writing
+  it from the capture would not show the change. They are ordinary NBT tracks, which MD4 plays through
+  `readNbt`. Answer 2 of the developer (no duplicates) is kept for the aliases that do play alone.
+- The old behaviour is **not removed yet**: every 20 ticks the form's base `mobNbt` is still overwritten with
+  the latest look. That keeps today's result until MD4 can play the tracks; MD4 removes that overwrite.
+
+**Shared code touched (both fix a case that the new tracks would hit)**
+
+1. `FormUtils.getProperty` returns `null` for the path of an NBT track. Without it, a path such as
+   `mob_nbt/color` was split and its last segment found the `color` property of the form, so the channel would
+   have been applied to the wrong property.
+2. `FormProperties.resetProperties` did `return` at the first channel with no property of the form (a bone
+   track, now an NBT track) and so skipped the reset of the channels after it; it is `continue` now.
+
+**Known limits (for MD4 / MD5 and the test)**
+
+- The tracks are **not shown in the timeline** until MD5 (the sheet builder lists form properties), and **not
+  played** until MD4. Until then the effect of MD2 is the new data in the film and the properties above.
+- A key that **appears** later (no value before) gets its first keyframe at that tick and holds it from the
+  start; a key that **disappears** writes nothing (a keyframe cannot say "absent"). MD4 decides how the
+  effective NBT treats both.
+- A mob whose `writeNbt` throws is skipped for that reading.
+- Players are not read (their forms are made apart).
+
+**Test for the developer after MD2 (limited, as there is no track list yet):** a take must behave as before
+(same look, no errors in the log); capturing a charged creeper, a sheep that is dyed, a frozen or hurt mob
+gives the `mob_*` track of that property; a captured wolf/cat/player must still look right with the UUID kept in
+its NBT. The `mob_nbt` tracks can be seen by opening the saved film data; the list arrives with MD5.

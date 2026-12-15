@@ -401,9 +401,10 @@ public class FormProperties extends ValueGroup
         {
             BaseValueBasic property = FormUtils.getProperty(form, value.getId());
 
+            /* A channel with no property of the form (a bone track, an NBT track) says nothing about the others */
             if (property == null)
             {
-                return;
+                continue;
             }
 
             property.setRuntimeValue(null);

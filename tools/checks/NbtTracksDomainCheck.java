@@ -17,6 +17,7 @@ import mchorse.bbs_mod.film.capture.nbt.FlatNbtDiff;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Kind;
 import mchorse.bbs_mod.film.capture.nbt.NbtKeyRules.Verdict;
+import mchorse.bbs_mod.film.capture.nbt.NbtTrackId;
 import mchorse.bbs_mod.film.capture.nbt.NbtValueKind;
 
 import java.util.ArrayList;
@@ -39,6 +40,7 @@ public final class NbtTracksDomainCheck
         diff();
         valueKinds();
         rules();
+        trackIds();
 
         if (failures > 0)
         {
@@ -280,23 +282,30 @@ public final class NbtTracksDomainCheck
         expect("the equipment is hard", kind("minecraft:zombie", "HandItems", defaults) == Kind.HARD && kind("minecraft:zombie", "ArmorItems", defaults) == Kind.HARD);
         expect("the UUID and the custom name are tracks", kind("minecraft:cow", "UUID", defaults) == Kind.TRACK && kind("minecraft:cow", "CustomName", defaults) == Kind.TRACK);
 
-        Verdict sheared = NbtKeyRules.classify("minecraft:sheep", "Sheared", defaults);
-
-        expect("sheared of a sheep is the property", sheared.kind() == Kind.ALIAS && sheared.property().equals("mob_sheared") && !sheared.recordedElsewhere());
-        expect("sheared of another mob is a track", kind("minecraft:cow", "Sheared", defaults) == Kind.TRACK);
-        expect("sitting is the property for a wolf and a track for a fox", kind("minecraft:wolf", "Sitting", defaults) == Kind.ALIAS && kind("minecraft:fox", "Sitting", defaults) == Kind.TRACK);
+        expect("sheared, sitting and the baby of a zombie are tracks: their property needs the manual animation", kind("minecraft:sheep", "Sheared", defaults) == Kind.TRACK && kind("minecraft:wolf", "Sitting", defaults) == Kind.TRACK && kind("minecraft:zombie", "IsBaby", defaults) == Kind.TRACK);
+        expect("the frozen ticks and the hurt time are properties that the capture does not write yet", NbtKeyRules.classify("minecraft:cow", "TicksFrozen", defaults).property().equals("mob_frozen") && !NbtKeyRules.classify("minecraft:cow", "TicksFrozen", defaults).recordedElsewhere() && NbtKeyRules.aliasOf("minecraft:cow", "HurtTime").equals("mob_hurt"));
         expect("color is the dye of a sheep only", NbtKeyRules.aliasOf("minecraft:sheep", "Color").equals("mob_dye_color") && NbtKeyRules.aliasOf("minecraft:shulker", "Color") == null && NbtKeyRules.aliasOf("minecraft:wolf", "CollarColor").equals("mob_dye_color"));
 
         Verdict fire = NbtKeyRules.classify("minecraft:cow", "Fire", defaults);
 
         expect("fire and death time are written by the capture already", fire.kind() == Kind.ALIAS && fire.recordedElsewhere() && NbtKeyRules.classify("minecraft:cow", "DeathTime", defaults).recordedElsewhere());
-        expect("a baby zombie and a charged creeper are properties", kind("minecraft:zombie", "IsBaby", defaults) == Kind.ALIAS && kind("minecraft:creeper", "powered", defaults) == Kind.ALIAS && kind("minecraft:cow", "powered", defaults) == Kind.TRACK);
+        expect("a charged creeper is a property and another mob is not", kind("minecraft:creeper", "powered", defaults) == Kind.ALIAS && kind("minecraft:cow", "powered", defaults) == Kind.TRACK);
 
         expect("the age is excluded by the list and tracked without it", kind("minecraft:cow", "Age", defaults) == Kind.EXCLUDED && kind("minecraft:cow", "Age", Set.of()) == Kind.TRACK);
         expect("a key above the path is on the list", kind("minecraft:villager", "Brain/memories", defaults) == Kind.EXCLUDED && NbtKeyRules.isExcluded("a/b/c", Set.of("a/b")) && !NbtKeyRules.isExcluded("a/bc", Set.of("a/b")));
         expect("the user list takes any key", kind("minecraft:cow", "MyKey", Set.of("MyKey")) == Kind.EXCLUDED && kind("minecraft:cow", "MyKey", Set.of()) == Kind.TRACK);
         expect("a null list excludes nothing", !NbtKeyRules.isExcluded("Age", null));
         expect("the heavy keys are Brain and attributes", NbtKeyRules.isHeavy("Brain") && NbtKeyRules.isHeavy("Brain/memories") && NbtKeyRules.isHeavy("attributes") && !NbtKeyRules.isHeavy("Sheared"));
+    }
+
+    private static void trackIds()
+    {
+        expect("an id has the prefix and the path", NbtTrackId.of("Sheared", NbtValueKind.INT).equals("mob_nbt/Sheared"));
+        expect("byte, short and complex are marked", NbtTrackId.of("Sheared", NbtValueKind.BYTE).equals("mob_nbt/Sheared@b") && NbtTrackId.of("a/b", NbtValueKind.SHORT).equals("mob_nbt/a/b@s") && NbtTrackId.of("Items", NbtValueKind.COMPLEX).equals("mob_nbt/Items@c"));
+        expect("the other kinds have no mark", NbtTrackId.of("k", NbtValueKind.LONG).equals("mob_nbt/k") && NbtTrackId.of("k", NbtValueKind.STRING).equals("mob_nbt/k") && NbtTrackId.of("k", NbtValueKind.DOUBLE).equals("mob_nbt/k"));
+        expect("the path is read back", NbtTrackId.flatKey("mob_nbt/VillagerData/level").equals("VillagerData/level") && NbtTrackId.flatKey("mob_nbt/Sheared@b").equals("Sheared") && NbtTrackId.flatKey("mob_nbt/Items@c").equals("Items"));
+        expect("the mark is read back", NbtTrackId.markedKind("mob_nbt/Sheared@b") == NbtValueKind.BYTE && NbtTrackId.markedKind("mob_nbt/x@s") == NbtValueKind.SHORT && NbtTrackId.markedKind("mob_nbt/x@c") == NbtValueKind.COMPLEX && NbtTrackId.markedKind("mob_nbt/x") == null);
+        expect("only ids with the prefix are tracks", NbtTrackId.isTrack("mob_nbt/x") && !NbtTrackId.isTrack("mob_sheared") && !NbtTrackId.isTrack("mob_nbtx") && NbtTrackId.flatKey("mob_sheared") == null);
     }
 
     private static Kind kind(String mob, String key, Set<String> excluded)
