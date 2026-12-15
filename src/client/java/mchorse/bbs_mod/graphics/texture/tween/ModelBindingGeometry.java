@@ -37,9 +37,81 @@ public final class ModelBindingGeometry
         float x0, float y0, float z0, float u0, float v0,
         float x1, float y1, float z1, float u1, float v1,
         float x2, float y2, float z2, float u2, float v2,
-        String material
+        String material,
+        String bone,
+        Skin skin
     )
-    {}
+    {
+        /** A face of one bone of a model of cubes. */
+        public SurfaceTriangle(
+            float x0, float y0, float z0, float u0, float v0,
+            float x1, float y1, float z1, float u1, float v1,
+            float x2, float y2, float z2, float u2, float v2,
+            String material,
+            String bone
+        )
+        {
+            this(x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, material, bone, null);
+        }
+
+        /** A face that belongs to no bone of its own: the faces of flat quads, meshes of scenes and mobs. */
+        public SurfaceTriangle(
+            float x0, float y0, float z0, float u0, float v0,
+            float x1, float y1, float z1, float u1, float v1,
+            float x2, float y2, float z2, float u2, float v2,
+            String material
+        )
+        {
+            this(x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, material, "", null);
+        }
+
+        public SurfaceTriangle withBone(String bone)
+        {
+            return new SurfaceTriangle(
+                this.x0, this.y0, this.z0, this.u0, this.v0,
+                this.x1, this.y1, this.z1, this.u1, this.v1,
+                this.x2, this.y2, this.z2, this.u2, this.v2,
+                this.material, bone, this.skin
+            );
+        }
+
+        /** The face with a skin, which takes the place of its bone. */
+        public SurfaceTriangle withSkin(Skin skin)
+        {
+            return new SurfaceTriangle(
+                this.x0, this.y0, this.z0, this.u0, this.v0,
+                this.x1, this.y1, this.z1, this.u1, this.v1,
+                this.x2, this.y2, this.z2, this.u2, this.v2,
+                this.material, "", skin
+            );
+        }
+
+        /** The face with each corner taken through a matrix. */
+        public SurfaceTriangle transformed(Matrix4f matrix)
+        {
+            Vector3f a = matrix.transformPosition(this.x0, this.y0, this.z0, new Vector3f());
+            Vector3f b = matrix.transformPosition(this.x1, this.y1, this.z1, new Vector3f());
+            Vector3f c = matrix.transformPosition(this.x2, this.y2, this.z2, new Vector3f());
+
+            return new SurfaceTriangle(
+                a.x, a.y, a.z, this.u0, this.v0,
+                b.x, b.y, b.z, this.u1, this.v1,
+                c.x, c.y, c.z, this.u2, this.v2,
+                this.material, this.bone, this.skin
+            );
+        }
+    }
+
+    /**
+     * What moves each corner of a face of a skinned model: four influences a corner, one after the other and corner after corner.
+     *
+     * @param bones   the name of the bone of each influence, {@code null} where the corner has fewer; 12 of them
+     * @param weights what each influence takes of its corner; 12 of them
+     */
+    public record Skin(String[] bones, float[] weights)
+    {
+        public static final int SLOTS = 4;
+    }
 
     public record Bounds(
         float minX, float minY, float minZ,
@@ -225,6 +297,85 @@ public final class ModelBindingGeometry
         return faces.isEmpty() && material.isEmpty() ? geometry.triangles() : faces;
     }
 
+    /**
+     * The geometry with the faces of each bone moved by what its pose changes from rest.
+     *
+     * @param moves by bone, what takes a position of the model at rest to where the pose puts it; a bone with none stays
+     */
+    public static ExtractedGeometry posed(ExtractedGeometry geometry, Map<String, Matrix4f> moves)
+    {
+        List<SurfaceTriangle> faces = new ArrayList<>(geometry.triangles().size());
+
+        for (SurfaceTriangle face : geometry.triangles())
+        {
+            if (face.skin() != null)
+            {
+                faces.add(skinned(face, moves));
+
+                continue;
+            }
+
+            Matrix4f move = face.bone().isEmpty() ? null : moves.get(face.bone());
+
+            faces.add(move == null ? face : face.transformed(move));
+        }
+
+        return of(faces);
+    }
+
+    /** A face of a skinned model: each corner is the blend of what the bones that move it do to it, as the skinning of the mesh does. */
+    private static SurfaceTriangle skinned(SurfaceTriangle face, Map<String, Matrix4f> moves)
+    {
+        float[] corners = {face.x0(), face.y0(), face.z0(), face.x1(), face.y1(), face.z1(), face.x2(), face.y2(), face.z2()};
+        float[] posed = new float[9];
+        Vector3f point = new Vector3f();
+        Skin skin = face.skin();
+
+        for (int corner = 0; corner < 3; corner++)
+        {
+            float x = corners[corner * 3];
+            float y = corners[corner * 3 + 1];
+            float z = corners[corner * 3 + 2];
+            float rx = 0F;
+            float ry = 0F;
+            float rz = 0F;
+            float used = 0F;
+
+            for (int slot = 0; slot < Skin.SLOTS; slot++)
+            {
+                int index = corner * Skin.SLOTS + slot;
+                String name = skin.bones()[index];
+                Matrix4f move = name == null ? null : moves.get(name);
+                float weight = skin.weights()[index];
+
+                if (move == null)
+                {
+                    continue;
+                }
+
+                move.transformPosition(x, y, z, point);
+                rx += point.x * weight;
+                ry += point.y * weight;
+                rz += point.z * weight;
+                used += weight;
+            }
+
+            /* What no bone of the pose moves stays where it is */
+            float rest = Math.max(0F, 1F - used);
+
+            posed[corner * 3] = rx + x * rest;
+            posed[corner * 3 + 1] = ry + y * rest;
+            posed[corner * 3 + 2] = rz + z * rest;
+        }
+
+        return new SurfaceTriangle(
+            posed[0], posed[1], posed[2], face.u0(), face.v0(),
+            posed[3], posed[4], posed[5], face.u1(), face.v1(),
+            posed[6], posed[7], posed[8], face.u2(), face.v2(),
+            face.material(), "", skin
+        );
+    }
+
     /** The frames body parts hang from, by bone, as the draw of a model at rest leaves them. The matrices are not to be changed. */
     public static synchronized Map<String, Matrix4f> restBones(ModelInstance modelInstance)
     {
@@ -313,6 +464,7 @@ public final class ModelBindingGeometry
                 continue;
             }
 
+            int firstOfGroup = triangles.size();
             Matrix4f groupTransform = restGroupMatrix(group, parentByGroup);
             /* The meshes of a material of a model of cubes are in a group of their own */
             String material = materialNames.getOrDefault(group.id, "");
@@ -382,6 +534,12 @@ public final class ModelBindingGeometry
                     ));
                 }
             }
+
+            /* What the pose of a bone moves: the faces of the cubes and meshes of the group */
+            for (int i = firstOfGroup; i < triangles.size(); i++)
+            {
+                triangles.set(i, triangles.get(i).withBone(group.id));
+            }
         }
     }
 
@@ -432,6 +590,7 @@ public final class ModelBindingGeometry
         float[] pos = mesh.posData;
         float[] tex = mesh.texData;
         int triangleCount = Math.min(pos.length / 3, tex.length / 2) / 3;
+        String[] names = boneNames(bobjModel);
 
         for (int i = 0; i < triangleCount; i++)
         {
@@ -444,8 +603,59 @@ public final class ModelBindingGeometry
                 -pos[v1 * 3], pos[v1 * 3 + 1], -pos[v1 * 3 + 2], tex[v1 * 2], tex[v1 * 2 + 1],
                 -pos[v2 * 3], pos[v2 * 3 + 1], -pos[v2 * 3 + 2], tex[v2 * 2], tex[v2 * 2 + 1],
                 ""
-            ));
+            ).withSkin(skinOf(mesh, names, v0)));
         }
+    }
+
+    /** The names of the bones of a BOBJ by the index the weights of the mesh use. */
+    private static String[] boneNames(BOBJModel model)
+    {
+        int size = 0;
+
+        for (BOBJBone bone : model.getArmature().orderedBones)
+        {
+            size = Math.max(size, bone.index + 1);
+        }
+
+        String[] names = new String[size];
+
+        for (BOBJBone bone : model.getArmature().orderedBones)
+        {
+            names[bone.index] = bone.name;
+        }
+
+        return names;
+    }
+
+    /** @return the influences of the three corners of the face that starts at a vertex, or {@code null} when no bone moves it */
+    private static Skin skinOf(BOBJLoader.CompiledData mesh, String[] names, int firstVertex)
+    {
+        if (mesh.boneIndexData == null || mesh.weightData == null)
+        {
+            return null;
+        }
+
+        String[] bones = new String[3 * Skin.SLOTS];
+        float[] weights = new float[3 * Skin.SLOTS];
+        boolean any = false;
+
+        for (int corner = 0; corner < 3; corner++)
+        {
+            for (int slot = 0; slot < Skin.SLOTS; slot++)
+            {
+                int source = (firstVertex + corner) * Skin.SLOTS + slot;
+                int bone = source < mesh.boneIndexData.length ? mesh.boneIndexData[source] : -1;
+
+                if (source < mesh.weightData.length && mesh.weightData[source] > 0F && bone >= 0 && bone < names.length && names[bone] != null)
+                {
+                    bones[corner * Skin.SLOTS + slot] = names[bone];
+                    weights[corner * Skin.SLOTS + slot] = mesh.weightData[source];
+                    any = true;
+                }
+            }
+        }
+
+        return any ? new Skin(bones, weights) : null;
     }
 
     /** Every part of a scene (glTF, FBX...) placed by the nodes and the skins at rest, with the name of its material. */
@@ -453,10 +663,12 @@ public final class ModelBindingGeometry
     {
         ModelScene scene = model.getScene();
         Matrix4f[] nodes = new Matrix4f[scene.nodes().size()];
+        String[] nodeBones = new String[nodes.length];
 
         for (int i = 0; i < nodes.length; i++)
         {
             nodeMatrix(scene, nodes, i);
+            nodeBones[i] = model.getNodeBoneName(i);
         }
 
         for (ModelScene.Primitive primitive : scene.primitives())
@@ -477,9 +689,51 @@ public final class ModelBindingGeometry
                     restVertex(primitive, nodes, joints, b), new Vector2f(uv[b * 2], uv[b * 2 + 1]),
                     restVertex(primitive, nodes, joints, c), new Vector2f(uv[c * 2], uv[c * 2 + 1]),
                     material
-                ));
+                ).withSkin(sceneSkin(scene, primitive, nodeBones, a, b, c)));
             }
         }
+    }
+
+    /**
+     * What moves the three corners of a face of a scene: the bones of the joints that skin them, or the bone of the node that
+     * carries the mesh when nothing does. The weights add up to one, as the rest vertex takes them.
+     */
+    private static Skin sceneSkin(ModelScene scene, ModelScene.Primitive primitive, String[] nodeBones, int... vertices)
+    {
+        String[] bones = new String[3 * Skin.SLOTS];
+        float[] weights = new float[3 * Skin.SLOTS];
+        int[] skinJoints = primitive.skin() < 0 ? null : scene.skins().get(primitive.skin()).joints();
+
+        for (int corner = 0; corner < 3; corner++)
+        {
+            float total = 0F;
+
+            for (int slot = 0; skinJoints != null && slot < Skin.SLOTS; slot++)
+            {
+                total += Math.max(0F, primitive.weights()[vertices[corner] * 4 + slot]);
+            }
+
+            if (total <= 0F)
+            {
+                bones[corner * Skin.SLOTS] = nodeBones[primitive.node()];
+                weights[corner * Skin.SLOTS] = 1F;
+
+                continue;
+            }
+
+            for (int slot = 0; slot < Skin.SLOTS; slot++)
+            {
+                float weight = primitive.weights()[vertices[corner] * 4 + slot];
+
+                if (weight > 0F)
+                {
+                    bones[corner * Skin.SLOTS + slot] = nodeBones[skinJoints[primitive.joints()[vertices[corner] * 4 + slot]]];
+                    weights[corner * Skin.SLOTS + slot] = weight / total;
+                }
+            }
+        }
+
+        return new Skin(bones, weights);
     }
 
     private static Matrix4f nodeMatrix(ModelScene scene, Matrix4f[] nodes, int node)

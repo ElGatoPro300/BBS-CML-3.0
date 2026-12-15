@@ -61,6 +61,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         CATEGORY_ICONS.put("entity_selectors", Icons.PROPERTIES);
         CATEGORY_ICONS.put("dc", Icons.CURVES);
         CATEGORY_ICONS.put("shader_curves", Icons.GRAPH);
+        CATEGORY_ICONS.put("dynamic_lights", Icons.LIGHT);
         CATEGORY_ICONS.put("iris_improvements", Icons.LIGHT);
         CATEGORY_ICONS.put("audio", Icons.SOUND);
         CATEGORY_ICONS.put("cdn", Icons.SERVER);
@@ -397,6 +398,11 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         this.options.add(titleBanner);
         this.options.add(new UIText(() ->
             StorageSettingsUI.failed() ? UIKeys.STORAGE_SAVE_FAILED.get() : "").updates());
+
+        if ("bbs".equals(this.settings.getId()) && "background".equals(this.category.getId()))
+        {
+            this.options.add(new UIBackgroundPreviewCard().marginTop(6));
+        }
 
         boolean categoryTitleMatches = this.filter.isEmpty()
             || this.title(this.category).toLowerCase().contains(this.filter);

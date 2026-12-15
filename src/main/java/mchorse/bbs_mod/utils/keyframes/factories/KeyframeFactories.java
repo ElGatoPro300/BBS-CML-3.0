@@ -30,6 +30,8 @@ public class KeyframeFactories
     public static final PovTextKeyframeFactory POV_TEXT = new PovTextKeyframeFactory();
     public static final FloatKeyframeFactory FLOAT = new FloatKeyframeFactory();
     public static final DoubleKeyframeFactory DOUBLE = new DoubleKeyframeFactory();
+    public static final BoneConstraintKeyframeFactory BONE_CONSTRAINT = new BoneConstraintKeyframeFactory();
+    public static final BoneConstraintsKeyframeFactory BONE_CONSTRAINTS = new BoneConstraintsKeyframeFactory();
     public static final IntegerKeyframeFactory INTEGER = new IntegerKeyframeFactory();
     public static final LongKeyframeFactory LONG = new LongKeyframeFactory();
     public static final LinkKeyframeFactory LINK = new LinkKeyframeFactory();
@@ -38,6 +40,7 @@ public class KeyframeFactories
     public static final Vector4fKeyframeFactory VECTOR4F = new Vector4fKeyframeFactory();
     public static final CursorCropKeyframeFactory CURSOR_CROP = new CursorCropKeyframeFactory();
     public static final AnchorKeyframeFactory ANCHOR = new AnchorKeyframeFactory();
+    public static final MountLinkKeyframeFactory MOUNT_LINK = new MountLinkKeyframeFactory();
     public static final BlockStateKeyframeFactory BLOCK_STATE = new BlockStateKeyframeFactory();
     public static final ItemStackKeyframeFactory ITEM_STACK = new ItemStackKeyframeFactory();
     public static final ActionsConfigKeyframeFactory ACTIONS_CONFIG = new ActionsConfigKeyframeFactory();
@@ -135,6 +138,8 @@ public class KeyframeFactories
         FACTORIES.put("pose", POSE);
         FACTORIES.put("ik", IK);
         FACTORIES.put("physics", PHYSICS);
+        FACTORIES.put("bone_constraint", BONE_CONSTRAINT);
+        FACTORIES.put("bone_constraints", BONE_CONSTRAINTS);
         FACTORIES.put("wind", WIND);
         FACTORIES.put("framebuffer_resolution", FRAMEBUFFER_RESOLUTION);
         FACTORIES.put("framebuffer_view_extent", FRAMEBUFFER_VIEW_EXTENT);
@@ -156,6 +161,7 @@ public class KeyframeFactories
         FACTORIES.put("vector4f", VECTOR4F);
         FACTORIES.put("cursor_crop", CURSOR_CROP);
         FACTORIES.put("anchor", ANCHOR);
+        FACTORIES.put("mount_link", MOUNT_LINK);
         FACTORIES.put("block_state", BLOCK_STATE);
         FACTORIES.put("item_stack", ITEM_STACK);
         FACTORIES.put("actions_config", ACTIONS_CONFIG);

@@ -132,7 +132,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         float y = y1 + (y2 - y1) * 0.85F;
         float angle = MathUtils.toRad(context.mouseX - (x1 + x2) / 2) + MathUtils.PI;
 
-        if (BBSSettings.modelPreviewMode.get() != BBSSettings.MODEL_PREVIEW_CLASSIC)
+        if (BBSSettings.modelPreviewMode.get() != BBSSettings.MODEL_PREVIEW_CLASSIC
+            || BBSModClient.getTextures().getModelPreviews().isBaking())
         {
             angle = -MathUtils.PI + MathUtils.PI / 8;
         }
@@ -639,7 +640,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
                 MatrixStackUtils.applyTransform(stack, part.transform.get());
 
-                FormUtilsClient.getRenderer(form).collectMatrices(part.useTarget.get() ? entity : part.getEntity(), stack, matrices, StringUtils.combinePaths(prefix, String.valueOf(i)), transition);
+                FormUtilsClient.collectMatrices(form, part.useTarget.get() ? entity : part.getEntity(), stack, matrices, StringUtils.combinePaths(prefix, String.valueOf(i)), transition);
 
                 stack.popPose();
             }

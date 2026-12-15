@@ -10,6 +10,7 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.phys.BlockHitResult;
 
 public class InteractBlockActionClip extends ActionClip
@@ -42,6 +43,11 @@ public class InteractBlockActionClip extends ActionClip
 
         InteractionHand hand = this.hand.get() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         player.gameMode.useItemOn(player, player.level(), player.getItemInHand(hand), hand, result);
+
+        if (player.level().getBlockState(result.getBlockPos()).getBlock() instanceof ChestBlock)
+        {
+            player.openReplayChest(result.getBlockPos());
+        }
     }
 
     @Override

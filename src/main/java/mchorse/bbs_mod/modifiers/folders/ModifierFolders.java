@@ -133,6 +133,33 @@ public class ModifierFolders extends BaseValueBasic<List<ModifierFolders.Folder>
         this.set(next);
     }
 
+    /**
+     * Adds the folders whose name is not here yet, and leaves the ones that are, as one change.
+     *
+     * @return the names that were added
+     */
+    public List<String> putMissing(List<Folder> folders)
+    {
+        List<Folder> next = new ArrayList<>(this.get());
+        List<String> added = new ArrayList<>();
+
+        for (Folder folder : folders)
+        {
+            if (this.find(folder.name()) == null && !added.contains(folder.name()))
+            {
+                next.add(folder);
+                added.add(folder.name());
+            }
+        }
+
+        if (!added.isEmpty())
+        {
+            this.set(next);
+        }
+
+        return added;
+    }
+
     /** Takes the folder with a name out; {@code false} when there is none. */
     public boolean remove(String name)
     {

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
 import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.client.render.PreviewEntityIds;
 import mchorse.bbs_mod.client.renderer.LightTexture;
+import mchorse.bbs_mod.client.renderer.item.CastRod;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparencyBrightness;
 import mchorse.bbs_mod.cubic.EntityAngleOffsets;
@@ -15,15 +16,18 @@ import mchorse.bbs_mod.effects.color.render.ColorElementPlans;
 import mchorse.bbs_mod.effects.color.render.VanillaFormColorPass;
 import mchorse.bbs_mod.effects.glint.render.GlintModifierPlans;
 import mchorse.bbs_mod.entity.EntitySpawnRequests;
+import mchorse.bbs_mod.film.MorphMountSync;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
+import mchorse.bbs_mod.forms.renderers.mob.MobAnimationClock;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
 import mchorse.bbs_mod.forms.renderers.mob.MobDefaultTextureResolver;
+import mchorse.bbs_mod.forms.renderers.mob.MobDispatch;
 import mchorse.bbs_mod.forms.renderers.mob.MobDrawSpec;
 import mchorse.bbs_mod.forms.renderers.mob.MobEffectDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobLimbFilter;
@@ -32,6 +36,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobMotionSync;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.mob.MobStepGroup;
+import mchorse.bbs_mod.forms.renderers.mob.MobVisualStateApplier;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.geometry.OutlineGeometryModifiers;
@@ -104,6 +109,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private String lastId = "";
     private String lastNBT = "";
     private boolean lastSlim;
+    private String lastPlayerName = "";
+    private String lastPlayerUuid = "";
 
     private EntityModel<?> skeletonModel;
     private MobSkeleton skeleton;
@@ -222,6 +229,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         this.applyTransforms(stack, false, transition);
         MobPoseRenderContext.enter(skeleton, this.form.pose.get(), this.form.poseOverlay.get(), matrices, prefix);
 
+        /* The bones are read where the mob is drawn with them */
+        Runnable clock = MobAnimationClock.enter(living, entity, 0, transition);
+
         try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, transition))
         {
             if (this.entity instanceof PlayerAnimationEntity player)
@@ -241,6 +251,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             MobPoseRenderContext.exit();
             stack.popPose();
+
+            if (clock != null)
+            {
+                clock.run();
+            }
         }
     }
 
@@ -258,17 +273,31 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
     }
 
+    /** The entity the form draws, made if it was not; mounts need it to put a mob on another. */
+    public Entity getRenderEntity()
+    {
+        this.ensureEntity();
+
+        return this.entity;
+    }
+
     private void ensureEntity()
     {
         String id = this.form.mobID.get();
         String nbt = this.form.mobNBT.get();
         boolean slim = this.form.slim.get();
 
-        if (!this.lastId.equals(id) || !this.lastNBT.equals(nbt) || slim != this.lastSlim)
+        String playerName = this.form.playerName.get();
+        String playerUuid = this.form.playerUuid.get();
+
+        if (!this.lastId.equals(id) || !this.lastNBT.equals(nbt) || slim != this.lastSlim
+            || !this.lastPlayerName.equals(playerName) || !this.lastPlayerUuid.equals(playerUuid))
         {
             this.lastId = id;
             this.lastNBT = nbt;
             this.lastSlim = slim;
+            this.lastPlayerName = playerName;
+            this.lastPlayerUuid = playerUuid;
             this.entity = null;
         }
 
@@ -278,6 +307,25 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         }
 
         this.entity = createEntity(this.form);
+    }
+
+    /** The profile a player form wears: the captured player when it has one, else the stock one of its arm model. */
+    private static GameProfile playerProfile(MobForm form, boolean slim)
+    {
+        String uuid = form.playerUuid.get();
+        String name = form.playerName.get();
+
+        if (!uuid.isEmpty())
+        {
+            try
+            {
+                return new GameProfile(UUID.fromString(uuid), name.isEmpty() ? null : name);
+            }
+            catch (IllegalArgumentException exception)
+            {}
+        }
+
+        return slim ? SLIM : WIDE;
     }
 
     /** A new entity of the mob of a form, with its data, or {@code null} when there is none to make. */
@@ -298,7 +346,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (entity == null && form.isPlayer())
         {
-            entity = new PlayerAnimationEntity(Minecraft.getInstance().level, slim ? SLIM : WIDE);
+            entity = new PlayerAnimationEntity(Minecraft.getInstance().level, playerProfile(form, slim));
         }
 
         if (entity != null)
@@ -376,7 +424,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             {
                 MultiBufferSource uiConsumers = MobDefaultTextureResolver.filterProvider(consumers, customTexture, only);
 
-                EntityPreviewRenderHelper.renderEntityTo(this.entity, stack, context.getTransition(), LightTexture.FULL_BRIGHT, uiConsumers);
+                this.withoutHitbox(() -> MobDispatch.draw(this.entity, MobVisualStateApplier.deathDelta(MobVisualStateApplier.Snapshot.of(this.form), context.getTransition()), stack, uiConsumers, LightTexture.FULL_BRIGHT));
                 consumers.endBatch();
             }
             finally
@@ -399,8 +447,30 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         GlStateManager._depthFunc(GL11.GL_ALWAYS);
     }
 
+    /** For editor previews and thumbnails: the hitbox of the game (F3 + B) belongs to the world, not to the mob drawn there. */
+    private void withoutHitbox(Runnable draw)
+    {
+        /* The hitboxes of this version of the game are drawn by a debug renderer of the world, which never sees the mob of a form */
+        draw.run();
+    }
+
     @Override
     protected void render3D(FormRenderingContext context)
+    {
+        CastRod.duringHands(this.form, () ->
+        {
+            if (context.modelRenderer)
+            {
+                this.withoutHitbox(() -> this.render3DMob(context));
+            }
+            else
+            {
+                this.render3DMob(context);
+            }
+        });
+    }
+
+    private void render3DMob(FormRenderingContext context)
     {
         if (context.maskPass)
         {
@@ -442,7 +512,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (mob != null && baked == null && this.stateBake.isArmed())
         {
-            this.stateBake.record(MobAnimationCapture.capture(mob, delta, offsets));
+            MobAnimationState state = MobAnimationCapture.capture(mob, delta, offsets);
+            float clock = MobAnimationClock.of(context.entity, 0, delta);
+
+            this.stateBake.record(Float.isNaN(clock) ? state : state.withAge(clock));
         }
 
         if (baked != null)
@@ -718,6 +791,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         if (this.entity != null)
         {
             this.motionSync.tickEntity(this.entity, entity);
+            MorphMountSync.applyRiding(this.entity, entity);
         }
     }
 

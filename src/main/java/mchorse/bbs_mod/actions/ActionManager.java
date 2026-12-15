@@ -12,6 +12,7 @@ import mchorse.bbs_mod.collab.permissions.BbsOpDomain;
 import mchorse.bbs_mod.collab.permissions.BbsOpManager;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.utils.DataPath;
 
 import net.minecraft.core.BlockPos;
@@ -129,6 +130,51 @@ public class ActionManager
             clip.capture(entity);
             clip.itemStack.set(entity.getItem().copy());
             recorder.add(clip);
+        }
+    }
+
+    /**
+     * Whether any player of the world is recording actions, so the damage and
+     * conversion hooks can skip all their work on servers that are not recording.
+     */
+    public boolean hasActiveRecorders(ServerLevel world)
+    {
+        for (ServerPlayer player : this.recorders.keySet())
+        {
+            if (player != null && player.level() == world)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Notify recording clients so the mob capture can place combat clips on captured replays.
+     */
+    public void broadcastMobCombatHit(ServerLevel world, int victimEntityId, int sourceEntityId, int projectileEntityId, float amount, byte kind)
+    {
+        for (ServerPlayer player : this.recorders.keySet())
+        {
+            if (player != null && player.level() == world)
+            {
+                ServerNetwork.sendMobCombatAction(player, victimEntityId, sourceEntityId, projectileEntityId, amount, kind);
+            }
+        }
+    }
+
+    /**
+     * Notify recording clients so the mob capture can follow vanilla mob conversions.
+     */
+    public void broadcastMobConversion(ServerLevel world, int oldEntityId, int newEntityId)
+    {
+        for (ServerPlayer player : this.recorders.keySet())
+        {
+            if (player != null && player.level() == world)
+            {
+                ServerNetwork.sendMobConversion(player, oldEntityId, newEntityId);
+            }
         }
     }
 

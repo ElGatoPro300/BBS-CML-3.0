@@ -7,6 +7,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -49,6 +50,13 @@ public class ValueEditorLayout extends BaseValue
      * Key = instance id, or {@code instanceId/masks|limbs}. Absent → caller default.
      */
     private final Map<String, Boolean> modifierTrackFolds = new LinkedHashMap<>();
+    /**
+     * What a kind of track is folded to by default, set by a layout preset: by role (the id of a modifier type, with a suffix for one of its
+     * subgroups, or a folder name), so it holds in any film. An explicit fold of an instance wins over it.
+     */
+    private final Map<String, Boolean> foldRoles = new LinkedHashMap<>();
+    /** The same for the groups of tracks of the replay editor, by group id. */
+    private final Map<String, Boolean> trackGroupRoles = new LinkedHashMap<>();
     /** Where a panel sat before it was taken out of a layout, keyed by {@code layoutId/panelId}. */
     private final Map<String, PanelPlacement> placements = new LinkedHashMap<>();
 
@@ -271,6 +279,63 @@ public class ValueEditorLayout extends BaseValue
         return stored == null ? defaultFolded : stored.booleanValue();
     }
 
+    /**
+     * Like {@link #isModifierTrackFolded(String, boolean)} with the default a layout preset gave to the role of the track before the
+     * default of the code: an explicit fold, then the role, then {@code defaultFolded}.
+     */
+    public boolean isModifierTrackFolded(String foldKey, String role, boolean defaultFolded)
+    {
+        Boolean stored = foldKey == null || foldKey.isEmpty() ? null : this.modifierTrackFolds.get(foldKey);
+
+        if (stored != null)
+        {
+            return stored.booleanValue();
+        }
+
+        Boolean preset = role == null || role.isEmpty() ? null : this.foldRoles.get(role);
+
+        return preset == null ? defaultFolded : preset.booleanValue();
+    }
+
+    /** The folds the user has made, by key (a copy). */
+    public Map<String, Boolean> getModifierTrackFolds()
+    {
+        return new LinkedHashMap<>(this.modifierTrackFolds);
+    }
+
+    /** Forgets the explicit folds of these keys as one change, so the role (or the default) decides again. */
+    public void removeModifierTrackFolds(Collection<String> keys)
+    {
+        if (keys == null || keys.isEmpty() || !this.modifierTrackFolds.keySet().containsAll(keys))
+        {
+            return;
+        }
+
+        BaseValue.edit(this, (v) -> this.modifierTrackFolds.keySet().removeAll(keys));
+    }
+
+    public Map<String, Boolean> getFoldRoles()
+    {
+        return new LinkedHashMap<>(this.foldRoles);
+    }
+
+    public Map<String, Boolean> getTrackGroupRoles()
+    {
+        return new LinkedHashMap<>(this.trackGroupRoles);
+    }
+
+    /** Replaces what the kinds of tracks fold to by default, as one change. */
+    public void setFoldRoles(Map<String, Boolean> modifiers, Map<String, Boolean> groups)
+    {
+        BaseValue.edit(this, (v) ->
+        {
+            this.foldRoles.clear();
+            this.foldRoles.putAll(modifiers);
+            this.trackGroupRoles.clear();
+            this.trackGroupRoles.putAll(groups);
+        });
+    }
+
     public void setModifierTrackFolded(String foldKey, boolean folded)
     {
         if (foldKey == null || foldKey.isEmpty())
@@ -286,6 +351,58 @@ public class ValueEditorLayout extends BaseValue
         }
 
         BaseValue.edit(this, (v) -> this.modifierTrackFolds.put(foldKey, folded));
+    }
+
+    /** The folds kept for a modifier: its own and the ones of its subgroups ({@code id} and {@code id/...}). */
+    public Map<String, Boolean> getModifierTrackFoldsOf(String instanceId)
+    {
+        Map<String, Boolean> folds = new LinkedHashMap<>();
+
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return folds;
+        }
+
+        for (Map.Entry<String, Boolean> entry : this.modifierTrackFolds.entrySet())
+        {
+            if (entry.getKey().equals(instanceId) || entry.getKey().startsWith(instanceId + "/"))
+            {
+                folds.put(entry.getKey(), entry.getValue());
+            }
+        }
+
+        return folds;
+    }
+
+    /** Sets several folds as one change. */
+    public void setModifierTrackFolds(Map<String, Boolean> folds)
+    {
+        if (folds == null || folds.isEmpty())
+        {
+            return;
+        }
+
+        BaseValue.edit(this, (v) -> this.modifierTrackFolds.putAll(folds));
+    }
+
+    private static MapType rolesData(Map<String, Boolean> roles)
+    {
+        MapType data = new MapType();
+
+        for (Map.Entry<String, Boolean> entry : roles.entrySet())
+        {
+            data.putBool(entry.getKey(), entry.getValue().booleanValue());
+        }
+
+        return data;
+    }
+
+    private static void readRoles(MapType data, Map<String, Boolean> roles)
+    {
+        for (String key : data.keys())
+        {
+            roles.put(key, data.getBool(key));
+        }
     }
 
     /* Editor sizes that are not layout trees, kept here because they ship in the same settings key */
@@ -482,6 +599,16 @@ public class ValueEditorLayout extends BaseValue
             data.put("modifier_track_folds", folds);
         }
 
+        if (!this.foldRoles.isEmpty())
+        {
+            data.put("fold_roles", rolesData(this.foldRoles));
+        }
+
+        if (!this.trackGroupRoles.isEmpty())
+        {
+            data.put("track_group_roles", rolesData(this.trackGroupRoles));
+        }
+
         MapType placements = new MapType();
 
         for (Map.Entry<String, PanelPlacement> entry : this.placements.entrySet())
@@ -524,6 +651,8 @@ public class ValueEditorLayout extends BaseValue
         this.filmDockLocked = false;
         this.expandedModifierTracks.clear();
         this.modifierTrackFolds.clear();
+        this.foldRoles.clear();
+        this.trackGroupRoles.clear();
         this.placements.clear();
         this.splitSizes.clear();
         this.sectionStates.clear();
@@ -615,6 +744,9 @@ public class ValueEditorLayout extends BaseValue
         {
             this.modifierTrackFolds.put(key, folds.getBool(key));
         }
+
+        readRoles(map.getMap("fold_roles"), this.foldRoles);
+        readRoles(map.getMap("track_group_roles"), this.trackGroupRoles);
 
         MapType placementMap = map.getMap("placements");
 

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
+import mchorse.bbs_mod.cubic.constraints.ModelConstraintsRuntime;
 import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.effects.material.render.MaterialModifierPlans;
@@ -102,6 +103,7 @@ public final class ModelFormUiPreview
             model.model.applyPose(this.host.getPose());
             ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
             ModelPhysicsRuntime.apply(this.host.getPreviewEntity(), model, form, context.getTransition(), uiMatrix);
+            ModelConstraintsRuntime.apply(model.model, form);
 
             MatrixStackUtils.multiply(stack, uiMatrix);
             stack.scale(scale, scale, scale);

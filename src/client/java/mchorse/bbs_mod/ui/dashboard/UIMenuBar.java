@@ -313,7 +313,11 @@ public class UIMenuBar extends UIElement
         if (film != null)
         {
             if (this.dashboard.getPanels().panel == film && film.getData() != null)
+            {
+                this.row(menu, Icons.REFRESH, UIKeys.FILM_BACKUPS_MENU, film::openBackupsOverlay);
                 this.row(menu, Icons.UPLOAD, UIKeys.FILM_PROJECT_EXPORT, () -> FilmProjectActions.exportProject(film));
+            }
+
             this.row(menu, Icons.FOLDER, UIKeys.FILM_PROJECT_IMPORT, () -> FilmProjectActions.chooseImport(film));
         }
         this.row(menu, Icons.SETTINGS, UIKeys.CONFIG_TITLE, this.dashboard::openSettings);
@@ -340,7 +344,7 @@ public class UIMenuBar extends UIElement
         UIMenuAction row = new UIMenuAction(panel.hasUnsavedChanges() ? Icons.SAVE : Icons.SAVED, false, UIKeys.GENERAL_SAVE, () ->
         {
             this.closeMenus();
-            panel.save();
+            panel.saveManually();
         });
 
         row.live = () -> panel.hasUnsavedChanges() ? Icons.SAVE : Icons.SAVED;
@@ -465,7 +469,7 @@ public class UIMenuBar extends UIElement
     private void toolsMenu(ContextMenuManager menu)
     {
         this.row(menu, Icons.BLOCK, UIKeys.ADDONS_TITLE, () ->
-            UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(), 0.85F, 0.8F));
+            UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(this.dashboard.news()), 0.85F, 0.8F));
 
         this.submenu(menu, Icons.WRENCH, UIKeys.MENU_TOOLS_EDITOR, this::editorToolsMenu);
         this.submenu(menu, Icons.TIME, UIKeys.MENU_TOOLS_HISTORY, this::historyToolsMenu);
@@ -584,6 +588,7 @@ public class UIMenuBar extends UIElement
         menu.action(new UISubmenu(Icons.SUN, UIKeys.WORLD_SECTION_WEATHER, this::weatherMenu));
         menu.action(new UISubmenu(Icons.CHICKEN, UIKeys.WORLD_SECTION_MOBS, this::mobsMenu));
         menu.action(new UISubmenu(Icons.LIGHT, UIKeys.WORLD_SECTION_GAMMA, this::gammaMenu));
+        menu.action(new UISubmenu(Icons.ORBIT, UIKeys.WORLD_SUN_PATH_ROTATION, this::sunPathMenu));
     }
 
     private void timeMenu(ContextMenuManager menu)
@@ -596,6 +601,18 @@ public class UIMenuBar extends UIElement
         this.row(menu, Icons.SUN, UIKeys.WORLD_TIME_NOON, () -> WorldControlHelper.setTimeOfDay(6000L));
         this.row(menu, Icons.MOON, UIKeys.WORLD_TIME_NIGHT, () -> WorldControlHelper.setTimeOfDay(13000L));
         this.row(menu, Icons.MOON, UIKeys.WORLD_TIME_MIDNIGHT, () -> WorldControlHelper.setTimeOfDay(18000L));
+    }
+
+    /** The turn of the sun's path, in steps of an eighth of a turn; the fine value is the world setting of the same name. */
+    private void sunPathMenu(ContextMenuManager menu)
+    {
+        float current = WorldControlHelper.getSunPathRotation();
+
+        for (int degrees : new int[] {0, 45, 90, 135, 180, -45, -90, -135})
+        {
+            this.checkRow(menu, Math.abs(current - degrees) < 0.5F, IKey.constant(degrees + "\u00b0"), () ->
+                WorldControlHelper.setSunPathRotation(degrees));
+        }
     }
 
     private void weatherMenu(ContextMenuManager menu)

@@ -73,24 +73,47 @@ public class Window
 
     public static boolean isCtrlPressed()
     {
-        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
+        /* The Control that AltGr leaves behind is not one: only the right one counts then */
+        if (AltGrControl.isFake() && BBSModClient.getWindows().getInputWindow() == null)
+        {
+            return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_RIGHT_CONTROL);
+        }
 
-        return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL)
-            || (Util.getPlatform() == Util.OS.OSX && (InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SUPER) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SUPER)));
+        boolean mac = Util.getPlatform() == Util.OS.OSX;
+
+        return isModifierPressed(mac ? GLFW.GLFW_KEY_LEFT_SUPER : GLFW.GLFW_KEY_LEFT_CONTROL, mac ? GLFW.GLFW_KEY_RIGHT_SUPER : GLFW.GLFW_KEY_RIGHT_CONTROL);
     }
 
     public static boolean isShiftPressed()
     {
-        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
-
-        return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
+        return isModifierPressed(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT);
     }
 
     public static boolean isAltPressed()
     {
-        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
+        return isModifierPressed(GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT);
+    }
 
-        return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_ALT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_ALT);
+    /** Either key of a modifier, in the window that receives the input: an editor window apart from the game, or the game. */
+    private static boolean isModifierPressed(int left, int right)
+    {
+        DetachedWindow window = BBSModClient.getWindows().getInputWindow();
+
+        if (window != null)
+        {
+            return window.isKeyPressed(left) || window.isKeyPressed(right);
+        }
+
+        long handle = BBSModClient.getWindows().inputHandle();
+
+        if (handle != 0L)
+        {
+            return GLFW.glfwGetKey(handle, left) == GLFW.GLFW_PRESS || GLFW.glfwGetKey(handle, right) == GLFW.GLFW_PRESS;
+        }
+
+        com.mojang.blaze3d.platform.Window game = Minecraft.getInstance().getWindow();
+
+        return InputConstants.isKeyDown(game, left) || InputConstants.isKeyDown(game, right);
     }
 
     public static boolean isKeyPressed(int key)

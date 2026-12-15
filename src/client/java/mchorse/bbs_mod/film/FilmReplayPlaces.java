@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.effects.color.render.ColorReplayView;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -11,6 +12,7 @@ import org.joml.Matrix4d;
 import io.netty.util.collection.IntObjectMap;
 
 import java.util.List;
+import java.util.Map;
 
 /** Supplies the position of the replays of a film, by uid, to the masks that follow one. */
 public final class FilmReplayPlaces implements ColorReplayView.Source
@@ -24,6 +26,60 @@ public final class FilmReplayPlaces implements ColorReplayView.Source
         this.replays = replays;
         this.entities = entities;
         this.transition = transition;
+    }
+
+    /** The places of the film that has this actor entity, or {@code null} when it is the actor of none. */
+    public static FilmReplayPlaces ofActor(int entityId, float transition)
+    {
+        Films films = BBSModClient.getFilms();
+
+        for (Map.Entry<String, Map<String, Integer>> film : films.actors.entrySet())
+        {
+            if (!film.getValue().containsValue(entityId))
+            {
+                continue;
+            }
+
+            BaseFilmController controller = films.getController(film.getKey());
+
+            if (controller == null)
+            {
+                BaseFilmController editor = Films.getActiveEditor();
+
+                controller = editor != null && editor.film.getId().equals(film.getKey()) ? editor : null;
+            }
+
+            if (controller != null)
+            {
+                return new FilmReplayPlaces(controller.film.replays.getList(), controller.getEntities(), transition);
+            }
+        }
+
+        return null;
+    }
+
+    /** The index of the replay with that uid, or -1. */
+    public int indexOf(String uid)
+    {
+        for (int i = 0; i < this.replays.size() && !uid.isEmpty(); i++)
+        {
+            if (uid.equals(this.replays.get(i).uid.get()))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    public Replay replay(int index)
+    {
+        return index >= 0 && index < this.replays.size() ? this.replays.get(index) : null;
+    }
+
+    public IEntity entity(int index)
+    {
+        return index < 0 ? null : this.entities.get(index);
     }
 
     @Override

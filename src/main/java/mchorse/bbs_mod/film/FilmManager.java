@@ -65,7 +65,6 @@ public class FilmManager extends BaseManager<Film>
                     Film film = this.create(id, data);
 
                     CollabFilmBranchBridge.save(id, branch, film);
-                    CollabFilmBranchBridge.setWorking(id, branch, data);
 
                     return true;
                 }

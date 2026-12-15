@@ -6,6 +6,8 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stat;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
@@ -13,7 +15,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.scores.PlayerTeam;
 
 import com.mojang.authlib.GameProfile;
@@ -33,7 +37,10 @@ public class SuperFakePlayer extends ServerPlayer
     private static final Map<SuperFakePlayer.FakePlayerKey, SuperFakePlayer> FAKE_PLAYER_MAP = new MapMaker().weakValues().makeMap();
 
     private LivingEntity replayActor;
+    private Map<String, LivingEntity> filmActors = Map.of();
     private final RecordedActionSession recordedSession = new RecordedActionSession();
+    /** The chest that an interaction of the replay opened, which stays open until a clip or the end of the film closes it. */
+    private BlockPos replayChest;
 
     public RecordedActionSession getRecordedSession()
     {
@@ -58,6 +65,17 @@ public class SuperFakePlayer extends ServerPlayer
         super(world.getServer(), world, profile, ClientInformation.createDefault());
 
         this.connection = new SuperFakePlayerNetworkHandler(this);
+    }
+
+    /** The entities that the film plays, by the id of their replay (the live map of the action player). */
+    public Map<String, LivingEntity> getFilmActors()
+    {
+        return this.filmActors;
+    }
+
+    public void setFilmActors(Map<String, LivingEntity> actors)
+    {
+        this.filmActors = actors;
     }
 
     public LivingEntity getReplayActor()
@@ -120,6 +138,40 @@ public class SuperFakePlayer extends ServerPlayer
     public boolean startRiding(Entity entity, boolean force, boolean shouldCancelInteract)
     {
         return this.replayActor != null && this.replayActor.startRiding(entity, force, true);
+    }
+
+    /** Opens the chest with its lid and its sound, since the fake player has no screen that would do it. */
+    public void openReplayChest(BlockPos pos)
+    {
+        this.closeReplayChest();
+
+        BlockState state = this.level().getBlockState(pos);
+
+        if (state.getBlock() instanceof ChestBlock)
+        {
+            this.level().blockEvent(pos, state.getBlock(), 1, 1);
+            this.level().playSound(null, pos, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.5F, this.level().getRandom().nextFloat() * 0.1F + 0.9F);
+            this.replayChest = pos.immutable();
+        }
+    }
+
+    public void closeReplayChest()
+    {
+        if (this.replayChest == null)
+        {
+            return;
+        }
+
+        BlockPos pos = this.replayChest;
+        BlockState state = this.level().getBlockState(pos);
+
+        this.replayChest = null;
+
+        if (state.getBlock() instanceof ChestBlock)
+        {
+            this.level().blockEvent(pos, state.getBlock(), 1, 0);
+            this.level().playSound(null, pos, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.5F, this.level().getRandom().nextFloat() * 0.1F + 0.9F);
+        }
     }
 
     @Override

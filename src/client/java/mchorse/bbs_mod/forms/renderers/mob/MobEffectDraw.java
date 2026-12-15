@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
@@ -171,7 +170,10 @@ public final class MobEffectDraw
         try (MobCapture ignored = capture.open())
         {
             Runnable record = () -> this.withEntityState(draw, () ->
-                EntityPreviewRenderHelper.renderEntityTo(this.host.entity(), draw.stack(), draw.delta(), draw.light(), MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture(), draw.only())));
+                MobDispatch.draw(
+                    this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
+                    MobDefaultTextureResolver.filterProvider(capture.provider(), draw.texture(), draw.only()), draw.light()
+                ));
 
             if (draw.limbs() == null)
             {
@@ -460,6 +462,7 @@ public final class MobEffectDraw
         LivingEntity mob = entity instanceof LivingEntity living ? living : null;
         FormRenderingContext picking = draw.picking();
         Runnable restoreState = null;
+        Runnable restoreClock = null;
 
         draw.stack().pushPose();
 
@@ -486,6 +489,12 @@ public final class MobEffectDraw
                 };
             }
 
+            /* A copy replays the clock its state was baked with; a live mob takes the one of its replay now */
+            if (mob != null && draw.baked() == null && draw.target() != null)
+            {
+                restoreClock = MobAnimationClock.enter(mob, draw.target(), mob.tickCount - draw.target().getAge(), draw.delta());
+            }
+
             if (draw.dragon())
             {
                 draw.stack().mulPose(Axis.YP.rotation(MathUtils.PI));
@@ -510,6 +519,8 @@ public final class MobEffectDraw
             if (entity instanceof PlayerAnimationEntity player)
             {
                 player.prepare(draw.target());
+                /* The progress of the draw may run on the clock of a replay or of a copy, which does not give the partial tick */
+                player.setTransition(draw.delta());
             }
 
             try (MobAnimationRenderScope animation = new MobAnimationRenderScope(entity, draw.values(), draw.delta()))
@@ -530,6 +541,11 @@ public final class MobEffectDraw
         {
             draw.stack().popPose();
 
+            if (restoreClock != null)
+            {
+                restoreClock.run();
+            }
+
             if (restoreState != null)
             {
                 restoreState.run();
@@ -546,7 +562,10 @@ public final class MobEffectDraw
             return;
         }
 
-        EntityPreviewRenderHelper.renderEntityTo(this.host.entity(), draw.stack(), draw.delta(), light, MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()));
+        MobDispatch.draw(
+            this.host.entity(), MobVisualStateApplier.deathDelta(draw.values().visual(), draw.delta()), draw.stack(),
+            MobDefaultTextureResolver.filterProvider(consumers, draw.texture(), draw.only()), light
+        );
     }
 
     private boolean isPlain(MobDrawSpec draw)

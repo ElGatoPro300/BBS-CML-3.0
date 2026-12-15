@@ -1,12 +1,15 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
 import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.ui.film.views.SecondarySceneRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.CloudStatus;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -29,12 +32,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import org.joml.Matrix4fc;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.framegraph.FramePass;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.resource.ResourceHandle;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuSampler;
@@ -42,6 +47,24 @@ import com.mojang.blaze3d.textures.GpuSampler;
 @Mixin(LevelRenderer.class)
 public class WorldRendererMixin
 {
+    @Inject(method = "render", at = @At("HEAD"))
+    private void bbs$beginDynamicLights(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean renderBlockOutline, CameraRenderState cameraState, Matrix4fc modelViewMatrix, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, CallbackInfo ci)
+    {
+        if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
+        {
+            BBSDynamicLights.beginFrame();
+        }
+    }
+
+    @Inject(method = "render", at = @At("TAIL"))
+    private void bbs$endDynamicLights(GraphicsResourceAllocator allocator, DeltaTracker deltaTracker, boolean renderBlockOutline, CameraRenderState cameraState, Matrix4fc modelViewMatrix, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, CallbackInfo ci)
+    {
+        if (!SecondarySceneRenderer.get().isRendering() && !BBSRendering.isIrisShadowPass())
+        {
+            BBSDynamicLights.endFrame(Minecraft.getInstance(), deltaTracker.getGameTimeDeltaPartialTick(false));
+        }
+    }
+
     @Shadow
     @Final
     private RenderTarget entityOutlineTarget;

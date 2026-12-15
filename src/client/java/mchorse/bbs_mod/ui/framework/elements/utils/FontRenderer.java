@@ -1,5 +1,9 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
+import mchorse.bbs_mod.text.RtlAwtTextRenderer;
+import mchorse.bbs_mod.text.RtlFontManager;
+import mchorse.bbs_mod.text.RtlTextEngine;
+
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -87,16 +91,46 @@ public class FontRenderer
 
     public int getWidth(String string)
     {
+        if (RtlTextEngine.isActive())
+        {
+            RtlFontManager.ensureLoaded();
+
+            if (RtlAwtTextRenderer.isReady())
+            {
+                return RtlAwtTextRenderer.getWidth(string);
+            }
+        }
+
         return this.renderer.width(string);
     }
 
     public int getHeight()
     {
+        if (RtlTextEngine.isActive())
+        {
+            RtlFontManager.ensureLoaded();
+
+            if (RtlAwtTextRenderer.isReady())
+            {
+                return RtlAwtTextRenderer.getHeight();
+            }
+        }
+
         return this.renderer.lineHeight - 2;
     }
 
     public List<String> wrap(String string, int width)
     {
+        if (RtlTextEngine.isActive())
+        {
+            RtlFontManager.ensureLoaded();
+
+            if (RtlAwtTextRenderer.isReady())
+            {
+                return RtlAwtTextRenderer.wrap(string, width);
+            }
+        }
+
         return wrap(this.renderer, string, width);
     }
 
@@ -110,6 +144,16 @@ public class FontRenderer
         if (str.isEmpty())
         {
             return str;
+        }
+
+        if (RtlTextEngine.isActive())
+        {
+            RtlFontManager.ensureLoaded();
+
+            if (RtlAwtTextRenderer.isReady())
+            {
+                return this.limitRtl(str, suffix, width);
+            }
         }
 
         int w = this.renderer.width(str);
@@ -129,6 +173,30 @@ public class FontRenderer
         }
 
         /* The characters up to i stay (their width is the one left in w), so the cut is right after i */
+        str = str.substring(0, i + 1);
+
+        return str.isEmpty() ? str : str + suffix;
+    }
+
+    /** The same cut as {@link #limitToWidth(String, String, int)}, measured with the right-to-left renderer. */
+    private String limitRtl(String str, String suffix, int width)
+    {
+        int w = RtlAwtTextRenderer.getWidth(str);
+
+        if (w < width)
+        {
+            return str;
+        }
+
+        int sw = RtlAwtTextRenderer.getWidth(suffix);
+        int i = str.length() - 1;
+
+        while (w + sw >= width && i > 0)
+        {
+            w -= RtlAwtTextRenderer.getWidth(String.valueOf(str.charAt(i)));
+            i -= 1;
+        }
+
         str = str.substring(0, i + 1);
 
         return str.isEmpty() ? str : str + suffix;

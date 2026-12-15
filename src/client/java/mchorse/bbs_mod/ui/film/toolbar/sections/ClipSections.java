@@ -116,7 +116,7 @@ public final class ClipSections
         }
         else
         {
-            groups.put(UIKeys.ACTION_TIMELINE_CLIPS_TABS_BLOCKS, List.of("place_block", "interact_block", "break_block"));
+            groups.put(UIKeys.ACTION_TIMELINE_CLIPS_TABS_BLOCKS, List.of("place_block", "interact_block", "break_block", "close_container"));
             groups.put(UIKeys.ACTION_TIMELINE_CLIPS_TABS_ITEMS, List.of("use_item", "use_block_item", "drop_item", "pickup_item", "inventory", "world_item"));
             groups.put(UIKeys.ACTION_TIMELINE_CLIPS_TABS_COMBAT, List.of("attack", "damage", "swipe", "projectile"));
         }

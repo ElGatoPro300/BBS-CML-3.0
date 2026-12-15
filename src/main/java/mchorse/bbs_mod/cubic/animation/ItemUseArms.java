@@ -55,7 +55,7 @@ public final class ItemUseArms
 
         ItemStack main = target.getEquipmentStack(EquipmentSlot.MAINHAND);
         ItemStack offhand = target.getEquipmentStack(EquipmentSlot.OFFHAND);
-        float age = target.getAge() + transition;
+        float age = target.getAnimationAge(transition);
 
         if (state.has(PlayerAnimationState.USING_ITEM))
         {

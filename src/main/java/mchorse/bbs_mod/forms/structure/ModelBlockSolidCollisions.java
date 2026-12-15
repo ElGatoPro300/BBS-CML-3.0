@@ -102,6 +102,19 @@ public final class ModelBlockSolidCollisions
         return false;
     }
 
+    /** Whether the baked solid voxels of the structure are ready, so the block can leave the collision to them. */
+    public static boolean hasSolidCollisionGeometry(ModelBlockEntity entity)
+    {
+        if (entity == null || !(entity.getProperties().getForm() instanceof StructureForm structure) || !structure.solidHitbox.get())
+        {
+            return false;
+        }
+
+        StructureCollisionData data = StructureCollisionData.get(structure.structure.get());
+
+        return data != null && !data.localBoxes.isEmpty();
+    }
+
     public static void appendShapes(Entity entity, AABB swept, Level world, List<VoxelShape> collisions)
     {
         if (entity == null || world == null || collisions == null)

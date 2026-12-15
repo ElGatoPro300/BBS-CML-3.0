@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.framework;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -125,6 +126,7 @@ public class UIScreen extends Screen implements IFileDropListener
         super.removed();
 
         this.menu.onClose(null);
+        DiscordPresenceManager.INSTANCE.onBbsUiClosed();
 
         if (this.menu.canHideHUD() && this.minecraft.gui.hud.isHidden())
         {
@@ -140,6 +142,7 @@ public class UIScreen extends Screen implements IFileDropListener
         super.added();
 
         this.menu.onOpen(null);
+        DiscordPresenceManager.INSTANCE.onBbsUiOpened(this.menu);
 
         if (this.menu.canHideHUD() && !this.minecraft.gui.hud.isHidden())
         {
@@ -236,6 +239,8 @@ public class UIScreen extends Screen implements IFileDropListener
         {
             return;
         }
+
+        BBSModClient.getTextures().getModelPreviews().beginFrame();
 
         this.context.batcher.setContext(context);
         this.menu.context.setTransition(this.pendingTransition);

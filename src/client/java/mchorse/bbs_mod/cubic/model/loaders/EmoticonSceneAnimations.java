@@ -16,7 +16,7 @@ final class EmoticonSceneAnimations
     private final BOBJModelLoader actions = new BOBJModelLoader();
     private BOBJArmature source;
 
-    void inject(ModelManager manager, String id, Animations animations, BOBJArmature target)
+    synchronized void inject(ModelManager manager, String id, Animations animations, BOBJArmature target)
     {
         if (!id.startsWith("emoticons/")) return;
         Link source = Link.assets("models/emoticons/steve/default.bobj");

@@ -56,7 +56,7 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
         this.string.setText(path);
     }
 
-    /** Shows the tree of the form of the replay the Array points to at this key (the key of the replay track, or the stored one). */
+    /** Shows the tree of the form of the replay an Array or a rope points to at this key (the key of the replay track, or the stored one). */
     private void showMember()
     {
         UIFilmPanel panel = ReplayChoice.panelOf(this.selector.getContext());
@@ -68,13 +68,14 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
             String id = channel.getId();
             String[] segments = id.split("/");
             String stored = "";
+            String replayParam = id.endsWith("/destination_member") ? "destination_replay" : "object_replay";
 
             if (carrier != null && carrier.form.get() != null && segments.length > 1)
             {
                 for (Modifier modifier : ModifierEvaluationOrder.merge(carrier.form.get().modifiers, carrier.contextModifiers))
                 {
-                    /* The stored replay of the modifier that owns the track (an Array), read by the id of its parameter */
-                    if (modifier.instanceId.get().equals(segments[1]) && modifier.get("object_replay") instanceof ValueString value)
+                    /* The stored replay of the modifier that owns the track, read by the id of its parameter */
+                    if (modifier.instanceId.get().equals(segments[1]) && modifier.get(replayParam) instanceof ValueString value)
                     {
                         stored = value.get();
                     }
@@ -83,7 +84,7 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
 
             String uid = channel.getParent() instanceof ModifierKeyframeMaps maps
                 ? ModifierKeyframeResolver.resolveString(
-                    ModifierKeyframeContext.FILM_REPLAY, maps, id.substring(0, id.lastIndexOf('/')) + "/object_replay", this.keyframe.getTick(), stored
+                    ModifierKeyframeContext.FILM_REPLAY, maps, id.substring(0, id.lastIndexOf('/')) + "/" + replayParam, this.keyframe.getTick(), stored
                 )
                 : stored;
             Replay target = ReplayChoice.find(panel.getData(), uid);
@@ -116,7 +117,7 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
 
         /* The track of the replay an Array takes as its offset object holds a uid too: the same picker as the panel, so a uid cannot be mistyped.
          * The editor is not in the tree yet while this is built, so the film is found the first time the picker is drawn. */
-        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && channel.getId().endsWith("/object_replay"))
+        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && (channel.getId().endsWith("/object_replay") || channel.getId().endsWith("/destination_replay")))
         {
             this.picker = new UIReplayPicker(this::chooseReplay, this.scroll::resize)
             {
@@ -142,7 +143,7 @@ public class UIStringKeyframeFactory extends UIKeyframeFactory<String>
 
         /* The track of the limb an Array takes as its offset object: the tree of forms and bones of the replay it points to, as in the panel,
          * and under it the path as text, which keeps telling which limb was chosen when the form it belongs to is not the one shown */
-        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && channel.getId().endsWith("/object_member"))
+        if (keyframe.getParent() instanceof KeyframeChannel<?> channel && (channel.getId().endsWith("/object_member") || channel.getId().endsWith("/destination_member")))
         {
             this.selector = new UIMemberSelector(UIKeys.FORMS_EDITORS_MODIFIERS_ARRAY_OBJECT_MEMBER, this::chooseMember)
             {

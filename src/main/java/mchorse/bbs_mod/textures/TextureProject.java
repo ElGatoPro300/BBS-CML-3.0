@@ -102,7 +102,7 @@ public final class TextureProject extends ValueGroup
                 {
                     int a = (color >>> shift) & 255;
                     int b = (result >>> shift) & 255;
-                    mixed |= (mode == 1 ? a * b / 255 : 255 - (255 - a) * (255 - b) / 255) << shift;
+                    mixed |= PixelOperations.blendChannel(mode, a, b) << shift;
                 }
 
                 color = (result >>> 24) == 0 ? color : mixed;

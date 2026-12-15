@@ -67,7 +67,7 @@ public class OpenAssetActions
     {
         DataPath path = this.getManageable();
 
-        if (path == null)
+        if (path == null || !this.host.source().canChange(path))
         {
             return;
         }
@@ -97,7 +97,7 @@ public class OpenAssetActions
     {
         DataPath path = this.getManageable();
 
-        if (path == null || path.folder)
+        if (path == null || path.folder || !this.host.source().canDuplicate())
         {
             return;
         }
@@ -147,7 +147,7 @@ public class OpenAssetActions
     {
         List<DataPath> selected = this.host.getSelected();
 
-        if (selected.isEmpty())
+        if (selected.isEmpty() || !selected.stream().allMatch(this.host.source()::canChange))
         {
             return;
         }

@@ -4,15 +4,25 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.entity.EntitySpawnRequests;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +30,9 @@ import java.util.UUID;
 
 public class DamageControl
 {
+    /** The distance at which a lead breaks in this version of the game. */
+    private static final double MAX_LEASH_LENGTH = 12D;
+
     private List<BlockCapture> blocks = new ArrayList<>();
     private List<Entity> entities = new ArrayList<>();
     private final Map<UUID, CompoundTag> pickedItems = new HashMap<>();
@@ -105,6 +118,12 @@ public class DamageControl
 
             if (!entity.isRemoved())
             {
+                /* A knot made in the meantime goes without its mobs dropping their leads */
+                if (entity instanceof LeashFenceKnotEntity knot)
+                {
+                    this.untie(knot);
+                }
+
                 entity.remove(Entity.RemovalReason.DISCARDED);
             }
         }
@@ -136,17 +155,28 @@ public class DamageControl
 
     private void restoreChangedEntities()
     {
-        for (Map.Entry<UUID, CompoundTag> entry : this.changedEntities.entrySet())
+        /* Players last: whether a lead can be tied again depends on where its holder is now */
+        List<Map.Entry<UUID, CompoundTag>> entries = new ArrayList<>(this.changedEntities.entrySet());
+
+        entries.sort(Comparator.comparing((entry) -> entry.getValue().getStringOr("id", "").equals("minecraft:player")));
+
+        for (Map.Entry<UUID, CompoundTag> entry : entries)
         {
             Entity existing = this.world.getEntity(entry.getKey());
 
             if (existing != null && !existing.isRemoved())
             {
-                ActionEntityData.restore(existing, entry.getValue());
+                if (existing instanceof Leashable leashable)
+                {
+                    leashable.removeLeash();
+                    leashable.setLeashData(null);
+                }
+
+                ActionEntityData.restore(existing, this.withReachableLead(entry.getValue()));
             }
             else if (!entry.getValue().getStringOr("id", "").equals("minecraft:player"))
             {
-                Entity restored = EntityType.loadEntityRecursive(entry.getValue(), this.world, EntitySpawnRequests.LOAD, entity -> entity);
+                Entity restored = EntityType.loadEntityRecursive(this.withReachableLead(entry.getValue()), this.world, EntitySpawnRequests.LOAD, entity -> entity);
 
                 if (restored != null)
                 {
@@ -156,6 +186,55 @@ public class DamageControl
         }
 
         this.changedEntities.clear();
+    }
+
+    private void untie(LeashFenceKnotEntity knot)
+    {
+        AABB around = knot.getBoundingBox().inflate(MAX_LEASH_LENGTH + 2D);
+
+        for (Mob mob : this.world.getEntitiesOfClass(Mob.class, around, (mob) -> mob.getLeashHolder() == knot))
+        {
+            mob.removeLeash();
+        }
+    }
+
+    /**
+     * The data without its lead when the one who held it is gone or too far to hold it: the game would tie it again
+     * and drop it on the ground. A lead tied to a fence is a place, and stays.
+     */
+    private CompoundTag withReachableLead(CompoundTag data)
+    {
+        Tag leash = data.get("leash");
+        UUID id = null;
+
+        if (leash instanceof IntArrayTag array && array.getAsIntArray().length == 4)
+        {
+            id = UUIDUtil.uuidFromIntArray(array.getAsIntArray());
+        }
+        else if (leash instanceof CompoundTag compound)
+        {
+            id = compound.getIntArray("UUID").filter((ints) -> ints.length == 4).map(UUIDUtil::uuidFromIntArray).orElse(null);
+        }
+
+        /* Tied to a fence, or without a lead */
+        if (id == null)
+        {
+            return data;
+        }
+
+        Entity holder = this.world.getEntity(id);
+        ListTag pos = data.getListOrEmpty("Pos");
+
+        if (holder != null && holder.position().distanceTo(new Vec3(pos.getDoubleOr(0, 0D), pos.getDoubleOr(1, 0D), pos.getDoubleOr(2, 0D))) <= MAX_LEASH_LENGTH)
+        {
+            return data;
+        }
+
+        CompoundTag copy = data.copy();
+
+        copy.remove("leash");
+
+        return copy;
     }
 
     public void pickedUpItem(ItemEntity item)

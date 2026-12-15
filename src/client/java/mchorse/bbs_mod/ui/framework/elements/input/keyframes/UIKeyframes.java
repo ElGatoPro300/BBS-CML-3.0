@@ -4,9 +4,11 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.math.Operation;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.toolbar.modes.TimelineInteractionController;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -100,6 +102,8 @@ public class UIKeyframes extends UIElement
     private final KeyframeActions actions;
     private final TimelineInteractionController interactions = new TimelineInteractionController();
     private UIDraggable labelResizer;
+    /** What the button of presets of the context menu says it opens. */
+    private IKey presetsLabel = UIKeys.GENERAL_PRESETS;
 
     public static Map<String, PastedKeyframes> parseKeyframes(MapType data)
     {
@@ -142,6 +146,19 @@ public class UIKeyframes extends UIElement
 
         this.actions = new KeyframeActions(this, this.operations, this.copyPasteController);
         new KeyframesContextAndKeys(this, this.operations, this.copyPasteController, this.actions).register();
+    }
+
+    public IKey getPresetsLabel()
+    {
+        return this.presetsLabel;
+    }
+
+    /** A timeline whose menu has presets of its own names the ones of keyframes so that they are not taken for those. */
+    public UIKeyframes presetsLabel(IKey label)
+    {
+        this.presetsLabel = label;
+
+        return this;
     }
 
     /** The mode the timeline is in, if any. */

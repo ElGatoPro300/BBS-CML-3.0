@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
+import mchorse.bbs_mod.cubic.model.ModelFolders;
 import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.ContentType;
@@ -90,8 +91,31 @@ public class OpenAssetRepositorySource implements OpenAssetSource
     }
 
     @Override
+    public boolean canChange(DataPath path)
+    {
+        return this.type.canModify() && (this.type != ContentType.MODELS || ModelFolders.canChange(path.toString(), path.folder));
+    }
+
+    @Override
+    public boolean canDuplicate()
+    {
+        return this.type.canDuplicate();
+    }
+
+    @Override
     public void move(DataPath path, String to, Runnable done)
     {
+        /* A model that moves takes the editor that has it open along, which only the home knows how to do */
+        if (this.type == ContentType.MODELS && this.host.home() != null)
+        {
+            if (this.canChange(path))
+            {
+                this.rename(path, to, done);
+            }
+
+            return;
+        }
+
         IRepository<?> repository = this.type.getRepository();
 
         if (path.folder)

@@ -37,6 +37,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
@@ -71,6 +72,7 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
     private final UIElement rightPane;
     private final UITextbox saveName;
     private final UIIcon saveButton;
+    private final PoseCategoryBar categoryBar;
     private final UISearchList<String> searchList;
     private final PosePresetList presetList;
     private final UILabel emptyLabel;
@@ -78,6 +80,7 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
     private final UIIcon resetCamera;
     private final UILabel selectedNameLabel;
     private final UILabel infoLabel;
+    private final UIIcon categoryButton;
     private final UIIcon favoriteButton;
     private final UIButton applyButton;
     private final UIButton applySelectedButton;
@@ -157,7 +160,22 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
         this.saveButton.relative(saveRow).x(1F, -20).y(0).wh(20, CONTROL_HEIGHT);
         saveRow.add(this.saveName, this.saveButton);
 
-        this.presetList = new PosePresetList(this::onSelectEntry, this::toggleFavorite, this::getBoneCount, this.group);
+        this.categoryBar = new PoseCategoryBar(
+            true,
+            this::selectCategory,
+            this::promptCreateCategory,
+            this::promptRenameCategory,
+            this::promptDeleteCategory
+        );
+        this.categoryBar.relative(this.leftPane).xy(0, CONTROL_HEIGHT + 4).w(1F).h(PoseCategoryBar.BAR_HEIGHT);
+
+        this.presetList = new PosePresetList(
+            this::onSelectEntry,
+            this::toggleFavorite,
+            this::getBoneCount,
+            this::getVisibleCategoryBadge,
+            this.group
+        );
         this.presetList.background();
         this.presetList.context((menu) ->
         {
@@ -181,20 +199,23 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
                 );
             }
 
+            menu.action(Icons.FOLDER, UIKeys.OVERLAYS_POSES_CATEGORY_ASSIGN, () -> this.openAssignCategory(target));
             menu.action(Icons.SAVED, UIKeys.OVERLAYS_POSES_OVERWRITE, () -> this.promptOverwrite(target));
             menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, () -> this.promptRename(target));
             menu.action(Icons.COPY, UIKeys.POSE_CONTEXT_COPY, () -> this.copyPreset(target));
             menu.action(Icons.TRASH, UIKeys.GENERAL_REMOVE, Colors.NEGATIVE, () -> this.promptDelete(target));
         });
 
+        int listTop = CONTROL_HEIGHT + PoseCategoryBar.BAR_HEIGHT + 8;
+
         this.searchList = new UISearchList<>(this.presetList);
         this.searchList.label(UIKeys.GENERAL_SEARCH);
-        this.searchList.relative(this.leftPane).xy(0, CONTROL_HEIGHT + 4).w(1F).h(1F, -(CONTROL_HEIGHT + 4));
+        this.searchList.relative(this.leftPane).xy(0, listTop).w(1F).h(1F, -listTop);
 
         this.emptyLabel = UI.label(IKey.EMPTY).labelAnchor(0.5F, 0.5F).color(Colors.LIGHTEST_GRAY);
         this.emptyLabel.relative(this.searchList.list).xy(6, 0).w(1F, -12).h(1F);
 
-        this.leftPane.add(saveRow, this.searchList, this.emptyLabel);
+        this.leftPane.add(saveRow, this.categoryBar, this.searchList, this.emptyLabel);
 
         this.preview = new UIPosePreview();
         this.preview.setTemplateForm(previewForm);
@@ -209,10 +230,14 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
         footer.relative(this.rightPane).x(0).y(1F, -RIGHT_FOOTER_HEIGHT).w(1F).h(RIGHT_FOOTER_HEIGHT);
 
         this.selectedNameLabel = UI.label(IKey.EMPTY).color(Colors.WHITE);
-        this.selectedNameLabel.relative(footer).xy(4, 2).w(1F, -28).h(14);
+        this.selectedNameLabel.relative(footer).xy(4, 2).w(1F, -52).h(14);
 
         this.infoLabel = UI.label(IKey.EMPTY).color(Colors.LIGHTEST_GRAY);
-        this.infoLabel.relative(footer).xy(4, 18).w(1F, -28).h(14);
+        this.infoLabel.relative(footer).xy(4, 18).w(1F, -52).h(14);
+
+        this.categoryButton = new UIIcon(Icons.FOLDER, (b) -> this.openAssignCategory(this.selectedName));
+        this.categoryButton.tooltip(UIKeys.OVERLAYS_POSES_CATEGORY_ASSIGN, Direction.LEFT);
+        this.categoryButton.relative(footer).x(1F, -44).y(6).wh(20, 20);
 
         this.favoriteButton = new UIIcon(Icons.FAVORITE, (b) -> this.toggleFavorite(this.selectedName));
         this.favoriteButton.relative(footer).x(1F, -22).y(6).wh(20, 20);
@@ -234,7 +259,7 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
 
         manageRow.relative(footer).xy(0, 62).w(1F).h(CONTROL_HEIGHT);
 
-        footer.add(this.selectedNameLabel, this.infoLabel, this.favoriteButton, applyRow, manageRow);
+        footer.add(this.selectedNameLabel, this.infoLabel, this.categoryButton, this.favoriteButton, applyRow, manageRow);
         this.rightPane.add(this.preview, this.resetCamera, footer);
 
         this.content.add(this.tabs, this.leftPane, this.rightPane);
@@ -349,12 +374,32 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
         this.populateList();
     }
 
+    private void selectCategory(String filter)
+    {
+        this.categoryBar.setActiveFilter(filter);
+        this.populateList();
+    }
+
     private void populateList()
     {
         List<String> allKeys = new ArrayList<>(this.data.keys());
-        List<String> items = this.activeTab == Tab.FAVORITES
+        List<String> tabKeys = this.activeTab == Tab.FAVORITES
             ? PosePresetUtils.filterFavorites(BBSSettings.favoritePoses, this.group, allKeys)
             : allKeys;
+        List<String> categories = PosePresetUtils.collectCategories(this.data, BBSSettings.poseCategories, this.group);
+        String activeFilter = this.categoryBar.getActiveFilter();
+
+        if (!PosePresetUtils.FILTER_ALL.equals(activeFilter)
+            && !PosePresetUtils.FILTER_UNCATEGORIZED.equals(activeFilter)
+            && !categories.contains(activeFilter))
+        {
+            activeFilter = PosePresetUtils.FILTER_ALL;
+            this.categoryBar.setActiveFilter(activeFilter);
+        }
+
+        this.categoryBar.rebuild(categories, (cat) -> PosePresetUtils.countInCategory(this.data, tabKeys, cat));
+
+        List<String> items = PosePresetUtils.filterByCategory(this.data, tabKeys, activeFilter);
 
         this.presetList.clear();
         this.presetList.add(items);
@@ -379,9 +424,9 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
         }
 
         this.emptyLabel.setVisible(items.isEmpty());
-        this.emptyLabel.label = this.activeTab == Tab.FAVORITES
-            ? UIKeys.OVERLAYS_POSES_EMPTY_FAVORITES
-            : UIKeys.OVERLAYS_POSES_EMPTY_ALL;
+        this.emptyLabel.label = !PosePresetUtils.FILTER_ALL.equals(activeFilter)
+            ? UIKeys.OVERLAYS_POSES_EMPTY_CATEGORY
+            : (this.activeTab == Tab.FAVORITES ? UIKeys.OVERLAYS_POSES_EMPTY_FAVORITES : UIKeys.OVERLAYS_POSES_EMPTY_ALL);
     }
 
     private void reloadPoses()
@@ -458,11 +503,132 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
             return;
         }
 
-        PoseManager.INSTANCE.saveData(this.group, name, this.currentPoseSupplier.get());
+        String category = this.data.has(name)
+            ? PosePresetUtils.getCategory(this.data.getMap(name))
+            : this.getActiveCustomCategory();
+        MapType poseData = PosePresetUtils.withCategory(this.currentPoseSupplier.get(), category);
+
+        PoseManager.INSTANCE.saveData(this.group, name, poseData);
         this.data = PoseManager.INSTANCE.getData(this.group);
         this.selectedName = name;
         this.populateList();
         this.updateSelectionDetails();
+    }
+
+    private String getActiveCustomCategory()
+    {
+        String filter = this.categoryBar.getActiveFilter();
+
+        if (PosePresetUtils.FILTER_ALL.equals(filter) || PosePresetUtils.FILTER_UNCATEGORIZED.equals(filter))
+        {
+            return "";
+        }
+
+        return filter;
+    }
+
+    private void promptCreateCategory()
+    {
+        PoseCategoryBar.promptCreateCategory(this.getContext(), (category) ->
+        {
+            PosePresetUtils.addStoredCategory(BBSSettings.poseCategories, this.group, category);
+            this.categoryBar.setActiveFilter(category);
+            this.populateList();
+        });
+    }
+
+    private void promptRenameCategory(String oldCategory)
+    {
+        PoseCategoryBar.promptRenameCategory(this.getContext(), oldCategory, (newCategory) ->
+        {
+            if (PosePresetUtils.replaceCategoryInGroup(this.data, oldCategory, newCategory) > 0)
+            {
+                PoseManager.INSTANCE.flushData(this.group);
+            }
+
+            PosePresetUtils.renameStoredCategory(BBSSettings.poseCategories, this.group, oldCategory, newCategory);
+
+            if (oldCategory.equals(this.categoryBar.getActiveFilter()))
+            {
+                this.categoryBar.setActiveFilter(newCategory);
+            }
+
+            this.populateList();
+            this.updateSelectionDetails();
+        });
+    }
+
+    private void promptDeleteCategory(String category)
+    {
+        int affected = PosePresetUtils.countInCategory(this.data, this.data.keys(), category);
+
+        PoseCategoryBar.promptDeleteCategory(this.getContext(), category, affected, () ->
+        {
+            if (PosePresetUtils.replaceCategoryInGroup(this.data, category, "") > 0)
+            {
+                PoseManager.INSTANCE.flushData(this.group);
+            }
+
+            PosePresetUtils.removeStoredCategory(BBSSettings.poseCategories, this.group, category);
+
+            if (category.equals(this.categoryBar.getActiveFilter()))
+            {
+                this.categoryBar.setActiveFilter(PosePresetUtils.FILTER_ALL);
+            }
+
+            this.populateList();
+            this.updateSelectionDetails();
+        });
+    }
+
+    private void openAssignCategory(String presetName)
+    {
+        if (presetName == null || presetName.isEmpty() || !this.data.has(presetName))
+        {
+            return;
+        }
+
+        List<String> categories = PosePresetUtils.collectCategories(this.data, BBSSettings.poseCategories, this.group);
+        String current = PosePresetUtils.getCategory(this.data.getMap(presetName));
+
+        PoseCategoryBar.openAssignCategoryMenu(
+            this.getContext(),
+            categories,
+            current,
+            (category) -> this.assignPoseCategory(presetName, category),
+            () -> PoseCategoryBar.promptCreateCategory(this.getContext(), (category) ->
+            {
+                PosePresetUtils.addStoredCategory(BBSSettings.poseCategories, this.group, category);
+                this.assignPoseCategory(presetName, category);
+            })
+        );
+    }
+
+    private void assignPoseCategory(String presetName, String category)
+    {
+        if (presetName == null || presetName.isEmpty() || !this.data.has(presetName))
+        {
+            return;
+        }
+
+        MapType updated = PosePresetUtils.withCategory(this.data.getMap(presetName), category);
+
+        PoseManager.INSTANCE.saveData(this.group, presetName, updated);
+        this.data = PoseManager.INSTANCE.getData(this.group);
+        this.populateList();
+        this.updateSelectionDetails();
+    }
+
+    private String getVisibleCategoryBadge(String presetName)
+    {
+        if (!PosePresetUtils.FILTER_ALL.equals(this.categoryBar.getActiveFilter())
+            || presetName == null
+            || !this.data.has(presetName))
+        {
+            return "";
+        }
+
+        return PosePresetUtils.getCategory(this.data.getMap(presetName));
     }
 
     private void applyPreset(String name, boolean selectedOnly)
@@ -645,10 +811,14 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
         {
             MapType poseData = this.data.getMap(this.selectedName);
             int boneCount = PosePresetUtils.countModifiedBones(poseData);
+            String category = PosePresetUtils.getCategory(poseData);
 
             this.preview.setPoseData(poseData);
             this.selectedNameLabel.label = IKey.constant(this.selectedName);
-            this.infoLabel.label = UIKeys.OVERLAYS_POSES_INFO.format(boneCount);
+            this.infoLabel.label = category.isEmpty()
+                ? UIKeys.OVERLAYS_POSES_INFO.format(boneCount)
+                : IKey.constant(UIKeys.OVERLAYS_POSES_INFO.format(boneCount).get() + " · " + category);
+            this.categoryButton.iconColor(category.isEmpty() ? Colors.WHITE : (Colors.A100 | PosePresetUtils.colorForCategory(category)));
         }
         else
         {
@@ -658,7 +828,10 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
             this.preview.setPoseData(currentData);
             this.selectedNameLabel.label = UIKeys.OVERLAYS_POSES_PREVIEW_CURRENT;
             this.infoLabel.label = UIKeys.OVERLAYS_POSES_INFO.format(boneCount);
+            this.categoryButton.iconColor(Colors.GRAY);
         }
+
+        this.categoryButton.setEnabled(hasSelection);
 
         this.applyButton.setEnabled(hasSelection);
         this.applySelectedButton.label = UIKeys.OVERLAYS_POSES_APPLY_SELECTED.format(selectedBones.size());
@@ -698,12 +871,14 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
     {
         private final Consumer<String> onToggleFavorite;
         private final ToIntFunction<String> boneCountProvider;
+        private final Function<String, String> categoryProvider;
         private final String group;
 
         private PosePresetList(
             Consumer<List<String>> callback,
             Consumer<String> onToggleFavorite,
             ToIntFunction<String> boneCountProvider,
+            Function<String, String> categoryProvider,
             String group
         )
         {
@@ -711,6 +886,7 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
 
             this.onToggleFavorite = onToggleFavorite;
             this.boneCountProvider = boneCountProvider;
+            this.categoryProvider = categoryProvider;
             this.group = group;
             this.scroll.scrollSpeed *= 2;
         }
@@ -739,13 +915,31 @@ public class UIPosePresetsOverlayPanel extends UIOverlayPanel
             int scrollbar = this.scroll.scrollSize > this.area.h ? 8 : 0;
             String badge = "(" + this.boneCountProvider.applyAsInt(element) + ")";
             int badgeW = context.batcher.getFont().getWidth(badge);
-            int rightReserve = scrollbar + STAR_ZONE_WIDTH + badgeW + 10;
+            int badgeX = x + this.area.w - scrollbar - STAR_ZONE_WIDTH - badgeW - 4;
+            String category = this.categoryProvider != null ? this.categoryProvider.apply(element) : "";
+            int catReserve = 0;
+
+            if (category != null && !category.isEmpty())
+            {
+                String catText = context.batcher.getFont().limitToWidth(category, 68);
+                int catW = context.batcher.getFont().getWidth(catText) + 8;
+                int catX = badgeX - catW - 4;
+                int catColor = Colors.A100 | PosePresetUtils.colorForCategory(category);
+                int catY = y + (this.scroll.scrollItemSize - 12) / 2;
+
+                context.batcher.box(catX, catY, catX + catW, catY + 12, Colors.setA(catColor, 0.24F));
+                context.batcher.outline(catX, catY, catX + catW, catY + 12, Colors.setA(catColor, 0.60F));
+                context.batcher.text(catText, catX + 4, catY + (12 - context.batcher.getFont().getHeight()) / 2, Colors.WHITE);
+                catReserve = catW + 6;
+            }
+
+            int rightReserve = scrollbar + STAR_ZONE_WIDTH + badgeW + catReserve + 10;
             int maxW = Math.max(0, this.area.w - rightReserve - 6);
             String trimmed = context.batcher.getFont().limitToWidth(element, maxW);
             int textY = y + (this.scroll.scrollItemSize - context.batcher.getFont().getHeight()) / 2;
 
             context.batcher.textShadow(trimmed, x + 6, textY, hover ? Colors.HIGHLIGHT : Colors.WHITE);
-            context.batcher.text(badge, x + this.area.w - scrollbar - STAR_ZONE_WIDTH - badgeW - 4, textY, Colors.LIGHTEST_GRAY);
+            context.batcher.text(badge, badgeX, textY, Colors.LIGHTEST_GRAY);
 
             boolean favorite = PosePresetUtils.isFavorite(BBSSettings.favoritePoses, this.group, element);
 

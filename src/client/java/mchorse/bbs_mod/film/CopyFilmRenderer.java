@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
@@ -230,6 +231,9 @@ public final class CopyFilmRenderer
 
         /* The items the copy holds, and how they animate (use, swing), are the ones of its own time, not of the form that is drawn now */
         replay.keyframes.applyHeld(whole, entity);
+        /* And its age is the one the entity had then: the update of a film leaves it one past the tick */
+        entity.setAge(replay.keyframes.getAge(whole) + 1);
+        replay.keyframes.applyAnimationClock(whole, entity);
 
         Map<Modifier, Float> ticks = CopyTiming.modifierTicks(ordered, trails, instance, now, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes);
 
@@ -310,6 +314,7 @@ public final class CopyFilmRenderer
             .camera(context.camera)
             .animationTick(whole);
 
+        formContext.cameraRelative = relative;
         CopyRenderer.configure(formContext, context.color, form, state, CopyAdapters.bakedAt(form, poseT + poseShift, weights, instance.livePose()), weights);
         formContext.mobStates = CopyAdapters.mobStatesAt(form, poseT + poseShift, instance.livePose());
         formContext.stepGroups(copyGroups(form, replay, now, poseT, poseShift));
@@ -331,19 +336,20 @@ public final class CopyFilmRenderer
 
         stack.popPose();
 
-        if (!relative && state.shadow() && context.shadowRadius > 0F)
+        if (!relative && state.shadow() && (context.shadowRadius > 0F || context.shadowRadiusZ > 0F))
         {
             stack.pushPose();
-            stack.translate(x - cx, y - cy, z - cz);
+            stack.translate(x + context.shadowOffsetX - cx, y - cy, z + context.shadowOffsetZ - cz);
             ModelBlockEntityRenderer.renderShadow(
-                context.consumers, stack, context.transition, x, y, z, 0F, 0F, 0F, context.shadowRadius, (float) state.alpha()
+                context.consumers, stack, context.transition, x + context.shadowOffsetX, y, z + context.shadowOffsetZ, 0F, context.shadowOffsetY, 0F,
+                context.shadowRadius, context.shadowRadiusZ, (float) state.alpha() * context.shadowOpacity
             );
             stack.popPose();
         }
     }
 
     /** What the entity holds and wears, and the animation state of those items, to put back after the copies replayed them at their time. */
-    private record HeldState(ItemStack[] stacks, PlayerAnimationState animation, int age)
+    private record HeldState(ItemStack[] stacks, PlayerAnimationState animation, int age, float animationShift, float animationSpeed)
     {
         private static final EquipmentSlot[] SLOTS = {
             EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
@@ -358,7 +364,10 @@ public final class CopyFilmRenderer
                 stacks[i] = entity.getEquipmentStack(SLOTS[i]);
             }
 
-            return new HeldState(stacks, entity.getPlayerAnimationState(), entity.getAge());
+            StubEntity stub = entity instanceof StubEntity value ? value : null;
+
+            return new HeldState(stacks, entity.getPlayerAnimationState(), entity.getAge(),
+                stub == null ? 0F : stub.getAnimationShift(), stub == null ? 1F : stub.getAnimationSpeed());
         }
 
         void restore(IEntity entity)
@@ -370,6 +379,11 @@ public final class CopyFilmRenderer
 
             entity.setPlayerAnimationState(this.animation);
             entity.setAge(this.age);
+
+            if (entity instanceof StubEntity stub)
+            {
+                stub.setAnimationClock(this.animationShift, this.animationSpeed);
+            }
         }
     }
 

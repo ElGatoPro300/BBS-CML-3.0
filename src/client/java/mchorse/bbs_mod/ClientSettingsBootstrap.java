@@ -21,11 +21,15 @@ import mchorse.bbs_mod.camera.clips.misc.PovCameraClientClip;
 import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BlockPickerClient;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
 import mchorse.bbs_mod.client.level.WorldControlHelper;
+import mchorse.bbs_mod.client.lighting.BBSDynamicLights;
+import mchorse.bbs_mod.client.structurepicker.StructurePickerClient;
 import mchorse.bbs_mod.collab.values.CollabKeyframeSettingsUi;
+import mchorse.bbs_mod.discord.DiscordPresenceManager;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UIValueMap;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -50,9 +54,15 @@ final class ClientSettingsBootstrap
 
     static void setupSettingsAndRegistries(TrackPresentationRegistry trackPresentations)
     {
+        BlockPickerClient.register();
+        StructurePickerClient.register();
+        BBSSettings.discordPresence.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
+        BBSSettings.discordApplicationId.postCallback((v, f) -> DiscordPresenceManager.INSTANCE.onSettingsChanged());
         BBSSettings.language.postCallback((v, f) -> BBSModClient.reloadLanguage(BBSModClient.getLanguageKey()));
         BBSSettings.worldGammaOverride.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
         BBSSettings.worldGammaPercent.postCallback((v, f) -> WorldControlHelper.applyGammaSettings());
+        BBSSettings.dynamicLightsMode.postCallback((v, f) -> BBSDynamicLights.onSettingsChanged());
+        BBSSettings.dynamicLightsHeldItems.postCallback((v, f) -> BBSDynamicLights.onSettingsChanged());
         WorldControlHelper.applyGammaSettings();
         BBSSettings.shaderShadowDither.postCallback((v, f) ->
         {
@@ -70,6 +80,22 @@ final class ClientSettingsBootstrap
                 panel.fillData();
             }
         });
+
+        BBSSettings.backgroundStyle.modes(
+            UIKeys.CONFIG_BACKGROUND_STYLE_AURORA,
+            UIKeys.CONFIG_BACKGROUND_STYLE_OCEAN,
+            UIKeys.CONFIG_BACKGROUND_STYLE_GRADIENT,
+            UIKeys.CONFIG_BACKGROUND_STYLE_IMAGE,
+            UIKeys.CONFIG_BACKGROUND_STYLE_SOLID,
+            UIKeys.CONFIG_BACKGROUND_STYLE_WORLD
+        );
+
+        BBSSettings.backgroundImageFit.modes(
+            UIKeys.CONFIG_BACKGROUND_FIT_COVER,
+            UIKeys.CONFIG_BACKGROUND_FIT_CONTAIN,
+            UIKeys.CONFIG_BACKGROUND_FIT_STRETCH,
+            UIKeys.CONFIG_BACKGROUND_FIT_TILE
+        );
 
         BBSSettings.editorDisplayTime.modes(
             UIKeys.CONFIG_EDITOR_DISPLAY_TIME_TICKS,
@@ -137,6 +163,13 @@ final class ClientSettingsBootstrap
             UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_1,
             UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_2,
             UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_3
+        );
+
+        BBSSettings.dynamicLightsMode.modes(
+            UIKeys.CONFIG_DYNAMIC_LIGHTS_MODE_OFF,
+            UIKeys.CONFIG_DYNAMIC_LIGHTS_MODE_FAST,
+            UIKeys.CONFIG_DYNAMIC_LIGHTS_MODE_FANCY,
+            UIKeys.CONFIG_DYNAMIC_LIGHTS_MODE_REALTIME
         );
 
         UIKeys.C_KEYBIND_CATGORIES.load(KeyCombo.getCategoryKeys());

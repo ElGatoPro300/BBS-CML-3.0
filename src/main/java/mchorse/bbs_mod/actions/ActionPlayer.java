@@ -466,6 +466,7 @@ public class ActionPlayer
 
             SuperFakePlayer fakePlayer = this.proxies.computeIfAbsent(replay.getId(), key -> SuperFakePlayer.get(this.world, UUID.randomUUID()));
             this.runningClips = true;
+            fakePlayer.setFilmActors(this.actors);
 
             try
             {
@@ -652,6 +653,7 @@ public class ActionPlayer
         for (SuperFakePlayer proxy : this.proxies.values())
         {
             proxy.getRecordedSession().clear();
+            proxy.closeReplayChest();
             if (proxy.fishing != null)
             {
                 proxy.fishing.discard();

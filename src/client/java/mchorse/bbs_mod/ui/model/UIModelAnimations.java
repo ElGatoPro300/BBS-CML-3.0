@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.models.editor.ModelSettings;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.pose.UIActionsConfigEditor;
@@ -17,15 +18,18 @@ import java.util.Set;
 final class UIModelAnimations
 {
     final UIScrollView view = UI.scrollView(5, 5);
-    private final UIModelSettingsPanel panel;
+    private final IModelSettingsHost panel;
     private final UIActionsConfigEditor editor;
     private final UIToggle preview;
     private String selected = "idle";
+    private final UIModelGecko gecko;
+    private UISection geckoSection;
     private ModelInstance loaded;
 
-    UIModelAnimations(UIModelSettingsPanel panel)
+    UIModelAnimations(IModelSettingsHost panel)
     {
         this.panel = panel;
+        this.gecko = new UIModelGecko(panel);
         this.editor = new UIActionsConfigEditor(panel::beginChange, panel::endChange);
         this.preview = new UIToggle(UIKeys.ACTIONS_PREVIEW, b -> this.updatePreview());
         this.editor.selection = role ->
@@ -45,6 +49,15 @@ final class UIModelAnimations
         Set<String> roles = new LinkedHashSet<>(new Animator().getActions());
         roles.addAll(settings.actions.get().actions.keySet());
         this.editor.setConfigs(settings.actions.get(), model == null ? null : model.animations.animations.keySet(), roles);
+
+        if (this.geckoSection != null)
+        {
+            this.geckoSection.removeFromParent();
+        }
+
+        this.geckoSection = this.gecko.create(settings);
+        this.view.add(this.geckoSection);
+        this.view.resize();
     }
 
     void refresh(ModelSettings settings)
@@ -54,6 +67,6 @@ final class UIModelAnimations
 
     private void updatePreview()
     {
-        this.panel.preview.previewAction(this.preview.getValue() ? this.selected : null);
+        this.panel.preview().previewAction(this.preview.getValue() ? this.selected : null);
     }
 }

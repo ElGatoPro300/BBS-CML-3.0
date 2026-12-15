@@ -63,6 +63,15 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
     public static void renderShadow(MultiBufferSource provider, PoseStack matrices, float tickDelta, double x, double y, double z, float tx, float ty, float tz, float radius, float opacity)
     {
+        renderShadow(provider, matrices, tickDelta, x, y, z, tx, ty, tz, radius, radius, opacity);
+    }
+
+    /**
+     * The vanilla ground blob only has one radius, so a size that differs along X and Z scales the matrix. {@code x / y / z} is the
+     * point sampled for the ground and the fade by height, so it stays at the feet; {@code tx / ty / tz} moves the drawn blob.
+     */
+    public static void renderShadow(MultiBufferSource provider, PoseStack matrices, float tickDelta, double x, double y, double z, float tx, float ty, float tz, float radiusX, float radiusZ, float opacity)
+    {
         ClientLevel world = Minecraft.getInstance().level;
 
         if (world == null)
@@ -84,17 +93,19 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         entity.yOld = y;
         entity.zOld = z;
 
-        if (BBSRendering.isIrisShadowPass() || (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingIsolatedContent()) || radius <= 0F || opacity <= 0F)
+        if (BBSRendering.isIrisShadowPass() || (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingIsolatedContent()) || (radiusX <= 0F && radiusZ <= 0F) || opacity <= 0F)
         {
             return;
         }
 
+        float baseRadius = 0.5F;
         ActorEntityRenderer renderer = (ActorEntityRenderer) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
-        ActorEntityRenderer.ActorEntityRenderState state = renderer.createShadowState(entity, radius, opacity, tickDelta);
+        ActorEntityRenderer.ActorEntityRenderState state = renderer.createShadowState(entity, baseRadius, opacity, tickDelta);
         matrices.pushPose();
         try
         {
             matrices.translate(tx, ty, tz);
+            matrices.scale(Math.max(0.001F, radiusX / baseRadius), 1F, Math.max(0.001F, radiusZ / baseRadius));
             FormRenderCommands.get().render(queue -> queue.submitShadow(matrices, state.shadowRadius, state.shadowPieces));
         }
         finally
@@ -215,9 +226,11 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
                 GlStateManager._enableDepthTest();
                 BBSRendering.setupMatchingWorldDiffuseLighting();
-                FormUtilsClient.render(properties.getForm(), new FormRenderingContext()
+                FormRenderingContext formContext = new FormRenderingContext()
                     .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), matrices, lightAbove, OverlayTexture.NO_OVERLAY, tickDelta)
-                    .camera(camera));
+                    .camera(camera);
+                MatrixStackUtils.applyTransform(formContext.world, applied);
+                FormUtilsClient.render(properties.getForm(), formContext);
                 GlStateManager._disableDepthTest();
 
                 if (this.canRenderAxes(entity) && UIBaseMenu.renderAxes && !BBSSettings.gizmos.get())

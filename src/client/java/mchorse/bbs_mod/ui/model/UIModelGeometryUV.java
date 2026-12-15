@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.ui.model;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelUV;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.models.editor.ModelGeometryMirror;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -19,8 +19,6 @@ import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-
-import org.joml.Vector2f;
 
 /** Texture-space selection, pixel-snapped UV movement and corner resizing. */
 final class UIModelGeometryUV extends UIElement
@@ -147,10 +145,8 @@ final class UIModelGeometryUV extends UIElement
         {
             this.editor.edit(cube ->
             {
-                ModelCube model = new ModelCube();
-                model.fromData(cube);
-                model.setupBoxUV(new Vector2f(), false);
-                cube.put("uvs", model.toData().getMap("uvs"));
+                /* The box stays where the faces say it is and keeps the way it reads, as 2.2 did */
+                ModelGeometryMirror.setBoxMirror(cube, ModelGeometryMirror.isBoxMirrored(cube));
             });
             this.editor.refill();
         });

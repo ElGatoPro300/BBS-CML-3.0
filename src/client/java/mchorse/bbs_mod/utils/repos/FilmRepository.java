@@ -91,6 +91,78 @@ public class FilmRepository implements IRepository<Film>
         ClientNetwork.sendManagerData(-1, RepositoryOperation.SAVE, mapType);
     }
 
+    public void save(String id, MapType data, Consumer<Boolean> callback)
+    {
+        CollabFilmCache.putCachedFilmData(id, CollabFilmCache.getFilmBranch(id), data);
+
+        MapType mapType = new MapType();
+
+        mapType.putString("id", id);
+        mapType.put("data", data);
+
+        ClientNetwork.sendManagerData(RepositoryOperation.SAVE, mapType, (response) ->
+        {
+            if (callback != null)
+            {
+                callback.accept(response != null && response.isNumeric() && response.asNumeric().boolValue());
+            }
+        });
+    }
+
+    public void listBackups(String id, Consumer<List<BackupItem>> callback)
+    {
+        MapType mapType = new MapType();
+
+        mapType.putString("id", id);
+
+        ClientNetwork.sendManagerData(RepositoryOperation.LIST_BACKUPS, mapType, (response) ->
+        {
+            List<BackupItem> items = new ArrayList<>();
+
+            if (response != null && response.isList())
+            {
+                for (BaseType entry : response.asList())
+                {
+                    if (entry != null && entry.isMap())
+                    {
+                        MapType map = entry.asMap();
+
+                        items.add(new BackupItem(
+                            map.getString("file"),
+                            map.getLong("timestamp"),
+                            map.getLong("size"),
+                            false
+                        ));
+                    }
+                }
+            }
+
+            if (callback != null)
+            {
+                callback.accept(items);
+            }
+        });
+    }
+
+    public void loadBackup(String id, String fileName, Consumer<Film> callback)
+    {
+        MapType mapType = new MapType();
+
+        mapType.putString("id", id);
+        mapType.putString("file", fileName);
+
+        ClientNetwork.sendManagerData(RepositoryOperation.LOAD_BACKUP, mapType, (response) ->
+        {
+            if (callback != null)
+            {
+                callback.accept(response != null && response.isMap() ? this.create(id, response.asMap()) : null);
+            }
+        });
+    }
+
+    public record BackupItem(String fileName, long timestampMs, long sizeBytes, boolean local)
+    {}
+
     @Override
     public void rename(String id, String name)
     {

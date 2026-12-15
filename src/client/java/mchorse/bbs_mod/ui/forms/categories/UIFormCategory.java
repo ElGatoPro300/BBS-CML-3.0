@@ -28,6 +28,7 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.UIFormList;
+import mchorse.bbs_mod.ui.forms.library.FormCategoryDragController;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
@@ -268,6 +269,14 @@ public class UIFormCategory extends UIElement
                 }
             }
 
+            if (context.mouseButton == 0 && this.list.isCategoryOrderUnlocked() && FormCategoryDragController.isMovable(this))
+            {
+                /* Unlocked order: the gesture decides between a click and a drag on release */
+                this.list.categoryDrag.arm(context, this);
+
+                return true;
+            }
+
             if (context.mouseButton == 0)
             {
                 if (this.section != null)
@@ -394,7 +403,15 @@ public class UIFormCategory extends UIElement
                     Form form = forms.get(i);
 
                     context.batcher.clip(cx + 1, cy + 1, cellW - 2, cellH - 2, context);
-                    FormUtilsClient.renderUI(form, context, cx, cy, cx + cellW, cy + cellH);
+
+                    if (this.category instanceof UserFormCategory)
+                    {
+                        FormUtilsClient.renderUICached(form, context, cx, cy, cx + cellW, cy + cellH, false);
+                    }
+                    else
+                    {
+                        FormUtilsClient.renderUI(form, context, cx, cy, cx + cellW, cy + cellH);
+                    }
 
                     /* Overlay +N in 4th slot if overflow. Form UI (especially mobs) fills
                      * the depth buffer; clear it so badge box/text are not depth-rejected.
@@ -413,6 +430,15 @@ public class UIFormCategory extends UIElement
                     context.batcher.unclip(context);
                 }
             }
+        }
+
+        int insertion = this.list.categoryDrag.getInsertion(this);
+
+        if (insertion != 0)
+        {
+            int lineX = insertion < 0 ? this.area.x - 2 : this.area.ex() + 1;
+
+            context.batcher.box(lineX, this.area.y, lineX + 2, this.area.ey(), BBSSettings.primaryColor(Colors.A100));
         }
 
         if (this.list.drag.isTarget(this))

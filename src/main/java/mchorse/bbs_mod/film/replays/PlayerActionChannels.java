@@ -43,30 +43,35 @@ public final class PlayerActionChannels
 
     public void record(int tick, PlayerAnimationState state, String useAction, boolean crossbowHold)
     {
+        this.record(tick, state, useAction, crossbowHold, false);
+    }
+
+    public void record(int tick, PlayerAnimationState state, String useAction, boolean crossbowHold, boolean changedOnly)
+    {
         String pose = state.isDead() ? "dying" : state.isSleeping() ? "sleeping" : state.isFlying() ? "elytra"
             : state.isSwimming() ? (state.has(PlayerAnimationState.TOUCHING_WATER) ? "swimming" : "crawling") : "";
 
         for (String name : POSES)
         {
-            this.insert(name, tick, name.equals(pose));
+            this.insert(name, tick, name.equals(pose), changedOnly);
         }
 
         for (int i = 0; i < ITEMS.size(); i++)
         {
-            this.insert(ITEMS.get(i), tick, state.has(PlayerAnimationState.USING_ITEM) && USE_ACTIONS.get(i).equals(useAction));
+            this.insert(ITEMS.get(i), tick, state.has(PlayerAnimationState.USING_ITEM) && USE_ACTIONS.get(i).equals(useAction), changedOnly);
         }
 
         for (int i = 0; i < FLAGS.size(); i++)
         {
-            this.insert(FLAGS.get(i), tick, i == FLAGS.size() - 1 ? crossbowHold : state.has(MASKS.get(i)));
+            this.insert(FLAGS.get(i), tick, i == FLAGS.size() - 1 ? crossbowHold : state.has(MASKS.get(i)), changedOnly);
         }
 
         for (int i = 0; i < SWINGS.size(); i++)
         {
-            this.insert(SWINGS.get(i), tick, SWING_TYPES.get(i).equals(state.swingType()));
+            this.insert(SWINGS.get(i), tick, SWING_TYPES.get(i).equals(state.swingType()), changedOnly);
         }
 
-        this.insert("attack", tick, state.swingProgress() > 0F);
+        this.insert("attack", tick, state.swingProgress() > 0F, changedOnly);
     }
 
     public PlayerAnimationState apply(int tick, PlayerAnimationState state, boolean sneaking)
@@ -198,9 +203,17 @@ public final class PlayerActionChannels
         return Math.max(1, tick - (int) start + 1);
     }
 
-    private void insert(String name, int tick, boolean enabled)
+    private void insert(String name, int tick, boolean enabled, boolean changedOnly)
     {
         KeyframeChannel<Double> channel = this.channels.get(name);
+        Keyframe<Double> previous = changedOnly ? channel.findAtOrBefore(tick) : null;
+
+        /* Constant keyframes: the state holds until the next one, so the same state again says nothing */
+        if (previous != null && previous.getTick() < tick && previous.getValue() == (enabled ? 1D : 0D))
+        {
+            return;
+        }
+
         int index = channel.insert(tick, enabled ? 1D : 0D);
 
         channel.getKeyframes().get(index).getInterpolation().setInterp(Interpolations.CONST);

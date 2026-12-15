@@ -17,6 +17,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.presets.ModifierFoldRoles;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
@@ -64,6 +65,7 @@ public class UIModifiersTimelineView extends UIElement
 
     private final ModifierTimelineHost host;
     private final ModifierTrackHeaderChrome headerChrome;
+    private final ModifierPresetMarks presetMarks;
 
     private Form lastForm;
     private ModifierKeyframeMaps lastMaps;
@@ -90,6 +92,8 @@ public class UIModifiersTimelineView extends UIElement
             () -> this.trackModel,
             this::afterStackChange
         );
+        this.presetMarks = new ModifierPresetMarks(this.trackModel, this::keyframesView);
+        this.headerChrome.setMarks(this.presetMarks);
         this.headerChrome.setWriteGuard((write) -> this.host.editForm(write));
         this.headerChrome.setFolderEditors((header) -> header.prefix.isEmpty()
             ? ModifierFolderEditors.root(this.host, this.trackModel)
@@ -101,7 +105,7 @@ public class UIModifiersTimelineView extends UIElement
             this::afterStackChange,
             this::removeFolderMember
         );
-        this.contextActions = new ModifierTimelineContextActions(this, host, this.trackModel, this.folderActions);
+        this.contextActions = new ModifierTimelineContextActions(this, host, this.trackModel, this.folderActions, this.presetMarks);
         this.dopeSync = new ModifierTimelineDopeSync(this, host, this.trackModel);
         this.foldSelection = new ModifierTimelineFoldSelection(this, host, this.trackModel);
         this.inspectorSync = new ModifierTimelineInspectorSync(this, host);
@@ -133,6 +137,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor = editor;
         this.keyframeEditor.setUndoId(this.host.getUndoId());
         this.keyframeEditor.view.duration(this.host.getDuration());
+        this.keyframeEditor.view.presetsLabel(UIKeys.FORMS_EDITORS_MODIFIERS_KEYFRAME_PRESETS);
         this.keyframeEditor.view.trackHeaderChrome(this.headerChrome);
         this.keyframeEditor.view.pasteTickListener(this.dopeSync::onKeyPasted);
         this.keyframeEditor.view.keyframeInsertedListener(this.dopeSync::onKeyInserted);
@@ -393,7 +398,7 @@ public class UIModifiersTimelineView extends UIElement
         return model != null && !model.getEffectiveDisabledBones().isEmpty();
     }
 
-    /** Folded modifier group → compact package UI (default true). */
+    /** Folded modifier group → compact package UI (folded by default, unfolded for the modifiers of poses, textures and actions). */
     boolean isTrackGroupCollapsed(String instanceId)
     {
         if (instanceId == null || instanceId.isEmpty())
@@ -406,8 +411,13 @@ public class UIModifiersTimelineView extends UIElement
             return true;
         }
 
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+        IModifierType type = modifier == null ? null : ModifierRegistry.INSTANCE.get(modifier.getType());
+
         return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
-            ModifiersConstants.modifierTrackFoldKey(instanceId), true
+            ModifiersConstants.modifierTrackFoldKey(instanceId),
+            modifier == null ? "" : ModifierFoldRoles.role(modifier.getType().toString(), ""),
+            ModifierKeyframeSheetBuilder.foldedByDefault(type)
         );
     }
 

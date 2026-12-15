@@ -18,7 +18,7 @@ public final class PlayerAnimationRenderState extends HumanoidRenderState
         HumanoidMobRenderer.extractHumanoidRenderState(entity, this, transition, Minecraft.getInstance().getItemModelResolver());
         this.target = target;
         this.transition = transition;
-        this.ageInTicks = target.getAge() + transition;
+        this.ageInTicks = target.getAnimationAge(transition);
         this.pose = target.getEntityPose();
         this.isCrouching = entity.isShiftKeyDown();
         this.isBaby = false;

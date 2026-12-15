@@ -13,11 +13,13 @@ import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.model.bobj.EmoticonArmor;
+import mchorse.bbs_mod.cubic.model.cache.ModelDiskCache;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.Constant;
 import mchorse.bbs_mod.math.molang.MolangParser;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.math.molang.expressions.MolangValue;
+import mchorse.bbs_mod.models.cache.BobjBinaryCache;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -26,12 +28,13 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class BOBJModelLoader implements IModelLoader
 {
-    private Animations defaultAnimations;
+    private volatile Animations defaultAnimations;
 
     @Override
     public ModelInstance load(String id, ModelManager models, Link model, Collection<Link> links, MapType config)
@@ -45,62 +48,82 @@ public class BOBJModelLoader implements IModelLoader
 
         Link modelTexture = IModelLoader.getLink(model.combine("model.png"), links, ".png");
 
-        try (InputStream stream = models.provider.getAsset(modelBOBJ))
+        try
         {
-            BOBJLoader.BOBJData bobjData = BOBJLoader.readData(stream);
+            BobjBinaryCache.CachedModel cached = ModelDiskCache.readBobjModel(models.provider, id, modelBOBJ);
+            BOBJArmature armature;
+            BOBJLoader.CompiledData compiledData;
+            Map<String, BOBJAction> actions;
 
-            if (bobjData.armatures.isEmpty())
+            if (cached != null)
             {
-                System.err.println("Model \"" + model + "\" doesn't have an armature!");
-
-                return null;
+                armature = cached.armature;
+                compiledData = cached.compiledData;
+                actions = cached.actions;
             }
-
-            BOBJArmature armature = bobjData.armatures.values().iterator().next();
-            BOBJLoader.BOBJMesh finalMesh = null;
-
-            for (BOBJLoader.BOBJMesh mesh : bobjData.meshes)
+            else
             {
-                if (mesh.armature == armature)
+                try (InputStream stream = models.provider.getAsset(modelBOBJ))
                 {
-                    finalMesh = mesh;
+                    BOBJLoader.BOBJData bobjData = BOBJLoader.readData(stream);
 
-                    break;
-                }
-            }
-
-            if (finalMesh != null)
-            {
-                BOBJLoader.CompiledData compiledData = BOBJLoader.compileMesh(bobjData, finalMesh);
-                BOBJModel bobjModel = new BOBJModel(armature, compiledData, id.startsWith("emoticons") && id.endsWith("_simple"));
-
-                bobjData.initiateArmatures();
-                bobjModel.setArmor(EmoticonArmor.load(id, model, models, armature));
-
-                ModelInstance instance = new ModelInstance(id, bobjModel, this.convertAnimations(bobjData, new Animations(models.parser)), modelTexture);
-
-                if (id.startsWith("emoticons/"))
-                {
-                    if (this.defaultAnimations == null)
+                    if (bobjData.armatures.isEmpty())
                     {
-                        this.loadDefaultAnimations(models.provider, models.parser);
+                        System.err.println("Model \"" + model + "\" doesn't have an armature!");
+
+                        return null;
                     }
 
-                    if (this.defaultAnimations != null)
+                    armature = bobjData.armatures.values().iterator().next();
+                    BOBJLoader.BOBJMesh finalMesh = null;
+
+                    for (BOBJLoader.BOBJMesh mesh : bobjData.meshes)
                     {
-                        for (Animation value : this.defaultAnimations.animations.values())
+                        if (mesh.armature == armature)
                         {
-                            instance.animations.add(value);
+                            finalMesh = mesh;
+
+                            break;
                         }
                     }
+
+                    if (finalMesh == null)
+                    {
+                        System.err.println("Model \"" + model + "\" doesn't have a mesh connected to one of the armatures!");
+
+                        return null;
+                    }
+
+                    compiledData = BOBJLoader.compileMesh(bobjData, finalMesh);
+                    bobjData.initiateArmatures();
+                    actions = bobjData.actions;
+                    ModelDiskCache.writeBobjModel(models.provider, id, modelBOBJ, new BobjBinaryCache.CachedModel(armature, compiledData, actions));
                 }
-
-                instance.applyConfig(config);
-
-                return instance;
             }
 
-            System.err.println("Model \"" + model + "\" doesn't have a mesh connected to one of the armatures!");
+            BOBJModel bobjModel = new BOBJModel(armature, compiledData, id.startsWith("emoticons") && id.endsWith("_simple"));
+
+            bobjModel.setArmor(EmoticonArmor.load(id, model, models, armature));
+
+            MolangParser localParser = models.createParser();
+            ModelInstance instance = new ModelInstance(id, bobjModel, this.convertActions(actions, new Animations(localParser)), modelTexture);
+
+            if (id.startsWith("emoticons/"))
+            {
+                Animations defaults = this.getDefaultAnimations(models.provider, models.parser);
+
+                if (defaults != null)
+                {
+                    for (Animation value : defaults.animations.values())
+                    {
+                        instance.animations.add(value);
+                    }
+                }
+            }
+
+            instance.applyConfig(config);
+
+            return instance;
         }
         catch (Exception e)
         {
@@ -112,14 +135,27 @@ public class BOBJModelLoader implements IModelLoader
 
     public Animations getDefaultAnimations(AssetProvider provider, MolangParser parser)
     {
-        if (this.defaultAnimations == null) this.loadDefaultAnimations(provider, parser);
-        return this.defaultAnimations;
+        Animations existing = this.defaultAnimations;
+
+        if (existing != null)
+        {
+            return existing;
+        }
+
+        synchronized (this)
+        {
+            if (this.defaultAnimations == null)
+            {
+                this.loadDefaultAnimations(provider, parser);
+            }
+
+            return this.defaultAnimations;
+        }
     }
 
-    public void loadDefaultAnimations(AssetProvider provider, MolangParser parser)
+    public synchronized void loadDefaultAnimations(AssetProvider provider, MolangParser parser)
     {
-        this.defaultAnimations = new Animations(parser);
-
+        Animations built = new Animations(parser);
         List<Link> actionsList = new ArrayList<>();
 
         actionsList.add(Link.assets("actions.bobj"));
@@ -132,13 +168,26 @@ public class BOBJModelLoader implements IModelLoader
             }
         }
 
+        Map<String, BOBJAction> cachedActions = ModelDiskCache.readBobjActions(provider, "emoticons_defaults", actionsList);
+
+        if (cachedActions != null)
+        {
+            this.convertActions(cachedActions, built);
+            this.defaultAnimations = built;
+
+            return;
+        }
+
+        Map<String, BOBJAction> merged = new HashMap<>();
+
         for (Link link : actionsList)
         {
             try (InputStream stream = provider.getAsset(link))
             {
                 BOBJLoader.BOBJData bobjData = BOBJLoader.readData(stream);
 
-                this.convertAnimations(bobjData, this.defaultAnimations);
+                merged.putAll(bobjData.actions);
+                this.convertActions(bobjData.actions, built);
             }
             catch (Exception e)
             {
@@ -146,11 +195,19 @@ public class BOBJModelLoader implements IModelLoader
                 e.printStackTrace();
             }
         }
+
+        ModelDiskCache.writeBobjActions(provider, "emoticons_defaults", actionsList, merged);
+        this.defaultAnimations = built;
     }
 
-    private Animations convertAnimations(BOBJLoader.BOBJData bobjData, Animations animations)
+    private Animations convertActions(Map<String, BOBJAction> actions, Animations animations)
     {
-        for (Map.Entry<String, BOBJAction> entry : bobjData.actions.entrySet())
+        if (actions == null)
+        {
+            return animations;
+        }
+
+        for (Map.Entry<String, BOBJAction> entry : actions.entrySet())
         {
             Animation animation = new Animation(entry.getKey(), animations.parser);
 

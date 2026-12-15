@@ -23,6 +23,8 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.texture.SurfaceTarget;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureSurface;
 import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenBridge;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenMode;
+import mchorse.bbs_mod.utils.keyframes.texture.TextureTweenStyle;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -172,7 +174,8 @@ public class TextureMobCheck implements BBSAddonMod
 
         String chain = "bp/" + part.getUid() + "/";
         Map<String, TextureSurface> surfaces = TextureTweenBridge.surfaces(owner,
-            List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(chain + "self", chain, "", red)), 0.5F, 0F, 0.5F, null);
+            List.of(new SurfaceTarget("self", "", "", red), new SurfaceTarget(chain + "self", chain, "", red)),
+            new TextureTweenStyle(TextureTweenMode.DISSIPATION, false, 1, false, 0, false, 0F, 0F, 0F, false, 0.5F, 0F, 0.5F, 0F, 0F, 1F, null, null), null);
         TextureSurface low = surfaces.get("self");
         TextureSurface high = surfaces.get(chain + "self");
 

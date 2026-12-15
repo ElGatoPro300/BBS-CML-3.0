@@ -2,8 +2,10 @@ package mchorse.bbs_mod.ui.model_blocks;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -203,6 +205,11 @@ final class ModelBlockWorldOverlay
                     Draw.renderBox(context.poseStack(), 0D, 0D, 0D, 1D, 1D, 1D);
                 }
 
+                if (entity == selected)
+                {
+                    this.renderFormHitbox(context.poseStack(), entity);
+                }
+
                 context.poseStack().popPose();
             }
         }
@@ -340,9 +347,51 @@ final class ModelBlockWorldOverlay
         return closest;
     }
 
+    /** Draws the hitbox of the form of the selected block, from the origin of the block and following its transform. */
+    private void renderFormHitbox(PoseStack matrices, ModelBlockEntity entity)
+    {
+        ModelProperties properties = entity.getProperties();
+        Form form = properties.getForm();
+
+        if (!properties.isHitbox() || form == null || !form.hitbox.get())
+        {
+            return;
+        }
+
+        float width = form.hitboxWidth.get();
+        float height = form.hitboxHeight.get();
+
+        if (width <= 0F || height <= 0F)
+        {
+            return;
+        }
+
+        matrices.pushPose();
+        matrices.translate(0.5D, 0D, 0.5D);
+        MatrixStackUtils.applyTransform(matrices, properties.getTransform());
+        Draw.renderBox(matrices, -width / 2D, 0D, -width / 2D, width, height, width, 0F, 0.5F, 1F);
+        matrices.popPose();
+    }
+
+    /** The box the mouse picks: the area of the form hitbox that fits in the block when the hitbox is on, otherwise the whole block. */
     private AABB getHitbox(ModelBlockEntity closest)
     {
         BlockPos pos = closest.getBlockPos();
+        Form form = closest.getProperties().getForm();
+
+        if (closest.getProperties().isHitbox() && form != null && form.hitbox.get())
+        {
+            double halfWidth = form.hitboxWidth.get() / 2D;
+            double height = form.hitboxHeight.get();
+            double min = Math.max(0D, 0.5D - halfWidth);
+            double max = Math.min(1D, 0.5D + halfWidth);
+            double top = Math.min(1D, height);
+
+            if (halfWidth > 0D && height > 0D && min < max)
+            {
+                return new AABB(pos.getX() + min, pos.getY(), pos.getZ() + min, max - min, top, max - min);
+            }
+        }
 
         return new AABB(pos.getX(), pos.getY(), pos.getZ(), 1D, 1D, 1D);
     }

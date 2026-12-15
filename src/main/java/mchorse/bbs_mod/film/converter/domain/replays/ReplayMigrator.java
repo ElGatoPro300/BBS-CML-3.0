@@ -4,7 +4,9 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.converter.domain.forms.AnchorMigrator;
+import mchorse.bbs_mod.film.converter.domain.forms.BlockRepeatMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.FormMigrator;
+import mchorse.bbs_mod.film.converter.domain.forms.LightingMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.PoseTransformMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.SurfaceTrackMigrator;
 import mchorse.bbs_mod.film.converter.domain.forms.VideoTrackMigrator;
@@ -23,13 +25,13 @@ public final class ReplayMigrator
         }
 
         MapType migrated = replay.copy().asMap();
-        if (migrated.get("keyframes") instanceof MapType tracks) ActionTrackMigrator.apply(tracks, context);
-
-        if (migrated.has("group") && !migrated.has("category"))
+        if (migrated.get("keyframes") instanceof MapType tracks)
         {
-            migrated.putString("category", migrated.getString("group", ""));
-            migrated.remove("group");
+            ActionTrackMigrator.apply(tracks, context);
+            ShadowTrackMigrator.apply(tracks, context);
         }
+
+        /* The group path and the group ids are settled for the whole film by ReplayGroupMigrator */
 
         if (migrated.has("form") && migrated.get("form") instanceof MapType formMap)
         {
@@ -39,8 +41,10 @@ public final class ReplayMigrator
         if (migrated.has("properties") && migrated.get("properties") instanceof MapType propertiesMap)
         {
             MapType properties = PoseToLimbsMigrator.migrateFormProperties(propertiesMap, context);
+            LightingMigrator.tracks(properties, context);
             SurfaceTrackMigrator.migrate(properties, replay.getMap("form"), context);
             VideoTrackMigrator.migrate(properties, replay.getMap("form"), context);
+            BlockRepeatMigrator.tracks(properties, context);
             AnchorMigrator.tracks(properties, context);
             for (String key : properties.keys())
             {

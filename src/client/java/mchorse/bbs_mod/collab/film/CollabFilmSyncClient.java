@@ -9,6 +9,7 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -153,8 +154,23 @@ public final class CollabFilmSyncClient
         return true;
     }
 
+    /** Whether a take of the film runs here (outside a coop session): its replays and the captured mobs are what the recorder follows by index. */
+    private static boolean isTakeRunning(String filmId)
+    {
+        Recorder recording = BBSModClient.getFilms().getRecorder();
+
+        return recording != null && recording.film.getId() != null && recording.film.getId().equals(filmId) && !CoopSessionClient.isInSession();
+    }
+
     private static void applyFullFilmPacket(String filmId, BaseType data, boolean force)
     {
+        /* A take of this film is running: the film in memory is the one the recorder writes the replays and the captured mobs into, and the server only has the film as it was when the take began.
+         * Replacing it now would throw the replays of the take away (and the mobs the recorder follows with them); the finished take is sent to the server when it ends */
+        if (isTakeRunning(filmId))
+        {
+            return;
+        }
+
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
         boolean openVisible = panel != null && panel.getData() != null && filmId.equals(panel.getData().getId()) && panel.isVisible();
@@ -338,7 +354,7 @@ public final class CollabFilmSyncClient
         UIDashboard dashboard = BBSModClient.getDashboardIfCreated();
         UIFilmPanel panel = dashboard == null ? null : dashboard.getPanel(UIFilmPanel.class);
 
-        if (panel == null || panel.getData() == null || !filmId.equals(panel.getData().getId()))
+        if (panel == null || panel.getData() == null || !filmId.equals(panel.getData().getId()) || isTakeRunning(filmId))
         {
             return;
         }
@@ -476,6 +492,12 @@ public final class CollabFilmSyncClient
         Film film = panel.getData();
 
         if (FilmPathResolver.wouldClearLocalCamera(film, path, data))
+        {
+            return;
+        }
+
+        /* Another player adding, removing or moving replays during a take would shift the replays the capture follows by index: the take is merged by uid when it ends */
+        if (isReplayStructurePath(path) && isTakeRunning(filmId))
         {
             return;
         }

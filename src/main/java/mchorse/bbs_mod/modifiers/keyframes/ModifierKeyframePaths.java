@@ -116,7 +116,7 @@ public final class ModifierKeyframePaths
     {
         String param = extractParamId(path);
 
-        return param.equals("mode") || param.equals("pbr_format") || param.equals("wave_shape") || param.equals("wave_depth");
+        return param.equals("mode") || param.equals("pbr_format") || param.equals("wave_shape") || param.equals("wave_depth") || param.equals("particle_state") || param.equals("particle_seed") || param.equals("life_mode");
     }
 
     public static String maskPath(String instanceId, String componentId)
